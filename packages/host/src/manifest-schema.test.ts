@@ -594,6 +594,12 @@ function installs(): { pkg: string; app: string; range: string; manifest: unknow
 const FORWARD_ATTACHES: readonly { pkg: string; app: string; range: string; why: string }[] = [
   {
     pkg: 'holiday-calendars',
+    app: 'hr',
+    range: '^0.2.0',
+    why: 'People 0.2.0, the line that reads its holidays rows, is released after this add-on; 0.1.x was never released',
+  },
+  {
+    pkg: 'holiday-calendars',
     app: 'maker',
     range: '^0.2.0',
     why: 'Maker Shop 0.2.0, the line whose closures link to its holidays, is released after this add-on; 0.1.x has none',

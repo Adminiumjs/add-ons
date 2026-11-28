@@ -37,14 +37,15 @@ copy of one the app already has.
 `attaches` names `hr` (people-ops), `clinic` (clinic-desk), `clients` (the Client Portal) and
 `ordering` (online ordering) rather than `"*"`, because `"*"` claims every app that will ever exist
 and an unfalsifiable claim is worse than a wrong one. Each range is the minor line that app ships
-on — `^0.1.0` for people-ops, `^0.2.0` for clinic-desk, the Client Portal and online ordering (whose
-0.1.x line has no closures table, so an install there is refused rather than claimed). All four are
+on — `^0.2.0` for People (`hr`), whose 0.1.x line was never released, and for clinic-desk, the
+Client Portal and online ordering (whose 0.1.x line has no closures table, so an install there is
+refused rather than claimed). All four are
 validated on every run by `packages/host/src/manifest-schema.test.ts`, which puts this manifest
 through the product's own validator against each app's declared tables and holds each checked-out
 app's version to its range. The ordering claim is forward-dated: this add-on is released before
 ordering's 0.2.0 line reaches its `main`, so that test names it as a forward claim, excused only
 while the checked-out ordering is below 0.2.0; pointed at ordering's 0.2.0 branch, it is held like
-the others.
+the others. People's claim is forward-dated the same way, until its 0.2.0 line is on its `main`.
 
 **Maker Shop (`maker`) and Print Shop (`printing`) link to its rows**, on `^0.2.0`, the line that
 first has a closures table. From this release the add-on keeps its days as rows too, in a table of
@@ -281,22 +282,15 @@ string converts exactly to both, sorts correctly as text, and is what a person w
 **not** a second field on the record, because a record carrying both would be two statements of one
 fact.
 
-### people-ops (`hr`)
+### People (`hr`)
 
-`src/lib/leave.ts` takes its holidays as an ARGUMENT everywhere — `holidayOn`, `isWorkday`,
-`workingDays`, `balanceFor`, `monthGrid`, `holidaysThisQuarter` — so the engine is already
-source-agnostic. The mount site maps and concatenates:
-
-```ts
-const fromAddOn: Holiday[] = nonWorkingDays(settings['holiday-calendars']).map((day) => ({
-  serial: epochDayOf(day.date)!,   // `Holiday.serial` — whole days since the epoch, UTC
-  name: day.name,                  // resolved through `label()`, which falls back to the string
-}));
-
-const holidays = [...HOLIDAYS, ...fromAddOn];
-```
-
-Every computed leave balance comes off that array, with no change to the engine at all.
+From its 0.2.0 line People no longer vendors this add-on or merges its days in the browser. It
+reads the rows: one of its roles is granted read on the `holidays` table, and its own `days` table
+links to a holiday row (`holiday_id`, a `rules.addOnLink` into `holidays`). HR picks the set for
+each location and year on its Places and days screen, and the server writes the app's own rows from
+them; every leave balance is counted from those rows on the server, never from a list held in the
+page. As with the shops, the add-on never writes an app's table. Without the add-on, HR types the
+days.
 
 ### clinic-desk (`clinic`)
 

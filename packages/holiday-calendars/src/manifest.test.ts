@@ -205,10 +205,13 @@ describe("the manifest", () => {
    *
    * THE SEVENTH LINKS THE SAME WAY. Bookings (`bookings`, Lumen Studio) adds a
    * closure from a holiday row by its own action, from its 0.2.0 line.
+   *
+   * PEOPLE MOVES TO ITS 0.2.0 LINE. People (`hr`) was never released on 0.1.x,
+   * so its range is `^0.2.0` alone: the line that reads the `holidays` rows.
    */
   it("attaches to the seven apps that use its days", () => {
     expect(manifest.addOn.attaches).toEqual([
-      { app: "hr", range: "^0.1.0" },
+      { app: "hr", range: "^0.2.0" },
       { app: "clinic", range: "^0.2.0 || ^0.3.0" },
       { app: "clients", range: "^0.2.0" },
       { app: "ordering", range: "^0.2.0 || ^0.3.0" },
