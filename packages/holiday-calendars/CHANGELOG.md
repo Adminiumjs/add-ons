@@ -1,5 +1,11 @@
 # @adminium/add-on-holiday-calendars
 
+## 1.0.38
+
+### Patch Changes
+
+- 02311a2: Holiday Calendars installs on People 0.2.0, the line that reads its holiday rows. People's 0.1.x line was never released, so no install loses its claim.
+
 ## 1.0.37
 
 ## 1.0.36
