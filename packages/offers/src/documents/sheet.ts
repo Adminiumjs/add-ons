@@ -118,6 +118,7 @@ export function drawSheet(kind: string, subject: DocumentSubject): Drawn {
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+html { background: #fff; color-scheme: light; }
 body { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .page { position: relative; width: ${mm(PAGE.width)}; height: ${mm(PAGE.height)}; overflow: hidden; break-after: page; page-break-after: always; }
 .page:last-child { break-after: auto; page-break-after: auto; }
