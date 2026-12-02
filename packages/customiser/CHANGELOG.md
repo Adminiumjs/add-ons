@@ -1,5 +1,7 @@
 # @adminium/add-on-customiser
 
+## 1.0.39
+
 ## 1.0.38
 
 ## 1.0.37
