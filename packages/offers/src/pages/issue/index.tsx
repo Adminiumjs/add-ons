@@ -1,7 +1,7 @@
 /**
  * The Issue sheet's module: what the manifest's page `offers-issue` points
- * at. `?tab=gift-card|voucher|batch` opens that tab; `?back=<path>` is where
- * closing goes.
+ * at. `?tab=gift-card|voucher|batch|activate` opens that tab (`&batch=cards`:
+ * the batch of printed gift cards); `?back=<path>` is where closing goes.
  */
 import type { ReactNode } from 'react';
 

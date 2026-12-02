@@ -32,7 +32,7 @@ export function partsOf(count: number): number[] {
 
 type Stage = { at: 'form' } | { at: 'making'; batch: string; count: number } | { at: 'done'; batch: string; count: number; made: number };
 
-export function BatchTab({ t, onDone }: { t: AddOnTranslate; onDone: () => void }): ReactNode {
+export function BatchTab({ t, head, onDone }: { t: AddOnTranslate; head?: ReactNode; onDone: () => void }): ReactNode {
   const locale = useLocaleTag();
   const batches = useWrite('voucher_batches');
   const chunks = useWrite('batch_chunks');
@@ -154,6 +154,7 @@ export function BatchTab({ t, onDone }: { t: AddOnTranslate; onDone: () => void 
     <>
       <SheetPane>
         <Stack gap="md">
+          {head}
           <Fixes t={t} wrong={what.failed === null ? wrong : { '': what.failed }} />
           <Input label={t('issue.batch.name', 'Name of the batch')} hint={t('issue.noteHint', 'For staff only.')} value={name} maxLength={80} required onChange={(event) => setName(event.target.value)} {...on('name')} />
           <NumberInput label={t('issue.batch.count', 'How many')} value={count} onChange={setCount} whole required hint={t('issue.batch.countRange', 'From 1 to {max}', { max: BATCH_MAX })} {...on('count')} />

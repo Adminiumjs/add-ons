@@ -6,6 +6,7 @@ import { wordsFor } from '../shared/messages.ts';
 import { ISSUE, REFUSAL, SHARED } from '../strings/index.ts';
 import { Refused, resetWorld, seed, world } from '../testing/host.tsx';
 import { BATCH_MAX, partsOf } from './BatchTab.tsx';
+import { CARD_BATCH_MAX } from './CardBatchTab.tsx';
 import { Issue } from './Issue.tsx';
 
 const t = wordsFor(SHARED, REFUSAL, ISSUE);
@@ -15,7 +16,7 @@ const ADJUSTS = { canChange: true, adjusts: [{ table: 'tbl_orders', tableLabel: 
 beforeEach(() => {
   resetWorld();
   seed('settings', [{ id: 1, card_min: '10.00', card_max: '500.00', cards_paused: false }]);
-  for (const table of ['gift_cards', 'card_actions', 'vouchers', 'voucher_batches', 'batch_chunks']) seed(table, []);
+  for (const table of ['gift_cards', 'card_actions', 'vouchers', 'voucher_batches', 'batch_chunks', 'card_batches', 'card_activations']) seed(table, []);
   world.api = (method, path) => {
     if (path.endsWith('/kit')) return { connectionId: 'c1' };
     if (path.includes('/adjusts')) return ADJUSTS;
@@ -26,7 +27,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 const desk = (): void => {
-  for (const no of ['create:card_actions', 'move:gift_cards:cancel-card', 'create:voucher_batches']) world.cannot.add(no);
+  for (const no of ['create:card_actions', 'move:gift_cards:cancel-card', 'create:voucher_batches', 'create:card_batches', 'create:card_activations']) world.cannot.add(no);
 };
 const viewer = (): void => {
   desk();
@@ -54,7 +55,7 @@ describe('Issue', () => {
   it('opens on the tab asked for when the role has it, and closes to a path of the dashboard only', async () => {
     world.search = { tab: 'batch', back: '/pages/offers-vouchers' };
     render(<Issue t={t} />);
-    expect((await screen.findByRole('tab', { name: 'Batch of codes' })).getAttribute('aria-selected')).toBe('true');
+    expect((await screen.findByRole('tab', { name: 'Batch' })).getAttribute('aria-selected')).toBe('true');
     cleanup();
     // The desk asking for the batch tab gets the one it has.
     desk();
@@ -225,7 +226,7 @@ describe('Issue', () => {
   });
 
   const batch = (count: string): void => {
-    tab('Batch of codes');
+    tab('Batch');
     type(/^Name of the batch/, 'Leaflet drop, October');
     type(/^How many/, count);
     type(/^Amount/, '5');
@@ -329,12 +330,141 @@ describe('Issue', () => {
 
   it('a batch needs a name, a count within five thousand and a last day', async () => {
     render(<Issue t={t} />);
-    tab('Batch of codes');
+    tab('Batch');
     type(/^How many/, '5001');
     fireEvent.click(screen.getByRole('button', { name: 'Make the codes' }));
     expect(await screen.findByText('Name the batch.')).toBeTruthy();
     expect(screen.getAllByText('From 1 to 5000').length).toBeGreaterThan(1);
     expect(screen.getByText('Say when the codes stop working.')).toBeTruthy();
     expect(world.calls.some((call) => call.kind === 'create' || call.kind === 'createEach')).toBe(false);
+  });
+});
+
+describe('printed gift cards', () => {
+  const cardBatch = (): void => {
+    tab('Batch');
+    fireEvent.click(shown().getByRole('radio', { name: 'Printed gift cards' }));
+  };
+
+  it('a role that makes card batches and no codes sees the cards form, with no switch; one that makes both picks', async () => {
+    world.cannot.add('create:voucher_batches');
+    world.search = { tab: 'batch' };
+    render(<Issue t={t} />);
+    expect(await shown().findByRole('button', { name: 'Make the cards' })).toBeTruthy();
+    expect(shown().queryByRole('radio', { name: 'Voucher codes' })).toBeNull();
+    cleanup();
+    world.cannot.delete('create:voucher_batches');
+    world.search = { tab: 'batch', batch: 'cards' };
+    render(<Issue t={t} />);
+    expect(await shown().findByRole('button', { name: 'Make the cards' })).toBeTruthy();
+    fireEvent.click(shown().getByRole('radio', { name: 'Voucher codes' }));
+    expect(shown().getByRole('button', { name: 'Make the codes' })).toBeTruthy();
+  });
+
+  it('ten cards of 25, to be sold later: one save of the batch, and the sheet printed with the token the save handed back', async () => {
+    world.once = (table, row) => (table === 'card_batches' ? [{ table: 'card_batches', key: String(row['id']), column: 'code', value: 'GB-7K2MW3HNQ4XP', print: 'tok-b' }] : []);
+    world.unreadable['gift_cards'] = ['code'];
+    render(<Issue t={t} />);
+    cardBatch();
+    type(/^How many/, '12');
+    type(/^Amount on each card/, '25');
+    type(/^Note/, 'Market stall, Saturday');
+    expect(shown().getByText('12 cards of 25.00, inactive until sold')).toBeTruthy();
+    // To be sold later: no "paid by" is asked, and none is sent.
+    expect(shown().queryByRole('radio', { name: 'Cash' })).toBeNull();
+    fireEvent.click(shown().getByRole('button', { name: 'Make the cards' }));
+    expect(await screen.findByText('12 gift cards made')).toBeTruthy();
+    expect(world.calls.find((call) => call.kind === 'create')).toMatchObject({ table: 'card_batches', values: { count: 12, amount: '25', active: false, paid_by: null, note: 'Market stall, Saturday' } });
+    expect(screen.getByText('2 sheets of A4')).toBeTruthy();
+    // No code is ever on this screen: the batch's own is what lets its maker print, and the cards' are on the sheet only.
+    expect(document.body.textContent).not.toMatch(/7K2M|GB-/);
+    fireEvent.click(screen.getByRole('button', { name: 'Print the cards' }));
+    await waitFor(() => expect(world.calls.find((call) => call.kind === 'document')).toMatchObject({ table: 'card_batches', values: 'gift-card-sheet', options: { print: true, once: 'tok-b' } }));
+    // A reader who reads no code has had their one print.
+    expect(await screen.findByText('Printed. Only a manager can print these cards again.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Print the cards' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('paid for already: active now, and how it was paid', async () => {
+    render(<Issue t={t} />);
+    cardBatch();
+    type(/^How many/, '1');
+    fireEvent.click(shown().getByRole('button', { name: '50.00' }));
+    fireEvent.click(shown().getByRole('radio', { name: 'Already, active now' }));
+    fireEvent.click(shown().getByRole('radio', { name: 'Card' }));
+    expect(shown().getByText('1 card of 50.00, active now')).toBeTruthy();
+    fireEvent.click(shown().getByRole('button', { name: 'Make the cards' }));
+    expect(await screen.findByText('1 gift card made')).toBeTruthy();
+    expect(screen.getByText('Each is active and holds its amount.')).toBeTruthy();
+    expect(world.calls.find((call) => call.kind === 'create')).toMatchObject({ table: 'card_batches', values: { count: 1, amount: '50', active: true, paid_by: 'card', note: null } });
+    // A manager prints again whenever: no token is needed, and none is sent.
+    fireEvent.click(screen.getByRole('button', { name: 'Print the cards' }));
+    await waitFor(() => expect(world.calls.find((call) => call.kind === 'document')).toMatchObject({ table: 'card_batches', values: 'gift-card-sheet', options: { print: true } }));
+    expect((world.calls.find((call) => call.kind === 'document')?.options as Record<string, unknown>)['once']).toBeUndefined();
+  });
+
+  it('a batch needs a count within the most and an amount inside the limits, and says so when cards are paused', async () => {
+    render(<Issue t={t} />);
+    cardBatch();
+    type(/^How many/, String(CARD_BATCH_MAX + 1));
+    type(/^Amount on each card/, '5');
+    fireEvent.click(shown().getByRole('button', { name: 'Make the cards' }));
+    expect(await screen.findByText('2 things need fixing')).toBeTruthy();
+    expect(shown().getAllByText('From 1 to 200').length).toBeGreaterThan(1);
+    expect(shown().getAllByText('From 10.00 to 500.00').length).toBeGreaterThan(1);
+    expect(world.calls.some((call) => call.kind === 'create')).toBe(false);
+    cleanup();
+    seed('settings', [{ id: 1, card_min: '10.00', card_max: '500.00', cards_paused: true }]);
+    world.before = (kind) => {
+      if (kind === 'create') throw new Refused('POSTING_REFUSED', '', { reason: 'not-allowed' });
+    };
+    render(<Issue t={t} />);
+    cardBatch();
+    type(/^How many/, '10');
+    type(/^Amount on each card/, '25');
+    fireEvent.click(shown().getByRole('button', { name: 'Make the cards' }));
+    expect(await screen.findByText('Gift cards are being brought in from the till. Try again when that has finished.')).toBeTruthy();
+  });
+
+  it('a role that activates and nothing else sees the one tab; the code is typed or scanned and Enter sends it', async () => {
+    for (const no of ['create:card_actions', 'create:vouchers', 'create:voucher_batches', 'create:card_batches']) world.cannot.add(no);
+    world.decide = (table, row) => (table === 'card_activations' ? { ...row, label: '9QXA', amount: '25.00' } : row);
+    render(<Issue t={t} />);
+    expect((await screen.findAllByRole('tab')).map((one) => one.textContent)).toEqual(['Activate']);
+    fireEvent.click(shown().getByRole('button', { name: 'Activate the card' }));
+    expect(await shown().findAllByText('Type or scan the code on the card.')).toHaveLength(2);
+    expect(world.calls.some((call) => call.kind === 'create')).toBe(false);
+    type(/^Code on the card/, ' gc-7k2m-w3hn-9qxa ');
+    fireEvent.keyDown(shown().getByLabelText(/^Code on the card/), { key: 'Enter' });
+    expect(await screen.findByText('Card activated')).toBeTruthy();
+    expect(world.calls.find((call) => call.kind === 'create')).toMatchObject({ table: 'card_activations', values: { card_code: 'gc-7k2m-w3hn-9qxa', paid_by: 'cash', note: null } });
+    expect(screen.getByText('•••• 9QXA')).toBeTruthy();
+    expect(screen.getByText('25.00')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Activate another' }));
+    expect((shown().getByLabelText(/^Code on the card/) as HTMLInputElement).value).toBe('');
+  });
+
+  it('says why a card is not activated, on the code', async () => {
+    const said: [Refused, string][] = [
+      [new Refused('VALIDATION_FAILED', 'Some values were refused.', { fields: { card_code: { code: 'unknown' } } }), 'No card has this code. Check it and try again.'],
+      [new Refused('POSTING_REFUSED', '', { reason: 'used-up' }), 'This card is already active.'],
+      [new Refused('POSTING_REFUSED', '', { reason: 'void' }), 'This card was cancelled. It cannot be sold.'],
+      [new Refused('POSTING_REFUSED', '', { reason: 'expired' }), 'This card has expired. It cannot be sold.'],
+      [new Refused('POSTING_REFUSED', '', { reason: 'not-valid' }), 'This card has no printed amount. Load it by hand under Gift card.'],
+      [new Refused('POSTING_REFUSED', '', { reason: 'not-allowed' }), 'Cards cannot be activated right now, or its amount is outside what a card may hold. Ask a manager.'],
+    ];
+    for (const [refused, words] of said) {
+      cleanup();
+      world.before = (kind) => {
+        if (kind === 'create') throw refused;
+      };
+      world.search = { tab: 'activate' };
+      render(<Issue t={t} />);
+      type(/^Code on the card/, 'GC-7K2M-W3HN-9QXA');
+      fireEvent.click(shown().getByRole('button', { name: 'Activate the card' }));
+      expect((await shown().findAllByText(words)).length, words).toBeGreaterThan(0);
+      // What was typed stays, to be fixed.
+      expect((shown().getByLabelText(/^Code on the card/) as HTMLInputElement).value).toBe('GC-7K2M-W3HN-9QXA');
+    }
   });
 });

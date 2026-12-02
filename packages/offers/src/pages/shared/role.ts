@@ -15,6 +15,10 @@ export interface Role {
   sendVoucher: boolean;
   issueVoucher: boolean;
   makeBatch: boolean;
+  /** Make a batch of printed gift cards. */
+  makeCardBatch: boolean;
+  /** Activate a printed card when it is sold, by its code. */
+  activateCard: boolean;
   /** Record a voucher's use by hand. */
   useVoucher: boolean;
   /** A whole code, where the table holds one. */
@@ -37,6 +41,8 @@ export function useRole(): Role {
     sendVoucher: access.canMove('vouchers', 'send-again'),
     issueVoucher: access.canCreate('vouchers'),
     makeBatch: access.canCreate('voucher_batches'),
+    makeCardBatch: access.canCreate('card_batches'),
+    activateCard: access.canCreate('card_activations'),
     useVoucher: access.canCreate('voucher_actions'),
     readsCode: access.canRead('gift_cards', ['code']),
     readsBalance: access.canRead('gift_cards', ['balance']),
