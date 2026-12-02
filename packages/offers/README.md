@@ -100,6 +100,44 @@ Offers cannot tell from a payment whether the order it pays holds a gift card:
 card, map `due` to what is due for goods, or refuse card payments on such an
 order with the posting's own `refuses`.
 
+## Printed cards sold at a counter
+
+A shop that sells gift cards for cash in person — at a market stall, over a
+counter — makes them in a batch: "so many cards, each worth so much"
+(`card_batches`: `count` from 1 to 200, `amount`, `active`, `paid_by`, `note`).
+The one save that writes the batch makes every card of it, or none
+(`make-cards`), each with the batch it came from (`gift_cards.batch_id`) and
+the value it carries (`gift_cards.face`). The least and the most a card is
+sold for, and the switch that pauses cards, hold here as for any card.
+
+- **Paid for already** (`active: true`, with how it was paid): each card is
+  active at once and holds its amount, with the last day a card gets.
+- **Paid for when sold** (`active: false`): each card is inactive and holds
+  nothing until the counter sells it. Then the code on the card is typed or
+  scanned into a new `card_activations` row (`card_code`, `paid_by`, `note`).
+  Adminium finds the card by the code — the person holding the card needs no
+  role that reads codes — and the ledger (`activate`) checks the code once
+  more, loads exactly the printed value and makes the card active, its months
+  starting that day. A card already active is refused as `used-up`, a
+  cancelled one as `void`, one past its last day as `expired`, and a card made
+  without a printed value as `not-valid`; a code nobody has is `unknown` on
+  `card_code`.
+
+The batch prints as `gift-card-sheet`: A4, ten cards the size of a business
+card (85 × 55 mm) to a page with light crop marks, each with the business
+name, "Gift card", its value, its code and its QR code, and either its last
+day or, while unsold, that it is good once activated. `gift-card-sheet-one`
+prints one card of a batch again, at the place on the sheet asked for
+(`position`, 1 to 10). The codes are on the sheet only. The save that makes a
+batch hands its maker one print of the sheet — the batch has a code of its own
+(`GB-`) for exactly that — so a counter role that reads no code prints the
+cards it just made, once; a role that reads codes prints them again.
+
+An app gives a counter role of its own exactly this, and nothing that reads a
+code: `card_batches` read and create, `gift_cards` read (with a `readable` list
+that leaves out `code`), and `card_activations` read and create (`creatable`:
+`card_code`, `paid_by`, `note`).
+
 ## Selling a pack online
 
 `voucher-sale-online@1`. The line carries what the pack is (`sale_amount`,
@@ -149,9 +187,10 @@ as text, so the same input always gives the same answer.
 
 ## The screens
 
-An Overview and eleven lists come from the manifest. Four screens are code,
+An Overview and twelve lists come from the manifest. Four screens are code,
 each its own file under `dist/pages/`: **Discounts** (make one and try it on
-a sample order), **Issue** (a card, a voucher, a batch), **Look up** (scan or
+a sample order), **Issue** (a card, a voucher, a batch of codes or of printed
+cards, and a printed card activated when it is sold), **Look up** (scan or
 type a code, or an email address for credit) and **Offer rules** (say which of
 your own tables takes discounts, takes a card, sells one). Their words are in
 `src/pages/strings/`, in eight languages; `node scripts/page-strings.mjs`
@@ -165,8 +204,9 @@ cancels it with its sale. A card dated for a day is sent that morning. A card
 sold online is told to be typed at checkout; one sold at a till, shown at the
 counter. A card
 and a voucher are drawn by `dist/documents.js` (`document-render@1`), on a
-page or on receipt paper, with the code in fours and as a QR picture; the code
-is in the print and is kept nowhere else.
+page or on receipt paper, with the code in fours and as a QR picture; printed
+cards of a batch, ten to a sheet of A4. The code is in the print and is kept
+nowhere else.
 
 An app that serves customers may show a card's balance: by its code, or by the
 link in the card's mail. Either answers the status, the balance and the last

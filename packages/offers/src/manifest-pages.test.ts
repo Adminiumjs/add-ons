@@ -74,12 +74,13 @@ describe('the rail', () => {
     for (const group of manifest.navGroups) expect(Object.keys(group.label), group.key).toEqual(LOCALES);
   });
 
-  it('lists eleven generated pages, each over one table of the add-on, in the order of the design', () => {
+  it('lists twelve generated pages, each over one table of the add-on, in the order of the design', () => {
     expect(pages.map((page) => `${String(page.nav.order)} ${page.ref} ${page.bindings.rows} ${page.nav.group}`)).toEqual([
       '20 offers-codes codes manifest:offers',
       '30 offers-vouchers vouchers manifest:offers',
       '35 offers-voucher-batches voucher_batches manifest:offers',
       '40 offers-gift-cards gift_cards manifest:offers',
+      '45 offers-card-batches card_batches manifest:offers',
       '60 offers-activity card_ledger manifest:offers',
       '65 offers-uses redemptions manifest:offers',
       '70 offers-groups groups manifest:offers-setup',
@@ -134,7 +135,8 @@ describe('what a generated page names is there', () => {
     expect(tabs).toEqual({
       vouchers: ['redemptions', 'voucher_actions', 'messages'],
       voucher_batches: ['vouchers', 'batch_chunks'],
-      gift_cards: ['card_ledger', 'card_actions', 'messages'],
+      gift_cards: ['card_ledger', 'card_actions', 'card_activations', 'messages'],
+      card_batches: ['gift_cards'],
     });
     for (const [parent, children] of Object.entries(tabs)) {
       for (const child of children) expect(tableOf(child).columns.some((column) => column.type === 'fk' && column.references === parent), `${child} → ${parent}`).toBe(true);

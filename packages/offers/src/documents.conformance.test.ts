@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import manifest from '../manifest.json' with { type: 'json' };
 import provider from './documents.ts';
 import { groupedCode } from './documents/render.ts';
+import { PER_SHEET, placeAsked } from './documents/sheet.ts';
 
 const NOW = { iso: '2026-10-01T10:00:00.000Z', timezone: 'Europe/Lisbon' };
 // A QR code as Adminium hands one: its text, its modules, and a picture of it.
@@ -19,25 +20,43 @@ const subject = (fields: Record<string, unknown>, more: Partial<DocumentSubject>
 // Money reaches a provider in the currency's smallest unit, a whole number.
 const CARD = { code: 'GC-7K2MW3HNQ4XP', qr: QR, amount: 1900, useBy: '2027-08-03', printedAt: NOW.iso };
 const VOUCHER = { code: 'AAAABBBB7K2M', qr: { ...QR, text: 'AAAABBBB7K2M' }, name: '10 classes', worth: 'pack', value: null, usesLeft: 6, usesTotal: 10, useBy: null, printedAt: NOW.iso };
+/** A printed card of a batch, as a row of the sheet's list: still to be sold, or sold and good until a day. */
+const ON_SHEET = (n: number, more: Record<string, unknown> = {}) => ({ code: `GC-7K2MW3HN${String(n).padStart(4, '0')}`, qr: { ...QR, text: `GC-7K2MW3HN${String(n).padStart(4, '0')}` }, amount: 2500, status: 'inactive', useBy: null, ...more });
+const sheetOf = (count: number, more: Record<string, unknown> = {}): Partial<DocumentSubject> => ({ collections: { cards: Array.from({ length: count }, (_, at) => ON_SHEET(at + 1, more)) } });
+const ONE = { ...ON_SHEET(7), status: 'active', useBy: '2027-08-03', balance: 1200, position: 4 };
 
 describeDocumentRenderer(provider, {
   settings: {},
-  subject: (kind) => subject(kind.id.startsWith('gift-card') ? CARD : VOUCHER),
-  // The name on a voucher; a card has no text of the place's own on it but its code.
-  textSlot: (kind) => (kind.id.startsWith('gift-card') ? 'code' : 'name'),
+  subject: (kind) => (kind.id === 'gift-card-sheet' ? subject({}, sheetOf(3)) : kind.id === 'gift-card-sheet-one' ? subject(ONE) : subject(kind.id.startsWith('gift-card') ? CARD : VOUCHER)),
+  // The name on a voucher; a card has no text of the place's own on it but its code. A sheet's every word is in its list.
+  textSlot: (kind) => (kind.id === 'gift-card-sheet' ? undefined : kind.id.startsWith('gift-card') ? 'code' : 'name'),
 });
 
-const html = async (kind: string, fields: Record<string, unknown>, more: Partial<DocumentSubject> = {}, paper: 'a6' | 'receipt-80mm' = kind.endsWith('-strip') ? 'receipt-80mm' : 'a6'): Promise<string> => {
+const html = async (kind: string, fields: Record<string, unknown>, more: Partial<DocumentSubject> = {}, paper: 'a4' | 'a6' | 'receipt-80mm' = kind.endsWith('-strip') ? 'receipt-80mm' : kind.startsWith('gift-card-sheet') ? 'a4' : 'a6'): Promise<string> => {
   const out = await provider.render({ kind, subject: subject(fields, more), formats: ['html'], paper, settings: {} });
   if (isDocumentError(out)) throw new Error(`refused: ${out.code} ${out.detail ?? ''}`);
   return new TextDecoder().decode((out[0] as RenderedDocument).bytes);
 };
 
 describe('what Offers prints', () => {
-  it('is four kinds, HTML only, each on its own paper, and the manifest declares the same four', () => {
-    expect(provider.kinds().map((kind) => `${kind.id} ${kind.formats.join(',')} ${kind.paper.join(',')} ${kind.coverage}`)).toEqual(['gift-card html a6 all', 'gift-card-strip html receipt-80mm all', 'voucher html a6 all', 'voucher-strip html receipt-80mm all']);
+  it('is six kinds, HTML only, each on its own paper, and the manifest declares the same six', () => {
+    expect(provider.kinds().map((kind) => `${kind.id} ${kind.formats.join(',')} ${kind.paper.join(',')} ${kind.coverage}`)).toEqual([
+      'gift-card html a6 all',
+      'gift-card-strip html receipt-80mm all',
+      'gift-card-sheet html a4 all',
+      'gift-card-sheet-one html a4 all',
+      'voucher html a6 all',
+      'voucher-strip html receipt-80mm all',
+    ]);
     const declared = manifest.documents as unknown as { kind: string; addOn: string; table: string; mapping: Record<string, { column: string }>; requestValues?: string[]; where?: unknown }[];
-    expect(declared.map((one) => `${one.kind} ${one.addOn} ${one.table}`)).toEqual(['gift-card offers gift_cards', 'gift-card-strip offers gift_cards', 'voucher offers vouchers', 'voucher-strip offers vouchers']);
+    expect(declared.map((one) => `${one.kind} ${one.addOn} ${one.table}`)).toEqual([
+      'gift-card offers gift_cards',
+      'gift-card-strip offers gift_cards',
+      'gift-card-sheet offers card_batches',
+      'gift-card-sheet-one offers gift_cards',
+      'voucher offers vouchers',
+      'voucher-strip offers vouchers',
+    ]);
     for (const one of declared) {
       const slots = provider.describe(one.kind).slots;
       // Every slot the manifest fills is one the kind has; every slot it must have is filled, asked for, or Adminium's own.
@@ -74,8 +93,9 @@ describe('what Offers prints', () => {
 
   it('two renders are the same bytes', async () => {
     for (const kind of provider.kinds()) {
-      const fields = kind.id.startsWith('gift-card') ? CARD : VOUCHER;
-      expect(await html(kind.id, fields), kind.id).toBe(await html(kind.id, fields));
+      const fields = kind.id === 'gift-card-sheet-one' ? ONE : kind.id.startsWith('gift-card') ? CARD : VOUCHER;
+      const more = kind.id === 'gift-card-sheet' ? sheetOf(12) : {};
+      expect(await html(kind.id, fields, more), kind.id).toBe(await html(kind.id, fields, more));
     }
   });
 
@@ -128,5 +148,107 @@ describe('what Offers prints', () => {
     expect(isDocumentError(none) && `${none.code} ${String(none.detail)}`).toBe('MISSING_SLOT code');
     const unknown = await provider.render({ kind: 'coupon', subject: subject(CARD), formats: ['html'], paper: 'a6', settings: {} });
     expect(isDocumentError(unknown) && unknown.code).toBe('UNSUPPORTED_KIND');
+  });
+});
+
+describe('printed gift cards, ten to a sheet of A4', () => {
+  const cards = (page: string): number => page.split('<div class="card" ').length - 1;
+  const pages = (page: string): number => page.split('<div class="page">').length - 1;
+
+  it('lists the cards of a batch with their codes and the value each carries, the codes Adminium reads and draws', () => {
+    const declared = (manifest.documents as unknown as { kind: string; mapping: Record<string, unknown>; requestValues?: string[]; where?: unknown }[]).filter((one) => one.kind.startsWith('gift-card-sheet'));
+    expect(declared[0]!.mapping).toEqual({
+      cards: { collection: { table: 'gift_cards', via: 'batch_id', orderBy: 'id', columns: { code: 'code', qr: 'code', amount: 'face', status: 'status', useBy: 'expires_on' }, where: { column: 'status', in: ['inactive', 'active'] } } },
+    });
+    // One card again, on the same sheet, at the place asked for; a credit has no code, and is never printed.
+    expect(declared[1]).toMatchObject({ mapping: { code: { column: 'code' }, qr: { column: 'code' }, amount: { column: 'face' }, balance: { column: 'balance' }, status: { column: 'status' }, useBy: { column: 'expires_on' } }, requestValues: ['position'], where: { column: 'kind', in: ['card'] } });
+  });
+
+  it('is A4 with no margin of its own: ten cards of 85 by 55 mm, two across and five down, in the middle, a page for every ten', async () => {
+    const page = await html('gift-card-sheet', {}, sheetOf(23));
+    expect(page).toContain('@page { size: A4; margin: 0; }');
+    expect(page).toContain('.card { position: absolute; width: 85mm; height: 55mm;');
+    expect(pages(page)).toBe(3);
+    expect(cards(page)).toBe(23);
+    expect(PER_SHEET).toBe(10);
+    // The first card at the top left of the block, the tenth at its bottom right: (210 − 170) / 2 and (297 − 275) / 2.
+    expect(page).toContain('<div class="card" style="left:20mm;top:11mm">');
+    expect(page).toContain('<div class="card" style="left:105mm;top:231mm">');
+    expect(page.indexOf('GC-7K2M-W3HN-0010')).toBeLessThan(page.indexOf('GC-7K2M-W3HN-0011'));
+  });
+
+  it('marks where to cut, in the margin and nowhere on a card', async () => {
+    const page = await html('gift-card-sheet', {}, sheetOf(10));
+    const marks = [...page.matchAll(/<i class="mark" style="left:([\d.]+)mm;top:([\d.]+)mm;width:([\d.]+)mm;height:([\d.]+)mm"><\/i>/g)].map((m) => m.slice(1).map(Number) as [number, number, number, number]);
+    // Three cuts across (two at the top, two at the bottom each) and six down (one at the left and the right each).
+    expect(marks).toHaveLength(3 * 2 + 6 * 2);
+    for (const [left, top, width, height] of marks) {
+      const inside = left + width > 20 && left < 190 && top + height > 11 && top < 286;
+      expect(inside, `${String(left)} ${String(top)}`).toBe(false);
+      expect(Math.max(width, height)).toBe(5);
+    }
+    expect(page).toContain('.mark { position: absolute; display: block; background: #9a9a9a; }');
+  });
+
+  it('says on each card whose it is, that it is a gift card, what it is worth, its code and its QR code', async () => {
+    const page = await html('gift-card-sheet', {}, { ...sheetOf(1), locale: 'de-DE', currency: 'EUR' });
+    expect(page).toContain('<html lang="de-DE" dir="ltr">');
+    expect(page).toContain('<div class="from">Daybreak Coffee</div>');
+    expect(page).toContain('<div class="title">Geschenkkarte</div>');
+    // The language's own figure: a no-break space before the sign.
+    expect(page).toContain('<div class="figure"><bdi>25,00\u00a0€</bdi></div>');
+    expect(page).toContain('<div class="code" dir="ltr">GC-7K2M-W3HN-0001</div>');
+    expect(page).toContain(`<img class="qr" alt="" src="${QR.png}">`);
+  });
+
+  it('a card still to be sold names no day: it is good once activated; a card sold says until when', async () => {
+    const later = await html('gift-card-sheet', {}, { ...sheetOf(1), locale: 'de-DE', currency: 'EUR' });
+    expect(later).toContain('<div class="small">Gültig ab Aktivierung an der Kasse</div>');
+    expect(later).not.toContain('Einlösbar bis');
+    const now = await html('gift-card-sheet', {}, { ...sheetOf(1, { status: 'active', useBy: '2027-08-03' }), locale: 'de-DE', currency: 'EUR' });
+    expect(now).toContain('<div class="small">Einlösbar bis 3. Aug. 2027</div>');
+    expect(now).not.toContain('Aktivierung');
+    // Sold, with no last day where the place sets none: nothing is said.
+    expect(await html('gift-card-sheet', {}, sheetOf(1, { status: 'active' }))).not.toContain('class="small"');
+    expect(await html('gift-card-sheet', {}, sheetOf(1))).toContain('Valid once activated at the counter');
+  });
+
+  it('is drawn in each of the eight languages, right to left in Arabic with the code left to right', async () => {
+    const words: Record<string, string> = { 'en-US': 'Gift card', 'de-DE': 'Geschenkkarte', 'fr-FR': 'Carte cadeau', 'da-DK': 'Gavekort', 'cs-CZ': 'Dárková karta', 'ar-EG': 'بطاقة هدية', 'zh-CN': '礼品卡', 'zh-TW': '禮品卡' };
+    for (const [locale, title] of Object.entries(words)) expect(await html('gift-card-sheet', {}, { ...sheetOf(1), locale }), locale).toContain(`<div class="title">${title}</div>`);
+    const arabic = await html('gift-card-sheet', {}, { ...sheetOf(1), locale: 'ar-EG' });
+    expect(arabic).toContain('<html lang="ar-EG" dir="rtl">');
+    expect(arabic).toContain('<div class="code" dir="ltr">GC-7K2M-W3HN-0001</div>');
+  });
+
+  it('writes what a person typed as text', async () => {
+    const page = await html('gift-card-sheet', {}, { ...sheetOf(1), business: { name: '<b>Bread "n" Butter</b>', lines: [] } });
+    expect(page).toContain('&lt;b&gt;Bread &quot;n&quot; Butter&lt;/b&gt;');
+    expect(page).not.toContain('<b>');
+  });
+
+  it('refuses a sheet with no card, or a card with no code', async () => {
+    const empty = await provider.render({ kind: 'gift-card-sheet', subject: subject({}, sheetOf(0)), formats: ['html'], paper: 'a4', settings: {} });
+    expect(isDocumentError(empty) && `${empty.code} ${String(empty.detail)}`).toBe('MISSING_SLOT cards');
+    const blank = await provider.render({ kind: 'gift-card-sheet', subject: subject({}, sheetOf(2, { code: '' })), formats: ['html'], paper: 'a4', settings: {} });
+    expect(isDocumentError(blank) && `${blank.code} ${String(blank.detail)}`).toBe('MISSING_SLOT cards.code');
+    const one = await provider.render({ kind: 'gift-card-sheet-one', subject: subject({ ...ONE, code: '' }), formats: ['html'], paper: 'a4', settings: {} });
+    expect(isDocumentError(one) && `${one.code} ${String(one.detail)}`).toBe('MISSING_SLOT code');
+    const wrong = await provider.render({ kind: 'gift-card-sheet', subject: subject({}, sheetOf(1)), formats: ['html'], paper: 'a6', settings: {} });
+    expect(isDocumentError(wrong) && wrong.code).toBe('INVALID_SUBJECT');
+  });
+
+  it('prints one card again at the place asked for, with the value printed on it, or what it holds when it has none', async () => {
+    const page = await html('gift-card-sheet-one', ONE);
+    expect(pages(page)).toBe(1);
+    expect(cards(page)).toBe(1);
+    // Place 4: the second row, on the right.
+    expect(page).toContain('<div class="card" style="left:105mm;top:66mm">');
+    expect(page).toContain('<bdi>$25.00</bdi>');
+    expect(page).toContain('Use it by Aug 3, 2027');
+    expect(await html('gift-card-sheet-one', { ...ONE, amount: null })).toContain('<bdi>$12.00</bdi>');
+    // The marks are the card's own: two at each of its four cuts.
+    expect(page.split('<i class="mark"').length - 1).toBe(8);
+    expect([placeAsked(undefined), placeAsked('1'), placeAsked(10), placeAsked(11), placeAsked('2.5'), placeAsked('x')]).toEqual([0, 0, 9, 0, 0, 0]);
   });
 });

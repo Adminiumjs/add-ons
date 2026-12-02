@@ -113,6 +113,17 @@ const after = (id: number, kind: string, taken: string, more: Row = {}): Row => 
 /** The line names itself to the recall: its table and its key. */
 const recalled = (key = 'g1') => line(key, { sale: { table: GIFTS, row: key } }, GIFTS);
 /** A studio's line selling Movement Ten: ten uses of a category, for $360.00, to Ava. */
+/** A batch of printed cards as its row reads, and where its posting comes from. */
+export const CARD_BATCHES = 'offers:card_batches';
+export const cardBatch = (more: Row = {}): Row => ({ id: 3, code: 'GB-7K2MW3HNQ4XP', label: 'Q4XP', count: 3, amount: '25.00', active: false, paid_by: null, note: 'Market stall, Saturday', ...more });
+const batchCall = (more: Partial<Called> = {}, batch: Row = cardBatch()): PostingInput =>
+  call({ action: 'make-cards', source: { table: CARD_BATCHES, row: String(batch['id']) }, lines: [line('', { batch: { table: CARD_BATCHES, row: String(batch['id']) } })], reads: { batch: [batch], cards: [] }, ...more });
+/** A printed card of a batch, waiting to be sold. */
+export const printed = (id: number, more: Row = {}): Row => card(id, '9QXA', '0.00', { status: 'inactive', issued_at: null, code: 'GC-7K2MW3HN9QXA', batch_id: 3, face: '25.00', notify: null, ...more });
+export const ACTIVATIONS = 'offers:card_activations';
+const sold = (key: string, cardId: number | null, code: string | null, more: PostingLine['inputs'] = {}): PostingLine => line(key, { card: cardId, code, reason: null, ...more });
+const activation = (lines: PostingLine[], cards: Row[], more: Partial<Called> = {}): PostingInput => call({ action: 'activate', source: { table: ACTIVATIONS, row: lines[0]?.line === '' ? '8' : (lines[0]?.line ?? '8') }, lines, reads: { card: cards }, ...more });
+
 export const packLine = (key: string, more: PostingLine['inputs'] = {}): PostingLine => line(key, { amount: '360.00', name: 'Movement Ten', uses: 10, what: 'category', target: { table: CATEGORIES, row: '4' }, holder_email: 'ava@lumen.example', holder_name: 'Ava Reyes', language: 'en-US', proved: true, tax_later: false, ...more }, PACK_LINES);
 /** The pack line `b1` made once its order was paid. */
 export const soldPack = (more: Row = {}): Row => classes(10, { id: 70, public_name: 'Movement Ten', sale_price: '360.00', sale_table: PACK_LINES, sale_row: 'b1', holder_email: 'ava@lumen.example', ...more });
@@ -734,5 +745,98 @@ export const ROWS_CASES: readonly RowsCase[] = [
     input: call({ action: 'recall-pack', lines: [recalledPack('b9'), recalledPack('b1'), recalledPack('b2')], reads: { pack: [soldPack({ status: 'voided' }), soldPack({ id: 71, sale_row: 'b2', status: 'expired' })], spent: [] } }),
     expect: { rows: [] },
     also: { notes: [{ line: 'b9', note: 'not-linked' }] },
+  },
+  {
+    name: 'P31 a batch of three printed cards of $25.00, to be sold later: each made inactive, holding nothing, with its value and its batch',
+    input: batchCall(),
+    expect: {
+      rows: [1, 2, 3].map((made) => ({ op: 'insert', table: 'gift_cards', label: `card:${String(made)}`, values: { kind: 'card', status: 'inactive', batch_id: 3, face: '25.00', source_table: CARD_BATCHES, source_row: '3' } })),
+    },
+  },
+  {
+    name: 'P31 …paid for already: each made active from now, until its last day, and loaded with its value by the row a card issued by hand gets',
+    input: batchCall({ settings: { ...SETTINGS, card_expiry_months: 12, card_reminder_days: 30 } }, cardBatch({ count: 2, active: true, paid_by: 'cash' })),
+    expect: {
+      rows: [1, 2].flatMap((made) => [
+        { op: 'insert', table: 'gift_cards', label: `card:${String(made)}`, values: { kind: 'card', status: 'active', batch_id: 3, face: '25.00', issued_at: NOW, expires_on: '2027-10-01', remind_on: '2027-09-01' } },
+        insert('card_ledger', { card_id: { '@row': `card:${String(made)}` }, kind: 'issue', taken: '-25.00', value: '25.00', balance_after: '25.00', note: 'Market stall, Saturday', source_table: CARD_BATCHES, source_row: '3', at: NOW }),
+      ]),
+    },
+  },
+  {
+    name: 'P31 …refused whole, by one word: under the least a card is sold for, over the most it holds, too many, or while cards are paused',
+    input: batchCall({}, cardBatch({ amount: '5.00' })),
+    expect: { rows: [], refusals: [{ line: '', reason: 'not-allowed' }] },
+  },
+  {
+    name: 'P31 …over the most',
+    input: batchCall({}, cardBatch({ amount: '600.00' })),
+    expect: { rows: [], refusals: [{ line: '', reason: 'not-allowed' }] },
+  },
+  {
+    name: 'P31 …more cards than one batch makes',
+    input: batchCall({}, cardBatch({ count: 201 })),
+    expect: { rows: [], refusals: [{ line: '', reason: 'not-allowed' }] },
+  },
+  {
+    name: 'P31 …while a till\'s cards are brought in',
+    input: batchCall({ settings: { ...SETTINGS, cards_paused: true } }),
+    expect: { rows: [], refusals: [{ line: '', reason: 'not-allowed' }] },
+  },
+  {
+    name: 'P32 a printed card sold at the counter: its code typed, it is loaded with its printed value and made active, and its months start',
+    input: activation([sold('8', 40, 'gc 7k2m-w3hn-9qxa', { reason: 'Sold at the stall' })], [printed(40)], { settings: { ...SETTINGS, card_expiry_months: 12, card_reminder_days: 30 } }),
+    expect: {
+      rows: [
+        insert('card_ledger', { card_id: 40, kind: 'issue', taken: '-25.00', value: '25.00', balance_after: '25.00', note: 'Sold at the stall', source_table: ACTIVATIONS, source_row: '8', at: NOW }, '8'),
+        update('gift_cards', 40, { status: 'active', issued_at: NOW, expires_on: '2027-10-01', remind_on: '2027-09-01', notify: 'card' }),
+      ],
+    },
+  },
+  {
+    name: 'P32 …its code without the letters, and a letter O typed for a nought, is the same code',
+    input: activation([sold('', 40, '7k2m oooo w3hn')], [printed(40, { code: 'GC-7K2M0000W3HN' })]),
+    expect: { rows: [insert('card_ledger', { card_id: 40, kind: 'issue', taken: '-25.00', source_table: ACTIVATIONS, source_row: '8' }, ''), update('gift_cards', 40, { status: 'active', issued_at: NOW, notify: 'card' })] },
+  },
+  {
+    name: 'P32 …a card already active, cancelled, or past its last day is not sold again',
+    input: activation(
+      [sold('8', 40, 'GC-7K2MW3HN9QXA'), sold('9', 41, 'GC-7K2MW3HN9QXB'), sold('10', 42, 'GC-7K2MW3HN9QXC')],
+      [printed(40, { status: 'active', balance: '25.00' }), printed(41, { code: 'GC-7K2MW3HN9QXB', status: 'void' }), printed(42, { code: 'GC-7K2MW3HN9QXC', expires_on: '2026-09-30' })],
+    ),
+    expect: {
+      rows: [],
+      refusals: [
+        { line: '8', reason: 'used-up' },
+        { line: '9', reason: 'void' },
+        { line: '10', reason: 'expired' },
+      ],
+    },
+  },
+  {
+    name: 'P32 …a card with no printed value, a card named without its code, or with another\'s, activates nothing',
+    input: activation(
+      [sold('8', 40, 'GC-7K2MW3HN9QXA'), sold('9', 41, null), sold('10', 42, 'GC-7K2MW3HN9QXA'), sold('11', null, 'GC-7K2MW3HN9QXA')],
+      [printed(40, { face: null, batch_id: null }), printed(41, { code: 'GC-7K2MW3HN9QXB' }), printed(42, { code: 'GC-7K2MW3HN9QXC' })],
+    ),
+    expect: {
+      rows: [],
+      refusals: [
+        { line: '8', reason: 'not-valid' },
+        { line: '9', reason: 'not-valid' },
+        { line: '10', reason: 'not-valid' },
+        { line: '11', reason: 'not-valid' },
+      ],
+    },
+  },
+  {
+    name: 'P32 …nor while cards are paused, nor when its value is past the most a card may hold today',
+    input: activation([sold('8', 40, 'GC-7K2MW3HN9QXA')], [printed(40)], { settings: { ...SETTINGS, cards_paused: true } }),
+    expect: { rows: [], refusals: [{ line: '8', reason: 'not-allowed' }] },
+  },
+  {
+    name: 'P32 …and the same card twice in one call is sold once',
+    input: activation([sold('8', 40, 'GC-7K2MW3HN9QXA'), sold('9', 40, 'GC-7K2MW3HN9QXA')], [printed(40)]),
+    expect: { rows: [insert('card_ledger', { card_id: 40, kind: 'issue', balance_after: '25.00' }, '8'), update('gift_cards', 40, { status: 'active' })], refusals: [{ line: '9', reason: 'used-up' }] },
   },
 ];

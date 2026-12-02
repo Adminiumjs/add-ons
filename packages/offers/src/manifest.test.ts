@@ -10,11 +10,13 @@
  * state it writes is a move the table lists.
  */
 
+import { POSTING_ROWS_MAX } from '@adminium/add-on-contracts';
 import { validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
+import { BATCH_CARDS_MAX } from './rows/cards.ts';
 
 interface Column {
   ref: string;
@@ -135,12 +137,14 @@ describe('the manifest', () => {
 });
 
 describe('the tables', () => {
-  it('are the twenty of the design, each with a key of its own, first', () => {
+  it('are the twenty-two of the design, each with a key of its own, first', () => {
     expect(tables.map((table) => table.ref).sort()).toEqual(
       [
         'applied',
         'batch_chunks',
         'card_actions',
+        'card_activations',
+        'card_batches',
         'card_ledger',
         'ceilings',
         'codes',
@@ -180,6 +184,7 @@ describe('the tables', () => {
     // never moved no old key, a card nobody opened by link no token. A discount code and a name are never empty.
     const alone = tables.flatMap((table) => table.columns.filter((column) => column.unique === true).map((column) => `${table.ref}.${column.ref}${column.nullable === true ? ' (may be empty)' : ''}`));
     expect(alone.sort()).toEqual([
+      'card_batches.code',
       'ceilings.role',
       'codes.code',
       'gift_cards.code (may be empty)',
@@ -400,10 +405,10 @@ describe('the states', () => {
 });
 
 describe('the ledger', () => {
-  it('is one ledger of fourteen actions, and money fails closed', () => {
+  it('is one ledger of sixteen actions, and money fails closed', () => {
     expect(ledgers).toHaveLength(1);
     expect(value).toMatchObject({ id: 'value', receipts: 'postings', refusal: 'value' });
-    expect(Object.keys(value.actions).sort()).toEqual(['card-action', 'expire', 'issue', 'make', 'move', 'recall', 'recall-pack', 'redeem', 'refund', 'sell', 'sell-pack', 'spend', 'void', 'voucher-action']);
+    expect(Object.keys(value.actions).sort()).toEqual(['activate', 'card-action', 'expire', 'issue', 'make', 'make-cards', 'move', 'recall', 'recall-pack', 'redeem', 'refund', 'sell', 'sell-pack', 'spend', 'void', 'voucher-action']);
     // No action lets a save through while the add-on cannot answer.
     for (const [name, action] of Object.entries(value.actions)) expect(action.unavailable, name).toBeUndefined();
   });
@@ -502,6 +507,16 @@ describe('the ledger', () => {
       void: { inputs: 'card rowRef', phases: 'post', reads: ['card: gift_cards by id ← input.card.row'], locks: cardLock, writes: 'card_ledger' },
       make: { inputs: 'batch link, size number', phases: 'post', reads: ['batch: voucher_batches by id ← input.batch'], locks: 'batch.id of voucher_batches', writes: 'vouchers' },
       move: { inputs: 'old_card text, kind text, amount decimal, at text, note text?, old_code text?, old_table text?', phases: 'post', reads: ['card: gift_cards by moved_from ← input.old_card'], locks: cardLock, writes: 'card_ledger, gift_cards' },
+      // A batch of printed cards, made with the batch: the cards it adds are locked as a card a sale makes is, by what reads them.
+      'make-cards': {
+        inputs: 'batch rowRef',
+        phases: 'post',
+        reads: ['batch: card_batches by id ← input.batch.row', 'cards: gift_cards by batch_id ← input.batch.row'],
+        locks: 'batch.id of card_batches, cards.id of gift_cards',
+        writes: 'gift_cards, card_ledger',
+      },
+      // A printed card sold: named by the code typed (Adminium's lookup fills the link), and checked against it again.
+      activate: { inputs: 'card link?, code text?, reason text?', phases: 'post', reads: [card], locks: cardLock, writes: 'card_ledger, gift_cards' },
     });
   });
 
@@ -512,10 +527,11 @@ describe('the ledger', () => {
         insert: ['kind', 'offer_id', 'code_id', 'voucher_id', 'reason_id', 'source_table', 'source_row', 'source_label', 'customer', 'amount', 'uses', 'prepaid', 'state', 'at'],
         update: { by: ['id'], set: ['state', 'at', 'given_back_at'] },
       },
-      // A card is inserted by the move, for an older card a till brings in under the code it has always had; and by a
-      // shopper's sale, with whom it is for and the line that made it. A card cancelled by its sale says why.
+      // A card is inserted by the move, for an older card a till brings in under the code it has always had; by a
+      // shopper's sale, with whom it is for and the line that made it; and by a batch of printed cards, with the value
+      // each carries and, when paid for already, its last day. A card cancelled by its sale says why.
       gift_cards: {
-        insert: ['kind', 'code', 'status', 'issued_at', 'moved_from', 'moved_table', 'moving', 'recipient_name', 'recipient_email', 'sender_name', 'message', 'language', 'source_table', 'source_row', 'send_on'],
+        insert: ['kind', 'code', 'status', 'issued_at', 'moved_from', 'moved_table', 'moving', 'recipient_name', 'recipient_email', 'sender_name', 'message', 'language', 'source_table', 'source_row', 'send_on', 'batch_id', 'face', 'expires_on', 'remind_on'],
         update: { by: ['id'], set: ['status', 'issued_at', 'expires_on', 'remind_on', 'notify', 'void_reason'] },
       },
       vouchers: {
@@ -597,6 +613,8 @@ describe('the ledger', () => {
     expect(own.sort()).toEqual([
       'batch_chunks make → make',
       'card_actions card-action → card-action via card_id',
+      'card_activations activate → activate',
+      'card_batches make-cards → make-cards',
       'gift_cards expire → expire',
       'gift_cards void → void',
       'voucher_actions voucher-action → voucher-action via voucher_id',
@@ -680,5 +698,43 @@ describe('the screens that are code', () => {
     // One rail, one order: no code page takes the place of a generated list.
     const taken = (manifest.pages as unknown as { nav: { order: number } }[]).map((page) => page.nav.order);
     for (const page of pages) if (page.nav !== undefined) expect(taken, page.ref).not.toContain(page.nav.order);
+  });
+});
+
+describe('printed gift cards', () => {
+  it('a batch asks for so many cards of one amount, paid for now or when each is sold, and is made whole by its own save', () => {
+    expect(columnOf('card_batches', 'count')).toMatchObject({ type: 'int', rules: { validation: { min: 1, max: BATCH_CARDS_MAX } } });
+    // Made already paid for, each card is two rows of one answer: the card, and the value put on it.
+    expect(2 * BATCH_CARDS_MAX).toBeLessThanOrEqual(POSTING_ROWS_MAX);
+    expect(columnOf('card_batches', 'amount')).toMatchObject({ type: 'money', scale: 'currency' });
+    expect(columnOf('card_batches', 'active')).toMatchObject({ type: 'bool', default: false });
+    expect(columnOf('card_batches', 'paid_by')).toMatchObject({ type: 'enum', enum: ['cash', 'card', 'other'], nullable: true, rules: { requiredWhen: { column: 'active', in: [true] } } });
+    expect(tableOf('card_batches').postings).toEqual([{ id: 'make-cards', into: { addOn: 'offers', ledger: 'value', action: 'make-cards' }, post: { on: { create: true } }, map: { batch: { row: true } } }]);
+    // What it made, and what is still to be sold, Adminium counts.
+    expect(rollupOf('card_batches', 'made')).toEqual({ from: 'gift_cards', via: 'batch_id', count: true });
+    expect(rollupOf('card_batches', 'unsold')).toEqual({ from: 'gift_cards', via: 'batch_id', count: true, where: { column: 'status', eq: 'inactive' } });
+  });
+
+  it('a batch has a code of its own, kept by its last four: the save that makes it hands its maker one print of the sheet', () => {
+    expect(columnOf('card_batches', 'code')).toMatchObject({ type: 'text', unique: true, rules: { code: { prefix: 'GB-', length: 12 } } });
+    expect(columnOf('card_batches', 'code').rules?.['code']).not.toHaveProperty('givenByLedger');
+    expect(columnOf('card_batches', 'label').rules).toEqual({ codeLast4: { of: 'code' } });
+  });
+
+  it('a card remembers its batch and the value it carries once sold', () => {
+    expect(columnOf('gift_cards', 'batch_id')).toEqual({ ref: 'batch_id', type: 'fk', references: 'card_batches', nullable: true, index: true });
+    expect(columnOf('gift_cards', 'face')).toEqual({ ref: 'face', type: 'money', scale: 'currency', nullable: true });
+  });
+
+  it('a card is sold by the code typed: Adminium finds it among every card, and the ledger says why one cannot be sold', () => {
+    expect(columnOf('card_activations', 'card_code')).toEqual({ ref: 'card_code', type: 'text', maxLength: 64, nullable: true });
+    // No condition on the lookup: an active, cancelled or expired card is found, and refused by name, not as "no such code".
+    expect(columnOf('card_activations', 'card_id')).toEqual({ ref: 'card_id', type: 'fk', references: 'gift_cards', nullable: true, rules: { lookup: { from: 'card_code', table: 'gift_cards', column: 'code' } } });
+    // What was sold, as the card says it, whatever the writer sends.
+    expect(columnOf('card_activations', 'label').rules).toEqual({ copy: { via: 'card_id', from: 'label', mode: 'always' } });
+    expect(columnOf('card_activations', 'amount').rules).toEqual({ copy: { via: 'card_id', from: 'face', mode: 'always' } });
+    expect(columnOf('card_activations', 'paid_by')).toMatchObject({ enum: ['cash', 'card', 'other'], default: 'cash' });
+    // The code typed goes to the ledger too, which checks it is the card's.
+    expect(tableOf('card_activations').postings).toEqual([{ id: 'activate', into: { addOn: 'offers', ledger: 'value', action: 'activate' }, post: { on: { create: true } }, map: { card: 'card_id', code: 'card_code', reason: 'note' } }]);
   });
 });

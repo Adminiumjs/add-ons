@@ -74,7 +74,7 @@ describe('the three roles', () => {
     // The manager opens every page there is — a new page with no grant fails here.
     expect(sees(manager)).toEqual(pages);
     expect(sees(desk)).toEqual(['activity', 'gift-cards', 'issue', 'look-up', 'overview', 'uses', 'vouchers']);
-    expect(sees(viewer)).toEqual(['activity', 'codes', 'discounts', 'gift-cards', 'look-up', 'overview', 'uses', 'voucher-batches', 'vouchers']);
+    expect(sees(viewer)).toEqual(['activity', 'card-batches', 'codes', 'discounts', 'gift-cards', 'look-up', 'overview', 'uses', 'voucher-batches', 'vouchers']);
     // A page a role opens is one whose table it reads: a list it could open and not read would be an empty promise.
     for (const role of roles) for (const ref of sees(role)) expect(pages, `${role.key}: ${ref}`).toContain(ref);
   });
@@ -95,9 +95,11 @@ describe('the three roles', () => {
       batch_chunks: 'rc',
       vouchers: 'rcu',
       voucher_actions: 'rc',
+      card_batches: 'rc',
       gift_cards: 'rcu',
       card_ledger: 'r',
       card_actions: 'rc',
+      card_activations: 'rc',
       redemptions: 'r',
       applied: 'r',
       postings: 'r',
@@ -114,6 +116,7 @@ describe('the three roles', () => {
       voucher_actions: 'rc',
       // (Read only, for the Overview's card: the spec gave the desk none, and its home page then showed an error.)
       voucher_batches: 'r',
+      card_batches: 'r',
       gift_cards: 'rcu',
       card_ledger: 'r',
       redemptions: 'r',
@@ -132,6 +135,7 @@ describe('the three roles', () => {
       voucher_batches: 'r',
       vouchers: 'r',
       voucher_actions: 'r',
+      card_batches: 'r',
       gift_cards: 'r',
       card_ledger: 'r',
       redemptions: 'r',
@@ -155,7 +159,9 @@ describe('the three roles', () => {
 describe('desk and viewer', () => {
   it('desk and viewer read no code, no address and no hash', () => {
     for (const role of [desk, viewer]) {
-      expect(columns(role, 'gift_cards', 'read'), role.key).toEqual(['kind', 'label', 'status', 'balance', 'expires_on', 'issued_at', 'send_on', 'resent_at', 'recipient_name', 'sender_name', 'language', 'moved_table', 'source_table', 'source_row']);
+      expect(columns(role, 'gift_cards', 'read'), role.key).toEqual(['kind', 'label', 'status', 'balance', 'expires_on', 'issued_at', 'send_on', 'resent_at', 'recipient_name', 'sender_name', 'language', 'moved_table', 'source_table', 'source_row', 'batch_id', 'face']);
+      // A batch is read without the code its maker prints it by; its cards' codes are on the sheet only.
+      expect(columns(role, 'card_batches', 'read'), role.key).not.toContain('code');
       const vouchers = columns(role, 'vouchers', 'read');
       for (const kept of ['code', 'holder_email', 'holder_key', 'holder_forgotten', 'sale_price']) expect(vouchers, `${role.key}: vouchers.${kept}`).not.toContain(kept);
       // Everything else of a voucher is theirs to read, the last four of its code among it.
@@ -274,5 +280,31 @@ describe('the mover\'s columns', () => {
     }
     // The manager changes every other setting.
     expect(columns(manager, 'settings', 'update').slice().sort()).toEqual(columnsOf('settings').filter((ref) => ref !== 'cards_paused').sort());
+  });
+});
+
+describe('printed gift cards', () => {
+  it('the manager makes a batch with its count, its amount and whether it is paid for, and nothing the ledger writes', () => {
+    expect(columns(manager, 'card_batches', 'create')).toEqual(['count', 'amount', 'active', 'paid_by', 'note']);
+    // The batch's own code is Adminium's, and is what hands its maker the one print of the sheet.
+    for (const kept of ['code', 'label', 'made', 'unsold', 'by', 'at']) expect(columns(manager, 'card_batches', 'create'), kept).not.toContain(kept);
+    expect(may(manager, 'card_batches', 'update')).toBe(false);
+    expect(may(manager, 'card_batches', 'delete')).toBe(false);
+  });
+
+  it('a card is activated by the code typed, never by naming the card', () => {
+    expect(columns(manager, 'card_activations', 'create')).toEqual(['card_code', 'paid_by', 'note']);
+    for (const role of roles) {
+      expect(columns(role, 'card_activations', 'create'), role.key).not.toContain('card_id');
+      expect(may(role, 'card_activations', 'update'), role.key).toBe(false);
+      expect(may(role, 'card_activations', 'delete'), role.key).toBe(false);
+    }
+  });
+
+  it('the desk and the viewer read a batch and make none, and activate nothing: value reaches a card by a sale or a manager', () => {
+    for (const role of [desk, viewer]) {
+      expect(holds(role, 'card_batches'), role.key).toBe('r');
+      expect(holds(role, 'card_activations'), role.key).toBe('');
+    }
   });
 });

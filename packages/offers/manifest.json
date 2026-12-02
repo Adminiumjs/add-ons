@@ -1647,6 +1647,160 @@
         ]
       },
       {
+        "ref": "card_batches",
+        "postings": [
+          {
+            "id": "make-cards",
+            "into": {
+              "addOn": "offers",
+              "ledger": "value",
+              "action": "make-cards"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "batch": {
+                "row": true
+              }
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "code",
+            "type": "text",
+            "maxLength": 16,
+            "unique": true,
+            "rules": {
+              "code": {
+                "prefix": "GB-",
+                "length": 12
+              }
+            }
+          },
+          {
+            "ref": "label",
+            "type": "text",
+            "maxLength": 4,
+            "nullable": true,
+            "rules": {
+              "codeLast4": {
+                "of": "code"
+              }
+            }
+          },
+          {
+            "ref": "count",
+            "type": "int",
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 200
+              }
+            }
+          },
+          {
+            "ref": "amount",
+            "type": "money",
+            "scale": "currency"
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "paid_by",
+            "type": "enum",
+            "enum": [
+              "cash",
+              "card",
+              "other"
+            ],
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "active",
+                "in": [
+                  true
+                ]
+              }
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "rules": {
+              "plainText": {
+                "digits": 20,
+                "max": 200
+              }
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "made",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "gift_cards",
+                "via": "batch_id",
+                "count": true
+              }
+            }
+          },
+          {
+            "ref": "unsold",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "gift_cards",
+                "via": "batch_id",
+                "count": true,
+                "where": {
+                  "column": "status",
+                  "eq": "inactive"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
         "ref": "gift_cards",
         "keyField": "label",
         "states": {
@@ -2140,6 +2294,19 @@
             "type": "fk",
             "references": "postings",
             "nullable": true
+          },
+          {
+            "ref": "batch_id",
+            "type": "fk",
+            "references": "card_batches",
+            "nullable": true,
+            "index": true
+          },
+          {
+            "ref": "face",
+            "type": "money",
+            "scale": "currency",
+            "nullable": true
           }
         ],
         "holders": {
@@ -2360,6 +2527,126 @@
               "other"
             ],
             "nullable": true
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "card_activations",
+        "postings": [
+          {
+            "id": "activate",
+            "into": {
+              "addOn": "offers",
+              "ledger": "value",
+              "action": "activate"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "card": "card_id",
+              "code": "card_code",
+              "reason": "note"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "card_code",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true
+          },
+          {
+            "ref": "card_id",
+            "type": "fk",
+            "references": "gift_cards",
+            "nullable": true,
+            "rules": {
+              "lookup": {
+                "from": "card_code",
+                "table": "gift_cards",
+                "column": "code"
+              }
+            }
+          },
+          {
+            "ref": "label",
+            "type": "text",
+            "maxLength": 4,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "card_id",
+                "from": "label",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "amount",
+            "type": "money",
+            "scale": "currency",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "card_id",
+                "from": "face",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "paid_by",
+            "type": "enum",
+            "enum": [
+              "cash",
+              "card",
+              "other"
+            ],
+            "default": "cash"
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "rules": {
+              "plainText": {
+                "digits": 20,
+                "max": 200
+              }
+            }
           },
           {
             "ref": "by",
@@ -2870,9 +3157,13 @@
         "table:@gift_cards:read",
         "table:@gift_cards:create",
         "table:@gift_cards:update",
+        "table:@card_batches:read",
+        "table:@card_batches:create",
         "table:@card_ledger:read",
         "table:@card_actions:read",
         "table:@card_actions:create",
+        "table:@card_activations:read",
+        "table:@card_activations:create",
         "table:@redemptions:read",
         "table:@applied:read",
         "table:@postings:read",
@@ -2897,6 +3188,7 @@
         "page:@offers-vouchers:view",
         "page:@offers-voucher-batches:view",
         "page:@offers-gift-cards:view",
+        "page:@offers-card-batches:view",
         "page:@offers-look-up:view",
         "page:@offers-issue:view",
         "page:@offers-activity:view",
@@ -3033,6 +3325,22 @@
             "budget",
             "combinable"
           ]
+        },
+        "card_batches": {
+          "creatable": [
+            "count",
+            "amount",
+            "active",
+            "paid_by",
+            "note"
+          ]
+        },
+        "card_activations": {
+          "creatable": [
+            "card_code",
+            "paid_by",
+            "note"
+          ]
         }
       }
     },
@@ -3052,6 +3360,7 @@
         "table:@voucher_actions:read",
         "table:@voucher_actions:create",
         "table:@gift_cards:read",
+        "table:@card_batches:read",
         "table:@gift_cards:create",
         "table:@gift_cards:update",
         "table:@card_ledger:read",
@@ -3082,7 +3391,9 @@
             "language",
             "moved_table",
             "source_table",
-            "source_row"
+            "source_row",
+            "batch_id",
+            "face"
           ],
           "creatable": [
             "kind",
@@ -3194,6 +3505,20 @@
               "use"
             ]
           }
+        },
+        "card_batches": {
+          "readable": [
+            "label",
+            "count",
+            "amount",
+            "active",
+            "paid_by",
+            "note",
+            "by",
+            "at",
+            "made",
+            "unsold"
+          ]
         }
       }
     },
@@ -3210,6 +3535,7 @@
         "table:@voucher_batches:read",
         "table:@voucher_actions:read",
         "table:@gift_cards:read",
+        "table:@card_batches:read",
         "table:@card_ledger:read",
         "table:@redemptions:read",
         "table:@applied:read",
@@ -3224,6 +3550,7 @@
         "page:@offers-vouchers:view",
         "page:@offers-voucher-batches:view",
         "page:@offers-gift-cards:view",
+        "page:@offers-card-batches:view",
         "page:@offers-look-up:view",
         "page:@offers-activity:view",
         "page:@offers-uses:view"
@@ -3244,7 +3571,9 @@
             "language",
             "moved_table",
             "source_table",
-            "source_row"
+            "source_row",
+            "batch_id",
+            "face"
           ]
         },
         "vouchers": {
@@ -3330,6 +3659,20 @@
         "group_members": {
           "readable": [
             "group_id"
+          ]
+        },
+        "card_batches": {
+          "readable": [
+            "label",
+            "count",
+            "amount",
+            "active",
+            "paid_by",
+            "note",
+            "by",
+            "at",
+            "made",
+            "unsold"
           ]
         }
       }
@@ -4885,8 +5228,101 @@
           "card_actions": {
             "noNew": true
           },
+          "card_activations": {
+            "noNew": true
+          },
           "messages": {
             "noNew": true
+          }
+        }
+      }
+    },
+    {
+      "ref": "offers-card-batches",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.offers.page.cardBatches",
+        "fallback": "Gift card batches"
+      },
+      "titles": {
+        "en-US": "Gift card batches",
+        "de-DE": "Geschenkkarten-Serien",
+        "fr-FR": "Séries de cartes cadeaux",
+        "da-DK": "Gavekortserier",
+        "cs-CZ": "Série dárkových karet",
+        "ar-EG": "دفعات بطاقات الهدايا",
+        "zh-CN": "礼品卡批次",
+        "zh-TW": "禮品卡批次"
+      },
+      "nav": {
+        "group": "manifest:offers",
+        "icon": "layers",
+        "order": 45
+      },
+      "bindings": {
+        "rows": "card_batches"
+      },
+      "config": {
+        "form": {
+          "v": 2,
+          "sections": [
+            {
+              "id": "s1",
+              "fields": [
+                {
+                  "column": "count",
+                  "control": "readonly"
+                },
+                {
+                  "column": "amount",
+                  "control": "readonly"
+                },
+                {
+                  "column": "active",
+                  "control": "readonly"
+                },
+                {
+                  "column": "paid_by",
+                  "control": "readonly"
+                },
+                {
+                  "column": "made",
+                  "control": "readonly"
+                },
+                {
+                  "column": "unsold",
+                  "control": "readonly"
+                },
+                {
+                  "column": "by",
+                  "control": "readonly"
+                },
+                {
+                  "column": "at",
+                  "control": "readonly"
+                },
+                {
+                  "column": "note",
+                  "control": "readonly",
+                  "span": 2
+                }
+              ]
+            }
+          ]
+        },
+        "tabs": {
+          "gift_cards": {
+            "noNew": true,
+            "empty": {
+              "en-US": "No cards in this batch",
+              "de-DE": "Keine Karten in dieser Serie",
+              "fr-FR": "Aucune carte dans cette série",
+              "da-DK": "Ingen kort i denne serie",
+              "cs-CZ": "V této sérii nejsou žádné karty",
+              "ar-EG": "لا توجد بطاقات في هذه الدفعة",
+              "zh-CN": "此批次中没有卡",
+              "zh-TW": "此批次中沒有卡"
+            }
           }
         }
       }
@@ -5379,6 +5815,88 @@
       },
       "requestValues": [
         "first"
+      ],
+      "where": {
+        "column": "kind",
+        "in": [
+          "card"
+        ]
+      }
+    },
+    {
+      "kind": "gift-card-sheet",
+      "addOn": "offers",
+      "table": "card_batches",
+      "name": {
+        "en-US": "Gift cards, sheet of 10",
+        "de-DE": "Geschenkkarten, Bogen mit 10",
+        "fr-FR": "Cartes cadeaux, planche de 10",
+        "da-DK": "Gavekort, ark med 10",
+        "cs-CZ": "Dárkové karty, arch po 10",
+        "ar-EG": "بطاقات هدايا، ورقة من 10",
+        "zh-CN": "礼品卡（每页 10 张）",
+        "zh-TW": "禮品卡（每頁 10 張）"
+      },
+      "mapping": {
+        "cards": {
+          "collection": {
+            "table": "gift_cards",
+            "via": "batch_id",
+            "orderBy": "id",
+            "columns": {
+              "code": "code",
+              "qr": "code",
+              "amount": "face",
+              "status": "status",
+              "useBy": "expires_on"
+            },
+            "where": {
+              "column": "status",
+              "in": [
+                "inactive",
+                "active"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "gift-card-sheet-one",
+      "addOn": "offers",
+      "table": "gift_cards",
+      "name": {
+        "en-US": "Gift card, one on a sheet",
+        "de-DE": "Geschenkkarte, einzeln auf dem Bogen",
+        "fr-FR": "Carte cadeau, une sur la planche",
+        "da-DK": "Gavekort, ét på arket",
+        "cs-CZ": "Dárková karta, jedna na archu",
+        "ar-EG": "بطاقة هدية، واحدة على الورقة",
+        "zh-CN": "礼品卡（单张，整页排版）",
+        "zh-TW": "禮品卡（單張，整頁排版）"
+      },
+      "mapping": {
+        "code": {
+          "column": "code"
+        },
+        "qr": {
+          "column": "code"
+        },
+        "amount": {
+          "column": "face"
+        },
+        "balance": {
+          "column": "balance"
+        },
+        "status": {
+          "column": "status"
+        },
+        "useBy": {
+          "column": "expires_on"
+        }
+      },
+      "requestValues": [
+        "position"
       ],
       "where": {
         "column": "kind",
@@ -8219,7 +8737,9 @@
             "recipient_name",
             "sender_name",
             "recipient_email",
-            "moved_table"
+            "moved_table",
+            "face",
+            "batch_id"
           ],
           "rows": {
             "table": "card_ledger",
@@ -8548,7 +9068,11 @@
               "language",
               "source_table",
               "source_row",
-              "send_on"
+              "send_on",
+              "batch_id",
+              "face",
+              "expires_on",
+              "remind_on"
             ],
             "update": {
               "by": [
@@ -9332,6 +9856,85 @@
                   {
                     "column": "moved_from",
                     "from": "input.old_card"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "card",
+                "column": "id",
+                "table": "gift_cards"
+              }
+            ],
+            "writes": [
+              "card_ledger",
+              "gift_cards"
+            ]
+          },
+          "make-cards": {
+            "inputs": {
+              "batch": "rowRef"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "batch",
+                "table": "card_batches",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.batch.row"
+                  }
+                ]
+              },
+              {
+                "as": "cards",
+                "table": "gift_cards",
+                "by": [
+                  {
+                    "column": "batch_id",
+                    "from": "input.batch.row"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "batch",
+                "column": "id",
+                "table": "card_batches"
+              },
+              {
+                "read": "cards",
+                "column": "id",
+                "table": "gift_cards"
+              }
+            ],
+            "writes": [
+              "gift_cards",
+              "card_ledger"
+            ]
+          },
+          "activate": {
+            "inputs": {
+              "card": "link?",
+              "code": "text?",
+              "reason": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "card",
+                "table": "gift_cards",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.card"
                   }
                 ]
               }
@@ -10488,6 +11091,15 @@
         },
         "gift_cards": {
           "is": "A gift card or store credit: a code that holds a money balance, spent at checkout until nothing is left. Not a voucher."
+        },
+        "card_batches": {
+          "is": "Gift cards printed together to be sold in person, all of one amount: active at once when already paid for, or inactive until each is sold.",
+          "columns": {
+            "unsold": "How many cards of the batch are still waiting to be sold."
+          }
+        },
+        "card_activations": {
+          "is": "A printed gift card sold at the counter: its code typed or scanned, which loaded the card with its printed amount and made it active."
         },
         "card_ledger": {
           "is": "Every row that put value on a gift card or took it off: a load, a payment, a refund back to the card."

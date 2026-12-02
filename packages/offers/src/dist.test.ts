@@ -98,10 +98,10 @@ describe("a screen carries its own words and nobody else's", () => {
 });
 
 describe('what Offers prints is a module of its own', () => {
-  it('is loaded like any provider, answers its four kinds, and is not the file that decides', async () => {
+  it('is loaded like any provider, answers its six kinds, and is not the file that decides', async () => {
     const built = (await import(/* @vite-ignore */ `${join(DIST, 'documents.js')}?${String(statSync(join(DIST, 'documents.js')).mtimeMs)}`)) as { default: { key: string; kinds: () => { id: string }[] } };
     expect(built.default.key).toBe('offers');
-    expect(built.default.kinds().map((kind) => kind.id)).toEqual(['gift-card', 'gift-card-strip', 'voucher', 'voucher-strip']);
+    expect(built.default.kinds().map((kind) => kind.id)).toEqual(['gift-card', 'gift-card-strip', 'gift-card-sheet', 'gift-card-sheet-one', 'voucher', 'voucher-strip']);
     const code = codeOf(readFileSync(join(DIST, 'documents.js'), 'utf8'));
     // Everything it needs is in it: nothing is left for Adminium to resolve.
     expect(code).not.toMatch(/^\s*import\s[^;]*\bfrom\b|\bimport\s*\(|\brequire\s*\(/m);

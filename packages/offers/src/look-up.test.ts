@@ -61,7 +61,8 @@ describe('the look-up', () => {
     const shown = Object.fromEntries(lookUp.kinds.map((kind) => [kind.id, { show: kind.show, rows: kind.rows === undefined ? null : `${kind.rows.table} by ${kind.rows.via}: ${kind.rows.columns.join(', ')}` }]));
     expect(shown).toEqual({
       'gift-card': {
-        show: ['kind', 'label', 'status', 'balance', 'expires_on', 'issued_at', 'send_on', 'resent_at', 'recipient_name', 'sender_name', 'recipient_email', 'moved_table'],
+        // A printed card waiting to be sold: the value it carries once sold, and the batch it came from.
+        show: ['kind', 'label', 'status', 'balance', 'expires_on', 'issued_at', 'send_on', 'resent_at', 'recipient_name', 'sender_name', 'recipient_email', 'moved_table', 'face', 'batch_id'],
         rows: 'card_ledger by card_id: at, kind, amount, balance_after, note, source_label',
       },
       pack: {

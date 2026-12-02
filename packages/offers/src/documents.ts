@@ -12,8 +12,9 @@
  */
 import type { DocumentError, DocumentKind, DocumentOutline, DocumentRenderer, RenderInput, RenderedDocument } from '@adminium/add-on-contracts';
 
-import { KINDS, kindOf, outlineOf } from './documents/kinds.ts';
+import { KINDS, isSheet, kindOf, outlineOf } from './documents/kinds.ts';
 import { draw } from './documents/render.ts';
+import { drawSheet } from './documents/sheet.ts';
 import { localeOf } from './documents/words.ts';
 
 const present = (value: unknown): boolean => value !== null && value !== undefined && String(value).trim() !== '';
@@ -32,8 +33,14 @@ const provider: DocumentRenderer = {
     if (kind === undefined) return { code: 'UNSUPPORTED_KIND', detail: input.kind };
     if (!kind.paper.includes(input.paper)) return { code: 'INVALID_SUBJECT', detail: `a ${kind.id} is printed on ${kind.paper.join(' or ')}, not on ${input.paper}` };
     for (const slot of outlineOf(kind.id).slots) if (slot.required && !present(input.subject.fields[slot.id])) return { code: 'MISSING_SLOT', detail: slot.id };
+    // A sheet of a batch prints its cards, each with its code: a sheet with none, or a card without one, is not drawn.
+    if (kind.id === 'gift-card-sheet') {
+      const cards = input.subject.collections['cards'] ?? [];
+      if (cards.length === 0) return { code: 'MISSING_SLOT', detail: 'cards' };
+      if (cards.some((card) => !present(card['code']))) return { code: 'MISSING_SLOT', detail: 'cards.code' };
+    }
     if (!input.formats.includes('html')) return [];
-    const { html } = draw(kind.id, input.subject);
+    const { html } = isSheet(kind.id) ? drawSheet(kind.id, input.subject) : draw(kind.id, input.subject);
     return [{ format: 'html', filename: `${kind.id}.html`, mediaType: 'text/html; charset=utf-8', bytes: new TextEncoder().encode(html), locale: localeOf(input.subject.locale), warnings: [] }];
   },
 };

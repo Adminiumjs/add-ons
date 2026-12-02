@@ -19,7 +19,7 @@ import type { PostingInput, PostingLine } from '@adminium/add-on-contracts';
 
 import { least, toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
-import { actedBy, amountText, Answer, Balances, read, reverseCardRows, same, scaleOf, textOf, wholeOf, written, yes, type Row } from './ledger.ts';
+import { actedBy, amountText, Answer, Balances, read, reverseCardRows, same, scaleOf, textOf, wholeOf, written, yes, type Row, type Scalar } from './ledger.ts';
 
 /** Why a card cannot be used as it stands; null when it can. A card not yet sold holds nothing to use. */
 function unusable(card: Row, today: string): 'inactive' | 'void' | 'expired' | null {
@@ -138,50 +138,65 @@ function lastDays(input: PostingInput): { expires_on: string; remind_on: string 
   return { expires_on: expires, remind_on: addDays(expires, -(wholeOf(input.settings['card_reminder_days']) ?? 30)) };
 }
 
+/** Whether the place has stopped making and loading cards: while a till's cards are brought in. */
+const cardsPaused = (input: PostingInput): boolean => yes(input.settings['cards_paused']);
+
 /**
- * Value put on a card: by a sale line once its order is paid (`issue`), or by
- * a manager's hand (`card-action`, action `issue` or `top_up`). The first
- * value a card gets makes it active; store credit is money given back, and
- * is written as such.
+ * Whether so much may go on a card that holds `balance`: never nothing, not
+ * under the least a card is sold for, and never past the most a card holds.
+ * Store credit is money given back, so only the most is asked of it.
+ */
+function withinLimits(input: PostingInput, amount: bigint, scale: number, on: { balance: bigint; credit: boolean }): boolean {
+  const [low, high] = [toUnits(input.settings['card_min'], scale), toUnits(input.settings['card_max'], scale)];
+  if (amount <= 0n) return false;
+  return !((!on.credit && low !== null && amount < low) || (high !== null && (on.balance + amount > high || (!on.credit && amount > high))));
+}
+
+/** What a card's first value writes on it: active from now, until the last day the place gives a card (credit has none). */
+function firstLoad(input: PostingInput, credit: boolean): Record<string, Scalar> {
+  const days = credit ? null : lastDays(input);
+  return { status: 'active', issued_at: input.now, ...(days === null ? {} : days) };
+}
+
+/** The ledger row that puts value on a card, and says what the card then holds. */
+function loadRow(input: PostingInput, line: PostingLine, balances: Balances, card: Scalar | { '@row': string }, kind: string, amount: bigint, after: bigint, note: string | null): Record<string, Scalar | { '@row': string }> {
+  return { card_id: card, kind, taken: balances.text(-amount), value: balances.text(amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...actedBy(input, line) };
+}
+
+/**
+ * Value put on a card: by a sale line once its order is paid (`issue`), by
+ * a manager's hand (`card-action`, action `issue` or `top_up`), or by the
+ * counter that sells a printed card of a batch (`activate`). The first value
+ * a card gets makes it active; store credit is money given back, and is
+ * written as such.
  */
 function load(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, card: Row, amount: bigint, opts: { byHand: boolean; note: string | null; judged?: boolean }): void {
-  const scale = balances.scale;
   const status = textOf(card['status']);
   const credit = textOf(card['kind']) === 'credit';
-  if (yes(input.settings['cards_paused']) && opts.judged !== true) return answer.refuse(line.line, 'not-allowed');
+  if (cardsPaused(input) && opts.judged !== true) return answer.refuse(line.line, 'not-allowed');
   if (status === 'void') return answer.refuse(line.line, 'void');
   const lastDay = textOf(card['expires_on']);
   if (status === 'expired' || (lastDay !== null && lastDay < input.today)) return answer.refuse(line.line, 'expired');
   // Store credit is given, never sold.
   if (credit && !opts.byHand) return answer.refuse(line.line, 'not-allowed');
   const balance = balances.of(card['id']);
-  const [low, high] = [toUnits(input.settings['card_min'], scale), toUnits(input.settings['card_max'], scale)];
-  const outside = opts.judged !== true && ((!credit && low !== null && amount < low) || (high !== null && (balance + amount > high || (!credit && amount > high))));
-  if (amount <= 0n || outside) return answer.refuse(line.line, 'not-allowed');
+  if (amount <= 0n || (opts.judged !== true && !withinLimits(input, amount, balances.scale, { balance, credit }))) return answer.refuse(line.line, 'not-allowed');
   const after = balances.move(card['id'], -amount);
   const first = status === 'inactive' && !balances.activated.has(String(card['id']));
   if (first) balances.activated.add(String(card['id']));
-  answer.insert('card_ledger', line.line, {
-    card_id: card['id'] ?? null,
-    kind: credit ? 'refund' : first ? 'issue' : 'top_up',
-    taken: balances.text(-amount),
-    value: balances.text(amount),
-    balance_after: balances.text(after),
-    ...(opts.note === null ? {} : { note: opts.note }),
-    ...actedBy(input, line),
-  });
-  // A card's months start again with every value put on it; credit never runs out.
-  const days = credit ? null : lastDays(input);
+  answer.insert('card_ledger', line.line, loadRow(input, line, balances, card['id'] ?? null, credit ? 'refund' : first ? 'issue' : 'top_up', amount, after, opts.note));
   if (first) {
     const sendOn = textOf(card['send_on']);
     answer.update('gift_cards', line.line, card['id'] ?? null, {
-      status: 'active',
-      issued_at: input.now,
-      ...(days === null ? {} : days),
+      ...firstLoad(input, credit),
       // Which first mail goes out: set once, in the write that makes the card active.
       notify: credit ? 'credit' : sendOn !== null && sendOn > input.today ? 'card_dated' : 'card',
     });
-  } else if (days !== null) answer.update('gift_cards', line.line, card['id'] ?? null, days);
+  } else if (!credit) {
+    // A card's months start again with every value put on it; credit never runs out.
+    const days = lastDays(input);
+    if (days !== null) answer.update('gift_cards', line.line, card['id'] ?? null, days);
+  }
 }
 
 /**
@@ -273,7 +288,6 @@ function madeFor(input: PostingInput, line: PostingLine, made: readonly Row[]): 
  */
 function makeCards(input: PostingInput, answer: Answer): void {
   const scale = scaleOf(...input.lines.map((line) => line.inputs['amount']), input.settings['card_min'], input.settings['card_max']);
-  const [low, high] = [toUnits(input.settings['card_min'], scale), toUnits(input.settings['card_max'], scale)];
   for (const line of input.lines) {
     if (textOf(line.inputs['card']) !== null) continue;
     const amount = toUnits(line.inputs['amount'], scale);
@@ -282,7 +296,7 @@ function makeCards(input: PostingInput, answer: Answer): void {
       answer.note(line.line, 'not-linked');
       continue;
     }
-    if (yes(input.settings['cards_paused']) || amount <= 0n || (low !== null && amount < low) || (high !== null && amount > high)) {
+    if (cardsPaused(input) || !withinLimits(input, amount, scale, { balance: 0n, credit: false })) {
       answer.refuse(line.line, 'not-allowed');
       continue;
     }
@@ -492,6 +506,94 @@ export function cardAction(input: PostingInput, answer: Answer): void {
     }
     const after = balances.move(card['id'], -amount);
     answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'adjust', taken: balances.text(-amount), value: balances.text(amount < 0n ? -amount : amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...actedBy(input, line) });
+  }
+}
+
+/** The most cards one batch makes: two rows each when they are sold at once, inside the most rows one answer may hold. */
+export const BATCH_CARDS_MAX = 200;
+
+/**
+ * A BATCH OF PRINTED CARDS: so many cards of one amount, made in the save
+ * that writes the batch, all of them or none.
+ *
+ * Each card remembers the batch it came from and the value it carries
+ * (`face`), which is what its print shows. Made to be sold later — a card
+ * at a market stall, paid for when somebody takes it — it is inactive and
+ * holds nothing until the counter activates it (`activate`, below). Made
+ * already paid for, each is active at once and loaded with its value by the
+ * same row a card issued by hand gets, with the same last day.
+ *
+ * Whether cards are made at all, and of what amount, is judged as for any
+ * card sold: never while a till's cards are brought in, never under the least
+ * nor over the most a card holds.
+ */
+export function makeBatch(input: PostingInput, answer: Answer): void {
+  const batches = read(input, 'batch');
+  for (const line of input.lines) {
+    const named = line.inputs['batch'] as { row?: unknown } | null | undefined;
+    const batch = batches.find((one) => same(one['id'], named?.row)) ?? (batches.length === 1 ? batches[0] : undefined);
+    if (batch === undefined) throw new Error('a batch was made that was not read');
+    const count = wholeOf(batch['count']);
+    const balances = new Balances([], scaleOf(batch['amount'], input.settings['card_min'], input.settings['card_max']));
+    const amount = toUnits(batch['amount'], balances.scale);
+    if (cardsPaused(input) || count === null || count < 1 || count > BATCH_CARDS_MAX || amount === null || !withinLimits(input, amount, balances.scale, { balance: 0n, credit: false })) {
+      answer.refuse(line.line, 'not-allowed');
+      continue;
+    }
+    const sold = yes(batch['active']);
+    const face = balances.text(amount);
+    const source = actedBy(input, line);
+    const note = textOf(batch['note']);
+    for (let made = 1; made <= count; made += 1) {
+      const label = `card:${String(made)}`;
+      answer.insert('gift_cards', line.line, { kind: 'card', status: 'inactive', batch_id: batch['id'] ?? null, face, source_table: source.source_table, source_row: source.source_row, ...(sold ? firstLoad(input, false) : {}) }, label);
+      if (sold) answer.insert('card_ledger', line.line, loadRow(input, line, balances, { '@row': label }, 'issue', amount, balances.move(label, -amount), note));
+    }
+  }
+}
+
+/** A code as it is compared: capitals, letters and digits only, read as Adminium reads a typed code (O is 0, I and L are 1). */
+const folded = (code: string): string => code.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+
+/** Whether a typed code is this card's: with its two letters or without them, spaced and cased any way. */
+export function isCodeOf(typed: unknown, stored: unknown): boolean {
+  const [given, kept] = [folded(textOf(typed) ?? ''), folded(textOf(stored) ?? '')];
+  if (given === '' || kept === '') return false;
+  return given === kept || (kept.startsWith('GC') && given === kept.slice(2));
+}
+
+/**
+ * A PRINTED CARD SOLD AT THE COUNTER: the person holding it types or scans
+ * its code, and the card is loaded with exactly the value it was printed
+ * with, and made active, with its last day from today.
+ *
+ * Adminium finds the card by the code typed (the row's link is its to fill);
+ * the code is checked here once more, so a row that names a card without its
+ * code activates nothing. Refused, by name, for a card that is already
+ * active (`used-up`), cancelled (`void`), past its last day (`expired`), or
+ * carries no printed value (`not-valid`: it was not made in a batch, and is
+ * loaded by hand). Cards paused, and a value outside what a card is sold
+ * for today, are refused as any load is (`not-allowed`).
+ */
+export function activate(input: PostingInput, answer: Answer): void {
+  const cards = read(input, 'card');
+  const balances = new Balances(cards, scaleFor(input, [], cards, [input.settings['card_min'], input.settings['card_max'], ...cards.map((card) => card['face'])]));
+  for (const line of input.lines) {
+    const card = balances.card(line.inputs['card']);
+    if (card === undefined || textOf(card['kind']) !== 'card' || !isCodeOf(line.inputs['code'], card['code'])) {
+      answer.refuse(line.line, 'not-valid');
+      continue;
+    }
+    const status = textOf(card['status']);
+    const lastDay = textOf(card['expires_on']);
+    if (status === 'void') answer.refuse(line.line, 'void');
+    else if (status === 'expired' || (lastDay !== null && lastDay < input.today)) answer.refuse(line.line, 'expired');
+    else if (status !== 'inactive' || balances.activated.has(String(card['id']))) answer.refuse(line.line, 'used-up');
+    else {
+      const face = toUnits(card['face'], balances.scale);
+      if (face === null || face <= 0n) answer.refuse(line.line, 'not-valid');
+      else load(input, answer, line, balances, card, face, { byHand: true, note: textOf(line.inputs['reason']) });
+    }
   }
 }
 

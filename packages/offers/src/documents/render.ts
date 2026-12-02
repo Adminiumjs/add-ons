@@ -15,8 +15,8 @@ import type { DocumentQrValue, DocumentSubject } from '@adminium/add-on-contract
 import { isCard, isStrip } from './kinds.ts';
 import { RTL, localeOf, say } from './words.ts';
 
-const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value)).trim();
+export const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value)).trim();
 
 /**
  * A code as a person reads it: its two letters, then fours. A card's code is
@@ -36,7 +36,7 @@ export function groupedCode(stored: string, word: string): string {
  * smallest unit, a whole number (1900 is $19.00); a voucher's value is a
  * plain figure as it is kept (`5.000`).
  */
-function money(value: unknown, subject: DocumentSubject, locale: string, minor: boolean): string {
+export function money(value: unknown, subject: DocumentSubject, locale: string, minor: boolean): string {
   const amount = Number(text(value));
   if (text(value) === '' || !Number.isFinite(amount)) return '';
   // Adminium's own count of a currency's decimals, never the language data's: the two differ for a few currencies,
@@ -55,7 +55,7 @@ export function currencyScale(code: string): number {
 }
 
 /** A day as the language writes it. A bare day is that day; a moment is the day it was on the venue's clock. */
-function day(value: unknown, subject: DocumentSubject, locale: string): string {
+export function day(value: unknown, subject: DocumentSubject, locale: string): string {
   const read = text(value);
   if (!/^\d{4}-\d{2}-\d{2}/.test(read)) return '';
   const bare = read.length === 10;

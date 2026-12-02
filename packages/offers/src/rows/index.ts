@@ -1,10 +1,11 @@
 /**
  * WHICH ROWS A POSTING MAKES.
  *
- * One ledger, `value`, and twelve actions: a use of an offer, a card paying,
+ * One ledger, `value`, and its actions: a use of an offer, a card paying,
  * money back to a card, value put on one (and the card a sale makes), a card
  * a sale loaded cancelled with the sale, a manager's hand, a card closed, a
- * voucher used or sold or made, an old card brought in. Adminium calls with
+ * voucher used or sold or made, an old card brought in, a batch of printed
+ * cards made, and one of them sold at the counter. Adminium calls with
  * everything the answer may depend on and writes what comes back itself.
  * Whether the call is a look ahead, a dry run or the save changes nothing:
  * the same question has the same answer.
@@ -15,12 +16,12 @@
 
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
-import { cardAction, close, issue, move, recall, refund, spend, unissue } from './cards.ts';
+import { activate, cardAction, close, issue, makeBatch, move, recall, refund, spend, unissue } from './cards.ts';
 import { Answer, reverseCardRows } from './ledger.ts';
 import { make, recallPack, redeem, sell, sellPack, voucherAction } from './uses.ts';
 
 /** What a row that takes back another is called, by the action whose row it takes back. */
-const TAKEN_BACK: Readonly<Record<string, string>> = { spend: 'refund', refund: 'adjust', issue: 'adjust', recall: 'adjust', 'card-action': 'adjust', void: 'adjust', expire: 'adjust', move: 'adjust' };
+const TAKEN_BACK: Readonly<Record<string, string>> = { spend: 'refund', refund: 'adjust', issue: 'adjust', recall: 'adjust', 'card-action': 'adjust', void: 'adjust', expire: 'adjust', move: 'adjust', 'make-cards': 'adjust', activate: 'adjust' };
 
 export function rows(input: PostingInput): PostingOutput {
   const answer = new Answer();
@@ -45,6 +46,8 @@ export function rows(input: PostingInput): PostingOutput {
   else if (action === 'voucher-action') voucherAction(input, answer);
   else if (action === 'make') make(input, answer);
   else if (action === 'move') move(input, answer);
+  else if (action === 'make-cards') makeBatch(input, answer);
+  else if (action === 'activate') activate(input, answer);
   else throw new Error(`an action this ledger does not have: ${action}`);
   return answer.out(input.phase);
 }
