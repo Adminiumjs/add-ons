@@ -1662,9 +1662,7 @@
               }
             },
             "map": {
-              "batch": {
-                "row": true
-              }
+              "batch": "id"
             }
           }
         ],
@@ -9874,7 +9872,7 @@
           },
           "make-cards": {
             "inputs": {
-              "batch": "rowRef"
+              "batch": "link?"
             },
             "phases": [
               "post"
@@ -9886,7 +9884,7 @@
                 "by": [
                   {
                     "column": "id",
-                    "from": "input.batch.row"
+                    "from": "input.batch"
                   }
                 ]
               },
@@ -9896,17 +9894,12 @@
                 "by": [
                   {
                     "column": "batch_id",
-                    "from": "input.batch.row"
+                    "from": "input.batch"
                   }
                 ]
               }
             ],
             "locks": [
-              {
-                "read": "batch",
-                "column": "id",
-                "table": "card_batches"
-              },
               {
                 "read": "cards",
                 "column": "id",

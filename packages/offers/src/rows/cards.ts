@@ -526,12 +526,20 @@ export const BATCH_CARDS_MAX = 200;
  * Whether cards are made at all, and of what amount, is judged as for any
  * card sold: never while a till's cards are brought in, never under the least
  * nor over the most a card holds.
+ *
+ * The batch names itself by its key (`map: {batch: "id"}`, a link), not as a
+ * row (`{row: true}`): before the save writes it — when Adminium names the
+ * locks — a new row has no key, and a row named without one is looked for
+ * by the text "undefined", which Postgres refuses for a number. Nor is the
+ * batch locked: nobody else sees it until its save commits.
  */
 export function makeBatch(input: PostingInput, answer: Answer): void {
   const batches = read(input, 'batch');
   for (const line of input.lines) {
-    const named = line.inputs['batch'] as { row?: unknown } | null | undefined;
-    const batch = batches.find((one) => same(one['id'], named?.row)) ?? (batches.length === 1 ? batches[0] : undefined);
+    // The batch by its own key, as a link: a row being made has none until it is written, and is then read by it.
+    // Asked before then (to name what the save locks), there is nothing to make yet.
+    if (textOf(line.inputs['batch']) === null) continue;
+    const batch = batches.find((one) => same(one['id'], line.inputs['batch']));
     if (batch === undefined) throw new Error('a batch was made that was not read');
     const count = wholeOf(batch['count']);
     const balances = new Balances([], scaleOf(batch['amount'], input.settings['card_min'], input.settings['card_max']));

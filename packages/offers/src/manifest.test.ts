@@ -508,11 +508,13 @@ describe('the ledger', () => {
       make: { inputs: 'batch link, size number', phases: 'post', reads: ['batch: voucher_batches by id ← input.batch'], locks: 'batch.id of voucher_batches', writes: 'vouchers' },
       move: { inputs: 'old_card text, kind text, amount decimal, at text, note text?, old_code text?, old_table text?', phases: 'post', reads: ['card: gift_cards by moved_from ← input.old_card'], locks: cardLock, writes: 'card_ledger, gift_cards' },
       // A batch of printed cards, made with the batch: the cards it adds are locked as a card a sale makes is, by what reads them.
+      // The batch itself is not locked: it is the row this very save makes, which nobody else sees until it commits, and a
+      // lock standing on it would have had no name when the save took its locks (a single create would start again, and fail).
       'make-cards': {
-        inputs: 'batch rowRef',
+        inputs: 'batch link?',
         phases: 'post',
-        reads: ['batch: card_batches by id ← input.batch.row', 'cards: gift_cards by batch_id ← input.batch.row'],
-        locks: 'batch.id of card_batches, cards.id of gift_cards',
+        reads: ['batch: card_batches by id ← input.batch', 'cards: gift_cards by batch_id ← input.batch'],
+        locks: 'cards.id of gift_cards',
         writes: 'gift_cards, card_ledger',
       },
       // A printed card sold: named by the code typed (Adminium's lookup fills the link), and checked against it again.
@@ -709,7 +711,8 @@ describe('printed gift cards', () => {
     expect(columnOf('card_batches', 'amount')).toMatchObject({ type: 'money', scale: 'currency' });
     expect(columnOf('card_batches', 'active')).toMatchObject({ type: 'bool', default: false });
     expect(columnOf('card_batches', 'paid_by')).toMatchObject({ type: 'enum', enum: ['cash', 'card', 'other'], nullable: true, rules: { requiredWhen: { column: 'active', in: [true] } } });
-    expect(tableOf('card_batches').postings).toEqual([{ id: 'make-cards', into: { addOn: 'offers', ledger: 'value', action: 'make-cards' }, post: { on: { create: true } }, map: { batch: { row: true } } }]);
+    // By its key, not as a row: a row being made has no key when Adminium names the save's locks, and is read by none.
+    expect(tableOf('card_batches').postings).toEqual([{ id: 'make-cards', into: { addOn: 'offers', ledger: 'value', action: 'make-cards' }, post: { on: { create: true } }, map: { batch: 'id' } }]);
     // What it made, and what is still to be sold, Adminium counts.
     expect(rollupOf('card_batches', 'made')).toEqual({ from: 'gift_cards', via: 'batch_id', count: true });
     expect(rollupOf('card_batches', 'unsold')).toEqual({ from: 'gift_cards', via: 'batch_id', count: true, where: { column: 'status', eq: 'inactive' } });

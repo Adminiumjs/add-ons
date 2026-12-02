@@ -117,7 +117,7 @@ const recalled = (key = 'g1') => line(key, { sale: { table: GIFTS, row: key } },
 export const CARD_BATCHES = 'offers:card_batches';
 export const cardBatch = (more: Row = {}): Row => ({ id: 3, code: 'GB-7K2MW3HNQ4XP', label: 'Q4XP', count: 3, amount: '25.00', active: false, paid_by: null, note: 'Market stall, Saturday', ...more });
 const batchCall = (more: Partial<Called> = {}, batch: Row = cardBatch()): PostingInput =>
-  call({ action: 'make-cards', source: { table: CARD_BATCHES, row: String(batch['id']) }, lines: [line('', { batch: { table: CARD_BATCHES, row: String(batch['id']) } })], reads: { batch: [batch], cards: [] }, ...more });
+  call({ action: 'make-cards', source: { table: CARD_BATCHES, row: String(batch['id']) }, lines: [line('', { batch: batch['id'] ?? null })], reads: { batch: [batch], cards: [] }, ...more });
 /** A printed card of a batch, waiting to be sold. */
 export const printed = (id: number, more: Row = {}): Row => card(id, '9QXA', '0.00', { status: 'inactive', issued_at: null, code: 'GC-7K2MW3HN9QXA', batch_id: 3, face: '25.00', notify: null, ...more });
 export const ACTIVATIONS = 'offers:card_activations';
@@ -762,6 +762,11 @@ export const ROWS_CASES: readonly RowsCase[] = [
         insert('card_ledger', { card_id: { '@row': `card:${String(made)}` }, kind: 'issue', taken: '-25.00', value: '25.00', balance_after: '25.00', note: 'Market stall, Saturday', source_table: CARD_BATCHES, source_row: '3', at: NOW }),
       ]),
     },
+  },
+  {
+    name: 'P31 …asked before the batch is written, when it has no key yet: nothing to make, and nothing refused',
+    input: call({ action: 'make-cards', source: { table: CARD_BATCHES, row: '' }, lines: [line('', { batch: null })], reads: { batch: [], cards: [] } }),
+    expect: { rows: [] },
   },
   {
     name: 'P31 …refused whole, by one word: under the least a card is sold for, over the most it holds, too many, or while cards are paused',
