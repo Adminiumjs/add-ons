@@ -1,7 +1,7 @@
 /**
  * THE MANIFEST, HELD TO WHAT IT PROMISES.
  *
- * Validated with the validator an install of Adminium 0.3.65 uses, then held
+ * Validated with the validator this package is built against, then held
  * to what a validator cannot see at a glance: that its two landing tables
  * carry every column Adminium reads, as the engine names them; that both are
  * numbered; that the reader writes nothing; and that every word a person
@@ -50,22 +50,22 @@ const landing = (manifest.addOn as unknown as { landing: Record<'pages' | 'funne
 const WRITES = ['create', 'update', 'delete', 'import'];
 
 describe('the manifest', () => {
-  it('validates with the validator an Adminium 0.3.65 install uses, and names the one file the build writes', () => {
+  it('validates with the validator it is built against, and names the one file the build writes', () => {
     const result = validateManifest(manifest);
     expect(result.ok ? [] : result.issues.map((issue) => `${String(issue.path)}: ${issue.message}`)).toEqual([]);
     expect(manifest.addOn.pages.map((page) => page.client)).toEqual([OUTPUT.pages.pages]);
     for (const page of manifest.addOn.pages) expect(BUILT_FILES).toContain(page.client);
   });
 
-  it('is the landing pages add-on: every app, no connection, filed under marketing, on the release that draws landing pages', () => {
+  it('is the landing pages add-on: every app, no connection, filed under marketing, on the release that edits its pages on the canvas', () => {
     expect(manifest.kind).toBe('add-on');
     expect(manifest.key).toBe('pages');
     expect(manifest.name).toBe('Landing pages');
     expect(manifest.addOn.attaches).toEqual([{ app: '*', range: '*' }]);
     expect(manifest.addOn.connect).toEqual({ kind: 'none' });
     expect(manifest.categories).toEqual(['marketing']);
-    // 0.3.65: the release that knows `addOn.landing`, draws a live page for a stranger and seals its publishing.
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.65');
+    // The first release that lends the page canvas, publishes a site-format page and draws one for a stranger.
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.96');
     expect(manifest.requiredSchema.prefixed).toBe(true);
     // No code of its own runs on a server: Adminium draws every page.
     expect((manifest.addOn as Record<string, unknown>)['provides']).toBeUndefined();
