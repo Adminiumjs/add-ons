@@ -6,7 +6,7 @@ export const editor: Readonly<Record<string, string>> = {
   "editor.block.noAddress": "Tento server nemá veřejnou adresu https.",
   "editor.block.noAddressFix": "Stránky, formuláře a chat ji potřebují. Nastavte ji v části",
   "editor.block.notice": "Nejdřív nastavte zásady ochrany soukromí",
-  "editor.block.noticeNote": "Každá veřejná stránka na ně odkazuje v zápatí. Zveřejnění zůstane vypnuté, dokud nebudou nastavené.",
+  "editor.block.noticeNote": "Každá veřejná stránka na ně odkazuje v zápatí.",
   "editor.block.off": "Veřejné stránky jsou na tomto serveru vypnuté.",
   "editor.block.offFix": "Nastavte na serveru ADMINIUM_NETWORK_FEATURES=on, restartujte ho a zkontrolujte to znovu.",
   "editor.block.pageB": "Návštěvníci tuto stránku neotevřou.",

@@ -6,7 +6,7 @@ export const editor: Readonly<Record<string, string>> = {
   "editor.block.noAddress": "此伺服器沒有公開的 https 網址。",
   "editor.block.noAddressFix": "頁面、表單和聊天都需要一個網址。請在此設定：",
   "editor.block.notice": "請先設定隱私權聲明",
-  "editor.block.noticeNote": "每個公開頁面都會在頁尾連結到它。設定之前無法發布。",
+  "editor.block.noticeNote": "每個公開頁面都會在頁尾連結到它。",
   "editor.block.off": "此伺服器已關閉公開頁面。",
   "editor.block.offFix": "在伺服器上設定 ADMINIUM_NETWORK_FEATURES=on，重新啟動後再檢查一次。",
   "editor.block.pageB": "訪客無法開啟此頁面。",

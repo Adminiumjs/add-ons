@@ -6,7 +6,7 @@ export const editor: Readonly<Record<string, string>> = {
   "editor.block.noAddress": "Dieser Server hat keine öffentliche https-Adresse.",
   "editor.block.noAddressFix": "Seiten, Formulare und Chat brauchen eine. Legen Sie sie fest unter",
   "editor.block.notice": "Legen Sie zuerst Ihre Datenschutzerklärung fest",
-  "editor.block.noticeNote": "Jede öffentliche Seite verlinkt sie in der Fußzeile. Veröffentlichen bleibt aus, bis sie festgelegt ist.",
+  "editor.block.noticeNote": "Jede öffentliche Seite verlinkt sie in der Fußzeile.",
   "editor.block.off": "Öffentliche Seiten sind auf diesem Server ausgeschaltet.",
   "editor.block.offFix": "Setzen Sie ADMINIUM_NETWORK_FEATURES=on auf dem Server, starten Sie ihn neu und prüfen Sie erneut.",
   "editor.block.pageB": "Besucher können diese Seite nicht öffnen.",

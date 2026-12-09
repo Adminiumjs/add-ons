@@ -6,7 +6,7 @@ export const editor: Readonly<Record<string, string>> = {
   "editor.block.noAddress": "此服务器没有公共 https 地址。",
   "editor.block.noAddressFix": "页面、表单和聊天都需要一个地址。请在此设置：",
   "editor.block.notice": "请先设置隐私声明",
-  "editor.block.noticeNote": "每个公开页面都在页脚链接到它。设置之前无法发布。",
+  "editor.block.noticeNote": "每个公开页面都在页脚链接到它。",
   "editor.block.off": "此服务器已关闭公开页面。",
   "editor.block.offFix": "在服务器上设置 ADMINIUM_NETWORK_FEATURES=on，重启后再检查一次。",
   "editor.block.pageB": "访客无法打开此页面。",

@@ -6,7 +6,7 @@ export const editor: Readonly<Record<string, string>> = {
   "editor.block.noAddress": "ليس لهذا الخادم عنوان https عام.",
   "editor.block.noAddressFix": "تحتاج الصفحات والنماذج والدردشة إلى عنوان. اضبطه في",
   "editor.block.notice": "اضبط إشعار الخصوصية أولًا",
-  "editor.block.noticeNote": "كل صفحة عامة تشير إليه في تذييلها. يبقى النشر معطّلًا حتى تضبطه.",
+  "editor.block.noticeNote": "كل صفحة عامة تشير إليه في تذييلها.",
   "editor.block.off": "الصفحات العامة متوقفة على هذا الخادم.",
   "editor.block.offFix": "اضبط ADMINIUM_NETWORK_FEATURES=on على الخادم، وأعد تشغيله، ثم تحقّق مرة أخرى.",
   "editor.block.pageB": "لا يستطيع الزوار فتح هذه الصفحة.",

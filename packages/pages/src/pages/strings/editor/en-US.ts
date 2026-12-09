@@ -6,7 +6,7 @@ export const editor: Readonly<Record<string, string>> = {
   "editor.block.noAddress": "This server has no public https address.",
   "editor.block.noAddressFix": "Pages, forms and chat need one. Set it in",
   "editor.block.notice": "Set your privacy notice first",
-  "editor.block.noticeNote": "Every public page links to it in the footer. Publish stays off until it is set.",
+  "editor.block.noticeNote": "Every public page links to it in the footer.",
   "editor.block.off": "Public pages are switched off on this server.",
   "editor.block.offFix": "Set ADMINIUM_NETWORK_FEATURES=on on the server, restart it, then check again.",
   "editor.block.pageB": "Visitors can’t open this page.",

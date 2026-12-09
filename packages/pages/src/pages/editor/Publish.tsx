@@ -5,8 +5,8 @@
  * stays here is what the canvas does not say:
  *
  * - What keeps a page from working is said above the canvas, in Forms' own
- *   words (`BlockedCards`): the privacy notice unset (publishing waits until
- *   it is set), strangers unable to reach the public pages (a page is still
+ *   words (`BlockedCards`): the privacy notice unset (every public page links
+ *   to it), strangers unable to reach the public pages (a page is still
  *   published, and nobody can reach it yet), or a proxy Adminium cannot see
  *   behind.
  * - The page's address on visitors' side (`addressOf`).
@@ -81,7 +81,7 @@ export function BlockedCards({ t, status }: { t: AddOnTranslate; status: Landing
               {t('editor.block.notice', 'Set your privacy notice first')} (<Link to={PRIVACY}>{t('editor.block.privacyLink', 'Privacy & public pages')}</Link>).
             </>
           }
-          body={t('editor.block.noticeNote', 'Every public page links to it in the footer. Publish stays off until it is set.')}
+          body={t('editor.block.noticeNote', 'Every public page links to it in the footer.')}
         />
       )}
       {reach === null ? null : <Alert tone="danger" role="alert" title={`${reach.a} ${t('editor.block.pageB', 'Visitors can’t open this page.')}`} body={reach.note} />}
