@@ -1,14 +1,13 @@
 /**
- * A PAGE'S ROW, READ ONCE FOR THE EDITOR.
+ * A PAGE'S ROW, AS ADMINIUM'S CANVAS TAKES IT.
  *
  * The pages table holds the working copy and the published copy as JSON, and
  * a database hands a JSON column back as text or as an object depending on
- * which one it is; this reads either. Nothing here holds a draft to the
- * vocabulary (`doc.ts` reads it leniently).
+ * which one it is: both are handed on as they came, and the canvas reads
+ * either. Nothing here holds a copy to the format: Adminium does.
  */
-import type { DataRow } from '../shared/host.ts';
+import type { AddOnLandingPageRow, DataRow } from '../shared/host.ts';
 import { LOCALE_TAGS } from '../strings/index.ts';
-import type { PageRow } from './store.ts';
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '');
 
@@ -36,7 +35,11 @@ export function languageName(tag: string): string {
   }
 }
 
-export function pageRowOf(row: DataRow): PageRow {
+/** A moment as the row holds it, or null when it holds none. */
+const momentOf = (value: unknown): string | null => (textOf(value) === '' ? null : textOf(value));
+
+/** The row as the canvas takes it: its key, its own columns, and `updated_at` as the base of the canvas's next save. */
+export function canvasRowOf(row: DataRow): AddOnLandingPageRow {
   const state = row['state'];
   return {
     key: textOf(row['id']),
@@ -46,6 +49,7 @@ export function pageRowOf(row: DataRow): PageRow {
     language: textOf(row['language']) === '' ? 'en-US' : textOf(row['language']),
     draft: row['draft'] ?? null,
     published: row['published'] ?? null,
-    publishedAt: textOf(row['published_at']) === '' ? null : textOf(row['published_at']),
+    publishedAt: momentOf(row['published_at']),
+    updatedAt: momentOf(row['updated_at']),
   };
 }

@@ -24,7 +24,8 @@ import { useMemo, useRef } from 'react';
 import router from '@adminium/add-on-contracts/runtime/router';
 import uiKit from '@adminium/add-on-contracts/runtime/ui';
 
-export { ApiError, PageActions, PageSurface, api, formatSince, lucideByName, registerMessages, useAppToasts, useLocaleTag, useShortcut } from '@adminium/add-on-contracts/runtime/app';
+export { ApiError, LandingCanvas, PageActions, PageSurface, api, formatSince, lucideByName, registerMessages, useAppToasts, useLocaleTag, useShortcut } from '@adminium/add-on-contracts/runtime/app';
+export type { AddOnLandingCanvasProps, AddOnLandingPageRow, AddOnLandingPageValues } from '@adminium/add-on-contracts/runtime';
 export type { AddOnTranslate } from '@adminium/add-on-contracts/runtime/app';
 export type { DataError, DataFilter, DataRow, DataValue, EachResult, UseAccessResult, WriteResult } from '@adminium/add-on-contracts/runtime';
 

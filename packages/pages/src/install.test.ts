@@ -3,15 +3,14 @@
  *
  * The kit's read (which the dashboard names the copy on) says which database
  * the add-on's tables are on; from then on every landing route names it as
- * `?connectionId=`, the rule's second selector, and an address the canvas
- * draws a picture from carries it too. Until then, or when the kit cannot
- * say, nothing is named.
+ * `?connectionId=`, the rule's second selector. Until then, or when the kit
+ * cannot say, nothing is named.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { readFunnelRule, readLiveForms, readStatus, readViews, type EngineApi } from './engine.ts';
 import { connectionOf, kitPath, landingPath, readScope, scopeLanding, scopedConnection } from './install.ts';
-import { draftPath, formsPath, pictureSrc, picturesPath, statusPath } from './pages/editor/engine.ts';
+import { statusPath } from './pages/editor/engine.ts';
 
 function fake(answer: (path: string) => unknown = () => ({ data: {} })): EngineApi & { asked: string[] } {
   const asked: string[] = [];
@@ -63,13 +62,7 @@ describe('every landing route', () => {
       '/api/v1/landing/pages/forms?connectionId=conn%20crm',
       '/api/v1/landing/pages/funnels/3/rule?connectionId=conn%20crm',
     ]);
-    expect([statusPath('5'), picturesPath('5'), draftPath(), formsPath(), pictureSrc('5', 'f-1')]).toEqual([
-      '/api/v1/landing/pages/status?page=5&connectionId=conn%20crm',
-      '/api/v1/landing/pages/pictures?page=5&connectionId=conn%20crm',
-      '/api/v1/landing/pages/draft?connectionId=conn%20crm',
-      '/api/v1/landing/pages/forms?connectionId=conn%20crm',
-      '/api/v1/landing/pages/pictures/f-1?page=5&connectionId=conn%20crm',
-    ]);
+    expect(statusPath('5')).toBe('/api/v1/landing/pages/status?page=5&connectionId=conn%20crm');
   });
 
   it('names nothing while no copy is known: a server with one install answers for it', () => {

@@ -30,7 +30,10 @@ say.
 
 One page in the Library, **Landing pages**: the pages as cards or a list, with
 their status and this month's views; the **Funnels** tab, a funnel's steps with
-the views of each, and what happens after; and the page editor.
+the views of each, and what happens after; and each page itself, written on
+Adminium's page canvas, with its sections, Milo, autosave and Publish there,
+and beside it whether the page is shown, which host it is the home of, and a
+copy in another language.
 
 ## Roles
 

@@ -58,7 +58,7 @@ function Screen({ t }: { t: AddOnTranslate }): ReactNode {
     case 'new':
       return <Editor t={t} pageKey={null} milo={route.milo} />;
     case 'editor':
-      return <Editor t={t} pageKey={route.key} milo={false} />;
+      return <Editor t={t} pageKey={route.key} />;
     case 'funnel':
       return <FunnelView t={t} funnelKey={route.key} />;
     case 'unknown':

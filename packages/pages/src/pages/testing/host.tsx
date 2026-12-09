@@ -103,6 +103,8 @@ export const world = {
   assistant: 'open' as 'open' | 'refuse' | 'absent',
   /** Each time a page asked Milo's panel open, with what it asked. */
   asked: [] as ({ prompt?: string } | undefined)[],
+  /** What Adminium's page canvas was last handed: a test writes and reads again through it, as the canvas would. */
+  canvas: null as null | Props,
 };
 
 const listeners = new Set<() => void>();
@@ -140,6 +142,7 @@ export function resetWorld(): void {
   world.live = [];
   world.assistant = 'open';
   world.asked = [];
+  world.canvas = null;
   changed();
 }
 
@@ -696,6 +699,18 @@ const app = {
     </header>
   ),
   PageSurface: ({ children, testId }: Props) => <div data-testid={testId ?? 'page-surface'}>{children}</div>,
+  // Adminium's page canvas: it draws nothing of the page, and keeps what it was handed for the test to drive.
+  LandingCanvas: (props: Props) => {
+    world.canvas = props;
+    return (
+      <section aria-label="Page canvas" data-add-on={props['addOn']} data-install={props['install'] ?? ''} data-can-edit={String(props['canEdit'])} data-can-draft={String(props['canDraft'])}>
+        <span data-part="canvas-page">{`${String(props['page']?.name)} · ${String(props['page']?.state)} · ${String(props['page']?.slug)}`}</span>
+        <button type="button" onClick={() => props['onBack']()}>
+          Back
+        </button>
+      </section>
+    );
+  },
   api: Object.fromEntries(
     ['get', 'post', 'put', 'patch', 'delete'].map((method) => [
       method,
