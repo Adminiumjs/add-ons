@@ -399,7 +399,8 @@
     "hostApi": 2,
     "landing": {
       "pages": "pages",
-      "funnels": "funnels"
+      "funnels": "funnels",
+      "format": 2
     },
     "pages": [
       {

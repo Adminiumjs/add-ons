@@ -46,7 +46,7 @@ const columnOf = (table: string, ref: string): Column => {
 };
 const roles = manifest.roles as { key: string; name: string; names: Record<string, string>; permissions: string[] }[];
 const role = (key: string) => roles.find((one) => one.key === key)!;
-const landing = (manifest.addOn as unknown as { landing: Record<'pages' | 'funnels', string> }).landing;
+const landing = (manifest.addOn as unknown as { landing: Record<'pages' | 'funnels', string> & { format?: number } }).landing;
 const WRITES = ['create', 'update', 'delete', 'import'];
 
 describe('the manifest', () => {
@@ -86,7 +86,8 @@ describe('the manifest', () => {
 
 describe('the landing tables', () => {
   it('name the pages and the funnels', () => {
-    expect(landing).toEqual({ pages: 'pages', funnels: 'funnels' });
+    // Its pages are site documents: Adminium checks, publishes and draws them in the site format.
+    expect(landing).toEqual({ pages: 'pages', funnels: 'funnels', format: 2 });
   });
 
   it('pass the engine’s own check of the landing word', () => {
@@ -107,15 +108,16 @@ describe('the landing tables', () => {
   });
 
   it('are numbered, each by its own key: a funnel’s step and a page’s link name a row by it', () => {
-    for (const table of Object.values(landing)) {
+    for (const table of [landing.pages, landing.funnels]) {
       const key = tableOf(table).columns.find((column) => column.role === 'pk');
       expect(key?.type, table).toMatch(/^(int|bigint)$/);
     }
   });
 
   it('give every other column a value Adminium does not have to write', () => {
-    for (const [part, table] of Object.entries(landing)) {
-      const contract = LANDING_COLUMNS[part as 'pages' | 'funnels'];
+    for (const part of ['pages', 'funnels'] as const) {
+      const table = landing[part];
+      const contract = LANDING_COLUMNS[part];
       for (const column of tableOf(table).columns) {
         if (contract[column.ref] !== undefined || column.role !== undefined) continue;
         expect(column.nullable === true || column.default !== undefined || column.rules?.stamp !== undefined, `${table}.${column.ref}`).toBe(true);
