@@ -46,7 +46,7 @@ const columnOf = (table: string, ref: string): Column => {
 };
 const roles = manifest.roles as { key: string; name: string; names: Record<string, string>; permissions: string[] }[];
 const role = (key: string) => roles.find((one) => one.key === key)!;
-const landing = (manifest.addOn as unknown as { landing: Record<'pages' | 'funnels', string> & { format?: number } }).landing;
+const landing = (manifest.addOn as unknown as { landing: Record<'pages' | 'funnels', string> & { format?: 1 | 2 } }).landing;
 const WRITES = ['create', 'update', 'delete', 'import'];
 
 describe('the manifest', () => {
