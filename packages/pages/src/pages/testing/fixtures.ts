@@ -4,7 +4,15 @@
  */
 import type { Call } from './host.tsx';
 
-const doc = (heading: string) => ({ v: 1, title: heading, description: heading, blocks: [{ id: 'hero', kind: 'hero', heading }] });
+/** A page in the site format: one main heading, its title and description the same words. */
+const doc = (heading: string) => ({
+  v: 2,
+  rev: 1,
+  defaultLanguage: 'en-US',
+  languages: ['en-US'],
+  pages: [{ id: 'page', title: 'page.title', description: 'page.description', sections: [{ id: 'hero', kind: 'section', children: [{ id: 'hero-heading', kind: 'text', as: 'heading', level: 1, text: 'hero.heading' }] }] }],
+  words: { 'en-US': { 'page.title': heading, 'page.description': heading, 'hero.heading': heading } },
+});
 
 /** The comp's four pages (1a): two live, a draft, one switched off. */
 export const PAGES = [

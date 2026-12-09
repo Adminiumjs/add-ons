@@ -3,12 +3,14 @@
  *
  * Written by `scripts/sample.mjs` and never by hand: this suite holds the file
  * to the script, to the check Adminium runs before it adds a row, and to what
- * it promises: a live page and a draft in two languages, each a page document
- * the landing vocabulary takes whole, the live one published as it is with no
- * mark of Milo's on it, and a funnel whose step is the live page.
+ * it promises: a live page and a draft in two languages, each a one-page site
+ * document in its own language with every word it names written, the live one
+ * published as it is with no AI mark on it, and a funnel whose step is the
+ * live page. Adminium's own parse of each page runs where Adminium is: the
+ * engine checks (`engine/pages.engine.ts`).
  */
 import { readFileSync } from 'node:fs';
-import { hasMiloMarks, isLandingSlug, parseLandingPage } from '@adminium/add-on-contracts/landing';
+import { isLandingSlug } from '@adminium/add-on-contracts/landing';
 import { sampleBundleIssues } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
 
@@ -19,6 +21,17 @@ import { buildSample, type Row } from './sample/bundle.ts';
 
 const file = JSON.parse(readFileSync(TARGET as string, 'utf8')) as { format: string; app: string; tables: { ref: string; rows: Row[] }[] };
 const rowsOf = (ref: string): Row[] => file.tables.find((table) => table.ref === ref)?.rows ?? [];
+
+interface Doc {
+  pages: Record<string, unknown>[];
+  words: Record<string, Record<string, unknown>>;
+}
+/** Every word key a page names: its title, its description and each text, summary, label and alt of its tree. */
+function keysOf(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(keysOf);
+  if (typeof node !== 'object' || node === null) return [];
+  return Object.entries(node).flatMap(([field, value]) => (['title', 'description', 'text', 'summary', 'label', 'alt'].includes(field) && typeof value === 'string' ? [value] : keysOf(value)));
+}
 
 describe('the sample file', () => {
   it('is what the script writes, and the manifest ships it', () => {
@@ -38,21 +51,26 @@ describe('the sample file', () => {
     ]);
   });
 
-  it('writes every page as a document the landing vocabulary takes, at an address the slug rule takes', () => {
+  it('writes every page as a one-page site document in its own language, at an address the slug rule takes', () => {
     for (const row of rowsOf('pages')) {
-      const parsed = parseLandingPage(row['draft']);
-      expect(parsed.ok ? [] : parsed.issues, String(row['name'])).toEqual([]);
+      const doc = row['draft'] as Doc;
+      expect(doc).toMatchObject({ v: 2, defaultLanguage: row['language'], languages: [row['language']] });
+      expect(doc.pages).toHaveLength(1);
+      // The row's address is the page's: the document holds none.
+      expect(doc.pages[0]?.['address']).toBeUndefined();
+      const words = doc.words[String(row['language'])] ?? {};
+      const named = keysOf(doc.pages[0]);
+      expect(named.filter((key) => typeof words[key] !== 'string'), String(row['name'])).toEqual([]);
+      expect(Object.keys(words).filter((key) => !named.includes(key)), String(row['name'])).toEqual([]);
       expect(isLandingSlug(row['slug']), String(row['slug'])).toBe(true);
       // A sample slug never starts with the letters a per-month price is written with.
       expect(String(row['slug']).startsWith('mo')).toBe(false);
     }
   });
 
-  it('publishes the live page as it is, with no mark of Milo’s, and leaves the draft unpublished', () => {
+  it('publishes the live page as it is, with no AI mark, and leaves the draft unpublished', () => {
     const [live, draft] = rowsOf('pages');
-    const published = parseLandingPage(live?.['published']);
-    expect(published.ok).toBe(true);
-    if (published.ok) expect(hasMiloMarks(published.page)).toBe(false);
+    expect(JSON.stringify(live?.['published'])).not.toMatch(/"ai":/);
     expect(live?.['published']).toEqual(live?.['draft']);
     expect(draft?.['published']).toBeNull();
     expect(draft?.['published_at']).toBeNull();

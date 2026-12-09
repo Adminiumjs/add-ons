@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { blankPage } from './site.ts';
 import { FUNNEL_STEPS_MAX, funnelRowOf, headingOf, pageAddress, pageRowOf, stepsOf, storedSteps } from './rows.ts';
 
 describe('a page row', () => {
@@ -15,7 +16,12 @@ describe('a page row', () => {
     expect(pageRowOf({ id: 3, state: 'gone' }).state).toBe('draft');
   });
 
-  it('takes the first Hero, else the first Heading, else the title', () => {
+  it('reads a site page’s main heading in its own language', () => {
+    const site = blankPage('Spring open day', 'de-DE');
+    expect(pageRowOf({ id: 4, state: 'draft', draft: JSON.stringify(site), published: null }).heading).toBe('Spring open day');
+  });
+
+  it('in a page made before the site format, takes the first Hero, else the first Heading, else the title', () => {
     expect(headingOf({ title: 'T', blocks: [{ kind: 'text', text: 'x' }, { kind: 'heading', text: 'H' }, { kind: 'hero', heading: 'Hero' }] })).toBe('Hero');
     expect(headingOf({ title: 'T', blocks: [{ kind: 'heading', text: 'H' }] })).toBe('H');
     expect(headingOf({ title: 'T', blocks: [] })).toBe('T');

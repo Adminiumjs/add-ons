@@ -10,6 +10,7 @@
  * Pure: no I/O.
  */
 import type { DataRow, DataValue } from './host.ts';
+import { isSitePage, siteHeading } from './site.ts';
 
 export const PAGE_STATES = ['draft', 'live', 'off'] as const;
 export type PageState = (typeof PAGE_STATES)[number];
@@ -52,10 +53,13 @@ export const rowKey = (row: DataRow): string => textOf(row['id']);
 
 /**
  * The main heading of a page document, read without holding the whole
- * document to the vocabulary: the first Hero's heading, else the first
- * Heading, else the title. The list only shows it; the editor checks it.
+ * document to the vocabulary: a site document's level-1 heading
+ * (`site.ts`); in a page made before the site format, the first Hero's
+ * heading, else the first Heading, else the title. The list only shows it;
+ * Adminium checks it.
  */
 export function headingOf(document: unknown): string {
+  if (isSitePage(document)) return siteHeading(document);
   const doc = isRecord(document) ? document : {};
   const blocks = Array.isArray(doc['blocks']) ? doc['blocks'].filter(isRecord) : [];
   const hero = blocks.find((block) => block['kind'] === 'hero' && typeof block['heading'] === 'string');
