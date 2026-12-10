@@ -3,9 +3,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { EngineApi, LiveForm } from '../../engine.ts';
-import { pageRowOf, stepsOf, type PageRow } from '../shared/rows.ts';
-import { FORMS, FUNNEL, PAGES } from '../testing/fixtures.ts';
+import { visitStepsOf, type EngineApi, type LiveForm } from '../../engine.ts';
+import { pageRowOf, stepsOf, type PageRow, type Step } from '../shared/rows.ts';
+import { adminium, FORMS, FUNNEL, PAGES, VISIT_STEPS } from '../testing/fixtures.ts';
 import { barOf, cardsOf, countCards, percentOf } from './count.ts';
 
 const pages = new Map<string, PageRow>(PAGES.map((row) => [String(row.id), pageRowOf(row as never)]));
@@ -110,5 +110,70 @@ describe('the counts', () => {
     };
     const cards = cardsOf(stepsOf(FUNNEL.steps), pages, forms);
     expect((await countCards(api, cards, range, null, (form) => form.installId)).counts).toEqual([null, 310, null, null]);
+  });
+});
+
+describe('a step of what else Adminium counts', () => {
+  const visits = visitStepsOf(VISIT_STEPS);
+  const steps: Step[] = [
+    { kind: 'visit', what: 'site-page', app: 'bakery', key: 'home', name: 'Home, as added' },
+    { kind: 'visit', what: 'row-view', app: 'bakery', place: 'p-products', key: null, name: 'Any of Bread' },
+    { kind: 'visit', what: 'row-view', app: 'bakery', place: 'p-products', key: '1', name: 'Sourdough' },
+    { kind: 'visit', what: 'click', app: null, key: 'Book a visit', name: 'Book a visit' },
+    { kind: 'visit', what: 'click', app: 'bakery', key: 'Order now', name: 'Order now' },
+  ];
+
+  it('is one card each, named and placed as Adminium names it, counting views or clicks', () => {
+    const cards = cardsOf(steps, pages, forms, visits);
+    expect(cards.map((card) => [card.n, card.kind, card.title, card.sub, card.unit])).toEqual([
+      [1, 'site-page', 'Welcome', { kind: 'on', page: 'Forno bakery' }, 'views'],
+      [2, 'product', 'Bread', { kind: 'on', page: 'Forno bakery' }, 'views'],
+      [3, 'product', 'Sourdough', { kind: 'on', page: 'Forno bakery' }, 'views'],
+      [4, 'click', 'Book a visit', { kind: 'pages' }, 'clicks'],
+      [5, 'click', 'Order now', { kind: 'on', page: 'Forno bakery' }, 'clicks'],
+    ]);
+    expect(cards.map((card) => card.visit)).toEqual([
+      { kind: 'site-page', installId: 'install-bakery', things: ['home'] },
+      { kind: 'row-view', installId: 'install-bakery', things: [], place: 'p-products' },
+      { kind: 'row-view', installId: 'install-bakery', things: ['1'], place: 'p-products' },
+      { kind: 'click', installId: null, things: ['Book a visit'] },
+      { kind: 'click', installId: 'install-bakery', things: ['Order now'] },
+    ]);
+  });
+
+  it('keeps the name it was added with, and counts nothing, where Adminium does not name it to the reader', () => {
+    const cards = cardsOf(steps, pages, forms, { sites: [], entries: [], own: { counting: false, clicks: [] } });
+    expect(cards.map((card) => [card.title, card.sub, card.visit])).toEqual([
+      ['Home, as added', { kind: 'hidden' }, null],
+      ['Any of Bread', { kind: 'hidden' }, null],
+      ['Sourdough', { kind: 'hidden' }, null],
+      // Clicks on these pages are this add-on's own: they are asked, and Adminium says whether the reader may.
+      ['Book a visit', { kind: 'pages' }, { kind: 'click', installId: null, things: ['Book a visit'] }],
+      ['Order now', { kind: 'hidden' }, null],
+    ]);
+    expect(cardsOf(steps, pages, forms, null).every((card) => card.visit === null && card.sub?.kind === 'hidden')).toBe(true);
+  });
+
+  it('draws a page the site no longer has as removed', () => {
+    const [card] = cardsOf([{ kind: 'visit', what: 'site-page', app: 'bakery', key: 'gone', name: 'Gone' }], pages, forms, visits);
+    expect(card).toMatchObject({ kind: 'site-page', removed: true, visit: null });
+  });
+
+  it('counts each over the range, and says which Adminium does not count now', async () => {
+    const api: EngineApi = { get: async (path) => adminium({ notCounted: ['click'] })('get', path) };
+    const counted = await countCards(api, cardsOf(steps, pages, forms, visits), range, 'install-pages', () => null);
+    expect(counted.counts).toEqual([800, 300, 120, 90, 60]);
+    expect(counted.notCounted).toEqual([false, false, false, true, true]);
+  });
+
+  it('counts nothing for one whose read fails', async () => {
+    const api: EngineApi = {
+      get: async () => {
+        throw new Error('refused');
+      },
+    };
+    const counted = await countCards(api, cardsOf(steps, pages, forms, visits), range, 'install-pages', () => null);
+    expect(counted.counts).toEqual([null, null, null, null, null]);
+    expect(counted.notCounted).toEqual([false, false, false, false, false]);
   });
 });

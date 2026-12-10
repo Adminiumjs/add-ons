@@ -21,13 +21,13 @@ function useEnds(funnels: readonly FunnelRow[], pages: readonly PageRow[]): Read
   const landing = useLanding();
   const [ends, setEnds] = useState<ReadonlyMap<string, { first: { card: Card; count: number | null } | null; last: { card: Card; count: number | null } | null }>>(new Map());
   const byKey = new Map(pages.map((page) => [page.key, page]));
-  const signature = JSON.stringify([funnels.map((one) => [one.key, one.steps]), pages.map((page) => [page.key, page.name, page.slug, page.state]), landing.forms?.length ?? -1, landing.pagesInstall, landing.today]);
+  const signature = JSON.stringify([funnels.map((one) => [one.key, one.steps]), pages.map((page) => [page.key, page.name, page.slug, page.state]), landing.forms?.length ?? -1, landing.visits, landing.pagesInstall, landing.today]);
   useEffect(() => {
     let live = true;
     const range = rangeOf('this-month', landing.today);
     void Promise.all(
       funnels.map(async (funnel) => {
-        const cards = cardsOf(funnel.steps, byKey, landing.forms ?? []);
+        const cards = cardsOf(funnel.steps, byKey, landing.forms ?? [], landing.visits);
         const counted = await countCards(api, cards, range, landing.pagesInstall, (form) => formInstallOf(landing, form));
         const at = (i: number) => (cards[i] === undefined ? null : { card: cards[i], count: counted.counts[i] ?? null });
         return [funnel.key, { first: at(0), last: cards.length > 1 ? at(cards.length - 1) : null }] as const;
@@ -84,7 +84,7 @@ export function FunnelsTab({ t, pages, pagesLoading }: { t: AddOnTranslate; page
             {
               key: 'steps',
               label: t('funnels.col.steps', 'Steps'),
-              render: (row) => <span className="text-fg-muted">{stepNamesOf(t, funnels.find((one) => one.key === row['id'])?.steps ?? [], pages, landing.forms ?? []).join(' → ') || '—'}</span>,
+              render: (row) => <span className="text-fg-muted">{stepNamesOf(t, funnels.find((one) => one.key === row['id'])?.steps ?? [], pages, landing.forms ?? [], landing.visits).join(' → ') || '—'}</span>,
             },
             { key: 'first', label: t('funnels.col.first', 'First step'), render: (row) => end(ends.get(String(row['id']))?.first ?? null) },
             { key: 'last', label: t('funnels.col.last', 'Last step'), render: (row) => end(ends.get(String(row['id']))?.last ?? null) },

@@ -68,7 +68,28 @@ export interface Adminium {
   rules?: { id: string; name: string }[] | null;
   forms?: unknown[];
   status?: unknown;
+  /** What else a funnel may count, as the steps read answers it; none answers as an Adminium older than 0.3.97 does. */
+  visits?: unknown;
+  /** The visits read's counts, by `kind|place` and then thing (`''`: every row of a table). */
+  visitCounts?: Record<string, Record<string, number>>;
+  /** Kinds Adminium does not count now. */
+  notCounted?: string[];
 }
+
+/** What else a funnel may count: a bakery's site, its bread, and the clicks on these pages and on the site. */
+export const VISIT_STEPS = {
+  data: {
+    sites: [{ installId: 'install-bakery', app: 'bakery', name: 'Forno bakery', counting: { pages: true, clicks: false }, pages: [{ id: 'home', title: 'Welcome' }, { id: 'menu', title: 'Our bread' }], clicks: ['Order now'] }],
+    entries: [{ installId: 'install-bakery', app: 'bakery', place: 'p-products', label: 'Bread', counting: true, rows: [{ key: '1', name: 'Sourdough' }, { key: '2', name: 'Rye' }] }],
+    own: { counting: true, clicks: ['Book a visit'] },
+  },
+};
+
+export const VISIT_COUNTS: Record<string, Record<string, number>> = {
+  'site-page|': { home: 800, menu: 400 },
+  'row-view|p-products': { '': 300, '1': 120 },
+  'click|': { 'Book a visit': 90, 'Order now': 60 },
+};
 
 /** Answers what `engine.ts` asks, as Adminium would; anything else is an empty answer. */
 export function adminium(said: Adminium = {}): (method: string, path: string) => unknown {
@@ -80,6 +101,17 @@ export function adminium(said: Adminium = {}): (method: string, path: string) =>
     if (url.pathname === '/api/v1/add-ons/pages/kit') return KIT;
     if (url.pathname === '/api/v1/landing/pages/forms') return { data: said.forms ?? FORMS };
     if (url.pathname.startsWith('/api/v1/landing/pages/funnels/')) return said.rule ?? RULE;
+    if (url.pathname === '/api/v1/landing/pages/visits/steps') {
+      if (said.visits === undefined) throw Object.assign(new Error('not found'), { code: 'NOT_FOUND' });
+      return said.visits;
+    }
+    if (url.pathname === '/api/v1/landing/pages/visits') {
+      const kind = url.searchParams.get('kind') ?? '';
+      const table = (said.visitCounts ?? VISIT_COUNTS)[`${kind}|${url.searchParams.get('place') ?? ''}`] ?? {};
+      const asked = url.searchParams.get('things');
+      const things = asked === null ? [''] : asked.split(kind === 'click' ? '\n' : ',');
+      return { data: { counting: !(said.notCounted ?? []).includes(kind), since: null, things: things.map((thing) => ({ thing, days: table[thing] === undefined ? [] : [{ day: url.searchParams.get('to'), views: table[thing] }] })) } };
+    }
     if (url.pathname === '/api/v1/automations') {
       if (said.rules === null) throw Object.assign(new Error('forbidden'), { code: 'FORBIDDEN' });
       return { rules: said.rules ?? [{ id: 'rule-brochure', name: 'Brochure follow-up' }, { id: 'rule-thanks', name: 'Thank the visitor' }] };
@@ -102,4 +134,13 @@ export const viewsAsked = (calls: readonly Call[]): string[] =>
     .map((call) => {
       const url = new URL(call.table.slice(4), 'https://crm.example');
       return `${url.searchParams.get('kind') ?? ''}|${url.searchParams.get('place') ?? ''}|${url.searchParams.get('things') ?? ''}`;
+    });
+
+/** The visits reads a screen made, as `kind|installId|place|things`. */
+export const visitsAsked = (calls: readonly Call[]): string[] =>
+  calls
+    .filter((call) => call.kind === 'api' && call.table.startsWith('get /api/v1/landing/pages/visits?'))
+    .map((call) => {
+      const url = new URL(call.table.slice(4), 'https://crm.example');
+      return `${url.searchParams.get('kind') ?? ''}|${url.searchParams.get('installId') ?? ''}|${url.searchParams.get('place') ?? ''}|${url.searchParams.get('things') ?? ''}`;
     });

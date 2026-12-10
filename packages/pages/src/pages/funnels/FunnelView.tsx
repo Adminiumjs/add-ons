@@ -4,7 +4,9 @@
  * Its steps as cards with the views of each over a range of days, the share
  * that went on from the step before, and a note with the counting level; when
  * counting started inside the range, a line says so. At "Off" there is
- * nothing to count, and the cards keep their names with no number. Then "What
+ * nothing to count, and the cards keep their names with no number. A step of
+ * what else Adminium counts (a site's page, a product, a click) says so when
+ * Adminium does not count it now, and keeps its days. Then "What
  * happens after": the rule linked to the funnel, its name and its steps,
  * "Open rule" only for someone who manages rules.
  *
@@ -93,10 +95,10 @@ export function FunnelView({ t, funnelKey }: { t: AddOnTranslate; funnelKey: str
   const range = rangeOf(choice, landing.today);
   const number = new Intl.NumberFormat(locale);
 
-  const cards: Card[] = funnel === null ? [] : cardsOf(funnel.steps, new Map(pages.map((page) => [page.key, page])), landing.forms ?? []);
+  const cards: Card[] = funnel === null ? [] : cardsOf(funnel.steps, new Map(pages.map((page) => [page.key, page])), landing.forms ?? [], landing.visits);
   const [counted, setCounted] = useState<Counted | null>(null);
   const [rule, setRule] = useState<FunnelRule | 'loading' | 'failed'>('loading');
-  const cardsSignature = JSON.stringify(cards.map((card) => card.ask));
+  const cardsSignature = JSON.stringify(cards.map((card) => [card.ask, card.visit ?? null]));
   const ready = landing.ready && !pagesRead.loading && funnel !== null;
   useEffect(() => {
     if (!ready) return;
@@ -228,7 +230,7 @@ export function FunnelView({ t, funnelKey }: { t: AddOnTranslate; funnelKey: str
           ) : (
             <ol className="m-0 flex list-none flex-col items-stretch gap-0 p-0 md:flex-row">
               {cards.map((card, i) => (
-                <StepItem key={card.n} t={t} card={card} first={i === 0} counting={counting && counted !== null} count={counts[i] ?? null} percent={i === 0 ? null : percentOf(counts[i] ?? null, counts[i - 1] ?? null)} largest={largest} number={number} />
+                <StepItem key={card.n} t={t} card={card} first={i === 0} counting={counting && counted !== null} notCounted={counted?.notCounted[i] === true} count={counts[i] ?? null} percent={i === 0 ? null : percentOf(counts[i] ?? null, counts[i - 1] ?? null)} largest={largest} number={number} />
               ))}
             </ol>
           )}
@@ -289,7 +291,7 @@ export function FunnelView({ t, funnelKey }: { t: AddOnTranslate; funnelKey: str
 }
 
 /** One step's card, with the arrow from the step before drawn inside the item, so the list counts steps only. */
-function StepItem({ t, card, first, counting, count, percent, largest, number }: { t: AddOnTranslate; card: Card; first: boolean; counting: boolean; count: number | null; percent: string | null; largest: number; number: Intl.NumberFormat }): ReactNode {
+function StepItem({ t, card, first, counting, notCounted, count, percent, largest, number }: { t: AddOnTranslate; card: Card; first: boolean; counting: boolean; notCounted: boolean; count: number | null; percent: string | null; largest: number; number: Intl.NumberFormat }): ReactNode {
   const unit = unitWords(t, card.unit, count);
   const title = card.removed ? t('funnels.removed', 'Removed') : card.title;
   const shownCount = count === null ? '—' : number.format(count);
@@ -324,7 +326,7 @@ function StepItem({ t, card, first, counting, count, percent, largest, number }:
             <MicroTitle>{kindWords(t, card.kind)}</MicroTitle>
           </span>
           <span className="text-[13px] font-bold text-fg">{t('funnels.removed', 'Removed')}</span>
-          <span className="text-[12px]">{card.kind === 'page' ? t('funnels.removedPageLine', 'This page was deleted.') : t('funnels.removedFormLine', 'This form was removed or is no longer live.')}</span>
+          <span className="text-[12px]">{removedLine(t, card.kind)}</span>
         </span>
       ) : (
         <span className="flex min-w-0 flex-1 flex-col gap-2 rounded-[14px] border border-border bg-surface p-4 shadow-sm">
@@ -334,12 +336,13 @@ function StepItem({ t, card, first, counting, count, percent, largest, number }:
               <MicroTitle>{kindWords(t, card.kind)}</MicroTitle>
             </span>
             {card.off ? <span className="whitespace-nowrap rounded-full bg-surface-3 px-2 text-[11.5px] font-bold text-fg-muted">{t('shared.state.off', 'Off')}</span> : null}
+            {notCounted ? <span className="whitespace-nowrap rounded-full bg-surface-3 px-2 text-[11.5px] font-bold text-fg-muted">{t('funnels.notCounted', 'Not counted now')}</span> : null}
           </span>
           <h3 className="m-0 text-[14px] font-bold leading-[1.35]">{card.title}</h3>
           {card.sub === null ? null : card.sub.kind === 'address' ? (
             <Address>{card.sub.path}</Address>
           ) : (
-            <span className="text-[11.5px] text-fg-muted">{card.sub.kind === 'on' ? t('funnels.onPage', 'On {page}', { page: card.sub.page }) : t('funnels.ownPage', 'On its own page')}</span>
+            <span className="text-[11.5px] text-fg-muted">{subWords(t, card.sub)}</span>
           )}
           {counting ? (
             <>
@@ -354,6 +357,21 @@ function StepItem({ t, card, first, counting, count, percent, largest, number }:
       )}
     </li>
   );
+}
+
+/** Why a removed card counts nothing. */
+function removedLine(t: AddOnTranslate, kind: Card['kind']): string {
+  if (kind === 'page') return t('funnels.removedPageLine', 'This page was deleted.');
+  if (kind === 'site-page') return t('funnels.removedSitePageLine', 'This page is no longer on the site.');
+  return t('funnels.removedFormLine', 'This form was removed or is no longer live.');
+}
+
+/** The line under a card's title, but an address. */
+function subWords(t: AddOnTranslate, sub: Exclude<Card['sub'], { kind: 'address' } | null>): string {
+  if (sub.kind === 'on') return t('funnels.onPage', 'On {page}', { page: sub.page });
+  if (sub.kind === 'pages') return t('funnels.onLandingPages', 'On these landing pages');
+  if (sub.kind === 'hidden') return t('funnels.visit.hidden', 'What this step counts is not shown to you.');
+  return t('funnels.ownPage', 'On its own page');
 }
 
 /**

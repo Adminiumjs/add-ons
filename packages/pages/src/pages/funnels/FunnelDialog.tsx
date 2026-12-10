@@ -3,6 +3,11 @@
  *
  * A name, the steps in order (live pages of this add-on and live forms of the
  * forms add-ons, at most eight), and the rule that follows, picked by hand.
+ * Where Adminium offers them (0.3.97 and later), a step may also be what else
+ * it counts: a page of an app's site, a look at a product (one, or any of
+ * them), or a click on a button or link marked "Count clicks", on a site or
+ * on these landing pages. Each is offered as Adminium names it to the reader;
+ * one Adminium does not count now says so.
  * "Edit funnel" opens with the funnel as it is, its linked rule picked. At
  * eight steps "Add a step" is switched off, and says why.
  *
@@ -11,15 +16,15 @@
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
-import { readFunnelRule, readRules, type LiveForm, type RuleChoice } from '../../engine.ts';
+import { readFunnelRule, readRules, type LiveForm, type RuleChoice, type VisitSteps } from '../../engine.ts';
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, IconButton, Input, Menu, MenuItem, RadioCard, RadioGroup, api, asDataError, useWrite, type AddOnTranslate } from '../shared/host.ts';
 import { useLanding } from '../shared/landing.tsx';
 import { MicroTitle, SmallIcon } from '../shared/parts.tsx';
 import { ADD_ON, FUNNELS_TABLE } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
-import { asJson, FUNNEL_STEPS_MAX, sameStep, storedSteps, type FunnelRow, type PageRow, type Step } from '../shared/rows.ts';
+import { asJson, FUNNEL_STEPS_MAX, sameStep, stepId, storedSteps, type FunnelRow, type PageRow, type Step, type VisitStep } from '../shared/rows.ts';
 import { useToast } from '../shared/toast.ts';
-import { stepKindWords, stepNameOf } from './words.ts';
+import { anyRowWords, stepKindWords, stepNameOf } from './words.ts';
 
 /** The rule picker's "None". */
 const NONE = '';
@@ -38,6 +43,45 @@ export function moved<T>(list: readonly T[], from: number, by: -1 | 1): T[] {
 export function added(steps: readonly Step[], step: Step): Step[] {
   if (steps.length >= FUNNEL_STEPS_MAX || steps.some((one) => sameStep(one, step))) return [...steps];
   return [...steps, step];
+}
+
+/** One group of the visit steps offered: its title and its choices, each with whether Adminium counts it now. */
+interface VisitGroup {
+  id: string;
+  title: string;
+  choices: { step: VisitStep; label: string; counting: boolean }[];
+}
+
+/** The visit steps Adminium offers, grouped as the "Add a step" menu lists them; none before 0.3.97. */
+export function visitGroups(t: AddOnTranslate, visits: VisitSteps | null): VisitGroup[] {
+  if (visits === null) return [];
+  const groups: VisitGroup[] = [];
+  for (const site of visits.sites)
+    groups.push({
+      id: `site:${site.app}`,
+      title: t('funnels.dialog.sitePages', 'Pages of {site}', { site: site.name }),
+      choices: site.pages.map((page) => ({ step: { kind: 'visit', what: 'site-page', app: site.app, key: page.id, name: page.title }, label: page.title, counting: site.counting.pages })),
+    });
+  for (const entry of visits.entries) {
+    const any = anyRowWords(t, entry.label);
+    groups.push({
+      id: `entry:${entry.app}:${entry.place}`,
+      title: t('funnels.dialog.viewed', '{label} viewed', { label: entry.label }),
+      choices: [
+        { step: { kind: 'visit', what: 'row-view', app: entry.app, place: entry.place, key: null, name: any }, label: any, counting: entry.counting },
+        ...entry.rows.map((row) => {
+          const name = row.name ?? row.key;
+          return { step: { kind: 'visit', what: 'row-view', app: entry.app, place: entry.place, key: row.key, name } satisfies VisitStep, label: name, counting: entry.counting };
+        }),
+      ],
+    });
+  }
+  const clicks = [
+    ...visits.own.clicks.map((name) => ({ step: { kind: 'visit', what: 'click', app: null, key: name, name } satisfies VisitStep, label: name, counting: visits.own.counting })),
+    ...visits.sites.flatMap((site) => site.clicks.map((name) => ({ step: { kind: 'visit', what: 'click', app: site.app, key: name, name } satisfies VisitStep, label: t('funnels.dialog.clickOn', '{name} on {site}', { name, site: site.name }), counting: site.counting.clicks }))),
+  ];
+  groups.push({ id: 'clicks', title: t('funnels.dialog.clicks', 'Clicks'), choices: clicks });
+  return groups.filter((group) => group.choices.length > 0);
 }
 
 export function FunnelDialog({ t, funnel, pages, onClose, onSaved }: { t: AddOnTranslate; funnel: FunnelRow | null; pages: readonly PageRow[]; onClose: () => void; onSaved: (key: string) => void }): ReactNode {
@@ -72,10 +116,13 @@ export function FunnelDialog({ t, funnel, pages, onClose, onSaved }: { t: AddOnT
     };
   }, [funnel]);
 
-  const nameOf = (step: Step): string => stepNameOf(t, step, pages, forms);
+  const nameOf = (step: Step): string => stepNameOf(t, step, pages, forms, landing.visits);
   const full = steps.length >= FUNNEL_STEPS_MAX;
   const offeredPages = pages.filter((page) => page.state === 'live' && !steps.some((one) => sameStep(one, { kind: 'page', key: page.key })));
   const offeredForms = forms.filter((form) => !steps.some((one) => sameStep(one, { kind: 'form', key: form.key, addOn: form.addOn })));
+  const offeredVisits = visitGroups(t, landing.visits)
+    .map((group) => ({ ...group, choices: group.choices.filter((choice) => !steps.some((one) => sameStep(one, choice.step))) }))
+    .filter((group) => group.choices.length > 0);
   const choices: readonly RuleChoice[] = rules ?? (funnel?.ruleId === null || funnel?.ruleId === undefined ? [] : [{ id: funnel.ruleId, name: linkedName ?? t('funnels.dialog.linkedRule', 'The rule linked now') }]);
 
   const move = (i: number, by: -1 | 1): void => {
@@ -125,7 +172,7 @@ export function FunnelDialog({ t, funnel, pages, onClose, onSaved }: { t: AddOnT
                 {steps.map((step, i) => {
                   const named = nameOf(step);
                   return (
-                    <li key={`${step.kind}:${step.kind === 'form' ? (step.addOn ?? '') : ''}:${step.key}`} className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-2 py-1.5 pe-2 ps-2.5">
+                    <li key={stepId(step)} className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-2 py-1.5 pe-2 ps-2.5">
                       <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-3 font-mono text-[11.5px] font-bold">{i + 1}</span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <MicroTitle>{stepKindWords(t, step)}</MicroTitle>
@@ -182,7 +229,10 @@ export function FunnelDialog({ t, funnel, pages, onClose, onSaved }: { t: AddOnT
                       {form.name}
                     </MenuItem>
                   ))}
-                  {offeredPages.length + offeredForms.length === 0 ? (
+                  {offeredVisits.map((group) => (
+                    <VisitChoices key={group.id} t={t} group={group} onPick={(step) => setSteps((was) => added(was, step))} />
+                  ))}
+                  {offeredPages.length + offeredForms.length + offeredVisits.length === 0 ? (
                     <MenuItem disabled onSelect={() => undefined}>
                       {t('funnels.dialog.nothing', 'No live page or form left to add')}
                     </MenuItem>
@@ -223,5 +273,21 @@ export function FunnelDialog({ t, funnel, pages, onClose, onSaved }: { t: AddOnT
         </Button>
       </DialogFooter>
     </Dialog>
+  );
+}
+
+/** A group of visit steps in the "Add a step" menu; one Adminium does not count now says so. */
+function VisitChoices({ t, group, onPick }: { t: AddOnTranslate; group: VisitGroup; onPick: (step: VisitStep) => void }): ReactNode {
+  return (
+    <>
+      <span role="presentation" className="block px-2.5 pb-0.5 pt-2">
+        <MicroTitle>{group.title}</MicroTitle>
+      </span>
+      {group.choices.map((choice) => (
+        <MenuItem key={stepId(choice.step)} onSelect={() => onPick(choice.step)}>
+          {choice.counting ? choice.label : t('funnels.dialog.notCounted', '{name} (not counted now)', { name: choice.label })}
+        </MenuItem>
+      ))}
+    </>
   );
 }

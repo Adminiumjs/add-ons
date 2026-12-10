@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { resetWorld, seed, world } from '../testing/host.tsx';
-import { adminium, FUNNEL, PAGES, viewsAsked } from '../testing/fixtures.ts';
+import { adminium, FUNNEL, PAGES, viewsAsked, VISIT_STEPS, visitsAsked } from '../testing/fixtures.ts';
 import { LandingProvider, useLandingReads } from '../shared/landing.tsx';
 
 const NOW = Date.parse('2026-07-28T12:00:00Z');
@@ -201,5 +201,43 @@ describe('a funnel that is not there', () => {
     await draw();
     expect(screen.getByText('This funnel is not here any more')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back to the funnels' }).getAttribute('href')).toBe('/add-ons/pages/pages/funnels');
+  });
+});
+
+describe('steps of what else Adminium counts', () => {
+  const BAKERY = [
+    { kind: 'page', key: '1' },
+    { kind: 'visit', what: 'site-page', app: 'bakery', key: 'home', name: 'Welcome' },
+    { kind: 'visit', what: 'row-view', app: 'bakery', place: 'p-products', key: '1', name: 'Sourdough' },
+    { kind: 'visit', what: 'click', app: 'bakery', key: 'Order now', name: 'Order now' },
+    { kind: 'visit', what: 'click', app: null, key: 'Book a visit', name: 'Book a visit' },
+  ];
+
+  it('count a site’s page, a product and the clicks, each under its own install, and say a click not counted now', async () => {
+    seed('funnels', [{ ...FUNNEL, steps: BAKERY }] as never);
+    await draw({ visits: VISIT_STEPS, notCounted: ['click'] });
+    expect(steps().map((step) => step.getAttribute('aria-label'))).toEqual([
+      'Step 1: Showroom open day, 1,240 views',
+      'Step 2: Welcome, 800 views',
+      'Step 3: Sourdough, 120 views',
+      'Step 4: Order now, 60 clicks',
+      'Step 5: Book a visit, 90 clicks',
+    ]);
+    expect(visitsAsked(world.calls).sort()).toEqual(['click|||Book a visit', 'click|install-bakery||Order now', 'row-view|install-bakery|p-products|1', 'site-page|install-bakery||home'].sort());
+    expect(within(steps()[1]!).getByText('Site page')).toBeTruthy();
+    expect(within(steps()[1]!).getByText('On Forno bakery')).toBeTruthy();
+    expect(within(steps()[2]!).getByText('Product views')).toBeTruthy();
+    expect(within(steps()[4]!).getByText('On these landing pages')).toBeTruthy();
+    expect(within(steps()[3]!).getByText('Not counted now')).toBeTruthy();
+    expect(within(steps()[1]!).queryByText('Not counted now')).toBeNull();
+    expect(within(steps()[2]!).getByText('15%')).toBeTruthy();
+  });
+
+  it('keep their names and count nothing on an Adminium that does not answer them', async () => {
+    seed('funnels', [{ ...FUNNEL, steps: BAKERY }] as never);
+    await draw();
+    expect(steps().map((step) => step.getAttribute('aria-label')).slice(1, 4)).toEqual(['Step 2: Welcome, — views', 'Step 3: Sourdough, — views', 'Step 4: Order now, — clicks']);
+    expect(within(steps()[1]!).getByText('What this step counts is not shown to you.')).toBeTruthy();
+    expect(visitsAsked(world.calls)).toEqual([]);
   });
 });

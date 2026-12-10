@@ -84,8 +84,21 @@ export const pageAddress = (origin: string | null, slug: string): string => `${o
 
 /* ── funnels ────────────────────────────────────────────────────────────── */
 
-/** One step: a landing page of this add-on, or a form of a forms add-on (by its key there). */
-export type Step = { kind: 'page'; key: string } | { kind: 'form'; key: string; addOn: string | null };
+/**
+ * A step of what else Adminium counts (from 0.3.97): a page of an app's site
+ * (by its id), a look at one of an app's products (by its row key at its
+ * table, or any of them: `key` null), or a click on a button or link marked
+ * "Count clicks" (by its name, on an app's site or, `app` null, on this
+ * add-on's own pages). `name` is what the step was called when it was
+ * added, shown when Adminium no longer names it to the reader.
+ */
+export type VisitStep =
+  | { kind: 'visit'; what: 'site-page'; app: string; key: string; name: string }
+  | { kind: 'visit'; what: 'row-view'; app: string; place: string; key: string | null; name: string }
+  | { kind: 'visit'; what: 'click'; app: string | null; key: string; name: string };
+
+/** One step: a landing page of this add-on, a form of a forms add-on (by its key there), or a visit Adminium counts. */
+export type Step = { kind: 'page'; key: string } | { kind: 'form'; key: string; addOn: string | null } | VisitStep;
 
 export interface FunnelRow {
   key: string;
@@ -96,6 +109,38 @@ export interface FunnelRow {
 
 const keyText = (value: unknown): string | null => (typeof value === 'number' && Number.isInteger(value) ? String(value) : typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : null);
 
+/** The longest name a click is counted under (Adminium's own). */
+export const CLICK_NAME_MAX = 40;
+/** An app's key, as a manifest spells one. */
+const APP_KEY = /^[a-z][a-z0-9-]{1,79}$/;
+/** One line of text, at most `max` characters, with no space at either end. */
+const lineOf = (value: unknown, max: number): string | null => (typeof value === 'string' && value !== '' && value.length <= max && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value) ? value : null);
+const appOf = (value: unknown): string | null => (typeof value === 'string' && APP_KEY.test(value) ? value : null);
+
+/** A visit step as stored, read whole or not at all. */
+function visitStepOf(one: Record<string, unknown>): VisitStep | null {
+  const name = lineOf(one['name'], 200) ?? '';
+  if (one['what'] === 'site-page') {
+    const app = appOf(one['app']);
+    const key = lineOf(one['key'], 64);
+    return app === null || key === null ? null : { kind: 'visit', what: 'site-page', app, key, name };
+  }
+  if (one['what'] === 'row-view') {
+    const app = appOf(one['app']);
+    const place = lineOf(one['place'], 64);
+    const key = one['key'] === null || one['key'] === undefined ? null : typeof one['key'] === 'number' && Number.isInteger(one['key']) ? String(one['key']) : lineOf(one['key'], 64);
+    if (app === null || place === null || (key === null && one['key'] !== null && one['key'] !== undefined)) return null;
+    return { kind: 'visit', what: 'row-view', app, place, key, name };
+  }
+  if (one['what'] === 'click') {
+    const app = one['app'] === null || one['app'] === undefined ? null : appOf(one['app']);
+    const key = lineOf(one['key'], CLICK_NAME_MAX);
+    if (key === null || (app === null && one['app'] !== null && one['app'] !== undefined)) return null;
+    return { kind: 'visit', what: 'click', app, key, name };
+  }
+  return null;
+}
+
 /** A funnel's steps, as stored: anything that is not a step is left out, and no more than eight are read. */
 export function stepsOf(value: unknown): Step[] {
   const list = jsonOf(value);
@@ -103,6 +148,10 @@ export function stepsOf(value: unknown): Step[] {
   return list
     .flatMap((one): Step[] => {
       if (!isRecord(one)) return [];
+      if (one['kind'] === 'visit') {
+        const visit = visitStepOf(one);
+        return visit === null ? [] : [visit];
+      }
       const key = keyText(one['key']);
       if (key === null) return [];
       if (one['kind'] === 'page') return [{ kind: 'page', key }];
@@ -112,14 +161,29 @@ export function stepsOf(value: unknown): Step[] {
     .slice(0, FUNNEL_STEPS_MAX);
 }
 
-/** A funnel's steps as they are stored: a form's add-on only where it is known. */
-export const storedSteps = (steps: readonly Step[]): Record<string, string>[] =>
-  steps.slice(0, FUNNEL_STEPS_MAX).map((step): Record<string, string> => (step.kind === 'page' ? { kind: 'page', key: step.key } : step.addOn === null ? { kind: 'form', key: step.key } : { kind: 'form', key: step.key, addOn: step.addOn }));
+/** A funnel's steps as they are stored: a form's add-on only where it is known; a visit step whole. */
+export const storedSteps = (steps: readonly Step[]): Record<string, string | null>[] =>
+  steps.slice(0, FUNNEL_STEPS_MAX).map((step): Record<string, string | null> => {
+    if (step.kind === 'page') return { kind: 'page', key: step.key };
+    if (step.kind === 'form') return step.addOn === null ? { kind: 'form', key: step.key } : { kind: 'form', key: step.key, addOn: step.addOn };
+    if (step.what === 'row-view') return { kind: 'visit', what: step.what, app: step.app, place: step.place, key: step.key, name: step.name };
+    return { kind: 'visit', what: step.what, app: step.app, key: step.key, name: step.name };
+  });
 
 export function funnelRowOf(row: DataRow): FunnelRow {
   const rule = row['rule_id'];
   return { key: rowKey(row), name: textOf(row['name']), steps: stepsOf(row['steps']), ruleId: typeof rule === 'string' && rule !== '' ? rule : null };
 }
 
-/** Whether two steps name the same row. */
-export const sameStep = (a: Step, b: Step): boolean => a.kind === b.kind && a.key === b.key && (a.kind === 'page' || b.kind === 'page' || a.addOn === null || b.addOn === null || a.addOn === b.addOn);
+/** Whether two steps name the same row, the same page of a site, the same products or the same click. */
+export function sameStep(a: Step, b: Step): boolean {
+  if (a.kind === 'visit' || b.kind === 'visit') {
+    if (a.kind !== 'visit' || b.kind !== 'visit' || a.what !== b.what || a.app !== b.app || a.key !== b.key) return false;
+    return a.what !== 'row-view' || (b.what === 'row-view' && a.place === b.place);
+  }
+  return a.kind === b.kind && a.key === b.key && (a.kind === 'page' || b.kind === 'page' || a.addOn === null || b.addOn === null || a.addOn === b.addOn);
+}
+
+/** A step's own key in a list: unique among a funnel's steps. */
+export const stepId = (step: Step): string =>
+  step.kind === 'visit' ? JSON.stringify([step.kind, step.what, step.app, step.what === 'row-view' ? step.place : null, step.key]) : `${step.kind}:${step.kind === 'form' ? (step.addOn ?? '') : ''}:${step.key}`;

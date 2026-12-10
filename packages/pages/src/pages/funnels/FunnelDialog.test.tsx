@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { resetWorld, seed, world } from '../testing/host.tsx';
-import { adminium, FORMS, FUNNEL, PAGES } from '../testing/fixtures.ts';
+import { adminium, FORMS, FUNNEL, PAGES, VISIT_STEPS } from '../testing/fixtures.ts';
 import { LandingProvider, useLandingReads } from '../shared/landing.tsx';
 import { funnelRowOf, pageRowOf, type FunnelRow } from '../shared/rows.ts';
 import { added, moved } from './FunnelDialog.tsx';
@@ -151,5 +151,48 @@ describe('the forms offered', () => {
     expect(within(menu()).getAllByRole('button').map((item) => item.textContent)).toContain('Ask about a booth');
     fireEvent.click(within(menu()).getByRole('button', { name: 'Ask about a booth' }));
     expect(within(menu()).queryByRole('button', { name: 'Ask about a booth' })).toBeNull();
+  });
+});
+
+describe('steps of what else Adminium counts', () => {
+  it('are not offered by an Adminium older than 0.3.97, which does not answer the steps read', async () => {
+    await draw();
+    expect(within(menu()).queryByText('Pages of Forno bakery')).toBeNull();
+    expect(within(menu()).queryByText('Clicks')).toBeNull();
+  });
+
+  it('offer a site’s pages, a table’s products (any, or one), and the marked clicks; one not counted now says so', async () => {
+    await draw(null, { visits: VISIT_STEPS });
+    expect(['Pages of Forno bakery', 'Bread viewed', 'Clicks'].map((title) => within(menu()).getByText(title).textContent)).toEqual(['Pages of Forno bakery', 'Bread viewed', 'Clicks']);
+    const offered = within(menu()).getAllByRole('button').map((item) => item.textContent);
+    expect(offered.slice(4)).toEqual(['Welcome', 'Our bread', 'Any of Bread', 'Sourdough', 'Rye', 'Book a visit', 'Order now on Forno bakery (not counted now)']);
+  });
+
+  it('are taken as steps, said by kind, saved whole, and not offered twice', async () => {
+    await draw(null, { visits: VISIT_STEPS });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Bakery' } });
+    fireEvent.click(within(menu()).getByRole('button', { name: 'Welcome' }));
+    fireEvent.click(within(menu()).getByRole('button', { name: 'Any of Bread' }));
+    fireEvent.click(within(menu()).getByRole('button', { name: 'Book a visit' }));
+    expect(rows().map((row) => row.replace(/^\d+/, ''))).toEqual(['Site pageWelcome', 'Product viewsAny of Bread', 'ClicksBook a visit']);
+    expect(within(menu()).queryByRole('button', { name: 'Welcome' })).toBeNull();
+    expect(within(menu()).getByRole('button', { name: 'Sourdough' })).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create funnel' })));
+    expect(lastWrite()).toMatchObject({
+      kind: 'create',
+      values: {
+        name: 'Bakery',
+        steps: [
+          { kind: 'visit', what: 'site-page', app: 'bakery', key: 'home', name: 'Welcome' },
+          { kind: 'visit', what: 'row-view', app: 'bakery', place: 'p-products', key: null, name: 'Any of Bread' },
+          { kind: 'visit', what: 'click', app: null, key: 'Book a visit', name: 'Book a visit' },
+        ],
+      },
+    });
+  });
+
+  it('keep the name they were added with when Adminium no longer names them to the reader', async () => {
+    await draw({ key: '12', name: 'Bakery', steps: [{ kind: 'visit', what: 'site-page', app: 'bakery', key: 'home', name: 'Welcome, as added' }], ruleId: null });
+    expect(rows().map((row) => row.replace(/^\d+/, ''))).toEqual(['Site pageWelcome, as added']);
   });
 });
