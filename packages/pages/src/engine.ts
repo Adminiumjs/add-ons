@@ -16,7 +16,13 @@
  *   the rule linked to a funnel, and whether the person may open it;
  * - `GET /api/v1/automations`: the rules, to pick one for a funnel (only for
  *   someone who manages rules: anyone else is refused, and told so);
- * - `GET /api/v1/add-ons`: an add-on's install id, which the views route takes.
+ * - `GET /api/v1/add-ons`: an add-on's install id, which the views route takes;
+ * - `GET /api/v1/landing/<add-on>/visits/steps` and `…/visits`: what Adminium
+ *   counts beyond these pages and forms (a site's pages, product views,
+ *   clicks on a button or link marked "Count clicks"), as a funnel's steps
+ *   and their counts per day. Adminium 0.3.97 and later answers them, to an
+ *   add-on that asks for it; an older one does not, and the steps are not
+ *   offered.
  *
  * Every landing route names the copy of the add-on the page is open for
  * (`install.ts`).
@@ -304,3 +310,144 @@ export function installIdsOf(answer: unknown): ReadonlyMap<string, string> {
 export async function readInstallIds(api: EngineApi): Promise<ReadonlyMap<string, string>> {
   return installIdsOf(await api.get('/api/v1/add-ons'));
 }
+
+/* ── visits as steps ────────────────────────────────────────────────────── */
+
+/** What else a funnel may count: a page of an app's site, a look at a product, a click on a marked button or link. */
+export const VISIT_KINDS = ['site-page', 'row-view', 'click'] as const;
+export type VisitKind = (typeof VISIT_KINDS)[number];
+
+/** An app's site, as a funnel may count it. */
+export interface VisitSite {
+  installId: string;
+  app: string;
+  name: string;
+  counting: { pages: boolean; clicks: boolean };
+  pages: { id: string; title: string }[];
+  clicks: string[];
+}
+
+/** An app's counted entry (its products), with its most seen rows. */
+export interface VisitEntry {
+  installId: string;
+  app: string;
+  /** The rows' table, as the counts name it. */
+  place: string;
+  label: string;
+  counting: boolean;
+  rows: { key: string; name: string | null }[];
+}
+
+export interface VisitSteps {
+  sites: VisitSite[];
+  entries: VisitEntry[];
+  /** This add-on's own live pages: the names their buttons and links count clicks under. */
+  own: { counting: boolean; clicks: string[] };
+}
+
+const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string' && one !== '') : []);
+const records = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.filter(isRecord) : []);
+
+export function visitStepsOf(answer: unknown): VisitSteps {
+  const data = dataOf(answer);
+  const d = isRecord(data) ? data : {};
+  const sites = records(d['sites']).flatMap((one): VisitSite[] => {
+    const installId = keyOf(one['installId']);
+    const app = text(one['app']);
+    if (installId === null || app === null) return [];
+    const counting = isRecord(one['counting']) ? one['counting'] : {};
+    return [
+      {
+        installId,
+        app,
+        name: text(one['name']) ?? app,
+        counting: { pages: counting['pages'] === true, clicks: counting['clicks'] === true },
+        pages: records(one['pages']).flatMap((page) => (typeof page['id'] === 'string' && page['id'] !== '' ? [{ id: page['id'], title: text(page['title']) ?? page['id'] }] : [])),
+        clicks: texts(one['clicks']),
+      },
+    ];
+  });
+  const entries = records(d['entries']).flatMap((one): VisitEntry[] => {
+    const installId = keyOf(one['installId']);
+    const app = text(one['app']);
+    const place = text(one['place']);
+    if (installId === null || app === null || place === null || place === '') return [];
+    return [
+      {
+        installId,
+        app,
+        place,
+        label: text(one['label']) ?? place,
+        counting: one['counting'] === true,
+        rows: records(one['rows']).flatMap((row) => {
+          const key = keyOf(row['key']);
+          return key === null ? [] : [{ key, name: text(row['name']) }];
+        }),
+      },
+    ];
+  });
+  const own = isRecord(d['own']) ? d['own'] : {};
+  return { sites, entries, own: { counting: own['counting'] === true, clicks: texts(own['clicks']) } };
+}
+
+/** What may be a step; null where Adminium does not answer it (an older one) or refuses it. */
+export async function readVisitSteps(api: EngineApi, addOn: string): Promise<VisitSteps | null> {
+  try {
+    return visitStepsOf(await api.get(landingPath(`/api/v1/landing/${encodeURIComponent(addOn)}/visits/steps`)));
+  } catch {
+    return null;
+  }
+}
+
+export interface VisitCounts {
+  /** Whether the measure is counted now; a step that is not keeps the days it has. */
+  counting: boolean;
+  /** Each thing's days that had views (or clicks); `''` is every row of a table together. */
+  days: ReadonlyMap<string, readonly { day: string; views: number }[]>;
+}
+
+export interface VisitQuery {
+  kind: VisitKind;
+  /** The app's install the things are counted under; none for clicks on this add-on's own pages. */
+  installId: string | null;
+  /** Page ids, row keys or click names; none for every row of `place` together. */
+  things: readonly string[];
+  place?: string;
+  from: string;
+  to: string;
+}
+
+export function visitCountsOf(answer: unknown): VisitCounts {
+  const data = dataOf(answer);
+  const d = isRecord(data) ? data : {};
+  const days = new Map<string, { day: string; views: number }[]>();
+  for (const one of records(d['things'])) {
+    const thing = typeof one['thing'] === 'string' ? one['thing'] : null;
+    if (thing === null) continue;
+    const list = records(one['days']).flatMap((day) => (typeof day['day'] === 'string' && typeof day['views'] === 'number' && Number.isFinite(day['views']) ? [{ day: day['day'], views: day['views'] }] : []));
+    days.set(thing, [...(days.get(thing) ?? []), ...list]);
+  }
+  return { counting: d['counting'] !== false, days };
+}
+
+/** One kind's counts, one read per fifty things. */
+export async function readVisits(api: EngineApi, addOn: string, query: VisitQuery): Promise<VisitCounts> {
+  const things = [...new Set(query.things)];
+  const batches = things.length === 0 ? [[]] : Array.from({ length: Math.ceil(things.length / VIEWS_THINGS_MAX) }, (_, i) => things.slice(i * VIEWS_THINGS_MAX, (i + 1) * VIEWS_THINGS_MAX));
+  const days = new Map<string, readonly { day: string; views: number }[]>();
+  let counting = true;
+  for (const some of batches) {
+    const search = new URLSearchParams({ kind: query.kind, from: query.from, to: query.to });
+    if (query.installId !== null) search.set('installId', query.installId);
+    // A click's name may hold a comma: names go one a line, as Adminium reads them.
+    if (some.length > 0) search.set('things', some.join(query.kind === 'click' ? '\n' : ','));
+    if (query.place !== undefined) search.set('place', query.place);
+    const part = visitCountsOf(await api.get(landingPath(`/api/v1/landing/${encodeURIComponent(addOn)}/visits?${search.toString()}`)));
+    counting = counting && part.counting;
+    for (const [thing, list] of part.days) days.set(thing, [...(days.get(thing) ?? []), ...list]);
+  }
+  return { counting, days };
+}
+
+/** A thing's views (or clicks) over the days read. */
+export const visitTotalOf = (counts: VisitCounts, thing: string): number => (counts.days.get(thing) ?? []).reduce((sum, day) => sum + day.views, 0);

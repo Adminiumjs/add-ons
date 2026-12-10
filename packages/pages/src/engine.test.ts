@@ -7,7 +7,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { funnelRuleOf, installIdsOf, liveFormsOf, readFunnelRule, readLiveForms, readRules, readStatus, readViews, rulesOf, statusOf, totalOf, viewCountsOf, VIEWS_THINGS_MAX, type EngineApi } from './engine.ts';
+import { funnelRuleOf, installIdsOf, liveFormsOf, readFunnelRule, readLiveForms, readRules, readStatus, readViews, readVisits, readVisitSteps, rulesOf, statusOf, totalOf, viewCountsOf, VIEWS_THINGS_MAX, visitCountsOf, visitStepsOf, visitTotalOf, type EngineApi } from './engine.ts';
+import { scopeLanding } from './install.ts';
 
 function fake(answer: (path: string) => unknown): EngineApi & { asked: string[] } {
   const asked: string[] = [];
@@ -198,5 +199,76 @@ describe('install ids', () => {
       ['pages', 'a'],
       ['forms', 'c'],
     ]);
+  });
+});
+
+describe('what else a funnel may count', () => {
+  const STEPS = {
+    data: {
+      sites: [{ installId: 'i-bakery', app: 'bakery', name: 'Forno bakery', counting: { pages: true, clicks: false }, pages: [{ id: 'home', title: 'Welcome' }, { id: 7 }], clicks: ['Order now', '', 3] }, { app: 'no-install' }],
+      entries: [{ installId: 'i-bakery', app: 'bakery', place: 'p1', label: 'Bread', counting: true, rows: [{ key: '1', name: 'Sourdough' }, { key: 2, name: null }, { name: 'no key' }] }, { installId: 'i', app: 'x', place: '' }],
+      own: { counting: true, clicks: ['Book a visit'] },
+    },
+  };
+
+  it('asks the add-on’s own steps read, on its copy’s database when one is named', async () => {
+    const api = fake(() => STEPS);
+    await readVisitSteps(api, 'pages');
+    scopeLanding('conn-crm');
+    try {
+      await readVisitSteps(api, 'pages');
+    } finally {
+      scopeLanding(null);
+    }
+    expect(api.asked).toEqual(['/api/v1/landing/pages/visits/steps', '/api/v1/landing/pages/visits/steps?connectionId=conn-crm']);
+  });
+
+  it('reads sites, entries and the own pages’ clicks, leaving out what it cannot use', () => {
+    expect(visitStepsOf(STEPS)).toEqual({
+      sites: [{ installId: 'i-bakery', app: 'bakery', name: 'Forno bakery', counting: { pages: true, clicks: false }, pages: [{ id: 'home', title: 'Welcome' }], clicks: ['Order now'] }],
+      entries: [{ installId: 'i-bakery', app: 'bakery', place: 'p1', label: 'Bread', counting: true, rows: [{ key: '1', name: 'Sourdough' }, { key: '2', name: null }] }],
+      own: { counting: true, clicks: ['Book a visit'] },
+    });
+    expect(visitStepsOf(null)).toEqual({ sites: [], entries: [], own: { counting: false, clicks: [] } });
+  });
+
+  it('is nothing to offer where Adminium does not answer it (one older than 0.3.97) or refuses it', async () => {
+    const api: EngineApi = {
+      get: async () => {
+        throw Object.assign(new Error('not found'), { code: 'NOT_FOUND', status: 404 });
+      },
+    };
+    expect(await readVisitSteps(api, 'pages')).toBeNull();
+  });
+
+  it('asks one kind’s counts, click names one a line, and adds a thing’s days up', async () => {
+    const api = fake(() => ({ data: { counting: true, since: 1, things: [{ thing: 'Book a visit, today', days: [{ day: '2026-07-01', views: 2 }, { day: '2026-07-02', views: 3 }] }, { thing: 'Our map', days: [] }] } }));
+    const counts = await readVisits(api, 'pages', { kind: 'click', installId: null, things: ['Book a visit, today', 'Our map'], from: '2026-07-01', to: '2026-07-28' });
+    expect(api.asked).toHaveLength(1);
+    const asked = new URL(api.asked[0]!, 'https://x.example');
+    expect(asked.pathname).toBe('/api/v1/landing/pages/visits');
+    expect(Object.fromEntries(asked.searchParams)).toEqual({ kind: 'click', from: '2026-07-01', to: '2026-07-28', things: 'Book a visit, today\nOur map' });
+    expect(visitTotalOf(counts, 'Book a visit, today')).toBe(5);
+    expect(visitTotalOf(counts, 'Our map')).toBe(0);
+    expect(counts.counting).toBe(true);
+  });
+
+  it('asks every row of a table with no things, under the app’s install, and site pages by comma', async () => {
+    const api = fake(() => ({ data: { counting: false, since: null, things: [{ thing: '', days: [{ day: '2026-07-01', views: 4 }] }] } }));
+    const all = await readVisits(api, 'pages', { kind: 'row-view', installId: 'i-bakery', things: [], place: 'p1', from: '2026-07-01', to: '2026-07-28' });
+    await readVisits(api, 'pages', { kind: 'site-page', installId: 'i-bakery', things: ['home', 'menu'], from: '2026-07-01', to: '2026-07-28' });
+    expect(api.asked.map((path) => Object.fromEntries(new URL(path, 'https://x.example').searchParams))).toEqual([
+      { kind: 'row-view', from: '2026-07-01', to: '2026-07-28', installId: 'i-bakery', place: 'p1' },
+      { kind: 'site-page', from: '2026-07-01', to: '2026-07-28', installId: 'i-bakery', things: 'home,menu' },
+    ]);
+    expect(visitTotalOf(all, '')).toBe(4);
+    // Not counted now: the days it had stay.
+    expect(all.counting).toBe(false);
+  });
+
+  it('reads days that are not days as nothing, and a counting it is not told as counted', () => {
+    const counts = visitCountsOf({ data: { things: [{ thing: 'a', days: [{ day: '2026-07-01', views: 'many' }, { day: '2026-07-02', views: 3 }] }, { thing: 1 }] } });
+    expect(visitTotalOf(counts, 'a')).toBe(3);
+    expect(counts.counting).toBe(true);
   });
 });
