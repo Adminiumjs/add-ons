@@ -57,15 +57,15 @@ describe('the manifest', () => {
     for (const page of manifest.addOn.pages) expect(BUILT_FILES).toContain(page.client);
   });
 
-  it('is the landing pages add-on: every app, no connection, filed under marketing, on the release that edits its pages on the canvas', () => {
+  it('is the landing pages add-on: every app, no connection, filed under marketing, on the release that offers its funnels visits as steps', () => {
     expect(manifest.kind).toBe('add-on');
     expect(manifest.key).toBe('pages');
     expect(manifest.name).toBe('Landing pages');
     expect(manifest.addOn.attaches).toEqual([{ app: '*', range: '*' }]);
     expect(manifest.addOn.connect).toEqual({ kind: 'none' });
     expect(manifest.categories).toEqual(['marketing']);
-    // The first release that lends the page canvas, publishes a site-format page and draws one for a stranger.
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.96');
+    // The first release that answers its funnels with sites' pages, products and clicks, and counts clicks on its own pages.
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.97');
     expect(manifest.requiredSchema.prefixed).toBe(true);
     // No code of its own runs on a server: Adminium draws every page.
     expect((manifest.addOn as Record<string, unknown>)['provides']).toBeUndefined();
