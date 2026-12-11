@@ -35,7 +35,7 @@ export function flatten(value, prefix, out = {}) {
  * export listing the tags, and `wordsFor`, the export that gives one
  * language's words) or `byWord` (with `words`, the export of the record).
  */
-export async function read(packageDir, { file, shape, prefix, part = 'customer', languages = 'LOCALES', wordsFor = 'wordsFor', words = 'WORDS' }) {
+export async function read(packageDir, { file, shape, prefix, part = 'customer', languages = 'LOCALES', wordsFor = 'wordsFor', words = 'WORDS', holes = {} }) {
   const module = await import(pathToFileURL(join(packageDir, file)).href);
   const byTag = {};
   if (shape === 'byLanguage') {
@@ -44,6 +44,18 @@ export async function read(packageDir, { file, shape, prefix, part = 'customer',
     for (const [word, inTags] of Object.entries(module[words])) {
       for (const [tag, text] of Object.entries(inTags)) (byTag[tag] ??= {})[`${prefix}.${word}`] = text;
     }
-  } else throw new Error(`"${String(shape)}" is not a shape this reads (byLanguage, byWord).`);
+  } else if (shape === 'table') {
+    // `{ tag: { field: word } }`; a field that is a template, `(rating) => \`${rating} of 5\``, becomes a message with that hole, `{rating} of 5`.
+    for (const [tag, fields] of Object.entries(module[words])) {
+      const asWords = Object.fromEntries(
+        Object.entries(fields).map(([field, word]) => {
+          if (typeof word !== 'function') return [field, word];
+          if (holes[field] === undefined) throw new Error(`${file}: "${field}" (${tag}) is a function; name its hole in \`holes\`.`);
+          return [field, word(`{${holes[field]}}`)];
+        }),
+      );
+      byTag[tag] = flatten(asWords, prefix);
+    }
+  } else throw new Error(`"${String(shape)}" is not a shape this reads (byLanguage, byWord, table).`);
   return { [part]: byTag };
 }
