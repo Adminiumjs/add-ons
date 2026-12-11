@@ -58,18 +58,22 @@ export function declaredEntryPoints(manifest, { read } = {}) {
 /** A path inside the package: relative, forward slashes, never climbing out. */
 const insidePackage = (path) => !path.startsWith('/') && !path.includes('\\') && !path.split('/').some((part) => part === '..' || part === '.' || part === '');
 
+/** Whether the package carries its words in a `translations/` folder (Adminium finds it by name, not through the manifest). */
+const hasTranslations = (read) => read?.('translations/index.json') !== undefined;
+
 /**
  * The `files[]` allow-list a package is packed with, read from its manifest:
  * the whole `dist/` (the build splits shared code into chunks no manifest
  * names), then each file the manifest names outside `dist/`, by its own path,
- * so a folder never carries a file nobody named, then the papers.
+ * so a folder never carries a file nobody named, then the package's
+ * `translations/` folder when it has one, then the papers.
  */
 export function filesFor(manifest, options = {}) {
   const named = declaredEntryPoints(manifest, options);
   const outside = named.filter((path) => !path.startsWith('dist/'));
   const unsafe = outside.filter((path) => !insidePackage(path));
   if (unsafe.length > 0) throw new Error(`manifest names a path outside the package: ${unsafe.join(', ')}`);
-  return ['dist', ...outside.sort(), ...FILES_FIELD.slice(1)];
+  return ['dist', ...outside.sort(), ...(hasTranslations(options.read) ? ['translations'] : []), ...FILES_FIELD.slice(1)];
 }
 
 /** The released name: the source scope mapped to the published one. */
@@ -123,6 +127,11 @@ export function xray(label, entries, { manifest, read }) {
     }
   }
 
+  const words = hasTranslations(read);
+  if (words && !paths.includes('translations/index.json')) {
+    problems.push('the package has a translations/ folder and the tarball has no translations/index.json');
+  }
+
   if (!paths.some((path) => path.startsWith('dist/'))) {
     problems.push('no dist/ at all — the built product is missing (see this function\'s note)');
   }
@@ -131,8 +140,8 @@ export function xray(label, entries, { manifest, read }) {
     if (/\.tests?\./.test(path)) problems.push(`ships a test: ${path}`);
     if (path.endsWith('.map')) problems.push(`ships a sourcemap: ${path}`);
     if (/^tsconfig|^vite\.config/.test(path)) problems.push(`ships build config: ${path}`);
-    // Outside `dist/` and the papers, only the files the manifest names ride along.
-    if (!path.startsWith('dist/') && !REQUIRED.includes(path) && !named.includes(path)) {
+    // Outside `dist/` and the papers, only the files the manifest names ride along, and the words folder.
+    if (!path.startsWith('dist/') && !REQUIRED.includes(path) && !named.includes(path) && !(words && path.startsWith('translations/'))) {
       problems.push(`ships a file the manifest does not name: ${path}`);
     }
   }

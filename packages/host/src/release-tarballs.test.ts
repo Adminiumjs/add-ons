@@ -41,6 +41,10 @@ interface AddOn {
   read: (path: string) => unknown;
 }
 
+/** Every file under a folder of a package, by its path in the package. */
+const filesUnder = (dir: string, folder: string): string[] =>
+  readdirSync(join(dir, folder), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(dir, `${folder}/${entry.name}`) : [`${folder}/${entry.name}`]));
+
 const readerFor = (dir: string) => (path: string): unknown => {
   try {
     return JSON.parse(readFileSync(join(dir, path), 'utf8'));
@@ -144,9 +148,10 @@ describe.each(found)('release tarballs: $name', (addOn) => {
     }
   });
 
-  it('ships beside dist only the papers and the files the manifest names', () => {
+  it('ships beside dist only the papers, the files the manifest names and its words folder', () => {
     const outside = [...members.keys()].filter((path) => !path.startsWith('dist/')).sort();
-    expect(outside).toEqual([...new Set([...(REQUIRED as string[]), ...named(addOn).filter((path) => !path.startsWith('dist/'))])].sort());
+    const words = existsSync(join(addOn.dir, 'translations')) ? filesUnder(addOn.dir, 'translations') : [];
+    expect(outside).toEqual([...new Set([...(REQUIRED as string[]), ...named(addOn).filter((path) => !path.startsWith('dist/')), ...words])].sort());
     // The chunk no manifest names rides along with the rest of the build.
     expect(members.has('dist/chunks/shared.js')).toBe(true);
   });
