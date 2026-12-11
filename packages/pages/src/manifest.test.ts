@@ -7,8 +7,13 @@
  * numbered; that the reader writes nothing; and that every word a person
  * reads is there in all eight languages.
  */
+import { fileURLToPath } from 'node:url';
+
 import { LANDING_COLUMNS, landingBlockIssues, validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
+
+// @ts-expect-error — a build script, plain JavaScript with no types of its own.
+import { manifestState } from '../../../scripts/words/sync.mjs';
 
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
@@ -170,5 +175,11 @@ describe('every word a person reads', () => {
     }
     for (const one of roles) inEight(one.names, one.key);
     for (const page of manifest.addOn.pages) inEight(page.titles, page.ref);
+  });
+
+  it('says what translations/manifest says: the folder is where the words are changed, and the build writes them here', () => {
+    // An Adminium that does not read the folder yet reads these labels, so the two never differ.
+    const { now, next } = manifestState(fileURLToPath(new URL('..', import.meta.url))) as { now: string; next: string };
+    expect(now).toBe(next);
   });
 });

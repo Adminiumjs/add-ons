@@ -1,5 +1,4 @@
-/** Danish strings for the Landing pages screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToList": "Tilbage til landingssiderne",
   "shared.cancel": "Annuller",
   "shared.close": "Luk",
@@ -14,10 +13,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.retry": "Prøv igen",
   "shared.state.draft": "Kladde",
   "shared.state.live": "Online",
-  "shared.state.off": "Slået fra"
-};
-
-export const list: Readonly<Record<string, string>> = {
+  "shared.state.off": "Slået fra",
   "list.cards": "Kort",
   "list.col.address": "Adresse",
   "list.col.page": "Side",
@@ -42,10 +38,7 @@ export const list: Readonly<Record<string, string>> = {
   "list.tab.pages": "Sider",
   "list.title": "Landingssider",
   "list.viewCount": "{count, plural, one {visning} other {visninger}}",
-  "list.viewCountMonth": "{count, plural, one {visning denne måned} other {visninger denne måned}}"
-};
-
-export const funnels: Readonly<Record<string, string>> = {
+  "list.viewCountMonth": "{count, plural, one {visning denne måned} other {visninger denne måned}}",
   "funnels.after": "Hvad der sker bagefter",
   "funnels.back": "Tilbage til tragtene",
   "funnels.caption": "Denne måned, {range}. Visninger, ikke personer.",
@@ -145,7 +138,55 @@ export const funnels: Readonly<Record<string, string>> = {
   "funnels.viewCount": "{count, plural, one {visning} other {visninger}}",
   "funnels.visit.any": "En hvilken som helst af {label}",
   "funnels.visit.hidden": "Hvad dette trin tæller, vises ikke for dig.",
-  "funnels.wentOn": "gik videre"
-};
-
-export { editor } from './editor/da-DK.ts';
+  "funnels.wentOn": "gik videre",
+  "editor.back": "Tilbage til landingssiderne",
+  "editor.block.desktop": "Denne server kører kun på denne computer.",
+  "editor.block.desktopFix": "Kør Adminium på en server med en offentlig https-adresse for at vise sider til besøgende.",
+  "editor.block.noAddress": "Denne server har ingen offentlig https-adresse.",
+  "editor.block.noAddressFix": "Sider, formularer og chat skal bruge en. Angiv den under",
+  "editor.block.notice": "Angiv først din privatlivspolitik",
+  "editor.block.noticeNote": "Alle offentlige sider linker til den i sidefoden.",
+  "editor.block.off": "Offentlige sider er slået fra på denne server.",
+  "editor.block.offFix": "Sæt ADMINIUM_NETWORK_FEATURES=on på serveren, genstart den, og tjek igen.",
+  "editor.block.pageB": "Besøgende kan ikke åbne denne side.",
+  "editor.block.privacyLink": "Privatliv og offentlige sider",
+  "editor.block.proxy": "Denne server står bag en proxy, der skjuler de besøgendes adresser.",
+  "editor.block.proxyFix": "Bed den, der driver serveren, om at sætte ADMINIUM_TRUST_PROXY=on og genstarte.",
+  "editor.block.proxyUnchecked": "Hvis besøgende når serveren gennem en proxy eller en load balancer, ser de “ikke tilgængelig”, indtil serveren får besked på at stole på den. Din udbyders vejledning siger hvordan.",
+  "editor.block.unreached": "Besøgende kan ikke nå denne servers offentlige sider.",
+  "editor.copy.make": "Lav en kopi",
+  "editor.copy.name": "{name} (kopi)",
+  "editor.lang.note": "Ét sprog pr. side. Til et andet sprog laver du en kopi af siden og skriver den på det sprog.",
+  "editor.lang.title": "Sprog",
+  "editor.missing": "Denne side findes ikke længere.",
+  "editor.needsNewer": "For at redigere en side skal Adminium være nyere. Bed den, der driver det, om at opdatere.",
+  "editor.new.failed": "Siden kunne ikke oprettes.",
+  "editor.new.forbidden": "Du må ikke oprette sider her.",
+  "editor.new.making": "Opretter siden…",
+  "editor.new.name": "Ny side",
+  "editor.new.noAddress": "Der var ingen adresse tilbage til siden. Prøv et andet navn.",
+  "editor.new.title": "Ny side",
+  "editor.refusal.forbidden": "Du har ikke tilladelse til at gøre dette.",
+  "editor.refusal.marked": "Denne side kan ikke udgives, mens en sektion stadig bærer Milos mærke. Se hver enkelt igennem først.",
+  "editor.refusal.other": "Det kunne ikke gemmes. Prøv igen.",
+  "editor.refusal.rate": "For mange forsøg. Vent et minut.",
+  "editor.refusal.slug": "Denne side kan ikke udgives på den adresse. Brug små bogstaver, tal og bindestreger.",
+  "editor.refusal.slugTaken": "En anden side har allerede denne adresse.",
+  "editor.refusal.state": "Denne side er ændret i mellemtiden. Åbn den igen for at se, hvor den står.",
+  "editor.refusal.unparsable": "Denne side kan ikke udgives: Adminium kan ikke vise den, som den er. Tjek hver sektion.",
+  "editor.settings.domain": "Dit eget domæne",
+  "editor.settings.homeFailed": "Forsiden for {host} kunne ikke ændres. Prøv igen.",
+  "editor.settings.homeLine": "{address} åbner denne side.",
+  "editor.settings.madeHome": "Denne side er nu forsiden for {host}.",
+  "editor.settings.makeHome": "Gør denne til forside for {host}",
+  "editor.show.home": "Denne side er forside for {hosts}. Slår du den fra, ser besøgende dér “Denne side er ikke tilgængelig.”",
+  "editor.show.keep": "Lad den være slået til",
+  "editor.show.label": "Vis denne side",
+  "editor.show.off": "Besøgende ser “Denne side er ikke tilgængelig.”",
+  "editor.show.on": "Besøgende kan åbne den på dens adresse.",
+  "editor.show.switchOff": "Slå den fra",
+  "editor.title": "Side",
+  "editor.toast.copyIn": "Kopi lavet på {language}. Skriv den om på det sprog.",
+  "editor.toast.liveAgain": "Siden er online igen.",
+  "editor.toast.off": "Siden er slået fra. Besøgende ser “Denne side er ikke tilgængelig.”"
+}

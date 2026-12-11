@@ -1,0 +1,19 @@
+{
+  "Name": "الاسم",
+  "Address": "العنوان",
+  "Draft": "مسودة",
+  "Live": "منشورة",
+  "Off": "متوقفة",
+  "Status": "الحالة",
+  "Language": "اللغة",
+  "Published version": "النسخة المنشورة",
+  "Published on": "تاريخ النشر",
+  "Updated": "آخر تعديل",
+  "Made by": "أنشأه",
+  "Last picture uploaded": "آخر صورة مرفوعة",
+  "Steps": "الخطوات",
+  "Linked rule": "القاعدة المرتبطة",
+  "Landing pages editor": "محرر صفحات الهبوط",
+  "Landing pages reader": "قارئ صفحات الهبوط",
+  "Landing pages": "صفحات الهبوط"
+}

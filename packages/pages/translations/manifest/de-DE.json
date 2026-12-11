@@ -1,0 +1,19 @@
+{
+  "Name": "Name",
+  "Address": "Adresse",
+  "Draft": "Entwurf",
+  "Live": "Online",
+  "Off": "Aus",
+  "Status": "Status",
+  "Language": "Sprache",
+  "Published version": "Veröffentlichte Fassung",
+  "Published on": "Veröffentlicht am",
+  "Updated": "Geändert",
+  "Made by": "Erstellt von",
+  "Last picture uploaded": "Zuletzt hochgeladenes Bild",
+  "Steps": "Schritte",
+  "Linked rule": "Verknüpfte Regel",
+  "Landing pages editor": "Landingpages bearbeiten",
+  "Landing pages reader": "Landingpages lesen",
+  "Landing pages": "Landingpages"
+}

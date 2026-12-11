@@ -1,5 +1,4 @@
-/** Simplified Chinese strings for the Landing pages screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToList": "返回落地页",
   "shared.cancel": "取消",
   "shared.close": "关闭",
@@ -14,10 +13,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.retry": "重试",
   "shared.state.draft": "草稿",
   "shared.state.live": "已上线",
-  "shared.state.off": "已停用"
-};
-
-export const list: Readonly<Record<string, string>> = {
+  "shared.state.off": "已停用",
   "list.cards": "卡片",
   "list.col.address": "地址",
   "list.col.page": "页面",
@@ -42,10 +38,7 @@ export const list: Readonly<Record<string, string>> = {
   "list.tab.pages": "页面",
   "list.title": "落地页",
   "list.viewCount": "{count, plural, other {次浏览}}",
-  "list.viewCountMonth": "{count, plural, other {本月浏览}}"
-};
-
-export const funnels: Readonly<Record<string, string>> = {
+  "list.viewCountMonth": "{count, plural, other {本月浏览}}",
   "funnels.after": "之后会发生什么",
   "funnels.back": "返回漏斗",
   "funnels.caption": "本月，{range}。统计的是浏览次数，不是人数。",
@@ -145,7 +138,55 @@ export const funnels: Readonly<Record<string, string>> = {
   "funnels.viewCount": "{count, plural, other {次浏览}}",
   "funnels.visit.any": "任意{label}",
   "funnels.visit.hidden": "此步骤统计的内容不向你显示。",
-  "funnels.wentOn": "继续"
-};
-
-export { editor } from './editor/zh-CN.ts';
+  "funnels.wentOn": "继续",
+  "editor.back": "返回落地页",
+  "editor.block.desktop": "此服务器只在这台电脑上运行。",
+  "editor.block.desktopFix": "要向访客展示页面，请在有公共 https 地址的服务器上运行 Adminium。",
+  "editor.block.noAddress": "此服务器没有公共 https 地址。",
+  "editor.block.noAddressFix": "页面、表单和聊天都需要一个地址。请在此设置：",
+  "editor.block.notice": "请先设置隐私声明",
+  "editor.block.noticeNote": "每个公开页面都在页脚链接到它。",
+  "editor.block.off": "此服务器已关闭公开页面。",
+  "editor.block.offFix": "在服务器上设置 ADMINIUM_NETWORK_FEATURES=on，重启后再检查一次。",
+  "editor.block.pageB": "访客无法打开此页面。",
+  "editor.block.privacyLink": "隐私与公开页面",
+  "editor.block.proxy": "此服务器位于一个隐藏访客地址的代理之后。",
+  "editor.block.proxyFix": "请服务器管理员设置 ADMINIUM_TRUST_PROXY=on 并重启。",
+  "editor.block.proxyUnchecked": "如果访客经由代理或负载均衡器访问此服务器，在服务器被告知信任它之前，他们会看到“不可用”。你的主机商的指南会说明做法。",
+  "editor.block.unreached": "访客无法访问此服务器的公开页面。",
+  "editor.copy.make": "复制一份",
+  "editor.copy.name": "{name}（副本）",
+  "editor.lang.note": "每个页面一种语言。如需另一种语言，请复制此页面并用那种语言撰写。",
+  "editor.lang.title": "语言",
+  "editor.missing": "此页面已不存在。",
+  "editor.needsNewer": "编辑页面需要更新版本的 Adminium。请让负责运行它的人更新。",
+  "editor.new.failed": "无法创建页面。",
+  "editor.new.forbidden": "你不能在这里创建页面。",
+  "editor.new.making": "正在创建页面…",
+  "editor.new.name": "新页面",
+  "editor.new.noAddress": "没有可用的地址。请换个名称试试。",
+  "editor.new.title": "新页面",
+  "editor.refusal.forbidden": "你没有执行此操作的权限。",
+  "editor.refusal.marked": "只要还有区块带着 Milo 的标记，此页面就不能发布。请先逐一查看。",
+  "editor.refusal.other": "无法保存。请重试。",
+  "editor.refusal.rate": "尝试次数过多。请等一分钟。",
+  "editor.refusal.slug": "此页面不能以该地址发布。请使用小写字母、数字和连字符。",
+  "editor.refusal.slugTaken": "已有另一个页面使用此地址。",
+  "editor.refusal.state": "此页面在此期间已被更改。请重新打开查看其状态。",
+  "editor.refusal.unparsable": "此页面不能发布：Adminium 无法按现状显示它。请检查每个区块。",
+  "editor.settings.domain": "你自己的域名",
+  "editor.settings.homeFailed": "无法更改 {host} 的首页。请重试。",
+  "editor.settings.homeLine": "打开 {address} 会进入此页面。",
+  "editor.settings.madeHome": "此页面现在是 {host} 的首页。",
+  "editor.settings.makeHome": "设为 {host} 的首页",
+  "editor.show.home": "此页面是 {hosts} 的首页。停用后，那里的访客会看到“此页面不可用。”",
+  "editor.show.keep": "保持开启",
+  "editor.show.label": "显示此页面",
+  "editor.show.off": "访客会看到“此页面不可用。”",
+  "editor.show.on": "访客可以通过地址打开它。",
+  "editor.show.switchOff": "停用",
+  "editor.title": "页面",
+  "editor.toast.copyIn": "已创建{language}副本。请用该语言重写。",
+  "editor.toast.liveAgain": "页面已重新上线。",
+  "editor.toast.off": "页面已停用。访客会看到“此页面不可用。”"
+}

@@ -1,0 +1,19 @@
+{
+  "Name": "Nom",
+  "Address": "Adresse",
+  "Draft": "Brouillon",
+  "Live": "En ligne",
+  "Off": "Désactivée",
+  "Status": "Statut",
+  "Language": "Langue",
+  "Published version": "Version publiée",
+  "Published on": "Publié le",
+  "Updated": "Modifié",
+  "Made by": "Créé par",
+  "Last picture uploaded": "Dernière image envoyée",
+  "Steps": "Étapes",
+  "Linked rule": "Règle liée",
+  "Landing pages editor": "Édition des pages d’atterrissage",
+  "Landing pages reader": "Lecture des pages d’atterrissage",
+  "Landing pages": "Pages d’atterrissage"
+}

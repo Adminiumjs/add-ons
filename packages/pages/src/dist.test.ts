@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { LANDING_SLUGS_RESERVED } from '@adminium/add-on-contracts/landing';
 import manifest from '../manifest.json' with { type: 'json' };
-import * as GERMAN from './pages/strings/de-DE.ts';
+import GERMAN from '../translations/staff/de-DE.json' with { type: 'json' };
 import { BUILT_FILES } from '../vite.config.ts';
 import { buildForReal, DIST } from './testing/build.ts';
 import { bannedHitsIn } from './testing/lexicon.ts';
@@ -57,7 +57,7 @@ describe('the page file', () => {
   });
 
   it('carries its words in every language', () => {
-    const german = GERMAN.list['list.empty.body'] as string;
+    const german = GERMAN['list.empty.body'];
     expect(file()).toContain(JSON.stringify(german).slice(1, -1));
     expect(file()).toContain('Build a page for an offer or an event, with a form on it.');
   });

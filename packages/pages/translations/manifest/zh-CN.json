@@ -1,0 +1,19 @@
+{
+  "Name": "名称",
+  "Address": "地址",
+  "Draft": "草稿",
+  "Live": "已上线",
+  "Off": "已停用",
+  "Status": "状态",
+  "Language": "语言",
+  "Published version": "已发布版本",
+  "Published on": "发布时间",
+  "Updated": "更新时间",
+  "Made by": "创建人",
+  "Last picture uploaded": "最近上传的图片",
+  "Steps": "步骤",
+  "Linked rule": "关联规则",
+  "Landing pages editor": "落地页编辑者",
+  "Landing pages reader": "落地页查看者",
+  "Landing pages": "落地页"
+}

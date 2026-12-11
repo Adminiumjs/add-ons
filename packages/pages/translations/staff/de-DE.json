@@ -1,5 +1,4 @@
-/** German strings for the Landing pages screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToList": "Zurück zu den Landingpages",
   "shared.cancel": "Abbrechen",
   "shared.close": "Schließen",
@@ -14,10 +13,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.retry": "Erneut versuchen",
   "shared.state.draft": "Entwurf",
   "shared.state.live": "Online",
-  "shared.state.off": "Aus"
-};
-
-export const list: Readonly<Record<string, string>> = {
+  "shared.state.off": "Aus",
   "list.cards": "Karten",
   "list.col.address": "Adresse",
   "list.col.page": "Seite",
@@ -42,10 +38,7 @@ export const list: Readonly<Record<string, string>> = {
   "list.tab.pages": "Seiten",
   "list.title": "Landingpages",
   "list.viewCount": "{count, plural, one {Aufruf} other {Aufrufe}}",
-  "list.viewCountMonth": "{count, plural, one {Aufruf in diesem Monat} other {Aufrufe in diesem Monat}}"
-};
-
-export const funnels: Readonly<Record<string, string>> = {
+  "list.viewCountMonth": "{count, plural, one {Aufruf in diesem Monat} other {Aufrufe in diesem Monat}}",
   "funnels.after": "Was danach passiert",
   "funnels.back": "Zurück zu den Trichtern",
   "funnels.caption": "Dieser Monat, {range}. Aufrufe, nicht Personen.",
@@ -145,7 +138,55 @@ export const funnels: Readonly<Record<string, string>> = {
   "funnels.viewCount": "{count, plural, one {Aufruf} other {Aufrufe}}",
   "funnels.visit.any": "Beliebige {label}",
   "funnels.visit.hidden": "Was dieser Schritt zählt, wird Ihnen nicht angezeigt.",
-  "funnels.wentOn": "gingen weiter"
-};
-
-export { editor } from './editor/de-DE.ts';
+  "funnels.wentOn": "gingen weiter",
+  "editor.back": "Zurück zu den Landingpages",
+  "editor.block.desktop": "Dieser Server läuft nur auf diesem Computer.",
+  "editor.block.desktopFix": "Betreiben Sie Adminium auf einem Server mit öffentlicher https-Adresse, um Besuchern Seiten zu zeigen.",
+  "editor.block.noAddress": "Dieser Server hat keine öffentliche https-Adresse.",
+  "editor.block.noAddressFix": "Seiten, Formulare und Chat brauchen eine. Legen Sie sie fest unter",
+  "editor.block.notice": "Legen Sie zuerst Ihre Datenschutzerklärung fest",
+  "editor.block.noticeNote": "Jede öffentliche Seite verlinkt sie in der Fußzeile.",
+  "editor.block.off": "Öffentliche Seiten sind auf diesem Server ausgeschaltet.",
+  "editor.block.offFix": "Setzen Sie ADMINIUM_NETWORK_FEATURES=on auf dem Server, starten Sie ihn neu und prüfen Sie erneut.",
+  "editor.block.pageB": "Besucher können diese Seite nicht öffnen.",
+  "editor.block.privacyLink": "Datenschutz & öffentliche Seiten",
+  "editor.block.proxy": "Dieser Server steht hinter einem Proxy, der die Adressen der Besucher verbirgt.",
+  "editor.block.proxyFix": "Bitten Sie den Betreiber dieses Servers, ADMINIUM_TRUST_PROXY=on zu setzen und neu zu starten.",
+  "editor.block.proxyUnchecked": "Erreichen Besucher diesen Server über einen Proxy oder Load Balancer, sehen sie „nicht verfügbar“, bis der Server ihm vertraut. Die Anleitung Ihres Hosters sagt, wie.",
+  "editor.block.unreached": "Besucher erreichen die öffentlichen Seiten dieses Servers nicht.",
+  "editor.copy.make": "Kopie anlegen",
+  "editor.copy.name": "{name} (Kopie)",
+  "editor.lang.note": "Eine Sprache je Seite. Für eine andere Sprache legen Sie eine Kopie der Seite an und schreiben sie in dieser Sprache.",
+  "editor.lang.title": "Sprache",
+  "editor.missing": "Diese Seite gibt es nicht mehr.",
+  "editor.needsNewer": "Zum Bearbeiten einer Seite braucht es ein neueres Adminium. Bitte die Person, die es betreibt, es zu aktualisieren.",
+  "editor.new.failed": "Die Seite konnte nicht angelegt werden.",
+  "editor.new.forbidden": "Sie dürfen hier keine Seiten anlegen.",
+  "editor.new.making": "Seite wird angelegt…",
+  "editor.new.name": "Neue Seite",
+  "editor.new.noAddress": "Für die Seite blieb keine Adresse übrig. Versuchen Sie einen anderen Namen.",
+  "editor.new.title": "Neue Seite",
+  "editor.refusal.forbidden": "Dazu haben Sie keine Berechtigung.",
+  "editor.refusal.marked": "Diese Seite kann nicht veröffentlicht werden, solange ein Abschnitt noch Milos Markierung trägt. Sehen Sie sich zuerst jeden an.",
+  "editor.refusal.other": "Das konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+  "editor.refusal.rate": "Zu viele Versuche. Warten Sie eine Minute.",
+  "editor.refusal.slug": "Diese Seite kann unter dieser Adresse nicht veröffentlicht werden. Verwenden Sie Kleinbuchstaben, Ziffern und Bindestriche.",
+  "editor.refusal.slugTaken": "Eine andere Seite hat diese Adresse schon.",
+  "editor.refusal.state": "Diese Seite hat sich inzwischen geändert. Öffnen Sie sie erneut, um zu sehen, wo sie steht.",
+  "editor.refusal.unparsable": "Diese Seite kann nicht veröffentlicht werden: Adminium kann sie so nicht darstellen. Prüfen Sie jeden Abschnitt.",
+  "editor.settings.domain": "Ihre eigene Domain",
+  "editor.settings.homeFailed": "Die Startseite von {host} konnte nicht geändert werden. Versuchen Sie es erneut.",
+  "editor.settings.homeLine": "{address} öffnet diese Seite.",
+  "editor.settings.madeHome": "Diese Seite ist jetzt die Startseite von {host}.",
+  "editor.settings.makeHome": "Zur Startseite von {host} machen",
+  "editor.show.home": "Diese Seite ist die Startseite von {hosts}. Schalten Sie sie aus, sehen Besucher dort „Diese Seite ist nicht verfügbar.“",
+  "editor.show.keep": "Anlassen",
+  "editor.show.label": "Diese Seite zeigen",
+  "editor.show.off": "Besucher sehen „Diese Seite ist nicht verfügbar.“",
+  "editor.show.on": "Besucher können sie unter ihrer Adresse öffnen.",
+  "editor.show.switchOff": "Ausschalten",
+  "editor.title": "Seite",
+  "editor.toast.copyIn": "Kopie auf {language} erstellt. Schreiben Sie sie in dieser Sprache neu.",
+  "editor.toast.liveAgain": "Die Seite ist wieder online.",
+  "editor.toast.off": "Die Seite ist aus. Besucher sehen „Diese Seite ist nicht verfügbar.“"
+}

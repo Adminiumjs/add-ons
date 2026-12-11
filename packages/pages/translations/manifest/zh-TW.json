@@ -1,0 +1,19 @@
+{
+  "Name": "名稱",
+  "Address": "網址",
+  "Draft": "草稿",
+  "Live": "已上線",
+  "Off": "已停用",
+  "Status": "狀態",
+  "Language": "語言",
+  "Published version": "已發布版本",
+  "Published on": "發布時間",
+  "Updated": "更新時間",
+  "Made by": "建立者",
+  "Last picture uploaded": "最近上傳的圖片",
+  "Steps": "步驟",
+  "Linked rule": "關聯規則",
+  "Landing pages editor": "到達頁面編輯者",
+  "Landing pages reader": "到達頁面檢視者",
+  "Landing pages": "到達頁面"
+}
