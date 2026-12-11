@@ -10,7 +10,7 @@
     "./*": "./src/*"
   },
   "scripts": {
-    "build": "echo 'packages/shipping-kit is bundled into each carrier add-on; there is nothing to build' >&2",
+    "build": "node ../../scripts/words/sync.mjs && echo 'packages/shipping-kit is bundled into each carrier add-on; there is nothing to build' >&2",
     "typecheck": "tsc -b --force",
     "test": "vitest run"
   },
