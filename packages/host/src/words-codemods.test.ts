@@ -26,6 +26,8 @@ import { read as readPages, rewiredIndex } from '../../../scripts/words/page-str
 // @ts-expect-error — as above.
 import { flatten, read as readServer } from '../../../scripts/words/server-words.mjs';
 import { sectionWords } from '../../../scripts/words/vite-plugin.mjs';
+// @ts-expect-error — as above.
+import { rewriteRows } from '../../../scripts/words/rows.mjs';
 
 type Words = Record<string, Record<string, Record<string, string>>>;
 
@@ -160,5 +162,23 @@ describe('the manifest codemod and its sync', () => {
 
   it('refuses a manifest word the folder does not have, rather than drop it', () => {
     expect(() => syncedManifest('{"label": {"en-US": "Name", "da-DK": "Navn"}}', { 'en-US': { Name: 'Name' } })).toThrow('no da-DK word for "Name"');
+  });
+});
+
+describe('the row codemod', () => {
+  const tags = ['en-US', 'de-DE', 'fr-FR'];
+  const folder = { 'de-DE': { Name: 'Name', Offered: 'Angeboten' }, 'fr-FR': { Name: 'Nom', Offered: 'Proposé' } };
+
+  it('leaves a row its English, and a language only where the row says something the folder does not', () => {
+    const source = "const a = w('Name', 'Name', \"Nom\");\nconst b = w(\n  'Offered',\n  'Im Angebot',\n  'Proposé',\n);\nconst c = w(name, 'x', 'y');\n";
+    const { text, rewritten, missing } = rewriteRows(source, { fn: 'w', tags, folder }) as { text: string; rewritten: number; missing: string[] };
+    expect(text).toBe("const a = w('Name');\nconst b = w('Offered', { 'de-DE': 'Im Angebot' });\nconst c = w(name, 'x', 'y');\n");
+    expect([rewritten, missing]).toEqual([2, []]);
+  });
+
+  it('leaves a row as written when the folder lacks one of its languages, and says which', () => {
+    const { text, missing } = rewriteRows("w('Gone', 'Weg', 'Parti')", { fn: 'w', tags, folder }) as { text: string; missing: string[] };
+    expect(text).toBe("w('Gone', 'Weg', 'Parti')");
+    expect(missing).toEqual(['Gone']);
   });
 });
