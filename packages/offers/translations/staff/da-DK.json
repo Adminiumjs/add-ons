@@ -1,15 +1,11 @@
-/** Danish strings for the Offers screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Annuller",
   "shared.close": "Luk",
   "shared.failed.title": "Dette kunne ikke indlæses",
   "shared.loading": "Indlæser",
   "shared.refused.body": "Spørg en leder, hvis du har brug for det.",
   "shared.refused.title": "Du har ikke tilladelse til at åbne dette",
-  "shared.retry": "Prøv igen"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.retry": "Prøv igen",
   "refusal.askManager": "Spørg en leder.",
   "refusal.askToPrint": "Bed en leder om at udskrive den.",
   "refusal.batchFull": "Denne serie har allerede alle sine koder.",
@@ -31,10 +27,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.rate": "For mange forsøg. Vent et minut.",
   "refusal.receiptOpen": "{rows, plural, one {# række holder} other {# rækker holder}} på en anvendelse eller en kortbetaling: læg dem tilbage først.",
   "refusal.usedUp": "Alle anvendelser er brugt. Intet blev gemt.",
-  "refusal.void": "Dette blev annulleret. Intet blev gemt."
-};
-
-export const discounts: Readonly<Record<string, string>> = {
+  "refusal.void": "Dette blev annulleret. Intet blev gemt.",
   "discounts.aGroup": "En kundegruppe",
   "discounts.all": "Alle rabatter",
   "discounts.allDay": "Hele dagen",
@@ -267,10 +260,7 @@ export const discounts: Readonly<Record<string, string>> = {
   "discounts.why.quantity": "ikke nok af det, den gælder for",
   "discounts.why.signIn": "kræver en kunde, der er logget ind",
   "discounts.why.unknown": "den gælder ikke her",
-  "discounts.why.usedUp": "alle anvendelser er brugt"
-};
-
-export const lookup: Readonly<Record<string, string>> = {
+  "discounts.why.usedUp": "alle anvendelser er brugt",
   "lookup.addCredit": "Tilføj tilgodehavende",
   "lookup.added": "Tilføjede {amount}",
   "lookup.adjust": "Justér",
@@ -396,10 +386,7 @@ export const lookup: Readonly<Record<string, string>> = {
   "lookup.why.off": "Denne kode er slået fra",
   "lookup.why.used": "Allerede brugt",
   "lookup.why.usedUp": "Alle anvendelser er brugt",
-  "lookup.worth": "Værdi"
-};
-
-export const issue: Readonly<Record<string, string>> = {
+  "lookup.worth": "Værdi",
   "issue.activate.already": "Dette kort er allerede aktivt.",
   "issue.activate.another": "Aktivér et kort mere",
   "issue.activate.card": "Kort",
@@ -536,10 +523,7 @@ export const issue: Readonly<Record<string, string>> = {
   "issue.worth.usesHint": "Fra 2 til 50",
   "issue.worth.usesRange": "Et klippekort har fra 2 til 50 klip.",
   "issue.worth.valueNeeded": "Angiv en værdi over nul.",
-  "issue.worth.what": "Hvad den er til"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "issue.worth.what": "Hvad den er til",
   "rules.add": "Tilføj en regel",
   "rules.edit": "Rediger",
   "rules.from": "Fra {app}",
@@ -654,4 +638,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.never": "Aldrig",
   "rules.when.set": "Når en kolonne bliver udfyldt",
   "rules.yours": "Din tabel"
-};
+}

@@ -1,0 +1,27 @@
+{
+  "Uses": {
+    "da-DK": [
+      "Indløsninger"
+    ],
+    "cs-CZ": [
+      "Uplatnění"
+    ],
+    "zh-CN": [
+      "使用记录"
+    ],
+    "zh-TW": [
+      "使用紀錄"
+    ]
+  },
+  "Gift cards and credit": {
+    "cs-CZ": [
+      "Dárkové karty a kredit"
+    ],
+    "ar-EG": [
+      "بطاقات الهدايا والرصيد"
+    ],
+    "zh-TW": [
+      "禮品卡與儲值"
+    ]
+  }
+}

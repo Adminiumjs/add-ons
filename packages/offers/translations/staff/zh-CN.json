@@ -1,15 +1,11 @@
-/** Simplified Chinese strings for the Offers screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "取消",
   "shared.close": "关闭",
   "shared.failed.title": "无法加载此内容",
   "shared.loading": "正在加载",
   "shared.refused.body": "如有需要，请联系经理。",
   "shared.refused.title": "你没有权限打开此页面",
-  "shared.retry": "重试"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.retry": "重试",
   "refusal.askManager": "请联系经理。",
   "refusal.askToPrint": "请让经理打印。",
   "refusal.batchFull": "此批次的券码已全部生成。",
@@ -31,10 +27,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.rate": "尝试次数过多。请稍等一分钟。",
   "refusal.receiptOpen": "{rows, plural, other {# 行}}仍占用着一次使用或一笔卡支付：请先退回。",
   "refusal.usedUp": "次数已全部用完。未保存任何更改。",
-  "refusal.void": "已作废。未保存任何更改。"
-};
-
-export const discounts: Readonly<Record<string, string>> = {
+  "refusal.void": "已作废。未保存任何更改。",
   "discounts.aGroup": "某个顾客分组",
   "discounts.all": "全部折扣",
   "discounts.allDay": "全天",
@@ -267,10 +260,7 @@ export const discounts: Readonly<Record<string, string>> = {
   "discounts.why.quantity": "它适用的商品数量不够",
   "discounts.why.signIn": "需要已登录的顾客",
   "discounts.why.unknown": "它在此处不适用",
-  "discounts.why.usedUp": "次数已全部用完"
-};
-
-export const lookup: Readonly<Record<string, string>> = {
+  "discounts.why.usedUp": "次数已全部用完",
   "lookup.addCredit": "增加储值",
   "lookup.added": "已增加 {amount}",
   "lookup.adjust": "调整",
@@ -396,10 +386,7 @@ export const lookup: Readonly<Record<string, string>> = {
   "lookup.why.off": "此优惠码已停用",
   "lookup.why.used": "已使用",
   "lookup.why.usedUp": "次数已全部用完",
-  "lookup.worth": "面值"
-};
-
-export const issue: Readonly<Record<string, string>> = {
+  "lookup.worth": "面值",
   "issue.activate.already": "此卡已激活。",
   "issue.activate.another": "再激活一张",
   "issue.activate.card": "卡",
@@ -536,10 +523,7 @@ export const issue: Readonly<Record<string, string>> = {
   "issue.worth.usesHint": "2 到 50",
   "issue.worth.usesRange": "次卡的次数为 2 到 50。",
   "issue.worth.valueNeeded": "请输入大于零的数值。",
-  "issue.worth.what": "用于什么"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "issue.worth.what": "用于什么",
   "rules.add": "添加规则",
   "rules.edit": "编辑",
   "rules.from": "来自 {app}",
@@ -654,4 +638,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.never": "从不",
   "rules.when.set": "某一列有值时",
   "rules.yours": "你的表"
-};
+}

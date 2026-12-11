@@ -1,15 +1,11 @@
-/** Traditional Chinese strings for the Offers screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "取消",
   "shared.close": "關閉",
   "shared.failed.title": "無法載入",
   "shared.loading": "載入中",
   "shared.refused.body": "如有需要，請洽主管。",
   "shared.refused.title": "您沒有開啟此頁面的權限",
-  "shared.retry": "重試"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.retry": "重試",
   "refusal.askManager": "請洽主管。",
   "refusal.askToPrint": "請主管代為列印。",
   "refusal.batchFull": "這個批次的代碼已全部產生。",
@@ -31,10 +27,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.rate": "嘗試次數過多。請稍候一分鐘。",
   "refusal.receiptOpen": "{rows, plural, other {有 # 列}}正保留著一次使用或一筆卡片付款：請先放回。",
   "refusal.usedUp": "使用次數已全部用完。沒有儲存任何內容。",
-  "refusal.void": "這已作廢。沒有儲存任何內容。"
-};
-
-export const discounts: Readonly<Record<string, string>> = {
+  "refusal.void": "這已作廢。沒有儲存任何內容。",
   "discounts.aGroup": "某個顧客群組",
   "discounts.all": "所有折扣",
   "discounts.allDay": "全天",
@@ -267,10 +260,7 @@ export const discounts: Readonly<Record<string, string>> = {
   "discounts.why.quantity": "適用品項的數量不足",
   "discounts.why.signIn": "需要已登入的顧客",
   "discounts.why.unknown": "這裡不適用",
-  "discounts.why.usedUp": "使用次數已全部用完"
-};
-
-export const lookup: Readonly<Record<string, string>> = {
+  "discounts.why.usedUp": "使用次數已全部用完",
   "lookup.addCredit": "增加儲值金",
   "lookup.added": "已增加 {amount}",
   "lookup.adjust": "調整",
@@ -396,10 +386,7 @@ export const lookup: Readonly<Record<string, string>> = {
   "lookup.why.off": "這組代碼已停用",
   "lookup.why.used": "已使用過",
   "lookup.why.usedUp": "使用次數已全部用完",
-  "lookup.worth": "面額"
-};
-
-export const issue: Readonly<Record<string, string>> = {
+  "lookup.worth": "面額",
   "issue.activate.already": "此卡已啟用。",
   "issue.activate.another": "再啟用一張",
   "issue.activate.card": "卡",
@@ -536,10 +523,7 @@ export const issue: Readonly<Record<string, string>> = {
   "issue.worth.usesHint": "2 到 50",
   "issue.worth.usesRange": "次卡的使用次數為 2 到 50 次。",
   "issue.worth.valueNeeded": "請輸入大於零的數值。",
-  "issue.worth.what": "可兌換的項目"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "issue.worth.what": "可兌換的項目",
   "rules.add": "新增規則",
   "rules.edit": "編輯",
   "rules.from": "來自 {app}",
@@ -654,4 +638,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.never": "永不",
   "rules.when.set": "當某個欄位有值時",
   "rules.yours": "您的資料表"
-};
+}

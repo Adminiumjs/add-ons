@@ -1,15 +1,11 @@
-/** Czech strings for the Offers screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Zrušit",
   "shared.close": "Zavřít",
   "shared.failed.title": "Tohle se nepodařilo načíst",
   "shared.loading": "Načítání",
   "shared.refused.body": "Pokud to potřebujete, požádejte vedoucího.",
   "shared.refused.title": "K otevření nemáte oprávnění",
-  "shared.retry": "Zkusit znovu"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.retry": "Zkusit znovu",
   "refusal.askManager": "Požádejte vedoucího.",
   "refusal.askToPrint": "Požádejte vedoucího, aby to vytiskl.",
   "refusal.batchFull": "Tato série už má všechny své kódy.",
@@ -31,10 +27,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.rate": "Příliš mnoho pokusů. Počkejte minutu.",
   "refusal.receiptOpen": "{rows, plural, one {# záznam drží} few {# záznamy drží} many {# záznamu drží} other {# záznamů drží}} použití nebo platbu kartou: nejdřív je vraťte zpět.",
   "refusal.usedUp": "Všechna použití jsou vyčerpána. Nic se neuložilo.",
-  "refusal.void": "Tohle bylo zrušeno. Nic se neuložilo."
-};
-
-export const discounts: Readonly<Record<string, string>> = {
+  "refusal.void": "Tohle bylo zrušeno. Nic se neuložilo.",
   "discounts.aGroup": "Skupina zákazníků",
   "discounts.all": "Všechny slevy",
   "discounts.allDay": "Celý den",
@@ -267,10 +260,7 @@ export const discounts: Readonly<Record<string, string>> = {
   "discounts.why.quantity": "není dost toho, na co se vztahuje",
   "discounts.why.signIn": "potřebuje přihlášeného zákazníka",
   "discounts.why.unknown": "zde se neuplatní",
-  "discounts.why.usedUp": "všechna použití jsou vyčerpána"
-};
-
-export const lookup: Readonly<Record<string, string>> = {
+  "discounts.why.usedUp": "všechna použití jsou vyčerpána",
   "lookup.addCredit": "Přidat kredit",
   "lookup.added": "Přidáno {amount}",
   "lookup.adjust": "Upravit",
@@ -396,10 +386,7 @@ export const lookup: Readonly<Record<string, string>> = {
   "lookup.why.off": "Tento kód je vypnutý",
   "lookup.why.used": "Už použito",
   "lookup.why.usedUp": "Všechna použití jsou vyčerpána",
-  "lookup.worth": "Hodnota"
-};
-
-export const issue: Readonly<Record<string, string>> = {
+  "lookup.worth": "Hodnota",
   "issue.activate.already": "Tato karta už je aktivní.",
   "issue.activate.another": "Aktivovat další kartu",
   "issue.activate.card": "Karta",
@@ -536,10 +523,7 @@ export const issue: Readonly<Record<string, string>> = {
   "issue.worth.usesHint": "Od 2 do 50",
   "issue.worth.usesRange": "Balíček má od 2 do 50 použití.",
   "issue.worth.valueNeeded": "Zadejte hodnotu vyšší než nula.",
-  "issue.worth.what": "Na co platí"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "issue.worth.what": "Na co platí",
   "rules.add": "Přidat pravidlo",
   "rules.edit": "Upravit",
   "rules.from": "Z aplikace {app}",
@@ -654,4 +638,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.never": "Nikdy",
   "rules.when.set": "Když se sloupec vyplní",
   "rules.yours": "Vaše tabulka"
-};
+}

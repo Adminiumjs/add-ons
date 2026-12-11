@@ -15,7 +15,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { impuritiesIn } from '@adminium/add-on-host/testing';
 
 import manifest from '../manifest.json' with { type: 'json' };
-import * as GERMAN from './pages/strings/de-DE.ts';
+import GERMAN from '../translations/staff/de-DE.json' with { type: 'json' };
 import { BUILT_FILES } from '../vite.config.ts';
 import { buildForReal, DIST } from './testing/build.ts';
 import { bannedHitsIn } from './testing/lexicon.ts';
@@ -66,9 +66,9 @@ describe("a screen carries its own words and nobody else's", () => {
   it('holds a sentence of its own in every language, and none of another screen', () => {
     // English and German: a screen's file carries all eight languages of its own words, and not one of its neighbours'.
     const OWN: Readonly<Record<string, string>> = { discounts: 'Can be combined', 'look-up': 'Type or scan a code first.', issue: 'Your role cannot issue.', rules: 'Takes a gift card as payment' };
-    const KEY: Readonly<Record<string, [section: keyof typeof GERMAN, key: string]>> = { discounts: ['discounts', 'discounts.combinable'], 'look-up': ['lookup', 'lookup.field.empty'], issue: ['issue', 'issue.notAllowed'], rules: ['rules', 'rules.kind.pays'] };
-    for (const [name, [section, key]] of Object.entries(KEY)) {
-      const german = GERMAN[section][key] as string;
+    const KEY: Readonly<Record<string, [section: string, key: string]>> = { discounts: ['discounts', 'discounts.combinable'], 'look-up': ['lookup', 'lookup.field.empty'], issue: ['issue', 'issue.notAllowed'], rules: ['rules', 'rules.kind.pays'] };
+    for (const [name, [, key]] of Object.entries(KEY)) {
+      const german = GERMAN[key as keyof typeof GERMAN];
       expect(german, key).not.toBe(OWN[name]);
       expect(file(name), `${name} in German`).toContain(JSON.stringify(german).slice(1, -1));
       for (const other of Object.keys(KEY)) if (other !== name) expect(file(other), `${other} carries ${name}'s German`).not.toContain(JSON.stringify(german).slice(1, -1));

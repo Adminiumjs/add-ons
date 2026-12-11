@@ -1,15 +1,11 @@
-/** German strings for the Offers screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Abbrechen",
   "shared.close": "Schließen",
   "shared.failed.title": "Das konnte nicht geladen werden",
   "shared.loading": "Wird geladen",
   "shared.refused.body": "Fragen Sie die Leitung, wenn Sie es brauchen.",
   "shared.refused.title": "Sie dürfen das nicht öffnen",
-  "shared.retry": "Erneut versuchen"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.retry": "Erneut versuchen",
   "refusal.askManager": "Fragen Sie die Leitung.",
   "refusal.askToPrint": "Bitten Sie die Leitung, es zu drucken.",
   "refusal.batchFull": "Diese Serie hat bereits alle ihre Codes.",
@@ -31,10 +27,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.rate": "Zu viele Versuche. Warten Sie eine Minute.",
   "refusal.receiptOpen": "{rows, plural, one {# Zeile hält} other {# Zeilen halten}} eine Einlösung oder eine Kartenzahlung: Geben Sie diese zuerst zurück.",
   "refusal.usedUp": "Alle Einlösungen sind verbraucht. Es wurde nichts gespeichert.",
-  "refusal.void": "Das wurde storniert. Es wurde nichts gespeichert."
-};
-
-export const discounts: Readonly<Record<string, string>> = {
+  "refusal.void": "Das wurde storniert. Es wurde nichts gespeichert.",
   "discounts.aGroup": "Eine Kundengruppe",
   "discounts.all": "Alle Rabatte",
   "discounts.allDay": "Ganztägig",
@@ -267,10 +260,7 @@ export const discounts: Readonly<Record<string, string>> = {
   "discounts.why.quantity": "nicht genug von dem, wofür er gilt",
   "discounts.why.signIn": "braucht einen angemeldeten Kunden",
   "discounts.why.unknown": "er gilt hier nicht",
-  "discounts.why.usedUp": "alle Einlösungen sind verbraucht"
-};
-
-export const lookup: Readonly<Record<string, string>> = {
+  "discounts.why.usedUp": "alle Einlösungen sind verbraucht",
   "lookup.addCredit": "Guthaben hinzufügen",
   "lookup.added": "{amount} hinzugefügt",
   "lookup.adjust": "Anpassen",
@@ -396,10 +386,7 @@ export const lookup: Readonly<Record<string, string>> = {
   "lookup.why.off": "Dieser Code ist ausgeschaltet",
   "lookup.why.used": "Bereits eingelöst",
   "lookup.why.usedUp": "Alle Einlösungen sind verbraucht",
-  "lookup.worth": "Wert"
-};
-
-export const issue: Readonly<Record<string, string>> = {
+  "lookup.worth": "Wert",
   "issue.activate.already": "Diese Karte ist bereits aktiv.",
   "issue.activate.another": "Weitere Karte aktivieren",
   "issue.activate.card": "Karte",
@@ -536,10 +523,7 @@ export const issue: Readonly<Record<string, string>> = {
   "issue.worth.usesHint": "Von 2 bis 50",
   "issue.worth.usesRange": "Ein Paket hat 2 bis 50 Einlösungen.",
   "issue.worth.valueNeeded": "Geben Sie einen Wert über null ein.",
-  "issue.worth.what": "Wofür er gilt"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "issue.worth.what": "Wofür er gilt",
   "rules.add": "Regel hinzufügen",
   "rules.edit": "Bearbeiten",
   "rules.from": "Aus {app}",
@@ -654,4 +638,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.never": "Nie",
   "rules.when.set": "Wenn eine Spalte gesetzt ist",
   "rules.yours": "Ihre Tabelle"
-};
+}

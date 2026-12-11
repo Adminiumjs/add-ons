@@ -1,15 +1,11 @@
-/** Arabic strings for the Offers screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "إلغاء",
   "shared.close": "إغلاق",
   "shared.failed.title": "تعذّر تحميل هذا",
   "shared.loading": "جارٍ التحميل",
   "shared.refused.body": "اطلبه من المدير إن احتجت إليه.",
   "shared.refused.title": "ليست لديك صلاحية لفتح هذا",
-  "shared.retry": "إعادة المحاولة"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.retry": "إعادة المحاولة",
   "refusal.askManager": "اسأل المدير.",
   "refusal.askToPrint": "اطلب من المدير طباعتها.",
   "refusal.batchFull": "هذه الدفعة فيها كل أكوادها بالفعل.",
@@ -31,10 +27,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.rate": "محاولات كثيرة جدًا. انتظر دقيقة.",
   "refusal.receiptOpen": "{rows, plural, zero {لا صفوف تحجز} one {صف واحد يحجز} two {صفان يحجزان} few {# صفوف تحجز} many {# صفًا تحجز} other {# صف تحجز}} مرة استخدام أو عملية دفع ببطاقة: أعدها أولًا.",
   "refusal.usedUp": "استُنفدت كل مرات الاستخدام. لم يُحفظ شيء.",
-  "refusal.void": "أُلغي هذا. لم يُحفظ شيء."
-};
-
-export const discounts: Readonly<Record<string, string>> = {
+  "refusal.void": "أُلغي هذا. لم يُحفظ شيء.",
   "discounts.aGroup": "مجموعة عملاء",
   "discounts.all": "كل الخصومات",
   "discounts.allDay": "طوال اليوم",
@@ -267,10 +260,7 @@ export const discounts: Readonly<Record<string, string>> = {
   "discounts.why.quantity": "الكمية مما يخصّه غير كافية",
   "discounts.why.signIn": "يحتاج إلى عميل مسجّل الدخول",
   "discounts.why.unknown": "لا ينطبق هنا",
-  "discounts.why.usedUp": "استُنفدت كل مرات الاستخدام"
-};
-
-export const lookup: Readonly<Record<string, string>> = {
+  "discounts.why.usedUp": "استُنفدت كل مرات الاستخدام",
   "lookup.addCredit": "إضافة رصيد",
   "lookup.added": "أُضيف {amount}",
   "lookup.adjust": "تعديل",
@@ -396,10 +386,7 @@ export const lookup: Readonly<Record<string, string>> = {
   "lookup.why.off": "هذا الكود موقوف",
   "lookup.why.used": "استُخدم بالفعل",
   "lookup.why.usedUp": "استُنفدت كل مرات الاستخدام",
-  "lookup.worth": "القيمة"
-};
-
-export const issue: Readonly<Record<string, string>> = {
+  "lookup.worth": "القيمة",
   "issue.activate.already": "هذه البطاقة مفعّلة بالفعل.",
   "issue.activate.another": "تفعيل بطاقة أخرى",
   "issue.activate.card": "البطاقة",
@@ -536,10 +523,7 @@ export const issue: Readonly<Record<string, string>> = {
   "issue.worth.usesHint": "من 2 إلى 50",
   "issue.worth.usesRange": "الباقة فيها من 2 إلى 50 مرة استخدام.",
   "issue.worth.valueNeeded": "أدخل قيمة أكبر من صفر.",
-  "issue.worth.what": "ما تخصّه"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "issue.worth.what": "ما تخصّه",
   "rules.add": "إضافة قاعدة",
   "rules.edit": "تعديل",
   "rules.from": "من {app}",
@@ -654,4 +638,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.never": "أبدًا",
   "rules.when.set": "عند تحديد قيمة عمود",
   "rules.yours": "جدولك"
-};
+}
