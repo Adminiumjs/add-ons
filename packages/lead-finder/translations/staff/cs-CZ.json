@@ -1,14 +1,10 @@
-/** Czech strings for the Lead finder screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToFind": "Zpět na Hledat firmy",
   "shared.cancel": "Zrušit",
   "shared.loading": "Načítání",
   "shared.missing": "Tato stránka tu není",
   "shared.retry": "Zkusit znovu",
-  "shared.sources": "Zdroje"
-};
-
-export const source: Readonly<Record<string, string>> = {
+  "shared.sources": "Zdroje",
   "source.companiesHouse.gives": "Firmy podle činnosti a města a údaje z rejstříku",
   "source.companiesHouse.licence": "Open Government Licence",
   "source.companiesHouse.name": "Companies House (Spojené království)",
@@ -33,10 +29,7 @@ export const source: Readonly<Record<string, string>> = {
   "source.website.gives": "Údaje z vlastního webu firmy",
   "source.website.name": "Čtečka webu",
   "source.website.note": "Přečte jednu stránku vlastního webu firmy, jen když stisknete Doplnit, a respektuje jeho přání nebýt čten.",
-  "source.website.short": "web"
-};
-
-export const door: Readonly<Record<string, string>> = {
+  "source.website.short": "web",
   "door.add.address": "Živnostník se uchová jen s vlastní e-mailovou adresou, aby mohl být informován.",
   "door.add.gone": "Tato firma už není ve vašem hledání: hledejte znovu.",
   "door.add.here": "Už tu je.",
@@ -86,10 +79,7 @@ export const door: Readonly<Record<string, string>> = {
   "door.site.none": "Tato firma nemá web, který by šlo přečíst.",
   "door.site.notPage": "Tato adresa není webová stránka, kterou Lead finder umí přečíst.",
   "door.site.off": "Čtečka webu je vypnutá v části Zdroje.",
-  "door.sourceOff": "{source} je vypnutý. Zapněte ho v části Zdroje."
-};
-
-export const find: Readonly<Record<string, string>> = {
+  "door.sourceOff": "{source} je vypnutý. Zapněte ho v části Zdroje.",
   "find.add": "Přidat {count} do tabulky {table}",
   "find.addNone": "Přidat do tabulky {table}",
   "find.added": "{count, plural, one {Přidáno do tabulky {table}: # firma.} few {Přidáno do tabulky {table}: # firmy.} many {Přidáno do tabulky {table}: # firmy.} other {Přidáno do tabulky {table}: # firem.}}",
@@ -133,10 +123,7 @@ export const find: Readonly<Record<string, string>> = {
   "find.whatHint": "Napište, čím se zabývají",
   "find.whatNone": "Žádná činnost s těmito slovy",
   "find.where": "Kde",
-  "find.whereHint": "Město nebo PSČ"
-};
-
-export const people: Readonly<Record<string, string>> = {
+  "find.whereHint": "Město nebo PSČ",
   "people.col.found": "Nalezeno",
   "people.col.mail": "E-mail",
   "people.col.may": "Smí dostávat e-maily",
@@ -170,10 +157,7 @@ export const people: Readonly<Record<string, string>> = {
   "people.tell.toldNoDay": "Informováno",
   "people.title": "Nalezení lidé",
   "people.yes": "Ano",
-  "people.yesHow": "Ano · {how}"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "people.yesHow": "Ano · {how}",
   "settings.badge.none": "Klíč není potřeba",
   "settings.badge.notSet": "Klíč není nastaven",
   "settings.badge.refused": "Klíč odmítnut",
@@ -235,10 +219,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.switch.off": "Nepoužívá se",
   "settings.switch.on": "Používá se",
   "settings.switch.replace": "K použití nahraďte klíč",
-  "settings.use": "Použít {source}"
-};
-
-export const mail: Readonly<Record<string, string>> = {
+  "settings.use": "Použít {source}",
   "mail.back": "Zpět na Lidi",
   "mail.basis": "Opíráme se o náš oprávněný zájem (čl. 6 odst. 1 písm. f) GDPR).",
   "mail.contactStands": "(váš kontakt ve věcech soukromí)",
@@ -259,10 +240,7 @@ export const mail: Readonly<Record<string, string>> = {
   "mail.to": "Komu",
   "mail.when": "Náhled. Lead finder ho posílá, jakmile uchová něčí údaje, v jazyce země, kde sídlí jeho firma.",
   "mail.whoStands": "(název a adresa vaší firmy)",
-  "mail.why": "Důvod uchování: {purpose}"
-};
-
-export const fill: Readonly<Record<string, string>> = {
+  "mail.why": "Důvod uchování: {purpose}",
   "fill.asking": "Dotazování: {source}…",
   "fill.changed": "Údaj {field} se po vašem nahlédnutí změnil. Vyhledejte znovu.",
   "fill.changedBy": "Údaj {field} po vašem nahlédnutí změnil(a) {name}. Vyhledejte znovu.",
@@ -327,4 +305,4 @@ export const fill: Readonly<Record<string, string>> = {
   "fill.title": "Doplnit údaje",
   "fill.untickAll": "Zrušit označení",
   "fill.website": "Web"
-};
+}

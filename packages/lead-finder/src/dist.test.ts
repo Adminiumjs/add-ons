@@ -16,7 +16,7 @@ import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
 import { norway } from './testing/answers.ts';
 import { buildForReal, DIST, ROOT } from './testing/build.ts';
 import { bannedHitsIn, POSSESSIVE, tieringHitsIn } from './testing/lexicon.ts';
-import * as GERMAN from './pages/strings/de-DE.ts';
+import GERMAN from '../translations/staff/de-DE.json' with { type: 'json' };
 
 /** The server half with its three activity lists inlined. */
 const MAX_BYTES = 320 * 1024;
@@ -58,7 +58,7 @@ describe('the screens and the record action', () => {
   it('carry every language of their words, and never a key’s setting name', () => {
     for (const file of screens) {
       const bytes = readFileSync(join(ROOT, file), 'utf8');
-      expect(bytes, file).toContain(GERMAN.shared['shared.retry']!);
+      expect(bytes, file).toContain(GERMAN['shared.retry']);
       for (const never of ['companies_house_key', 'opencorporates_key', 'hunter_key', 'vitest', 'test-key-']) expect(bytes, `${file}: ${never}`).not.toContain(never);
     }
   });

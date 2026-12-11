@@ -1,14 +1,10 @@
-/** Traditional Chinese strings for the Lead finder screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToFind": "返回「尋找公司」",
   "shared.cancel": "取消",
   "shared.loading": "載入中",
   "shared.missing": "此頁面不存在",
   "shared.retry": "重試",
-  "shared.sources": "來源"
-};
-
-export const source: Readonly<Record<string, string>> = {
+  "shared.sources": "來源",
   "source.companiesHouse.gives": "依業務與城鎮尋找公司，以及登記資料",
   "source.companiesHouse.licence": "Open Government Licence",
   "source.companiesHouse.name": "Companies House（英國）",
@@ -33,10 +29,7 @@ export const source: Readonly<Record<string, string>> = {
   "source.website.gives": "來自公司自有網站的資料",
   "source.website.name": "網站讀取器",
   "source.website.note": "僅在您按下「填寫」時讀取公司自有網站的一個頁面，並尊重網站不希望被讀取的意願。",
-  "source.website.short": "該網站"
-};
-
-export const door: Readonly<Record<string, string>> = {
+  "source.website.short": "該網站",
   "door.add.address": "獨資經營者只有附帶其本人的電子郵件地址時才會被保留，以便通知對方。",
   "door.add.gone": "這家公司已不在您的搜尋結果中：請重新搜尋。",
   "door.add.here": "已在此處。",
@@ -86,10 +79,7 @@ export const door: Readonly<Record<string, string>> = {
   "door.site.none": "這家公司沒有可讀取的網站。",
   "door.site.notPage": "該網址不是 Lead finder 可以讀取的網頁。",
   "door.site.off": "網站讀取器已在「來源」中關閉。",
-  "door.sourceOff": "{source} 已關閉。請在「來源」中開啟。"
-};
-
-export const find: Readonly<Record<string, string>> = {
+  "door.sourceOff": "{source} 已關閉。請在「來源」中開啟。",
   "find.add": "將 {count} 家新增到 {table}",
   "find.addNone": "新增到 {table}",
   "find.added": "{count, plural, other {已將 # 家公司新增到 {table}。}}",
@@ -133,10 +123,7 @@ export const find: Readonly<Record<string, string>> = {
   "find.whatHint": "輸入他們從事的業務",
   "find.whatNone": "沒有符合這些字詞的業務",
   "find.where": "地點",
-  "find.whereHint": "城鎮或郵遞區號"
-};
-
-export const people: Readonly<Record<string, string>> = {
+  "find.whereHint": "城鎮或郵遞區號",
   "people.col.found": "找到於",
   "people.col.mail": "電子郵件",
   "people.col.may": "可寄送郵件",
@@ -170,10 +157,7 @@ export const people: Readonly<Record<string, string>> = {
   "people.tell.toldNoDay": "已通知",
   "people.title": "已找到的人員",
   "people.yes": "是",
-  "people.yesHow": "是 · {how}"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "people.yesHow": "是 · {how}",
   "settings.badge.none": "不需要金鑰",
   "settings.badge.notSet": "未設定金鑰",
   "settings.badge.refused": "金鑰遭拒",
@@ -235,10 +219,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.switch.off": "未使用",
   "settings.switch.on": "使用中",
   "settings.switch.replace": "取代金鑰以使用",
-  "settings.use": "使用 {source}"
-};
-
-export const mail: Readonly<Record<string, string>> = {
+  "settings.use": "使用 {source}",
   "mail.back": "返回人員",
   "mail.basis": "我們依據的是我們在此方面的正當利益（GDPR 第 6 條第 1 項第 f 款）。",
   "mail.contactStands": "（您的隱私聯絡人）",
@@ -259,10 +240,7 @@ export const mail: Readonly<Record<string, string>> = {
   "mail.to": "收件者",
   "mail.when": "預覽。Lead finder 一旦保留某人的資料就會寄送此郵件，並使用其公司所在國家的語言。",
   "mail.whoStands": "（您的企業名稱與地址）",
-  "mail.why": "我們保留這些資料的原因：{purpose}"
-};
-
-export const fill: Readonly<Record<string, string>> = {
+  "mail.why": "我們保留這些資料的原因：{purpose}",
   "fill.asking": "正在查詢 {source}…",
   "fill.changed": "您查詢後 {field} 已被變更。請重新查詢。",
   "fill.changedBy": "您查詢後 {name} 變更了 {field}。請重新查詢。",
@@ -327,4 +305,4 @@ export const fill: Readonly<Record<string, string>> = {
   "fill.title": "填寫詳細資料",
   "fill.untickAll": "全部取消勾選",
   "fill.website": "網站"
-};
+}

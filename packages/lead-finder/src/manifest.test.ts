@@ -13,17 +13,10 @@ import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
 import { OUTPUT } from '../vite.config.ts';
-import * as arEG from './pages/strings/ar-EG.ts';
-import * as csCZ from './pages/strings/cs-CZ.ts';
-import * as daDK from './pages/strings/da-DK.ts';
-import * as deDE from './pages/strings/de-DE.ts';
-import * as enUS from './pages/strings/en-US.ts';
-import * as frFR from './pages/strings/fr-FR.ts';
-import * as zhCN from './pages/strings/zh-CN.ts';
-import * as zhTW from './pages/strings/zh-TW.ts';
+import { FILL, LOCALE_TAGS, SOURCE } from './pages/strings/index.ts';
 
 /** The screens' words, by language: what the manifest's names for the action and the sources must say. */
-const STRINGS: Record<string, { source: Readonly<Record<string, string>>; fill: Readonly<Record<string, string>> }> = { 'en-US': enUS, 'de-DE': deDE, 'fr-FR': frFR, 'da-DK': daDK, 'cs-CZ': csCZ, 'ar-EG': arEG, 'zh-CN': zhCN, 'zh-TW': zhTW };
+const STRINGS: Record<string, { source: Readonly<Record<string, string>>; fill: Readonly<Record<string, string>> }> = Object.fromEntries(LOCALE_TAGS.map((tag) => [tag, { source: SOURCE[tag] ?? {}, fill: FILL[tag] ?? {} }]));
 
 const LOCALES = ['en-US', 'de-DE', 'fr-FR', 'da-DK', 'cs-CZ', 'ar-EG', 'zh-CN', 'zh-TW'];
 

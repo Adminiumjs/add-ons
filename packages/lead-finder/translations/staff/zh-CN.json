@@ -1,14 +1,10 @@
-/** Simplified Chinese strings for the Lead finder screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToFind": "返回“查找公司”",
   "shared.cancel": "取消",
   "shared.loading": "加载中",
   "shared.missing": "此页面不存在",
   "shared.retry": "重试",
-  "shared.sources": "来源"
-};
-
-export const source: Readonly<Record<string, string>> = {
+  "shared.sources": "来源",
   "source.companiesHouse.gives": "按业务和城镇查找公司，以及注册信息",
   "source.companiesHouse.licence": "Open Government Licence",
   "source.companiesHouse.name": "Companies House（英国）",
@@ -33,10 +29,7 @@ export const source: Readonly<Record<string, string>> = {
   "source.website.gives": "来自公司自有网站的信息",
   "source.website.name": "网站读取器",
   "source.website.note": "仅在您按下“填写”时读取公司自有网站的一个页面，并尊重网站不希望被读取的意愿。",
-  "source.website.short": "该网站"
-};
-
-export const door: Readonly<Record<string, string>> = {
+  "source.website.short": "该网站",
   "door.add.address": "个体经营者只有附带其本人的邮箱地址时才会被保留，以便通知对方。",
   "door.add.gone": "这家公司已不在您的搜索结果中：请重新搜索。",
   "door.add.here": "已在此处。",
@@ -86,10 +79,7 @@ export const door: Readonly<Record<string, string>> = {
   "door.site.none": "这家公司没有可读取的网站。",
   "door.site.notPage": "该地址不是 Lead finder 可以读取的网页。",
   "door.site.off": "网站读取器已在“来源”中关闭。",
-  "door.sourceOff": "{source} 已关闭。请在“来源”中开启。"
-};
-
-export const find: Readonly<Record<string, string>> = {
+  "door.sourceOff": "{source} 已关闭。请在“来源”中开启。",
   "find.add": "将 {count} 家添加到 {table}",
   "find.addNone": "添加到 {table}",
   "find.added": "{count, plural, other {已将 # 家公司添加到 {table}。}}",
@@ -133,10 +123,7 @@ export const find: Readonly<Record<string, string>> = {
   "find.whatHint": "输入他们从事的业务",
   "find.whatNone": "没有与这些词匹配的业务",
   "find.where": "地点",
-  "find.whereHint": "城镇或邮政编码"
-};
-
-export const people: Readonly<Record<string, string>> = {
+  "find.whereHint": "城镇或邮政编码",
   "people.col.found": "找到于",
   "people.col.mail": "电子邮件",
   "people.col.may": "可发送邮件",
@@ -170,10 +157,7 @@ export const people: Readonly<Record<string, string>> = {
   "people.tell.toldNoDay": "已通知",
   "people.title": "已找到的人员",
   "people.yes": "是",
-  "people.yesHow": "是 · {how}"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "people.yesHow": "是 · {how}",
   "settings.badge.none": "无需密钥",
   "settings.badge.notSet": "未设置密钥",
   "settings.badge.refused": "密钥被拒绝",
@@ -235,10 +219,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.switch.off": "未使用",
   "settings.switch.on": "使用中",
   "settings.switch.replace": "替换密钥以使用",
-  "settings.use": "使用 {source}"
-};
-
-export const mail: Readonly<Record<string, string>> = {
+  "settings.use": "使用 {source}",
   "mail.back": "返回人员",
   "mail.basis": "我们依据的是我们在此方面的合法利益（GDPR 第 6 条第 1 款第 f 项）。",
   "mail.contactStands": "（您的隐私联系人）",
@@ -259,10 +240,7 @@ export const mail: Readonly<Record<string, string>> = {
   "mail.to": "收件人",
   "mail.when": "预览。Lead finder 一旦保留某人的信息就会发送此邮件，使用其公司所在国家的语言。",
   "mail.whoStands": "（您的企业名称和地址）",
-  "mail.why": "我们保留这些信息的原因：{purpose}"
-};
-
-export const fill: Readonly<Record<string, string>> = {
+  "mail.why": "我们保留这些信息的原因：{purpose}",
   "fill.asking": "正在查询 {source}…",
   "fill.changed": "您查询后 {field} 已被更改。请重新查询。",
   "fill.changedBy": "您查询后 {name} 更改了 {field}。请重新查询。",
@@ -327,4 +305,4 @@ export const fill: Readonly<Record<string, string>> = {
   "fill.title": "填写详细信息",
   "fill.untickAll": "全部取消勾选",
   "fill.website": "网站"
-};
+}

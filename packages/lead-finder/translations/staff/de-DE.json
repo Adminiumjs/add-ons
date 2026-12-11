@@ -1,14 +1,10 @@
-/** German strings for the Lead finder screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToFind": "Zurück zu Firmen finden",
   "shared.cancel": "Abbrechen",
   "shared.loading": "Wird geladen",
   "shared.missing": "Diese Seite gibt es hier nicht",
   "shared.retry": "Erneut versuchen",
-  "shared.sources": "Quellen"
-};
-
-export const source: Readonly<Record<string, string>> = {
+  "shared.sources": "Quellen",
   "source.companiesHouse.gives": "Firmen nach Tätigkeit und Ort, und eingetragene Angaben",
   "source.companiesHouse.licence": "Open Government Licence",
   "source.companiesHouse.name": "Companies House (Großbritannien)",
@@ -33,10 +29,7 @@ export const source: Readonly<Record<string, string>> = {
   "source.website.gives": "Angaben von der eigenen Website einer Firma",
   "source.website.name": "Website-Leser",
   "source.website.note": "Liest eine Seite der eigenen Website einer Firma, nur wenn Sie auf „Ausfüllen“ drücken, und respektiert den Wunsch, nicht gelesen zu werden.",
-  "source.website.short": "die Website"
-};
-
-export const door: Readonly<Record<string, string>> = {
+  "source.website.short": "die Website",
   "door.add.address": "Einzelunternehmer werden nur mit ihrer eigenen E-Mail-Adresse aufbewahrt, damit sie informiert werden können.",
   "door.add.gone": "Diese Firma ist nicht mehr in Ihrer Suche: Suchen Sie erneut.",
   "door.add.here": "Schon vorhanden.",
@@ -86,10 +79,7 @@ export const door: Readonly<Record<string, string>> = {
   "door.site.none": "Diese Firma hat keine Website zum Lesen.",
   "door.site.notPage": "Diese Adresse ist keine Webseite, die Lead finder lesen kann.",
   "door.site.off": "Der Website-Leser ist unter Quellen ausgeschaltet.",
-  "door.sourceOff": "{source} ist ausgeschaltet. Schalten Sie die Quelle unter Quellen ein."
-};
-
-export const find: Readonly<Record<string, string>> = {
+  "door.sourceOff": "{source} ist ausgeschaltet. Schalten Sie die Quelle unter Quellen ein.",
   "find.add": "{count} zu {table} hinzufügen",
   "find.addNone": "Zu {table} hinzufügen",
   "find.added": "{count, plural, one {# Firma zu {table} hinzugefügt.} other {# Firmen zu {table} hinzugefügt.}}",
@@ -133,10 +123,7 @@ export const find: Readonly<Record<string, string>> = {
   "find.whatHint": "Geben Sie die Tätigkeit ein",
   "find.whatNone": "Keine Tätigkeit mit diesen Wörtern",
   "find.where": "Wo",
-  "find.whereHint": "Ein Ort oder eine Postleitzahl"
-};
-
-export const people: Readonly<Record<string, string>> = {
+  "find.whereHint": "Ein Ort oder eine Postleitzahl",
   "people.col.found": "Gefunden",
   "people.col.mail": "E-Mail",
   "people.col.may": "Darf E-Mails erhalten",
@@ -170,10 +157,7 @@ export const people: Readonly<Record<string, string>> = {
   "people.tell.toldNoDay": "Benachrichtigt",
   "people.title": "Gefundene Personen",
   "people.yes": "Ja",
-  "people.yesHow": "Ja · {how}"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "people.yesHow": "Ja · {how}",
   "settings.badge.none": "Kein Schlüssel nötig",
   "settings.badge.notSet": "Kein Schlüssel",
   "settings.badge.refused": "Schlüssel abgelehnt",
@@ -235,10 +219,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.switch.off": "Nicht in Gebrauch",
   "settings.switch.on": "In Gebrauch",
   "settings.switch.replace": "Ersetzen Sie den Schlüssel, um sie zu nutzen",
-  "settings.use": "{source} verwenden"
-};
-
-export const mail: Readonly<Record<string, string>> = {
+  "settings.use": "{source} verwenden",
   "mail.back": "Zurück zu Personen",
   "mail.basis": "Wir stützen uns dabei auf unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).",
   "mail.contactStands": "(Ihr Kontakt für Fragen zur Privatsphäre)",
@@ -259,10 +240,7 @@ export const mail: Readonly<Record<string, string>> = {
   "mail.to": "An",
   "mail.when": "Eine Vorschau. Lead finder sendet diese E-Mail, sobald es die Daten einer Person aufbewahrt, in der Sprache des Landes ihrer Firma.",
   "mail.whoStands": "(Ihr Firmenname und Ihre Adresse)",
-  "mail.why": "Warum wir sie aufbewahren: {purpose}"
-};
-
-export const fill: Readonly<Record<string, string>> = {
+  "mail.why": "Warum wir sie aufbewahren: {purpose}",
   "fill.asking": "{source} wird gefragt…",
   "fill.changed": "{field} wurde geändert, nachdem Sie nachgesehen haben. Fragen Sie erneut ab.",
   "fill.changedBy": "{field} wurde von {name} geändert, nachdem Sie nachgesehen haben. Fragen Sie erneut ab.",
@@ -327,4 +305,4 @@ export const fill: Readonly<Record<string, string>> = {
   "fill.title": "Angaben ausfüllen",
   "fill.untickAll": "Auswahl aufheben",
   "fill.website": "Firmenwebsite"
-};
+}

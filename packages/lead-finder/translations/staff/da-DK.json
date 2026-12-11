@@ -1,14 +1,10 @@
-/** Danish strings for the Lead finder screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToFind": "Tilbage til Find virksomheder",
   "shared.cancel": "Annuller",
   "shared.loading": "Indlæser",
   "shared.missing": "Siden findes ikke her",
   "shared.retry": "Prøv igen",
-  "shared.sources": "Kilder"
-};
-
-export const source: Readonly<Record<string, string>> = {
+  "shared.sources": "Kilder",
   "source.companiesHouse.gives": "Virksomheder efter branche og by, og registrerede oplysninger",
   "source.companiesHouse.licence": "Open Government Licence",
   "source.companiesHouse.name": "Companies House (Storbritannien)",
@@ -33,10 +29,7 @@ export const source: Readonly<Record<string, string>> = {
   "source.website.gives": "Oplysninger fra en virksomheds egen hjemmeside",
   "source.website.name": "Hjemmesidelæser",
   "source.website.note": "Læser én side af en virksomheds egen hjemmeside, kun når du trykker på Udfyld, og respekterer ønsket om ikke at blive læst.",
-  "source.website.short": "hjemmesiden"
-};
-
-export const door: Readonly<Record<string, string>> = {
+  "source.website.short": "hjemmesiden",
   "door.add.address": "En enkeltmandsvirksomhed gemmes kun med ejerens egen e-mailadresse, så ejeren kan få besked.",
   "door.add.gone": "Virksomheden er ikke længere i din søgning: søg igen.",
   "door.add.here": "Findes allerede.",
@@ -86,10 +79,7 @@ export const door: Readonly<Record<string, string>> = {
   "door.site.none": "Virksomheden har ingen hjemmeside at læse.",
   "door.site.notPage": "Den adresse er ikke en webside, Lead finder kan læse.",
   "door.site.off": "Hjemmesidelæseren er slået fra under Kilder.",
-  "door.sourceOff": "{source} er slået fra. Slå den til under Kilder."
-};
-
-export const find: Readonly<Record<string, string>> = {
+  "door.sourceOff": "{source} er slået fra. Slå den til under Kilder.",
   "find.add": "Tilføj {count} til {table}",
   "find.addNone": "Tilføj til {table}",
   "find.added": "{count, plural, one {# virksomhed tilføjet til {table}.} other {# virksomheder tilføjet til {table}.}}",
@@ -133,10 +123,7 @@ export const find: Readonly<Record<string, string>> = {
   "find.whatHint": "Skriv, hvad de laver",
   "find.whatNone": "Ingen branche med de ord",
   "find.where": "Hvor",
-  "find.whereHint": "En by eller et postnummer"
-};
-
-export const people: Readonly<Record<string, string>> = {
+  "find.whereHint": "En by eller et postnummer",
   "people.col.found": "Fundet",
   "people.col.mail": "E-mail",
   "people.col.may": "Må få e-mails",
@@ -170,10 +157,7 @@ export const people: Readonly<Record<string, string>> = {
   "people.tell.toldNoDay": "Fik besked",
   "people.title": "Fundne personer",
   "people.yes": "Ja",
-  "people.yesHow": "Ja · {how}"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "people.yesHow": "Ja · {how}",
   "settings.badge.none": "Kræver ingen nøgle",
   "settings.badge.notSet": "Ingen nøgle",
   "settings.badge.refused": "Nøgle afvist",
@@ -235,10 +219,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.switch.off": "Ikke i brug",
   "settings.switch.on": "I brug",
   "settings.switch.replace": "Erstat nøglen for at bruge den",
-  "settings.use": "Brug {source}"
-};
-
-export const mail: Readonly<Record<string, string>> = {
+  "settings.use": "Brug {source}",
   "mail.back": "Tilbage til Personer",
   "mail.basis": "Vi bygger på vores legitime interesse i dette (GDPR artikel 6, stk. 1, litra f).",
   "mail.contactStands": "(din kontakt om privatliv)",
@@ -259,10 +240,7 @@ export const mail: Readonly<Record<string, string>> = {
   "mail.to": "Til",
   "mail.when": "En forhåndsvisning. Lead finder sender den, så snart den gemmer en persons oplysninger, på sproget i det land, hvor personens virksomhed ligger.",
   "mail.whoStands": "(din virksomheds navn og adresse)",
-  "mail.why": "Derfor gemmer vi dem: {purpose}"
-};
-
-export const fill: Readonly<Record<string, string>> = {
+  "mail.why": "Derfor gemmer vi dem: {purpose}",
   "fill.asking": "Spørger {source}…",
   "fill.changed": "{field} blev ændret, efter du kiggede. Slå op igen.",
   "fill.changedBy": "{field} blev ændret af {name}, efter du kiggede. Slå op igen.",
@@ -327,4 +305,4 @@ export const fill: Readonly<Record<string, string>> = {
   "fill.title": "Udfyld oplysninger",
   "fill.untickAll": "Fjern alle markeringer",
   "fill.website": "Hjemmeside"
-};
+}

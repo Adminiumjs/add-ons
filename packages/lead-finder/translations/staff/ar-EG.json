@@ -1,14 +1,10 @@
-/** Arabic strings for the Lead finder screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToFind": "العودة إلى البحث عن شركات",
   "shared.cancel": "إلغاء",
   "shared.loading": "جارٍ التحميل",
   "shared.missing": "هذه الصفحة غير موجودة هنا",
   "shared.retry": "حاول مرة أخرى",
-  "shared.sources": "المصادر"
-};
-
-export const source: Readonly<Record<string, string>> = {
+  "shared.sources": "المصادر",
   "source.companiesHouse.gives": "الشركات حسب النشاط والمدينة، وبياناتها المسجّلة",
   "source.companiesHouse.licence": "Open Government Licence",
   "source.companiesHouse.name": "Companies House (المملكة المتحدة)",
@@ -33,10 +29,7 @@ export const source: Readonly<Record<string, string>> = {
   "source.website.gives": "بيانات من موقع الشركة نفسها",
   "source.website.name": "قارئ المواقع",
   "source.website.note": "يقرأ صفحة واحدة من موقع الشركة نفسها، فقط حين تضغط «أكمل»، ويحترم رغبة الموقع في ألّا يُقرأ.",
-  "source.website.short": "الموقع"
-};
-
-export const door: Readonly<Record<string, string>> = {
+  "source.website.short": "الموقع",
   "door.add.address": "لا يُحتفظ بالتاجر الفرد إلا مع عنوان بريده الإلكتروني الخاص، حتى يمكن إبلاغه.",
   "door.add.gone": "لم تعد هذه الشركة ضمن نتائج بحثك: ابحث مجددًا.",
   "door.add.here": "موجودة هنا بالفعل.",
@@ -86,10 +79,7 @@ export const door: Readonly<Record<string, string>> = {
   "door.site.none": "ليس لهذه الشركة موقع يمكن قراءته.",
   "door.site.notPage": "هذا العنوان ليس صفحة ويب يستطيع باحث الشركات قراءتها.",
   "door.site.off": "قارئ المواقع متوقف في المصادر.",
-  "door.sourceOff": "{source} متوقف. شغّله في المصادر."
-};
-
-export const find: Readonly<Record<string, string>> = {
+  "door.sourceOff": "{source} متوقف. شغّله في المصادر.",
   "find.add": "أضف {count} إلى {table}",
   "find.addNone": "أضف إلى {table}",
   "find.added": "{count, plural, zero {لم تُضف أي شركة إلى {table}.} one {أُضيفت شركة واحدة إلى {table}.} two {أُضيفت شركتان إلى {table}.} few {أُضيفت # شركات إلى {table}.} many {أُضيفت # شركة إلى {table}.} other {أُضيفت # شركة إلى {table}.}}",
@@ -133,10 +123,7 @@ export const find: Readonly<Record<string, string>> = {
   "find.whatHint": "اكتب مجال عملهم",
   "find.whatNone": "لا يوجد نشاط بهذه الكلمات",
   "find.where": "أين",
-  "find.whereHint": "مدينة أو رمز بريدي"
-};
-
-export const people: Readonly<Record<string, string>> = {
+  "find.whereHint": "مدينة أو رمز بريدي",
   "people.col.found": "وُجد",
   "people.col.mail": "البريد الإلكتروني",
   "people.col.may": "يمكن مراسلته",
@@ -170,10 +157,7 @@ export const people: Readonly<Record<string, string>> = {
   "people.tell.toldNoDay": "أُبلغ",
   "people.title": "الأشخاص الذين وُجدوا",
   "people.yes": "نعم",
-  "people.yesHow": "نعم · {how}"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "people.yesHow": "نعم · {how}",
   "settings.badge.none": "لا يحتاج إلى مفتاح",
   "settings.badge.notSet": "لم يُضبط المفتاح",
   "settings.badge.refused": "رُفض المفتاح",
@@ -235,10 +219,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.switch.off": "غير مستخدم",
   "settings.switch.on": "مستخدم",
   "settings.switch.replace": "استبدل المفتاح لاستخدامه",
-  "settings.use": "استخدم {source}"
-};
-
-export const mail: Readonly<Record<string, string>> = {
+  "settings.use": "استخدم {source}",
   "mail.back": "العودة إلى الأشخاص",
   "mail.basis": "نستند في ذلك إلى مصلحتنا المشروعة (اللائحة العامة لحماية البيانات، المادة 6(1)(و)).",
   "mail.contactStands": "(جهة الاتصال الخاصة بالخصوصية لديك)",
@@ -259,10 +240,7 @@ export const mail: Readonly<Record<string, string>> = {
   "mail.to": "إلى",
   "mail.when": "معاينة. يرسل باحث الشركات هذه الرسالة فور احتفاظه ببيانات شخص ما، بلغة البلد الذي تقع فيه شركته.",
   "mail.whoStands": "(اسم شركتك وعنوانها)",
-  "mail.why": "لماذا نحتفظ بها: {purpose}"
-};
-
-export const fill: Readonly<Record<string, string>> = {
+  "mail.why": "لماذا نحتفظ بها: {purpose}",
   "fill.asking": "يجري سؤال {source}…",
   "fill.changed": "تغيّر {field} بعد أن بحثت. ابحث مجددًا.",
   "fill.changedBy": "غيّر {name} {field} بعد أن بحثت. ابحث مجددًا.",
@@ -327,4 +305,4 @@ export const fill: Readonly<Record<string, string>> = {
   "fill.title": "أكمل التفاصيل",
   "fill.untickAll": "ألغِ تحديد الكل",
   "fill.website": "الموقع"
-};
+}
