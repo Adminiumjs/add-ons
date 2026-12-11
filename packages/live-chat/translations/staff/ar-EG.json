@@ -1,5 +1,4 @@
-/** Arabic strings for the Live chat screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToChat": "العودة إلى الدردشات",
   "shared.cancel": "إلغاء",
   "shared.close": "إغلاق",
@@ -14,10 +13,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.refusal.taken": "هناك إجابة أخرى تستخدم هذا السؤال بالفعل.",
   "shared.refused.body": "اطلب ذلك من مديرك إن احتجت إليه.",
   "shared.refused.title": "ليس لديك إذن لفتح هذا",
-  "shared.retry": "حاول مرة أخرى"
-};
-
-export const inbox: Readonly<Record<string, string>> = {
+  "shared.retry": "حاول مرة أخرى",
   "inbox.filter.all": "الكل",
   "inbox.filter.mine": "محادثاتي",
   "inbox.filter.waiting": "بانتظار شخص",
@@ -32,10 +28,7 @@ export const inbox: Readonly<Record<string, string>> = {
   "inbox.waited.days": "{count} يوم",
   "inbox.waited.hours": "{count} س",
   "inbox.waited.minutes": "{count} د",
-  "inbox.website": "الموقع"
-};
-
-export const thread: Readonly<Record<string, string>> = {
+  "inbox.website": "الموقع",
   "thread.askMilo": "اسأل Milo",
   "thread.askMiloHint": "اسأل Milo عن هذه المحادثة",
   "thread.autoOn": "الإجابات التلقائية مفعّلة في هذه الدردشة. يوقفها «تولي المحادثة».",
@@ -100,10 +93,7 @@ export const thread: Readonly<Record<string, string>> = {
   "thread.toast.sent": "أُرسلت الرسالة",
   "thread.toast.took": "توليت المحادثة. توقفت الإجابات التلقائية في هذه الدردشة.",
   "thread.undo": "تراجع",
-  "thread.write": "اكتب رسالة…"
-};
-
-export const rail: Readonly<Record<string, string>> = {
+  "thread.write": "اكتب رسالة…",
   "rail.cameFrom": "جاء من",
   "rail.closeDetails": "إغلاق البيانات",
   "rail.contact": "التواصل",
@@ -119,10 +109,7 @@ export const rail: Readonly<Record<string, string>> = {
   "rail.row": "{key} في {table}",
   "rail.started": "وقت البدء",
   "rail.used": "الإجابات التلقائية في هذه الدردشة",
-  "rail.visitor": "الزائر"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "rail.visitor": "الزائر",
   "settings.ai.link": "إعدادات Milo",
   "settings.ai.network": "الاتصالات الخارجية متوقفة على هذا الخادم، لذا لا يمكن استخدام أي خدمة ذكاء اصطناعي.",
   "settings.ai.none": "لم تُعيَّن خدمة ذكاء اصطناعي.",
@@ -234,10 +221,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.welcome.of": "{done} من {all}",
   "settings.welcome.stock": "نرد عادةً خلال ساعة",
   "settings.welcome.title": "سطر الترحيب",
-  "settings.welcome.variations": "نسخ اللغات"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "settings.welcome.variations": "نسخ اللغات",
   "answers.add": "إضافة إجابة",
   "answers.added": "أُضيفت الإجابة",
   "answers.delete": "حذف",
@@ -262,4 +246,4 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.saved": "حُفظت الإجابة",
   "answers.title": "الإجابات",
   "answers.undo": "تراجع"
-};
+}

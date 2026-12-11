@@ -1,5 +1,4 @@
-/** Traditional Chinese strings for the Live chat screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToChat": "返回聊天列表",
   "shared.cancel": "取消",
   "shared.close": "關閉",
@@ -14,10 +13,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.refusal.taken": "另一則回答已在使用這個問題。",
   "shared.refused.body": "如有需要，請聯絡管理員。",
   "shared.refused.title": "您無權開啟此內容",
-  "shared.retry": "重試"
-};
-
-export const inbox: Readonly<Record<string, string>> = {
+  "shared.retry": "重試",
   "inbox.filter.all": "全部",
   "inbox.filter.mine": "我的",
   "inbox.filter.waiting": "等待真人回覆",
@@ -32,10 +28,7 @@ export const inbox: Readonly<Record<string, string>> = {
   "inbox.waited.days": "{count} 天",
   "inbox.waited.hours": "{count} 小時",
   "inbox.waited.minutes": "{count} 分鐘",
-  "inbox.website": "網站"
-};
-
-export const thread: Readonly<Record<string, string>> = {
+  "inbox.website": "網站",
   "thread.askMilo": "詢問 Milo",
   "thread.askMiloHint": "就這則對話詢問 Milo",
   "thread.autoOn": "此聊天已開啟自動回答。按下「接手」即可停止。",
@@ -100,10 +93,7 @@ export const thread: Readonly<Record<string, string>> = {
   "thread.toast.sent": "訊息已傳送",
   "thread.toast.took": "您已接手。此聊天中的自動回答已停止。",
   "thread.undo": "復原",
-  "thread.write": "輸入訊息…"
-};
-
-export const rail: Readonly<Record<string, string>> = {
+  "thread.write": "輸入訊息…",
   "rail.cameFrom": "來自頁面",
   "rail.closeDetails": "關閉詳細資料",
   "rail.contact": "聯絡方式",
@@ -119,10 +109,7 @@ export const rail: Readonly<Record<string, string>> = {
   "rail.row": "{table} 中的 {key}",
   "rail.started": "開始時間",
   "rail.used": "此聊天中的自動回答",
-  "rail.visitor": "訪客"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "rail.visitor": "訪客",
   "settings.ai.link": "Milo 設定",
   "settings.ai.network": "此伺服器已關閉對外連線，因此無法使用任何 AI 服務。",
   "settings.ai.none": "尚未設定 AI 服務。",
@@ -234,10 +221,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.welcome.of": "{done} / {all}",
   "settings.welcome.stock": "我們通常會在一小時內回覆",
   "settings.welcome.title": "歡迎語",
-  "settings.welcome.variations": "語言版本"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "settings.welcome.variations": "語言版本",
   "answers.add": "新增回答",
   "answers.added": "回答已新增",
   "answers.delete": "刪除",
@@ -262,4 +246,4 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.saved": "回答已儲存",
   "answers.title": "回答",
   "answers.undo": "復原"
-};
+}

@@ -1,5 +1,4 @@
-/** Czech strings for the Live chat screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToChat": "Zpět na chaty",
   "shared.cancel": "Zrušit",
   "shared.close": "Zavřít",
@@ -14,10 +13,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.refusal.taken": "Tuto otázku už používá jiná odpověď.",
   "shared.refused.body": "Pokud to potřebujete, požádejte vedoucího.",
   "shared.refused.title": "Toto nemáte oprávnění otevřít",
-  "shared.retry": "Zkusit znovu"
-};
-
-export const inbox: Readonly<Record<string, string>> = {
+  "shared.retry": "Zkusit znovu",
   "inbox.filter.all": "Vše",
   "inbox.filter.mine": "Moje",
   "inbox.filter.waiting": "Čeká na člověka",
@@ -32,10 +28,7 @@ export const inbox: Readonly<Record<string, string>> = {
   "inbox.waited.days": "{count} d",
   "inbox.waited.hours": "{count} h",
   "inbox.waited.minutes": "{count} min",
-  "inbox.website": "Web"
-};
-
-export const thread: Readonly<Record<string, string>> = {
+  "inbox.website": "Web",
   "thread.askMilo": "Zeptat se Mila",
   "thread.askMiloHint": "Zeptat se Mila na tuto konverzaci",
   "thread.autoOn": "V tomto chatu jsou zapnuté automatické odpovědi. Převzetím je zastavíte.",
@@ -100,10 +93,7 @@ export const thread: Readonly<Record<string, string>> = {
   "thread.toast.sent": "Zpráva odeslána",
   "thread.toast.took": "Převzali jste chat. Automatické odpovědi v tomto chatu jsou zastaveny.",
   "thread.undo": "Vrátit zpět",
-  "thread.write": "Napište zprávu…"
-};
-
-export const rail: Readonly<Record<string, string>> = {
+  "thread.write": "Napište zprávu…",
   "rail.cameFrom": "Přišel z",
   "rail.closeDetails": "Zavřít údaje",
   "rail.contact": "Kontakt",
@@ -119,10 +109,7 @@ export const rail: Readonly<Record<string, string>> = {
   "rail.row": "{key} v {table}",
   "rail.started": "Zahájeno",
   "rail.used": "Automatické odpovědi v tomto chatu",
-  "rail.visitor": "Návštěvník"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "rail.visitor": "Návštěvník",
   "settings.ai.link": "Nastavení Mila",
   "settings.ai.network": "Volání ven jsou na tomto serveru vypnutá, takže nelze použít žádnou službu AI.",
   "settings.ai.none": "Není nastavena žádná služba AI.",
@@ -234,10 +221,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.welcome.of": "{done} z {all}",
   "settings.welcome.stock": "Obvykle odpovídáme do hodiny",
   "settings.welcome.title": "Uvítací řádek",
-  "settings.welcome.variations": "Jazykové verze"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "settings.welcome.variations": "Jazykové verze",
   "answers.add": "Přidat odpověď",
   "answers.added": "Odpověď přidána",
   "answers.delete": "Smazat",
@@ -262,4 +246,4 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.saved": "Odpověď uložena",
   "answers.title": "Odpovědi",
   "answers.undo": "Vrátit zpět"
-};
+}

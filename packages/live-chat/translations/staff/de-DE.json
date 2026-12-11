@@ -1,5 +1,4 @@
-/** German strings for the Live chat screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToChat": "Zurück zu den Chats",
   "shared.cancel": "Abbrechen",
   "shared.close": "Schließen",
@@ -14,10 +13,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.refusal.taken": "Diese Frage verwendet schon eine andere Antwort.",
   "shared.refused.body": "Fragen Sie die Leitung, wenn Sie es brauchen.",
   "shared.refused.title": "Sie dürfen das nicht öffnen",
-  "shared.retry": "Erneut versuchen"
-};
-
-export const inbox: Readonly<Record<string, string>> = {
+  "shared.retry": "Erneut versuchen",
   "inbox.filter.all": "Alle",
   "inbox.filter.mine": "Meine",
   "inbox.filter.waiting": "Wartet auf eine Person",
@@ -32,10 +28,7 @@ export const inbox: Readonly<Record<string, string>> = {
   "inbox.waited.days": "{count} T.",
   "inbox.waited.hours": "{count} Std.",
   "inbox.waited.minutes": "{count} Min.",
-  "inbox.website": "Website"
-};
-
-export const thread: Readonly<Record<string, string>> = {
+  "inbox.website": "Website",
   "thread.askMilo": "Milo fragen",
   "thread.askMiloHint": "Milo zu dieser Unterhaltung fragen",
   "thread.autoOn": "In diesem Chat sind automatische Antworten aktiv. „Übernehmen“ stoppt sie.",
@@ -100,10 +93,7 @@ export const thread: Readonly<Record<string, string>> = {
   "thread.toast.sent": "Nachricht gesendet",
   "thread.toast.took": "Sie haben übernommen. Die automatischen Antworten in diesem Chat sind gestoppt.",
   "thread.undo": "Rückgängig",
-  "thread.write": "Nachricht schreiben…"
-};
-
-export const rail: Readonly<Record<string, string>> = {
+  "thread.write": "Nachricht schreiben…",
   "rail.cameFrom": "Kam von",
   "rail.closeDetails": "Angaben schließen",
   "rail.contact": "Kontakt",
@@ -119,10 +109,7 @@ export const rail: Readonly<Record<string, string>> = {
   "rail.row": "{key} in {table}",
   "rail.started": "Begonnen",
   "rail.used": "Automatische Antworten in diesem Chat",
-  "rail.visitor": "Besucher"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "rail.visitor": "Besucher",
   "settings.ai.link": "Milo-Einstellungen",
   "settings.ai.network": "Externe Verbindungen sind auf diesem Server ausgeschaltet, daher kann kein KI-Dienst genutzt werden.",
   "settings.ai.none": "Es ist kein KI-Dienst festgelegt.",
@@ -234,10 +221,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.welcome.of": "{done} von {all}",
   "settings.welcome.stock": "Wir antworten meist innerhalb einer Stunde",
   "settings.welcome.title": "Begrüßungszeile",
-  "settings.welcome.variations": "Sprachfassungen"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "settings.welcome.variations": "Sprachfassungen",
   "answers.add": "Antwort hinzufügen",
   "answers.added": "Antwort hinzugefügt",
   "answers.delete": "Löschen",
@@ -262,4 +246,4 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.saved": "Antwort gespeichert",
   "answers.title": "Antworten",
   "answers.undo": "Rückgängig"
-};
+}

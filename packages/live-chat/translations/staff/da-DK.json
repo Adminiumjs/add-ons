@@ -1,5 +1,4 @@
-/** Danish strings for the Live chat screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.backToChat": "Tilbage til chattene",
   "shared.cancel": "Annuller",
   "shared.close": "Luk",
@@ -14,10 +13,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.refusal.taken": "Et andet svar bruger allerede det spørgsmål.",
   "shared.refused.body": "Spørg en leder, hvis du har brug for det.",
   "shared.refused.title": "Du har ikke tilladelse til at åbne dette",
-  "shared.retry": "Prøv igen"
-};
-
-export const inbox: Readonly<Record<string, string>> = {
+  "shared.retry": "Prøv igen",
   "inbox.filter.all": "Alle",
   "inbox.filter.mine": "Mine",
   "inbox.filter.waiting": "Venter på en person",
@@ -32,10 +28,7 @@ export const inbox: Readonly<Record<string, string>> = {
   "inbox.waited.days": "{count} dg.",
   "inbox.waited.hours": "{count} t.",
   "inbox.waited.minutes": "{count} min.",
-  "inbox.website": "Website"
-};
-
-export const thread: Readonly<Record<string, string>> = {
+  "inbox.website": "Website",
   "thread.askMilo": "Spørg Milo",
   "thread.askMiloHint": "Spørg Milo om denne samtale",
   "thread.autoOn": "Automatiske svar er slået til i denne chat. Overtag stopper dem.",
@@ -100,10 +93,7 @@ export const thread: Readonly<Record<string, string>> = {
   "thread.toast.sent": "Besked sendt",
   "thread.toast.took": "Du overtog. Automatiske svar er stoppet i denne chat.",
   "thread.undo": "Fortryd",
-  "thread.write": "Skriv en besked…"
-};
-
-export const rail: Readonly<Record<string, string>> = {
+  "thread.write": "Skriv en besked…",
   "rail.cameFrom": "Kom fra",
   "rail.closeDetails": "Luk oplysninger",
   "rail.contact": "Kontakt",
@@ -119,10 +109,7 @@ export const rail: Readonly<Record<string, string>> = {
   "rail.row": "{key} i {table}",
   "rail.started": "Startet",
   "rail.used": "Automatiske svar i denne chat",
-  "rail.visitor": "Besøgende"
-};
-
-export const settings: Readonly<Record<string, string>> = {
+  "rail.visitor": "Besøgende",
   "settings.ai.link": "Milo-indstillinger",
   "settings.ai.network": "Udgående forbindelser er slået fra på denne server, så ingen AI-tjeneste kan bruges.",
   "settings.ai.none": "Der er ikke angivet nogen AI-tjeneste.",
@@ -234,10 +221,7 @@ export const settings: Readonly<Record<string, string>> = {
   "settings.welcome.of": "{done} af {all}",
   "settings.welcome.stock": "Vi svarer som regel inden for en time",
   "settings.welcome.title": "Velkomstlinje",
-  "settings.welcome.variations": "Sprogversioner"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "settings.welcome.variations": "Sprogversioner",
   "answers.add": "Tilføj et svar",
   "answers.added": "Svaret er tilføjet",
   "answers.delete": "Slet",
@@ -262,4 +246,4 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.saved": "Svaret er gemt",
   "answers.title": "Svar",
   "answers.undo": "Fortryd"
-};
+}
