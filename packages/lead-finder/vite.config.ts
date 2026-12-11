@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+import { wordSections } from '../../scripts/words/vite-plugin.mjs';
+
 /**
  * THREE BUILT FILES, AND THE NAMES THE MANIFEST GIVES THEM.
  *
@@ -47,6 +49,7 @@ if (process.env['VITEST'] !== undefined) process.env['TZ'] = 'UTC';
 export default defineConfig(({ mode }) => {
   if (mode === 'test') {
     return {
+      plugins: [wordSections()],
       test: {
         environment: 'node',
         include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
@@ -60,7 +63,7 @@ export default defineConfig(({ mode }) => {
   if (mode === 'pages' || mode === 'client') {
     const pages = mode === 'pages';
     return {
-      plugins: [react()],
+      plugins: [react(), wordSections()],
       resolve: { alias: HOST_ALIASES },
       build: {
         outDir: pages ? 'dist/pages' : 'dist',

@@ -219,9 +219,11 @@ the folder by its name; the people who run a server can change the words
 there, and `adminium words check` reads it as a server does.
 
 The folder is where a word is changed. What an Adminium that does not read it
-yet needs is made from it: the page bundle imports its JSON, and the build
-writes the manifest's inline labels from `translations/manifest`
-(`scripts/words/sync.mjs`). A label that needs two translations of one English
+yet needs is made from it: a screen imports its words by section
+(`translations/staff/<section>.section`, built by
+`scripts/words/vite-plugin.mjs`, so a page file carries only its own
+sections), and the build writes the manifest's inline labels from
+`translations/manifest` (`scripts/words/sync.mjs`). A label that needs two translations of one English
 keeps the second in `manifest.split.json`, which is not shipped.
 
 Add-ons move to the folder one at a time with `scripts/words/convert.mjs

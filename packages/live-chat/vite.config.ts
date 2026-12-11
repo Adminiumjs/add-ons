@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+import { wordSections } from '../../scripts/words/vite-plugin.mjs';
+
 /**
  * ONE FILE, AND THE NAME THE MANIFEST GIVES IT.
  *
@@ -35,6 +37,7 @@ if (process.env['VITEST'] !== undefined) process.env['TZ'] = 'UTC';
 export default defineConfig(({ mode }) =>
   mode === 'test'
     ? {
+        plugins: [wordSections()],
         test: {
           environment: 'node',
           include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
@@ -45,7 +48,7 @@ export default defineConfig(({ mode }) =>
         },
       }
     : {
-        plugins: [react()],
+        plugins: [react(), wordSections()],
         resolve: {
           alias: [
             { find: /^react\/jsx-dev-runtime$/, replacement: shim('jsx-runtime') },

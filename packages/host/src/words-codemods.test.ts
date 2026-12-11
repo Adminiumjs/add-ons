@@ -25,6 +25,7 @@ import { readManifest, syncedManifest } from '../../../scripts/words/manifest-wo
 import { read as readPages, rewiredIndex } from '../../../scripts/words/page-strings.mjs';
 // @ts-expect-error — as above.
 import { flatten, read as readServer } from '../../../scripts/words/server-words.mjs';
+import { sectionWords } from '../../../scripts/words/vite-plugin.mjs';
 
 type Words = Record<string, Record<string, Record<string, string>>>;
 
@@ -81,21 +82,34 @@ describe('the page bundle codemod', () => {
     await expect(readPages(join(scratch, 'bad/strings'), { part: 'staff', addOn: 'forms' })).rejects.toThrow('does not start with "list."');
   });
 
-  it('rewires the index to the folder, each language split back into the same sections', () => {
+  it('rewires the index to the folder: one import per section, each export that import', () => {
     const index = [
       "import * as deDE from './de-DE.ts';",
       "import * as enUS from './en-US.ts';",
       '',
       "export type Section = 'shared' | 'list';",
-      "export const LIST = { 'en-US': enUS.list, 'de-DE': deDE.list };",
+      'export type InEveryLanguage = Readonly<Record<string, Readonly<Record<string, string>>>>;',
+      "const of = (section: Section): InEveryLanguage => ({ 'en-US': enUS[section], 'de-DE': deDE[section] });",
+      "export const SHARED: InEveryLanguage = of('shared');",
+      "export const LIST: InEveryLanguage = { 'en-US': enUS.list, 'de-DE': deDE.list };",
       '',
     ].join('\n');
     const next = rewiredIndex(index, { indexDir: '/p/src/pages/strings', packageDir: '/p', part: 'staff' }) as string;
-    expect(next).toContain("import deDEWords from '../../../translations/staff/de-DE.json' with { type: 'json' };\nimport enUSWords from '../../../translations/staff/en-US.json' with { type: 'json' };\n");
-    expect(next).toContain('const deDE = bySection(deDEWords);\nconst enUS = bySection(enUSWords);');
-    expect(next).not.toContain("from './de-DE.ts'");
-    expect(next).toContain("export const LIST = { 'en-US': enUS.list, 'de-DE': deDE.list };");
+    expect(next).toContain("import listWords from '../../../translations/staff/list.section';\nimport sharedWords from '../../../translations/staff/shared.section';\n");
+    expect(next).toContain('export const SHARED: InEveryLanguage = sharedWords;\nexport const LIST: InEveryLanguage = listWords;');
+    expect(next).not.toMatch(/enUS|deDE|const of/);
     expect(() => rewiredIndex("import enUS from './en-US.js';\n", { indexDir: '/p/s', packageDir: '/p', part: 'staff' })).toThrow('rewire it by hand');
+    expect(() => rewiredIndex("import * as enUS from './en-US.ts';\nexport const X = enUS.list;\n", { indexDir: '/p/s', packageDir: '/p', part: 'staff' })).toThrow('rewire it by hand');
+  });
+
+  it('builds a section in every language from the part, in the file’s order, and nothing of another section', () => {
+    write('folder/translations/index.json', JSON.stringify({ format: 'adminium-translations/1', english: 'en-US', languages: ['en-US', 'de-DE'], parts: ['staff'], plural: 'icu' }));
+    write('folder/translations/staff/en-US.json', JSON.stringify({ 'list.b': 'B', 'list.a': 'A', 'listing.c': 'C', 'shared.x': 'X' }));
+    write('folder/translations/staff/de-DE.json', JSON.stringify({ 'list.b': 'Be', 'list.a': 'Ah', 'listing.c': 'Ce', 'shared.x': 'Ix' }));
+    const list = sectionWords(join(scratch, 'folder/translations/staff'), 'list') as Record<string, Record<string, string>>;
+    expect(list).toEqual({ 'en-US': { 'list.b': 'B', 'list.a': 'A' }, 'de-DE': { 'list.b': 'Be', 'list.a': 'Ah' } });
+    expect(Object.keys(list['en-US'] ?? {})).toEqual(['list.b', 'list.a']);
+    expect(() => sectionWords(join(scratch, 'folder/translations/staff'), 'nothing')).toThrow('no English word in the section "nothing"');
   });
 });
 

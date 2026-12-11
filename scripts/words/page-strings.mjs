@@ -14,9 +14,10 @@
  *
  * `read` returns the words, every section of a language in one object in the
  * order the English module writes its sections. `rewire` makes the folder
- * the source: `strings/index.ts` imports the part's JSON files instead and
- * splits each language by section (a key's first word), so every screen gets
- * the same objects it got before, and the language modules are deleted.
+ * the source: `strings/index.ts` imports each section from the part
+ * (`<section>.section`, which `vite-plugin.mjs` builds from the part's
+ * files), so every screen gets the same objects it got before and a page
+ * file carries only its own sections; the language modules are deleted.
  */
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -76,36 +77,50 @@ export async function read(dir, { part, addOn }) {
 }
 
 const IMPORT_LINE = /^import \* as (\w+) from '\.\/([a-z]{2,3}-[A-Z]{2})\.ts';\n/gm;
+const OF_LINE = /^const of = \(section: Section\): InEveryLanguage => .*\n/m;
+const EXPORT_LINE = /^export const (\w+): InEveryLanguage = (?:of\('(\w+)'\)|\{ 'en-US': enUS\.(\w+),[^\n]*\});$/gm;
 
 /**
- * `strings/index.ts` reading the folder: each `import * as deDE from
- * './de-DE.ts'` becomes the part's JSON, split by section into an object of
- * the same shape. Returns the new text, or throws when the index is not the
- * shape this knows (a person rewires that one).
+ * `strings/index.ts` reading the folder: the language modules' imports
+ * become one import per section (`translations/<part>/<section>.section`,
+ * built by `vite-plugin.mjs`: that section in every language), and each
+ * `export const LIST: InEveryLanguage = …` is that import. A page bundle
+ * then carries the sections its screens import, as before. Returns the new
+ * text, or throws when the index is not a shape this knows.
  */
 export function rewiredIndex(indexText, { indexDir, packageDir, part }) {
   const imports = [...indexText.matchAll(IMPORT_LINE)];
-  if (imports.length === 0) throw new Error('The index imports no language module as `import * as x from \'./<tag>.ts\'`; rewire it by hand.');
+  if (imports.length === 0) throw new Error("The index imports no language module as `import * as x from './<tag>.ts'`; rewire it by hand.");
   const folder = relative(indexDir, join(packageDir, 'translations', part)).split('\\').join('/');
-  const jsonImports = imports.map(([, name, tag]) => `import ${name}Words from '${folder}/${tag}.json' with { type: 'json' };\n`).join('');
-  const split = [
-    '',
-    "/** One language's words, by section: a key's first word names its section. */",
-    'const bySection = (words: Readonly<Record<string, string>>): Readonly<Record<string, Readonly<Record<string, string>>>> => {',
-    '  const out: Record<string, Record<string, string>> = {};',
-    "  for (const [key, text] of Object.entries(words)) (out[key.slice(0, key.indexOf('.'))] ??= {})[key] = text;",
-    '  return out;',
-    '};',
-    ...imports.map(([, name]) => `const ${name} = bySection(${name}Words);`),
-    '',
-  ].join('\n');
+  const sections = [];
+  let text = indexText.replace(EXPORT_LINE, (_line, name, viaOf, viaObject) => {
+    const section = viaOf ?? viaObject;
+    if (!/^[A-Za-z_$][\w$]*$/.test(section)) throw new Error(`"${section}" is not a name an import can take.`);
+    sections.push(section);
+    return `export const ${name}: InEveryLanguage = ${section}Words;`;
+  });
+  if (sections.length === 0) throw new Error('The index exports no section as `export const X: InEveryLanguage = …`; rewire it by hand.');
+  const sectionImports = [...new Set(sections)].sort().map((section) => `import ${section}Words from '${folder}/${section}.section';\n`).join('');
   let first = true;
-  return indexText.replace(IMPORT_LINE, () => {
+  text = text.replace(IMPORT_LINE, () => {
     if (!first) return '';
     first = false;
-    return `${jsonImports}${split}`;
+    return sectionImports;
   });
+  text = text.replace(OF_LINE, '');
+  for (const [, name] of imports) {
+    if (new RegExp(`\\b${name}\\b`).test(text)) throw new Error(`The index still reads \`${name}\` after the rewire; rewire it by hand.`);
+  }
+  return text.replace(/\n{3,}/g, '\n\n');
 }
+
+/** The declaration that types a section import, written beside the index that makes them: `sections.d.ts`. */
+export const WORDS_DECLARATION = `/** A section of this package's words in every language: \`scripts/words/vite-plugin.mjs\` reads it from \`translations/\`. */
+declare module '*.section' {
+  const words: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  export default words;
+}
+`;
 
 /** Rewires `<dir>/index.ts` to the folder and deletes the language modules (and the folders their sections live in). */
 export function rewire(dir, { packageDir, part }) {
@@ -117,6 +132,8 @@ export function rewire(dir, { packageDir, part }) {
     for (const match of readFileSync(file, 'utf8').matchAll(/^export \{ \w+ \} from '\.\/([^']+)';/gm)) ownFolders.add(dirname(join(dir, match[1])));
   }
   writeFileSync(indexFile, next);
+  const declaration = join(dir, 'sections.d.ts');
+  if (!existsSync(declaration)) writeFileSync(declaration, WORDS_DECLARATION);
   for (const file of Object.values(modules)) rmSync(file);
   for (const folder of ownFolders) if (folder !== dir && existsSync(folder)) rmSync(folder, { recursive: true });
 }
