@@ -1,0 +1,112 @@
+/**
+ * MOVES AN ADD-ON'S WORDS INTO ITS `translations/` FOLDER.
+ *
+ *   node scripts/words/convert.mjs <package> [--out <dir>] [--rewire]
+ *
+ * Runs the codemod for each layout the package keeps words in (the table
+ * below), merges what they return and writes `translations/` into the
+ * package, or into `<dir>/<package>` with `--out` to look at it first.
+ * `--rewire` also makes the folder the source: the page bundle's
+ * `strings/index.ts` imports the folder's JSON and the language modules
+ * go, and the manifest's split words are written beside it. Every other
+ * reader of the old modules is rewired by a person, and the table says
+ * which: a package is converted when `npm test` and `npm run build` pass and
+ * its bundle's words are the same as before.
+ */
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import * as browserStrings from './browser-strings.mjs';
+import { folderFiles, mergeWords, writeFolder } from './folder.mjs';
+import * as i18nStrings from './i18n-strings.mjs';
+import * as manifestWords from './manifest-words.mjs';
+import * as pageStrings from './page-strings.mjs';
+import * as serverWords from './server-words.mjs';
+
+const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
+
+/**
+ * Each add-on with words of its own: the folder's plural form and the
+ * layouts it keeps words in. `pages` is a page bundle's words (`dir`, part);
+ * `browser` the words of a screen on a shop's page; `strings` the host
+ * bundle (`src/i18n/strings.ts`); `server` a server module's; `manifest` the
+ * manifest's inline labels. A package with page words is `icu`; one with
+ * only host-bundle words is `pipe` (they have no plural forms).
+ *
+ * Not here, and moved by hand: google-reviews (its words are functions),
+ * calendar-console (`en.ts` and one `translations.json`), invoices'
+ * `kinds.ts` slot labels, and words built at run time from row tuples
+ * (customiser's and offers' manifests are read here as the built manifest).
+ */
+export const PACKAGES = {
+  'barcode-labels': { plural: 'pipe', strings: {} },
+  customiser: { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, browser: true, manifest: true },
+  'design-studio': { plural: 'pipe', strings: {} },
+  forms: { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, manifest: true },
+  'holiday-calendars': { plural: 'pipe', strings: {}, manifest: true },
+  'import-canva': { plural: 'pipe', strings: {} },
+  inventory: { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, manifest: true },
+  invoices: {
+    plural: 'icu',
+    strings: {},
+    pages: { dir: 'src/page/strings', part: 'staff' },
+    server: [{ file: 'src/render/words.ts', shape: 'byLanguage', prefix: 'render' }],
+    manifest: true,
+  },
+  'lead-finder': { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, manifest: true },
+  'live-chat': { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, manifest: true },
+  offers: {
+    plural: 'icu',
+    pages: { dir: 'src/pages/strings', part: 'staff' },
+    server: [{ file: 'src/documents/words.ts', shape: 'byWord', prefix: 'documents' }],
+    manifest: true,
+  },
+  pages: { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, manifest: true },
+  personalizer: { plural: 'pipe', strings: {} },
+  'shipping-dhl': { plural: 'pipe', strings: {} },
+  'shipping-kit': { plural: 'pipe', strings: {} },
+  'shipping-shippo': { plural: 'pipe', strings: {} },
+};
+
+/** Every word of a package as the codemods read it, the folder's files, and the manifest's split words. */
+export async function convert(name) {
+  const plan = PACKAGES[name];
+  if (plan === undefined) throw new Error(`"${name}" is not in the table of add-ons with words.`);
+  const packageDir = join(ROOT, 'packages', name);
+  const words = {};
+  let split = {};
+  if (plan.strings !== undefined) mergeWords(words, await i18nStrings.read(packageDir, { addOn: name, parts: plan.strings }), i18nStrings.FILE);
+  if (plan.pages !== undefined) mergeWords(words, await pageStrings.read(join(packageDir, plan.pages.dir), { part: plan.pages.part, addOn: name }), plan.pages.dir);
+  if (plan.browser === true) mergeWords(words, await browserStrings.read(packageDir, { addOn: name }), browserStrings.DIR);
+  for (const server of plan.server ?? []) mergeWords(words, await serverWords.read(packageDir, server), server.file);
+  if (plan.manifest === true) {
+    const read = manifestWords.read(packageDir);
+    if (Object.keys(read.words.manifest['en-US'] ?? {}).length > 0) mergeWords(words, read.words, manifestWords.MANIFEST);
+    split = read.split;
+  }
+  return { packageDir, plan, words, split, files: folderFiles(words, { plural: plan.plural }) };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [name, ...flags] = process.argv.slice(2);
+  if (name === undefined) {
+    console.error('Usage: node scripts/words/convert.mjs <package> [--out <dir>] [--rewire]');
+    process.exit(64);
+  }
+  const outAt = flags.indexOf('--out');
+  const out = outAt === -1 ? null : resolve(flags[outAt + 1] ?? '.', name);
+  const { packageDir, plan, words, split, files } = await convert(name);
+  writeFolder(out ?? packageDir, files);
+  if (out !== null) manifestWords.writeSplit(out, split);
+  if (flags.includes('--rewire')) {
+    if (out !== null) throw new Error('--rewire changes the package itself, so it does not go with --out.');
+    if (plan.pages !== undefined) pageStrings.rewire(join(packageDir, plan.pages.dir), { packageDir, part: plan.pages.part });
+    manifestWords.writeSplit(packageDir, split);
+    if (existsSync(join(packageDir, 'src/i18n/strings.ts')) || plan.browser === true || plan.server !== undefined) {
+      console.log('The host bundle, browser and server words are in the folder; their modules still read their own copies until rewired by hand.');
+    }
+  }
+  const counts = Object.entries(words).map(([part, byTag]) => `${part} ${String(Object.keys(byTag['en-US'] ?? {}).length)}`);
+  console.log(`${name}: ${counts.join(', ')} English word(s); ${String(Object.keys(split).length)} split label(s) → ${out ?? packageDir}/translations`);
+}

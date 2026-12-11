@@ -208,6 +208,30 @@ Each package runs the same three scripts on its own if you `cd` into it.
 
 `npm install` at the root picks it up; every root script then includes it.
 
+## An add-on's words
+
+An add-on keeps the words it shows in a `translations/` folder beside its
+manifest, in the format every Adminium package uses
+(`adminium-translations/1`): `translations/index.json`, then
+`translations/<part>/<tag>.json` for the parts `staff`, `customer`, `shared`
+and `manifest` (the manifest's labels, keyed by their English). Adminium finds
+the folder by its name; the people who run a server can change the words
+there, and `adminium words check` reads it as a server does.
+
+The folder is where a word is changed. What an Adminium that does not read it
+yet needs is made from it: the page bundle imports its JSON, and the build
+writes the manifest's inline labels from `translations/manifest`
+(`scripts/words/sync.mjs`). A label that needs two translations of one English
+keeps the second in `manifest.split.json`, which is not shipped.
+
+Add-ons move to the folder one at a time with `scripts/words/convert.mjs
+<key>`, one codemod per way an add-on keeps its words today (a page bundle's
+language modules, a shop page's, the host bundle's `src/i18n/strings.ts`, a
+server module's, the manifest's inline labels). `packages/host`'s
+`translations.test.ts` reads every folder here with a copy of the server's own
+reader, and holds the copy to the server's file when an engine checkout is
+beside this repo.
+
 ## The rules that bind every package in here
 
 - **No real company logo**, drawn, redrawn, traced, approximated or embedded,
