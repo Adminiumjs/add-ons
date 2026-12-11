@@ -25,6 +25,8 @@ function screens(): Plugin {
         configFile: false,
         logLevel: 'warn',
         plugins: [react()],
+        // The console's words are flat JSON files: one object each, not a constant per word beside it.
+        json: { namedExports: false },
         resolve: {
           alias: [
             { find: /^react\/jsx-dev-runtime$/, replacement: shim('jsx-runtime') },
