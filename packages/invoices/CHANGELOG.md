@@ -1,5 +1,11 @@
 # @adminium/add-on-invoices
 
+## 1.0.42
+
+### Patch Changes
+
+- ee434ac: The Invoices page shows in the reader's language again. It loaded each language other than English as a file of its own, which Adminium does not serve for an add-on, so every reader saw it in English. The languages are now inside the page.
+
 ## 1.0.41
 
 ## 1.0.40
