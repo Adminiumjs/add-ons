@@ -36,6 +36,13 @@
  * imports one the next must not be told the same thing in two different voices.
  */
 
+/*
+ * THE WORDS BELOW ARE WRITTEN FROM `translations/shared/<tag>.json`, where each
+ * key is written without `addon.import-canva.`. A word is changed there, and
+ * `npm run build` (or `node ../../scripts/words/sync.mjs` in the package)
+ * writes it here; a word changed here alone is put back by the next build,
+ * and the repository's checks fail until the two agree. A new key goes in both.
+ */
 export const importCanvaStrings = {
   "en-US": {
     // ── Host chrome this add-on owns: the connect sentence, its own settings
