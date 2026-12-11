@@ -85,7 +85,7 @@ export const pageAddress = (origin: string | null, slug: string): string => `${o
 /* ── funnels ────────────────────────────────────────────────────────────── */
 
 /**
- * A step of what else Adminium counts (from 0.3.97): a page of an app's site
+ * A step of what else Adminium counts (from 0.3.98): a page of an app's site
  * (by its id), a look at one of an app's products (by its row key at its
  * table, or any of them: `key` null), or a click on a button or link marked
  * "Count clicks" (by its name, on an app's site or, `app` null, on this

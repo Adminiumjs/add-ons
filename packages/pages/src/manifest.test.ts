@@ -65,7 +65,7 @@ describe('the manifest', () => {
     expect(manifest.addOn.connect).toEqual({ kind: 'none' });
     expect(manifest.categories).toEqual(['marketing']);
     // The first release that answers its funnels with sites' pages, products and clicks, and counts clicks on its own pages.
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.97');
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.98');
     expect(manifest.requiredSchema.prefixed).toBe(true);
     // No code of its own runs on a server: Adminium draws every page.
     expect((manifest.addOn as Record<string, unknown>)['provides']).toBeUndefined();

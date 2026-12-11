@@ -4,7 +4,7 @@
  * The status of the pages (the public address, the business's time zone, the
  * install), the install ids of the add-ons a funnel counts, the live
  * forms, and what else Adminium counts that a funnel may take as a step
- * (from Adminium 0.3.97). Each read may fail on its own (a route a host does not have yet, a
+ * (from Adminium 0.3.98). Each read may fail on its own (a route a host does not have yet, a
  * read the person is refused): it is then null, and a screen says less.
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -21,7 +21,7 @@ export interface Landing {
   /** Each add-on's install id, by its key. */
   installs: ReadonlyMap<string, string> | null;
   forms: readonly LiveForm[] | null;
-  /** Sites' pages, products and clicks a funnel may count; null where Adminium does not offer them (before 0.3.97) or refuses. */
+  /** Sites' pages, products and clicks a funnel may count; null where Adminium does not offer them (before 0.3.98) or refuses. */
   visits: VisitSteps | null;
   /** This add-on's install: what its pages' counts are kept under. */
   pagesInstall: string | null;

@@ -20,7 +20,7 @@
  * - `GET /api/v1/landing/<add-on>/visits/steps` and `…/visits`: what Adminium
  *   counts beyond these pages and forms (a site's pages, product views,
  *   clicks on a button or link marked "Count clicks"), as a funnel's steps
- *   and their counts per day. Adminium 0.3.97 and later answers them, to an
+ *   and their counts per day. Adminium 0.3.98 and later answers them, to an
  *   add-on that asks for it; an older one does not, and the steps are not
  *   offered.
  *

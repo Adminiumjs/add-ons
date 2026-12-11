@@ -10,7 +10,7 @@ pages.
 Adminium draws every live page for your visitors, writes its title and sharing
 preview, serves its pictures and counts its views and marked clicks: no code of
 this add-on runs for a visitor, and nothing is fetched from anywhere else. It
-needs Adminium 0.3.97 or newer, on a public https address.
+needs Adminium 0.3.98 or newer, on a public https address.
 
 It comes with Adminium, as Forms & surveys and Live chat do, so a server
 without a disk of its own keeps serving its live pages after a redeploy.

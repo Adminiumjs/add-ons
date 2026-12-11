@@ -232,7 +232,7 @@ describe('what else a funnel may count', () => {
     expect(visitStepsOf(null)).toEqual({ sites: [], entries: [], own: { counting: false, clicks: [] } });
   });
 
-  it('is nothing to offer where Adminium does not answer it (one older than 0.3.97) or refuses it', async () => {
+  it('is nothing to offer where Adminium does not answer it (one older than 0.3.98) or refuses it', async () => {
     const api: EngineApi = {
       get: async () => {
         throw Object.assign(new Error('not found'), { code: 'NOT_FOUND', status: 404 });

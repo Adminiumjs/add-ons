@@ -155,7 +155,7 @@ describe('the forms offered', () => {
 });
 
 describe('steps of what else Adminium counts', () => {
-  it('are not offered by an Adminium older than 0.3.97, which does not answer the steps read', async () => {
+  it('are not offered by an Adminium older than 0.3.98, which does not answer the steps read', async () => {
     await draw();
     expect(within(menu()).queryByText('Pages of Forno bakery')).toBeNull();
     expect(within(menu()).queryByText('Clicks')).toBeNull();

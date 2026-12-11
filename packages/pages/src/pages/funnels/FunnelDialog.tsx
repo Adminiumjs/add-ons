@@ -3,7 +3,7 @@
  *
  * A name, the steps in order (live pages of this add-on and live forms of the
  * forms add-ons, at most eight), and the rule that follows, picked by hand.
- * Where Adminium offers them (0.3.97 and later), a step may also be what else
+ * Where Adminium offers them (0.3.98 and later), a step may also be what else
  * it counts: a page of an app's site, a look at a product (one, or any of
  * them), or a click on a button or link marked "Count clicks", on a site or
  * on these landing pages. Each is offered as Adminium names it to the reader;
@@ -52,7 +52,7 @@ interface VisitGroup {
   choices: { step: VisitStep; label: string; counting: boolean }[];
 }
 
-/** The visit steps Adminium offers, grouped as the "Add a step" menu lists them; none before 0.3.97. */
+/** The visit steps Adminium offers, grouped as the "Add a step" menu lists them; none before 0.3.98. */
 export function visitGroups(t: AddOnTranslate, visits: VisitSteps | null): VisitGroup[] {
   if (visits === null) return [];
   const groups: VisitGroup[] = [];

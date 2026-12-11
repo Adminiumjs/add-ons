@@ -68,7 +68,7 @@ export interface Adminium {
   rules?: { id: string; name: string }[] | null;
   forms?: unknown[];
   status?: unknown;
-  /** What else a funnel may count, as the steps read answers it; none answers as an Adminium older than 0.3.97 does. */
+  /** What else a funnel may count, as the steps read answers it; none answers as an Adminium older than 0.3.98 does. */
   visits?: unknown;
   /** The visits read's counts, by `kind|place` and then thing (`''`: every row of a table). */
   visitCounts?: Record<string, Record<string, number>>;
