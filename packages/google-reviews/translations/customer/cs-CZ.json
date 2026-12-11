@@ -1,0 +1,11 @@
+{
+  "box.loading": "Načítání…",
+  "box.stars": "{rating} z 5 hvězdiček",
+  "box.count": "Počet recenzí: {count}",
+  "box.order": "Nejrelevantnější první, jak je řadí Google",
+  "box.readAll": "Přečíst vše na Googlu",
+  "box.reviewUs": "Ohodnoťte nás na Googlu",
+  "box.none": "Na Googlu zatím nejsou žádné recenze.",
+  "box.failed": "Recenze z Googlu se nepodařilo načíst.",
+  "box.open": "Zobrazit na Googlu"
+}

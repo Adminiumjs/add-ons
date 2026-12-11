@@ -1,0 +1,11 @@
+{
+  "box.loading": "Loading…",
+  "box.stars": "{rating} out of 5 stars",
+  "box.count": "{count} reviews",
+  "box.order": "Most relevant first, as Google orders them",
+  "box.readAll": "Read all on Google",
+  "box.reviewUs": "Review us on Google",
+  "box.none": "No reviews on Google yet.",
+  "box.failed": "Google’s reviews could not be loaded.",
+  "box.open": "See them on Google"
+}

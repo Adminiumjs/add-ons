@@ -1,0 +1,11 @@
+{
+  "box.loading": "Chargement…",
+  "box.stars": "{rating} étoiles sur 5",
+  "box.count": "{count} avis",
+  "box.order": "Les plus pertinents d’abord, dans l’ordre de Google",
+  "box.readAll": "Tout lire sur Google",
+  "box.reviewUs": "Donnez-nous votre avis sur Google",
+  "box.none": "Pas encore d’avis sur Google.",
+  "box.failed": "Impossible de charger les avis Google.",
+  "box.open": "Les voir sur Google"
+}

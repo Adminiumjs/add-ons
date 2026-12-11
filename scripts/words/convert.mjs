@@ -39,8 +39,8 @@ const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
  * manifest's inline labels. A package with page words is `icu`; one with
  * only host-bundle words is `pipe` (they have no plural forms).
  *
- * Not here: google-reviews (its words are functions) and calendar-console
- * (`en.ts` and one `translations.json`), moved by hand; invoices' `kinds.ts`
+ * Not here: calendar-console (`en.ts` and one `translations.json`), moved
+ * by hand; invoices' `kinds.ts`
  * labels, which Adminium reads through the document contract. A manifest
  * built from row tuples is read here as the built manifest, and its rows are
  * rewritten to their English by `rows.mjs`.
@@ -56,6 +56,14 @@ export const PACKAGES = {
   },
   'design-studio': { plural: 'pipe', strings: {} },
   forms: { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, manifest: true },
+  'google-reviews': {
+    plural: 'icu',
+    server: [
+      { file: 'src/pages/settings/words.ts', shape: 'table', words: 'PAGE_WORDS', prefix: 'settings', part: 'staff' },
+      { file: 'src/frame/words.ts', shape: 'table', words: 'BOX_WORDS', prefix: 'box', holes: { stars: 'rating', count: 'count' } },
+    ],
+    manifest: true,
+  },
   'holiday-calendars': { plural: 'pipe', strings: {}, manifest: true },
   'import-canva': { plural: 'pipe', strings: {} },
   inventory: { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, manifest: true },

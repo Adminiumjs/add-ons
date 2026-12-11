@@ -1,0 +1,11 @@
+{
+  "box.loading": "Wird geladen…",
+  "box.stars": "{rating} von 5 Sternen",
+  "box.count": "{count} Bewertungen",
+  "box.order": "Die relevantesten zuerst, wie Google sie ordnet",
+  "box.readAll": "Alle auf Google lesen",
+  "box.reviewUs": "Bewerten Sie uns auf Google",
+  "box.none": "Noch keine Bewertungen auf Google.",
+  "box.failed": "Die Google-Bewertungen konnten nicht geladen werden.",
+  "box.open": "Auf Google ansehen"
+}

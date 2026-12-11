@@ -1,0 +1,11 @@
+{
+  "box.loading": "正在加载…",
+  "box.stars": "{rating} 星（满分 5 星）",
+  "box.count": "{count} 条评价",
+  "box.order": "最相关的排在前面，按 Google 的排序",
+  "box.readAll": "在 Google 上查看全部",
+  "box.reviewUs": "在 Google 上评价我们",
+  "box.none": "Google 上还没有评价。",
+  "box.failed": "无法加载 Google 评价。",
+  "box.open": "在 Google 上查看"
+}

@@ -1,0 +1,11 @@
+{
+  "box.loading": "正在載入…",
+  "box.stars": "{rating} 顆星（滿分 5 顆星）",
+  "box.count": "{count} 則評論",
+  "box.order": "最相關的排在前面，依 Google 的排序",
+  "box.readAll": "在 Google 上查看全部",
+  "box.reviewUs": "在 Google 上評論我們",
+  "box.none": "Google 上還沒有評論。",
+  "box.failed": "無法載入 Google 評論。",
+  "box.open": "在 Google 上查看"
+}

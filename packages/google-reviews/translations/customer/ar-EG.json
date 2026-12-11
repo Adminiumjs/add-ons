@@ -1,0 +1,11 @@
+{
+  "box.loading": "جارٍ التحميل…",
+  "box.stars": "{rating} من 5 نجوم",
+  "box.count": "عدد التقييمات: {count}",
+  "box.order": "الأكثر صلة أولًا، كما يرتبها Google",
+  "box.readAll": "اقرأ الكل على Google",
+  "box.reviewUs": "قيّمنا على Google",
+  "box.none": "لا توجد تقييمات على Google بعد.",
+  "box.failed": "تعذّر تحميل تقييمات Google.",
+  "box.open": "شاهدها على Google"
+}

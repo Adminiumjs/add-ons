@@ -1,0 +1,11 @@
+{
+  "box.loading": "Indlæser…",
+  "box.stars": "{rating} ud af 5 stjerner",
+  "box.count": "{count} anmeldelser",
+  "box.order": "Mest relevante først, som Google sorterer dem",
+  "box.readAll": "Læs alle på Google",
+  "box.reviewUs": "Anmeld os på Google",
+  "box.none": "Ingen anmeldelser på Google endnu.",
+  "box.failed": "Googles anmeldelser kunne ikke indlæses.",
+  "box.open": "Se dem på Google"
+}
