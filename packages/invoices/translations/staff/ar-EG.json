@@ -1,6 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-/** GENERATED — ar-EG strings for the invoices page. Do not edit by hand. */
-export default {
+{
   "add.allOn": "كل الكتل القياسية موجودة بالفعل في هذه الفاتورة.",
   "add.custom": "صمّم قسمك الخاص",
   "add.standard": "الكتل القياسية",
@@ -484,4 +482,4 @@ export default {
   "topic.recurring": "متكرر",
   "topic.sales": "المبيعات وعروض الأسعار",
   "topic.services": "الخدمات المهنية"
-} as Record<string, string>;
+}

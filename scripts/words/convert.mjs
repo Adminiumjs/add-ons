@@ -61,7 +61,8 @@ export const PACKAGES = {
   invoices: {
     plural: 'icu',
     strings: {},
-    pages: { dir: 'src/page/strings', part: 'staff' },
+    // One language a chunk, loaded when the page opens: `index.ts` is rewired by hand.
+    pages: { dir: 'src/page/strings', part: 'staff', byHand: true },
     server: [{ file: 'src/render/words.ts', shape: 'byLanguage', prefix: 'render' }],
     manifest: true,
   },
@@ -160,7 +161,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (out !== null) manifestWords.writeSplit(out, split);
   if (flags.includes('--rewire')) {
     if (out !== null) throw new Error('--rewire changes the package itself, so it does not go with --out.');
-    if (plan.pages !== undefined) pageStrings.rewire(join(packageDir, plan.pages.dir), { packageDir, part: plan.pages.part });
+    if (plan.pages !== undefined && plan.pages.byHand !== true) pageStrings.rewire(join(packageDir, plan.pages.dir), { packageDir, part: plan.pages.part });
+    if (plan.pages?.byHand === true) console.log(`${plan.pages.dir}/index.ts is rewired by hand: point it at translations/${plan.pages.part}/<tag>.json.`);
     manifestWords.writeSplit(packageDir, split);
     const pkgFile = join(packageDir, 'package.json');
     writeFileSync(pkgFile, rewiredPackageJson(readFileSync(pkgFile, 'utf8')));

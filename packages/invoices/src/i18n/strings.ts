@@ -66,6 +66,13 @@
  * a limit somebody can work around into a claim that is false.
  */
 
+/*
+ * THE WORDS BELOW ARE WRITTEN FROM `translations/shared/<tag>.json`, where each
+ * key is written without `addon.invoices.`. A word is changed there, and
+ * `npm run build` (or `node ../../scripts/words/sync.mjs` in the package)
+ * writes it here; a word changed here alone is put back by the next build,
+ * and the repository's checks fail until the two agree. A new key goes in both.
+ */
 export const strings = {
   'en-US': {
     // ── host chrome this add-on owns ──────────────────────────────────────

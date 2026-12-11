@@ -1,6 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-/** GENERATED — cs-CZ strings for the invoices page. Do not edit by hand. */
-export default {
+{
   "add.allOn": "Na této faktuře už jsou všechny standardní bloky.",
   "add.custom": "Vytvořte si vlastní",
   "add.standard": "Standardní bloky",
@@ -484,4 +482,4 @@ export default {
   "topic.recurring": "Opakované",
   "topic.sales": "Prodej a nabídky",
   "topic.services": "Odborné služby"
-} as Record<string, string>;
+}

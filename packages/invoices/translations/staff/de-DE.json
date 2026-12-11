@@ -1,6 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-/** GENERATED — de-DE strings for the invoices page. Do not edit by hand. */
-export default {
+{
   "add.allOn": "Alle Standardblöcke sind bereits auf dieser Rechnung.",
   "add.custom": "Selbst gestalten",
   "add.standard": "Standardblöcke",
@@ -484,4 +482,4 @@ export default {
   "topic.recurring": "Wiederkehrend",
   "topic.sales": "Verkauf & Angebote",
   "topic.services": "Dienstleistungen"
-} as Record<string, string>;
+}

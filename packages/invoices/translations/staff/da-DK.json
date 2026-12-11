@@ -1,6 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-/** GENERATED — da-DK strings for the invoices page. Do not edit by hand. */
-export default {
+{
   "add.allOn": "Alle standardblokke er allerede på denne faktura.",
   "add.custom": "Byg din egen",
   "add.standard": "Standardblokke",
@@ -484,4 +482,4 @@ export default {
   "topic.recurring": "Tilbagevendende",
   "topic.sales": "Salg og tilbud",
   "topic.services": "Professionelle ydelser"
-} as Record<string, string>;
+}

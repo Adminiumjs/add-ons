@@ -1,6 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-/** GENERATED — zh-CN strings for the invoices page. Do not edit by hand. */
-export default {
+{
   "add.allOn": "所有标准区块都已添加到这张发票上。",
   "add.custom": "自己搭建",
   "add.standard": "标准区块",
@@ -484,4 +482,4 @@ export default {
   "topic.recurring": "周期性",
   "topic.sales": "销售与报价",
   "topic.services": "专业服务"
-} as Record<string, string>;
+}
