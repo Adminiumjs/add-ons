@@ -1,5 +1,4 @@
-/** Danish strings for the Forms & surveys screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Annuller",
   "shared.close": "Luk",
   "shared.failed.title": "Det kunne ikke indlæses",
@@ -30,10 +29,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.tab.results": "Resultater",
   "shared.tab.share": "Del",
   "shared.tabs.form": "Formularens dele",
-  "shared.tabs.survey": "Undersøgelsens dele"
-};
-
-export const list: Readonly<Record<string, string>> = {
+  "shared.tabs.survey": "Undersøgelsens dele",
   "list.answers": "{count, plural, one {# svar} other {# svar}}",
   "list.closedOn": "Lukket {date}",
   "list.column.actions": "Handlinger",
@@ -67,10 +63,7 @@ export const list: Readonly<Record<string, string>> = {
   "list.updated": "Ændret {since}",
   "list.view": "Visning",
   "list.view.cards": "Kort",
-  "list.view.list": "Liste"
-};
-
-export const builder: Readonly<Record<string, string>> = {
+  "list.view.list": "Liste",
   "builder.addQuestion": "Tilføj et spørgsmål",
   "builder.added": "Q{n} tilføjet: {kind}.",
   "builder.after.landing": "Gå til en landingsside",
@@ -339,10 +332,7 @@ export const builder: Readonly<Record<string, string>> = {
   "builder.where.form": "Formularen",
   "builder.where.question": "Q{n} · {label}",
   "builder.where.section": "Sektion {n}",
-  "builder.where.settings": "Formularindstillinger · {section}"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "builder.where.settings": "Formularindstillinger · {section}",
   "answers.became.row": "{key} i {table}",
   "answers.column.became": "Blev til",
   "answers.column.company": "Firma",
@@ -413,10 +403,7 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.when": "Hvornår",
   "answers.when.30": "Seneste 30 dage",
   "answers.when.7": "Seneste 7 dage",
-  "answers.when.all": "Hele perioden"
-};
-
-export const surveys: Readonly<Record<string, string>> = {
+  "answers.when.all": "Hele perioden",
   "surveys.invites.answered": "Besvaret",
   "surveys.invites.bothMails": "markedsførings- og servicemail",
   "surveys.invites.byManyRules": "Sendt af {n} eller flere regler som {kind}. {rules}",
@@ -505,10 +492,7 @@ export const surveys: Readonly<Record<string, string>> = {
   "surveys.settings.stopUnit": "dage efter hver invitation",
   "surveys.settings.tell": "Giv besked",
   "surveys.settings.title": "Indstillinger for undersøgelsen",
-  "surveys.settings.who": "Hvem svarer"
-};
-
-export const share: Readonly<Record<string, string>> = {
+  "surveys.settings.who": "Hvem svarer",
   "share.check.label": "Tjek et website",
   "share.check.listed": "{host} er et af dine websites. Formularen vises der.",
   "share.check.notAddress": "Det er ikke en websiteadresse.",
@@ -560,4 +544,4 @@ export const share: Readonly<Record<string, string>> = {
   "share.website.none": "Der er endnu ikke angivet noget website.",
   "share.website.showsOn": "Vises på:",
   "share.website.title": "Sæt den på dit website"
-};
+}

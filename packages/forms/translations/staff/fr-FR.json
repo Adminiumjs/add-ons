@@ -1,5 +1,4 @@
-/** French strings for the Forms & surveys screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Annuler",
   "shared.close": "Fermer",
   "shared.failed.title": "Impossible de charger ceci",
@@ -30,10 +29,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.tab.results": "Résultats",
   "shared.tab.share": "Partager",
   "shared.tabs.form": "Parties du formulaire",
-  "shared.tabs.survey": "Parties de l’enquête"
-};
-
-export const list: Readonly<Record<string, string>> = {
+  "shared.tabs.survey": "Parties de l’enquête",
   "list.answers": "{count, plural, one {# réponse} other {# réponses}}",
   "list.closedOn": "Fermée le {date}",
   "list.column.actions": "Actions",
@@ -67,10 +63,7 @@ export const list: Readonly<Record<string, string>> = {
   "list.updated": "Modifié {since}",
   "list.view": "Affichage",
   "list.view.cards": "Cartes",
-  "list.view.list": "Liste"
-};
-
-export const builder: Readonly<Record<string, string>> = {
+  "list.view.list": "Liste",
   "builder.addQuestion": "Ajouter une question",
   "builder.added": "Q{n} ajoutée : {kind}.",
   "builder.after.landing": "Aller à une page d’atterrissage",
@@ -339,10 +332,7 @@ export const builder: Readonly<Record<string, string>> = {
   "builder.where.form": "Le formulaire",
   "builder.where.question": "Q{n} · {label}",
   "builder.where.section": "Section {n}",
-  "builder.where.settings": "Paramètres du formulaire · {section}"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "builder.where.settings": "Paramètres du formulaire · {section}",
   "answers.became.row": "{key} dans {table}",
   "answers.column.became": "Devenue",
   "answers.column.company": "Entreprise",
@@ -413,10 +403,7 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.when": "Quand",
   "answers.when.30": "30 derniers jours",
   "answers.when.7": "7 derniers jours",
-  "answers.when.all": "Depuis le début"
-};
-
-export const surveys: Readonly<Record<string, string>> = {
+  "answers.when.all": "Depuis le début",
   "surveys.invites.answered": "Répondu",
   "surveys.invites.bothMails": "e-mail marketing et e-mail de service",
   "surveys.invites.byManyRules": "Envoyé par {n} règles ou plus en tant que {kind}. {rules}",
@@ -505,10 +492,7 @@ export const surveys: Readonly<Record<string, string>> = {
   "surveys.settings.stopUnit": "jours après chaque invitation",
   "surveys.settings.tell": "Prévenir",
   "surveys.settings.title": "Réglages de l’enquête",
-  "surveys.settings.who": "Qui répond"
-};
-
-export const share: Readonly<Record<string, string>> = {
+  "surveys.settings.who": "Qui répond",
   "share.check.label": "Vérifier un site",
   "share.check.listed": "{host} fait partie de vos sites. Le formulaire s’y affiche.",
   "share.check.notAddress": "Ce n’est pas une adresse de site.",
@@ -560,4 +544,4 @@ export const share: Readonly<Record<string, string>> = {
   "share.website.none": "Aucun site n’est encore inscrit.",
   "share.website.showsOn": "S’affiche sur :",
   "share.website.title": "L’ajouter à votre site"
-};
+}

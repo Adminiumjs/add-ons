@@ -11,7 +11,7 @@ import { join, relative } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
-import * as GERMAN from './pages/strings/de-DE.ts';
+import GERMAN from '../translations/staff/de-DE.json' with { type: 'json' };
 import { BUILT_FILES } from '../vite.config.ts';
 import { buildForReal, DIST } from './testing/build.ts';
 import { bannedHitsIn } from './testing/lexicon.ts';
@@ -60,7 +60,7 @@ describe('the page file', () => {
   });
 
   it('carries its words in every language', () => {
-    const german = GERMAN.list['list.empty.forms.body'] as string;
+    const german = GERMAN['list.empty.forms.body'];
     expect(file()).toContain(JSON.stringify(german).slice(1, -1));
     expect(file()).toContain('Make a form your website visitors can fill in.');
   });

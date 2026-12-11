@@ -1,5 +1,4 @@
-/** Arabic strings for the Forms & surveys screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "إلغاء",
   "shared.close": "إغلاق",
   "shared.failed.title": "تعذّر التحميل",
@@ -30,10 +29,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.tab.results": "النتائج",
   "shared.tab.share": "المشاركة",
   "shared.tabs.form": "أجزاء النموذج",
-  "shared.tabs.survey": "أجزاء الاستطلاع"
-};
-
-export const list: Readonly<Record<string, string>> = {
+  "shared.tabs.survey": "أجزاء الاستطلاع",
   "list.answers": "{count, plural, zero {لا إجابات} one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}}",
   "list.closedOn": "أُغلق في {date}",
   "list.column.actions": "الإجراءات",
@@ -67,10 +63,7 @@ export const list: Readonly<Record<string, string>> = {
   "list.updated": "عُدّل {since}",
   "list.view": "العرض",
   "list.view.cards": "بطاقات",
-  "list.view.list": "قائمة"
-};
-
-export const builder: Readonly<Record<string, string>> = {
+  "list.view.list": "قائمة",
   "builder.addQuestion": "أضف سؤالًا",
   "builder.added": "تمت إضافة Q{n}: {kind}.",
   "builder.after.landing": "الانتقال إلى صفحة هبوط",
@@ -339,10 +332,7 @@ export const builder: Readonly<Record<string, string>> = {
   "builder.where.form": "النموذج",
   "builder.where.question": "Q{n} · {label}",
   "builder.where.section": "القسم {n}",
-  "builder.where.settings": "إعدادات النموذج · {section}"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "builder.where.settings": "إعدادات النموذج · {section}",
   "answers.became.row": "{key} في {table}",
   "answers.column.became": "أصبحت",
   "answers.column.company": "الشركة",
@@ -413,10 +403,7 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.when": "متى",
   "answers.when.30": "آخر 30 يومًا",
   "answers.when.7": "آخر 7 أيام",
-  "answers.when.all": "كل الأوقات"
-};
-
-export const surveys: Readonly<Record<string, string>> = {
+  "answers.when.all": "كل الأوقات",
   "surveys.invites.answered": "أجاب",
   "surveys.invites.bothMails": "بريد تسويقي وبريد خدمة",
   "surveys.invites.byManyRules": "أرسلتها {n} قواعد أو أكثر كـ{kind}. {rules}",
@@ -505,10 +492,7 @@ export const surveys: Readonly<Record<string, string>> = {
   "surveys.settings.stopUnit": "يومًا بعد كل دعوة",
   "surveys.settings.tell": "إبلاغ",
   "surveys.settings.title": "إعدادات الاستطلاع",
-  "surveys.settings.who": "من يجيب"
-};
-
-export const share: Readonly<Record<string, string>> = {
+  "surveys.settings.who": "من يجيب",
   "share.check.label": "التحقق من موقع",
   "share.check.listed": "{host} أحد مواقعك. يظهر النموذج هناك.",
   "share.check.notAddress": "هذا ليس عنوان موقع.",
@@ -560,4 +544,4 @@ export const share: Readonly<Record<string, string>> = {
   "share.website.none": "لم يُدرج أي موقع بعد.",
   "share.website.showsOn": "يظهر على:",
   "share.website.title": "ضعه على موقعك"
-};
+}

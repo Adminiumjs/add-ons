@@ -14,13 +14,14 @@
   "files": [
     "dist",
     "seeds/forms.sample.json",
+    "translations",
     "manifest.json",
     "TRADEMARKS.md",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -b && vite build",
+    "build": "node ../../scripts/words/sync.mjs && tsc -b && vite build",
     "typecheck": "tsc -b --force",
     "test": "vitest run"
   },

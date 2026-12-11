@@ -1,5 +1,4 @@
-/** Traditional Chinese strings for the Forms & surveys screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "取消",
   "shared.close": "關閉",
   "shared.failed.title": "無法載入",
@@ -30,10 +29,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.tab.results": "結果",
   "shared.tab.share": "分享",
   "shared.tabs.form": "表單的各部分",
-  "shared.tabs.survey": "調查的各部分"
-};
-
-export const list: Readonly<Record<string, string>> = {
+  "shared.tabs.survey": "調查的各部分",
   "list.answers": "{count, plural, other {# 則回答}}",
   "list.closedOn": "{date} 已關閉",
   "list.column.actions": "操作",
@@ -67,10 +63,7 @@ export const list: Readonly<Record<string, string>> = {
   "list.updated": "更新於{since}",
   "list.view": "檢視",
   "list.view.cards": "卡片",
-  "list.view.list": "清單"
-};
-
-export const builder: Readonly<Record<string, string>> = {
+  "list.view.list": "清單",
   "builder.addQuestion": "新增問題",
   "builder.added": "已新增 Q{n}：{kind}。",
   "builder.after.landing": "前往到達頁面",
@@ -339,10 +332,7 @@ export const builder: Readonly<Record<string, string>> = {
   "builder.where.form": "表單",
   "builder.where.question": "Q{n} · {label}",
   "builder.where.section": "區段 {n}",
-  "builder.where.settings": "表單設定 · {section}"
-};
-
-export const answers: Readonly<Record<string, string>> = {
+  "builder.where.settings": "表單設定 · {section}",
   "answers.became.row": "{table}中的 {key}",
   "answers.column.became": "產生",
   "answers.column.company": "公司",
@@ -413,10 +403,7 @@ export const answers: Readonly<Record<string, string>> = {
   "answers.when": "時間",
   "answers.when.30": "最近 30 天",
   "answers.when.7": "最近 7 天",
-  "answers.when.all": "全部時間"
-};
-
-export const surveys: Readonly<Record<string, string>> = {
+  "answers.when.all": "全部時間",
   "surveys.invites.answered": "已回答",
   "surveys.invites.bothMails": "行銷郵件和服務郵件",
   "surveys.invites.byManyRules": "由 {n} 條或更多規則以{kind}傳送。{rules}",
@@ -505,10 +492,7 @@ export const surveys: Readonly<Record<string, string>> = {
   "surveys.settings.stopUnit": "天（每次邀請後）",
   "surveys.settings.tell": "通知",
   "surveys.settings.title": "調查設定",
-  "surveys.settings.who": "誰來回答"
-};
-
-export const share: Readonly<Record<string, string>> = {
+  "surveys.settings.who": "誰來回答",
   "share.check.label": "檢查網站",
   "share.check.listed": "{host} 是您的網站之一，表單會顯示在那裡。",
   "share.check.notAddress": "這不是網站位址。",
@@ -560,4 +544,4 @@ export const share: Readonly<Record<string, string>> = {
   "share.website.none": "尚未列出任何網站。",
   "share.website.showsOn": "顯示於：",
   "share.website.title": "放到您的網站上"
-};
+}
