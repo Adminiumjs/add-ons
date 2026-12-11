@@ -10,7 +10,8 @@
  * `strings/index.ts` imports the folder's JSON and the language modules
  * go, `scripts/page-strings.mjs` writes the English into the folder, the
  * manifest's split words are written beside it, and `package.json` ships
- * the folder and builds the manifest's labels from it. Every other
+ * the folder and builds the manifest's labels and a host bundle's
+ * `src/i18n/strings.ts` from it (`sync.mjs`). Every other
  * reader of the old modules is rewired by a person, and the table says
  * which: a package is converted when `npm test` and `npm run build` pass and
  * its bundle's words are the same as before.
@@ -127,6 +128,25 @@ export async function convert(name) {
   return { packageDir, plan, words, split, files: folderFiles(words, { plural: plan.plural }) };
 }
 
+/** Says above a host bundle's word object where its words are changed now (`sync.mjs` writes them in). */
+function noteStrings(packageDir, name) {
+  const file = join(packageDir, i18nStrings.FILE);
+  const text = readFileSync(file, 'utf8');
+  const at = /^export const \w+ = \{$/m.exec(text);
+  if (at === null) throw new Error(`${file} has no \`export const <name> = {\` line.`);
+  const note = [
+    '/*',
+    ' * THE WORDS BELOW ARE WRITTEN FROM `translations/shared/<tag>.json`, where each',
+    ` * key is written without \`addon.${name}.\`. A word is changed there, and`,
+    ' * `npm run build` (or `node ../../scripts/words/sync.mjs` in the package)',
+    ' * writes it here; a word changed here alone is put back by the next build,',
+    " * and the repository's checks fail until the two agree. A new key goes in both.",
+    ' */',
+    '',
+  ].join('\n');
+  if (!text.includes(note)) writeFileSync(file, text.slice(0, at.index) + note + text.slice(at.index));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [name, ...flags] = process.argv.slice(2);
   if (name === undefined) {
@@ -150,8 +170,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (thin === null) console.log('scripts/page-strings.mjs is not the standard one: point it at translations/staff/en-US.json by hand.');
       else writeFileSync(script, thin);
     }
-    if (existsSync(join(packageDir, 'src/i18n/strings.ts')) || plan.browser === true || plan.server !== undefined) {
-      console.log('The host bundle, browser and server words are in the folder; their modules still read their own copies until rewired by hand.');
+    if (plan.strings !== undefined) noteStrings(packageDir, name);
+    if (plan.browser === true || plan.server !== undefined) {
+      console.log('The browser and server words are in the folder; their modules still read their own copies until rewired by hand.');
     }
   }
   const counts = Object.entries(words).map(([part, byTag]) => `${part} ${String(Object.keys(byTag['en-US'] ?? {}).length)}`);

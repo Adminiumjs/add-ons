@@ -222,9 +222,13 @@ The folder is where a word is changed. What an Adminium that does not read it
 yet needs is made from it: a screen imports its words by section
 (`translations/staff/<section>.section`, built by
 `scripts/words/vite-plugin.mjs`, so a page file carries only its own
-sections), and the build writes the manifest's inline labels from
-`translations/manifest` (`scripts/words/sync.mjs`). A label that needs two translations of one English
-keeps the second in `manifest.split.json`, which is not shipped.
+sections), and the build writes the other copies from the folder
+(`scripts/words/sync.mjs`): the manifest's inline labels from
+`translations/manifest`, and a host bundle's `src/i18n/strings.ts` from
+`translations/shared`, value by value, since the apps that run a host bundle
+copy that file into their own trees as it is. A label that needs two
+translations of one English keeps the second in `manifest.split.json`, which
+is not shipped.
 
 Add-ons move to the folder one at a time with `scripts/words/convert.mjs
 <key>`, one codemod per way an add-on keeps its words today (a page bundle's

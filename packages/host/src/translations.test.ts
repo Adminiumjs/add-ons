@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error — a build script, plain JavaScript with no types of its own.
-import { manifestState } from '../../../scripts/words/sync.mjs';
+import { manifestState, stringsState } from '../../../scripts/words/sync.mjs';
 import { readTranslationsFolder, TRANSLATIONS_DIR, type FolderProblem, type ReadFolderResult } from './testing/translations-folder.ts';
 
 const PACKAGES = fileURLToPath(new URL('../../', import.meta.url));
@@ -87,14 +87,17 @@ describe('the add-ons that keep their words in translations/', () => {
       expect(said(problems)).toEqual([]);
     });
 
-    it('has a manifest that says what translations/manifest says: an Adminium that does not read the folder reads the manifest', () => {
-      const { now, next } = manifestState(folder) as { now: string; next: string };
-      expect(now === next, `${name}'s manifest.json is behind translations/manifest: run \`npm run build\` in it`).toBe(true);
+    it('has a manifest and a strings file that say what the folder says: an Adminium that does not read the folder reads them', () => {
+      const behind = [manifestState(folder), stringsState(folder)]
+        .filter((state): state is { file: string; now: string; next: string } => state !== null && state.now !== state.next)
+        .map((state) => state.file.slice(folder.length + 1));
+      expect(behind, `${name}: these are behind translations/: run \`npm run build\` in it`).toEqual([]);
     });
 
-    it('ships it: the folder is in the files the release packs', () => {
-      const pkg = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { files?: string[] };
-      expect(pkg.files ?? []).toContain(TRANSLATIONS_DIR);
+    it('ships it: the folder is in the files the release packs (a package never published ships nothing)', () => {
+      const pkg = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { files?: string[]; private?: boolean };
+      if (pkg.private === true) expect(pkg.files).toBeUndefined();
+      else expect(pkg.files ?? []).toContain(TRANSLATIONS_DIR);
     });
 
     it('keeps no second copy of a page bundle’s words: the folder is where they are', () => {

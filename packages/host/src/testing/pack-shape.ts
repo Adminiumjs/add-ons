@@ -113,6 +113,22 @@ function distContents(dist: string): string[] {
   return walk(dist).map((f) => `dist/${relative(dist, f)}`).sort();
 }
 
+/**
+ * The package's words folder, every file in it, when it has one. An Adminium
+ * that reads it lets the people who run it change the words, and it finds it
+ * by name, so no manifest field names it: the folder itself is the list.
+ */
+function wordsContents(root: string): string[] {
+  const folder = join(root, 'translations');
+  if (!existsSync(join(folder, 'index.json'))) return [];
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((entry) => {
+      const full = join(dir, entry);
+      return statSync(full).isDirectory() ? walk(full) : [full];
+    });
+  return walk(folder).map((f) => `translations/${relative(folder, f)}`).sort();
+}
+
 interface PackEntry {
   path: string;
 }
@@ -159,6 +175,7 @@ export function describePackShape(fixtures: PackShapeFixtures): void {
   let paths: string[];
   let distFiles: string[];
   const dataFiles = dataFilesOf(fixtures.root);
+  const wordsFiles = wordsContents(fixtures.root);
 
   describe('pack shape', () => {
     beforeAll(() => {
@@ -204,8 +221,14 @@ export function describePackShape(fixtures: PackShapeFixtures): void {
       }
     });
 
+    it('ships its words folder whole, when it has one', () => {
+      for (const file of wordsFiles) {
+        expect(paths, `${file} is missing from the tarball`).toContain(file);
+      }
+    });
+
     it('ships NOTHING else — no sources, no tests, no configs', () => {
-      const allowed = new Set<string>([...REQUIRED_ROOT_FILES, ...distFiles, ...dataFiles]);
+      const allowed = new Set<string>([...REQUIRED_ROOT_FILES, ...distFiles, ...dataFiles, ...wordsFiles]);
       const extra = paths.filter((p) => !allowed.has(p));
       expect(extra, `unexpected files in the tarball: ${extra.join(', ')}`).toEqual([]);
     });
