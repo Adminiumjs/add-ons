@@ -187,6 +187,11 @@ function dashboardPage(): Plugin {
             // provides arrives through the global the shims read, not through
             // an import the browser would have to resolve.
             external: [],
+            // ONE FILE, its languages inside it. The host serves an add-on's
+            // bundle only at the paths its manifest names, so a language split
+            // into a chunk of its own answers 404 and the page stays English.
+            // Every other page add-on here builds the same way.
+            output: { inlineDynamicImports: true },
           },
           target: "es2022",
           sourcemap: false,

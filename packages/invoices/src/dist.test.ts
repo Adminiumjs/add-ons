@@ -50,25 +50,18 @@ describe('the build writes what the manifest promises', () => {
     }
   });
 
-  it('ships the modules the manifest names, plus the page\u2019s locale chunks', () => {
+  it('ships the modules the manifest names, and nothing else', () => {
     // Spelled out rather than derived from the manifest: a build that quietly
     // emitted an extra file would still satisfy "every declared entry exists"
-    // above, and would be caught only here.
-    //
-    // THE LOCALE CHUNKS ARE NAMED BY PATTERN, not listed. The page ships one
-    // string bundle per language and their filenames carry a content hash, so
-    // listing them would be a list rewritten by every edit to a translation.
-    // What is asserted instead is that nothing OTHER than a `<tag>-<hash>.js`
-    // reaches `dist/` — a stray chunk from a third entry would still fail.
-    const LOCALE_CHUNK = /^[a-z]{2}-[A-Z]{2}-[A-Za-z0-9_-]+\.js$/;
-    const files = built().map(asRelative).sort();
-    expect(files.filter((name) => !LOCALE_CHUNK.test(name))).toEqual([
-      'client.js',
-      'page.js',
-      'server.js',
-    ]);
-    // Seven, because en-US is bundled into the page as the fallback.
-    expect(files.filter((name) => LOCALE_CHUNK.test(name))).toHaveLength(7);
+    // above, and would be caught only here. A language chunk is such a file:
+    // the host serves only what the manifest names, so it would answer 404
+    // and the page would stay English for every reader.
+    expect(built().map(asRelative).sort()).toEqual(['client.js', 'page.js', 'server.js']);
+  });
+
+  it('carries every language inside the page', () => {
+    const page = readFileSync(join(DIST, 'page.js'), 'utf8');
+    expect(page, 'page.js imports a sibling the host would not serve').not.toMatch(/import\(\s*["']\.\//);
   });
 
   it('emits no sourcemap, and no reference to one', () => {
@@ -151,7 +144,7 @@ describe('the server half is a server half', () => {
      */
     for (const file of built()) {
       const name = asRelative(file);
-      if (name === 'page.js' || /^[a-z]{2}-[A-Z]{2}-/.test(name)) continue;
+      if (name === 'page.js') continue;
       const code = readFileSync(file, 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, ' ')
         .replace(/\/\/[^\n]*/g, ' ');
@@ -167,9 +160,6 @@ describe('the server half is a server half', () => {
     // them — which is why `vite.config.ts` runs two.
     for (const file of built()) {
       const name = asRelative(file);
-      // The page is allowed to reach its OWN locale chunks — that split is
-      // deliberate and the host loads the page, which pulls what it needs.
-      if (name === 'page.js' || /^[a-z]{2}-[A-Z]{2}-/.test(name)) continue;
       const bytes = readFileSync(file, 'utf8');
       expect(bytes, name).not.toMatch(/^import .* from ["']\.\//m);
     }

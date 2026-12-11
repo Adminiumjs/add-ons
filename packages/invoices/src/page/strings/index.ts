@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * Every locale this page ships, one chunk each.
+ * Every locale this page ships.
  *
  * en-US is EAGER because it is the fallback: a key with no translation in
  * the reader's language still has to render a word. The other seven are
- * dynamic imports, so a reader downloads one — 191 KiB of strings in a single
- * bundle would be seven eighths waste on every open.
+ * dynamic imports, but the build inlines them into `page.js`: the host serves
+ * an add-on's bundle only at the paths its manifest names, so a language in a
+ * chunk of its own could never be fetched.
  */
 import enUS from './en-US.js';
 
