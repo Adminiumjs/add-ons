@@ -72,7 +72,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -238,8 +238,18 @@ describe.skipIf(absentHosts.length === 0)('the hosts this run could not see', ()
  * running this scan does not look like a repo not running it.
  */
 const ENCODING_RULE = join('testing', 'encoding.ts');
+/**
+ * A host's `testing/manifest/` is Adminium's manifest validator, vendored byte for
+ * byte and compared with Adminium in that app's own CI. A check it makes on a
+ * value (a remix credit may hold no control or hidden mark) is Adminium's rule,
+ * kept in step there, not the host scanning files for itself.
+ */
+const VENDORED_VALIDATOR = `${sep}testing${sep}manifest${sep}`;
+
 function encodingSourcesOf(base: CodeBase): string[] {
-  return sourcesOf(base).filter((file) => !file.endsWith(ENCODING_RULE));
+  return sourcesOf(base).filter(
+    (file) => !file.endsWith(ENCODING_RULE) && !(HOSTS.includes(base) && file.includes(VENDORED_VALIDATOR)),
+  );
 }
 
 const encodingHosts = HOSTS.filter((host) =>
