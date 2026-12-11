@@ -66,7 +66,7 @@ describe('the manifest', () => {
     expect(manifest.categories).toEqual(['marketing']);
     // 0.3.68: the release that knows `addOn.reviews` and takes a customer's review through the app's own word; an
     // older one refuses the block whole (0.3.65 took the `landing` ending, 0.3.42 judged a survey's consent on the person).
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.71');
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.99');
     expect(manifest.requiredSchema.prefixed).toBe(true);
     // No code of its own runs on a server: Adminium draws, checks and keeps every form.
     expect((manifest.addOn as Record<string, unknown>)['provides']).toBeUndefined();

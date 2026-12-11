@@ -10,9 +10,10 @@
  *
  * Pure: no I/O.
  */
-import { FORM_LANGUAGES, parseForm, type FormDefinitionInput, type FormIssue } from '@adminium/add-on-contracts/forms';
+import { parseForm, type FormDefinitionInput, type FormIssue } from '@adminium/add-on-contracts/forms';
 
 import { isLandingEnding, pageOf, type LivePage } from '../shared/landing.ts';
+import { isLanguageTag } from '../shared/languages.ts';
 import type { Definition, Draft, Lang } from './draft.ts';
 import { fillerOf, fits, mappable, namesTable, offEnum, type KitTable } from './mapping.ts';
 import { isFormSlug } from './slug.ts';
@@ -46,7 +47,7 @@ export interface Problem {
 /** The codes this file adds to the vocabulary's. */
 export const BUILDER_CODES = ['notice-unset', 'table-gone', 'column-gone', 'column-link', 'column-required', 'column-values', 'slug', 'ending-landing', 'ending-landing-off'] as const;
 
-const isLang = (part: unknown): part is Lang => typeof part === 'string' && (FORM_LANGUAGES as readonly string[]).includes(part);
+const isLang = (part: unknown): part is Lang => isLanguageTag(part);
 
 /** A vocabulary issue, placed: which question or section, which text, which language. */
 export function placed(issue: FormIssue, d: Definition): Problem {

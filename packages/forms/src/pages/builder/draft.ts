@@ -14,7 +14,6 @@
 import {
   FORM_CHOICES_MAX,
   FORM_FILE_KINDS,
-  FORM_LANGUAGES,
   FORM_PER_HOUR_DEFAULT,
   FORM_QUESTION_KINDS,
   FORM_TICK_PURPOSES,
@@ -30,6 +29,7 @@ import {
 } from '@adminium/add-on-contracts/forms';
 
 import { isLandingEnding, type LandingEnding } from '../shared/landing.ts';
+import { isLanguageTag } from '../shared/languages.ts';
 
 export type Lang = FormLanguage;
 export type Words = Partial<Record<Lang, string>>;
@@ -54,7 +54,7 @@ export interface Draft {
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-const isLang = (value: unknown): value is Lang => typeof value === 'string' && (FORM_LANGUAGES as readonly string[]).includes(value);
+const isLang = (value: unknown): value is Lang => isLanguageTag(value);
 
 function wordsOf(value: unknown): Words {
   if (!isRecord(value)) return {};

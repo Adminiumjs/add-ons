@@ -18,7 +18,7 @@
     "marketing"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.71",
+    "minAdminiumVersion": "0.3.99",
     "requires": []
   },
   "capabilities": [],

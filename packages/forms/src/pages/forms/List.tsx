@@ -14,6 +14,7 @@ import { refusal } from '../shared/refusal.ts';
 import { codeOf, epochOf, formRowOf, glanceOf, isAnonymous, titleOf, type FormRow } from '../shared/row.ts';
 import { StatePill } from '../shared/StatePill.tsx';
 import { useToast } from '../shared/toast.ts';
+import { useServerLanguages } from '../shared/languages.ts';
 import { draftValues, newSlug } from './newForm.ts';
 
 /** What the list reads of each form: never the published copy. */
@@ -123,6 +124,7 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
   const navigate = useNavigate();
   const access = useAccess();
   const locale = useLocaleTag();
+  const offered = useServerLanguages();
   const toast = useToast();
   const [said, say] = useSaid();
   const read = useRecords('forms', { sort: [{ column: 'updated_at', direction: 'desc' }], pageSize: LIST_MAX, columns: COLUMNS, enabled: access.ready && access.canRead('forms') });
@@ -144,7 +146,7 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
       for (let attempt = 0; ; attempt += 1) {
         const slug = newSlug(kind);
         try {
-          await write.create(draftValues(t, kind, locale, slug));
+          await write.create(draftValues(t, kind, locale, slug, undefined, offered));
           await navigate({ to: formAt(kind, slug) });
           return;
         } catch (caught) {

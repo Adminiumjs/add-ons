@@ -34,6 +34,7 @@ import { readableSlug, slugAtPublish } from './slug.ts';
 import { useFormsStatus, type FormsStatus } from './status.ts';
 import { useBuilder, type Builder } from './store.ts';
 import { problemWords, whereWords } from './words.ts';
+import { useServerLanguages } from '../shared/languages.ts';
 
 /** The builder of the form on screen, writing through the data kit while the reader may change forms. */
 export function useFormBuilder(form: FormRow, settings: string | null = null): { builder: Builder; mayEdit: boolean } {
@@ -41,7 +42,8 @@ export function useFormBuilder(form: FormRow, settings: string | null = null): {
   const locale = useLocaleTag();
   const write = useWrite('forms');
   const mayEdit = access.ready && access.canUpdate('forms');
-  const builder = useBuilder(form, mayEdit ? (values) => write.update(form.id, values) : null, languageFor(locale), settings);
+  const offered = useServerLanguages();
+  const builder = useBuilder(form, mayEdit ? (values) => write.update(form.id, values) : null, languageFor(locale, offered), settings);
   return { builder, mayEdit };
 }
 

@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Button, DateInput, Link, PageActions, PageSurface, Popover, PopoverContent, PopoverTrigger, SegmentedControl, Skeleton, Stack, asDataError, useAccess, useLocaleTag, useNavigate, useRecords, useWrite, type AddOnTranslate } from '../shared/host.ts';
 import { chatRoutes, type AiState } from '../shared/chat.ts';
-import { isRightToLeft, languageName } from '../shared/languages.ts';
+import { isRightToLeft, languageName, useServerLanguages } from '../shared/languages.ts';
 import { Icon } from '../shared/parts.tsx';
 import { MILO_SETTINGS, PRIVACY, inboxAt } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
@@ -122,7 +122,9 @@ function Variations({ t, field, draft, change, languages, defaultLanguage }: { t
   const words = draft[field];
   const rows = [...new Set([defaultLanguage, ...languages, ...Object.keys(draft.welcome), ...Object.keys(draft.outside), ...added])];
   const done = rows.filter((language) => (words[language] ?? '').trim() !== '').length;
-  const others = ['en-US', 'de-DE', 'fr-FR', 'da-DK', 'cs-CZ', 'ar-EG', 'zh-CN', 'zh-TW'].filter((language) => !rows.includes(language));
+  // This server's languages (Settings → Languages) the chat does not speak yet.
+  const server = useServerLanguages();
+  const others = server.filter((language) => !rows.includes(language));
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

@@ -12,9 +12,9 @@ import type { AddOnTranslate, DataValue } from '../shared/host.ts';
 import type { Kind } from '../shared/paths.ts';
 import { asJson } from '../shared/row.ts';
 
-/** The language a new form is written in: the reader's, where a form may be written in it. */
-export function languageFor(locale: string): FormLanguage {
-  return (FORM_LANGUAGES as readonly string[]).includes(locale) ? (locale as FormLanguage) : 'en-US';
+/** The language a new form is written in: the reader's, where a form may be written in it on this server. */
+export function languageFor(locale: string, offered: readonly string[] = FORM_LANGUAGES): FormLanguage {
+  return offered.includes(locale) ? locale : 'en-US';
 }
 
 const LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -49,8 +49,8 @@ export function randomKey(random: (bytes: Uint8Array) => Uint8Array = (bytes) =>
  * Postgres and MySQL refuse a row without one (SQLite would keep a row no
  * address can open again).
  */
-export function draftValues(t: AddOnTranslate, kind: Kind, locale: string, slug: string, newKey: () => string = randomKey): Record<string, DataValue> {
-  const language = languageFor(locale);
+export function draftValues(t: AddOnTranslate, kind: Kind, locale: string, slug: string, newKey: () => string = randomKey, offered: readonly string[] = FORM_LANGUAGES): Record<string, DataValue> {
+  const language = languageFor(locale, offered);
   const title = kind === 'survey' ? t('list.untitledSurvey', 'Untitled survey') : t('list.untitledForm', 'Untitled form');
   const thanks = kind === 'survey' ? t('list.thanksSurvey', 'Thank you. Your answers help us.') : t('list.thanksForm', 'Thank you. We have your answers.');
   const definition = {

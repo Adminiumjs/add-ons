@@ -2,7 +2,7 @@
  * THE LANGUAGE BUTTON AND ITS POPOVER (comp 185-200, 1117-1128).
  *
  * One row per language a form may be written in: the ones the form has
- * first, in its order, then the others. A row of the form's says where its
+ * first, in its order, then this server's others. A row of the form's says where its
  * words stand and switches the builder to editing it; a row of another
  * language adds it, its words starting as the form's own language's. Under
  * the rows, for the language being edited when it is not the form's own:
@@ -12,11 +12,10 @@
  * The popover takes the focus when it opens and gives it back to the button
  * when it closes; Escape closes it; the arrow keys move between its rows.
  */
-import { FORM_LANGUAGES } from '@adminium/add-on-contracts/forms';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { Badge, Button, Dialog, DialogBody, DialogFooter, DialogHeader, Popover, PopoverContent, PopoverTrigger, type AddOnTranslate } from '../shared/host.ts';
-import { isRightToLeft, languageName } from '../shared/languages.ts';
+import { isRightToLeft, languageName, useServerLanguages } from '../shared/languages.ts';
 import { codeOf } from '../shared/row.ts';
 import { useToast } from '../shared/toast.ts';
 import { addLanguage, makeDefault, removeLanguage, translationOf, type Lang } from './draft.ts';
@@ -48,7 +47,9 @@ export function LanguageMenu({ t, builder, mayEdit }: { t: AddOnTranslate; build
   const [removing, setRemoving] = useState<Lang | null>(null);
   const d = builder.draft.definition;
   const editing = builder.editing;
-  const order = [...d.languages, ...FORM_LANGUAGES.filter((lang) => !d.languages.includes(lang))];
+  // The form's own first, then this server's others (Settings → Languages).
+  const server = useServerLanguages();
+  const order = [...d.languages, ...server.filter((lang) => !d.languages.includes(lang))];
 
   const row = (lang: Lang): ReactNode => {
     const created = d.languages.includes(lang);

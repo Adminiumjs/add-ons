@@ -220,7 +220,9 @@ describe('copies, and reading what is stored', () => {
 
   it('reads a definition stored as anything, keeping only a form’s shape', () => {
     expect(definitionOf(null, 'form', 'de-DE')).toMatchObject({ languages: ['de-DE'], defaultLanguage: 'de-DE', questions: [] });
-    expect(definitionOf({ languages: ['xx', 'fr-FR'], questions: [{ id: 'q1', kind: 'nope' }, { id: 'q2', kind: 'long', label: { 'fr-FR': 'Bonjour', 'xx-YY': 'drop' } }] }, 'form', 'en-US')).toMatchObject({ languages: ['fr-FR'], questions: [{ id: 'q2', label: { 'fr-FR': 'Bonjour' } }] });
+    expect(definitionOf({ languages: ['x', 'fr-FR'], questions: [{ id: 'q1', kind: 'nope' }, { id: 'q2', kind: 'long', label: { 'fr-FR': 'Bonjour', 'not a tag': 'drop' } }] }, 'form', 'en-US')).toMatchObject({ languages: ['fr-FR'], questions: [{ id: 'q2', label: { 'fr-FR': 'Bonjour' } }] });
+    // A language this server added (Settings → Languages) is a form's like any other.
+    expect(definitionOf({ languages: ['en-US', 'pl-PL'], defaultLanguage: 'pl-PL', title: { 'en-US': 'Visit', 'pl-PL': 'Wizyta' } }, 'form', 'en-US')).toMatchObject({ languages: ['en-US', 'pl-PL'], defaultLanguage: 'pl-PL', title: { 'en-US': 'Visit', 'pl-PL': 'Wizyta' } });
   });
 
   it('tells a draft that says something its published copy does not', () => {

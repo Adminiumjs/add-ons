@@ -87,8 +87,8 @@ describe('the "Send a survey" step', () => {
     expect(step.does['en-US']).toBe('Sends one of your surveys to a person, with their own link');
     inEveryLanguage(step.name, 60, 'name');
     inEveryLanguage(step.does, 160, 'does');
-    // The step runs from 0.3.42; the reviews block holds the whole add-on's floor at 0.3.68.
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.71');
+    // The step runs from 0.3.42; a form in a language the server added holds the whole add-on's floor at 0.3.99.
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.99');
   });
 
   it('asks for the survey by its slug, offering live surveys only, then whom to send it to and as which mail', () => {

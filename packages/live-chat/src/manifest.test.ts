@@ -76,8 +76,8 @@ describe('the manifest', () => {
     expect(manifest.addOn.attaches).toEqual([{ app: '*', range: '*' }]);
     expect(manifest.addOn.connect).toEqual({ kind: 'none' });
     expect(manifest.categories).toEqual(['marketing']);
-    // 0.3.64: the release that knows `addOn.chat`, serves the chat's window and its staff routes.
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.64');
+    // 0.3.64 knows `addOn.chat` and serves the chat's window; 0.3.99 keeps a chat's words in a language the server added.
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.99');
     expect(manifest.requiredSchema.prefixed).toBe(true);
     // No code of its own runs on a server: Adminium keeps every conversation.
     expect((manifest.addOn as Record<string, unknown>)['provides']).toBeUndefined();
