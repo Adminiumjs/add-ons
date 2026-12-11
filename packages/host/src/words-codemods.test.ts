@@ -140,6 +140,14 @@ describe('the server words codemod', () => {
     expect(await readServer(join(scratch, 'srv'), { file: 'by-language.ts', shape: 'byLanguage', prefix: 'render' })).toEqual({ customer: { 'en-US': { 'render.due': 'Due' }, 'de-DE': { 'render.due': 'Fällig' } } });
     expect(await readServer(join(scratch, 'srv'), { file: 'by-word.ts', shape: 'byWord', prefix: 'documents' })).toEqual({ customer: { 'en-US': { 'documents.voucher': 'Voucher' }, 'de-DE': { 'documents.voucher': 'Gutschein' } } });
   });
+
+  it('reads a table by language, a template written as a function becoming a message with the hole it is given', async () => {
+    write('srv/table.ts', "export const BOX = { 'en-US': { open: 'Open', stars: (r: string) => `${r} of 5` }, 'de-DE': { open: 'Öffnen', stars: (r: string) => `${r} von 5` } };\n");
+    expect(await readServer(join(scratch, 'srv'), { file: 'table.ts', shape: 'table', words: 'BOX', prefix: 'box', holes: { stars: 'rating' } })).toEqual({
+      customer: { 'en-US': { 'box.open': 'Open', 'box.stars': '{rating} of 5' }, 'de-DE': { 'box.open': 'Öffnen', 'box.stars': '{rating} von 5' } },
+    });
+    await expect(readServer(join(scratch, 'srv'), { file: 'table.ts', shape: 'table', words: 'BOX', prefix: 'box' })).rejects.toThrow('name its hole');
+  });
 });
 
 describe('the manifest codemod and its sync', () => {
