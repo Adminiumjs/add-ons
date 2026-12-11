@@ -39,10 +39,11 @@ const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
  * manifest's inline labels. A package with page words is `icu`; one with
  * only host-bundle words is `pipe` (they have no plural forms).
  *
- * Not here, and moved by hand: google-reviews (its words are functions),
- * calendar-console (`en.ts` and one `translations.json`), invoices'
- * `kinds.ts` slot labels, and words built at run time from row tuples
- * (customiser's and offers' manifests are read here as the built manifest).
+ * Not here: google-reviews (its words are functions) and calendar-console
+ * (`en.ts` and one `translations.json`), moved by hand; invoices' `kinds.ts`
+ * labels, which Adminium reads through the document contract. A manifest
+ * built from row tuples is read here as the built manifest, and its rows are
+ * rewritten to their English by `rows.mjs`.
  */
 export const PACKAGES = {
   'barcode-labels': { plural: 'pipe', strings: {} },
