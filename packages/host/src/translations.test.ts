@@ -31,6 +31,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+// @ts-expect-error — a build script, plain JavaScript with no types of its own.
+import { manifestState } from '../../../scripts/words/sync.mjs';
 import { readTranslationsFolder, TRANSLATIONS_DIR, type FolderProblem, type ReadFolderResult } from './testing/translations-folder.ts';
 
 const PACKAGES = fileURLToPath(new URL('../../', import.meta.url));
@@ -83,6 +85,11 @@ describe('the add-ons that keep their words in translations/', () => {
       expect(said(problems.filter((problem) => problem.level === 'error'))).toEqual([]);
       // A warning does not stop a server taking the words, and here it is not let in either: each is a word that shows wrong.
       expect(said(problems)).toEqual([]);
+    });
+
+    it('has a manifest that says what translations/manifest says: an Adminium that does not read the folder reads the manifest', () => {
+      const { now, next } = manifestState(folder) as { now: string; next: string };
+      expect(now === next, `${name}'s manifest.json is behind translations/manifest: run \`npm run build\` in it`).toBe(true);
     });
 
     it('ships it: the folder is in the files the release packs', () => {

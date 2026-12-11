@@ -8,12 +8,14 @@
  * package, or into `<dir>/<package>` with `--out` to look at it first.
  * `--rewire` also makes the folder the source: the page bundle's
  * `strings/index.ts` imports the folder's JSON and the language modules
- * go, and the manifest's split words are written beside it. Every other
+ * go, `scripts/page-strings.mjs` writes the English into the folder, the
+ * manifest's split words are written beside it, and `package.json` ships
+ * the folder and builds the manifest's labels from it. Every other
  * reader of the old modules is rewired by a person, and the table says
  * which: a package is converted when `npm test` and `npm run build` pass and
  * its bundle's words are the same as before.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +23,7 @@ import * as browserStrings from './browser-strings.mjs';
 import { folderFiles, mergeWords, writeFolder } from './folder.mjs';
 import * as i18nStrings from './i18n-strings.mjs';
 import * as manifestWords from './manifest-words.mjs';
+import { thinScript } from './page-english.mjs';
 import * as pageStrings from './page-strings.mjs';
 import * as serverWords from './server-words.mjs';
 
@@ -69,6 +72,21 @@ export const PACKAGES = {
   'shipping-shippo': { plural: 'pipe', strings: {} },
 };
 
+/**
+ * The package's `package.json` shipping the folder and building from it:
+ * `translations` packed before the papers, and the build writing the
+ * manifest's labels from the folder first. Returns the new text.
+ */
+export function rewiredPackageJson(text) {
+  const pkg = JSON.parse(text);
+  const files = pkg.files ?? [];
+  if (!files.includes('translations')) files.splice(Math.max(files.indexOf('manifest.json'), 0), 0, 'translations');
+  pkg.files = files;
+  const sync = 'node ../../scripts/words/sync.mjs && ';
+  if (typeof pkg.scripts?.build === 'string' && !pkg.scripts.build.startsWith(sync)) pkg.scripts.build = `${sync}${pkg.scripts.build}`;
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
 /** Every word of a package as the codemods read it, the folder's files, and the manifest's split words. */
 export async function convert(name) {
   const plan = PACKAGES[name];
@@ -103,6 +121,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (out !== null) throw new Error('--rewire changes the package itself, so it does not go with --out.');
     if (plan.pages !== undefined) pageStrings.rewire(join(packageDir, plan.pages.dir), { packageDir, part: plan.pages.part });
     manifestWords.writeSplit(packageDir, split);
+    const pkgFile = join(packageDir, 'package.json');
+    writeFileSync(pkgFile, rewiredPackageJson(readFileSync(pkgFile, 'utf8')));
+    const script = join(packageDir, 'scripts/page-strings.mjs');
+    if (plan.pages !== undefined && existsSync(script)) {
+      const thin = thinScript(readFileSync(script, 'utf8'));
+      if (thin === null) console.log('scripts/page-strings.mjs is not the standard one: point it at translations/staff/en-US.json by hand.');
+      else writeFileSync(script, thin);
+    }
     if (existsSync(join(packageDir, 'src/i18n/strings.ts')) || plan.browser === true || plan.server !== undefined) {
       console.log('The host bundle, browser and server words are in the folder; their modules still read their own copies until rewired by hand.');
     }
