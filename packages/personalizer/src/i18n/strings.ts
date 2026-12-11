@@ -58,6 +58,13 @@ export const LOCALE_TAGS = [
 
 export type LocaleTag = (typeof LOCALE_TAGS)[number];
 
+/*
+ * THE WORDS BELOW ARE WRITTEN FROM `translations/shared/<tag>.json`, where each
+ * key is written without `addon.personalizer.`. A word is changed there, and
+ * `npm run build` (or `node ../../scripts/words/sync.mjs` in the package)
+ * writes it here; a word changed here alone is put back by the next build,
+ * and the repository's checks fail until the two agree. A new key goes in both.
+ */
 export const personalizerStrings = {
   'en-US': {
     // ── the host's chrome: shelf, connect dialog, manage drawer ──────────────

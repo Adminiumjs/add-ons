@@ -13,13 +13,14 @@
   "bugs": "https://github.com/Adminiumjs/add-ons/issues",
   "files": [
     "dist",
+    "translations",
     "manifest.json",
     "TRADEMARKS.md",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -b && vite build",
+    "build": "node ../../scripts/words/sync.mjs && tsc -b && vite build",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest"
