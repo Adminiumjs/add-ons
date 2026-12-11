@@ -1,0 +1,12 @@
+{
+  "setting.apiKey": "Clé API",
+  "setting.apiKeyHelp": "Collez la clé API de votre compte Shippo. Une clé de test crée des étiquettes d'exemple, une clé live achète de vraies étiquettes.",
+  "line": "Se connecte à Shippo. Achète des étiquettes d'expédition sur votre propre compte et rapporte chaque étiquette avec son numéro de suivi.",
+  "what": "Votre équipe compare les tarifs de vos transporteurs sur une commande, achète l'étiquette une seule fois et suit le colis. Le compte Shippo, sa clé et ses frais restent les vôtres.",
+  "notAffiliated": "Adminium n'est pas affilié à cette société.",
+  "perm.rates": "Obtenir les tarifs d'un colis que vous envoyez",
+  "perm.shipments": "Acheter des étiquettes pour les commandes que vous envoyez",
+  "perm.labels": "Télécharger ces étiquettes et lire leur suivi",
+  "disconnect.goes": "Les commandes ne peuvent plus obtenir de tarifs ni acheter d'étiquettes via Shippo, et la clé enregistrée est supprimée.",
+  "disconnect.stays": "Les étiquettes déjà achetées gardent leurs fichiers et leurs numéros de suivi."
+}

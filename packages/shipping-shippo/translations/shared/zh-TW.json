@@ -1,0 +1,12 @@
+{
+  "setting.apiKey": "API 金鑰",
+  "setting.apiKeyHelp": "貼上你 Shippo 帳戶中的 API 金鑰。測試金鑰產生樣本標籤，正式金鑰購買真實標籤。",
+  "line": "連接到 Shippo。透過你自己的帳戶購買託運標籤，並帶回每張標籤及其追蹤號碼。",
+  "what": "員工可以在訂單上比較各貨運商的運費，只購買一次標籤並追蹤包裹。Shippo 帳戶、金鑰和費用都歸你所有。",
+  "notAffiliated": "Adminium 與該公司並無任何關聯。",
+  "perm.rates": "查詢你要寄出的包裹運費",
+  "perm.shipments": "為你要寄出的訂單購買標籤",
+  "perm.labels": "下載這些標籤並讀取其追蹤資訊",
+  "disconnect.goes": "訂單將無法再透過 Shippo 查詢運費或購買標籤，已儲存的金鑰會被刪除。",
+  "disconnect.stays": "已購買的標籤會保留其檔案和追蹤號碼。"
+}

@@ -1,0 +1,12 @@
+{
+  "setting.apiKey": "API-Schlüssel",
+  "setting.apiKeyHelp": "Fügen Sie den API-Schlüssel Ihres Shippo-Kontos ein. Ein Testschlüssel erzeugt Musteretiketten, ein Live-Schlüssel kauft echte.",
+  "line": "Verbindet mit Shippo. Kauft Versandetiketten über Ihr eigenes Konto und bringt jedes Etikett samt Sendungsnummer zurück.",
+  "what": "Ihr Team vergleicht am Auftrag die Preise Ihrer Versanddienste, kauft das Etikett einmal und verfolgt das Paket. Das Shippo-Konto, sein Schlüssel und seine Kosten bleiben bei Ihnen.",
+  "notAffiliated": "Adminium steht in keiner Verbindung zu diesem Unternehmen.",
+  "perm.rates": "Preise für ein Paket abrufen, das Sie versenden",
+  "perm.shipments": "Etiketten für die Aufträge kaufen, die Sie versenden",
+  "perm.labels": "Diese Etiketten herunterladen und ihre Sendungsverfolgung lesen",
+  "disconnect.goes": "Aufträge können über Shippo keine Preise mehr abrufen und keine Etiketten mehr kaufen. Der gespeicherte Schlüssel wird gelöscht.",
+  "disconnect.stays": "Bereits gekaufte Etiketten behalten ihre Dateien und Sendungsnummern."
+}

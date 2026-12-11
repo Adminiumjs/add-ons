@@ -1,0 +1,12 @@
+{
+  "setting.apiKey": "API 密钥",
+  "setting.apiKeyHelp": "粘贴你 Shippo 账户中的 API 密钥。测试密钥生成样本标签，正式密钥购买真实标签。",
+  "line": "连接到 Shippo。通过你自己的账户购买运单标签，并带回每张标签及其跟踪号。",
+  "what": "员工可以在订单上比较各承运商的运费，只购买一次标签并跟踪包裹。Shippo 账户、密钥和费用都归你所有。",
+  "notAffiliated": "Adminium 与该公司没有任何关联。",
+  "perm.rates": "查询你要寄出的包裹运费",
+  "perm.shipments": "为你要寄出的订单购买标签",
+  "perm.labels": "下载这些标签并读取其跟踪信息",
+  "disconnect.goes": "订单将无法再通过 Shippo 查询运费或购买标签，已保存的密钥会被删除。",
+  "disconnect.stays": "已购买的标签会保留其文件和跟踪号。"
+}

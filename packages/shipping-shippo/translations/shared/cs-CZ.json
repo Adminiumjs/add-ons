@@ -1,0 +1,12 @@
+{
+  "setting.apiKey": "Klíč API",
+  "setting.apiKeyHelp": "Vložte klíč API ze svého účtu Shippo. Testovací klíč vytváří ukázkové štítky, ostrý klíč kupuje skutečné.",
+  "line": "Připojuje se k Shippo. Kupuje přepravní štítky na vašem vlastním účtu a vrací každý štítek s číslem pro sledování.",
+  "what": "Zaměstnanci u objednávky porovnají sazby vašich dopravců, koupí štítek jednou a sledují zásilku. Účet Shippo, jeho klíč i poplatky zůstávají vaše.",
+  "notAffiliated": "Adminium není nijak spojeno s touto společností.",
+  "perm.rates": "Zjistit sazby u zásilky, kterou posíláte",
+  "perm.shipments": "Kupovat štítky pro objednávky, které posíláte",
+  "perm.labels": "Stahovat tyto štítky a číst jejich sledování",
+  "disconnect.goes": "U objednávek už nepůjde přes Shippo zjišťovat sazby ani kupovat štítky a uložený klíč se smaže.",
+  "disconnect.stays": "Již koupené štítky si ponechají své soubory a čísla pro sledování."
+}

@@ -1,0 +1,12 @@
+{
+  "setting.apiKey": "API key",
+  "setting.apiKeyHelp": "Paste the API key from your Shippo account. A test key makes sample labels, and a live key buys real ones.",
+  "line": "Connects to Shippo. Buys shipping labels on your own account, and brings back each label and tracking number.",
+  "what": "Staff can compare your carriers' rates on an order, buy the label once and follow the parcel. The Shippo account, its key and its charges stay yours.",
+  "notAffiliated": "Adminium is not affiliated with this company.",
+  "perm.rates": "Fetch rates for a parcel you are sending",
+  "perm.shipments": "Buy labels for the orders you send",
+  "perm.labels": "Download those labels and read their tracking",
+  "disconnect.goes": "Orders can no longer get rates or buy labels through Shippo, and the saved key is deleted.",
+  "disconnect.stays": "Labels already bought keep their files and tracking numbers."
+}

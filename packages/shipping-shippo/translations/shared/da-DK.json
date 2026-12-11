@@ -1,0 +1,12 @@
+{
+  "setting.apiKey": "API-nøgle",
+  "setting.apiKeyHelp": "Indsæt API-nøglen fra jeres Shippo-konto. En testnøgle laver prøveetiketter, og en live-nøgle køber rigtige.",
+  "line": "Forbinder til Shippo. Køber forsendelsesetiketter på jeres egen konto og henter hver etiket med dens sporingsnummer.",
+  "what": "Personalet kan sammenligne jeres transportørers priser på en ordre, købe etiketten én gang og følge pakken. Shippo-kontoen, dens nøgle og dens gebyrer forbliver jeres.",
+  "notAffiliated": "Adminium er ikke tilknyttet dette selskab.",
+  "perm.rates": "Hente priser på en pakke, du sender",
+  "perm.shipments": "Købe etiketter til de ordrer, du sender",
+  "perm.labels": "Hente disse etiketter og læse deres sporing",
+  "disconnect.goes": "Ordrer kan ikke længere hente priser eller købe etiketter via Shippo, og den gemte nøgle slettes.",
+  "disconnect.stays": "Etiketter, der allerede er købt, beholder deres filer og sporingsnumre."
+}
