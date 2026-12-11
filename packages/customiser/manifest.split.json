@@ -1,0 +1,43 @@
+{
+  "Made by": {
+    "de-DE": [
+      "Ausgelöst von"
+    ],
+    "fr-FR": [
+      "Origine"
+    ],
+    "da-DK": [
+      "Udløst af"
+    ],
+    "cs-CZ": [
+      "Původ"
+    ],
+    "ar-EG": [
+      "المصدر"
+    ],
+    "zh-CN": [
+      "来源"
+    ],
+    "zh-TW": [
+      "來源"
+    ]
+  },
+  "Colours": {
+    "ar-EG": [
+      "الألوان"
+    ]
+  },
+  "Posting": {
+    "ar-EG": [
+      "القيد"
+    ]
+  },
+  "Offered": {
+    "zh-CN": [
+      "提供状态"
+    ],
+    "zh-TW": [
+      "提供狀態"
+    ]
+  }
+}

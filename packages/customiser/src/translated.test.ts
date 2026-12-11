@@ -21,14 +21,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import * as editorAr from './browser/strings/ar-EG.ts';
-import * as editorCs from './browser/strings/cs-CZ.ts';
-import * as editorDa from './browser/strings/da-DK.ts';
-import * as editorDe from './browser/strings/de-DE.ts';
-import * as editorEn from './browser/strings/en-US.ts';
-import * as editorFr from './browser/strings/fr-FR.ts';
-import * as editorZhCN from './browser/strings/zh-CN.ts';
-import * as editorZhTW from './browser/strings/zh-TW.ts';
+import editorWords from '../translations/customer/editor.section';
 import * as pages from './pages/strings/index.ts';
 
 type Locale = 'en-US' | 'de-DE' | 'fr-FR' | 'da-DK' | 'cs-CZ' | 'ar-EG' | 'zh-CN' | 'zh-TW';
@@ -37,7 +30,7 @@ const OTHERS: readonly Locale[] = ['de-DE', 'fr-FR', 'da-DK', 'cs-CZ', 'ar-EG', 
 /** One sentence in every language, named by where it is written. */
 type Sentence = { where: string; words: Partial<Record<Locale, string>> };
 
-const EDITOR: Record<Locale, Readonly<Record<string, string>>> = { 'en-US': editorEn.editor, 'de-DE': editorDe.editor, 'fr-FR': editorFr.editor, 'da-DK': editorDa.editor, 'cs-CZ': editorCs.editor, 'ar-EG': editorAr.editor, 'zh-CN': editorZhCN.editor, 'zh-TW': editorZhTW.editor };
+const EDITOR = editorWords as Record<Locale, Readonly<Record<string, string>>>;
 const SECTIONS = { shared: pages.SHARED, setup: pages.SETUP, designs: pages.DESIGNS, panel: pages.PANEL };
 
 const fromTables = (where: string, all: Readonly<Record<string, Readonly<Record<string, string>>>>): Sentence[] =>

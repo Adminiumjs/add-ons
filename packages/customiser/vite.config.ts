@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 import { build, transformWithEsbuild, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
+import { wordSections } from '../../scripts/words/vite-plugin.mjs';
+
 /**
  * THE FILES THE BUILD WRITES, AND THE NAMES THE MANIFEST AND THE APPS USE.
  *
@@ -161,7 +163,7 @@ function screens(): Plugin {
         await build({
           configFile: false,
           logLevel: 'warn',
-          plugins: [quietLibraries(), react(), minified()],
+          plugins: [quietLibraries(), react(), wordSections(), minified()],
           resolve: {
             alias: [
               { find: /^@pdf-lib\/standard-fonts$/, replacement: STANDARD_FONTS },
@@ -191,6 +193,7 @@ function screens(): Plugin {
 export default defineConfig(({ mode }) =>
   mode === 'test'
     ? {
+        plugins: [wordSections()],
         test: {
           environment: 'node',
           include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
@@ -201,7 +204,7 @@ export default defineConfig(({ mode }) =>
         },
       }
     : {
-        plugins: [react(), screens(), minified()],
+        plugins: [react(), wordSections(), screens(), minified()],
         build: {
           outDir: 'dist',
           emptyOutDir: true,

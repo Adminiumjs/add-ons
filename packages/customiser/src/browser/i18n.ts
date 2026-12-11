@@ -3,7 +3,8 @@
  *
  * The editor runs on a shop's own page, with no Adminium around it to
  * translate, so it carries its words in all eight languages
- * (`strings/<tag>.ts`) and reads them itself. Every sentence is written once,
+ * (the `customer` part of `translations/`, its `editor` section) and reads
+ * them itself. Every sentence is written once,
  * beside the call that shows it: `t('editor.save', 'Save and come back')`;
  * `scripts/page-strings.mjs` gathers those calls into the English file the
  * others are translated from.
@@ -13,28 +14,13 @@
  * own plural rules. The shop's own words (a part's name, a design's name) are
  * values, never translated: they stay as the shop typed them.
  */
-import * as arEG from './strings/ar-EG.ts';
-import * as csCZ from './strings/cs-CZ.ts';
-import * as daDK from './strings/da-DK.ts';
-import * as deDE from './strings/de-DE.ts';
-import * as enUS from './strings/en-US.ts';
-import * as frFR from './strings/fr-FR.ts';
-import * as zhCN from './strings/zh-CN.ts';
-import * as zhTW from './strings/zh-TW.ts';
+
+import editorWords from '../../translations/customer/editor.section';
 
 export const LOCALES = ['en-US', 'de-DE', 'fr-FR', 'da-DK', 'cs-CZ', 'ar-EG', 'zh-CN', 'zh-TW'] as const;
 export type Locale = (typeof LOCALES)[number];
 
-const WORDS: Readonly<Record<Locale, Readonly<Record<string, string>>>> = {
-  'en-US': enUS.editor,
-  'de-DE': deDE.editor,
-  'fr-FR': frFR.editor,
-  'da-DK': daDK.editor,
-  'cs-CZ': csCZ.editor,
-  'ar-EG': arEG.editor,
-  'zh-CN': zhCN.editor,
-  'zh-TW': zhTW.editor,
-};
+const WORDS = editorWords as Readonly<Record<Locale, Readonly<Record<string, string>>>>;
 
 export type Vars = Readonly<Record<string, string | number>>;
 export type Translate = (key: string, english: string, vars?: Vars) => string;

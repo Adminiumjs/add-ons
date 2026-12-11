@@ -12,19 +12,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error — a build script, plain JavaScript with no types of its own.
-import { BROWSER_SECTIONS, BROWSER_TARGET, gatherBrowser, render } from '../../scripts/page-strings.mjs';
+import { BROWSER_TARGET, gatherBrowser, renderBrowser } from '../../scripts/page-strings.mjs';
+import editorWords from '../../translations/customer/editor.section';
 import { format, localeOf, LOCALES, shortWhen, translator } from './i18n.ts';
-import * as arEG from './strings/ar-EG.ts';
-import * as csCZ from './strings/cs-CZ.ts';
-import * as daDK from './strings/da-DK.ts';
-import * as deDE from './strings/de-DE.ts';
-import * as enUS from './strings/en-US.ts';
-import * as frFR from './strings/fr-FR.ts';
-import * as zhCN from './strings/zh-CN.ts';
-import * as zhTW from './strings/zh-TW.ts';
 
-const ALL: Record<string, Readonly<Record<string, string>>> = { 'en-US': enUS.editor, 'de-DE': deDE.editor, 'fr-FR': frFR.editor, 'da-DK': daDK.editor, 'cs-CZ': csCZ.editor, 'ar-EG': arEG.editor, 'zh-CN': zhCN.editor, 'zh-TW': zhTW.editor };
-const english = enUS.editor;
+const ALL: Record<string, Readonly<Record<string, string>>> = editorWords;
+const english = editorWords['en-US'] ?? {};
 const others = Object.entries(ALL).filter(([tag]) => tag !== 'en-US');
 const HERE = new URL('.', import.meta.url).pathname;
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((entry) => (statSync(join(dir, entry)).isDirectory() ? walk(join(dir, entry)) : [join(dir, entry)]));
@@ -51,7 +44,7 @@ const branches = (message: string): string[][] => [...message.matchAll(/\{\s*\w+
 
 describe("the editor's words", () => {
   it('are the sentences written in the editor, and the English file is not behind them', () => {
-    expect(readFileSync(BROWSER_TARGET as string, 'utf8')).toBe(render(gatherBrowser(), BROWSER_SECTIONS));
+    expect(readFileSync(BROWSER_TARGET as string, 'utf8')).toBe(renderBrowser(gatherBrowser()));
   });
 
   it('are never looked up by a key put together while the editor runs', () => {

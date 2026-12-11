@@ -17,7 +17,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import * as browserStrings from './browser-strings.mjs';
 import { folderFiles, mergeWords, writeFolder } from './folder.mjs';
@@ -33,7 +33,8 @@ const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
  * Each add-on with words of its own: the folder's plural form and the
  * layouts it keeps words in. `pages` is a page bundle's words (`dir`, part);
  * `browser` the words of a screen on a shop's page; `strings` the host
- * bundle (`src/i18n/strings.ts`); `server` a server module's; `manifest` the
+ * bundle (`src/i18n/strings.ts`); `server` a server module's; `named` one
+ * word a module exports in every language, under a key; `manifest` the
  * manifest's inline labels. A package with page words is `icu`; one with
  * only host-bundle words is `pipe` (they have no plural forms).
  *
@@ -44,7 +45,13 @@ const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
  */
 export const PACKAGES = {
   'barcode-labels': { plural: 'pipe', strings: {} },
-  customiser: { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, browser: true, manifest: true },
+  customiser: {
+    plural: 'icu',
+    pages: { dir: 'src/pages/strings', part: 'staff' },
+    browser: true,
+    manifest: true,
+    named: [{ file: 'src/manifest/words.ts', name: 'DESCRIPTION', key: 'description', part: 'shared' }],
+  },
   'design-studio': { plural: 'pipe', strings: {} },
   forms: { plural: 'icu', pages: { dir: 'src/pages/strings', part: 'staff' }, manifest: true },
   'holiday-calendars': { plural: 'pipe', strings: {}, manifest: true },
@@ -87,6 +94,19 @@ export function rewiredPackageJson(text) {
   return `${JSON.stringify(pkg, null, 2)}\n`;
 }
 
+/**
+ * One word a module exports in every language (`{ 'en-US': …, 'de-DE': … }`),
+ * filed under a key: a message the manifest names by key, whose
+ * translations the package keeps in code. Read from the module as the
+ * conversion found it (`from`, when the module has since been rewired).
+ */
+async function namedWords(packageDir, { file, name, key, part, from }) {
+  const module = await import(pathToFileURL(from ?? join(packageDir, file)).href);
+  const inTags = module[name];
+  if (inTags === null || typeof inTags !== 'object') throw new Error(`${file} exports no ${name}.`);
+  return { [part]: Object.fromEntries(Object.entries(inTags).map(([tag, text]) => [tag, { [key]: text }])) };
+}
+
 /** Every word of a package as the codemods read it, the folder's files, and the manifest's split words. */
 export async function convert(name) {
   const plan = PACKAGES[name];
@@ -98,6 +118,7 @@ export async function convert(name) {
   if (plan.pages !== undefined) mergeWords(words, await pageStrings.read(join(packageDir, plan.pages.dir), { part: plan.pages.part, addOn: name }), plan.pages.dir);
   if (plan.browser === true) mergeWords(words, await browserStrings.read(packageDir, { addOn: name }), browserStrings.DIR);
   for (const server of plan.server ?? []) mergeWords(words, await serverWords.read(packageDir, server), server.file);
+  for (const one of plan.named ?? []) mergeWords(words, await namedWords(packageDir, one), `${one.file} ${one.name}`);
   if (plan.manifest === true) {
     const read = manifestWords.read(packageDir);
     if (Object.keys(read.words.manifest['en-US'] ?? {}).length > 0) mergeWords(words, read.words, manifestWords.MANIFEST);

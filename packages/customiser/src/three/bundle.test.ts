@@ -25,6 +25,8 @@ function reach(entry: string): { files: Set<string>; packages: Set<string> } {
     if (files.has(file)) return;
     files.add(file);
     for (const name of staticImports(file)) {
+      // A section of the package's words is JSON the build makes, with no import of its own.
+      if (name.endsWith('.section')) continue;
       if (name.startsWith('.')) walk(resolve(dirname(file), name));
       else packages.add(name);
     }

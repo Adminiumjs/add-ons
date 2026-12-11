@@ -101,6 +101,8 @@ describe('the starter fonts', () => {
  */
 const VENDORED = ['dist/browser/index.js', 'dist/browser/stage3d.js', 'dist/browser/editor.css'];
 const PAPERS = ['LICENSE', 'README.md', 'TRADEMARKS.md', 'manifest.json', 'package.json'];
+/** The package's words, which an Adminium that reads them lets the people who run it change. */
+const WORDS_FILES = ['translations/index.json', ...['staff', 'customer', 'shared', 'manifest'].flatMap((part) => ['en-US', 'de-DE', 'fr-FR', 'da-DK', 'cs-CZ', 'ar-EG', 'zh-CN', 'zh-TW'].map((tag) => `translations/${part}/${tag}.json`))];
 
 describe('the packed tarball', () => {
   const npm = (): string => {
@@ -112,11 +114,12 @@ describe('the packed tarball', () => {
     return one.files;
   };
 
-  it('holds the built files, the starter fonts and the package’s papers, and nothing else', () => {
+  it('holds the built files, the starter fonts, the package’s papers and its words, and nothing else', () => {
     const paths = packed().map((file) => file.path);
-    expect([...paths].sort()).toEqual([...BUILT_FILES, ...FONT_FILES, ...PAPERS].sort());
+    expect([...paths].sort()).toEqual([...BUILT_FILES, ...FONT_FILES, ...PAPERS, ...WORDS_FILES].sort());
     // No source, test, map or build config: what the publish script refuses.
-    expect(() => (xray as (label: string, entries: string[], addOn: { manifest: unknown }) => void)('customiser', paths.map((path) => `package/${path}`), { manifest })).not.toThrow();
+    const read = (path: string): string | undefined => (existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : undefined);
+    expect(() => (xray as (label: string, entries: string[], addOn: { manifest: unknown; read: typeof read }) => void)('customiser', paths.map((path) => `package/${path}`), { manifest, read })).not.toThrow();
   });
 
   it('carries every file the shop apps vendor, and the design question’s answer the manifest names', () => {

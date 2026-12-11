@@ -27,10 +27,10 @@ export const LINK_KIND = 'design-link';
 export const LINK_TEMPLATE = 'customiser-design-link';
 
 const STATUS: Record<string, Words> = {
-  queued: w('Waiting', 'Wartet', 'En attente', 'Venter', 'Čeká', 'في الانتظار', '等待中', '等待中'),
-  sent: w('Sent', 'Gesendet', 'Envoyé', 'Sendt', 'Odesláno', 'أُرسل', '已发送', '已傳送'),
-  failed: w('Failed', 'Fehlgeschlagen', 'Échec', 'Mislykkedes', 'Selhalo', 'فشل', '失败', '失敗'),
-  skipped: w('Not sent', 'Nicht gesendet', 'Non envoyé', 'Ikke sendt', 'Neodesláno', 'لم يُرسل', '未发送', '未傳送'),
+  queued: w('Waiting'),
+  sent: w('Sent'),
+  failed: w('Failed'),
+  skipped: w('Not sent'),
 };
 
 const enumOf = (ref: string, values: Record<string, Words>, label: Words, extra: Column = {}): Column => ({ ref, type: 'enum', enum: Object.keys(values), ...extra, rules: { enumLabels: { labels: values } }, label });
@@ -39,16 +39,16 @@ const enumOf = (ref: string, values: Record<string, Words>, label: Words, extra:
 export function mailTable(): Record<string, unknown> {
   return {
     ref: MAIL_TABLE,
-    label: w('Design e-mail', 'Design-E-Mail', 'E-mail de création', 'Design-e-mail', 'E-mail k návrhu', 'بريد التصميم', '设计邮件', '設計郵件'),
-    labelPlural: w('Design e-mails', 'Design-E-Mails', 'E-mails de création', 'Design-e-mails', 'E-maily k návrhům', 'رسائل التصاميم', '设计邮件', '設計郵件'),
+    label: w('Design e-mail'),
+    labelPlural: w('Design e-mails'),
     columns: [
       { ref: 'id', type: 'int', role: 'pk' },
-      enumOf('kind', { [LINK_KIND]: w('The design’s private link', 'Privater Link zum Design', 'Lien privé vers la création', 'Designets private link', 'Soukromý odkaz na návrh', 'الرابط الخاص بالتصميم', '设计的私人链接', '設計的私人連結') }, w('Kind of mail', 'Art der E-Mail', 'Type d’e-mail', 'Type af mail', 'Druh e-mailu', 'نوع البريد', '邮件类型', '郵件類型')),
-      enumOf('status', STATUS, w('Status', 'Status', 'Statut', 'Status', 'Stav', 'الحالة', '状态', '狀態'), { default: 'queued' }),
-      { ref: 'to_address', type: 'text', maxLength: 254, nullable: true, rules: { personal: true }, label: w('Sent to', 'Gesendet an', 'Envoyé à', 'Sendt til', 'Odesláno na', 'أُرسل إلى', '发送至', '傳送至') },
-      { ref: 'sent_at', type: 'timestamptz', nullable: true, label: w('Sent at', 'Gesendet am', 'Envoyé le', 'Sendt den', 'Odesláno', 'أُرسل في', '发送时间', '傳送時間') },
-      { ref: 'error', type: 'text', maxLength: 500, nullable: true, label: w('What went wrong', 'Was schiefging', 'Ce qui n’a pas marché', 'Hvad gik galt', 'Co se nepovedlo', 'ما الخطأ', '出错原因', '出錯原因') },
-      { ref: 'design_id', type: 'fk', references: 'designs', nullable: true, label: w('Design', 'Design', 'Création', 'Design', 'Návrh', 'التصميم', '设计', '設計') },
+      enumOf('kind', { [LINK_KIND]: w('The design’s private link') }, w('Kind of mail')),
+      enumOf('status', STATUS, w('Status'), { default: 'queued' }),
+      { ref: 'to_address', type: 'text', maxLength: 254, nullable: true, rules: { personal: true }, label: w('Sent to') },
+      { ref: 'sent_at', type: 'timestamptz', nullable: true, label: w('Sent at') },
+      { ref: 'error', type: 'text', maxLength: 500, nullable: true, label: w('What went wrong') },
+      { ref: 'design_id', type: 'fk', references: 'designs', nullable: true, label: w('Design') },
     ],
   };
 }
@@ -89,7 +89,7 @@ export function emailTemplates(): Record<string, unknown>[] {
   return [
     {
       key: LINK_TEMPLATE,
-      name: w('A saved design’s link', 'Link zu einem gespeicherten Design', 'Lien d’une création enregistrée', 'Link til et gemt design', 'Odkaz na uložený návrh', 'رابط تصميم محفوظ', '已保存设计的链接', '已儲存設計的連結'),
+      name: w('A saved design’s link'),
       vars: ['app_url.design', 'design.link_token'],
       locales: Object.fromEntries(
         Object.entries(LETTERS).map(([tag, letter]) => [

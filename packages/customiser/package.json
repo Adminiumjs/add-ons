@@ -13,6 +13,7 @@
   "bugs": "https://github.com/Adminiumjs/add-ons/issues",
   "files": [
     "dist",
+    "translations",
     "manifest.json",
     "TRADEMARKS.md",
     "README.md",
@@ -24,7 +25,7 @@
     "./manifest.json": "./manifest.json"
   },
   "scripts": {
-    "build": "tsc -b && vite build",
+    "build": "node ../../scripts/words/sync.mjs && tsc -b && vite build",
     "dev": "vite --config vite.dev.config.ts",
     "typecheck": "tsc -b --force",
     "test": "vitest run"

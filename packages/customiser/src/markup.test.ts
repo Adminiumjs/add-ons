@@ -62,19 +62,19 @@ describe('the Customiser hands no string to the page as markup', () => {
 });
 
 describe('no word or sample carries markup', () => {
-  const STRINGS = [...walk(join(SRC, 'browser', 'strings')), ...walk(join(SRC, 'pages', 'strings'))].filter((file) => /\/[a-z]{2}-[A-Z]{2}\.ts$/.test(file));
+  const STRINGS = ['staff', 'customer', 'shared', 'manifest'].flatMap((part) => walk(join(ROOT, 'translations', part)));
   const DATA = ['manifest.json', 'seeds/maker.sample.json', 'seeds/printing.sample.json'].map((file) => join(ROOT, file));
 
-  it('reads the eight languages of the editor and the screens, the manifest and both samples', () => {
-    expect(STRINGS).toHaveLength(16);
+  it('reads the eight languages of every part of the words, the manifest and both samples', () => {
+    expect(STRINGS).toHaveLength(32);
     for (const file of DATA) expect(existsSync(file), file).toBe(true);
   });
 
-  it('in the eight languages, a sentence is words: no tag, no handler, no script address', async () => {
+  it('in the eight languages, a sentence is words: no tag, no handler, no script address', () => {
     const found: string[] = [];
     for (const file of STRINGS) {
-      const module = (await import(file)) as Record<string, Readonly<Record<string, string>>>;
-      for (const [section, words] of Object.entries(module)) for (const [key, sentence] of Object.entries(words)) if (MARKUP.test(sentence)) found.push(`${file.slice(SRC.length)} · ${section}.${key}: ${sentence}`);
+      const words = JSON.parse(readFileSync(file, 'utf8')) as Readonly<Record<string, string>>;
+      for (const [key, sentence] of Object.entries(words)) if (MARKUP.test(sentence)) found.push(`${file.slice(ROOT.length)} · ${key}: ${sentence}`);
     }
     expect(found).toEqual([]);
   });
