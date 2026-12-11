@@ -114,7 +114,7 @@ export const CLICK_NAME_MAX = 40;
 /** An app's key, as a manifest spells one. */
 const APP_KEY = /^[a-z][a-z0-9-]{1,79}$/;
 /** One line of text, at most `max` characters, with no space at either end. */
-const lineOf = (value: unknown, max: number): string | null => (typeof value === 'string' && value !== '' && value.length <= max && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value) ? value : null);
+const lineOf = (value: unknown, max: number): string | null => (typeof value === 'string' && value !== '' && value.length <= max && value.trim() === value && !/\p{Cc}/u.test(value) ? value : null);
 const appOf = (value: unknown): string | null => (typeof value === 'string' && APP_KEY.test(value) ? value : null);
 
 /** A visit step as stored, read whole or not at all. */
