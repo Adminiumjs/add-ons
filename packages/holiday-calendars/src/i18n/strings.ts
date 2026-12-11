@@ -49,6 +49,13 @@
  * sentence in each of these seven notes that has to survive translation intact.
  */
 
+/*
+ * THE WORDS BELOW ARE WRITTEN FROM `translations/shared/<tag>.json`, where each
+ * key is written without `addon.holiday-calendars.`. A word is changed there, and
+ * `npm run build` (or `node ../../scripts/words/sync.mjs` in the package)
+ * writes it here; a word changed here alone is put back by the next build,
+ * and the repository's checks fail until the two agree. A new key goes in both.
+ */
 export const strings = {
   "en-US": {
     // ── host chrome this add-on owns ──────────────────────────────────────
