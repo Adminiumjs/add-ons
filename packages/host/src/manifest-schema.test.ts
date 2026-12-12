@@ -418,17 +418,15 @@ const HOST_ROOTS: readonly { name: string; root: string }[] = [
       fileURLToPath(new URL('../../../../ecommerce-storefront', import.meta.url)),
   },
   /*
-   * ── THE FIRST HOST OF THE INBOUND DIRECTION ──────────────────────────────
+   * ── THE HELP DESK ────────────────────────────────────────────────────────
    *
-   * [Added 2026-09-01.] `support-desk` — app key `helpdesk` — is a customer
-   * help portal whose returns wizard mounts
-   * `record.actions` (the carrier's prepaid return label, the twelfth slot's
-   * second consumer) and `order.dispatch.panel` (the unmodified tracking
-   * panel, now reading a parcel that travels TOWARD the business). Same
-   * contract, route reversed, per the conformance suite's direction-symmetry
-   * cases — and the attach-surface gate verifies the claim through the
-   * `record.actions` mount, `settings.add-on.panel` not counting, exactly as
-   * it should.
+   * [Added 2026-09-01; changed 2026-12-13.] `support-desk` — app key
+   * `helpdesk`. Its 0.1 line was the carrier's first host of the inbound
+   * direction (a returns wizard mounting `record.actions`). Its 0.2.0 line
+   * moves returns out of the app, so the carrier no longer attaches to it.
+   * Holiday Calendars does instead: the desk's `closed_days` rows link to the
+   * add-on's holiday rows, and its reply-time clock skips them. That claim is
+   * forward-dated until 0.2.0 is on the app's `main` (see `FORWARD_ATTACHES`).
    *
    * THE CI WORKFLOW GAINS ITS CHECKOUT IN THE SAME CHANGE AS THIS ENTRY. The
    * two hosts above were registered here and nobody came back to `ci.yml` the
@@ -615,6 +613,12 @@ const FORWARD_ATTACHES: readonly { pkg: string; app: string; range: string; why:
     app: 'bookings',
     range: '^0.2.0',
     why: 'Bookings 0.2.0 (Lumen Studio), the line whose closures link to its holidays, is released after this add-on; 0.1.x has none',
+  },
+  {
+    pkg: 'holiday-calendars',
+    app: 'helpdesk',
+    range: '^0.2.0',
+    why: 'Support Desk 0.2.0, the line whose closed days link to its holidays, is released after this add-on; 0.1.x has none',
   },
   {
     pkg: 'google-reviews',

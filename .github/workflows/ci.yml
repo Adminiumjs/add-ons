@@ -146,11 +146,12 @@ jobs:
           repository: Adminiumjs/ecommerce-storefront
           path: .hosts/ecommerce-storefront
 
-      # ── THE RETURNS HOST, ADDED IN THE SAME CHANGE AS ITS HOST_ROOTS ENTRY ──
+      # ── THE HELP DESK, ADDED IN THE SAME CHANGE AS ITS HOST_ROOTS ENTRY ────
       #
-      # [Added 2026-09-01.] `support-desk` — app key `helpdesk` — is the
-      # carrier's fifth attach target and the first host of the inbound
-      # direction (returns: the same carrier contract, run the other way).
+      # [Added 2026-09-01; changed 2026-12-13.] `support-desk` — app key
+      # `helpdesk`. It was added as the carrier's returns host; its 0.2.0 line
+      # moves returns out of the app, so the carrier no longer attaches to it,
+      # and Holiday Calendars does (its closed days link to the add-on's rows).
       # Registered in `HOST_ROOTS` and here in ONE change, which is this file's
       # own lesson above being applied for the first time rather than
       # re-learned.

@@ -206,10 +206,15 @@ describe("the manifest", () => {
    * THE SEVENTH LINKS THE SAME WAY. Bookings (`bookings`, Lumen Studio) adds a
    * closure from a holiday row by its own action, from its 0.2.0 line.
    *
+   * THE EIGHTH LINKS THE SAME WAY. Support Desk (`helpdesk`) copies the days
+   * its staff pick into its own `closed_days` rows, each linking to a holiday
+   * row, and its reply-time clock skips them. From its 0.2.0 line, the first
+   * that has them.
+   *
    * PEOPLE MOVES TO ITS 0.2.0 LINE. People (`hr`) was never released on 0.1.x,
    * so its range is `^0.2.0` alone: the line that reads the `holidays` rows.
    */
-  it("attaches to the seven apps that use its days", () => {
+  it("attaches to the eight apps that use its days", () => {
     expect(manifest.addOn.attaches).toEqual([
       { app: "hr", range: "^0.2.0" },
       { app: "clinic", range: "^0.2.0 || ^0.3.0" },
@@ -218,6 +223,7 @@ describe("the manifest", () => {
       { app: "maker", range: "^0.2.0" },
       { app: "printing", range: "^0.2.0" },
       { app: "bookings", range: "^0.2.0" },
+      { app: "helpdesk", range: "^0.2.0" },
     ]);
     // The portal reads the days through the public setting, so it must stay public.
     expect(manifest.addOn.publicSettings).toContain(STORAGE_KEY);

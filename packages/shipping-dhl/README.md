@@ -16,8 +16,8 @@ here. See [TRADEMARKS.md](TRADEMARKS.md).
 
 ## What it attaches to
 
-An add-on never stands alone. This one attaches to **five** apps — `printing`, `maker`, `factory`,
-`ecommerce-shop` and `helpdesk`, each at `^0.1.0` (`printing`, `maker` and `ecommerce-shop` at
+An add-on never stands alone. This one attaches to **four** apps — `printing`, `maker`, `factory`
+and `ecommerce-shop`, each at `^0.1.0` (`printing`, `maker` and `ecommerce-shop` at
 `^0.1.0 || ^0.2.0`, so those shops can update to their next line with it attached) — and fills five
 slots. Each app mounts the ones its surfaces have; a fill with no mount simply never renders there:
 
@@ -25,9 +25,13 @@ slots. Each app mounts the ones its surfaces have; a fill with no mount simply n
 |---|---|---|---|
 | `order.dispatch.actions` | staff | "Book a collection" and the whole dispatch flow behind it | printing, maker, factory, ecommerce-shop 0.2 |
 | `checkout.delivery.methods` | customer | selectable rate rows with prices and delivery dates | printing, maker, ecommerce-shop 0.1 |
-| `order.dispatch.panel` | customer | a read-only tracking view | printing, maker, ecommerce-shop 0.1, helpdesk |
-| `settings.add-on.panel` | admin | the demo switch, the collection cut-off, and the default parcel weights | all five |
-| `record.actions` | both | a prepaid return label, only on a record the host says is a `return` | maker, factory, helpdesk |
+| `order.dispatch.panel` | customer | a read-only tracking view | printing, maker, ecommerce-shop 0.1 |
+| `settings.add-on.panel` | admin | the demo switch, the collection cut-off, and the default parcel weights | all four |
+| `record.actions` | both | a prepaid return label, only on a record the host says is a `return` | maker, factory |
+
+**It no longer attaches to Support Desk (`helpdesk`).** Support Desk's 0.2.0 line has no returns, so
+it has nothing for a carrier to do. If you attached this add-on to Support Desk 0.1, detach it there
+before you update it: Adminium does not update an add-on that would leave an app it is attached to.
 
 **The service the shopper chose comes back at dispatch.** A shop keeps the delivery choice a shopper
 made at checkout on its order, in a column of its own, and passes it to `order.dispatch.actions` as

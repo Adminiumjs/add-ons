@@ -279,21 +279,20 @@ describe("the manifest", () => {
    * one host mounting a subset could be a host that had not finished, and two
    * hosts mounting COMPLEMENTARY subsets is a contract doing its job.
    *
-   * ── THE FIFTH, ADDED 2026-09-01 ─────────────────────────────────────────
+   * ── THE FIFTH, ADDED 2026-09-01, REMOVED 2026-12-13 ────────────────────
    *
-   * `helpdesk` is the support desk — a customer frontend and the first host of
-   * the INBOUND direction: its returns flow mounts `record.actions` (the
-   * prepaid return label) and `order.dispatch.panel` (the unmodified tracking
-   * panel, now following a parcel travelling TOWARD the shop). Same contract,
-   * route reversed, per the conformance suite's direction-symmetry cases.
+   * `helpdesk`, the support desk, was the first host of the INBOUND direction:
+   * its returns flow mounted `record.actions` (the prepaid return label). Its
+   * 0.2.0 line moves returns out of the app, so the claim is gone. Maker and
+   * the works desk still mount `record.actions`, so the inbound direction
+   * keeps its hosts.
    */
-  it("attaches to the five hosts that mount its slots, and to no app it has not been run in", () => {
+  it("attaches to the four hosts that mount its slots, and to no app it has not been run in", () => {
     expect(manifest.addOn.attaches).toEqual([
       { app: "printing", range: "^0.1.0 || ^0.2.0" },
       { app: "maker", range: "^0.1.0 || ^0.2.0" },
       { app: "factory", range: "^0.1.0" },
       { app: "ecommerce-shop", range: "^0.1.0 || ^0.2.0" },
-      { app: "helpdesk", range: "^0.1.0" },
     ]);
   });
 });
