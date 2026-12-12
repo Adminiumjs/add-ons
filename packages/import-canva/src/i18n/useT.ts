@@ -20,7 +20,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import {
   DEFAULT_LOCALE,
   currentTag,
-  makeT,
+  hostT,
   resolveLocale,
   subscribeToLang,
   type LocaleTag,
@@ -35,5 +35,5 @@ export function useLocale(): LocaleTag {
 
 export function useAddOnT(): TFunction {
   const locale = useLocale();
-  return useMemo(() => makeT(locale), [locale]);
+  return useMemo(() => hostT(locale), [locale]);
 }
