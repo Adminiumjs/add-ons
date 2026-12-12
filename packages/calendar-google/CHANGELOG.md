@@ -1,5 +1,11 @@
 # @adminium/add-on-calendar-google
 
+## 1.0.43
+
+### Patch Changes
+
+- 1b84202: Google Calendar's screens read their words from the shared calendar console's `translations/` folder. They say the same words in the same eight languages as before.
+
 ## 1.0.42
 
 ## 1.0.41

@@ -1,5 +1,11 @@
 # @adminium/add-on-lead-finder
 
+## 1.0.43
+
+### Patch Changes
+
+- f7335d3: Lead finder carries its words in a `translations/` folder, where an Adminium that reads it lets the people who run it change them. Its screens and manifest say the same words in the same eight languages as before.
+
 ## 1.0.42
 
 ## 1.0.41

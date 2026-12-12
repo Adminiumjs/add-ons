@@ -1,5 +1,11 @@
 # @adminium/add-on-pages
 
+## 1.0.43
+
+### Patch Changes
+
+- ef9a508: Landing pages carries its words in a `translations/` folder, where an Adminium that reads it lets the people who run it change them. The pages and the manifest say the same words in the same eight languages as before.
+
 ## 1.0.42
 
 ## 1.0.41

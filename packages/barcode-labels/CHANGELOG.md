@@ -1,5 +1,11 @@
 # @adminium/add-on-barcode-labels
 
+## 1.0.43
+
+### Patch Changes
+
+- e4d3e8e: Barcode Labels carries its words in a `translations/` folder, where an Adminium that reads it lets the people who run it change them. It says the same words in the same eight languages as before, and its `src/i18n/strings.ts` is written from the folder.
+
 ## 1.0.42
 
 ## 1.0.41

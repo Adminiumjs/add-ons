@@ -1,5 +1,12 @@
 # @adminium/add-on-forms
 
+## 1.0.43
+
+### Patch Changes
+
+- d4647bb: A form may be written in any language this server has (Settings → Languages), not only the eight Adminium ships: the builder's language button lists the server's languages, named in themselves, and a new form starts in the reader's language when the server has it. Needs Adminium 0.3.99, which serves a form in such a language.
+- c6fce32: Forms & surveys carries its words in a `translations/` folder, where an Adminium that reads it lets the people who run it change them. Its screens and manifest say the same words in the same eight languages as before.
+
 ## 1.0.42
 
 ## 1.0.41

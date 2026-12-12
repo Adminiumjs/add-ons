@@ -1,5 +1,12 @@
 # @adminium/add-on-live-chat
 
+## 1.0.43
+
+### Patch Changes
+
+- d4647bb: The chat may speak any language this server has (Settings → Languages), not only the eight Adminium ships: a language added to the welcome line or the words outside hours is picked from the server's languages, named in themselves. Needs Adminium 0.3.99, which keeps the chat's words in such a language and offers it in the window.
+- 79a3a9e: Live chat carries its words in a `translations/` folder, where an Adminium that reads it lets the people who run it change them. Its screens and manifest say the same words in the same eight languages as before.
+
 ## 1.0.42
 
 ## 1.0.41

@@ -1,5 +1,11 @@
 # @adminium/add-on-customiser
 
+## 1.0.43
+
+### Patch Changes
+
+- 3557bca: Customiser carries its words in a `translations/` folder, the customer's editor on a shop's page among them, where an Adminium that reads it lets the people who run it change them. Its screens, editor and manifest say the same words in the same eight languages as before.
+
 ## 1.0.42
 
 ## 1.0.41
