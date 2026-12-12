@@ -1414,23 +1414,29 @@ export function translator(locale: LocaleTag = "en-US") {
   const bundle = designStudioStrings[locale];
   const english = designStudioStrings["en-US"];
   const nf = new Intl.NumberFormat(locale);
-  return (key: DesignStudioKey, params?: Record<string, string | number>): string => {
-    const raw: string = bundle[key] ?? english[key] ?? key;
-    if (params === undefined) return raw;
-    /*
-     * A NUMBER SUBSTITUTED INTO COPY IS FORMATTED, NEVER `String()`d — the one
-     * line that decides whether Arabic reads ٣ or 3. Every host fixed this at
-     * its own `t` seam and every add-on has a seam of its own, so every add-on
-     * had a copy of the bug waiting for the first `t("…", { count })` somebody
-     * wrote. A caller that has already formatted its value passes a STRING and
-     * is left alone.
-     */
-    return raw.replace(/\{(\w+)\}/g, (m, name: string) => {
-      if (!(name in params)) return m;
-      const value = params[name];
-      return typeof value === "number" ? nf.format(value) : String(value);
-    });
-  };
+  return (key: DesignStudioKey, params?: Record<string, string | number>): string => fillWord(nf, bundle[key] ?? english[key] ?? key, params);
+}
+
+/**
+ * A word with its `{placeholders}` filled in, each number with `nf`: the one
+ * place this bundle's numbers are written, whether the word came from here or
+ * from the host (`ui/useHostLocale.ts`).
+ */
+export function fillWord(nf: Intl.NumberFormat, raw: string, params?: Record<string, string | number>): string {
+  if (params === undefined) return raw;
+  /*
+   * A NUMBER SUBSTITUTED INTO COPY IS FORMATTED, NEVER `String()`d — the one
+   * line that decides whether Arabic reads ٣ or 3. Every host fixed this at
+   * its own `t` seam and every add-on has a seam of its own, so every add-on
+   * had a copy of the bug waiting for the first `t("…", { count })` somebody
+   * wrote. A caller that has already formatted its value passes a STRING and
+   * is left alone.
+   */
+  return raw.replace(/\{(\w+)\}/g, (m, name: string) => {
+    if (!(name in params)) return m;
+    const value = params[name];
+    return typeof value === "number" ? nf.format(value) : String(value);
+  });
 }
 
 export type T = ReturnType<typeof translator>;
