@@ -14,6 +14,18 @@
  * would be one render behind on every language switch and the add-on's panel
  * would sit in the old language until something else moved it.
  *
+ * ── WHEN THE HOST HANDS ITS TRANSLATOR OVER ────────────────────────────────
+ *
+ * The words come from the host when it has a translator for them
+ * (`hostWord` below): Adminium lays the words a person changed in
+ * Studio › Translations over these, and has this add-on's words for a
+ * language it added that this bundle never shipped. `useT` asks
+ * it first and fills the placeholders in here, so the digits rule below still
+ * decides every number. With no host to ask (a test, demo mode, a host that
+ * hands no translator over) it reads this bundle in the language
+ * `<html lang>` names, as it always has. `translate` reads this bundle alone:
+ * a caller that names a language gets that language.
+ *
  * The same file as the delivery add-on's, which is the point: two add-ons in
  * one repo solving the identical problem the identical way is a convention, and
  * the moment it becomes a third the pair should move into `packages/host`.
@@ -24,6 +36,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { personalizerStrings, type LocaleTag, type MessageKey } from './strings.ts';
 
 const DEFAULT_LOCALE: LocaleTag = 'en-US';
+/** The key the host keeps this add-on's words under (`addon.<key>`). */
+const ADD_ON_KEY = 'personalizer';
 
 function isLocaleTag(value: string | null): value is LocaleTag {
   return value !== null && value in personalizerStrings;
@@ -60,6 +74,73 @@ function subscribe(onChange: () => void): () => void {
   return () => observer.disconnect();
 }
 
+/**
+ * THE HOST'S TRANSLATOR, WHEN IT HANDS ONE OVER.
+ *
+ * Adminium puts `registerMessages(addOnKey, bundles)` on the runtime global
+ * this add-on already reads React from (`host.app`). It keeps the words under
+ * `addon.<key>`, lays the words a person changed over them, and answers with a
+ * `t` bound to that namespace. It is asked once per host, with the keys
+ * written without the `addon.<key>.` prefix, which the host adds itself.
+ *
+ * Only the word is asked for. Each `{placeholder}` is handed back as itself,
+ * so the host writes the word out unfilled and this file fills it in: the
+ * digits rule stays this add-on's. The fallback handed over is this bundle's
+ * own word in the reader's language, so a host that has no word for the key
+ * says what this add-on always said. That is also what keeps an Adminium
+ * before 0.3.99 right: it drops an add-on's words when it rebuilds its own,
+ * and answers with the fallback from then on.
+ *
+ * A host that speaks a language it added and has no word of its own for the
+ * key answers with the English, where this bundle has a nearer one: German
+ * for `de-CH`. So an answer that is the English, for a reader whose language
+ * resolves to one this bundle translates (`own` differs from the English only
+ * then), gives way to `own`. A word a person changed for that language
+ * differs from the English, and still wins. `null` when no host hands a
+ * translator over, and the bundle answers as before.
+ *
+ * Written here rather than imported from `@adminium/add-on-host`: the apps
+ * that vendor this add-on copy this file and a fixed list of the shared
+ * package's files, and a new shared module would be one more file in each
+ * of their lists.
+ */
+type HostT = (key: string, fallback: string, args?: Record<string, unknown>) => unknown;
+const hosts = new WeakMap<object, HostT | null>();
+
+function hostWord(key: string, own: string, english: string): string | null {
+  const prefix = `addon.${ADD_ON_KEY}.`;
+  const runtime = (globalThis as Record<string, unknown>)['__ADMINIUM_ADD_ON_RUNTIME__'] as { host?: { app?: { registerMessages?: unknown } } } | undefined;
+  const app = runtime?.host?.app;
+  if (app === undefined || typeof app.registerMessages !== 'function') return null;
+  let t = hosts.get(app);
+  if (t === undefined) {
+    const bare = Object.fromEntries(
+      Object.entries(personalizerStrings).map(([tag, words]) => [
+        tag,
+        Object.fromEntries(Object.entries(words as Record<string, string>).map(([full, text]) => [full.startsWith(prefix) ? full.slice(prefix.length) : full, text])),
+      ]),
+    );
+    let bound: unknown;
+    try {
+      bound = (app.registerMessages as (addOnKey: string, bundles: unknown) => unknown)(ADD_ON_KEY, bare);
+    } catch {
+      bound = null;
+    }
+    t = typeof bound === 'function' ? (bound as HostT) : null;
+    hosts.set(app, t);
+  }
+  if (t === null) return null;
+  const names = [...new Set([...own.matchAll(/\{(\w+)\}/g)].map((found) => found[1]!))];
+  const echo = names.length === 0 ? undefined : Object.fromEntries(names.map((name) => [name, `{${name}}`]));
+  try {
+    const said = t(key.startsWith(prefix) ? key.slice(prefix.length) : key, own, echo);
+    if (typeof said !== 'string' || said === '') return own;
+    return said === english && own !== english ? own : said;
+  } catch {
+    return own;
+  }
+}
+
 export type TFunction = (key: MessageKey, params?: Record<string, string | number>) => string;
 
 /**
@@ -82,7 +163,11 @@ export function translate(
   key: MessageKey,
   params?: Record<string, string | number>,
 ): string {
-  const raw = personalizerStrings[locale][key] ?? personalizerStrings[DEFAULT_LOCALE][key] ?? key;
+  return fill(locale, personalizerStrings[locale][key] ?? personalizerStrings[DEFAULT_LOCALE][key] ?? key, params);
+}
+
+/** A word with its `{placeholders}` filled in, each number in the reader's numerals. */
+function fill(locale: LocaleTag, raw: string, params?: Record<string, string | number>): string {
   if (params === undefined) return raw;
   const nf = new Intl.NumberFormat(locale);
   return raw.replace(/\{(\w+)\}/g, (whole, name: string) => {
@@ -98,7 +183,13 @@ export function useLocale(): LocaleTag {
 
 export function useT(): TFunction {
   const locale = useLocale();
-  return useCallback((key, params) => translate(locale, key, params), [locale]);
+  return useCallback(
+    (key, params) => {
+      const word = hostWord(key, personalizerStrings[locale][key] ?? personalizerStrings[DEFAULT_LOCALE][key] ?? key, personalizerStrings[DEFAULT_LOCALE][key] ?? key);
+      return word === null ? translate(locale, key, params) : fill(locale, word, params);
+    },
+    [locale],
+  );
 }
 
 /**
