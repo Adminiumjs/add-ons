@@ -1,5 +1,4 @@
-/** Czech strings for the stock screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Zrušit",
   "shared.close": "Zavřít",
   "shared.continuePosting": "Pokračovat v účtování",
@@ -19,10 +18,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.scan.failed": "Tohle se nepodařilo vyhledat",
   "shared.scan.label": "Najít nebo naskenovat",
   "shared.scan.placeholder": "Naskenujte čárový kód nebo napište název či kód",
-  "shared.scan.unknown": "Tento kód nemá žádná položka · {code}"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.scan.unknown": "Tento kód nemá žádná položka · {code}",
   "refusal.conflict": "Někdo jiný to ve stejnou chvíli změnil. Zkuste to znovu.",
   "refusal.expired": "Tato šarže už je prošlá",
   "refusal.forbidden": "K tomuto kroku nemáte oprávnění.",
@@ -39,10 +35,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.outOfStockLeft": "V šarži {batch} zbývá jen {left} {unit} položky {item}: tento řádek nelze vrátit zpět",
   "refusal.receiptOpen": "{rows, plural, one {# řádek drží} few {# řádky drží} many {# řádku drží} other {# řádků drží}} zásoby: nejdřív je vraťte",
   "refusal.stock": "Zásoby se nepodařilo aktualizovat. U tohoto řádku se nic nezměnilo. Zkuste to znovu; pokud to selhává dál, dejte vědět tomu, kdo se stará o Adminium.",
-  "refusal.tooLarge": "Tento řádek je příliš velký na zaúčtování najednou. Rozdělte ho na menší řádky."
-};
-
-export const receive: Readonly<Record<string, string>> = {
+  "refusal.tooLarge": "Tento řádek je příliš velký na zaúčtování najednou. Rozdělte ho na menší řádky.",
   "receive.another": "Přijmout další dodávku",
   "receive.anotherBatch": "Další šarže",
   "receive.bar": "Tato příjemka",
@@ -157,10 +150,7 @@ export const receive: Readonly<Record<string, string>> = {
   "receive.undo.title": "Vrátit tuto příjemku zpět?",
   "receive.undoContinue": "Pokračovat ve vracení zpět",
   "receive.undoStopped": "Ještě nejsou vráceny zpět všechny řádky. Pokračujte, až budete připraveni.",
-  "receive.undone": "Příjemka vrácena zpět"
-};
-
-export const transfer: Readonly<Record<string, string>> = {
+  "receive.undone": "Příjemka vrácena zpět",
   "transfer.bar": "Tento přesun",
   "transfer.batch.any": "Nejdřív nejbližší expirace",
   "transfer.batch.kept": "Dříve vybraná šarže",
@@ -209,10 +199,7 @@ export const transfer: Readonly<Record<string, string>> = {
   "transfer.undo.body": "Každý řádek se přesune zpět, jeden po druhém. Řádek, jehož zásoby už byly použity, vrátit zpět nelze a bude uveden jménem.",
   "transfer.undo.title": "Vrátit tento přesun zpět?",
   "transfer.undoContinue": "Pokračovat ve vracení zpět",
-  "transfer.undone": "Přesun vrácen zpět"
-};
-
-export const opening: Readonly<Record<string, string>> = {
+  "transfer.undone": "Přesun vrácen zpět",
   "opening.another": "Načíst další soubor",
   "opening.bar": "Počáteční zásoby",
   "opening.choose": "Vyberte místo",
@@ -264,10 +251,7 @@ export const opening: Readonly<Record<string, string>> = {
   "opening.unmatched.body": "{count, plural, one {Řádek {rows}. Bude vynechán} few {Řádky {rows}{more}. Budou vynechány} many {Řádky {rows}{more}. Budou vynechány} other {Řádky {rows}{more}. Budou vynechány}}, dokud položky nevytvoříte.",
   "opening.unmatched.leave": "Vynechat",
   "opening.unmatched.make": "Vytvořit tyto položky",
-  "opening.unmatched.title": "{count, plural, one {# řádek neodpovídá} few {# řádky neodpovídají} many {# řádku neodpovídá} other {# řádků neodpovídá}} žádné položce"
-};
-
-export const counts: Readonly<Record<string, string>> = {
+  "opening.unmatched.title": "{count, plural, one {# řádek neodpovídá} few {# řádky neodpovídají} many {# řádku neodpovídá} other {# řádků neodpovídá}} žádné položce",
   "counts.add.batch": "Přidat šarži {code}",
   "counts.add.plain": "Přidat položku {item} do této inventury",
   "counts.add.title": "Položka {item} je na tomto místě, ale v této inventuře není",
@@ -369,10 +353,7 @@ export const counts: Readonly<Record<string, string>> = {
   "counts.toCheck.title": "Od spočítání se z nich prodávalo",
   "counts.totals": "{count, plural, one {# rozdíl} few {# rozdíly} many {# rozdílu} other {# rozdílů}}",
   "counts.totalsMoney": "{count, plural, one {# rozdíl} few {# rozdíly} many {# rozdílu} other {# rozdílů}} · {value}",
-  "counts.uncounted": "{count, plural, one {# řádek ještě není spočítán} few {# řádky ještě nejsou spočítány} many {# řádku ještě není spočítáno} other {# řádků ještě není spočítáno}}"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "counts.uncounted": "{count, plural, one {# řádek ještě není spočítán} few {# řádky ještě nejsou spočítány} many {# řádku ještě není spočítáno} other {# řádků ještě není spočítáno}}",
   "rules.add": "Přidat pravidlo",
   "rules.added": "Pravidlo u tabulky {table} přidáno",
   "rules.badge.app": "Z aplikace {app}",
@@ -454,4 +435,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.moves": "Když řádek přejde do stavu",
   "rules.when.never": "Nikdy",
   "rules.when.set": "Když je sloupec vyplněn"
-};
+}

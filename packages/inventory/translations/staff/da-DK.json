@@ -1,5 +1,4 @@
-/** Danish strings for the stock screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Annuller",
   "shared.close": "Luk",
   "shared.continuePosting": "Fortsæt bogføringen",
@@ -19,10 +18,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.scan.failed": "Dette kunne ikke slås op",
   "shared.scan.label": "Find eller scan",
   "shared.scan.placeholder": "Scan en stregkode, eller skriv et navn eller en kode",
-  "shared.scan.unknown": "Ingen vare har denne kode · {code}"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.scan.unknown": "Ingen vare har denne kode · {code}",
   "refusal.conflict": "En anden ændrede dette på samme tid. Prøv igen.",
   "refusal.expired": "Denne batch er allerede udløbet",
   "refusal.forbidden": "Du har ikke tilladelse til at gøre dette.",
@@ -39,10 +35,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.outOfStockLeft": "Der er kun {left} {unit} af {item} tilbage i batch {batch}: denne linje kan ikke fortrydes",
   "refusal.receiptOpen": "{rows, plural, one {# række holder} other {# rækker holder}} på lager: læg dem tilbage først",
   "refusal.stock": "Lageret kunne ikke opdateres. Intet blev ændret for denne linje. Prøv igen; bliver det ved med at fejle, så sig det til den, der passer Adminium.",
-  "refusal.tooLarge": "Denne linje er for stor til at bogføre på én gang. Del den op i mindre linjer."
-};
-
-export const receive: Readonly<Record<string, string>> = {
+  "refusal.tooLarge": "Denne linje er for stor til at bogføre på én gang. Del den op i mindre linjer.",
   "receive.another": "Modtag en levering mere",
   "receive.anotherBatch": "En batch mere",
   "receive.bar": "Denne varemodtagelse",
@@ -157,10 +150,7 @@ export const receive: Readonly<Record<string, string>> = {
   "receive.undo.title": "Vil du fortryde denne varemodtagelse?",
   "receive.undoContinue": "Fortsæt med at fortryde",
   "receive.undoStopped": "Ikke alle linjer er fortrudt endnu. Fortsæt, når du er klar.",
-  "receive.undone": "Varemodtagelse fortrudt"
-};
-
-export const transfer: Readonly<Record<string, string>> = {
+  "receive.undone": "Varemodtagelse fortrudt",
   "transfer.bar": "Denne overførsel",
   "transfer.batch.any": "Tidligste udløb først",
   "transfer.batch.kept": "Den batch, der blev valgt før",
@@ -209,10 +199,7 @@ export const transfer: Readonly<Record<string, string>> = {
   "transfer.undo.body": "Hver linje flyttes tilbage, én ad gangen. En linje, hvis varer allerede er brugt, kan ikke fortrydes og bliver nævnt.",
   "transfer.undo.title": "Vil du fortryde denne overførsel?",
   "transfer.undoContinue": "Fortsæt med at fortryde",
-  "transfer.undone": "Overførsel fortrudt"
-};
-
-export const opening: Readonly<Record<string, string>> = {
+  "transfer.undone": "Overførsel fortrudt",
   "opening.another": "Indlæs en fil mere",
   "opening.bar": "Startbeholdning",
   "opening.choose": "Vælg et sted",
@@ -264,10 +251,7 @@ export const opening: Readonly<Record<string, string>> = {
   "opening.unmatched.body": "{count, plural, one {Række {rows}. Den udelades} other {Rækker {rows}{more}. De udelades}}, medmindre du opretter varerne.",
   "opening.unmatched.leave": "Udelad",
   "opening.unmatched.make": "Opret disse varer",
-  "opening.unmatched.title": "{count, plural, one {# række matcher} other {# rækker matcher}} ingen vare"
-};
-
-export const counts: Readonly<Record<string, string>> = {
+  "opening.unmatched.title": "{count, plural, one {# række matcher} other {# rækker matcher}} ingen vare",
   "counts.add.batch": "Tilføj batch {code}",
   "counts.add.plain": "Tilføj {item} til denne optælling",
   "counts.add.title": "{item} er på dette sted og ikke med i denne optælling",
@@ -369,10 +353,7 @@ export const counts: Readonly<Record<string, string>> = {
   "counts.toCheck.title": "Solgt fra, siden de blev optalt",
   "counts.totals": "{count, plural, one {# forskel} other {# forskelle}}",
   "counts.totalsMoney": "{count, plural, one {# forskel} other {# forskelle}} · {value}",
-  "counts.uncounted": "{count, plural, one {# linje} other {# linjer}} er ikke optalt endnu"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "counts.uncounted": "{count, plural, one {# linje} other {# linjer}} er ikke optalt endnu",
   "rules.add": "Tilføj en regel",
   "rules.added": "Regel for {table} tilføjet",
   "rules.badge.app": "Fra {app}",
@@ -454,4 +435,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.moves": "Når rækken skifter til",
   "rules.when.never": "Aldrig",
   "rules.when.set": "Når en kolonne bliver udfyldt"
-};
+}

@@ -1,5 +1,4 @@
-/** German strings for the stock screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Abbrechen",
   "shared.close": "Schließen",
   "shared.continuePosting": "Weiter buchen",
@@ -19,10 +18,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.scan.failed": "Das konnte nicht gesucht werden",
   "shared.scan.label": "Suchen oder scannen",
   "shared.scan.placeholder": "Barcode scannen oder Namen oder Code eingeben",
-  "shared.scan.unknown": "Kein Artikel hat diesen Code · {code}"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.scan.unknown": "Kein Artikel hat diesen Code · {code}",
   "refusal.conflict": "Jemand anderes hat das gleichzeitig geändert. Versuchen Sie es erneut.",
   "refusal.expired": "Diese Charge ist bereits abgelaufen",
   "refusal.forbidden": "Sie dürfen das nicht tun.",
@@ -39,10 +35,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.outOfStockLeft": "In Charge {batch} sind nur noch {left} {unit} von {item} übrig: Diese Zeile kann nicht rückgängig gemacht werden",
   "refusal.receiptOpen": "{rows, plural, one {# Zeile hält} other {# Zeilen halten}} Bestand: Legen Sie ihn zuerst zurück",
   "refusal.stock": "Der Bestand konnte nicht aktualisiert werden. Für diese Zeile wurde nichts geändert. Versuchen Sie es erneut; wenn es weiter fehlschlägt, sagen Sie der Person Bescheid, die Adminium betreut.",
-  "refusal.tooLarge": "Diese Zeile ist zu groß, um sie auf einmal zu buchen. Teilen Sie sie in kleinere Zeilen auf."
-};
-
-export const receive: Readonly<Record<string, string>> = {
+  "refusal.tooLarge": "Diese Zeile ist zu groß, um sie auf einmal zu buchen. Teilen Sie sie in kleinere Zeilen auf.",
   "receive.another": "Weitere Lieferung annehmen",
   "receive.anotherBatch": "Weitere Charge",
   "receive.bar": "Dieser Wareneingang",
@@ -157,10 +150,7 @@ export const receive: Readonly<Record<string, string>> = {
   "receive.undo.title": "Diesen Wareneingang rückgängig machen?",
   "receive.undoContinue": "Weiter rückgängig machen",
   "receive.undoStopped": "Noch sind nicht alle Zeilen rückgängig gemacht. Machen Sie weiter, wenn Sie so weit sind.",
-  "receive.undone": "Wareneingang rückgängig gemacht"
-};
-
-export const transfer: Readonly<Record<string, string>> = {
+  "receive.undone": "Wareneingang rückgängig gemacht",
   "transfer.bar": "Diese Umlagerung",
   "transfer.batch.any": "Frühestes Verfallsdatum zuerst",
   "transfer.batch.kept": "Die zuvor gewählte Charge",
@@ -209,10 +199,7 @@ export const transfer: Readonly<Record<string, string>> = {
   "transfer.undo.body": "Jede Zeile wird einzeln zurückgelagert. Eine Zeile, deren Bestand schon verbraucht wurde, kann nicht rückgängig gemacht werden und wird genannt.",
   "transfer.undo.title": "Diese Umlagerung rückgängig machen?",
   "transfer.undoContinue": "Weiter rückgängig machen",
-  "transfer.undone": "Umlagerung rückgängig gemacht"
-};
-
-export const opening: Readonly<Record<string, string>> = {
+  "transfer.undone": "Umlagerung rückgängig gemacht",
   "opening.another": "Weitere Datei laden",
   "opening.bar": "Anfangsbestand",
   "opening.choose": "Lagerort wählen",
@@ -264,10 +251,7 @@ export const opening: Readonly<Record<string, string>> = {
   "opening.unmatched.body": "{count, plural, one {Zeile {rows}. Sie wird} other {Zeilen {rows}{more}. Sie werden}} ausgelassen, wenn Sie die Artikel nicht anlegen.",
   "opening.unmatched.leave": "Auslassen",
   "opening.unmatched.make": "Diese Artikel anlegen",
-  "opening.unmatched.title": "{count, plural, one {# Zeile passt} other {# Zeilen passen}} zu keinem Artikel"
-};
-
-export const counts: Readonly<Record<string, string>> = {
+  "opening.unmatched.title": "{count, plural, one {# Zeile passt} other {# Zeilen passen}} zu keinem Artikel",
   "counts.add.batch": "Charge {code} hinzufügen",
   "counts.add.plain": "{item} zu dieser Zählung hinzufügen",
   "counts.add.title": "{item} liegt an diesem Lagerort und steht nicht in dieser Zählung",
@@ -369,10 +353,7 @@ export const counts: Readonly<Record<string, string>> = {
   "counts.toCheck.title": "Seit der Zählung wurde davon verkauft",
   "counts.totals": "{count, plural, one {# Differenz} other {# Differenzen}}",
   "counts.totalsMoney": "{count, plural, one {# Differenz} other {# Differenzen}} · {value}",
-  "counts.uncounted": "{count, plural, one {# Zeile} other {# Zeilen}} noch nicht gezählt"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "counts.uncounted": "{count, plural, one {# Zeile} other {# Zeilen}} noch nicht gezählt",
   "rules.add": "Regel hinzufügen",
   "rules.added": "Regel für {table} hinzugefügt",
   "rules.badge.app": "Von {app}",
@@ -454,4 +435,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.moves": "Wenn die Zeile wechselt zu",
   "rules.when.never": "Nie",
   "rules.when.set": "Wenn eine Spalte gesetzt ist"
-};
+}

@@ -12279,16 +12279,16 @@
                   "zh-CN": "各地点库存金额",
                   "zh-TW": "各地點庫存價值"
                 },
-                "subtitle": "At average cost",
+                "subtitle": "Valued at average cost",
                 "subtitles": {
-                  "en-US": "At average cost",
-                  "de-DE": "Zu Durchschnittskosten",
-                  "fr-FR": "Au coût moyen",
-                  "da-DK": "Til gennemsnitlig kostpris",
-                  "cs-CZ": "V průměrné ceně",
-                  "ar-EG": "بمتوسط التكلفة",
-                  "zh-CN": "按平均成本",
-                  "zh-TW": "以平均成本計算"
+                  "en-US": "Valued at average cost",
+                  "de-DE": "Bewertet zu Durchschnittskosten",
+                  "fr-FR": "Valorisé au coût moyen",
+                  "da-DK": "Værdisat til gennemsnitlig kostpris",
+                  "cs-CZ": "Oceněno průměrnou cenou",
+                  "ar-EG": "مقيّمة بمتوسط التكلفة",
+                  "zh-CN": "按平均成本计价",
+                  "zh-TW": "按平均成本計價"
                 },
                 "metricFormat": "currency",
                 "emptyState": {

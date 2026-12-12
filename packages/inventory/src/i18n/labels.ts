@@ -5,9 +5,10 @@
  * A column that means the same thing wherever it appears is named once, by
  * its own name (`item_id` is "Item" in fifteen tables); a table that calls it
  * something else says so under `<table>.<column>`. The same goes for the
- * values of a choice. `scripts/manifest-words.mjs` writes these into
- * `manifest.json` with the seven other languages beside them, and
- * `manifest-words.test.ts` fails when a column has no name.
+ * values of a choice. `manifest.json` says these in English, its other
+ * languages come from `translations/manifest/<tag>.json`, and
+ * `manifest-words.test.ts` fails when a column has no name or the manifest
+ * calls it something else.
  */
 
 /** A table: what one row is called, and many. */

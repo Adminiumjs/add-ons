@@ -1,0 +1,207 @@
+{
+  "Reorder": {
+    "de-DE": [
+      "Nachbestellen"
+    ],
+    "fr-FR": [
+      "Réapprovisionner"
+    ],
+    "da-DK": [
+      "Genbestil"
+    ]
+  },
+  "Posting": {
+    "de-DE": [
+      "Wird gebucht"
+    ],
+    "fr-FR": [
+      "Validation en cours"
+    ],
+    "da-DK": [
+      "Bogfører"
+    ],
+    "cs-CZ": [
+      "Účtuje se"
+    ],
+    "ar-EG": [
+      "ترحيل",
+      "جارٍ الترحيل"
+    ],
+    "zh-CN": [
+      "过账中"
+    ],
+    "zh-TW": [
+      "過帳中"
+    ]
+  },
+  "Hold": {
+    "de-DE": [
+      "Reservierung"
+    ]
+  },
+  "Transfer": {
+    "de-DE": [
+      "Umlagern"
+    ],
+    "fr-FR": [
+      "Transférer"
+    ],
+    "da-DK": [
+      "Overfør"
+    ],
+    "ar-EG": [
+      "التحويل"
+    ],
+    "zh-CN": [
+      "调拨"
+    ]
+  },
+  "On order": {
+    "fr-FR": [
+      "En commande"
+    ]
+  },
+  "Low": {
+    "fr-FR": [
+      "Bas"
+    ]
+  },
+  "Posted": {
+    "fr-FR": [
+      "Validé le"
+    ],
+    "cs-CZ": [
+      "Zaúčtováno"
+    ],
+    "ar-EG": [
+      "رُحِّل في"
+    ],
+    "zh-CN": [
+      "过账时间"
+    ],
+    "zh-TW": [
+      "過帳時間"
+    ]
+  },
+  "Units": {
+    "cs-CZ": [
+      "Jednotky"
+    ],
+    "zh-CN": [
+      "单位"
+    ],
+    "zh-TW": [
+      "單位"
+    ]
+  },
+  "Undone": {
+    "cs-CZ": [
+      "Vráceno zpět"
+    ]
+  },
+  "Sent": {
+    "cs-CZ": [
+      "Odesláno"
+    ],
+    "ar-EG": [
+      "أُرسل"
+    ],
+    "zh-CN": [
+      "发送时间"
+    ],
+    "zh-TW": [
+      "寄出時間"
+    ]
+  },
+  "Receive": {
+    "cs-CZ": [
+      "Příjem"
+    ]
+  },
+  "Category": {
+    "ar-EG": [
+      "فئة"
+    ]
+  },
+  "Unit": {
+    "ar-EG": [
+      "وحدة"
+    ]
+  },
+  "Place": {
+    "ar-EG": [
+      "موقع"
+    ]
+  },
+  "Item": {
+    "ar-EG": [
+      "صنف"
+    ]
+  },
+  "Supplier": {
+    "ar-EG": [
+      "مورّد"
+    ]
+  },
+  "Reason": {
+    "ar-EG": [
+      "سبب"
+    ]
+  },
+  "Kit": {
+    "ar-EG": [
+      "طقم"
+    ]
+  },
+  "Batch": {
+    "ar-EG": [
+      "تشغيلة"
+    ]
+  },
+  "Taken": {
+    "ar-EG": [
+      "مسحوب"
+    ]
+  },
+  "Received": {
+    "ar-EG": [
+      "استُلم"
+    ],
+    "zh-CN": [
+      "收货时间"
+    ],
+    "zh-TW": [
+      "收貨時間"
+    ]
+  },
+  "Purchase order": {
+    "ar-EG": [
+      "أمر الشراء"
+    ]
+  },
+  "Receipt": {
+    "ar-EG": [
+      "إذن الاستلام"
+    ]
+  },
+  "Count": {
+    "ar-EG": [
+      "الجرد"
+    ]
+  },
+  "Counts": {
+    "ar-EG": [
+      "الجرد"
+    ]
+  },
+  "Pack": {
+    "zh-CN": [
+      "包"
+    ]
+  },
+  "Held": {
+    "zh-TW": [
+      "保留中"
+    ]
+  }
+}

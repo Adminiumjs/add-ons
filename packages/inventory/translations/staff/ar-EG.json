@@ -1,5 +1,4 @@
-/** Arabic strings for the stock screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "إلغاء",
   "shared.close": "إغلاق",
   "shared.continuePosting": "متابعة الترحيل",
@@ -19,10 +18,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.scan.failed": "تعذّر البحث عن هذا",
   "shared.scan.label": "ابحث أو امسح",
   "shared.scan.placeholder": "امسح باركود، أو اكتب اسمًا أو كودًا",
-  "shared.scan.unknown": "لا يوجد صنف بهذا الكود · {code}"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.scan.unknown": "لا يوجد صنف بهذا الكود · {code}",
   "refusal.conflict": "غيّر شخص آخر هذا في الوقت نفسه. حاول مرة أخرى.",
   "refusal.expired": "هذه التشغيلة منتهية الصلاحية بالفعل",
   "refusal.forbidden": "ليست لديك صلاحية لفعل هذا.",
@@ -39,10 +35,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.outOfStockLeft": "لم يتبقَّ سوى {left} {unit} من {item} في التشغيلة {batch}: لا يمكن التراجع عن هذا السطر",
   "refusal.receiptOpen": "{rows, plural, zero {لا صفوف تحجز} one {صف واحد يحجز} two {صفان يحجزان} few {# صفوف تحجز} many {# صفًا تحجز} other {# صف تحجز}} مخزونًا: أعدها أولًا",
   "refusal.stock": "تعذّر تحديث المخزون. لم يتغير شيء في هذا السطر. حاول مرة أخرى، وإن تكرر الفشل فأخبر المسؤول عن Adminium.",
-  "refusal.tooLarge": "هذا السطر أكبر من أن يُرحَّل مرة واحدة. قسّمه إلى سطور أصغر."
-};
-
-export const receive: Readonly<Record<string, string>> = {
+  "refusal.tooLarge": "هذا السطر أكبر من أن يُرحَّل مرة واحدة. قسّمه إلى سطور أصغر.",
   "receive.another": "استلام توريد آخر",
   "receive.anotherBatch": "تشغيلة أخرى",
   "receive.bar": "إذن الاستلام هذا",
@@ -157,10 +150,7 @@ export const receive: Readonly<Record<string, string>> = {
   "receive.undo.title": "هل تتراجع عن إذن الاستلام هذا؟",
   "receive.undoContinue": "متابعة التراجع",
   "receive.undoStopped": "لم يتم التراجع عن كل السطور بعد. تابع عندما تكون جاهزًا.",
-  "receive.undone": "تم التراجع عن إذن الاستلام"
-};
-
-export const transfer: Readonly<Record<string, string>> = {
+  "receive.undone": "تم التراجع عن إذن الاستلام",
   "transfer.bar": "هذا التحويل",
   "transfer.batch.any": "الأقرب انتهاءً أولًا",
   "transfer.batch.kept": "التشغيلة المختارة من قبل",
@@ -209,10 +199,7 @@ export const transfer: Readonly<Record<string, string>> = {
   "transfer.undo.body": "يُعاد كل سطر إلى موقعه، واحدًا تلو الآخر. السطر الذي استُخدم مخزونه بالفعل لا يمكن التراجع عنه، ويُذكر اسمه.",
   "transfer.undo.title": "هل تتراجع عن هذا التحويل؟",
   "transfer.undoContinue": "متابعة التراجع",
-  "transfer.undone": "تم التراجع عن التحويل"
-};
-
-export const opening: Readonly<Record<string, string>> = {
+  "transfer.undone": "تم التراجع عن التحويل",
   "opening.another": "تحميل ملف آخر",
   "opening.bar": "مخزون أول المدة",
   "opening.choose": "اختر موقعًا",
@@ -264,10 +251,7 @@ export const opening: Readonly<Record<string, string>> = {
   "opening.unmatched.body": "{count, plural, zero {الصفوف {rows}{more}. ستُستبعد} one {الصف {rows}. سيُستبعد} two {الصفان {rows}. سيُستبعدان} few {الصفوف {rows}{more}. ستُستبعد} many {الصفوف {rows}{more}. ستُستبعد} other {الصفوف {rows}{more}. ستُستبعد}} ما لم تنشئ الأصناف.",
   "opening.unmatched.leave": "استبعاد",
   "opening.unmatched.make": "إنشاء هذه الأصناف",
-  "opening.unmatched.title": "{count, plural, zero {لا يوجد صف لا يطابق} one {صف واحد لا يطابق} two {صفان لا يطابقان} few {# صفوف لا تطابق} many {# صفًا لا تطابق} other {# صف لا تطابق}} أي صنف"
-};
-
-export const counts: Readonly<Record<string, string>> = {
+  "opening.unmatched.title": "{count, plural, zero {لا يوجد صف لا يطابق} one {صف واحد لا يطابق} two {صفان لا يطابقان} few {# صفوف لا تطابق} many {# صفًا لا تطابق} other {# صف لا تطابق}} أي صنف",
   "counts.add.batch": "إضافة التشغيلة {code}",
   "counts.add.plain": "إضافة {item} إلى هذا الجرد",
   "counts.add.title": "{item} موجود في هذا الموقع وليس في هذا الجرد",
@@ -369,10 +353,7 @@ export const counts: Readonly<Record<string, string>> = {
   "counts.toCheck.title": "بيع منها بعد جردها",
   "counts.totals": "{count, plural, zero {لا فروق} one {فرق واحد} two {فرقان} few {# فروق} many {# فرقًا} other {# فرق}}",
   "counts.totalsMoney": "{count, plural, zero {لا فروق} one {فرق واحد} two {فرقان} few {# فروق} many {# فرقًا} other {# فرق}} · {value}",
-  "counts.uncounted": "{count, plural, zero {لا سطور لم تُجرد بعد} one {سطر واحد لم يُجرد بعد} two {سطران لم يُجردا بعد} few {# سطور لم تُجرد بعد} many {# سطرًا لم يُجرد بعد} other {# سطر لم يُجرد بعد}}"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "counts.uncounted": "{count, plural, zero {لا سطور لم تُجرد بعد} one {سطر واحد لم يُجرد بعد} two {سطران لم يُجردا بعد} few {# سطور لم تُجرد بعد} many {# سطرًا لم يُجرد بعد} other {# سطر لم يُجرد بعد}}",
   "rules.add": "إضافة قاعدة",
   "rules.added": "تمت إضافة قاعدة {table}",
   "rules.badge.app": "من {app}",
@@ -454,4 +435,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.moves": "عندما ينتقل الصف إلى",
   "rules.when.never": "أبدًا",
   "rules.when.set": "عندما تُحدَّد قيمة عمود"
-};
+}

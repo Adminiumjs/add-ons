@@ -1,5 +1,4 @@
-/** Traditional Chinese strings for the stock screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "取消",
   "shared.close": "關閉",
   "shared.continuePosting": "繼續過帳",
@@ -19,10 +18,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.scan.failed": "無法查詢",
   "shared.scan.label": "尋找或掃描",
   "shared.scan.placeholder": "掃描條碼，或輸入名稱或代碼",
-  "shared.scan.unknown": "沒有品項使用此代碼 · {code}"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.scan.unknown": "沒有品項使用此代碼 · {code}",
   "refusal.conflict": "有其他人同時變更了這筆資料。請再試一次。",
   "refusal.expired": "此批次已過期",
   "refusal.forbidden": "您沒有執行此動作的權限。",
@@ -39,10 +35,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.outOfStockLeft": "批次 {batch} 的{item}只剩 {left} {unit}：此行無法復原",
   "refusal.receiptOpen": "{rows, plural, other {有 # 列}}正保留庫存：請先放回",
   "refusal.stock": "無法更新庫存。此行沒有任何變更。請再試一次；如果持續失敗，請通知負責管理 Adminium 的人。",
-  "refusal.tooLarge": "此行數量太大，無法一次過帳。請拆成較小的幾行。"
-};
-
-export const receive: Readonly<Record<string, string>> = {
+  "refusal.tooLarge": "此行數量太大，無法一次過帳。請拆成較小的幾行。",
   "receive.another": "再收一批貨",
   "receive.anotherBatch": "另一個批次",
   "receive.bar": "這張收貨單",
@@ -157,10 +150,7 @@ export const receive: Readonly<Record<string, string>> = {
   "receive.undo.title": "要復原這張收貨單嗎？",
   "receive.undoContinue": "繼續復原",
   "receive.undoStopped": "還有行尚未復原。準備好後請繼續。",
-  "receive.undone": "收貨單已復原"
-};
-
-export const transfer: Readonly<Record<string, string>> = {
+  "receive.undone": "收貨單已復原",
   "transfer.bar": "這筆調撥",
   "transfer.batch.any": "最早到期的優先",
   "transfer.batch.kept": "先前選擇的批次",
@@ -209,10 +199,7 @@ export const transfer: Readonly<Record<string, string>> = {
   "transfer.undo.body": "每一行都會逐一移回。庫存已被使用的行無法復原，並會列出名稱。",
   "transfer.undo.title": "要復原這筆調撥嗎？",
   "transfer.undoContinue": "繼續復原",
-  "transfer.undone": "調撥已復原"
-};
-
-export const opening: Readonly<Record<string, string>> = {
+  "transfer.undone": "調撥已復原",
   "opening.another": "載入另一個檔案",
   "opening.bar": "期初庫存",
   "opening.choose": "選擇地點",
@@ -264,10 +251,7 @@ export const opening: Readonly<Record<string, string>> = {
   "opening.unmatched.body": "{count, plural, other {第 {rows}{more} 列}}。除非建立這些品項，否則將略過。",
   "opening.unmatched.leave": "略過",
   "opening.unmatched.make": "建立這些品項",
-  "opening.unmatched.title": "{count, plural, other {有 # 列找不到對應的品項}}"
-};
-
-export const counts: Readonly<Record<string, string>> = {
+  "opening.unmatched.title": "{count, plural, other {有 # 列找不到對應的品項}}",
   "counts.add.batch": "加入批次 {code}",
   "counts.add.plain": "將{item}加入這次盤點",
   "counts.add.title": "{item}在這個地點，但不在這次盤點中",
@@ -369,10 +353,7 @@ export const counts: Readonly<Record<string, string>> = {
   "counts.toCheck.title": "盤點後又有售出",
   "counts.totals": "{count, plural, other {# 筆差異}}",
   "counts.totalsMoney": "{count, plural, other {# 筆差異}} · {value}",
-  "counts.uncounted": "{count, plural, other {還有 # 行未盤點}}"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "counts.uncounted": "{count, plural, other {還有 # 行未盤點}}",
   "rules.add": "新增規則",
   "rules.added": "已新增 {table} 的規則",
   "rules.badge.app": "來自 {app}",
@@ -454,4 +435,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.moves": "當該列移至",
   "rules.when.never": "永不",
   "rules.when.set": "當欄位設定了值時"
-};
+}

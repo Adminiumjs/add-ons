@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import { build, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
+import { wordSections } from '../../scripts/words/vite-plugin.mjs';
+
 /**
  * ONE FILE, AND THE NAME THE MANIFEST GIVES IT.
  *
@@ -68,7 +70,7 @@ function screens(): Plugin {
         await build({
           configFile: false,
           logLevel: 'warn',
-          plugins: [react()],
+          plugins: [react(), wordSections()],
           resolve: {
             alias: [
               { find: /^react\/jsx-dev-runtime$/, replacement: shim('jsx-runtime') },
@@ -93,7 +95,7 @@ function screens(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [screens()],
+  plugins: [screens(), wordSections()],
   build: {
     lib: {
       entry: 'src/server/index.ts',

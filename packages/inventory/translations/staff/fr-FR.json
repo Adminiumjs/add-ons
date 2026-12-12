@@ -1,5 +1,4 @@
-/** French strings for the stock screens. Keys are those of en-US.ts. */
-export const shared: Readonly<Record<string, string>> = {
+{
   "shared.cancel": "Annuler",
   "shared.close": "Fermer",
   "shared.continuePosting": "Continuer la validation",
@@ -19,10 +18,7 @@ export const shared: Readonly<Record<string, string>> = {
   "shared.scan.failed": "La recherche a échoué",
   "shared.scan.label": "Chercher ou scanner",
   "shared.scan.placeholder": "Scannez un code-barres, ou saisissez un nom ou un code",
-  "shared.scan.unknown": "Aucun article ne porte ce code · {code}"
-};
-
-export const refusal: Readonly<Record<string, string>> = {
+  "shared.scan.unknown": "Aucun article ne porte ce code · {code}",
   "refusal.conflict": "Quelqu’un d’autre a modifié ceci au même moment. Réessayez.",
   "refusal.expired": "Ce lot est déjà périmé",
   "refusal.forbidden": "Vous n’avez pas la permission de faire cela.",
@@ -39,10 +35,7 @@ export const refusal: Readonly<Record<string, string>> = {
   "refusal.outOfStockLeft": "Il ne reste que {left} {unit} de {item} dans le lot {batch} : cette ligne ne peut pas être annulée",
   "refusal.receiptOpen": "{rows, plural, one {# ligne réserve} other {# lignes réservent}} du stock : remettez-le d’abord",
   "refusal.stock": "Le stock n’a pas pu être mis à jour. Rien n’a changé pour cette ligne. Réessayez ; si le problème persiste, prévenez la personne qui s’occupe d’Adminium.",
-  "refusal.tooLarge": "Cette ligne est trop grande pour être validée en une fois. Divisez-la en lignes plus petites."
-};
-
-export const receive: Readonly<Record<string, string>> = {
+  "refusal.tooLarge": "Cette ligne est trop grande pour être validée en une fois. Divisez-la en lignes plus petites.",
   "receive.another": "Recevoir une autre livraison",
   "receive.anotherBatch": "Autre lot",
   "receive.bar": "Cette réception",
@@ -157,10 +150,7 @@ export const receive: Readonly<Record<string, string>> = {
   "receive.undo.title": "Annuler cette réception ?",
   "receive.undoContinue": "Continuer l’annulation",
   "receive.undoStopped": "Toutes les lignes ne sont pas encore annulées. Continuez quand vous êtes prêt.",
-  "receive.undone": "Réception annulée"
-};
-
-export const transfer: Readonly<Record<string, string>> = {
+  "receive.undone": "Réception annulée",
   "transfer.bar": "Ce transfert",
   "transfer.batch.any": "Expiration la plus proche d’abord",
   "transfer.batch.kept": "Le lot choisi précédemment",
@@ -209,10 +199,7 @@ export const transfer: Readonly<Record<string, string>> = {
   "transfer.undo.body": "Chaque ligne est ramenée à son emplacement de départ, une par une. Une ligne dont le stock a déjà été utilisé ne peut pas être annulée ; elle est signalée.",
   "transfer.undo.title": "Annuler ce transfert ?",
   "transfer.undoContinue": "Continuer l’annulation",
-  "transfer.undone": "Transfert annulé"
-};
-
-export const opening: Readonly<Record<string, string>> = {
+  "transfer.undone": "Transfert annulé",
   "opening.another": "Charger un autre fichier",
   "opening.bar": "Stock initial",
   "opening.choose": "Choisir un emplacement",
@@ -264,10 +251,7 @@ export const opening: Readonly<Record<string, string>> = {
   "opening.unmatched.body": "{count, plural, one {Ligne {rows}. Elle est ignorée} other {Lignes {rows}{more}. Elles sont ignorées}} tant que vous ne créez pas les articles.",
   "opening.unmatched.leave": "Ignorer",
   "opening.unmatched.make": "Créer ces articles",
-  "opening.unmatched.title": "{count, plural, one {# ligne ne correspond} other {# lignes ne correspondent}} à aucun article"
-};
-
-export const counts: Readonly<Record<string, string>> = {
+  "opening.unmatched.title": "{count, plural, one {# ligne ne correspond} other {# lignes ne correspondent}} à aucun article",
   "counts.add.batch": "Ajouter le lot {code}",
   "counts.add.plain": "Ajouter {item} à cet inventaire",
   "counts.add.title": "{item} se trouve dans cet emplacement, mais pas dans cet inventaire",
@@ -369,10 +353,7 @@ export const counts: Readonly<Record<string, string>> = {
   "counts.toCheck.title": "Vendus depuis leur comptage",
   "counts.totals": "{count, plural, one {# écart} other {# écarts}}",
   "counts.totalsMoney": "{count, plural, one {# écart} other {# écarts}} · {value}",
-  "counts.uncounted": "{count, plural, one {# ligne pas encore comptée} other {# lignes pas encore comptées}}"
-};
-
-export const rules: Readonly<Record<string, string>> = {
+  "counts.uncounted": "{count, plural, one {# ligne pas encore comptée} other {# lignes pas encore comptées}}",
   "rules.add": "Ajouter une règle",
   "rules.added": "Règle ajoutée pour {table}",
   "rules.badge.app": "De {app}",
@@ -454,4 +435,4 @@ export const rules: Readonly<Record<string, string>> = {
   "rules.when.moves": "Quand la ligne passe à",
   "rules.when.never": "Jamais",
   "rules.when.set": "Quand une colonne reçoit une valeur"
-};
+}

@@ -5,27 +5,34 @@
  * heading, a status, a button, a card's title and an email's sentences — and
  * Adminium reads each for the reader's own language tag, exactly, falling
  * back to English. So every text is there eight times or it is English to
- * somebody. This suite holds the manifest to its dictionaries
- * (`scripts/manifest-words.mjs`), and the dictionaries to the rules a
- * translation has to keep.
+ * somebody. The labels' other languages are changed in
+ * `translations/manifest/<tag>.json`, keyed by their English, and the build
+ * writes them into the manifest (`scripts/words/sync.mjs`). This suite holds
+ * the manifest to that folder, its English to `src/i18n/labels.ts`, and the
+ * folder to the rules a translation has to keep.
  */
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+// @ts-expect-error — a build script, plain JavaScript with no types of its own.
+import { labelMaps } from '../../../scripts/words/manifest-words.mjs';
+// @ts-expect-error — a build script, plain JavaScript with no types of its own.
+import { manifestState } from '../../../scripts/words/sync.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
-// @ts-expect-error a plain script, read as it runs
-import { LOCALES, MANIFEST, dictionaries, listed, worded } from '../scripts/manifest-words.mjs';
+import index from '../translations/index.json' with { type: 'json' };
 import { COLUMNS, TABLES, VALUES } from './i18n/labels.ts';
 import { bannedHitsIn } from './testing/lexicon.ts';
 
 type Words = Record<string, string>;
-const TAGS = LOCALES as string[];
+const PACKAGE = fileURLToPath(new URL('..', import.meta.url));
+const TAGS = index.languages;
 const OTHERS = TAGS.slice(1);
-const source = readFileSync(MANIFEST as string, 'utf8');
-const dictionary = dictionaries() as Record<string, Words>;
-// Read from the manifest as the script leaves it, so the suite says the same before and after a run of it.
-const texts = listed((worded(source) as { manifest: unknown }).manifest) as Map<string, string[]>;
+const folder = Object.fromEntries(TAGS.map((tag) => [tag, JSON.parse(readFileSync(`${PACKAGE}translations/manifest/${tag}.json`, 'utf8')) as Words]));
+/** The second word a language keeps for one English, where the manifest uses two (`manifest.split.json`). */
+const split = JSON.parse(readFileSync(`${PACKAGE}manifest.split.json`, 'utf8')) as Record<string, Record<string, string[]>>;
+const english = new Set((labelMaps(manifest) as Words[]).map((map) => map['en-US']!));
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 /** Every map of languages in the manifest, with where it stands. */
@@ -38,12 +45,14 @@ function maps(node: unknown, path: string, out: [string, Words][] = []): [string
   return out;
 }
 const placeholders = (text: string): string[] => [...text.matchAll(/\{\{[^}]*\}\}|\{[a-z]+\}/g)].map((found) => found[0]).sort();
+/** Each word a language says for one English: the folder's, and any second one the manifest keeps. */
+const said = (tag: string): [string, string][] => Object.entries(folder[tag]!).flatMap(([key, word]) => [[key, word] as [string, string], ...(split[key]?.[tag] ?? []).map((other) => [key, other] as [string, string])]);
 
 describe('the manifest\'s words', () => {
-  it('are what the names and the dictionaries say (run `node scripts/manifest-words.mjs` when behind)', () => {
-    const { text, untold } = worded(source) as { text: string; untold: Map<string, string[]> };
-    expect([...untold].map(([locale, keys]) => `${locale}: ${keys.slice(0, 5).join(' · ')}`)).toEqual([]);
-    expect(text === source, 'manifest.json is behind its words').toBe(true);
+  it('says what translations/manifest says (run `npm run build`, or `node ../../scripts/words/sync.mjs`, when behind)', () => {
+    // An Adminium that does not read the folder yet reads these labels, so the two never differ.
+    const { now, next } = manifestState(PACKAGE) as { now: string; next: string };
+    expect(now === next, 'manifest.json is behind translations/manifest').toBe(true);
   });
 
   it('every text said in several languages is said in all eight', () => {
@@ -107,32 +116,38 @@ describe('the manifest\'s words', () => {
   });
 });
 
-describe('the dictionaries', () => {
-  it.each(OTHERS)('%s translates every text of the manifest, and nothing else', (tag) => {
-    expect(Object.keys(dictionary[tag]!).sort()).toEqual([...texts.keys()].sort());
+describe('translations/manifest', () => {
+  it.each(TAGS)('%s says every label of the manifest, and nothing else', (tag) => {
+    expect(Object.keys(folder[tag]!).sort()).toEqual([...english].sort());
   });
 
-  it.each(OTHERS)('%s keeps every placeholder as it is written', (tag) => {
-    for (const [key, said] of Object.entries(dictionary[tag]!)) {
-      expect(placeholders(said), `${tag} ${key}`).toEqual(placeholders(key.slice(key.indexOf('|') + 1)));
+  it('keeps a second word only where the manifest uses one', () => {
+    for (const [key, byTag] of Object.entries(split)) {
+      expect(english.has(key), key).toBe(true);
+      for (const tag of Object.keys(byTag)) expect(OTHERS, `${key} ${tag}`).toContain(tag);
     }
   });
 
+  it.each(OTHERS)('%s keeps every placeholder as it is written', (tag) => {
+    for (const [key, word] of said(tag)) expect(placeholders(word), `${tag} ${key}`).toEqual(placeholders(key));
+  });
+
   it.each(OTHERS)('%s holds no word the release sweep refuses', (tag) => {
-    const hits = Object.entries(dictionary[tag]!).flatMap(([key, said]) => bannedHitsIn(said).map((hit) => `${key} → ${said} (${hit.word})`));
+    const hits = said(tag).flatMap(([key, word]) => bannedHitsIn(word).map((hit) => `${key} → ${word} (${hit.word})`));
     expect(hits).toEqual([]);
   });
 
   it.each(OTHERS)('%s says a label in about the room the English takes', (tag) => {
     // A column heading three times the English breaks a list's layout; a sentence may run longer.
     const wide = tag.startsWith('zh') || tag === 'ar-EG' ? 1.6 : 2.6;
-    const long = Object.entries(dictionary[tag]!).filter(([key, said]) => /^(column|value|table|tables|page|nav|action|widget)\|/.test(key) && said.length > Math.max(20, key.slice(key.indexOf('|') + 1).length * wide + 8));
-    expect(long.map(([key, said]) => `${key} → ${said}`)).toEqual([]);
+    const labels = said(tag).filter(([key]) => key.length <= 24 && !/[.?!]$/.test(key));
+    const long = labels.filter(([key, word]) => word.length > Math.max(20, key.length * wide + 8));
+    expect(long.map(([key, word]) => `${key} → ${word}`)).toEqual([]);
   });
 
   it('none of the seven is English left in place, but for the few words that are the same', () => {
     for (const tag of OTHERS) {
-      const same = Object.entries(dictionary[tag]!).filter(([key, said]) => said === key.slice(key.indexOf('|') + 1));
+      const same = Object.entries(folder[tag]!).filter(([key, word]) => word === key);
       expect(same.length, `${tag}: ${same.map(([key]) => key).slice(0, 12).join(' · ')}`).toBeLessThan(18);
     }
   });
