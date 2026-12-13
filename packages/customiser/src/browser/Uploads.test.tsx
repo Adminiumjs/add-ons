@@ -136,7 +136,7 @@ describe('what a file is refused for, in the customer’s words (BC-B3.refusals,
     expect(detail.textContent).toBe('This SVG has a <script>, which is not taken.');
   });
 
-  it('a day’s files sent, or no room just now: the server’s reasons, said plainly', async () => {
+  it('a day’s files sent, no room just now, or a malware check’s finding: the server’s reasons, said plainly', async () => {
     const stub = stubApi('printing');
     await harbour(stub);
     stub.failNextUpload(Object.assign(new Error('That file was not taken.'), { code: 'PUBLIC_UPLOAD_REFUSED', params: { reason: 'cap' } }));
@@ -148,6 +148,9 @@ describe('what a file is refused for, in the customer’s words (BC-B3.refusals,
     stub.failNextUpload(Object.assign(new Error('That file was not taken.'), { code: 'PUBLIC_UPLOAD_REFUSED', params: { reason: 'too-big' } }));
     await pick(png());
     expect(screen.getByRole('alert').textContent).toBe('That file is over 10 MB');
+    stub.failNextUpload(Object.assign(new Error('That file was not taken.'), { code: 'PUBLIC_UPLOAD_REFUSED', params: { reason: 'found' } }));
+    await pick(png());
+    expect(screen.getByRole('alert').textContent).toBe('Something in that file was flagged by a malware check, so it wasn’t kept. Send a different file.');
   });
 });
 

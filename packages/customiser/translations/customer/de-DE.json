@@ -336,6 +336,7 @@
   "editor.upload.big": "Diese Datei ist größer als {size}",
   "editor.upload.cap": "Sie haben heute so viele Dateien gesendet, wie wir an einem Tag annehmen. Versuchen Sie es morgen wieder.",
   "editor.upload.failed": "Diese Datei konnte nicht gesendet werden. Versuchen Sie es noch einmal.",
+  "editor.upload.found": "Eine Malware-Prüfung hat in dieser Datei etwas beanstandet, deshalb wurde sie nicht übernommen. Senden Sie eine andere Datei.",
   "editor.upload.heic": "Dieses Foto ist im HEIC-Format, aus dem wir nicht drucken können. Speichern Sie es als JPEG oder PNG und laden Sie es noch einmal hoch.",
   "editor.upload.kindLogo": "Das ist kein SVG, PDF, PNG oder JPEG",
   "editor.upload.kindOther": "Diese Dateiart kann hier nicht verwendet werden.",

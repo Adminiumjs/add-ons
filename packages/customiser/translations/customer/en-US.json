@@ -336,6 +336,7 @@
   "editor.upload.big": "That file is over {size}",
   "editor.upload.cap": "You’ve sent as many files as we take in a day. Try again tomorrow.",
   "editor.upload.failed": "That file couldn’t be sent. Try again.",
+  "editor.upload.found": "Something in that file was flagged by a malware check, so it wasn’t kept. Send a different file.",
   "editor.upload.heic": "That photo is in HEIC, which we can’t print from. Save it as JPEG or PNG and upload it again.",
   "editor.upload.kindLogo": "That isn’t an SVG, PDF, PNG or JPEG",
   "editor.upload.kindOther": "That kind of file can’t be used here.",
