@@ -6,8 +6,9 @@ import { Refused, resetWorld, seed, world } from '../testing/host.tsx';
 import { ANSWERS, DANA, INES, MARTA, NOW, SAM, TOMAS, VISITOR, chatCalls, conversation, messages, presence, seedInbox, type Answered } from '../testing/chats.ts';
 import { Inbox } from './Inbox.tsx';
 
-async function draw(more: { conversation?: string | null; milo?: boolean; answer?: Answered; width?: number } = {}): Promise<ReturnType<typeof render>> {
+async function draw(more: { conversation?: string | null; milo?: boolean; answer?: Answered; width?: number; conversations?: Record<string, unknown>[] } = {}): Promise<ReturnType<typeof render>> {
   seedInbox({ ...(more.milo === undefined ? {} : { milo: more.milo }), ...(more.answer === undefined ? {} : { answer: more.answer }) });
+  if (more.conversations !== undefined) seed('conversations', more.conversations as never);
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: more.width ?? 1440 });
   const { wordsFor } = await import('../shared/messages.ts');
   const strings = await import('../strings/index.ts');
@@ -355,5 +356,107 @@ describe('the comps’ fixtures', () => {
     expect([MARTA, VISITOR, TOMAS, INES].map((row) => row['name'])).toEqual(['Marta Kovac', null, 'Tomas Reidy', 'Ines Vaughan']);
     expect(ANSWERS).toHaveLength(4);
     expect(messages().filter((row) => row['event'] === 'closed')[0]?.['author_id']).toBe(DANA);
+  });
+});
+
+describe('a chat and a support desk', () => {
+  const desk = { app: 'helpdesk', appName: 'Helpdesk', kind: 'ticket', label: 'Tickets', connectionId: 'c1', tableId: 't-tickets', chosen: true, canMake: true, canAdd: true, topics: [{ id: '7', name: 'Kettles', teamId: null }] };
+  const ticketLink = { state: 'here', connectionId: 'c1', tableId: 't-tickets', ticketId: '42', code: 'T-1042', subject: 'The lid', ticketState: 'open', addressState: 'unverified', mergedFrom: null, lines: 3 };
+  const withDesk = (more: Answered = () => undefined): Answered => (method, path, payload) => {
+    const said = more(method, path, payload);
+    if (said !== undefined) return said;
+    if (path.includes('/targets')) return { data: { targets: [desk], subject: 'Can I order the Halden sofa in green?' } };
+    if (path.endsWith('/people')) return { data: { people: [{ id: SAM, name: 'Sam Okafor', firstName: 'Sam', initials: 'SO' }] } };
+    return undefined;
+  };
+  const posted = (end: string): unknown[] => world.calls.filter((call) => call.kind === 'api' && call.table.startsWith('post ') && call.table.endsWith(end)).map((call) => call.values);
+
+  it('offers Make a ticket, Add to a ticket and Hand over where an app keeps a desk, and no enquiry', async () => {
+    await draw({ answer: withDesk() });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Make a ticket' })).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Add to a ticket' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hand over' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Make an enquiry' })).toBeNull();
+  });
+
+  it('keeps the enquiry and offers no ticket on an Adminium without the routes', async () => {
+    await draw();
+    expect(screen.getByRole('button', { name: 'Make an enquiry' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Make a ticket' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hand over' })).toBeNull();
+  });
+
+  it('makes a ticket with the chat’s first words, no topic chosen, and says the address is not confirmed', async () => {
+    await draw({ answer: withDesk((method, path) => (method === 'post' && path.endsWith('/ticket') ? { data: { ticket: { connectionId: 'c1', tableId: 't-tickets', ticketId: '42', code: 'T-1042', lines: 3 }, conversation: {} } } : path.endsWith('/link') ? { data: { link: posted('/ticket').length > 0 ? ticketLink : null } } : undefined)) });
+    await waitFor(() => screen.getByRole('button', { name: 'Make a ticket' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make a ticket' }));
+    const dialog = await screen.findByRole('dialog');
+    expect((within(dialog).getByRole('textbox', { name: 'Subject' }) as HTMLInputElement).value).toBe('Can I order the Halden sofa in green?');
+    expect((within(dialog).getByRole('combobox', { name: 'Topic' }) as HTMLSelectElement).value).toBe('');
+    expect(within(dialog).queryByRole('combobox', { name: 'Make it in' })).toBeNull();
+    expect(within(dialog).getByText(/The visitor’s address isn’t confirmed/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Make the ticket' }));
+    await waitFor(() => expect(posted('/ticket')).toEqual([{ app: 'helpdesk', subject: 'Can I order the Halden sofa in green?', topicId: null }]));
+    await waitFor(() => expect(world.toasts.map((toast) => toast.title)).toContain('Ticket T-1042 made'));
+    await waitFor(() => expect(screen.getAllByText('Ticket T-1042').length).toBeGreaterThan(0));
+  });
+
+  it('adds to a ticket found by a search nothing filled, warning when the address differs', async () => {
+    const candidate = { ticketId: '42', code: 'T-1042', subject: 'The lid', name: 'M. Kovac', email: 'm@elsewhere.example', sameAddress: false, state: 'open', teamId: null, updatedAt: null, last: null };
+    await draw({ answer: withDesk((method, path) => (path.includes('/tickets?') ? { data: { candidates: [candidate] } } : method === 'post' && path.endsWith('/add') ? { data: { ticket: { connectionId: 'c1', tableId: 't-tickets', ticketId: '42', code: 'T-1042', lines: 3 }, conversation: {} } } : undefined)) });
+    await waitFor(() => screen.getByRole('button', { name: 'Add to a ticket' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to a ticket' }));
+    const dialog = await screen.findByRole('dialog');
+    const search = within(dialog).getByRole('combobox', { name: 'Search open tickets by code, subject or name' }) as HTMLInputElement;
+    expect(search.value).toBe('');
+    expect(within(dialog).getByText('Not confirmed')).toBeTruthy();
+    expect(within(dialog).getByText('Adding the chat doesn’t change who this ticket belongs to or where its mail goes.')).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'lid' } });
+    const pick = await within(dialog).findByRole('radio');
+    expect((pick as HTMLInputElement).checked).toBe(false);
+    expect((within(dialog).getByRole('button', { name: 'Add the chat' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(pick);
+    expect(within(dialog).getByText('Not the address this chat left, or one you can’t see.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add the chat' }));
+    await waitFor(() => expect(posted('/add')).toEqual([{ app: 'helpdesk', ticketId: '42' }]));
+  });
+
+  it('hands the chat to a colleague who may answer it, nobody chosen first', async () => {
+    await draw({ answer: withDesk((method, path) => (method === 'post' && path.endsWith('/hand') ? { data: {} } : undefined)) });
+    await waitFor(() => screen.getByRole('button', { name: 'Hand over' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hand over' }));
+    const dialog = await screen.findByRole('dialog');
+    const sam = await within(dialog).findByRole('radio', { name: 'Sam Okafor' });
+    expect((sam as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(sam);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hand to Sam' }));
+    await waitFor(() => expect(posted('/hand')).toEqual([{ to: SAM }]));
+    expect(world.toasts.map((toast) => toast.title)).toContain('Handed to Sam');
+  });
+
+  it('asks whether to tell the visitor it was passed on before closing a chat that is a ticket', async () => {
+    await draw({
+      conversations: [{ ...MARTA, became_table: 't-tickets', became_key: '42' }, VISITOR, TOMAS, INES],
+      answer: withDesk((method, path) => (path.endsWith('/link') ? { data: { link: ticketLink } } : method === 'post' && path.endsWith('/close') ? { data: {} } : undefined)),
+    });
+    await waitFor(() => expect(screen.getAllByText('Ticket T-1042').length).toBeGreaterThan(0));
+    // The rail: the ticket as it stands, never an enquiry's "Contact".
+    expect(screen.getByText('Address not confirmed: replies aren’t e-mailed.')).toBeTruthy();
+    expect(screen.getByText('3 lines kept on the ticket')).toBeTruthy();
+    expect(screen.queryByText('Contact')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
+    const dialog = await screen.findByRole('dialog');
+    expect((within(dialog).getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close chat' }));
+    await waitFor(() => expect(posted('/close')).toEqual([{ passedOn: true }]));
+  });
+});
+
+describe('the inbox Adminium orders', () => {
+  it('lists the page Adminium answers, in its order, with its waiting count', async () => {
+    await draw({ answer: (_method, path) => (path.includes('/inbox?') ? { data: { ids: ['3', '1'], total: 2, hasMore: true, counts: { waiting: 7, mine: 0, all: 2 } } } : undefined) });
+    await waitFor(() => expect(rowNames()).toEqual(['Tomas Reidy', 'Marta Kovac']));
+    expect(within(filter(/Waiting for a person/)).getByText('7')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
   });
 });

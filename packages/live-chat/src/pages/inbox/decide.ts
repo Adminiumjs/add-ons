@@ -78,7 +78,9 @@ export const staffFirst = (people: ReadonlyMap<string, string>, id: string | nul
  * What a staff line says. Staff read the event, never the stored English body:
  * - asked: the visitor pressed "Talk to a person";
  * - handed-over: the automatic answers handed the chat over themselves;
- * - taken, closed, reopened, enquiry: by a staff member, named;
+ * - taken, closed, reopened, enquiry, ticket, added: by a staff member, named;
+ * - handed: who handed it, and to whom (the line's `answer_ref`);
+ * - passed-on: the visitor read "We've passed this to our support team";
  * - left: the visitor left the page, timed at their last heartbeat.
  */
 export function systemLine(t: AddOnTranslate, message: Message, conversation: Conversation, people: ReadonlyMap<string, string>, locale: string): string {
@@ -100,6 +102,16 @@ export function systemLine(t: AddOnTranslate, message: Message, conversation: Co
       return visitor === null ? t('thread.line.leftVisitor', 'The visitor left the page · {time}', { time }) : t('thread.line.left', '{name} left the page · {time}', { name: visitor, time });
     case 'enquiry':
       return staff === null ? t('thread.line.enquirySomeone', 'An enquiry was made from this chat') : t('thread.line.enquiry', '{name} made an enquiry from this chat', { name: staff });
+    case 'ticket':
+      return staff === null ? t('thread.line.ticketSomeone', 'A ticket was made from this chat') : t('thread.line.ticket', '{name} made a ticket from this chat', { name: staff });
+    case 'added':
+      return staff === null ? t('thread.line.addedSomeone', 'This chat was added to a ticket') : t('thread.line.added', '{name} added this chat to a ticket', { name: staff });
+    case 'handed': {
+      const to = staffFirst(people, message.answerRef);
+      return staff === null || to === null ? t('thread.line.handedSomeone', 'The chat was handed to a colleague · {time}', { time }) : t('thread.line.handedTo', '{name} handed the chat to {to} · {time}', { name: staff, to, time });
+    }
+    case 'passed-on':
+      return t('thread.line.passedOn', 'The visitor was told the chat was passed to the support team');
     default:
       return message.body;
   }

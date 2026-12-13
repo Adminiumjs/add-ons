@@ -2,8 +2,10 @@
  * ONE CHAT (comp board 2's middle; 2f, 2g): its header with what a person may
  * do, the conversation, and the composer.
  *
- * - Take over, Make an enquiry, Close chat / Reopen chat and Ask Milo, each
- *   only for someone who may answer the chat's conversations; Ask Milo, and
+ * - Take over, Make a ticket / Add to a ticket (an app with a support desk),
+ *   Make an enquiry (an app that opens a table to the chat), Hand over,
+ *   Close chat / Reopen chat and Ask Milo, each only for someone who may
+ *   answer the chat's conversations (`Tickets.tsx`); Ask Milo, and
  *   Draft with Milo, only while the chat's Milo drafting is on, and Ask Milo
  *   only where Adminium can open Milo's panel for a page.
  * - Someone else answering it: Adminium refuses a take with their name, and
@@ -18,7 +20,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { Alert, Button, IconButton, Link, useAppToasts, useLocaleTag, useRecords, type AddOnTranslate } from '../shared/host.ts';
-import { chatRoutes, refusalOf, takenByOf, type ChatPerson, type Presence } from '../shared/chat.ts';
+import { chatRoutes, refusalOf, takenByOf, type ChatPerson, type ChatTarget, type Presence, type TicketLink } from '../shared/chat.ts';
 import { miloOpener, type Layout } from '../shared/live.ts';
 import { Avatar, Icon, Pill, SmallIcon, WebsiteChip, toneOf } from '../shared/parts.tsx';
 import { EMAIL_SETTINGS, PRIVACY } from '../shared/paths.ts';
@@ -27,6 +29,7 @@ import { Segs } from '../shared/Segs.tsx';
 import { useToast } from '../shared/toast.ts';
 import { mailLine } from './mailLine.ts';
 import { clockOf, startLine, systemLine } from './decide.ts';
+import { AddToTicketDialog, CloseDialog, HandDialog, MakeTicketDialog, ticketName } from './Tickets.tsx';
 
 /** The most messages of one chat one read names: the newest. */
 const THREAD_MAX = 199;
@@ -120,8 +123,45 @@ export function Thread({ t, conversation, answers, people, me, mayAnswer, miloOn
   const [drafting, setDrafting] = useState(false);
   const [busy, setBusy] = useState(false);
   const log = useRef<HTMLDivElement | null>(null);
+  // The apps this chat may become a row of: undefined while read, null on an Adminium without the route.
+  const [targets, setTargets] = useState<{ targets: readonly ChatTarget[]; subject: string } | null | undefined>(undefined);
+  const [link, setLink] = useState<TicketLink | null>(null);
+  const [dialog, setDialog] = useState<'make' | 'add' | 'hand' | 'close' | null>(null);
   // Milo's panel, where the host can open it (0.3.64 and later); none, no "Ask Milo".
   const askMilo = miloOpener();
+
+  useEffect(() => {
+    setBecame(conversation.becameTable === null || conversation.becameKey === null ? null : { table: conversation.becameTable, key: conversation.becameKey });
+  }, [conversation.becameTable, conversation.becameKey]);
+
+  useEffect(() => {
+    if (!mayAnswer) return;
+    let live = true;
+    setTargets(undefined);
+    chatRoutes.targets(conversation.id).then(
+      (read) => live && setTargets(read),
+      () => live && setTargets(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [conversation.id, mayAnswer]);
+
+  // The ticket this chat is linked to, as it stands now (followed through a merge).
+  useEffect(() => {
+    if (became === null) {
+      setLink(null);
+      return;
+    }
+    let live = true;
+    chatRoutes.link(conversation.id).then(
+      (read) => live && setLink(read),
+      () => live && setLink(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [conversation.id, became?.table, became?.key]); // eslint-disable-line react-hooks/exhaustive-deps -- the link moves with the row it names
 
   // The newest message in view.
   useEffect(() => {
@@ -168,22 +208,55 @@ export function Thread({ t, conversation, answers, people, me, mayAnswer, miloOn
       toast(t('thread.toast.took', 'You took over. Automatic answers stopped in this chat.'));
     });
 
+  const desks = (targets?.targets ?? []).filter((one) => one.kind === 'ticket');
+  // An Adminium without the targets route: the enquiry, as before; with it, only an app that opens a table to the chat.
+  const rowApp = targets === null ? undefined : (targets?.targets ?? []).find((one) => one.kind === 'row' && one.canMake);
+  const mayEnquire = targets === null || rowApp !== undefined;
+
   const enquiry = (): Promise<void> =>
     act(async () => {
-      const made = await chatRoutes.enquiry(conversation.id);
+      const made = await chatRoutes.enquiry(conversation.id, rowApp?.app);
       setBecame({ table: made.became.table, key: made.became.key });
       toast(t('thread.toast.enquiry', 'Enquiry {key} made in {table}', { key: made.became.key, table: tableName(made.became.table) }));
     });
 
-  const closeOrReopen = (): Promise<void> =>
+  const closeOrReopen = (passedOn = false): Promise<void> =>
     act(async () => {
       if (closed) {
         await chatRoutes.reopen(conversation.id);
         toast(t('thread.toast.reopened', 'Chat reopened'));
       } else {
-        await chatRoutes.close(conversation.id);
+        await chatRoutes.close(conversation.id, passedOn);
         toast(t('thread.toast.closed', 'Chat closed'));
       }
+    });
+
+  // A dialog's act: its refusal stays in the dialog, which says it; anything else closes it.
+  const dialogAct = async (run: () => Promise<void>): Promise<void> => {
+    await run();
+    setDialog(null);
+    onChanged();
+    read.refetch();
+  };
+
+  const makeTicket = (input: { app: string; subject: string; topicId: string | null }): Promise<void> =>
+    dialogAct(async () => {
+      const made = await chatRoutes.ticket(conversation.id, input);
+      setBecame({ table: made.ticket.tableId, key: made.ticket.ticketId });
+      toast(t('thread.toast.ticket', '{ticket} made', { ticket: ticketName(t, made.ticket.code) }));
+    });
+
+  const addToTicket = (input: { app: string; ticketId: string }): Promise<void> =>
+    dialogAct(async () => {
+      const made = await chatRoutes.addTo(conversation.id, input);
+      setBecame({ table: made.ticket.tableId, key: made.ticket.ticketId });
+      toast(t('thread.toast.added', 'Chat added to {ticket}', { ticket: ticketName(t, made.ticket.code) }));
+    });
+
+  const handTo = (to: ChatPerson): Promise<void> =>
+    dialogAct(async () => {
+      await chatRoutes.hand(conversation.id, to.id);
+      toast(t('thread.toast.handed', 'Handed to {name}', { name: to.firstName || to.name }));
     });
 
   const send = (): Promise<void> => {
@@ -270,13 +343,28 @@ export function Thread({ t, conversation, answers, people, me, mayAnswer, miloOn
           ) : null}
           {became === null ? null : (
             <span className="inline-flex h-9 items-center gap-[7px] rounded-[10px] bg-info-soft px-3.5 text-[13px] font-bold text-info">
-              <Icon name="inbox" />
-              <span className="font-mono">{t('thread.enquiryMade', 'Enquiry {key}', { key: became.key })}</span>
+              <Icon name={link === null ? 'inbox' : 'ticket'} />
+              <span className="font-mono">{link === null ? t('thread.enquiryMade', 'Enquiry {key}', { key: became.key }) : link.state === 'here' ? ticketName(t, link.code) : t('thread.linked', 'Linked to a ticket')}</span>
             </span>
           )}
-          {mayAnswer && became === null && !closed ? (
+          {mayAnswer && became === null && !closed && desks.some((one) => one.canMake) ? (
+            <Button variant="secondary" iconLeft={<Icon name="ticket" />} disabled={busy} onClick={() => setDialog('make')}>
+              {t('thread.ticket.title', 'Make a ticket')}
+            </Button>
+          ) : null}
+          {mayAnswer && became === null && !closed && desks.some((one) => one.canAdd) ? (
+            <Button variant="secondary" iconLeft={<Icon name="link" />} disabled={busy} onClick={() => setDialog('add')}>
+              {t('thread.add.title', 'Add to a ticket')}
+            </Button>
+          ) : null}
+          {mayAnswer && became === null && !closed && mayEnquire ? (
             <Button variant="secondary" iconLeft={<Icon name="file-plus-2" />} disabled={busy} onClick={() => void enquiry()}>
               {t('thread.enquiry', 'Make an enquiry')}
+            </Button>
+          ) : null}
+          {mayAnswer && !closed && targets !== null && targets !== undefined ? (
+            <Button variant="secondary" iconLeft={<Icon name="users" />} disabled={busy} onClick={() => setDialog('hand')}>
+              {t('thread.hand.go', 'Hand over')}
             </Button>
           ) : null}
           {mayAnswer ? (
@@ -285,7 +373,7 @@ export function Thread({ t, conversation, answers, people, me, mayAnswer, miloOn
                 {t('thread.reopen', 'Reopen chat')}
               </Button>
             ) : (
-              <Button variant="secondary" iconLeft={<Icon name="circle-x" />} disabled={busy} onClick={() => void closeOrReopen()}>
+              <Button variant="secondary" iconLeft={<Icon name="circle-x" />} disabled={busy} onClick={() => (link?.state === 'here' ? setDialog('close') : void closeOrReopen())}>
                 {t('thread.close', 'Close chat')}
               </Button>
             )
@@ -305,6 +393,14 @@ export function Thread({ t, conversation, answers, people, me, mayAnswer, miloOn
           )}
         </div>
       </header>
+      {mayAnswer && targets !== undefined && targets !== null ? (
+        <>
+          <MakeTicketDialog t={t} open={dialog === 'make'} targets={targets.targets} subject={targets.subject} onClose={() => setDialog(null)} onMake={makeTicket} />
+          <AddToTicketDialog t={t} open={dialog === 'add'} targets={targets.targets} conversationId={conversation.id} email={conversation.email} onClose={() => setDialog(null)} onAdd={addToTicket} />
+          <HandDialog t={t} open={dialog === 'hand'} conversationId={conversation.id} onClose={() => setDialog(null)} onHand={handTo} />
+        </>
+      ) : null}
+      <CloseDialog t={t} open={dialog === 'close'} onClose={() => setDialog(null)} onConfirm={(passedOn) => closeOrReopen(passedOn).then(() => setDialog(null))} />
       {takenBy !== null ? (
         <div className="px-5 pt-3">
           <Alert tone="info" role="alert" title={takenBy.firstName === '' ? t('thread.takenSomeone', 'Someone else is answering this chat.') : t('thread.taken', '{name} is answering this chat.', { name: takenBy.firstName })} />

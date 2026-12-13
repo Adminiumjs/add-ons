@@ -2,8 +2,11 @@
  * CHAT SETTINGS (comp 3a, 3b, 3c, 3d, 3e): the add-on's own page in the
  * Library, opened from the inbox's gear.
  *
- * - Opening hours, day by day, in the time zone the chat's hours are in, and
- *   "Closed until" a day (a holiday).
+ * - Opening hours, day by day, in the time zone the chat's hours are in,
+ *   "Closed until" a day (a holiday), and the public holidays it is closed on
+ *   (a set Holiday Calendars holds; without that add-on, a line saying so).
+ * - Where chats go: "Chats become tickets in" an app with a support desk, or
+ *   rows of an app that opens a table to the chat (only with two or more).
  * - The words outside hours and the welcome line, each in every language the
  *   chat offers (the language variations).
  * - Automatic answers: blocked until there is an answer, a daily limit and an
@@ -19,7 +22,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Button, DateInput, Link, PageActions, PageSurface, Popover, PopoverContent, PopoverTrigger, SegmentedControl, Skeleton, Stack, asDataError, useAccess, useLocaleTag, useNavigate, useRecords, useWrite, type AddOnTranslate } from '../shared/host.ts';
-import { chatRoutes, type AiState } from '../shared/chat.ts';
+import { chatRoutes, type AiState, type ChatTarget, type Holidays } from '../shared/chat.ts';
 import { isRightToLeft, languageName, useServerLanguages } from '../shared/languages.ts';
 import { Icon } from '../shared/parts.tsx';
 import { MILO_SETTINGS, PRIVACY, inboxAt } from '../shared/paths.ts';
@@ -44,7 +47,75 @@ export function dayName(day: Day, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + DAYS.indexOf(day))));
 }
 
-function Hours({ t, draft, change, zone, locale, languages, defaultLanguage }: { t: AddOnTranslate; draft: Draft; change: (next: (was: Draft) => Draft) => void; zone: string | null; locale: string; languages: readonly string[]; defaultLanguage: string }): ReactNode {
+/** "Closed on the public holidays of": the sets Holiday Calendars holds, and the next day off of the one chosen. */
+function HolidayRow({ t, draft, change, holidays, locale }: { t: AddOnTranslate; draft: Draft; change: (next: (was: Draft) => Draft) => void; holidays: Holidays; locale: string }): ReactNode {
+  const chosen = holidays.sets.find((one) => one.set === draft.holidays);
+  const next = chosen?.next ?? null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border py-[13px]">
+      <label htmlFor="chat-holidays" className="min-w-24 text-[13px] font-semibold">
+        {t('settings.hours.holidays', 'Closed on the public holidays of')}
+      </label>
+      {!holidays.installed ? (
+        <span className="text-[12.5px] text-fg-muted">{t('settings.hours.holidaysNone', 'Install the Holiday Calendars add-on to close on public holidays.')}</span>
+      ) : (
+        <>
+          <select id="chat-holidays" value={draft.holidays} onChange={(event) => change((was) => ({ ...was, holidays: event.target.value }))} className="h-9 rounded-[10px] border border-border-strong bg-surface px-2.5 text-[13px] text-fg">
+            <option value="">{t('settings.hours.holidaysOff', 'No public holidays')}</option>
+            {draft.holidays !== '' && chosen === undefined ? <option value={draft.holidays}>{draft.holidays}</option> : null}
+            {holidays.sets.map((one) => (
+              <option key={one.set} value={one.set}>
+                {holidaySetShown(one.country, one.region, locale)}
+              </option>
+            ))}
+          </select>
+          {next === null ? null : (
+            <span className="text-[11.5px] text-fg-subtle">
+              {t('settings.hours.holidaysNext', 'Next: {name}, {day}', { name: next.name, day: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${next.day}T00:00:00Z`)) })}
+            </span>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A holiday set by its country's name in the reader's language, and its area as Holiday Calendars names it. */
+export function holidaySetShown(country: string, region: string | null, locale: string): string {
+  let name = country;
+  try {
+    name = new Intl.DisplayNames([locale], { type: 'region' }).of(country) ?? country;
+  } catch {
+    // An unknown code: shown as stored.
+  }
+  return region === null ? name : `${name} · ${region}`;
+}
+
+/** "Chats become tickets in": the app a chat goes to, asked only when two or more take chats. */
+function Destination({ t, draft, change, targets }: { t: AddOnTranslate; draft: Draft; change: (next: (was: Draft) => Draft) => void; targets: readonly ChatTarget[] }): ReactNode {
+  const apps = [...new Map(targets.map((one) => [one.app, one])).values()];
+  if (apps.length < 2) return null;
+  return (
+    <section className="flex flex-col gap-2 rounded-[14px] border border-border bg-surface p-5 shadow-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="chat-takes-app" className="flex-1 text-[14.5px] font-bold tracking-[-0.01em]">
+          {t('settings.takes.title', 'Chats become tickets in:')}
+        </label>
+        <select id="chat-takes-app" value={draft.takesApp} onChange={(event) => change((was) => ({ ...was, takesApp: event.target.value }))} className="h-9 rounded-[10px] border border-border-strong bg-surface px-2.5 text-[13px] text-fg">
+          <option value="">{t('settings.takes.first', 'The first app, by name')}</option>
+          {apps.map((one) => (
+            <option key={one.app} value={one.app}>
+              {one.kind === 'ticket' ? t('settings.takes.desk', '{app} (tickets)', { app: one.appName }) : t('settings.takes.rows', '{app} ({table})', { app: one.appName, table: one.label })}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="m-0 text-[12.5px] text-fg-muted">{t('settings.takes.text', 'A question left outside hours goes there too. A person may still pick another app when they make a ticket.')}</p>
+    </section>
+  );
+}
+
+function Hours({ t, draft, change, zone, locale, languages, defaultLanguage, holidays }: { t: AddOnTranslate; draft: Draft; change: (next: (was: Draft) => Draft) => void; zone: string | null; locale: string; languages: readonly string[]; defaultLanguage: string; holidays: Holidays | null }): ReactNode {
   const setDay = (day: Day, next: Partial<Draft['hours'][Day]>): void => change((was) => ({ ...was, hours: { ...was.hours, [day]: { ...was.hours[day], ...next } } }));
   const issue = draftIssues(draft);
   return (
@@ -89,6 +160,7 @@ function Hours({ t, draft, change, zone, locale, languages, defaultLanguage }: {
           </span>
           <span className="text-[11.5px] text-fg-subtle">{t('settings.hours.closedUntilHint', 'For a holiday: closed every day before this one.')}</span>
         </div>
+        {holidays === null ? null : <HolidayRow t={t} draft={draft} change={change} holidays={holidays} locale={locale} />}
       </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -353,6 +425,8 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
   const [status, setStatus] = useState<ChatStatus | null>(null);
   const [ai, setAi] = useState<AiState | null>(null);
   const [pausedUntil, setPausedUntil] = useState<string | null>(null);
+  const [holidays, setHolidays] = useState<Holidays | null>(null);
+  const [targets, setTargets] = useState<readonly ChatTarget[]>([]);
 
   // The row as saved, read into the draft once it arrives (and again after a save).
   useEffect(() => {
@@ -369,6 +443,15 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
     );
     chatRoutes.pause().then(
       (read) => live && setPausedUntil(read.pausedUntil),
+      () => undefined,
+    );
+    // An Adminium without these routes answers null: the page shows neither.
+    chatRoutes.holidays().then(
+      (read) => live && setHolidays(read),
+      () => undefined,
+    );
+    chatRoutes.targets().then(
+      (read) => live && setTargets(read?.targets ?? []),
       () => undefined,
     );
     return () => {
@@ -431,7 +514,8 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
         <div className="flex flex-col gap-1 pb-1">
           <p className="m-0 text-[13px] text-fg-muted">{t('settings.lead', 'Live chat add-on. A chat window on your website; its conversations come into the chat inbox.')}</p>
         </div>
-        <Hours t={t} draft={shown} change={change} zone={status?.timeZone ?? null} locale={locale} languages={languages} defaultLanguage={defaultLanguage} />
+        <Hours t={t} draft={shown} change={change} zone={status?.timeZone ?? null} locale={locale} languages={languages} defaultLanguage={defaultLanguage} holidays={holidays} />
+        <Destination t={t} draft={shown} change={change} targets={targets} />
         <Welcome t={t} draft={shown} change={change} languages={languages} defaultLanguage={defaultLanguage} business={business} />
         <Automatic t={t} draft={shown} change={change} answers={answers.filter((one) => one.active).length} ai={ai} business={business} roles={status?.roles ?? NO_ROLES} onBlocked={(why) => toast(why, 'info')} />
         <Answers t={t} answers={answers} defaultLanguage={defaultLanguage} languages={languages} mayEdit={mayAnswers} onChanged={() => answersRead.refetch()} />

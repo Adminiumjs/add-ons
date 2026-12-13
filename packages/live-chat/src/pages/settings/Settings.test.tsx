@@ -317,6 +317,8 @@ describe('saving', () => {
       tell: null,
       transcripts_months: 6,
       theme: 'dark',
+      takes_app: null,
+      holidays: null,
     });
     expect(world.toasts.at(-1)?.title).toBe('Chat settings saved');
   });
@@ -352,5 +354,39 @@ describe('saving', () => {
     world.cannot.add('update:settings');
     await draw();
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+  });
+});
+
+describe('public holidays and where chats go', () => {
+  const HOLIDAYS = { data: { installed: true, sets: [{ set: 'GB/england-and-wales', country: 'GB', region: 'england-and-wales', next: { day: '2026-08-31', name: 'Summer bank holiday' } }], chosen: null } };
+  const TARGETS = {
+    data: {
+      subject: '',
+      targets: [
+        { app: 'crm', appName: 'CRM', kind: 'row', label: 'Enquiries', connectionId: 'c1', tableId: 't1', chosen: true, canMake: true, canAdd: false, topics: [] },
+        { app: 'helpdesk', appName: 'Helpdesk', kind: 'ticket', label: 'Tickets', connectionId: 'c1', tableId: 't2', chosen: false, canMake: true, canAdd: true, topics: [] },
+      ],
+    },
+  };
+  const routes: Answer = (_method, path) => (path.endsWith('/holidays') ? HOLIDAYS : path.includes('/targets') ? TARGETS : undefined);
+
+  it('closes on a holiday set Holiday Calendars holds, off until chosen, and names its next day', async () => {
+    await draw({ answer: routes });
+    const pick = (await screen.findByRole('combobox', { name: 'Closed on the public holidays of' })) as HTMLSelectElement;
+    expect(pick.value).toBe('');
+    fireEvent.change(pick, { target: { value: 'GB/england-and-wales' } });
+    expect(screen.getByText(/^Next: Summer bank holiday,/)).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Chats become tickets in:' }), { target: { value: 'helpdesk' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved()).toEqual(expect.objectContaining({ holidays: 'GB/england-and-wales', takes_app: 'helpdesk' })));
+  });
+
+  it('says to install Holiday Calendars without it, and shows neither on an Adminium without the routes', async () => {
+    await draw({ answer: (_method, path) => (path.endsWith('/holidays') ? { data: { installed: false, sets: [], chosen: null } } : undefined) });
+    expect(await screen.findByText('Install the Holiday Calendars add-on to close on public holidays.')).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Chats become tickets in:' })).toBeNull();
+    cleanup();
+    await draw();
+    expect(screen.queryByText('Closed on the public holidays of')).toBeNull();
   });
 });

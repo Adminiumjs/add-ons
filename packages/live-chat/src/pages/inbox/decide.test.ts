@@ -23,6 +23,8 @@ describe('the line under the composer once the visitor left', () => {
     expect(said['cap']).toEqual({ text: 'Marta has left the page. Your reply shows only if Marta comes back. Today’s e-mail replies to this chat are used up.', link: null });
     expect(said['no-email']).toEqual({ text: 'Marta has left the page. Your reply shows only if Marta comes back. No e-mail address was left in this chat.', link: null });
     expect(said['sample']).toEqual({ text: 'Marta has left the page. Your reply shows only if Marta comes back. This is a sample chat, so no e-mail goes out.', link: null });
+    expect(said['not-told']).toEqual({ text: 'Marta has left the page. Your reply shows only if Marta comes back. No e-mail goes out to this address yet.', link: null });
+    expect(said['unconfirmed']).toEqual({ text: 'Marta has left the page. Your reply shows only if Marta comes back. The ticket’s address isn’t confirmed, so your reply isn’t e-mailed.', link: null });
     for (const line of Object.values(said)) expect(line?.text).not.toMatch(/\b(she|he|her|him|they)\b/i);
     expect(new Set(Object.values(said).map((line) => line?.text)).size).toBe(MAIL_REASONS.length);
   });
@@ -71,5 +73,30 @@ describe('the inbox, decided', () => {
     expect(line('reopened', 'u-dana')).toBe('Dana reopened the chat');
     expect(line('left')).toBe('Marta left the page · 09:33');
     expect(line('enquiry', 'u-dana')).toBe('Dana made an enquiry from this chat');
+  });
+});
+
+describe('the staff lines of a chat and a support desk', () => {
+  const people = new Map([
+    ['u-dana', 'Dana Whitlock'],
+    ['u-sam', 'Sam Okafor'],
+  ]);
+  const conversation = conversationOf(MARTA);
+  const line = (event: string, more: Record<string, unknown> = {}) =>
+    systemLine(t, messageOf({ id: 90, conversation_id: 1, kind: 'system', body: 'stored English', event, author_id: 'u-dana', answer_ref: null, sent_at: '2026-07-28T09:30:00.000Z', ...more }), conversation, people, 'en-US');
+
+  it('names who made a ticket of the chat, or added it to one', () => {
+    expect(line('ticket')).toBe('Dana made a ticket from this chat');
+    expect(line('added')).toBe('Dana added this chat to a ticket');
+    expect(line('ticket', { author_id: null })).toBe('A ticket was made from this chat');
+  });
+
+  it('names who handed the chat over, and to whom, from the line itself', () => {
+    expect(line('handed', { answer_ref: 'u-sam' })).toMatch(/^Dana handed the chat to Sam · /);
+    expect(line('handed', { answer_ref: 'u-gone' })).toMatch(/^The chat was handed to a colleague · /);
+  });
+
+  it('says the visitor was told the chat was passed on', () => {
+    expect(line('passed-on', { author_id: null })).toBe('The visitor was told the chat was passed to the support team');
   });
 });

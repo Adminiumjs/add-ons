@@ -13,6 +13,18 @@
  *   POST conversations/:id/reopen    open again, mine
  *   POST conversations/:id/enquiry   "Make an enquiry": a row in the table an app opens to the chat
  *   POST conversations/:id/draft     "Draft with Milo": words to read, never sent
+ *   POST conversations/:id/ticket    "Make a ticket": a ticket in an app's support desk
+ *   POST conversations/:id/add       "Add to a ticket": the chat's lines on an open ticket
+ *   GET  conversations/:id/link      the ticket the chat is linked to, as it stands now
+ *   POST conversations/:id/hand      "Hand over": the chat is a colleague's now
+ *   GET  conversations/:id/people    the colleagues who may answer it
+ *   GET  targets                     the apps a chat may become a row of
+ *   GET  tickets                     open tickets an "Add to a ticket" search finds
+ *   GET  inbox                       a page of the inbox, its order and its counts
+ *   GET  holidays                    the holiday sets the hours may close on
+ *
+ * An Adminium older than the ticket routes answers them 404: the page then
+ * shows what it showed before (an enquiry, the inbox read in the page).
  *   GET  pause / POST resume         new chats paused by the breaker, and opened again
  *   GET  ai / POST ai/try            what the automatic answers can do here, and "Try a question"
  *
@@ -47,8 +59,12 @@ export interface ConversationView {
   became: { table: string; key: string } | null;
 }
 
-/** Why a reply was not mailed: no public address, no mail server, today's three used, no address left, a sample chat. */
-export const MAIL_REASONS = ['no-public-origin', 'no-mail-server', 'cap', 'no-email', 'sample'] as const;
+/**
+ * Why a reply was not mailed: no public address, no mail server, today's
+ * three used, no address left, a sample chat, a found person not told yet,
+ * or a ticket whose address nobody confirmed.
+ */
+export const MAIL_REASONS = ['no-public-origin', 'no-mail-server', 'cap', 'no-email', 'sample', 'not-told', 'unconfirmed'] as const;
 export type MailReason = (typeof MAIL_REASONS)[number];
 
 export interface Presence {
@@ -88,15 +104,112 @@ export interface Tried {
   tokensOut: number;
 }
 
+/** One app a chat may become a row of: a ticket in its support desk, or a row of the table it opens to the chat. */
+export interface ChatTarget {
+  app: string;
+  appName: string;
+  kind: 'ticket' | 'row';
+  label: string;
+  connectionId: string;
+  tableId: string;
+  chosen: boolean;
+  canMake: boolean;
+  canAdd: boolean;
+  topics: readonly { id: string; name: string; teamId: string | null }[];
+}
+
+/** A ticket made from a chat, or the one it was added to. */
+export interface MadeTicket {
+  ticket: { connectionId: string; tableId: string; ticketId: string; code: string | null; lines: number };
+  conversation: ConversationView;
+}
+
+/** The ticket a chat is linked to, as it stands now. */
+export type TicketLink =
+  | { state: 'here'; connectionId: string; tableId: string; ticketId: string; code: string | null; subject: string; ticketState: string; addressState: string; mergedFrom: string | null; lines: number }
+  | { state: 'gone' }
+  | { state: 'no-access' };
+
+/** An open ticket a search found. */
+export interface TicketCandidate {
+  ticketId: string;
+  code: string | null;
+  subject: string;
+  name: string | null;
+  email: string | null;
+  sameAddress: boolean;
+  state: string;
+  teamId: string | null;
+  updatedAt: string | null;
+  last: { side: string; body: string; at: string | null } | null;
+}
+
+/** One page of the inbox, as Adminium orders and counts it. */
+export interface InboxPage {
+  ids: readonly string[];
+  total: number;
+  hasMore: boolean;
+  counts: { waiting: number; mine: number; all: number };
+}
+
+/** The holiday sets Holiday Calendars holds, and the one the hours close on. */
+export interface Holidays {
+  installed: boolean;
+  sets: readonly { set: string; country: string; region: string | null; next: { day: string; name: string } | null }[];
+  chosen: string | null;
+}
+
 const data = <T,>(reply: unknown): T => (reply as { data: T }).data;
+const query = (params: Record<string, string | number | undefined>): string => {
+  const pairs = Object.entries(params).filter((pair): pair is [string, string | number] => pair[1] !== undefined && pair[1] !== '');
+  return pairs.length === 0 ? '' : `?${pairs.map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`).join('&')}`;
+};
+
+/** Null when this Adminium has no such route yet (an older one answers 404). */
+async function orNone<T>(read: () => Promise<T>): Promise<T | null> {
+  try {
+    return await read();
+  } catch (caught) {
+    if (refusalOf(caught).status === 404) return null;
+    throw caught;
+  }
+}
 
 export const chatRoutes = {
   presence: async (id: string): Promise<Presence> => data<Presence>(await api.get(conversation(id, 'presence'))),
   take: async (id: string, force = false): Promise<ConversationView> => data<ConversationView>(await api.post(conversation(id, 'take'), force ? { force: true } : {})),
   reply: async (id: string, body: string, drafted: boolean): Promise<Replied> => data<Replied>(await api.post(conversation(id, 'reply'), { body, ...(drafted ? { drafted: true } : {}) })),
-  close: async (id: string): Promise<ConversationView> => data<ConversationView>(await api.post(conversation(id, 'close'), {})),
+  close: async (id: string, passedOn = false): Promise<ConversationView> => data<ConversationView>(await api.post(conversation(id, 'close'), passedOn ? { passedOn: true } : {})),
   reopen: async (id: string): Promise<ConversationView> => data<ConversationView>(await api.post(conversation(id, 'reopen'), {})),
-  enquiry: async (id: string): Promise<Enquired> => data<Enquired>(await api.post(conversation(id, 'enquiry'), {})),
+  enquiry: async (id: string, app?: string): Promise<Enquired> => data<Enquired>(await api.post(conversation(id, 'enquiry'), app === undefined ? {} : { app })),
+  ticket: async (id: string, input: { app: string; subject: string; topicId: string | null }): Promise<MadeTicket> => data<MadeTicket>(await api.post(conversation(id, 'ticket'), input)),
+  addTo: async (id: string, input: { app: string; ticketId: string }): Promise<MadeTicket> => data<MadeTicket>(await api.post(conversation(id, 'add'), input)),
+  hand: async (id: string, to: string): Promise<ConversationView> => data<ConversationView>(await api.post(conversation(id, 'hand'), { to })),
+  people: async (id: string): Promise<readonly ChatPerson[]> => data<{ people?: ChatPerson[] } | undefined>(await api.get(conversation(id, 'people')))?.people ?? [],
+  /** The apps a chat may become a row of; null on an Adminium without the route. */
+  targets: async (id?: string): Promise<{ targets: readonly ChatTarget[]; subject: string } | null> =>
+    orNone(async () => {
+      const read = data<{ targets?: unknown; subject?: unknown } | undefined>(await api.get(`${BASE}/targets${query({ conversation: id })}`));
+      return Array.isArray(read?.targets) ? { targets: read.targets as ChatTarget[], subject: typeof read.subject === 'string' ? read.subject : '' } : null;
+    }),
+  /** The ticket a chat is linked to; null when none, or on an Adminium without the route. */
+  link: async (id: string): Promise<TicketLink | null> =>
+    orNone(async () => {
+      const link = data<{ link?: TicketLink | null } | undefined>(await api.get(conversation(id, 'link')))?.link;
+      return typeof link === 'object' && link !== null && typeof link.state === 'string' ? link : null;
+    }),
+  tickets: async (input: { app: string; q: string; conversation: string }): Promise<readonly TicketCandidate[]> => data<{ candidates?: TicketCandidate[] } | undefined>(await api.get(`${BASE}/tickets${query(input)}`))?.candidates ?? [],
+  /** A page of the inbox; null on an Adminium without the route. */
+  inbox: async (input: { filter: string; q: string; page: number; pageSize: number }): Promise<InboxPage | null> =>
+    orNone(async () => {
+      const read = data<InboxPage | undefined>(await api.get(`${BASE}/inbox${query(input)}`));
+      return Array.isArray(read?.ids) && typeof read.counts === 'object' ? read : null;
+    }),
+  holidays: async (): Promise<Holidays | null> =>
+    orNone(async () => {
+      const read = data<Holidays | undefined>(await api.get(`${BASE}/holidays`));
+      return Array.isArray(read?.sets) ? read : null;
+    }),
   draft: async (id: string): Promise<{ draft: string; tokens: number }> => data<{ draft: string; tokens: number }>(await api.post(conversation(id, 'draft'), {})),
   pause: async (): Promise<{ pausedUntil: string | null }> => data<{ pausedUntil: string | null }>(await api.get(`${BASE}/pause`)),
   resume: async (): Promise<{ resumed: boolean }> => data<{ resumed: boolean }>(await api.post(`${BASE}/resume`, {})),

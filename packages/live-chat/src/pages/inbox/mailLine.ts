@@ -11,7 +11,8 @@
  * - no public address: the same pattern, with its link to Privacy and public pages;
  * - today's three e-mail replies used: the same pattern, its own reason;
  * - no address left: the same pattern, its own reason;
- * - a sample chat: no e-mail goes out from one.
+ * - a sample chat: no e-mail goes out from one;
+ * - a chat made into a ticket whose address nobody confirmed: never mailed.
  *
  * The visitor is named by what they typed, never by a pronoun: a visitor has
  * no stored gender, and eight languages would each need to guess one.
@@ -49,5 +50,9 @@ export function mailLine(t: AddOnTranslate, presence: Pick<Presence, 'presence' 
       return { text: `${left} ${t('thread.mail.noEmail', 'No e-mail address was left in this chat.')}`, link: null };
     case 'sample':
       return { text: `${left} ${t('thread.mail.sample', 'This is a sample chat, so no e-mail goes out.')}`, link: null };
+    case 'not-told':
+      return { text: `${left} ${t('thread.mail.notTold', 'No e-mail goes out to this address yet.')}`, link: null };
+    case 'unconfirmed':
+      return { text: `${left} ${t('thread.mail.unconfirmed', 'The ticket’s address isn’t confirmed, so your reply isn’t e-mailed.')}`, link: null };
   }
 }

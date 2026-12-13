@@ -4,7 +4,7 @@
  * Read from the one settings row into a draft the page changes, and written
  * back by "Save changes" as the columns Adminium reads (`hours`, `welcome`,
  * `outside_words`, `automatic`, `daily_tokens`, `milo_drafts`, `tell`,
- * `transcripts_months`, `theme`, `closed_until`). A JSON column left empty
+ * `transcripts_months`, `theme`, `closed_until`, `takes_app`, `holidays`). A JSON column left empty
  * means the stock words, no hours (always outside hours) and "tell every
  * reader": the page writes null, never an empty object, for those.
  */
@@ -44,6 +44,10 @@ export interface Draft {
   /** Null: kept until removed. */
   months: number | null;
   theme: Theme;
+  /** The app chats become tickets or rows of, by its key; empty: the first by name. */
+  takesApp: string;
+  /** The holiday set the hours close on (`GB/england-and-wales`); empty: none. */
+  holidays: string;
 }
 
 /**
@@ -120,6 +124,8 @@ export function draftOf(row: DataRow | undefined): Draft {
     tell: tellOf(row?.['tell']),
     months: row === undefined ? 12 : months === null || months === undefined ? null : Number(months),
     theme,
+    takesApp: typeof row?.['takes_app'] === 'string' ? row['takes_app'] : '',
+    holidays: typeof row?.['holidays'] === 'string' ? row['holidays'] : '',
   };
 }
 
@@ -178,6 +184,8 @@ export function valuesOf(draft: Draft): Record<string, DataValue> {
     milo_drafts: draft.miloDrafts,
     tell: (draft.tell.length === 0 ? null : draft.tell) as unknown as DataValue,
     transcripts_months: draft.months,
+    takes_app: draft.takesApp === '' ? null : draft.takesApp,
+    holidays: draft.holidays === '' ? null : draft.holidays,
     theme: draft.theme,
   };
 }
