@@ -336,6 +336,7 @@
   "editor.upload.big": "Soubor je větší než {size}",
   "editor.upload.cap": "Poslali jste tolik souborů, kolik denně přijímáme. Zkuste to zítra.",
   "editor.upload.failed": "Soubor se nepodařilo odeslat. Zkuste to znovu.",
+  "editor.upload.found": "Kontrola malwaru v tomto souboru něco označila, proto nebyl uložen. Pošlete jiný soubor.",
   "editor.upload.heic": "Fotka je ve formátu HEIC, ze kterého tisknout nemůžeme. Uložte ji jako JPEG nebo PNG a nahrajte znovu.",
   "editor.upload.kindLogo": "Tohle není SVG, PDF, PNG ani JPEG",
   "editor.upload.kindOther": "Tento typ souboru tu nelze použít.",

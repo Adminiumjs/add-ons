@@ -336,6 +336,7 @@
   "editor.upload.big": "檔案超過 {size}",
   "editor.upload.cap": "你今天傳送的檔案已達每日上限。請明天再試。",
   "editor.upload.failed": "檔案傳送失敗。請再試一次。",
+  "editor.upload.found": "惡意軟體檢查在此檔案中標記了問題，因此未保留該檔案。請傳送其他檔案。",
   "editor.upload.heic": "這張照片是 HEIC 格式，我們無法用它印刷。請另存為 JPEG 或 PNG 後重新上傳。",
   "editor.upload.kindLogo": "這不是 SVG、PDF、PNG 或 JPEG 檔案",
   "editor.upload.kindOther": "這裡不能使用這種檔案。",

@@ -336,6 +336,7 @@
   "editor.upload.big": "Ce fichier dépasse {size}",
   "editor.upload.cap": "Vous avez envoyé autant de fichiers que nous en acceptons par jour. Réessayez demain.",
   "editor.upload.failed": "Ce fichier n’a pas pu être envoyé. Réessayez.",
+  "editor.upload.found": "Un contrôle antimalware a signalé quelque chose dans ce fichier : il n’a donc pas été conservé. Envoyez un autre fichier.",
   "editor.upload.heic": "Cette photo est au format HEIC, que nous ne pouvons pas imprimer. Enregistrez-la en JPEG ou PNG et envoyez-la de nouveau.",
   "editor.upload.kindLogo": "Ce n’est pas un SVG, PDF, PNG ou JPEG",
   "editor.upload.kindOther": "Ce type de fichier ne peut pas être utilisé ici.",

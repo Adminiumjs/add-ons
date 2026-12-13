@@ -86,6 +86,8 @@ export function uploadProblem(t: Translate, error: unknown, accept: readonly str
     if (reason === 'kind') return { text: wrongKind(t, accept) };
     if (reason === 'cap') return { text: t('editor.upload.cap', 'You’ve sent as many files as we take in a day. Try again tomorrow.') };
     if (reason === 'quota') return { text: t('editor.upload.quota', 'We can’t take files just now. Try again later.') };
+    // The shop's malware scanner found something in it: nothing of it was kept.
+    if (reason === 'found') return { text: t('editor.upload.found', 'Something in that file was flagged by a malware check, so it wasn’t kept. Send a different file.') };
   }
   if (code === 'PUBLIC_RATE_LIMITED') return { text: t('editor.error.rate', 'Too many tries. Wait a minute and try again.') };
   return { text: t('editor.upload.failed', 'That file couldn’t be sent. Try again.') };

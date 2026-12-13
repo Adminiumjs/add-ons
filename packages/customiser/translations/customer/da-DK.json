@@ -336,6 +336,7 @@
   "editor.upload.big": "Filen er større end {size}",
   "editor.upload.cap": "Du har sendt så mange filer, som vi tager imod på en dag. Prøv igen i morgen.",
   "editor.upload.failed": "Filen kunne ikke sendes. Prøv igen.",
+  "editor.upload.found": "En malwarekontrol markerede noget i filen, så den blev ikke gemt. Send en anden fil.",
   "editor.upload.heic": "Fotoet er i HEIC, som vi ikke kan trykke fra. Gem det som JPEG eller PNG, og upload det igen.",
   "editor.upload.kindLogo": "Det er ikke en SVG, PDF, PNG eller JPEG",
   "editor.upload.kindOther": "Den slags fil kan ikke bruges her.",
