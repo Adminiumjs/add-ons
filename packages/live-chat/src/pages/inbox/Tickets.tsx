@@ -37,6 +37,7 @@ export function ticketRefusal(t: AddOnTranslate, caught: unknown): string | null
   if (said.reason === 'not-open') return t('thread.add.notOpen', 'That ticket is no longer open.');
   if (said.reason === 'gone') return t('thread.add.gone', 'That ticket is gone.');
   if (said.reason === 'already') return t('thread.ticket.already', 'Someone else linked this chat at the same time.');
+  if (said.reason === 'not-desk-agent') return t('thread.ticket.notAgent', 'Only an agent of the support desk makes tickets from chats.');
   if (said.reason === 'not-a-colleague') return t('thread.hand.notColleague', 'That person may not answer this chat.');
   return null;
 }

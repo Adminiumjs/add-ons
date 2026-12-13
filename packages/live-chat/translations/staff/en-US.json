@@ -124,6 +124,7 @@
   "thread.ticket.make": "Make the ticket",
   "thread.ticket.needSubject": "Write a subject first.",
   "thread.ticket.noTopic": "No topic",
+  "thread.ticket.notAgent": "Only an agent of the support desk makes tickets from chats.",
   "thread.ticket.subject": "Subject",
   "thread.ticket.title": "Make a ticket",
   "thread.ticket.topic": "Topic",

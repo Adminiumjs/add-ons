@@ -124,6 +124,7 @@
   "thread.ticket.make": "Créer le ticket",
   "thread.ticket.needSubject": "Écrivez d’abord un objet.",
   "thread.ticket.noTopic": "Aucun sujet",
+  "thread.ticket.notAgent": "Seul un agent du support crée des tickets à partir des discussions.",
   "thread.ticket.subject": "Objet",
   "thread.ticket.title": "Créer un ticket",
   "thread.ticket.topic": "Sujet",

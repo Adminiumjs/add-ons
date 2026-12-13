@@ -379,6 +379,23 @@ describe('a chat and a support desk', () => {
     expect(screen.queryByRole('button', { name: 'Make an enquiry' })).toBeNull();
   });
 
+  it('offers no ticket to someone who answers chats but is no agent of the desk', async () => {
+    await draw({ answer: (_method, path) => (path.includes('/targets') ? { data: { targets: [{ ...desk, canMake: false, canAdd: false }], subject: '' } } : undefined) });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Hand over' })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Make a ticket' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add to a ticket' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Make an enquiry' })).toBeNull();
+  });
+
+  it('says so when the desk refuses the ticket to someone who is no longer one of its agents', async () => {
+    await draw({ answer: withDesk((method, path) => (method === 'post' && path.endsWith('/ticket') ? (() => { throw new Refused('DESK_NOT_AGENT', 'Only an active agent of the desk makes a ticket from a chat or adds a chat to one.', { reason: 'not-desk-agent', app: 'helpdesk' }); })() : undefined)) });
+    await waitFor(() => screen.getByRole('button', { name: 'Make a ticket' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make a ticket' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Make the ticket' }));
+    expect(await within(dialog).findByText('Only an agent of the support desk makes tickets from chats.')).toBeTruthy();
+  });
+
   it('keeps the enquiry and offers no ticket on an Adminium without the routes', async () => {
     await draw();
     expect(screen.getByRole('button', { name: 'Make an enquiry' })).toBeTruthy();

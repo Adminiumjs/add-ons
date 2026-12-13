@@ -124,6 +124,7 @@
   "thread.ticket.make": "Opret sagen",
   "thread.ticket.needSubject": "Skriv først et emne.",
   "thread.ticket.noTopic": "Ingen kategori",
+  "thread.ticket.notAgent": "Kun en medarbejder i supporten laver sager ud fra chats.",
   "thread.ticket.subject": "Emne",
   "thread.ticket.title": "Opret en sag",
   "thread.ticket.topic": "Kategori",

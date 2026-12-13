@@ -124,6 +124,7 @@
   "thread.ticket.make": "Ticket erstellen",
   "thread.ticket.needSubject": "Schreiben Sie zuerst einen Betreff.",
   "thread.ticket.noTopic": "Kein Thema",
+  "thread.ticket.notAgent": "Nur Mitarbeitende des Supports machen aus Chats Tickets.",
   "thread.ticket.subject": "Betreff",
   "thread.ticket.title": "Ticket erstellen",
   "thread.ticket.topic": "Thema",

@@ -124,6 +124,7 @@
   "thread.ticket.make": "创建工单",
   "thread.ticket.needSubject": "请先填写主题。",
   "thread.ticket.noTopic": "无类别",
+  "thread.ticket.notAgent": "只有支持台的客服才能把聊天转为工单。",
   "thread.ticket.subject": "主题",
   "thread.ticket.title": "创建工单",
   "thread.ticket.topic": "类别",

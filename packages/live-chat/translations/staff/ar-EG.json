@@ -124,6 +124,7 @@
   "thread.ticket.make": "إنشاء التذكرة",
   "thread.ticket.needSubject": "اكتب الموضوع أولًا.",
   "thread.ticket.noTopic": "بدون فئة",
+  "thread.ticket.notAgent": "وكلاء مكتب الدعم وحدهم يصنعون تذاكر من المحادثات.",
   "thread.ticket.subject": "الموضوع",
   "thread.ticket.title": "إنشاء تذكرة",
   "thread.ticket.topic": "الفئة",

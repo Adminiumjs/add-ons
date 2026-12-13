@@ -124,6 +124,7 @@
   "thread.ticket.make": "Vytvořit tiket",
   "thread.ticket.needSubject": "Nejprve napište předmět.",
   "thread.ticket.noTopic": "Bez tématu",
+  "thread.ticket.notAgent": "Tikety z chatů vytváří jen agent podpory.",
   "thread.ticket.subject": "Předmět",
   "thread.ticket.title": "Vytvořit tiket",
   "thread.ticket.topic": "Téma",
