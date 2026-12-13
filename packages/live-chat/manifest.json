@@ -1093,6 +1093,38 @@
               "zh-CN": "聊天窗口外观",
               "zh-TW": "聊天視窗外觀"
             }
+          },
+          {
+            "ref": "takes_app",
+            "type": "text",
+            "maxLength": 80,
+            "nullable": true,
+            "label": {
+              "en-US": "Chats become tickets in",
+              "de-DE": "Chats werden zu Tickets in",
+              "fr-FR": "Les chats deviennent des tickets dans",
+              "da-DK": "Chats bliver til sager i",
+              "cs-CZ": "Chaty se stávají tikety v",
+              "ar-EG": "تصبح المحادثات تذاكر في",
+              "zh-CN": "聊天转为工单的位置",
+              "zh-TW": "聊天轉為工單的位置"
+            }
+          },
+          {
+            "ref": "holidays",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Closed on the public holidays of",
+              "de-DE": "Geschlossen an den Feiertagen von",
+              "fr-FR": "Fermé les jours fériés de",
+              "da-DK": "Lukket på helligdagene i",
+              "cs-CZ": "Zavřeno o státních svátcích",
+              "ar-EG": "مغلق في العطلات الرسمية في",
+              "zh-CN": "在以下地区的公共假日关闭",
+              "zh-TW": "在以下地區的國定假日關閉"
+            }
           }
         ]
       }

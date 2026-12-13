@@ -66,5 +66,7 @@
   "Look of the chat window": "聊天窗口外观",
   "Chat agent": "聊天客服",
   "Chat settings manager": "聊天设置管理员",
-  "Live chat": "在线聊天"
+  "Live chat": "在线聊天",
+  "Chats become tickets in": "聊天转为工单的位置",
+  "Closed on the public holidays of": "在以下地区的公共假日关闭"
 }

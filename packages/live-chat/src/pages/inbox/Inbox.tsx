@@ -8,6 +8,11 @@
  * "Waiting for a person" (oldest waiting first, with how long each has
  * waited), "Mine" and "All".
  *
+ * Where Adminium orders the inbox itself, the list is its pages, fifty at a
+ * time with "Show more", and its search reaches every chat (names, addresses
+ * and words a person may read, never a masked one); an older Adminium leaves
+ * the newest chats read here, filtered in the page.
+ *
  * Live where the host can follow a table (0.3.64): a visitor's new chat or
  * message makes the lists read again. `?conversation=<id>` opens one chat;
  * Adminium's "a chat is waiting" notice links there.
@@ -15,7 +20,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Link, PageActions, PageSurface, Sheet, SheetBody, Spinner, useAccess, useLocaleTag, useNavigate, useRecords, type AddOnTranslate } from '../shared/host.ts';
-import { chatRoutes, readMe, readPeople, type Presence } from '../shared/chat.ts';
+import { chatRoutes, readMe, readPeople, type InboxPage, type Presence } from '../shared/chat.ts';
 import { useLayout, useLive, useNow } from '../shared/live.ts';
 import { Avatar, Icon, WebsiteChip, toneOf } from '../shared/parts.tsx';
 import { conversationAt, settingsAt } from '../shared/paths.ts';
@@ -27,6 +32,8 @@ import { Thread } from './Thread.tsx';
 
 /** The most chats, and the most recent messages, one read names. */
 export const READ_MAX = 199;
+/** How many chats one page of Adminium's inbox names. */
+export const INBOX_PAGE = 50;
 /** How often an open chat asks whether its visitor is still on the page. */
 export const PRESENCE_EVERY_MS = 60_000;
 
@@ -133,8 +140,50 @@ export function Inbox({ t, conversationId }: { t: AddOnTranslate; conversationId
   const settingsRow = settingsRead.rows[0];
   const miloOn = settingsRow !== undefined && (settingsRow['milo_drafts'] === true || settingsRow['milo_drafts'] === 1 || settingsRow['milo_drafts'] === '1');
 
-  const typed = query.trim().toLowerCase();
-  const list = shown(conversations, filter, me, recent).filter((conversation) => typed === '' || [conversation.name ?? '', conversation.email ?? '', latest.get(conversation.id)?.body ?? ''].join(' ').toLowerCase().includes(typed));
+  // Adminium's own inbox: undefined until it answers, null on an Adminium without it.
+  const [pages, setPages] = useState(1);
+  const [served, setServed] = useState<{ ids: readonly string[]; counts: InboxPage['counts']; hasMore: boolean } | null | undefined>(undefined);
+  const typedRaw = query.trim();
+  useEffect(() => setPages(1), [filter, typedRaw]);
+  useEffect(() => {
+    if (!mayRead || served === null) return;
+    let live = true;
+    const timer = setTimeout(
+      () => {
+        Promise.all(Array.from({ length: pages }, (_, index) => chatRoutes.inbox({ filter, q: typedRaw, page: index + 1, pageSize: INBOX_PAGE }))).then(
+          (read) => {
+            if (!live) return;
+            if (read.some((one) => one === null)) {
+              setServed(null);
+              return;
+            }
+            const got = read as InboxPage[];
+            setServed({ ids: [...new Set(got.flatMap((one) => one.ids))], counts: got[0]!.counts, hasMore: got[got.length - 1]!.hasMore });
+          },
+          () => live && setServed((was) => (was === undefined ? null : was)),
+        );
+      },
+      typedRaw === '' ? 0 : 250,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // A live change re-reads the pages: the rows read here change with it.
+  }, [mayRead, filter, typedRaw, pages, conversationsRead.rows]); // eslint-disable-line react-hooks/exhaustive-deps -- `served` only switches the fallback on
+  const servedIds = served?.ids ?? [];
+  const servedRead = useRecords('conversations', { filter: [{ column: 'id', op: 'in', value: servedIds as string[] }], pageSize: Math.max(1, servedIds.length), enabled: mayRead && servedIds.length > 0 });
+  const servedRows = useMemo(() => {
+    const byId = new Map([...conversations, ...servedRead.rows.map(conversationOf)].map((one) => [one.id, one]));
+    return servedIds.map((id) => byId.get(id)).filter((one): one is Conversation => one !== undefined);
+  }, [servedIds, servedRead.rows, conversations]);
+
+  const typed = typedRaw.toLowerCase();
+  const list =
+    served === null || served === undefined
+      ? shown(conversations, filter, me, recent).filter((conversation) => typed === '' || [conversation.name ?? '', conversation.email ?? '', latest.get(conversation.id)?.body ?? ''].join(' ').toLowerCase().includes(typed))
+      : servedRows;
+  const waitingShown = served === null || served === undefined ? waitingCount(conversations) : served.counts.waiting;
   const current = conversations.find((conversation) => conversation.id === conversationId) ?? (layout === 'phone' ? undefined : list[0]);
 
   // On the page or left, and the reply mail's state: asked when a chat opens, as its messages come, and every minute.
@@ -184,7 +233,7 @@ export function Inbox({ t, conversationId }: { t: AddOnTranslate; conversationId
         </div>
         <div role="group" aria-label={t('inbox.filters', 'Filter conversations')} className="flex flex-wrap gap-1.5">
           {FILTERS.map((one) => (
-            <FilterButton key={one} t={t} filter={one} on={filter === one} count={waitingCount(conversations)} onPick={setFilter} />
+            <FilterButton key={one} t={t} filter={one} on={filter === one} count={waitingShown} onPick={setFilter} />
           ))}
         </div>
       </div>
@@ -201,6 +250,13 @@ export function Inbox({ t, conversationId }: { t: AddOnTranslate; conversationId
             onOpen={() => open(conversation.id)}
           />
         ))}
+        {served?.hasMore === true ? (
+          <div className="flex justify-center py-3">
+            <button type="button" onClick={() => setPages((was) => was + 1)} className="h-8 rounded-[10px] border border-border-strong bg-surface px-3 text-[12.5px] font-bold text-fg-muted hover:bg-surface-3">
+              {t('inbox.more', 'Show more')}
+            </button>
+          </div>
+        ) : null}
         {list.length === 0 && !conversationsRead.loading ? <p className="m-0 px-4 py-7 text-center text-[12.5px] text-fg-subtle">{t('inbox.none', 'No conversations')}</p> : null}
         {conversationsRead.loading ? (
           <div className="flex justify-center py-7">

@@ -66,5 +66,7 @@
   "Look of the chat window": "聊天視窗外觀",
   "Chat agent": "聊天客服",
   "Chat settings manager": "聊天設定管理員",
-  "Live chat": "線上聊天"
+  "Live chat": "線上聊天",
+  "Chats become tickets in": "聊天轉為工單的位置",
+  "Closed on the public holidays of": "在以下地區的國定假日關閉"
 }

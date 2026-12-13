@@ -9,16 +9,19 @@
  * - "Contact" only once the chat became a row ("Make an enquiry"): a typed
  *   address is never matched to a contact by itself.
  * - When it started, its language, and every automatic answer it was given.
+ * - The ticket it was made into or added to, as it stands now: gone, or one
+ *   the reader may not open, said so.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { useLocaleTag, useRecords, type AddOnTranslate } from '../shared/host.ts';
-import type { Presence } from '../shared/chat.ts';
+import { chatRoutes, type Presence, type TicketLink } from '../shared/chat.ts';
 import { Avatar, Icon, MicroTitle, SmallIcon, toneOf } from '../shared/parts.tsx';
 import { initialsOf, messageOf, pageOf, type Answer, type Conversation } from '../shared/rows.ts';
 import { clockOf, whenOf } from './decide.ts';
 import { Segs } from '../shared/Segs.tsx';
 import { questionOf, tableName } from './Thread.tsx';
+import { TicketBlock } from './Tickets.tsx';
 
 /** A language's name in the reader's own language: "English", "German"; Chinese by its script. */
 export function languageIn(tag: string, locale: string): string {
@@ -56,6 +59,23 @@ export function Rail({ t, conversation, answers, presence, onClose }: { t: AddOn
   const lastSeen = presence?.lastVisitorAt === null || presence?.lastVisitorAt === undefined ? null : Date.parse(presence.lastVisitorAt);
   const became = conversation.becameTable === null || conversation.becameKey === null ? null : { table: conversation.becameTable, key: conversation.becameKey };
   const named = conversation.name !== null || conversation.email !== null;
+  const [link, setLink] = useState<TicketLink | null>(null);
+  useEffect(() => {
+    if (became === null) {
+      setLink(null);
+      return;
+    }
+    let live = true;
+    chatRoutes.link(conversation.id).then(
+      (read) => live && setLink(read),
+      () => live && setLink(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [conversation.id, conversation.becameTable, conversation.becameKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the link moves with the row it names
+  // A chat made into a ticket: the ticket block says it, never "Contact" or "Enquiry".
+  const enquiry = link === null ? became : null;
 
   return (
     <aside aria-label={t('rail.details', 'Visitor details')} className="flex w-64 shrink-0 flex-col gap-[18px] overflow-auto border-s border-border bg-surface p-5">
@@ -107,9 +127,9 @@ export function Rail({ t, conversation, answers, presence, onClose }: { t: AddOn
             </a>
           </Entry>
         )}
-        {became === null ? null : (
+        {enquiry === null ? null : (
           <Entry label={t('rail.contact', 'Contact')}>
-            <span className="text-[13px] font-bold text-accent">{t('rail.row', '{key} in {table}', { key: became.key, table: tableName(became.table) })}</span>
+            <span className="text-[13px] font-bold text-accent">{t('rail.row', '{key} in {table}', { key: enquiry.key, table: tableName(enquiry.table) })}</span>
           </Entry>
         )}
         <Entry label={t('rail.started', 'Started')}>
@@ -118,15 +138,16 @@ export function Rail({ t, conversation, answers, presence, onClose }: { t: AddOn
         <Entry label={t('rail.language', 'Language')}>
           <span className="text-[13px]">{languageIn(conversation.language, locale)}</span>
         </Entry>
-        {became === null ? null : (
+        {enquiry === null ? null : (
           <Entry label={t('rail.enquiry', 'Enquiry')}>
             <span className="flex flex-wrap gap-1.5 text-[13px]">
-              <span className="font-mono text-[12.5px] font-bold text-accent">{became.key}</span>
-              <span className="text-fg-muted">{t('rail.in', 'in {table}', { table: tableName(became.table) })}</span>
+              <span className="font-mono text-[12.5px] font-bold text-accent">{enquiry.key}</span>
+              <span className="text-fg-muted">{t('rail.in', 'in {table}', { table: tableName(enquiry.table) })}</span>
             </span>
           </Entry>
         )}
       </dl>
+      <TicketBlock t={t} link={link} />
       {automatic.length === 0 ? null : (
         <div className="flex flex-col gap-2 border-t border-border pt-4">
           <MicroTitle>{t('rail.used', 'Automatic answers in this chat')}</MicroTitle>
