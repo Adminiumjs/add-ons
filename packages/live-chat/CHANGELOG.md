@@ -1,5 +1,11 @@
 # @adminium/add-on-live-chat
 
+## 1.0.45
+
+### Patch Changes
+
+- 46f4c4c: On an Adminium that offers it, a chat can be made into a Support Desk ticket or added to an open one, handed to a colleague, and closed with "We've passed this to our support team". The rail shows the linked ticket. The inbox pages and searches every chat on the server. The settings choose which app chats become tickets in, and the Holiday Calendars set the hours close on. An older Adminium shows what it showed before.
+
 ## 1.0.44
 
 ## 1.0.43

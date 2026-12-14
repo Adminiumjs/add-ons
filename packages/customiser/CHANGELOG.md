@@ -1,5 +1,11 @@
 # @adminium/add-on-customiser
 
+## 1.0.45
+
+### Patch Changes
+
+- 8950a3a: A logo or photo the shop's malware scanner flags is no longer reported as a failed send. The customer is told a malware check flagged it and that nothing of it was kept, and is asked for a different file.
+
 ## 1.0.44
 
 ## 1.0.43
