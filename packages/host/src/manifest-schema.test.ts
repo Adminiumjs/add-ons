@@ -425,8 +425,7 @@ const HOST_ROOTS: readonly { name: string; root: string }[] = [
    * direction (a returns wizard mounting `record.actions`). Its 0.2.0 line
    * moves returns out of the app, so the carrier no longer attaches to it.
    * Holiday Calendars does instead: the desk's `closed_days` rows link to the
-   * add-on's holiday rows, and its reply-time clock skips them. That claim is
-   * forward-dated until 0.2.0 is on the app's `main` (see `FORWARD_ATTACHES`).
+   * add-on's holiday rows, and its reply-time clock skips them.
    *
    * THE CI WORKFLOW GAINS ITS CHECKOUT IN THE SAME CHANGE AS THIS ENTRY. The
    * two hosts above were registered here and nobody came back to `ci.yml` the
@@ -613,12 +612,6 @@ const FORWARD_ATTACHES: readonly { pkg: string; app: string; range: string; why:
     app: 'bookings',
     range: '^0.2.0',
     why: 'Bookings 0.2.0 (Lumen Studio), the line whose closures link to its holidays, is released after this add-on; 0.1.x has none',
-  },
-  {
-    pkg: 'holiday-calendars',
-    app: 'helpdesk',
-    range: '^0.2.0',
-    why: 'Support Desk 0.2.0, the line whose closed days link to its holidays, is released after this add-on; 0.1.x has none',
   },
   {
     pkg: 'google-reviews',
