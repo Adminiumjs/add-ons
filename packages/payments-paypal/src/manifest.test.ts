@@ -2,9 +2,9 @@
  * THE MANIFEST, HELD TO WHAT IT PROMISES.
  *
  * Validated with the validator an install uses. Until the engine release that
- * admits `payment-provider@1` is published, the installed `@adminiumjs/manifest`
- * does not know the contract and the first case is red; it goes green against
- * the packed engine tarball and after the release.
+ * admits `subscription-provider@1` is published, the installed
+ * `@adminiumjs/manifest` does not know the contract and the first case is red;
+ * it goes green against the packed engine tarball and after the release.
  */
 import { validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
@@ -20,8 +20,11 @@ describe('the Wallet payments manifest', () => {
     expect(result.ok ? [] : result.issues.map((issue) => `${issue.path} ${issue.message}`)).toEqual([]);
   });
 
-  it('provides payment-provider@1 once, from the file the build writes', () => {
-    expect(manifest.addOn.provides).toEqual([{ contract: 'payment-provider', version: 1, server: OUTPUT.server }]);
+  it('provides payment-provider@1 and subscription-provider@1, each once, from the file the build writes', () => {
+    expect(manifest.addOn.provides).toEqual([
+      { contract: 'payment-provider', version: 1, server: OUTPUT.server },
+      { contract: 'subscription-provider', version: 1, server: OUTPUT.server },
+    ]);
   });
 
   it('may reach exactly the hosts each mode uses, and nothing else', () => {

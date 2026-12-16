@@ -101,3 +101,81 @@ export const WEBHOOK_HEADERS = {
 
 /** The webhook id PayPal signs simulator events with (developer.paypal.com/api/rest/webhooks/simulator). */
 export const SIMULATOR_WEBHOOK_ID = 'WEBHOOK_ID';
+
+// ─── The memberships half (`subscription-provider@1`) ───────────────────────
+//
+// Read from `billing_subscriptions_v1.json` 1.8 and `catalogs_products_v1.json`
+// 1.0 at the same commit (read 2026-12-16), and measured on the sandbox the
+// same day. Where the sandbox and the description differ, the sandbox wins and
+// the line says so.
+
+export const SUBSCRIPTION_PATHS = {
+  products: '/v1/catalogs/products',
+  product: (id: string) => `/v1/catalogs/products/${encodeURIComponent(id)}`,
+  prices: '/v1/billing/plans',
+  price: (id: string) => `/v1/billing/plans/${encodeURIComponent(id)}`,
+  subscriptions: '/v1/billing/subscriptions',
+  subscription: (id: string) => `/v1/billing/subscriptions/${encodeURIComponent(id)}`,
+  action: (id: string, action: 'suspend' | 'activate' | 'cancel' | 'revise') => `/v1/billing/subscriptions/${encodeURIComponent(id)}/${action}`,
+  transactions: (id: string) => `/v1/billing/subscriptions/${encodeURIComponent(id)}/transactions`,
+  /** A subscription charge is a sale of the v1 Payments API, refunded there. */
+  saleRefund: (id: string) => `/v1/payments/sale/${encodeURIComponent(id)}/refund`,
+  saleRefundRead: (id: string) => `/v1/payments/refund/${encodeURIComponent(id)}`,
+} as const;
+
+/**
+ * A product id Adminium chooses, so the same product key finds the same
+ * product without a list, 22 characters long as PayPal's own are. The
+ * description's pattern says `PROD-`, but the
+ * sandbox refuses a chosen id with that prefix (INVALID_PARAMETER_SYNTAX) and
+ * takes this one, for a product and for a price that names it.
+ */
+export const PRODUCT_ID_PREFIX = 'ADM-';
+
+/**
+ * How long a sign-up page is offered: a day. PayPal states no end for a
+ * subscription nobody approved, and has no call that ends one (every call
+ * but a read answers 404 until it is approved). Past this the engine stops
+ * waiting; an approval after it is a second subscription, which the engine
+ * cancels and refunds.
+ */
+export const SIGNUP_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The note a suspend carries (`status_change_note`): the member's own pause.
+ * A subscription suspended without it was suspended by PayPal (after the
+ * failed charges the price allows) or by hand in the PayPal account.
+ */
+export const PAUSE_NOTE = 'Paused at the member request (Adminium).';
+
+/** Failed periods before PayPal suspends a subscription (`payment_failure_threshold`). PayPal retries each period twice. */
+export const FAILED_PERIODS_ALLOWED = 2;
+
+/** The longest gap between a period's first attempt and its last retry: PayPal retries after 5 days, twice. */
+export const RETRY_WINDOW_MS = 11 * 24 * 60 * 60 * 1000;
+
+/** The largest `interval_count` PayPal takes per unit. */
+export const MAX_INTERVAL_COUNT = { day: 365, week: 52, month: 12, year: 1 } as const;
+
+/**
+ * The events the memberships half reads, added to the same webhook. The
+ * subscription events name it by its id, a sale by `billing_agreement_id`;
+ * a refund and a dispute name the sale, and the payment half settles them.
+ */
+export const SUBSCRIPTION_EVENTS = [
+  'BILLING.SUBSCRIPTION.CREATED',
+  'BILLING.SUBSCRIPTION.ACTIVATED',
+  'BILLING.SUBSCRIPTION.UPDATED',
+  'BILLING.SUBSCRIPTION.EXPIRED',
+  'BILLING.SUBSCRIPTION.CANCELLED',
+  'BILLING.SUBSCRIPTION.SUSPENDED',
+  'BILLING.SUBSCRIPTION.PAYMENT.FAILED',
+  'PAYMENT.SALE.COMPLETED',
+  'PAYMENT.SALE.DENIED',
+  'PAYMENT.SALE.PENDING',
+  'PAYMENT.SALE.REFUNDED',
+  'PAYMENT.SALE.REVERSED',
+  'CUSTOMER.DISPUTE.CREATED',
+  'CUSTOMER.DISPUTE.UPDATED',
+  'CUSTOMER.DISPUTE.RESOLVED',
+] as const;

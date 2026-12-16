@@ -16,6 +16,7 @@ import { sign } from 'node:crypto';
 import type { PaymentHttpClient, PaymentHttpResponse, WebhookDelivery } from '@adminium/add-on-host/contracts';
 
 import { signedMessage } from '../signature.ts';
+import { createFakeBilling, type FakeBilling } from './fake-billing.ts';
 
 type Json = Record<string, unknown>;
 
@@ -33,6 +34,8 @@ export interface FakePaypalOptions {
   signingKeyPem: string;
   /** Orders may not be made (an app without Accept payments). */
   denyOrders?: boolean;
+  /** Subscriptions may not be read or made (an app without Subscriptions). */
+  denySubscriptions?: boolean;
 }
 
 type CaptureAs = 'COMPLETED' | 'DECLINED' | 'PENDING';
@@ -107,6 +110,8 @@ export interface FakePaypal {
   /** PayPal sends an event Adminium did not cause (a dispute, a reversal); answers its id. */
   raise(type: string, resourceType: string, resource: Record<string, unknown>): string;
   tokensIssued(): number;
+  /** The subscriptions half of the fake, and its back office. */
+  billing: FakeBilling;
 }
 
 export function createFakePaypal(options: FakePaypalOptions): FakePaypal {
@@ -170,8 +175,10 @@ export function createFakePaypal(options: FakePaypalOptions): FakePaypal {
     };
   }
 
-  function emit(type: string, resourceType: string, resource: Json): void {
-    events.push({ id: `WH-${id('')}`, type, at: now(), resourceType, resource });
+  function emit(type: string, resourceType: string, resource: Json): string {
+    const event = { id: `WH-${id('')}`, type, at: now(), resourceType, resource };
+    events.push(event);
+    return event.id;
   }
 
   function eventBody(event: FakeEvent): Json {
@@ -252,6 +259,8 @@ export function createFakePaypal(options: FakePaypalOptions): FakePaypal {
       return refund === undefined ? issue(404, 'RESOURCE_NOT_FOUND', 'INVALID_RESOURCE_ID', 'Specified resource ID does not exist.') : respond(200, refundBody(refund));
     }
     if (method === 'GET' && path === '/v1/notifications/webhooks-events') {
+      // Measured: a time with milliseconds is refused.
+      if (/\.\d+Z$/.test(query.get('start_time') ?? '') || /\.\d+Z$/.test(query.get('end_time') ?? '')) return respond(400, { name: 'VALIDATION_ERROR', message: 'Invalid data provided', debug_id: 'f00dbabe', details: [{ field: 'start_time', issue: 'Datetime needs to be in the ISO 8601 format specified in RFC 3339 section 5.6:' }] });
       const start = Date.parse(query.get('start_time') ?? '1970-01-01T00:00:00Z');
       const end = Date.parse(query.get('end_time') ?? '2999-01-01T00:00:00Z');
       const size = Number(query.get('page_size') ?? 10);
@@ -264,8 +273,11 @@ export function createFakePaypal(options: FakePaypalOptions): FakePaypal {
       const links = inRange.length > page * size ? [{ href: `${FAKE_API}/v1/notifications/webhooks-events?${following.toString()}`, rel: 'next', method: 'GET' }] : [];
       return respond(200, { events: shown.map(eventBody), count: shown.length, links });
     }
-    return issue(404, 'RESOURCE_NOT_FOUND', 'INVALID_RESOURCE_ID', `No route for ${method} ${path}.`);
+    if (options.denySubscriptions === true && path.startsWith('/v1/billing/')) return issue(403, 'NOT_AUTHORIZED', 'PERMISSION_DENIED', 'You do not have permission to access or perform operations on this resource.');
+    return billing.route(method, path, query, body) ?? issue(404, 'RESOURCE_NOT_FOUND', 'INVALID_RESOURCE_ID', `No route for ${method} ${path}.`);
   }
+
+  const billing = createFakeBilling({ api: FAKE_API, checkoutHost: 'www.sandbox.paypal.com', now, id, emit, respond, issue });
 
   const http: PaymentHttpClient = async (url, init) => {
     const parsed = new URL(url);
@@ -291,7 +303,9 @@ export function createFakePaypal(options: FakePaypalOptions): FakePaypal {
     if (!issuedTokens.has(bearer)) return respond(401, { error: 'invalid_token', error_description: 'Token signature verification failed' });
 
     const requestId = headers['paypal-request-id'];
-    const replayKey = requestId === undefined ? null : `${method} ${parsed.pathname} ${requestId}`;
+    // Measured: PayPal makes a new subscription on every create, whatever the request id.
+    const replayable = !(method === 'POST' && parsed.pathname === '/v1/billing/subscriptions');
+    const replayKey = requestId === undefined || !replayable ? null : `${method} ${parsed.pathname} ${requestId}`;
     if (replayKey !== null && replays.has(replayKey)) {
       const seen = replays.get(replayKey)!;
       return respond(seen.status === 201 ? 200 : seen.status, seen.body);
@@ -370,6 +384,7 @@ export function createFakePaypal(options: FakePaypalOptions): FakePaypal {
     tokensIssued() {
       return issuedTokens.size;
     },
+    billing,
   };
 }
 

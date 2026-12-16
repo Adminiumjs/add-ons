@@ -7,9 +7,12 @@
   "files": {
    "openapi/checkout_orders_v2.json": "2.32",
    "openapi/payments_payment_v2.json": "2.12",
-   "openapi/notifications_webhooks_v1.json": "1.11"
+   "openapi/notifications_webhooks_v1.json": "1.11",
+   "openapi/billing_subscriptions_v1.json": "1.8",
+   "openapi/catalogs_products_v1.json": "1.0"
   },
-  "trimmed": "Only the schemas the requests below reach. Descriptions and examples removed; payment_source keeps only paypal, the one source this add-on sends."
+  "trimmed": "Only the schemas the requests below reach. Descriptions and examples removed; payment_source keeps only paypal, the one source this add-on sends. The subscriptions and products parts keep only the schemas the memberships half sends.",
+  "subscriptionsRead": "2026-12-16"
  },
  "requests": {
   "POST /v2/checkout/orders": {
@@ -27,6 +30,38 @@
   "POST /v2/payments/captures/{capture_id}/refund": {
    "spec": "payments",
    "schema": "refund_request"
+  },
+  "POST /v1/catalogs/products": {
+   "spec": "products",
+   "schema": "product_request_POST"
+  },
+  "POST /v1/billing/plans": {
+   "spec": "subscriptions",
+   "schema": "plan_request_POST"
+  },
+  "PATCH /v1/billing/plans/{id}": {
+   "spec": "subscriptions",
+   "schema": "patch_request"
+  },
+  "POST /v1/billing/subscriptions": {
+   "spec": "subscriptions",
+   "schema": "subscription_request_post"
+  },
+  "POST /v1/billing/subscriptions/{id}/suspend": {
+   "spec": "subscriptions",
+   "schema": "subscription_suspend_request"
+  },
+  "POST /v1/billing/subscriptions/{id}/activate": {
+   "spec": "subscriptions",
+   "schema": "subscription_activate_request"
+  },
+  "POST /v1/billing/subscriptions/{id}/cancel": {
+   "spec": "subscriptions",
+   "schema": "subscription_cancel_request"
+  },
+  "POST /v1/billing/subscriptions/{id}/revise": {
+   "spec": "subscriptions",
+   "schema": "subscription_revise_request"
   }
  },
  "query": {
@@ -46,6 +81,50 @@
    },
    "event_type": {
     "type": "string"
+   }
+  },
+  "GET /v1/billing/plans": {
+   "product_id": {
+    "type": "string",
+    "minLength": 6,
+    "maxLength": 50
+   },
+   "page_size": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 20,
+    "default": 10
+   },
+   "page": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 100000,
+    "default": 1
+   },
+   "total_required": {
+    "type": "boolean",
+    "default": false
+   }
+  },
+  "GET /v1/billing/subscriptions/{id}": {
+   "fields": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 100
+   }
+  },
+  "GET /v1/billing/subscriptions/{id}/transactions": {
+   "start_time": {
+    "type": "string",
+    "minLength": 20,
+    "maxLength": 64,
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[1-2][0-9]|3[0-1])[T,t]([0-1][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)([.][0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$"
+   },
+   "end_time": {
+    "type": "string",
+    "minLength": 20,
+    "maxLength": 64,
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[1-2][0-9]|3[0-1])[T,t]([0-1][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)([.][0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$"
    }
   }
  },
@@ -1227,7 +1306,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 127,
-      "pattern": "^[\\w\u2018\\-.,\":;\\!?]*$"
+      "pattern": "^[\\w‘\\-.,\":;\\!?]*$"
      },
      "tax_total": {
       "allOf": [
@@ -2676,6 +2755,3162 @@
     "minLength": 13,
     "maxLength": 13,
     "pattern": "^[2-9A-HJ-NP-Z]{13}$"
+   }
+  },
+  "subscriptions": {
+   "account_id": {
+    "type": "string",
+    "format": "ppaas_payer_id_v3",
+    "minLength": 13,
+    "maxLength": 13,
+    "pattern": "^[2-9A-HJ-NP-Z]{13}$"
+   },
+   "application_context": {
+    "type": "object",
+    "properties": {
+     "brand_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 127,
+      "pattern": "^.*$"
+     },
+     "locale": {
+      "$ref": "#/components/schemas/language"
+     },
+     "shipping_preference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "default": "GET_FROM_FILE",
+      "x-enumDescriptions": [
+       {
+        "value": "GET_FROM_FILE",
+        "default": true
+       },
+       {
+        "value": "NO_SHIPPING"
+       },
+       {
+        "value": "SET_PROVIDED_ADDRESS"
+       }
+      ],
+      "enum": [
+       "GET_FROM_FILE",
+       "NO_SHIPPING",
+       "SET_PROVIDED_ADDRESS"
+      ]
+     },
+     "user_action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "default": "SUBSCRIBE_NOW",
+      "x-enumDescriptions": [
+       {
+        "value": "CONTINUE",
+        "default": true
+       },
+       {
+        "value": "SUBSCRIBE_NOW"
+       }
+      ],
+      "enum": [
+       "CONTINUE",
+       "SUBSCRIBE_NOW"
+      ]
+     },
+     "payment_method": {
+      "type": "object",
+      "properties": {
+       "payee_preferred": {
+        "$ref": "#/components/schemas/payee_payment_method_preference"
+       }
+      }
+     },
+     "return_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 10,
+      "maxLength": 4000
+     },
+     "cancel_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 10,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "return_url",
+     "cancel_url"
+    ]
+   },
+   "billing_cycle": {
+    "type": "object",
+    "properties": {
+     "pricing_scheme": {
+      "$ref": "#/components/schemas/pricing_scheme"
+     },
+     "frequency": {
+      "$ref": "#/components/schemas/frequency"
+     },
+     "tenure_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "x-enumDescriptions": [
+       {
+        "value": "REGULAR"
+       },
+       {
+        "value": "TRIAL"
+       }
+      ],
+      "enum": [
+       "REGULAR",
+       "TRIAL"
+      ]
+     },
+     "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+     },
+     "total_cycles": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999,
+      "default": 1
+     }
+    },
+    "required": [
+     "frequency",
+     "tenure_type",
+     "sequence"
+    ]
+   },
+   "billing_cycle_list": {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 12,
+    "items": {
+     "$ref": "#/components/schemas/billing_cycle"
+    }
+   },
+   "billing_cycle_override": {
+    "type": "object",
+    "properties": {
+     "pricing_scheme": {
+      "$ref": "#/components/schemas/pricing_scheme"
+     },
+     "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+     },
+     "total_cycles": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+     }
+    },
+    "required": [
+     "sequence"
+    ]
+   },
+   "billing_cycle_override_list": {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 12,
+    "items": {
+     "$ref": "#/components/schemas/billing_cycle_override"
+    }
+   },
+   "card_attributes": {
+    "type": "object",
+    "properties": {
+     "customer": {
+      "$ref": "#/components/schemas/customer"
+     },
+     "vault": {
+      "$ref": "#/components/schemas/vault_instruction_base"
+     },
+     "verification": {
+      "$ref": "#/components/schemas/card_verification"
+     }
+    }
+   },
+   "card_brand": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 255,
+    "pattern": "^[A-Z_]+$",
+    "x-enumDescriptions": [
+     {
+      "value": "VISA"
+     },
+     {
+      "value": "MASTERCARD"
+     },
+     {
+      "value": "DISCOVER"
+     },
+     {
+      "value": "AMEX"
+     },
+     {
+      "value": "SOLO"
+     },
+     {
+      "value": "JCB"
+     },
+     {
+      "value": "STAR"
+     },
+     {
+      "value": "DELTA"
+     },
+     {
+      "value": "SWITCH"
+     },
+     {
+      "value": "MAESTRO"
+     },
+     {
+      "value": "CB_NATIONALE"
+     },
+     {
+      "value": "CONFIGOGA"
+     },
+     {
+      "value": "CONFIDIS"
+     },
+     {
+      "value": "ELECTRON"
+     },
+     {
+      "value": "CETELEM"
+     },
+     {
+      "value": "CHINA_UNION_PAY"
+     },
+     {
+      "value": "DINERS"
+     },
+     {
+      "value": "ELO"
+     },
+     {
+      "value": "HIPER"
+     },
+     {
+      "value": "HIPERCARD"
+     },
+     {
+      "value": "RUPAY"
+     },
+     {
+      "value": "GE"
+     },
+     {
+      "value": "SYNCHRONY"
+     },
+     {
+      "value": "UNKNOWN"
+     }
+    ],
+    "enum": [
+     "VISA",
+     "MASTERCARD",
+     "DISCOVER",
+     "AMEX",
+     "SOLO",
+     "JCB",
+     "STAR",
+     "DELTA",
+     "SWITCH",
+     "MAESTRO",
+     "CB_NATIONALE",
+     "CONFIGOGA",
+     "CONFIDIS",
+     "ELECTRON",
+     "CETELEM",
+     "CHINA_UNION_PAY",
+     "DINERS",
+     "ELO",
+     "HIPER",
+     "HIPERCARD",
+     "RUPAY",
+     "GE",
+     "SYNCHRONY",
+     "UNKNOWN"
+    ]
+   },
+   "card_type": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 255,
+    "pattern": "^[A-Z_]+$",
+    "x-enumDescriptions": [
+     {
+      "value": "CREDIT"
+     },
+     {
+      "value": "DEBIT"
+     },
+     {
+      "value": "PREPAID"
+     },
+     {
+      "value": "STORE"
+     },
+     {
+      "value": "UNKNOWN"
+     }
+    ],
+    "enum": [
+     "CREDIT",
+     "DEBIT",
+     "PREPAID",
+     "STORE",
+     "UNKNOWN"
+    ]
+   },
+   "card_verification": {
+    "type": "object",
+    "properties": {
+     "method": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[0-9A-Z_]+$",
+      "default": "SCA_WHEN_REQUIRED",
+      "x-enumDescriptions": [
+       {
+        "value": "SCA_ALWAYS"
+       },
+       {
+        "value": "SCA_WHEN_REQUIRED"
+       },
+       {
+        "value": "3D_SECURE",
+        "deprecated": true
+       },
+       {
+        "value": "AVS_CVV",
+        "deprecated": true
+       }
+      ],
+      "enum": [
+       "SCA_ALWAYS",
+       "SCA_WHEN_REQUIRED",
+       "3D_SECURE",
+       "AVS_CVV"
+      ]
+     }
+    }
+   },
+   "country_code": {
+    "type": "string",
+    "format": "ppaas_common_country_code_v2",
+    "maxLength": 2,
+    "minLength": 2,
+    "pattern": "^([A-Z]{2}|C2)$"
+   },
+   "currency_code": {
+    "type": "string",
+    "format": "ppaas_common_currency_code_v2",
+    "minLength": 3,
+    "maxLength": 3
+   },
+   "customer": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/merchant_partner_customer_id"
+     },
+     "email_address": {
+      "$ref": "#/components/schemas/email"
+     },
+     "phone": {
+      "$ref": "#/components/schemas/phone_with_type"
+     }
+    }
+   },
+   "date_time": {
+    "type": "string",
+    "format": "ppaas_date_time_v3",
+    "minLength": 20,
+    "maxLength": 64,
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[1-2][0-9]|3[0-1])[T,t]([0-1][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)([.][0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$"
+   },
+   "date_year_month": {
+    "type": "string",
+    "minLength": 7,
+    "maxLength": 7,
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+   },
+   "email": {
+    "type": "string",
+    "format": "merchant_common_email_address_v2",
+    "maxLength": 254,
+    "minLength": 3,
+    "pattern": "(?:[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*|(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21\\x23-\\x5b\\x5d-\\x7f]|\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])*\")@(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?|\\[(?:(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9]))\\.){3}(?:(2(5[0-5]|[0-4][0-9])|1[0-9][0-9]|[1-9]?[0-9])|[a-zA-Z0-9-]*[a-zA-Z0-9]:(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21-\\x5a\\x53-\\x7f]|\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])+)\\])"
+   },
+   "frequency": {
+    "type": "object",
+    "properties": {
+     "interval_unit": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "x-enumDescriptions": [
+       {
+        "value": "DAY"
+       },
+       {
+        "value": "WEEK"
+       },
+       {
+        "value": "MONTH"
+       },
+       {
+        "value": "YEAR"
+       }
+      ],
+      "enum": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "YEAR"
+      ]
+     },
+     "interval_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "default": 1
+     }
+    },
+    "required": [
+     "interval_unit"
+    ]
+   },
+   "language": {
+    "type": "string",
+    "format": "ppaas_common_language_v3",
+    "maxLength": 10,
+    "minLength": 2,
+    "pattern": "^[a-z]{2}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$"
+   },
+   "merchant_inventory": {},
+   "merchant_partner_customer_id": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 22,
+    "pattern": "^[0-9a-zA-Z_-]+$"
+   },
+   "money": {
+    "type": "object",
+    "properties": {
+     "currency_code": {
+      "$ref": "#/components/schemas/currency_code"
+     },
+     "value": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^((-?[0-9]+)|(-?([0-9]+)?[.][0-9]+))$"
+     }
+    },
+    "required": [
+     "currency_code",
+     "value"
+    ]
+   },
+   "patch": {
+    "type": "object",
+    "properties": {
+     "op": {
+      "type": "string",
+      "x-enumDescriptions": [
+       {
+        "value": "add"
+       },
+       {
+        "value": "remove"
+       },
+       {
+        "value": "replace"
+       },
+       {
+        "value": "move"
+       },
+       {
+        "value": "copy"
+       },
+       {
+        "value": "test"
+       }
+      ],
+      "enum": [
+       "add",
+       "remove",
+       "replace",
+       "move",
+       "copy",
+       "test"
+      ]
+     },
+     "path": {
+      "type": "string"
+     },
+     "value": {},
+     "from": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "op"
+    ]
+   },
+   "patch_request": {
+    "type": "array",
+    "items": {
+     "$ref": "#/components/schemas/patch"
+    }
+   },
+   "payee_payment_method_preference": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 255,
+    "pattern": "^[0-9A-Z_]+$",
+    "default": "UNRESTRICTED",
+    "x-enumDescriptions": [
+     {
+      "value": "UNRESTRICTED",
+      "default": true
+     },
+     {
+      "value": "IMMEDIATE_PAYMENT_REQUIRED"
+     }
+    ],
+    "enum": [
+     "UNRESTRICTED",
+     "IMMEDIATE_PAYMENT_REQUIRED"
+    ]
+   },
+   "payer_base": {
+    "type": "object",
+    "properties": {
+     "email_address": {
+      "$ref": "#/components/schemas/email"
+     },
+     "payer_id": {
+      "readOnly": true,
+      "$ref": "#/components/schemas/account_id"
+     }
+    }
+   },
+   "payment_preferences": {
+    "type": "object",
+    "properties": {
+     "auto_bill_outstanding": {
+      "type": "boolean",
+      "default": true
+     },
+     "setup_fee": {
+      "$ref": "#/components/schemas/money"
+     },
+     "setup_fee_failure_action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "default": "CANCEL",
+      "x-enumDescriptions": [
+       {
+        "value": "CONTINUE"
+       },
+       {
+        "value": "CANCEL"
+       }
+      ],
+      "enum": [
+       "CONTINUE",
+       "CANCEL"
+      ]
+     },
+     "payment_failure_threshold": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999,
+      "default": 0
+     }
+    }
+   },
+   "payment_preferences_override": {
+    "type": "object",
+    "properties": {
+     "auto_bill_outstanding": {
+      "type": "boolean"
+     },
+     "setup_fee": {
+      "$ref": "#/components/schemas/money"
+     },
+     "setup_fee_failure_action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "x-enumDescriptions": [
+       {
+        "value": "CONTINUE"
+       },
+       {
+        "value": "CANCEL"
+       }
+      ],
+      "enum": [
+       "CONTINUE",
+       "CANCEL"
+      ]
+     },
+     "payment_failure_threshold": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+     }
+    }
+   },
+   "payment_source": {
+    "type": "object",
+    "properties": {
+     "card": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "maxLength": 300,
+        "minLength": 1,
+        "pattern": "^.{1,300}$"
+       },
+       "number": {
+        "type": "string",
+        "pattern": "^[0-9]{13,19}$",
+        "minLength": 13,
+        "maxLength": 19
+       },
+       "expiry": {
+        "$ref": "#/components/schemas/date_year_month"
+       },
+       "security_code": {
+        "type": "string",
+        "pattern": "^[0-9]{3,4}$",
+        "minLength": 3,
+        "maxLength": 4
+       },
+       "type": {
+        "$ref": "#/components/schemas/card_type"
+       },
+       "brand": {
+        "$ref": "#/components/schemas/card_brand"
+       },
+       "billing_address": {
+        "type": "object",
+        "properties": {
+         "address_line_1": {
+          "type": "string",
+          "maxLength": 300
+         },
+         "address_line_2": {
+          "type": "string",
+          "maxLength": 300
+         },
+         "admin_area_2": {
+          "type": "string",
+          "maxLength": 120
+         },
+         "admin_area_1": {
+          "type": "string",
+          "maxLength": 300
+         },
+         "postal_code": {
+          "type": "string",
+          "maxLength": 60
+         },
+         "country_code": {
+          "$ref": "#/components/schemas/country_code"
+         }
+        },
+        "required": [
+         "country_code"
+        ]
+       },
+       "attributes": {
+        "$ref": "#/components/schemas/card_attributes"
+       }
+      }
+     }
+    }
+   },
+   "percentage": {
+    "type": "string",
+    "format": "ppaas_common_percentage_v2",
+    "pattern": "^((-?[0-9]+)|(-?([0-9]+)?[.][0-9]+))$"
+   },
+   "phone_type": {
+    "type": "string",
+    "enum": [
+     "FAX",
+     "HOME",
+     "MOBILE",
+     "OTHER",
+     "PAGER"
+    ]
+   },
+   "phone_with_type": {
+    "type": "object",
+    "properties": {
+     "phone_type": {
+      "$ref": "#/components/schemas/phone_type"
+     },
+     "phone_number": {
+      "type": "object",
+      "properties": {
+       "national_number": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 14,
+        "pattern": "^[0-9]{1,14}?$"
+       }
+      },
+      "required": [
+       "national_number"
+      ]
+     }
+    },
+    "required": [
+     "phone_number"
+    ]
+   },
+   "plan_override": {
+    "type": "object",
+    "properties": {
+     "billing_cycles": {
+      "$ref": "#/components/schemas/billing_cycle_override_list"
+     },
+     "payment_preferences": {
+      "$ref": "#/components/schemas/payment_preferences_override"
+     },
+     "taxes": {
+      "$ref": "#/components/schemas/taxes_override"
+     }
+    }
+   },
+   "plan_request_POST": {
+    "type": "object",
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "minLength": 22,
+      "maxLength": 22,
+      "pattern": "^PROD-[A-Z0-9]*$"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 127,
+      "pattern": "^.*$"
+     },
+     "status": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "default": "ACTIVE",
+      "x-enumDescriptions": [
+       {
+        "value": "CREATED"
+       },
+       {
+        "value": "INACTIVE"
+       },
+       {
+        "value": "ACTIVE"
+       }
+      ],
+      "enum": [
+       "CREATED",
+       "INACTIVE",
+       "ACTIVE"
+      ]
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 127,
+      "pattern": "^.*$"
+     },
+     "billing_cycles": {
+      "$ref": "#/components/schemas/billing_cycle_list"
+     },
+     "payment_preferences": {
+      "$ref": "#/components/schemas/payment_preferences"
+     },
+     "taxes": {
+      "$ref": "#/components/schemas/taxes"
+     },
+     "quantity_supported": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "required": [
+     "name",
+     "billing_cycles",
+     "payment_preferences",
+     "product_id"
+    ]
+   },
+   "pricing_scheme": {
+    "type": "object",
+    "properties": {
+     "version": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999,
+      "readOnly": true
+     },
+     "fixed_price": {
+      "$ref": "#/components/schemas/money"
+     },
+     "pricing_model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "x-enumDescriptions": [
+       {
+        "value": "VOLUME"
+       },
+       {
+        "value": "TIERED"
+       }
+      ],
+      "enum": [
+       "VOLUME",
+       "TIERED"
+      ]
+     },
+     "tiers": {
+      "$ref": "#/components/schemas/pricing_tier_list"
+     },
+     "create_time": {
+      "readOnly": true,
+      "$ref": "#/components/schemas/date_time"
+     },
+     "update_time": {
+      "readOnly": true,
+      "$ref": "#/components/schemas/date_time"
+     }
+    }
+   },
+   "pricing_tier": {
+    "type": "object",
+    "properties": {
+     "starting_quantity": {
+      "type": "string",
+      "pattern": "^([0-9]+|([0-9]+)?[.][0-9]+)$",
+      "minLength": 1,
+      "maxLength": 32
+     },
+     "ending_quantity": {
+      "type": "string",
+      "pattern": "^([0-9]+|([0-9]+)?[.][0-9]+)$",
+      "minLength": 1,
+      "maxLength": 32
+     },
+     "amount": {
+      "$ref": "#/components/schemas/money"
+     }
+    },
+    "required": [
+     "starting_quantity",
+     "amount"
+    ]
+   },
+   "pricing_tier_list": {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 32,
+    "items": {
+     "$ref": "#/components/schemas/pricing_tier"
+    }
+   },
+   "shipping_detail": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "object",
+      "properties": {
+       "full_name": {
+        "type": "string",
+        "maxLength": 300
+       }
+      }
+     },
+     "type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[0-9A-Z_]+$",
+      "x-enumDescriptions": [
+       {
+        "value": "SHIPPING",
+        "default": true
+       },
+       {
+        "value": "PICKUP_IN_PERSON"
+       },
+       {
+        "value": "PICKUP_IN_STORE"
+       },
+       {
+        "value": "PICKUP_FROM_PERSON"
+       }
+      ],
+      "enum": [
+       "SHIPPING",
+       "PICKUP_IN_PERSON",
+       "PICKUP_IN_STORE",
+       "PICKUP_FROM_PERSON"
+      ]
+     },
+     "options": {
+      "$ref": "#/components/schemas/shipping_option_list"
+     },
+     "address": {
+      "type": "object",
+      "properties": {
+       "address_line_1": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "address_line_2": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "admin_area_2": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "admin_area_1": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "postal_code": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "country_code": {
+        "$ref": "#/components/schemas/country_code"
+       }
+      },
+      "required": [
+       "country_code"
+      ]
+     }
+    }
+   },
+   "shipping_option": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 127
+     },
+     "label": {
+      "type": "string",
+      "maxLength": 127
+     },
+     "type": {
+      "$ref": "#/components/schemas/shipping_type"
+     },
+     "amount": {
+      "$ref": "#/components/schemas/money"
+     },
+     "selected": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "selected"
+    ]
+   },
+   "shipping_option_list": {
+    "type": "array",
+    "minItems": 0,
+    "maxItems": 10,
+    "items": {
+     "$ref": "#/components/schemas/shipping_option"
+    }
+   },
+   "shipping_type": {
+    "type": "string",
+    "x-enumDescriptions": [
+     {
+      "value": "SHIPPING",
+      "default": true
+     },
+     {
+      "value": "PICKUP"
+     },
+     {
+      "value": "PICKUP_IN_STORE"
+     },
+     {
+      "value": "PICKUP_FROM_PERSON"
+     }
+    ],
+    "enum": [
+     "SHIPPING",
+     "PICKUP",
+     "PICKUP_IN_STORE",
+     "PICKUP_FROM_PERSON"
+    ]
+   },
+   "store_in_vault_instruction": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 255,
+    "pattern": "^[0-9A-Z_]+$",
+    "x-enumDescriptions": [
+     {
+      "value": "ON_SUCCESS"
+     }
+    ],
+    "enum": [
+     "ON_SUCCESS"
+    ]
+   },
+   "subscriber_request": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/payer_base"
+     },
+     {
+      "properties": {
+       "name": {
+        "type": "object",
+        "properties": {
+         "given_name": {
+          "type": "string",
+          "maxLength": 140
+         },
+         "surname": {
+          "type": "string",
+          "maxLength": 140
+         }
+        }
+       },
+       "phone": {
+        "$ref": "#/components/schemas/phone_with_type"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "format": "payer_v1"
+     },
+     {
+      "properties": {
+       "shipping_address": {
+        "$ref": "#/components/schemas/shipping_detail"
+       },
+       "payment_source": {
+        "$ref": "#/components/schemas/payment_source"
+       }
+      }
+     },
+     {
+      "type": "object"
+     }
+    ]
+   },
+   "subscription_activate_request": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^.*$"
+     }
+    }
+   },
+   "subscription_cancel_request": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^.*$"
+     }
+    },
+    "required": [
+     "reason"
+    ]
+   },
+   "subscription_request_post": {
+    "type": "object",
+    "properties": {
+     "plan_id": {
+      "type": "string",
+      "minLength": 26,
+      "maxLength": 26,
+      "pattern": "^P-[A-Z0-9]*$"
+     },
+     "start_time": {
+      "default": "Current time",
+      "$ref": "#/components/schemas/date_time"
+     },
+     "quantity": {
+      "type": "string",
+      "pattern": "^([0-9]+|([0-9]+)?[.][0-9]+)$",
+      "minLength": 1,
+      "maxLength": 32
+     },
+     "shipping_amount": {
+      "$ref": "#/components/schemas/money"
+     },
+     "subscriber": {
+      "$ref": "#/components/schemas/subscriber_request"
+     },
+     "auto_renewal": {
+      "type": "boolean",
+      "default": false,
+      "deprecated": true
+     },
+     "application_context": {
+      "$ref": "#/components/schemas/application_context"
+     },
+     "custom_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 127,
+      "pattern": "^[\\x20-\\x7E]+"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/plan_override"
+     },
+     "merchant_inventory": {
+      "$ref": "#/components/schemas/merchant_inventory"
+     }
+    },
+    "required": [
+     "plan_id"
+    ]
+   },
+   "subscription_revise_request": {
+    "type": "object",
+    "properties": {
+     "plan_id": {
+      "type": "string",
+      "minLength": 26,
+      "maxLength": 26,
+      "pattern": "^P-[A-Z0-9]*$"
+     },
+     "quantity": {
+      "type": "string",
+      "pattern": "^([0-9]+|([0-9]+)?[.][0-9]+)$",
+      "minLength": 1,
+      "maxLength": 32
+     },
+     "shipping_amount": {
+      "$ref": "#/components/schemas/money"
+     },
+     "shipping_address": {
+      "$ref": "#/components/schemas/shipping_detail"
+     },
+     "application_context": {
+      "type": "object",
+      "properties": {
+       "brand_name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 127,
+        "pattern": "^.*$"
+       },
+       "locale": {
+        "$ref": "#/components/schemas/language"
+       },
+       "shipping_preference": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 24,
+        "pattern": "^[A-Z_]+$",
+        "default": "GET_FROM_FILE",
+        "x-enumDescriptions": [
+         {
+          "value": "GET_FROM_FILE",
+          "default": true
+         },
+         {
+          "value": "NO_SHIPPING"
+         },
+         {
+          "value": "SET_PROVIDED_ADDRESS"
+         }
+        ],
+        "enum": [
+         "GET_FROM_FILE",
+         "NO_SHIPPING",
+         "SET_PROVIDED_ADDRESS"
+        ]
+       },
+       "payment_method": {
+        "type": "object",
+        "properties": {
+         "payee_preferred": {
+          "$ref": "#/components/schemas/payee_payment_method_preference"
+         }
+        }
+       },
+       "return_url": {
+        "type": "string",
+        "format": "uri",
+        "minLength": 10,
+        "maxLength": 4000
+       },
+       "cancel_url": {
+        "type": "string",
+        "format": "uri",
+        "minLength": 10,
+        "maxLength": 4000
+       }
+      },
+      "required": [
+       "return_url",
+       "cancel_url"
+      ]
+     },
+     "plan": {
+      "$ref": "#/components/schemas/plan_override"
+     }
+    }
+   },
+   "subscription_suspend_request": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^.*$"
+     }
+    },
+    "required": [
+     "reason"
+    ]
+   },
+   "taxes": {
+    "type": "object",
+    "properties": {
+     "percentage": {
+      "$ref": "#/components/schemas/percentage"
+     },
+     "inclusive": {
+      "type": "boolean",
+      "default": true
+     }
+    },
+    "required": [
+     "percentage"
+    ]
+   },
+   "taxes_override": {
+    "type": "object",
+    "properties": {
+     "percentage": {
+      "$ref": "#/components/schemas/percentage"
+     },
+     "inclusive": {
+      "type": "boolean"
+     }
+    }
+   },
+   "vault_instruction_base": {
+    "type": "object",
+    "properties": {
+     "store_in_vault": {
+      "$ref": "#/components/schemas/store_in_vault_instruction"
+     }
+    }
+   }
+  },
+  "products": {
+   "product_category": {
+    "type": "string",
+    "minLength": 4,
+    "maxLength": 256,
+    "pattern": "^[A-Z_]+$",
+    "x-enumDescriptions": [
+     {
+      "value": "AC_REFRIGERATION_REPAIR"
+     },
+     {
+      "value": "ACADEMIC_SOFTWARE"
+     },
+     {
+      "value": "ACCESSORIES"
+     },
+     {
+      "value": "ACCOUNTING"
+     },
+     {
+      "value": "ADULT"
+     },
+     {
+      "value": "ADVERTISING"
+     },
+     {
+      "value": "AFFILIATED_AUTO_RENTAL"
+     },
+     {
+      "value": "AGENCIES"
+     },
+     {
+      "value": "AGGREGATORS"
+     },
+     {
+      "value": "AGRICULTURAL_COOPERATIVE_FOR_MAIL_ORDER"
+     },
+     {
+      "value": "AIR_CARRIERS_AIRLINES"
+     },
+     {
+      "value": "AIRLINES"
+     },
+     {
+      "value": "AIRPORTS_FLYING_FIELDS"
+     },
+     {
+      "value": "ALCOHOLIC_BEVERAGES"
+     },
+     {
+      "value": "AMUSEMENT_PARKS_CARNIVALS"
+     },
+     {
+      "value": "ANIMATION"
+     },
+     {
+      "value": "ANTIQUES"
+     },
+     {
+      "value": "APPLIANCES"
+     },
+     {
+      "value": "AQUARIAMS_SEAQUARIUMS_DOLPHINARIUMS"
+     },
+     {
+      "value": "ARCHITECTURAL_ENGINEERING_AND_SURVEYING_SERVICES"
+     },
+     {
+      "value": "ART_AND_CRAFT_SUPPLIES"
+     },
+     {
+      "value": "ART_DEALERS_AND_GALLERIES"
+     },
+     {
+      "value": "ARTIFACTS_GRAVE_RELATED_AND_NATIVE_AMERICAN_CRAFTS"
+     },
+     {
+      "value": "ARTS_AND_CRAFTS"
+     },
+     {
+      "value": "ARTS_CRAFTS_AND_COLLECTIBLES"
+     },
+     {
+      "value": "AUDIO_BOOKS"
+     },
+     {
+      "value": "AUTO_ASSOCIATIONS_CLUBS"
+     },
+     {
+      "value": "AUTO_DEALER_USED_ONLY"
+     },
+     {
+      "value": "AUTO_RENTALS"
+     },
+     {
+      "value": "AUTO_SERVICE"
+     },
+     {
+      "value": "AUTOMATED_FUEL_DISPENSERS"
+     },
+     {
+      "value": "AUTOMOBILE_ASSOCIATIONS"
+     },
+     {
+      "value": "AUTOMOTIVE"
+     },
+     {
+      "value": "AUTOMOTIVE_REPAIR_SHOPS_NON_DEALER"
+     },
+     {
+      "value": "AUTOMOTIVE_TOP_AND_BODY_SHOPS"
+     },
+     {
+      "value": "AVIATION"
+     },
+     {
+      "value": "BABIES_CLOTHING_AND_SUPPLIES"
+     },
+     {
+      "value": "BABY"
+     },
+     {
+      "value": "BANDS_ORCHESTRAS_ENTERTAINERS"
+     },
+     {
+      "value": "BARBIES"
+     },
+     {
+      "value": "BATH_AND_BODY"
+     },
+     {
+      "value": "BATTERIES"
+     },
+     {
+      "value": "BEAN_BABIES"
+     },
+     {
+      "value": "BEAUTY"
+     },
+     {
+      "value": "BEAUTY_AND_FRAGRANCES"
+     },
+     {
+      "value": "BED_AND_BATH"
+     },
+     {
+      "value": "BICYCLE_SHOPS_SALES_AND_SERVICE"
+     },
+     {
+      "value": "BICYCLES_AND_ACCESSORIES"
+     },
+     {
+      "value": "BILLIARD_POOL_ESTABLISHMENTS"
+     },
+     {
+      "value": "BOAT_DEALERS"
+     },
+     {
+      "value": "BOAT_RENTALS_AND_LEASING"
+     },
+     {
+      "value": "BOATING_SAILING_AND_ACCESSORIES"
+     },
+     {
+      "value": "BOOKS"
+     },
+     {
+      "value": "BOOKS_AND_MAGAZINES"
+     },
+     {
+      "value": "BOOKS_MANUSCRIPTS"
+     },
+     {
+      "value": "BOOKS_PERIODICALS_AND_NEWSPAPERS"
+     },
+     {
+      "value": "BOWLING_ALLEYS"
+     },
+     {
+      "value": "BULLETIN_BOARD"
+     },
+     {
+      "value": "BUS_LINE"
+     },
+     {
+      "value": "BUS_LINES_CHARTERS_TOUR_BUSES"
+     },
+     {
+      "value": "BUSINESS"
+     },
+     {
+      "value": "BUSINESS_AND_SECRETARIAL_SCHOOLS"
+     },
+     {
+      "value": "BUYING_AND_SHOPPING_SERVICES_AND_CLUBS"
+     },
+     {
+      "value": "CABLE_SATELLITE_AND_OTHER_PAY_TELEVISION_AND_RADIO_SERVICES"
+     },
+     {
+      "value": "CABLE_SATELLITE_AND_OTHER_PAY_TV_AND_RADIO"
+     },
+     {
+      "value": "CAMERA_AND_PHOTOGRAPHIC_SUPPLIES"
+     },
+     {
+      "value": "CAMERAS"
+     },
+     {
+      "value": "CAMERAS_AND_PHOTOGRAPHY"
+     },
+     {
+      "value": "CAMPER_RECREATIONAL_AND_UTILITY_TRAILER_DEALERS"
+     },
+     {
+      "value": "CAMPING_AND_OUTDOORS"
+     },
+     {
+      "value": "CAMPING_AND_SURVIVAL"
+     },
+     {
+      "value": "CAR_AND_TRUCK_DEALERS"
+     },
+     {
+      "value": "CAR_AND_TRUCK_DEALERS_USED_ONLY"
+     },
+     {
+      "value": "CAR_AUDIO_AND_ELECTRONICS"
+     },
+     {
+      "value": "CAR_RENTAL_AGENCY"
+     },
+     {
+      "value": "CATALOG_MERCHANT"
+     },
+     {
+      "value": "CATALOG_RETAIL_MERCHANT"
+     },
+     {
+      "value": "CATERING_SERVICES"
+     },
+     {
+      "value": "CHARITY"
+     },
+     {
+      "value": "CHECK_CASHIER"
+     },
+     {
+      "value": "CHILD_CARE_SERVICES"
+     },
+     {
+      "value": "CHILDREN_BOOKS"
+     },
+     {
+      "value": "CHIROPODISTS_PODIATRISTS"
+     },
+     {
+      "value": "CHIROPRACTORS"
+     },
+     {
+      "value": "CIGAR_STORES_AND_STANDS"
+     },
+     {
+      "value": "CIVIC_SOCIAL_FRATERNAL_ASSOCIATIONS"
+     },
+     {
+      "value": "CIVIL_SOCIAL_FRAT_ASSOCIATIONS"
+     },
+     {
+      "value": "CLOTHING"
+     },
+     {
+      "value": "CLOTHING_ACCESSORIES_AND_SHOES"
+     },
+     {
+      "value": "CLOTHING_RENTAL"
+     },
+     {
+      "value": "COFFEE_AND_TEA"
+     },
+     {
+      "value": "COIN_OPERATED_BANKS_AND_CASINOS"
+     },
+     {
+      "value": "COLLECTIBLES"
+     },
+     {
+      "value": "COLLECTION_AGENCY"
+     },
+     {
+      "value": "COLLEGES_AND_UNIVERSITIES"
+     },
+     {
+      "value": "COMMERCIAL_EQUIPMENT"
+     },
+     {
+      "value": "COMMERCIAL_FOOTWEAR"
+     },
+     {
+      "value": "COMMERCIAL_PHOTOGRAPHY"
+     },
+     {
+      "value": "COMMERCIAL_PHOTOGRAPHY_ART_AND_GRAPHICS"
+     },
+     {
+      "value": "COMMERCIAL_SPORTS_PROFESSIONA"
+     },
+     {
+      "value": "COMMODITIES_AND_FUTURES_EXCHANGE"
+     },
+     {
+      "value": "COMPUTER_AND_DATA_PROCESSING_SERVICES"
+     },
+     {
+      "value": "COMPUTER_HARDWARE_AND_SOFTWARE"
+     },
+     {
+      "value": "COMPUTER_MAINTENANCE_REPAIR_AND_SERVICES_NOT_ELSEWHERE_CLAS"
+     },
+     {
+      "value": "CONSTRUCTION"
+     },
+     {
+      "value": "CONSTRUCTION_MATERIALS_NOT_ELSEWHERE_CLASSIFIED"
+     },
+     {
+      "value": "CONSULTING_SERVICES"
+     },
+     {
+      "value": "CONSUMER_CREDIT_REPORTING_AGENCIES"
+     },
+     {
+      "value": "CONVALESCENT_HOMES"
+     },
+     {
+      "value": "COSMETIC_STORES"
+     },
+     {
+      "value": "COUNSELING_SERVICES_DEBT_MARRIAGE_PERSONAL"
+     },
+     {
+      "value": "COUNTERFEIT_CURRENCY_AND_STAMPS"
+     },
+     {
+      "value": "COUNTERFEIT_ITEMS"
+     },
+     {
+      "value": "COUNTRY_CLUBS"
+     },
+     {
+      "value": "COURIER_SERVICES"
+     },
+     {
+      "value": "COURIER_SERVICES_AIR_AND_GROUND_AND_FREIGHT_FORWARDERS"
+     },
+     {
+      "value": "COURT_COSTS_ALIMNY_CHILD_SUPT"
+     },
+     {
+      "value": "COURT_COSTS_INCLUDING_ALIMONY_AND_CHILD_SUPPORT_COURTS_OF_LAW"
+     },
+     {
+      "value": "CREDIT_CARDS"
+     },
+     {
+      "value": "CREDIT_UNION"
+     },
+     {
+      "value": "CULTURE_AND_RELIGION"
+     },
+     {
+      "value": "DAIRY_PRODUCTS_STORES"
+     },
+     {
+      "value": "DANCE_HALLS_STUDIOS_AND_SCHOOLS"
+     },
+     {
+      "value": "DECORATIVE"
+     },
+     {
+      "value": "DENTAL"
+     },
+     {
+      "value": "DENTISTS_AND_ORTHODONTISTS"
+     },
+     {
+      "value": "DEPARTMENT_STORES"
+     },
+     {
+      "value": "DESKTOP_PCS"
+     },
+     {
+      "value": "DEVICES"
+     },
+     {
+      "value": "DIECAST_TOYS_VEHICLES"
+     },
+     {
+      "value": "DIGITAL_GAMES"
+     },
+     {
+      "value": "DIGITAL_MEDIA_BOOKS_MOVIES_MUSIC"
+     },
+     {
+      "value": "DIRECT_MARKETING"
+     },
+     {
+      "value": "DIRECT_MARKETING_CATALOG_MERCHANT"
+     },
+     {
+      "value": "DIRECT_MARKETING_INBOUND_TELE"
+     },
+     {
+      "value": "DIRECT_MARKETING_OUTBOUND_TELE"
+     },
+     {
+      "value": "DIRECT_MARKETING_SUBSCRIPTION"
+     },
+     {
+      "value": "DISCOUNT_STORES"
+     },
+     {
+      "value": "DOOR_TO_DOOR_SALES"
+     },
+     {
+      "value": "DRAPERY_WINDOW_COVERING_AND_UPHOLSTERY"
+     },
+     {
+      "value": "DRINKING_PLACES"
+     },
+     {
+      "value": "DRUGSTORE"
+     },
+     {
+      "value": "DURABLE_GOODS"
+     },
+     {
+      "value": "ECOMMERCE_DEVELOPMENT"
+     },
+     {
+      "value": "ECOMMERCE_SERVICES"
+     },
+     {
+      "value": "EDUCATIONAL_AND_TEXTBOOKS"
+     },
+     {
+      "value": "ELECTRIC_RAZOR_STORES"
+     },
+     {
+      "value": "ELECTRICAL_AND_SMALL_APPLIANCE_REPAIR"
+     },
+     {
+      "value": "ELECTRICAL_CONTRACTORS"
+     },
+     {
+      "value": "ELECTRICAL_PARTS_AND_EQUIPMENT"
+     },
+     {
+      "value": "ELECTRONIC_CASH"
+     },
+     {
+      "value": "ELEMENTARY_AND_SECONDARY_SCHOOLS"
+     },
+     {
+      "value": "EMPLOYMENT"
+     },
+     {
+      "value": "ENTERTAINERS"
+     },
+     {
+      "value": "ENTERTAINMENT_AND_MEDIA"
+     },
+     {
+      "value": "EQUIP_TOOL_FURNITURE_AND_APPLIANCE_RENTAL_AND_LEASING"
+     },
+     {
+      "value": "ESCROW"
+     },
+     {
+      "value": "EVENT_AND_WEDDING_PLANNING"
+     },
+     {
+      "value": "EXERCISE_AND_FITNESS"
+     },
+     {
+      "value": "EXERCISE_EQUIPMENT"
+     },
+     {
+      "value": "EXTERMINATING_AND_DISINFECTING_SERVICES"
+     },
+     {
+      "value": "FABRICS_AND_SEWING"
+     },
+     {
+      "value": "FAMILY_CLOTHING_STORES"
+     },
+     {
+      "value": "FASHION_JEWELRY"
+     },
+     {
+      "value": "FAST_FOOD_RESTAURANTS"
+     },
+     {
+      "value": "FICTION_AND_NONFICTION"
+     },
+     {
+      "value": "FINANCE_COMPANY"
+     },
+     {
+      "value": "FINANCIAL_AND_INVESTMENT_ADVICE"
+     },
+     {
+      "value": "FINANCIAL_INSTITUTIONS_MERCHANDISE_AND_SERVICES"
+     },
+     {
+      "value": "FIREARM_ACCESSORIES"
+     },
+     {
+      "value": "FIREARMS_WEAPONS_AND_KNIVES"
+     },
+     {
+      "value": "FIREPLACE_AND_FIREPLACE_SCREENS"
+     },
+     {
+      "value": "FIREWORKS"
+     },
+     {
+      "value": "FISHING"
+     },
+     {
+      "value": "FLORISTS"
+     },
+     {
+      "value": "FLOWERS"
+     },
+     {
+      "value": "FOOD_DRINK_AND_NUTRITION"
+     },
+     {
+      "value": "FOOD_PRODUCTS"
+     },
+     {
+      "value": "FOOD_RETAIL_AND_SERVICE"
+     },
+     {
+      "value": "FRAGRANCES_AND_PERFUMES"
+     },
+     {
+      "value": "FREEZER_AND_LOCKER_MEAT_PROVISIONERS"
+     },
+     {
+      "value": "FUEL_DEALERS_FUEL_OIL_WOOD_AND_COAL"
+     },
+     {
+      "value": "FUEL_DEALERS_NON_AUTOMOTIVE"
+     },
+     {
+      "value": "FUNERAL_SERVICES_AND_CREMATORIES"
+     },
+     {
+      "value": "FURNISHING_AND_DECORATING"
+     },
+     {
+      "value": "FURNITURE"
+     },
+     {
+      "value": "FURRIERS_AND_FUR_SHOPS"
+     },
+     {
+      "value": "GADGETS_AND_OTHER_ELECTRONICS"
+     },
+     {
+      "value": "GAMBLING"
+     },
+     {
+      "value": "GAME_SOFTWARE"
+     },
+     {
+      "value": "GAMES"
+     },
+     {
+      "value": "GARDEN_SUPPLIES"
+     },
+     {
+      "value": "GENERAL"
+     },
+     {
+      "value": "GENERAL_CONTRACTORS"
+     },
+     {
+      "value": "GENERAL_GOVERNMENT"
+     },
+     {
+      "value": "GENERAL_SOFTWARE"
+     },
+     {
+      "value": "GENERAL_TELECOM"
+     },
+     {
+      "value": "GIFTS_AND_FLOWERS"
+     },
+     {
+      "value": "GLASS_PAINT_AND_WALLPAPER_STORES"
+     },
+     {
+      "value": "GLASSWARE_CRYSTAL_STORES"
+     },
+     {
+      "value": "GOVERNMENT"
+     },
+     {
+      "value": "GOVERNMENT_IDS_AND_LICENSES"
+     },
+     {
+      "value": "GOVERNMENT_LICENSED_ON_LINE_CASINOS_ON_LINE_GAMBLING"
+     },
+     {
+      "value": "GOVERNMENT_OWNED_LOTTERIES"
+     },
+     {
+      "value": "GOVERNMENT_SERVICES"
+     },
+     {
+      "value": "GRAPHIC_AND_COMMERCIAL_DESIGN"
+     },
+     {
+      "value": "GREETING_CARDS"
+     },
+     {
+      "value": "GROCERY_STORES_AND_SUPERMARKETS"
+     },
+     {
+      "value": "HARDWARE_AND_TOOLS"
+     },
+     {
+      "value": "HARDWARE_EQUIPMENT_AND_SUPPLIES"
+     },
+     {
+      "value": "HAZARDOUS_RESTRICTED_AND_PERISHABLE_ITEMS"
+     },
+     {
+      "value": "HEALTH_AND_BEAUTY_SPAS"
+     },
+     {
+      "value": "HEALTH_AND_NUTRITION"
+     },
+     {
+      "value": "HEALTH_AND_PERSONAL_CARE"
+     },
+     {
+      "value": "HEARING_AIDS_SALES_AND_SUPPLIES"
+     },
+     {
+      "value": "HEATING_PLUMBING_AC"
+     },
+     {
+      "value": "HIGH_RISK_MERCHANT"
+     },
+     {
+      "value": "HIRING_SERVICES"
+     },
+     {
+      "value": "HOBBIES_TOYS_AND_GAMES"
+     },
+     {
+      "value": "HOME_AND_GARDEN"
+     },
+     {
+      "value": "HOME_AUDIO"
+     },
+     {
+      "value": "HOME_DECOR"
+     },
+     {
+      "value": "HOME_ELECTRONICS"
+     },
+     {
+      "value": "HOSPITALS"
+     },
+     {
+      "value": "HOTELS_MOTELS_INNS_RESORTS"
+     },
+     {
+      "value": "HOUSEWARES"
+     },
+     {
+      "value": "HUMAN_PARTS_AND_REMAINS"
+     },
+     {
+      "value": "HUMOROUS_GIFTS_AND_NOVELTIES"
+     },
+     {
+      "value": "HUNTING"
+     },
+     {
+      "value": "IDS_LICENSES_AND_PASSPORTS"
+     },
+     {
+      "value": "ILLEGAL_DRUGS_AND_PARAPHERNALIA"
+     },
+     {
+      "value": "INDUSTRIAL"
+     },
+     {
+      "value": "INDUSTRIAL_AND_MANUFACTURING_SUPPLIES"
+     },
+     {
+      "value": "INSURANCE_AUTO_AND_HOME"
+     },
+     {
+      "value": "INSURANCE_DIRECT"
+     },
+     {
+      "value": "INSURANCE_LIFE_AND_ANNUITY"
+     },
+     {
+      "value": "INSURANCE_SALES_UNDERWRITING"
+     },
+     {
+      "value": "INSURANCE_UNDERWRITING_PREMIUMS"
+     },
+     {
+      "value": "INTERNET_AND_NETWORK_SERVICES"
+     },
+     {
+      "value": "INTRA_COMPANY_PURCHASES"
+     },
+     {
+      "value": "LABORATORIES_DENTAL_MEDICAL"
+     },
+     {
+      "value": "LANDSCAPING"
+     },
+     {
+      "value": "LANDSCAPING_AND_HORTICULTURAL_SERVICES"
+     },
+     {
+      "value": "LAUNDRY_CLEANING_SERVICES"
+     },
+     {
+      "value": "LEGAL"
+     },
+     {
+      "value": "LEGAL_SERVICES_AND_ATTORNEYS"
+     },
+     {
+      "value": "LOCAL_DELIVERY_SERVICE"
+     },
+     {
+      "value": "LOCKSMITH"
+     },
+     {
+      "value": "LODGING_AND_ACCOMMODATIONS"
+     },
+     {
+      "value": "LOTTERY_AND_CONTESTS"
+     },
+     {
+      "value": "LUGGAGE_AND_LEATHER_GOODS"
+     },
+     {
+      "value": "LUMBER_AND_BUILDING_MATERIALS"
+     },
+     {
+      "value": "MAGAZINES"
+     },
+     {
+      "value": "MAINTENANCE_AND_REPAIR_SERVICES"
+     },
+     {
+      "value": "MAKEUP_AND_COSMETICS"
+     },
+     {
+      "value": "MANUAL_CASH_DISBURSEMENTS"
+     },
+     {
+      "value": "MASSAGE_PARLORS"
+     },
+     {
+      "value": "MEDICAL"
+     },
+     {
+      "value": "MEDICAL_AND_PHARMACEUTICAL"
+     },
+     {
+      "value": "MEDICAL_CARE"
+     },
+     {
+      "value": "MEDICAL_EQUIPMENT_AND_SUPPLIES"
+     },
+     {
+      "value": "MEDICAL_SERVICES"
+     },
+     {
+      "value": "MEETING_PLANNERS"
+     },
+     {
+      "value": "MEMBERSHIP_CLUBS_AND_ORGANIZATIONS"
+     },
+     {
+      "value": "MEMBERSHIP_COUNTRY_CLUBS_GOLF"
+     },
+     {
+      "value": "MEMORABILIA"
+     },
+     {
+      "value": "MEN_AND_BOY_CLOTHING_AND_ACCESSORY_STORES"
+     },
+     {
+      "value": "MEN_CLOTHING"
+     },
+     {
+      "value": "MERCHANDISE"
+     },
+     {
+      "value": "METAPHYSICAL"
+     },
+     {
+      "value": "MILITARIA"
+     },
+     {
+      "value": "MILITARY_AND_CIVIL_SERVICE_UNIFORMS"
+     },
+     {
+      "value": "MISC._AUTOMOTIVE_AIRCRAFT_AND_FARM_EQUIPMENT_DEALERS"
+     },
+     {
+      "value": "MISC._GENERAL_MERCHANDISE"
+     },
+     {
+      "value": "MISCELLANEOUS_GENERAL_SERVICES"
+     },
+     {
+      "value": "MISCELLANEOUS_REPAIR_SHOPS_AND_RELATED_SERVICES"
+     },
+     {
+      "value": "MODEL_KITS"
+     },
+     {
+      "value": "MONEY_TRANSFER_MEMBER_FINANCIAL_INSTITUTION"
+     },
+     {
+      "value": "MONEY_TRANSFER_MERCHANT"
+     },
+     {
+      "value": "MOTION_PICTURE_THEATERS"
+     },
+     {
+      "value": "MOTOR_FREIGHT_CARRIERS_AND_TRUCKING"
+     },
+     {
+      "value": "MOTOR_HOME_AND_RECREATIONAL_VEHICLE_RENTAL"
+     },
+     {
+      "value": "MOTOR_HOMES_DEALERS"
+     },
+     {
+      "value": "MOTOR_VEHICLE_SUPPLIES_AND_NEW_PARTS"
+     },
+     {
+      "value": "MOTORCYCLE_DEALERS"
+     },
+     {
+      "value": "MOTORCYCLES"
+     },
+     {
+      "value": "MOVIE"
+     },
+     {
+      "value": "MOVIE_TICKETS"
+     },
+     {
+      "value": "MOVING_AND_STORAGE"
+     },
+     {
+      "value": "MULTI_LEVEL_MARKETING"
+     },
+     {
+      "value": "MUSIC_CDS_CASSETTES_AND_ALBUMS"
+     },
+     {
+      "value": "MUSIC_STORE_INSTRUMENTS_AND_SHEET_MUSIC"
+     },
+     {
+      "value": "NETWORKING"
+     },
+     {
+      "value": "NEW_AGE"
+     },
+     {
+      "value": "NEW_PARTS_AND_SUPPLIES_MOTOR_VEHICLE"
+     },
+     {
+      "value": "NEWS_DEALERS_AND_NEWSTANDS"
+     },
+     {
+      "value": "NON_DURABLE_GOODS"
+     },
+     {
+      "value": "NON_FICTION"
+     },
+     {
+      "value": "NON_PROFIT_POLITICAL_AND_RELIGION"
+     },
+     {
+      "value": "NONPROFIT"
+     },
+     {
+      "value": "NOVELTIES"
+     },
+     {
+      "value": "OEM_SOFTWARE"
+     },
+     {
+      "value": "OFFICE_SUPPLIES_AND_EQUIPMENT"
+     },
+     {
+      "value": "ONLINE_DATING"
+     },
+     {
+      "value": "ONLINE_GAMING"
+     },
+     {
+      "value": "ONLINE_GAMING_CURRENCY"
+     },
+     {
+      "value": "ONLINE_SERVICES"
+     },
+     {
+      "value": "OOUTBOUND_TELEMARKETING_MERCH"
+     },
+     {
+      "value": "OPHTHALMOLOGISTS_OPTOMETRIST"
+     },
+     {
+      "value": "OPTICIANS_AND_DISPENSING"
+     },
+     {
+      "value": "ORTHOPEDIC_GOODS_PROSTHETICS"
+     },
+     {
+      "value": "OSTEOPATHS"
+     },
+     {
+      "value": "OTHER"
+     },
+     {
+      "value": "PACKAGE_TOUR_OPERATORS"
+     },
+     {
+      "value": "PAINTBALL"
+     },
+     {
+      "value": "PAINTS_VARNISHES_AND_SUPPLIES"
+     },
+     {
+      "value": "PARKING_LOTS_AND_GARAGES"
+     },
+     {
+      "value": "PARTS_AND_ACCESSORIES"
+     },
+     {
+      "value": "PAWN_SHOPS"
+     },
+     {
+      "value": "PAYCHECK_LENDER_OR_CASH_ADVANCE"
+     },
+     {
+      "value": "PERIPHERALS"
+     },
+     {
+      "value": "PERSONALIZED_GIFTS"
+     },
+     {
+      "value": "PET_SHOPS_PET_FOOD_AND_SUPPLIES"
+     },
+     {
+      "value": "PETROLEUM_AND_PETROLEUM_PRODUCTS"
+     },
+     {
+      "value": "PETS_AND_ANIMALS"
+     },
+     {
+      "value": "PHOTOFINISHING_LABORATORIES_PHOTO_DEVELOPING"
+     },
+     {
+      "value": "PHOTOGRAPHIC_STUDIOS_PORTRAITS"
+     },
+     {
+      "value": "PHOTOGRAPHY"
+     },
+     {
+      "value": "PHYSICAL_GOOD"
+     },
+     {
+      "value": "PICTURE_VIDEO_PRODUCTION"
+     },
+     {
+      "value": "PIECE_GOODS_NOTIONS_AND_OTHER_DRY_GOODS"
+     },
+     {
+      "value": "PLANTS_AND_SEEDS"
+     },
+     {
+      "value": "PLUMBING_AND_HEATING_EQUIPMENTS_AND_SUPPLIES"
+     },
+     {
+      "value": "POLICE_RELATED_ITEMS"
+     },
+     {
+      "value": "POLITICAL_ORGANIZATIONS"
+     },
+     {
+      "value": "POSTAL_SERVICES_GOVERNMENT_ONLY"
+     },
+     {
+      "value": "POSTERS"
+     },
+     {
+      "value": "PREPAID_AND_STORED_VALUE_CARDS"
+     },
+     {
+      "value": "PRESCRIPTION_DRUGS"
+     },
+     {
+      "value": "PROMOTIONAL_ITEMS"
+     },
+     {
+      "value": "PUBLIC_WAREHOUSING_AND_STORAGE"
+     },
+     {
+      "value": "PUBLISHING_AND_PRINTING"
+     },
+     {
+      "value": "PUBLISHING_SERVICES"
+     },
+     {
+      "value": "RADAR_DECTORS"
+     },
+     {
+      "value": "RADIO_TELEVISION_AND_STEREO_REPAIR"
+     },
+     {
+      "value": "REAL_ESTATE"
+     },
+     {
+      "value": "REAL_ESTATE_AGENT"
+     },
+     {
+      "value": "REAL_ESTATE_AGENTS_AND_MANAGERS_RENTALS"
+     },
+     {
+      "value": "RELIGION_AND_SPIRITUALITY_FOR_PROFIT"
+     },
+     {
+      "value": "RELIGIOUS"
+     },
+     {
+      "value": "RELIGIOUS_ORGANIZATIONS"
+     },
+     {
+      "value": "REMITTANCE"
+     },
+     {
+      "value": "RENTAL_PROPERTY_MANAGEMENT"
+     },
+     {
+      "value": "RESIDENTIAL"
+     },
+     {
+      "value": "RETAIL"
+     },
+     {
+      "value": "RETAIL_FINE_JEWELRY_AND_WATCHES"
+     },
+     {
+      "value": "REUPHOLSTERY_AND_FURNITURE_REPAIR"
+     },
+     {
+      "value": "RINGS"
+     },
+     {
+      "value": "ROOFING_SIDING_SHEET_METAL"
+     },
+     {
+      "value": "RUGS_AND_CARPETS"
+     },
+     {
+      "value": "SCHOOLS_AND_COLLEGES"
+     },
+     {
+      "value": "SCIENCE_FICTION"
+     },
+     {
+      "value": "SCRAPBOOKING"
+     },
+     {
+      "value": "SCULPTURES"
+     },
+     {
+      "value": "SECURITIES_BROKERS_AND_DEALERS"
+     },
+     {
+      "value": "SECURITY_AND_SURVEILLANCE"
+     },
+     {
+      "value": "SECURITY_AND_SURVEILLANCE_EQUIPMENT"
+     },
+     {
+      "value": "SECURITY_BROKERS_AND_DEALERS"
+     },
+     {
+      "value": "SEMINARS"
+     },
+     {
+      "value": "SERVICE_STATIONS"
+     },
+     {
+      "value": "SERVICES"
+     },
+     {
+      "value": "SEWING_NEEDLEWORK_FABRIC_AND_PIECE_GOODS_STORES"
+     },
+     {
+      "value": "SHIPPING_AND_PACKING"
+     },
+     {
+      "value": "SHOE_REPAIR_HAT_CLEANING"
+     },
+     {
+      "value": "SHOE_STORES"
+     },
+     {
+      "value": "SHOES"
+     },
+     {
+      "value": "SNOWMOBILE_DEALERS"
+     },
+     {
+      "value": "SOFTWARE"
+     },
+     {
+      "value": "SPECIALTY_AND_MISC._FOOD_STORES"
+     },
+     {
+      "value": "SPECIALTY_CLEANING_POLISHING_AND_SANITATION_PREPARATIONS"
+     },
+     {
+      "value": "SPECIALTY_OR_RARE_PETS"
+     },
+     {
+      "value": "SPORT_GAMES_AND_TOYS"
+     },
+     {
+      "value": "SPORTING_AND_RECREATIONAL_CAMPS"
+     },
+     {
+      "value": "SPORTING_GOODS"
+     },
+     {
+      "value": "SPORTS_AND_OUTDOORS"
+     },
+     {
+      "value": "SPORTS_AND_RECREATION"
+     },
+     {
+      "value": "STAMP_AND_COIN"
+     },
+     {
+      "value": "STATIONARY_PRINTING_AND_WRITING_PAPER"
+     },
+     {
+      "value": "STENOGRAPHIC_AND_SECRETARIAL_SUPPORT_SERVICES"
+     },
+     {
+      "value": "STOCKS_BONDS_SECURITIES_AND_RELATED_CERTIFICATES"
+     },
+     {
+      "value": "STORED_VALUE_CARDS"
+     },
+     {
+      "value": "SUPPLIES"
+     },
+     {
+      "value": "SUPPLIES_AND_TOYS"
+     },
+     {
+      "value": "SURVEILLANCE_EQUIPMENT"
+     },
+     {
+      "value": "SWIMMING_POOLS_AND_SPAS"
+     },
+     {
+      "value": "SWIMMING_POOLS_SALES_SUPPLIES_SERVICES"
+     },
+     {
+      "value": "TAILORS_AND_ALTERATIONS"
+     },
+     {
+      "value": "TAX_PAYMENTS"
+     },
+     {
+      "value": "TAX_PAYMENTS_GOVERNMENT_AGENCIES"
+     },
+     {
+      "value": "TAXICABS_AND_LIMOUSINES"
+     },
+     {
+      "value": "TELECOMMUNICATION_SERVICES"
+     },
+     {
+      "value": "TELEPHONE_CARDS"
+     },
+     {
+      "value": "TELEPHONE_EQUIPMENT"
+     },
+     {
+      "value": "TELEPHONE_SERVICES"
+     },
+     {
+      "value": "THEATER"
+     },
+     {
+      "value": "TIRE_RETREADING_AND_REPAIR"
+     },
+     {
+      "value": "TOLL_OR_BRIDGE_FEES"
+     },
+     {
+      "value": "TOOLS_AND_EQUIPMENT"
+     },
+     {
+      "value": "TOURIST_ATTRACTIONS_AND_EXHIBITS"
+     },
+     {
+      "value": "TOWING_SERVICE"
+     },
+     {
+      "value": "TOYS_AND_GAMES"
+     },
+     {
+      "value": "TRADE_AND_VOCATIONAL_SCHOOLS"
+     },
+     {
+      "value": "TRADEMARK_INFRINGEMENT"
+     },
+     {
+      "value": "TRAILER_PARKS_AND_CAMPGROUNDS"
+     },
+     {
+      "value": "TRAINING_SERVICES"
+     },
+     {
+      "value": "TRANSPORTATION_SERVICES"
+     },
+     {
+      "value": "TRAVEL"
+     },
+     {
+      "value": "TRUCK_AND_UTILITY_TRAILER_RENTALS"
+     },
+     {
+      "value": "TRUCK_STOP"
+     },
+     {
+      "value": "TYPESETTING_PLATE_MAKING_AND_RELATED_SERVICES"
+     },
+     {
+      "value": "USED_MERCHANDISE_AND_SECONDHAND_STORES"
+     },
+     {
+      "value": "USED_PARTS_MOTOR_VEHICLE"
+     },
+     {
+      "value": "UTILITIES"
+     },
+     {
+      "value": "UTILITIES_ELECTRIC_GAS_WATER_SANITARY"
+     },
+     {
+      "value": "VARIETY_STORES"
+     },
+     {
+      "value": "VEHICLE_SALES"
+     },
+     {
+      "value": "VEHICLE_SERVICE_AND_ACCESSORIES"
+     },
+     {
+      "value": "VIDEO_EQUIPMENT"
+     },
+     {
+      "value": "VIDEO_GAME_ARCADES_ESTABLISH"
+     },
+     {
+      "value": "VIDEO_GAMES_AND_SYSTEMS"
+     },
+     {
+      "value": "VIDEO_TAPE_RENTAL_STORES"
+     },
+     {
+      "value": "VINTAGE_AND_COLLECTIBLE_VEHICLES"
+     },
+     {
+      "value": "VINTAGE_AND_COLLECTIBLES"
+     },
+     {
+      "value": "VITAMINS_AND_SUPPLEMENTS"
+     },
+     {
+      "value": "VOCATIONAL_AND_TRADE_SCHOOLS"
+     },
+     {
+      "value": "WATCH_CLOCK_AND_JEWELRY_REPAIR"
+     },
+     {
+      "value": "WEB_HOSTING_AND_DESIGN"
+     },
+     {
+      "value": "WELDING_REPAIR"
+     },
+     {
+      "value": "WHOLESALE_CLUBS"
+     },
+     {
+      "value": "WHOLESALE_FLORIST_SUPPLIERS"
+     },
+     {
+      "value": "WHOLESALE_PRESCRIPTION_DRUGS"
+     },
+     {
+      "value": "WILDLIFE_PRODUCTS"
+     },
+     {
+      "value": "WIRE_TRANSFER"
+     },
+     {
+      "value": "WIRE_TRANSFER_AND_MONEY_ORDER"
+     },
+     {
+      "value": "WOMEN_ACCESSORY_SPECIALITY"
+     },
+     {
+      "value": "WOMEN_CLOTHING"
+     }
+    ],
+    "enum": [
+     "AC_REFRIGERATION_REPAIR",
+     "ACADEMIC_SOFTWARE",
+     "ACCESSORIES",
+     "ACCOUNTING",
+     "ADULT",
+     "ADVERTISING",
+     "AFFILIATED_AUTO_RENTAL",
+     "AGENCIES",
+     "AGGREGATORS",
+     "AGRICULTURAL_COOPERATIVE_FOR_MAIL_ORDER",
+     "AIR_CARRIERS_AIRLINES",
+     "AIRLINES",
+     "AIRPORTS_FLYING_FIELDS",
+     "ALCOHOLIC_BEVERAGES",
+     "AMUSEMENT_PARKS_CARNIVALS",
+     "ANIMATION",
+     "ANTIQUES",
+     "APPLIANCES",
+     "AQUARIAMS_SEAQUARIUMS_DOLPHINARIUMS",
+     "ARCHITECTURAL_ENGINEERING_AND_SURVEYING_SERVICES",
+     "ART_AND_CRAFT_SUPPLIES",
+     "ART_DEALERS_AND_GALLERIES",
+     "ARTIFACTS_GRAVE_RELATED_AND_NATIVE_AMERICAN_CRAFTS",
+     "ARTS_AND_CRAFTS",
+     "ARTS_CRAFTS_AND_COLLECTIBLES",
+     "AUDIO_BOOKS",
+     "AUTO_ASSOCIATIONS_CLUBS",
+     "AUTO_DEALER_USED_ONLY",
+     "AUTO_RENTALS",
+     "AUTO_SERVICE",
+     "AUTOMATED_FUEL_DISPENSERS",
+     "AUTOMOBILE_ASSOCIATIONS",
+     "AUTOMOTIVE",
+     "AUTOMOTIVE_REPAIR_SHOPS_NON_DEALER",
+     "AUTOMOTIVE_TOP_AND_BODY_SHOPS",
+     "AVIATION",
+     "BABIES_CLOTHING_AND_SUPPLIES",
+     "BABY",
+     "BANDS_ORCHESTRAS_ENTERTAINERS",
+     "BARBIES",
+     "BATH_AND_BODY",
+     "BATTERIES",
+     "BEAN_BABIES",
+     "BEAUTY",
+     "BEAUTY_AND_FRAGRANCES",
+     "BED_AND_BATH",
+     "BICYCLE_SHOPS_SALES_AND_SERVICE",
+     "BICYCLES_AND_ACCESSORIES",
+     "BILLIARD_POOL_ESTABLISHMENTS",
+     "BOAT_DEALERS",
+     "BOAT_RENTALS_AND_LEASING",
+     "BOATING_SAILING_AND_ACCESSORIES",
+     "BOOKS",
+     "BOOKS_AND_MAGAZINES",
+     "BOOKS_MANUSCRIPTS",
+     "BOOKS_PERIODICALS_AND_NEWSPAPERS",
+     "BOWLING_ALLEYS",
+     "BULLETIN_BOARD",
+     "BUS_LINE",
+     "BUS_LINES_CHARTERS_TOUR_BUSES",
+     "BUSINESS",
+     "BUSINESS_AND_SECRETARIAL_SCHOOLS",
+     "BUYING_AND_SHOPPING_SERVICES_AND_CLUBS",
+     "CABLE_SATELLITE_AND_OTHER_PAY_TELEVISION_AND_RADIO_SERVICES",
+     "CABLE_SATELLITE_AND_OTHER_PAY_TV_AND_RADIO",
+     "CAMERA_AND_PHOTOGRAPHIC_SUPPLIES",
+     "CAMERAS",
+     "CAMERAS_AND_PHOTOGRAPHY",
+     "CAMPER_RECREATIONAL_AND_UTILITY_TRAILER_DEALERS",
+     "CAMPING_AND_OUTDOORS",
+     "CAMPING_AND_SURVIVAL",
+     "CAR_AND_TRUCK_DEALERS",
+     "CAR_AND_TRUCK_DEALERS_USED_ONLY",
+     "CAR_AUDIO_AND_ELECTRONICS",
+     "CAR_RENTAL_AGENCY",
+     "CATALOG_MERCHANT",
+     "CATALOG_RETAIL_MERCHANT",
+     "CATERING_SERVICES",
+     "CHARITY",
+     "CHECK_CASHIER",
+     "CHILD_CARE_SERVICES",
+     "CHILDREN_BOOKS",
+     "CHIROPODISTS_PODIATRISTS",
+     "CHIROPRACTORS",
+     "CIGAR_STORES_AND_STANDS",
+     "CIVIC_SOCIAL_FRATERNAL_ASSOCIATIONS",
+     "CIVIL_SOCIAL_FRAT_ASSOCIATIONS",
+     "CLOTHING",
+     "CLOTHING_ACCESSORIES_AND_SHOES",
+     "CLOTHING_RENTAL",
+     "COFFEE_AND_TEA",
+     "COIN_OPERATED_BANKS_AND_CASINOS",
+     "COLLECTIBLES",
+     "COLLECTION_AGENCY",
+     "COLLEGES_AND_UNIVERSITIES",
+     "COMMERCIAL_EQUIPMENT",
+     "COMMERCIAL_FOOTWEAR",
+     "COMMERCIAL_PHOTOGRAPHY",
+     "COMMERCIAL_PHOTOGRAPHY_ART_AND_GRAPHICS",
+     "COMMERCIAL_SPORTS_PROFESSIONA",
+     "COMMODITIES_AND_FUTURES_EXCHANGE",
+     "COMPUTER_AND_DATA_PROCESSING_SERVICES",
+     "COMPUTER_HARDWARE_AND_SOFTWARE",
+     "COMPUTER_MAINTENANCE_REPAIR_AND_SERVICES_NOT_ELSEWHERE_CLAS",
+     "CONSTRUCTION",
+     "CONSTRUCTION_MATERIALS_NOT_ELSEWHERE_CLASSIFIED",
+     "CONSULTING_SERVICES",
+     "CONSUMER_CREDIT_REPORTING_AGENCIES",
+     "CONVALESCENT_HOMES",
+     "COSMETIC_STORES",
+     "COUNSELING_SERVICES_DEBT_MARRIAGE_PERSONAL",
+     "COUNTERFEIT_CURRENCY_AND_STAMPS",
+     "COUNTERFEIT_ITEMS",
+     "COUNTRY_CLUBS",
+     "COURIER_SERVICES",
+     "COURIER_SERVICES_AIR_AND_GROUND_AND_FREIGHT_FORWARDERS",
+     "COURT_COSTS_ALIMNY_CHILD_SUPT",
+     "COURT_COSTS_INCLUDING_ALIMONY_AND_CHILD_SUPPORT_COURTS_OF_LAW",
+     "CREDIT_CARDS",
+     "CREDIT_UNION",
+     "CULTURE_AND_RELIGION",
+     "DAIRY_PRODUCTS_STORES",
+     "DANCE_HALLS_STUDIOS_AND_SCHOOLS",
+     "DECORATIVE",
+     "DENTAL",
+     "DENTISTS_AND_ORTHODONTISTS",
+     "DEPARTMENT_STORES",
+     "DESKTOP_PCS",
+     "DEVICES",
+     "DIECAST_TOYS_VEHICLES",
+     "DIGITAL_GAMES",
+     "DIGITAL_MEDIA_BOOKS_MOVIES_MUSIC",
+     "DIRECT_MARKETING",
+     "DIRECT_MARKETING_CATALOG_MERCHANT",
+     "DIRECT_MARKETING_INBOUND_TELE",
+     "DIRECT_MARKETING_OUTBOUND_TELE",
+     "DIRECT_MARKETING_SUBSCRIPTION",
+     "DISCOUNT_STORES",
+     "DOOR_TO_DOOR_SALES",
+     "DRAPERY_WINDOW_COVERING_AND_UPHOLSTERY",
+     "DRINKING_PLACES",
+     "DRUGSTORE",
+     "DURABLE_GOODS",
+     "ECOMMERCE_DEVELOPMENT",
+     "ECOMMERCE_SERVICES",
+     "EDUCATIONAL_AND_TEXTBOOKS",
+     "ELECTRIC_RAZOR_STORES",
+     "ELECTRICAL_AND_SMALL_APPLIANCE_REPAIR",
+     "ELECTRICAL_CONTRACTORS",
+     "ELECTRICAL_PARTS_AND_EQUIPMENT",
+     "ELECTRONIC_CASH",
+     "ELEMENTARY_AND_SECONDARY_SCHOOLS",
+     "EMPLOYMENT",
+     "ENTERTAINERS",
+     "ENTERTAINMENT_AND_MEDIA",
+     "EQUIP_TOOL_FURNITURE_AND_APPLIANCE_RENTAL_AND_LEASING",
+     "ESCROW",
+     "EVENT_AND_WEDDING_PLANNING",
+     "EXERCISE_AND_FITNESS",
+     "EXERCISE_EQUIPMENT",
+     "EXTERMINATING_AND_DISINFECTING_SERVICES",
+     "FABRICS_AND_SEWING",
+     "FAMILY_CLOTHING_STORES",
+     "FASHION_JEWELRY",
+     "FAST_FOOD_RESTAURANTS",
+     "FICTION_AND_NONFICTION",
+     "FINANCE_COMPANY",
+     "FINANCIAL_AND_INVESTMENT_ADVICE",
+     "FINANCIAL_INSTITUTIONS_MERCHANDISE_AND_SERVICES",
+     "FIREARM_ACCESSORIES",
+     "FIREARMS_WEAPONS_AND_KNIVES",
+     "FIREPLACE_AND_FIREPLACE_SCREENS",
+     "FIREWORKS",
+     "FISHING",
+     "FLORISTS",
+     "FLOWERS",
+     "FOOD_DRINK_AND_NUTRITION",
+     "FOOD_PRODUCTS",
+     "FOOD_RETAIL_AND_SERVICE",
+     "FRAGRANCES_AND_PERFUMES",
+     "FREEZER_AND_LOCKER_MEAT_PROVISIONERS",
+     "FUEL_DEALERS_FUEL_OIL_WOOD_AND_COAL",
+     "FUEL_DEALERS_NON_AUTOMOTIVE",
+     "FUNERAL_SERVICES_AND_CREMATORIES",
+     "FURNISHING_AND_DECORATING",
+     "FURNITURE",
+     "FURRIERS_AND_FUR_SHOPS",
+     "GADGETS_AND_OTHER_ELECTRONICS",
+     "GAMBLING",
+     "GAME_SOFTWARE",
+     "GAMES",
+     "GARDEN_SUPPLIES",
+     "GENERAL",
+     "GENERAL_CONTRACTORS",
+     "GENERAL_GOVERNMENT",
+     "GENERAL_SOFTWARE",
+     "GENERAL_TELECOM",
+     "GIFTS_AND_FLOWERS",
+     "GLASS_PAINT_AND_WALLPAPER_STORES",
+     "GLASSWARE_CRYSTAL_STORES",
+     "GOVERNMENT",
+     "GOVERNMENT_IDS_AND_LICENSES",
+     "GOVERNMENT_LICENSED_ON_LINE_CASINOS_ON_LINE_GAMBLING",
+     "GOVERNMENT_OWNED_LOTTERIES",
+     "GOVERNMENT_SERVICES",
+     "GRAPHIC_AND_COMMERCIAL_DESIGN",
+     "GREETING_CARDS",
+     "GROCERY_STORES_AND_SUPERMARKETS",
+     "HARDWARE_AND_TOOLS",
+     "HARDWARE_EQUIPMENT_AND_SUPPLIES",
+     "HAZARDOUS_RESTRICTED_AND_PERISHABLE_ITEMS",
+     "HEALTH_AND_BEAUTY_SPAS",
+     "HEALTH_AND_NUTRITION",
+     "HEALTH_AND_PERSONAL_CARE",
+     "HEARING_AIDS_SALES_AND_SUPPLIES",
+     "HEATING_PLUMBING_AC",
+     "HIGH_RISK_MERCHANT",
+     "HIRING_SERVICES",
+     "HOBBIES_TOYS_AND_GAMES",
+     "HOME_AND_GARDEN",
+     "HOME_AUDIO",
+     "HOME_DECOR",
+     "HOME_ELECTRONICS",
+     "HOSPITALS",
+     "HOTELS_MOTELS_INNS_RESORTS",
+     "HOUSEWARES",
+     "HUMAN_PARTS_AND_REMAINS",
+     "HUMOROUS_GIFTS_AND_NOVELTIES",
+     "HUNTING",
+     "IDS_LICENSES_AND_PASSPORTS",
+     "ILLEGAL_DRUGS_AND_PARAPHERNALIA",
+     "INDUSTRIAL",
+     "INDUSTRIAL_AND_MANUFACTURING_SUPPLIES",
+     "INSURANCE_AUTO_AND_HOME",
+     "INSURANCE_DIRECT",
+     "INSURANCE_LIFE_AND_ANNUITY",
+     "INSURANCE_SALES_UNDERWRITING",
+     "INSURANCE_UNDERWRITING_PREMIUMS",
+     "INTERNET_AND_NETWORK_SERVICES",
+     "INTRA_COMPANY_PURCHASES",
+     "LABORATORIES_DENTAL_MEDICAL",
+     "LANDSCAPING",
+     "LANDSCAPING_AND_HORTICULTURAL_SERVICES",
+     "LAUNDRY_CLEANING_SERVICES",
+     "LEGAL",
+     "LEGAL_SERVICES_AND_ATTORNEYS",
+     "LOCAL_DELIVERY_SERVICE",
+     "LOCKSMITH",
+     "LODGING_AND_ACCOMMODATIONS",
+     "LOTTERY_AND_CONTESTS",
+     "LUGGAGE_AND_LEATHER_GOODS",
+     "LUMBER_AND_BUILDING_MATERIALS",
+     "MAGAZINES",
+     "MAINTENANCE_AND_REPAIR_SERVICES",
+     "MAKEUP_AND_COSMETICS",
+     "MANUAL_CASH_DISBURSEMENTS",
+     "MASSAGE_PARLORS",
+     "MEDICAL",
+     "MEDICAL_AND_PHARMACEUTICAL",
+     "MEDICAL_CARE",
+     "MEDICAL_EQUIPMENT_AND_SUPPLIES",
+     "MEDICAL_SERVICES",
+     "MEETING_PLANNERS",
+     "MEMBERSHIP_CLUBS_AND_ORGANIZATIONS",
+     "MEMBERSHIP_COUNTRY_CLUBS_GOLF",
+     "MEMORABILIA",
+     "MEN_AND_BOY_CLOTHING_AND_ACCESSORY_STORES",
+     "MEN_CLOTHING",
+     "MERCHANDISE",
+     "METAPHYSICAL",
+     "MILITARIA",
+     "MILITARY_AND_CIVIL_SERVICE_UNIFORMS",
+     "MISC._AUTOMOTIVE_AIRCRAFT_AND_FARM_EQUIPMENT_DEALERS",
+     "MISC._GENERAL_MERCHANDISE",
+     "MISCELLANEOUS_GENERAL_SERVICES",
+     "MISCELLANEOUS_REPAIR_SHOPS_AND_RELATED_SERVICES",
+     "MODEL_KITS",
+     "MONEY_TRANSFER_MEMBER_FINANCIAL_INSTITUTION",
+     "MONEY_TRANSFER_MERCHANT",
+     "MOTION_PICTURE_THEATERS",
+     "MOTOR_FREIGHT_CARRIERS_AND_TRUCKING",
+     "MOTOR_HOME_AND_RECREATIONAL_VEHICLE_RENTAL",
+     "MOTOR_HOMES_DEALERS",
+     "MOTOR_VEHICLE_SUPPLIES_AND_NEW_PARTS",
+     "MOTORCYCLE_DEALERS",
+     "MOTORCYCLES",
+     "MOVIE",
+     "MOVIE_TICKETS",
+     "MOVING_AND_STORAGE",
+     "MULTI_LEVEL_MARKETING",
+     "MUSIC_CDS_CASSETTES_AND_ALBUMS",
+     "MUSIC_STORE_INSTRUMENTS_AND_SHEET_MUSIC",
+     "NETWORKING",
+     "NEW_AGE",
+     "NEW_PARTS_AND_SUPPLIES_MOTOR_VEHICLE",
+     "NEWS_DEALERS_AND_NEWSTANDS",
+     "NON_DURABLE_GOODS",
+     "NON_FICTION",
+     "NON_PROFIT_POLITICAL_AND_RELIGION",
+     "NONPROFIT",
+     "NOVELTIES",
+     "OEM_SOFTWARE",
+     "OFFICE_SUPPLIES_AND_EQUIPMENT",
+     "ONLINE_DATING",
+     "ONLINE_GAMING",
+     "ONLINE_GAMING_CURRENCY",
+     "ONLINE_SERVICES",
+     "OOUTBOUND_TELEMARKETING_MERCH",
+     "OPHTHALMOLOGISTS_OPTOMETRIST",
+     "OPTICIANS_AND_DISPENSING",
+     "ORTHOPEDIC_GOODS_PROSTHETICS",
+     "OSTEOPATHS",
+     "OTHER",
+     "PACKAGE_TOUR_OPERATORS",
+     "PAINTBALL",
+     "PAINTS_VARNISHES_AND_SUPPLIES",
+     "PARKING_LOTS_AND_GARAGES",
+     "PARTS_AND_ACCESSORIES",
+     "PAWN_SHOPS",
+     "PAYCHECK_LENDER_OR_CASH_ADVANCE",
+     "PERIPHERALS",
+     "PERSONALIZED_GIFTS",
+     "PET_SHOPS_PET_FOOD_AND_SUPPLIES",
+     "PETROLEUM_AND_PETROLEUM_PRODUCTS",
+     "PETS_AND_ANIMALS",
+     "PHOTOFINISHING_LABORATORIES_PHOTO_DEVELOPING",
+     "PHOTOGRAPHIC_STUDIOS_PORTRAITS",
+     "PHOTOGRAPHY",
+     "PHYSICAL_GOOD",
+     "PICTURE_VIDEO_PRODUCTION",
+     "PIECE_GOODS_NOTIONS_AND_OTHER_DRY_GOODS",
+     "PLANTS_AND_SEEDS",
+     "PLUMBING_AND_HEATING_EQUIPMENTS_AND_SUPPLIES",
+     "POLICE_RELATED_ITEMS",
+     "POLITICAL_ORGANIZATIONS",
+     "POSTAL_SERVICES_GOVERNMENT_ONLY",
+     "POSTERS",
+     "PREPAID_AND_STORED_VALUE_CARDS",
+     "PRESCRIPTION_DRUGS",
+     "PROMOTIONAL_ITEMS",
+     "PUBLIC_WAREHOUSING_AND_STORAGE",
+     "PUBLISHING_AND_PRINTING",
+     "PUBLISHING_SERVICES",
+     "RADAR_DECTORS",
+     "RADIO_TELEVISION_AND_STEREO_REPAIR",
+     "REAL_ESTATE",
+     "REAL_ESTATE_AGENT",
+     "REAL_ESTATE_AGENTS_AND_MANAGERS_RENTALS",
+     "RELIGION_AND_SPIRITUALITY_FOR_PROFIT",
+     "RELIGIOUS",
+     "RELIGIOUS_ORGANIZATIONS",
+     "REMITTANCE",
+     "RENTAL_PROPERTY_MANAGEMENT",
+     "RESIDENTIAL",
+     "RETAIL",
+     "RETAIL_FINE_JEWELRY_AND_WATCHES",
+     "REUPHOLSTERY_AND_FURNITURE_REPAIR",
+     "RINGS",
+     "ROOFING_SIDING_SHEET_METAL",
+     "RUGS_AND_CARPETS",
+     "SCHOOLS_AND_COLLEGES",
+     "SCIENCE_FICTION",
+     "SCRAPBOOKING",
+     "SCULPTURES",
+     "SECURITIES_BROKERS_AND_DEALERS",
+     "SECURITY_AND_SURVEILLANCE",
+     "SECURITY_AND_SURVEILLANCE_EQUIPMENT",
+     "SECURITY_BROKERS_AND_DEALERS",
+     "SEMINARS",
+     "SERVICE_STATIONS",
+     "SERVICES",
+     "SEWING_NEEDLEWORK_FABRIC_AND_PIECE_GOODS_STORES",
+     "SHIPPING_AND_PACKING",
+     "SHOE_REPAIR_HAT_CLEANING",
+     "SHOE_STORES",
+     "SHOES",
+     "SNOWMOBILE_DEALERS",
+     "SOFTWARE",
+     "SPECIALTY_AND_MISC._FOOD_STORES",
+     "SPECIALTY_CLEANING_POLISHING_AND_SANITATION_PREPARATIONS",
+     "SPECIALTY_OR_RARE_PETS",
+     "SPORT_GAMES_AND_TOYS",
+     "SPORTING_AND_RECREATIONAL_CAMPS",
+     "SPORTING_GOODS",
+     "SPORTS_AND_OUTDOORS",
+     "SPORTS_AND_RECREATION",
+     "STAMP_AND_COIN",
+     "STATIONARY_PRINTING_AND_WRITING_PAPER",
+     "STENOGRAPHIC_AND_SECRETARIAL_SUPPORT_SERVICES",
+     "STOCKS_BONDS_SECURITIES_AND_RELATED_CERTIFICATES",
+     "STORED_VALUE_CARDS",
+     "SUPPLIES",
+     "SUPPLIES_AND_TOYS",
+     "SURVEILLANCE_EQUIPMENT",
+     "SWIMMING_POOLS_AND_SPAS",
+     "SWIMMING_POOLS_SALES_SUPPLIES_SERVICES",
+     "TAILORS_AND_ALTERATIONS",
+     "TAX_PAYMENTS",
+     "TAX_PAYMENTS_GOVERNMENT_AGENCIES",
+     "TAXICABS_AND_LIMOUSINES",
+     "TELECOMMUNICATION_SERVICES",
+     "TELEPHONE_CARDS",
+     "TELEPHONE_EQUIPMENT",
+     "TELEPHONE_SERVICES",
+     "THEATER",
+     "TIRE_RETREADING_AND_REPAIR",
+     "TOLL_OR_BRIDGE_FEES",
+     "TOOLS_AND_EQUIPMENT",
+     "TOURIST_ATTRACTIONS_AND_EXHIBITS",
+     "TOWING_SERVICE",
+     "TOYS_AND_GAMES",
+     "TRADE_AND_VOCATIONAL_SCHOOLS",
+     "TRADEMARK_INFRINGEMENT",
+     "TRAILER_PARKS_AND_CAMPGROUNDS",
+     "TRAINING_SERVICES",
+     "TRANSPORTATION_SERVICES",
+     "TRAVEL",
+     "TRUCK_AND_UTILITY_TRAILER_RENTALS",
+     "TRUCK_STOP",
+     "TYPESETTING_PLATE_MAKING_AND_RELATED_SERVICES",
+     "USED_MERCHANDISE_AND_SECONDHAND_STORES",
+     "USED_PARTS_MOTOR_VEHICLE",
+     "UTILITIES",
+     "UTILITIES_ELECTRIC_GAS_WATER_SANITARY",
+     "VARIETY_STORES",
+     "VEHICLE_SALES",
+     "VEHICLE_SERVICE_AND_ACCESSORIES",
+     "VIDEO_EQUIPMENT",
+     "VIDEO_GAME_ARCADES_ESTABLISH",
+     "VIDEO_GAMES_AND_SYSTEMS",
+     "VIDEO_TAPE_RENTAL_STORES",
+     "VINTAGE_AND_COLLECTIBLE_VEHICLES",
+     "VINTAGE_AND_COLLECTIBLES",
+     "VITAMINS_AND_SUPPLEMENTS",
+     "VOCATIONAL_AND_TRADE_SCHOOLS",
+     "WATCH_CLOCK_AND_JEWELRY_REPAIR",
+     "WEB_HOSTING_AND_DESIGN",
+     "WELDING_REPAIR",
+     "WHOLESALE_CLUBS",
+     "WHOLESALE_FLORIST_SUPPLIERS",
+     "WHOLESALE_PRESCRIPTION_DRUGS",
+     "WILDLIFE_PRODUCTS",
+     "WIRE_TRANSFER",
+     "WIRE_TRANSFER_AND_MONEY_ORDER",
+     "WOMEN_ACCESSORY_SPECIALITY",
+     "WOMEN_CLOTHING"
+    ]
+   },
+   "product_request_POST": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 50
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 127
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[A-Z_]+$",
+      "default": "PHYSICAL",
+      "x-enumDescriptions": [
+       {
+        "value": "PHYSICAL"
+       },
+       {
+        "value": "DIGITAL"
+       },
+       {
+        "value": "SERVICE"
+       }
+      ],
+      "enum": [
+       "PHYSICAL",
+       "DIGITAL",
+       "SERVICE"
+      ]
+     },
+     "category": {
+      "$ref": "#/components/schemas/product_category"
+     },
+     "image_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1,
+      "maxLength": 2000
+     },
+     "home_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1,
+      "maxLength": 2000
+     }
+    },
+    "required": [
+     "name",
+     "type"
+    ]
    }
   }
  }

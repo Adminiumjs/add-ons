@@ -103,6 +103,31 @@ certificate it hangs from, so the add-on carries that one itself and checks it a
 roots Node trusts; it never fetches a certificate from anywhere but the PayPal
 address a webhook names.
 
+## Memberships
+
+The same app, credentials and webhook also take memberships: a member joins on
+the PayPal page with their PayPal account, and PayPal charges them each period.
+
+- **The webhook needs more events.** Add every event PayPal lists under
+  Subscriptions on the webhook (seven of them), and `PAYMENT.SALE.COMPLETED`,
+  `PAYMENT.SALE.DENIED`, `PAYMENT.SALE.PENDING`, `PAYMENT.SALE.REFUNDED` and
+  `PAYMENT.SALE.REVERSED`. Studio shows the whole list beside the webhook
+  address.
+- **The REST app needs Subscriptions.** Studio's check says so when the app
+  may not use them.
+- **What PayPal does differently from a card service.** A member can end a
+  membership only at once, and once ended it cannot be taken back: a cancel at
+  the end of the paid period is not offered. A pause keeps the days the member
+  paid for and can be taken back while they last; after that the member joins
+  again. A change of what a member pays waits for them to approve it on PayPal
+  and applies from their next period; nothing is charged at once. PayPal has no
+  card page of its own: a member changes how they pay in their PayPal account.
+- **A join page lasts a day.** PayPal cannot close a join page nobody has
+  approved. Adminium stops waiting for one after a day; if the member approves
+  it later, or approves an older page after a newer one, the extra membership
+  at PayPal is cancelled and what it took is refunded in full, and the
+  membership is flagged in Studio for you to look at.
+
 ## What it does not do
 
 It holds no money, takes no fee and stores nothing a customer types on the

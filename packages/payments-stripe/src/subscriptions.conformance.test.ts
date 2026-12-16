@@ -19,7 +19,7 @@ subscriptionProviderConformance({
   make: () => createStripeSubscriptions({ http: stripe.http, credentials, mode: 'test' }, { now }),
   credentials,
   mode: 'test',
-  capabilities: { customers: true, cancelAtPeriodEnd: true, resume: true, changeNow: true, changeNeedsApproval: false, portal: true },
+  capabilities: { customers: true, cancelAtPeriodEnd: true, resume: true, changeNow: true, changeNeedsApproval: false, portal: true, endSignup: true },
   plan: { productKey: 'members', planKey: 'gold', name: 'Gold', amount: '12.00', currency: 'EUR', interval: 'month', intervalCount: 1, maxCycles: null },
   upgradeAmount: '20.00',
   unrepresentableAmount: '12.005',

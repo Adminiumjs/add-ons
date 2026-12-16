@@ -18,7 +18,7 @@
 import spec from './paypal-openapi.json' with { type: 'json' };
 
 type Schema = Record<string, unknown>;
-type Spec = 'orders' | 'payments';
+type Spec = 'orders' | 'payments' | 'subscriptions' | 'products';
 
 const SCHEMAS = spec.schemas as unknown as Record<Spec, Record<string, Schema>>;
 
@@ -105,7 +105,48 @@ export function operationOf(method: string, path: string): keyof typeof spec.req
   if (method === 'PATCH' && /^\/v2\/checkout\/orders\/[^/]+$/.test(bare)) return 'PATCH /v2/checkout/orders/{id}';
   if (method === 'POST' && /^\/v2\/checkout\/orders\/[^/]+\/capture$/.test(bare)) return 'POST /v2/checkout/orders/{id}/capture';
   if (method === 'POST' && /^\/v2\/payments\/captures\/[^/]+\/refund$/.test(bare)) return 'POST /v2/payments/captures/{capture_id}/refund';
+  if (method === 'POST' && bare === '/v1/catalogs/products') return 'POST /v1/catalogs/products';
+  if (method === 'POST' && bare === '/v1/billing/plans') return 'POST /v1/billing/plans';
+  if (method === 'PATCH' && /^\/v1\/billing\/plans\/[^/]+$/.test(bare)) return 'PATCH /v1/billing/plans/{id}';
+  if (method === 'POST' && bare === '/v1/billing/subscriptions') return 'POST /v1/billing/subscriptions';
+  const action = /^\/v1\/billing\/subscriptions\/[^/]+\/(suspend|activate|cancel|revise)$/.exec(bare)?.[1];
+  if (method === 'POST' && action !== undefined) return `POST /v1/billing/subscriptions/{id}/${action}` as keyof typeof spec.requests;
   return null;
+}
+
+/** The list or read a GET is, by its path, for the calls whose query the descriptions name; null for any other. */
+export function queryOf(method: string, path: string): keyof typeof spec.query | null {
+  if (method !== 'GET') return null;
+  const bare = path.split('?')[0]!;
+  if (bare === '/v1/notifications/webhooks-events') return 'GET /v1/notifications/webhooks-events';
+  if (bare === '/v1/billing/plans') return 'GET /v1/billing/plans';
+  if (/^\/v1\/billing\/subscriptions\/[^/]+$/.test(bare)) return 'GET /v1/billing/subscriptions/{id}';
+  if (/^\/v1\/billing\/subscriptions\/[^/]+\/transactions$/.test(bare)) return 'GET /v1/billing/subscriptions/{id}/transactions';
+  return null;
+}
+
+/** Every way a query string breaks the description of its list or read. */
+export function queryIssues(operation: keyof typeof spec.query, search: string): string[] {
+  const allowed = spec.query[operation] as Record<string, Schema>;
+  const out: string[] = [];
+  for (const [name, value] of new URLSearchParams(search)) {
+    const param = allowed[name];
+    if (param === undefined) {
+      out.push(`${name}: is not a parameter PayPal describes`);
+      continue;
+    }
+    if (param['type'] === 'integer') {
+      if (!/^\d+$/.test(value)) out.push(`${name}: is not an integer`);
+      else if (typeof param['maximum'] === 'number' && Number(value) > param['maximum']) out.push(`${name}: is over ${param['maximum']}`);
+      else if (typeof param['minimum'] === 'number' && Number(value) < param['minimum']) out.push(`${name}: is under ${param['minimum']}`);
+    } else if (param['type'] === 'boolean' && value !== 'true' && value !== 'false') out.push(`${name}: is not a boolean`);
+    else if (param['type'] === 'string') {
+      if (typeof param['minLength'] === 'number' && value.length < param['minLength']) out.push(`${name}: is shorter than ${param['minLength']}`);
+      if (typeof param['maxLength'] === 'number' && value.length > param['maxLength']) out.push(`${name}: is longer than ${param['maxLength']}`);
+      if (typeof param['pattern'] === 'string' && !compiled(param['pattern']).test(value)) out.push(`${name}: does not match ${param['pattern']}`);
+    }
+  }
+  return out;
 }
 
 /** Every way a request body breaks PayPal's description of it. */
@@ -118,14 +159,7 @@ export function requestIssues(operation: keyof typeof spec.requests, body: unkno
 
 /** Every way a query string breaks the description of the events list. */
 export function eventsQueryIssues(search: string): string[] {
-  const allowed = spec.query['GET /v1/notifications/webhooks-events'] as Record<string, { type: string }>;
-  const out: string[] = [];
-  for (const [name, value] of new URLSearchParams(search)) {
-    const param = allowed[name];
-    if (param === undefined) out.push(`${name}: is not a parameter PayPal describes`);
-    else if (param.type === 'integer' && !/^\d+$/.test(value)) out.push(`${name}: is not an integer`);
-  }
-  return out;
+  return queryIssues('GET /v1/notifications/webhooks-events', search);
 }
 
 export const OPENAPI_SOURCE = spec.source;

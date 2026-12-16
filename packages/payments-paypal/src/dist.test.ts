@@ -9,11 +9,11 @@ import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import type { CreatePaymentProvider } from '@adminium/add-on-host/contracts';
+import type { CreatePaymentProvider, CreateSubscriptionProvider } from '@adminium/add-on-host/contracts';
 
 import { BUILT_FILES, NODE_IMPORTS, OUTPUT } from '../vite.config.ts';
 import { POSSESSIVE } from './sources.test.ts';
-import { LISTENED_EVENTS } from './wire.ts';
+import { LISTENED_EVENTS, SUBSCRIPTION_EVENTS } from './wire.ts';
 import { buildForReal, DIST, ROOT } from './testing/build.ts';
 import { ALLOWED_IDENTIFIERS, ALLOWED_TOKENS, bannedHitsIn, tieringHitsIn } from './testing/lexicon.ts';
 import { createFakePaypal } from './testing/fake-paypal.ts';
@@ -49,9 +49,16 @@ describe('dist/server.js', () => {
   });
 
   it('loads the way the engine loads it, and its factory answers', async () => {
-    const module = (await import(pathToFileURL(join(ROOT, OUTPUT.server)).href)) as { createPaymentProvider?: CreatePaymentProvider; webhookEvents?: readonly string[] };
-    // The optional list Studio shows beside the webhook address, carried by the built file.
+    const module = (await import(pathToFileURL(join(ROOT, OUTPUT.server)).href)) as {
+      createPaymentProvider?: CreatePaymentProvider;
+      createSubscriptionProvider?: CreateSubscriptionProvider;
+      webhookEvents?: readonly string[];
+      subscriptionWebhookEvents?: readonly string[];
+    };
+    // The optional lists Studio shows beside the webhook address, carried by the built file.
     expect(module.webhookEvents).toEqual([...LISTENED_EVENTS]);
+    expect(module.subscriptionWebhookEvents).toEqual([...SUBSCRIPTION_EVENTS]);
+    expect(typeof module.createSubscriptionProvider).toBe('function');
     expect(typeof module.createPaymentProvider).toBe('function');
     const chain = testChain();
     const credentials = { client_id: 'AbuiltBytesClient01', client_secret: 'EbuiltBytesSecret01', webhook_id: 'WH0BUILT' };

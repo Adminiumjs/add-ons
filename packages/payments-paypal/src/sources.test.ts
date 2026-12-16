@@ -72,7 +72,7 @@ describe('what the shipped code does not do', () => {
 
   it('reads the real clock only as the injectable default', () => {
     const uses = SHIPPED.flatMap((file) => impuritiesIn(codeOf(file)).map((why) => `${name(file)}: ${why}`));
-    expect(uses).toEqual(['transport.ts: Date.now() — the real clock']);
+    expect(uses).toEqual(['subscriptions.ts: Date.now() — the real clock', 'transport.ts: Date.now() — the real clock']);
   });
 
   it('carries no raw control byte in any file', () => {

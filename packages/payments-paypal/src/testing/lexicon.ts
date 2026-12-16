@@ -16,7 +16,21 @@ import { TIERING_WORDS } from '@adminium/add-on-host/testing';
 export const SUBSTRING_BANNED = ['pricing', 'plan', 'tier', 'billing', 'upgrade', 'free', 'premium', 'pro', '/mo'] as const;
 
 /** No wire name of this add-on holds a banned word. */
-export const ALLOWED_IDENTIFIERS: readonly string[] = [];
+export const ALLOWED_IDENTIFIERS: readonly string[] = [
+  /**
+   * PayPal's own names for a subscription price, which the memberships half
+   * must send and read (Subscriptions v1): its path, its id field on a
+   * subscription, the field a read asks for and the override a joining fee
+   * rides in, the list it answers and its price field. Adminium calls it a price.
+   */
+  '/plans',
+  'plan_id',
+  'fields=plan',
+  '["plan"]',
+  '{ plan: {',
+  '["plans"]',
+  'pricing_scheme',
+];
 
 /**
  * THE ONLY CARVE-OUT: exact whole words, each with its reason. A word here is
@@ -42,6 +56,23 @@ export const ALLOWED_TOKENS: readonly string[] = [
   'protocol',
   /** "A token proves the client id and secret", in a comment that ships. */
   'proves',
+  /** The memberships contract's factory, `createSubscriptionProvider`. */
+  'createsubscriptionprovider',
+  /**
+   * PayPal's own words for its subscriptions: the `/v1/billing/` paths, the
+   * `BILLING.SUBSCRIPTION.*` events, `billing_info`, `billing_cycles`,
+   * `next_billing_time` and `billing_agreement_id`. Wire names, never Adminium's grade.
+   */
+  'billing',
+  /** A subscription waiting for the member (`APPROVAL_PENDING`), and a change that waits for their approval. */
+  'approval',
+  /** The memberships contract's fields (`productKey`, `productRef`, `planKey`, `approveUrl`) and PayPal's catalog of products. */
+  'productkey',
+  'productref',
+  'plankey',
+  'approveurl',
+  'product',
+  'products',
 ];
 
 const ALLOWED = new Set(ALLOWED_TOKENS.map((word) => word.toLowerCase()));
