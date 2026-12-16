@@ -10,6 +10,13 @@
 
 export { createPaymentProvider, createStripeProvider, STRIPE_ADD_ON_KEY, type StripeProviderOptions } from './transport.ts';
 
+/**
+ * The memberships half (`subscription-provider@1`): Stripe's subscriptions,
+ * with the same key and webhook. Its events are added to the same webhook endpoint.
+ */
+export { createSubscriptionProvider, createStripeSubscriptions } from './subscriptions.ts';
+export { SUBSCRIPTION_EVENTS as subscriptionWebhookEvents } from './wire.ts';
+
 /** The card reader half (`card-terminal@1`): Stripe Terminal readers at the counter, with the same key. */
 export { createCardTerminal, createStripeTerminal } from './terminal.ts';
 

@@ -17,6 +17,7 @@
 import type { PaymentHttpClient, PaymentHttpResponse, WebhookDelivery } from '@adminium/add-on-host/contracts';
 
 import { signStripeWebhook } from '../signature.ts';
+import { createFakeBilling, type FakeBilling } from './fake-billing.ts';
 
 type Json = Record<string, unknown>;
 
@@ -43,7 +44,7 @@ interface Session {
   params: Json;
 }
 
-interface Intent {
+export interface Intent {
   id: string;
   status: string;
   amount: number;
@@ -53,7 +54,7 @@ interface Intent {
   charge: string | null;
 }
 
-interface Charge {
+export interface Charge {
   id: string;
   created: number;
   payment_method_details: Json;
@@ -69,7 +70,7 @@ interface Refund {
   created: number;
 }
 
-interface FakeEvent {
+export interface FakeEvent {
   id: string;
   type: string;
   created: number;
@@ -98,7 +99,7 @@ export function parseForm(body: string): Json {
   return out;
 }
 
-function respond(status: number, body: unknown): PaymentHttpResponse {
+export function respond(status: number, body: unknown): PaymentHttpResponse {
   const text = JSON.stringify(body);
   return {
     status,
@@ -107,7 +108,7 @@ function respond(status: number, body: unknown): PaymentHttpResponse {
   };
 }
 
-function refusal(status: number, type: string, message: string, extra: Json = {}): PaymentHttpResponse {
+export function refusal(status: number, type: string, message: string, extra: Json = {}): PaymentHttpResponse {
   return respond(status, { error: { type, message, ...extra } });
 }
 
@@ -124,6 +125,8 @@ export interface FakeStripe {
   latestDelivery(sessionId: string, webhookSecret: string): Promise<WebhookDelivery | null>;
   markDelivered(eventId: string): void;
   events(): readonly { id: string; type: string }[];
+  /** Stripe Billing: subscriptions, their invoices and the card page (`fake-billing.ts`). */
+  readonly billing: FakeBilling;
 }
 
 export function createFakeStripe(options: FakeStripeOptions = {}): FakeStripe {
@@ -142,6 +145,18 @@ export function createFakeStripe(options: FakeStripeOptions = {}): FakeStripe {
   const requests: FakeStripe['requests'] = [];
   let counter = 0;
   const id = (prefix: string) => `${prefix}_test_${(counter += 1).toString(36).padStart(10, '0')}`;
+  // Declared below; the billing half reaches them through these, once the fake is built.
+  const shared = {
+    id: (prefix: string) => id(prefix),
+    seconds: () => seconds(),
+    emit: (type: string, object: Json) => emit(type, object),
+    denied: (permission: string) => denied(permission),
+    intents,
+    charges,
+    eventBody: (event: FakeEvent) => eventBody(event),
+    events: () => events,
+  };
+  const billing = createFakeBilling(shared);
 
   function intentBody(intent: Intent): Json {
     const charge = intent.charge === null ? null : charges.get(intent.charge)!;
@@ -256,6 +271,8 @@ export function createFakeStripe(options: FakeStripeOptions = {}): FakeStripe {
   const list = (data: unknown[], hasMore = false) => respond(200, { object: 'list', data, has_more: hasMore, url: '/v1/x' });
 
   function route(method: string, path: string, params: Json, query: URLSearchParams): PaymentHttpResponse {
+    const billed = billing.route(method, path, params, query);
+    if (billed !== null) return billed;
     const parts = path.split('/').filter(Boolean);
     if (method === 'GET' && path === '/v1/account') return denied('Accounts: read') ?? respond(200, { id: accountId, object: 'account' });
     if (method === 'GET' && path === '/v1/payment_intents') return denied('Payment Intents: read') ?? list([]);
@@ -405,6 +422,7 @@ export function createFakeStripe(options: FakeStripeOptions = {}): FakeStripe {
   return {
     http,
     requests,
+    billing,
     pay(sessionId, outcome) {
       const session = mustSession(sessionId);
       if (session.status !== 'open') throw new Error(`fake session ${sessionId} is ${session.status}`);

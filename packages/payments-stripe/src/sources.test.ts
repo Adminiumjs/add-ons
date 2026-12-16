@@ -11,7 +11,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { KEY_APP_PERMISSIONS } from './key-app.ts';
-import { LISTENED_EVENTS } from './wire.ts';
+import { LISTENED_EVENTS, SUBSCRIPTION_EVENTS } from './wire.ts';
 
 import { impuritiesIn, RAW_CONTROL_EXPLANATION, rawControlOffences } from '@adminium/add-on-host/testing';
 
@@ -96,10 +96,12 @@ describe('the guide in the README', () => {
 
   it('names every event the webhook must send', () => {
     expect(LISTENED_EVENTS.filter((event) => !readme.includes(`\`${event}\``))).toEqual([]);
+    expect(SUBSCRIPTION_EVENTS.filter((event) => !readme.includes(`\`${event}\``))).toEqual([]);
+    expect(SUBSCRIPTION_EVENTS.filter((event) => !readme.includes(`\`${event}\``))).toEqual([]);
   });
 
   it('lists exactly the access the key app asks for, by the names the Stripe dashboard uses', () => {
-    const rows = [...readme.matchAll(/^\s*\| ([^|]+?)(?: \((?:optional|card readers only)\))? \| [^|]+ \|$/gmu)].map((match) => match[1]!).filter((name) => name !== 'Permission' && !/^-+$/.test(name));
+    const rows = [...readme.matchAll(/^\s*\| ([^|]+?)(?: \((?:optional|card readers only|memberships only)\))? \| [^|]+ \|$/gmu)].map((match) => match[1]!).filter((name) => name !== 'Permission' && !/^-+$/.test(name));
     expect(rows.sort()).toEqual(KEY_APP_PERMISSIONS.map((one) => one.name).sort());
   });
 });

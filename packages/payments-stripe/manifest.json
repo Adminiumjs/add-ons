@@ -25,10 +25,11 @@
     "scope": "server",
     "provides": [
       { "contract": "payment-provider", "version": 1, "server": "dist/server.js" },
-      { "contract": "card-terminal", "version": 1, "server": "dist/server.js" }
+      { "contract": "card-terminal", "version": 1, "server": "dist/server.js" },
+      { "contract": "subscription-provider", "version": 1, "server": "dist/server.js" }
     ],
     "connect": { "kind": "api-key" },
-    "network": { "allow": ["api.stripe.com", "checkout.stripe.com"] },
+    "network": { "allow": ["api.stripe.com", "checkout.stripe.com", "billing.stripe.com"] },
     "publicSettings": []
   },
   "settings": [

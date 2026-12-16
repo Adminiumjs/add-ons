@@ -111,3 +111,10 @@ export { PAYMENT_ANSWER_SCHEMAS, providerErrorSchema, type PaymentCall } from '.
 export { createDemoPaymentBackend, createDemoPaymentProvider, DEMO_SIGNATURE_HEADER } from './payment-demo.ts';
 export { cardTerminalConformance, type CardTerminalConformanceDriver, type CardTerminalConformanceOptions } from './card-terminal.ts';
 export { CARD_TERMINAL_ANSWER_SCHEMAS, type CardTerminalCall } from './card-terminal-schemas.ts';
+export {
+  subscriptionProviderConformance,
+  type SubscriptionCapabilities,
+  type SubscriptionConformanceDriver,
+  type SubscriptionConformanceOptions,
+} from './subscription-provider.ts';
+export { SUBSCRIPTION_ANSWER_SCHEMAS, SUBSCRIPTION_CALLS, type SubscriptionCall } from './subscription-schemas.ts';

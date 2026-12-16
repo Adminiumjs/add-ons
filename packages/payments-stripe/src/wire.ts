@@ -21,6 +21,9 @@ export const STRIPE_API_ORIGIN = 'https://api.stripe.com';
  */
 export const STRIPE_CHECKOUT_HOSTS = ['checkout.stripe.com'] as const;
 
+/** The host of Stripe's card page, where a member changes the card a membership is charged to. */
+export const STRIPE_PORTAL_HOSTS = ['billing.stripe.com'] as const;
+
 /**
  * The API version every request pins (`Stripe-Version`). Pinned, never "the
  * account's default", so a shop that upgrades its account in the Stripe
@@ -44,6 +47,21 @@ export const STRIPE_PATHS = {
   webhookEndpoints: '/v1/webhook_endpoints',
   terminalReaders: '/v1/terminal/readers',
   terminalLocations: '/v1/terminal/locations',
+  customers: '/v1/customers',
+  customer: (id: string) => `/v1/customers/${encodeURIComponent(id)}`,
+  products: '/v1/products',
+  product: (id: string) => `/v1/products/${encodeURIComponent(id)}`,
+  prices: '/v1/prices',
+  subscriptions: '/v1/subscriptions',
+  subscription: (id: string) => `/v1/subscriptions/${encodeURIComponent(id)}`,
+  pauseSubscription: (id: string) => `/v1/subscriptions/${encodeURIComponent(id)}/pause`,
+  resumeSubscription: (id: string) => `/v1/subscriptions/${encodeURIComponent(id)}/resume`,
+  invoices: '/v1/invoices',
+  invoicePreview: '/v1/invoices/create_preview',
+  paymentIntent: (id: string) => `/v1/payment_intents/${encodeURIComponent(id)}`,
+  portalConfigurations: '/v1/billing_portal/configurations',
+  portalConfiguration: (id: string) => `/v1/billing_portal/configurations/${encodeURIComponent(id)}`,
+  portalSessions: '/v1/billing_portal/sessions',
 } as const;
 
 /**
@@ -81,6 +99,52 @@ export const LISTENED_EVENTS = [
 ] as const;
 
 /**
+ * The events the memberships half listens for (`subscriptionWebhookEvents`),
+ * added to the same webhook the payment half uses. The events list takes at
+ * most 20 `types` a call, so the sweep asks for these alone, in one call.
+ */
+export const SUBSCRIPTION_EVENTS = [
+  'checkout.session.completed',
+  'checkout.session.expired',
+  'invoice.paid',
+  'invoice.payment_failed',
+  'invoice.payment_action_required',
+  'invoice.finalization_failed',
+  'customer.subscription.created',
+  'customer.subscription.updated',
+  'customer.subscription.deleted',
+  'customer.subscription.paused',
+  'customer.subscription.resumed',
+  'customer.subscription.pending_update_applied',
+  'customer.subscription.pending_update_expired',
+  'setup_intent.setup_failed',
+  'charge.refunded',
+  'charge.dispute.created',
+  'charge.dispute.closed',
+] as const;
+
+/**
+ * How long a membership's sign-up page stays open: the same hour as a pay
+ * link's, so a page left open cannot be paid at a price that has moved since.
+ */
+export const SIGNUP_LIFETIME_SECONDS = 60 * 60;
+
+/**
+ * Where the memberships half keeps, on the subscription's own metadata, the
+ * end of the period the member paid for while a pause is booked ahead.
+ * Stripe's pause starts at once and moves `current_period_end` to that moment
+ * (measured in a sandbox, 2026-12-16), so the paid end is kept here to read it
+ * back, and to take the pause back with the billing day unchanged.
+ */
+export const PAID_THROUGH_KEY = 'adminium_paid_through';
+
+/** The metadata key the membership id travels under, on the customer, the session and the subscription. */
+export const MEMBERSHIP_KEY = 'membership';
+
+/** The metadata that marks the card page configuration Adminium made, so it is found again rather than made twice. */
+export const PORTAL_MARK = { adminium: 'memberships' } as const;
+
+/**
  * A key must be a restricted key of the mode it is used in. A secret key
  * (`sk_`) opens the whole account; it is refused before any call is made.
  */
@@ -93,7 +157,7 @@ export const WEBHOOK_SECRET = /^whsec_[A-Za-z0-9+/=]{10,}$/;
  * Where an access sits on the Stripe dashboard form for a restricted key: the
  * Core list, Connect, or a group of its own (whose heading is the access name).
  */
-export type PermissionGroup = 'Core' | 'Connect' | 'Checkout Sessions' | 'Webhook Endpoints, Event Destinations' | 'Terminal';
+export type PermissionGroup = 'Core' | 'Billing' | 'Connect' | 'Checkout Sessions' | 'Webhook Endpoints, Event Destinations' | 'Terminal';
 
 /**
  * THE PERMISSIONS A KEY NEEDS, each with a call that proves it without
@@ -146,6 +210,28 @@ export const PERMISSION_PROBES: readonly {
 ];
 
 /**
+ * WHAT MEMBERSHIPS NEED ON TOP, checked by the memberships half alone, so a
+ * shop that takes no membership is never asked for them. Writes are proved
+ * with a POST that carries one parameter Stripe does not know (`probe`): a key
+ * that may write is refused for that parameter (400) and nothing is made; a
+ * key that may not is refused for the permission. A write covers its read.
+ */
+export const MEMBERSHIP_PERMISSION_PROBES: readonly {
+  name: string;
+  group: PermissionGroup;
+  method: 'GET' | 'POST';
+  path: string;
+  optional?: boolean;
+}[] = [
+  { name: 'Customers: write', group: 'Core', method: 'POST', path: `${STRIPE_PATHS.customers}?probe=1` },
+  { name: 'Products: write', group: 'Core', method: 'POST', path: `${STRIPE_PATHS.products}?probe=1` },
+  { name: 'Prices: write', group: 'Billing', method: 'POST', path: `${STRIPE_PATHS.prices}?probe=1` },
+  { name: 'Subscriptions: write', group: 'Billing', method: 'POST', path: `${STRIPE_PATHS.subscriptions}?probe=1` },
+  { name: 'Invoices: write', group: 'Billing', method: 'POST', path: `${STRIPE_PATHS.invoices}?probe=1` },
+  { name: 'Customer portal: write', group: 'Billing', method: 'POST', path: `${STRIPE_PATHS.portalConfigurations}?probe=1` },
+];
+
+/**
  * The access a key needs to say which account it belongs to (`GET
  * /v1/account`). On the form it is under Connect, as "In your account: Read".
  */
@@ -155,5 +241,6 @@ export const ACCOUNT_PERMISSION = { name: 'Accounts: read', group: 'Connect' } a
 export function permissionLabel(permission: { name: string; group: PermissionGroup }): string {
   if (permission.group === 'Connect') return `${permission.name} (under Connect, In your account)`;
   if (permission.group === 'Core') return `${permission.name} (under Core)`;
+  if (permission.group === 'Billing') return `${permission.name} (under Billing)`;
   return permission.name;
 }

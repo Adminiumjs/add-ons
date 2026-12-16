@@ -63,12 +63,13 @@ import {
   STRIPE_API_ORIGIN,
   STRIPE_API_VERSION,
   STRIPE_PATHS,
+  type PermissionGroup,
 } from './wire.ts';
 
 /** The add-on's key, as its manifest says. */
 export const STRIPE_ADD_ON_KEY = 'payments-stripe';
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
 /**
  * How a dispute stands, as the engine's contract carries it from the release
@@ -109,20 +110,20 @@ export interface StripeProviderOptions {
   acceptSecretKey?: boolean;
 }
 
-function isError(value: unknown): value is ProviderError {
+export function isError(value: unknown): value is ProviderError {
   return typeof value === 'object' && value !== null && (value as { ok?: unknown }).ok === false;
 }
 
-function asObject(value: unknown): Json | null {
+export function asObject(value: unknown): Json | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Json) : null;
 }
 
-function text(value: unknown): string | null {
+export function text(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
 /** The id of an expandable field, whether Stripe sent the object or only its id. */
-function idOf(value: unknown): string | null {
+export function idOf(value: unknown): string | null {
   return text(value) ?? text(asObject(value)?.['id']);
 }
 
@@ -131,7 +132,7 @@ function idOf(value: unknown): string | null {
  * it refused (masked, but still its prefix and last four), and nothing a key
  * looks like may reach a log or a screen.
  */
-function scrub(message: string, credentials: Readonly<Record<string, string>>): string {
+export function scrub(message: string, credentials: Readonly<Record<string, string>>): string {
   let out = message
     .replace(/\b(?:sk|rk|pk)_(?:test|live)_[A-Za-z0-9*]+/g, '[a Stripe key]')
     .replace(/\bwhsec_[A-Za-z0-9+/=*]+/g, '[a signing secret]');
@@ -300,12 +301,48 @@ export function clockOf(options: StripeProviderOptions): () => number {
   return options.now ?? (() => Date.now());
 }
 
+/**
+ * Each probe in `probes`, read by its status: 2xx is allowed; a permission
+ * refusal is missing; a write's 400 that is NOT a permission refusal (the
+ * missing or unknown parameter) is allowed, because Stripe checks the
+ * permission first. Anything else stops the check with what Stripe said.
+ */
+export async function checkStripeCredentials(
+  context: PaymentProviderContext,
+  options: StripeProviderOptions,
+  probes: readonly { name: string; group: PermissionGroup; method: 'GET' | 'POST'; path: string; optional?: boolean }[],
+): Promise<CredentialCheck | ProviderError> {
+  const { refusal, call, request } = stripeClient(context, options);
+  const missing: (typeof probes)[number][] = [];
+  for (const probe of probes) {
+    const answer = await call(probe.method, probe.path);
+    if (isError(answer)) return answer;
+    if (answer.status >= 200 && answer.status < 300) continue;
+    if (answer.status !== 401 && permissionRefused(answer.status, answer.body)) {
+      if (probe.optional !== true) missing.push(probe);
+      continue;
+    }
+    if (probe.method === 'POST' && answer.status === 400) continue;
+    return refusal(answer.status, answer.body, false);
+  }
+  const account = await request('GET', STRIPE_PATHS.account);
+  if (isError(account)) {
+    if (account.code !== 'PERMISSION_MISSING') return account;
+    return providerError(
+      'PERMISSION_MISSING',
+      `The key cannot say which Stripe account it belongs to. Give it: ${[...missing, ACCOUNT_PERMISSION].map(permissionLabel).join(', ')}.`,
+    );
+  }
+  const accountId = text(account['id']);
+  if (accountId === null) return providerError('UNAVAILABLE', 'Stripe did not say which account the key belongs to.');
+  return { ok: true, accountId: accountId.slice(0, 255), livemode: context.mode === 'live', missing: missing.map((probe) => probe.name) };
+}
+
 /** Builds the provider for one operation. */
 export function createStripeProvider(context: PaymentProviderContext, options: StripeProviderOptions = {}): PaymentProvider {
   const now = clockOf(options);
-  const live = context.mode === 'live';
 
-  const { refusal, call, request } = stripeClient(context, options);
+  const { request } = stripeClient(context, options);
 
   // ─── Reading Stripe's objects ─────────────────────────────────────────────
 
@@ -480,36 +517,8 @@ export function createStripeProvider(context: PaymentProviderContext, options: S
     key: STRIPE_ADD_ON_KEY,
     mode: context.mode,
 
-    /**
-     * Each probe in `PERMISSION_PROBES`, read by its status: 2xx is allowed; a
-     * permission refusal is missing; a write's 400 that is NOT a permission
-     * refusal (the missing parameter) is allowed, because Stripe checks the
-     * permission first. Anything else stops the check with what Stripe said.
-     */
-    async checkCredentials(): Promise<CredentialCheck | ProviderError> {
-      const missing: (typeof PERMISSION_PROBES)[number][] = [];
-      for (const probe of PERMISSION_PROBES) {
-        const answer = await call(probe.method, probe.path);
-        if (isError(answer)) return answer;
-        if (answer.status >= 200 && answer.status < 300) continue;
-        if (answer.status !== 401 && permissionRefused(answer.status, answer.body)) {
-          if (probe.optional !== true) missing.push(probe);
-          continue;
-        }
-        if (probe.method === 'POST' && answer.status === 400) continue;
-        return refusal(answer.status, answer.body, false);
-      }
-      const account = await request('GET', STRIPE_PATHS.account);
-      if (isError(account)) {
-        if (account.code !== 'PERMISSION_MISSING') return account;
-        return providerError(
-          'PERMISSION_MISSING',
-          `The key cannot say which Stripe account it belongs to. Give it: ${[...missing, ACCOUNT_PERMISSION].map(permissionLabel).join(', ')}.`,
-        );
-      }
-      const accountId = text(account['id']);
-      if (accountId === null) return providerError('UNAVAILABLE', 'Stripe did not say which account the key belongs to.');
-      return { ok: true, accountId: accountId.slice(0, 255), livemode: live, missing: missing.map((probe) => probe.name) };
+    checkCredentials(): Promise<CredentialCheck | ProviderError> {
+      return checkStripeCredentials(context, options, PERMISSION_PROBES);
     },
 
     async createCheckout(input: CheckoutInput): Promise<CheckoutCreated | ProviderError> {

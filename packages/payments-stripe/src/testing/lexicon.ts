@@ -31,6 +31,12 @@ export const ALLOWED_IDENTIFIERS: readonly string[] = [
   'process_config',
   /** A reader action's status while the customer is at the reader. */
   'in_progress',
+  /** Stripe's id for the access that makes prices (it still says "plan"), on the key app's list. */
+  'plan_write',
+  /** The memberships contract's word for a card page that lets a member change what they pay for. */
+  'plan_changes',
+  /** Stripe's `billing_scheme` value for a price that is not per unit: read to flag it, never made. */
+  'tiered',
 ];
 
 /**
@@ -42,6 +48,8 @@ export const ALLOWED_TOKENS: readonly string[] = [
   /** The contract's own name, `payment-provider`, and the factory it exports (`createPaymentProvider`). */
   'provider',
   'createpaymentprovider',
+  /** The memberships contract's factory, `createSubscriptionProvider`. */
+  'createsubscriptionprovider',
   'createstripeprovider',
   'providererror',
   'providermessage',
@@ -60,6 +68,22 @@ export const ALLOWED_TOKENS: readonly string[] = [
   'promptpay',
   /** The contract's field for the bank's approval code on a card taken at a reader. */
   'approvalcode',
+  /**
+   * Stripe's own words for its subscriptions: the "Billing" group on the
+   * restricted-key form, `billing_reason`, `billing_portal`,
+   * `billing_cycle_anchor`, `billing_mode` and the card page's host
+   * `billing.stripe.com`. Wire names and a dashboard heading, never Adminium's grade.
+   */
+  'billing',
+  /** Stripe's `proration_behavior` and `proration_date`: how a change made at once is charged. */
+  'proration',
+  /** The memberships contract's fields (`productKey`, `productRef`, `planKey`) and Stripe's `products` path. */
+  'productkey',
+  'productref',
+  'plankey',
+  'products',
+  /** The memberships contract's `approveUrl`: the page where a member approves a change (always null at Stripe). */
+  'approveurl',
 ];
 
 const ALLOWED = new Set(ALLOWED_TOKENS.map((word) => word.toLowerCase()));

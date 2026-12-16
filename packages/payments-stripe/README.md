@@ -37,6 +37,12 @@ pays on the Stripe page, so no card number ever reaches your server.
   | Payment Intents: write (card readers only) | put an amount on a card reader, and take it off again |
   | Terminal Readers: write (card readers only) | pair a card reader, and send it a payment |
   | Terminal Locations: read (card readers only) | list the places your card readers are at |
+  | Customers: write (memberships only) | make the Stripe customer a membership is billed to |
+  | Products: write (memberships only) | make a product for each kind of membership |
+  | Prices: write (memberships only) | make the price a membership is charged at |
+  | Subscriptions: write (memberships only) | cancel, pause, resume and change a membership |
+  | Invoices: write (memberships only) | see which membership periods were paid |
+  | Customer portal: write (memberships only) | let a member change their card on the Stripe page |
 
 - A **webhook endpoint** per mode in the Stripe dashboard, pointing at the
   address Studio shows, and its signing secret (`whsec_…`).
@@ -141,6 +147,29 @@ present.
 A tip is asked on the reader when the till allows one. An **Interac** payment
 (Canada) is refunded on the reader with the card, so it is refused online:
 give it back in cash or store credit.
+
+## Memberships
+
+The same key and webhook take memberships: a member joins on the Stripe page,
+and Stripe charges each period on their card, retries a declined one and asks
+for 3DS when the bank wants it. Give the key the six "memberships only"
+permissions above (Customers and Products are in the Core list; find the
+other four by name further down the form), and tick these
+events on the same webhook too: `invoice.paid`, `invoice.payment_failed`,
+`invoice.payment_action_required`, `invoice.finalization_failed`,
+`customer.subscription.created`, `customer.subscription.updated`,
+`customer.subscription.deleted`, `customer.subscription.paused`,
+`customer.subscription.resumed`, `customer.subscription.pending_update_applied`,
+`customer.subscription.pending_update_expired` and `setup_intent.setup_failed`.
+
+- A member changes their card on the Stripe card page. Adminium makes that
+  page's settings itself (the card and past invoices, nothing else). Studio
+  warns when your account's default card page lets members cancel or change
+  what they pay for, because those would happen outside Adminium.
+- A pause starts at Stripe straight away, but the member keeps the days they
+  paid for: nothing is charged until the pause ends, and nothing is credited.
+- No discount codes are offered on the join page, and the number of places
+  cannot be changed there.
 
 ## What it does not do
 

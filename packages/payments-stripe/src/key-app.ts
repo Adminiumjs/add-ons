@@ -19,7 +19,7 @@
  * it answers the files to put in the download. Nothing is fetched or written.
  */
 
-import { ACCOUNT_PERMISSION, PERMISSION_PROBES, type PermissionGroup } from './wire.ts';
+import { ACCOUNT_PERMISSION, MEMBERSHIP_PERMISSION_PROBES, PERMISSION_PROBES, type PermissionGroup } from './wire.ts';
 
 /** One line of the app's permission list: Stripe's id, the name the key check uses, and why. */
 export interface KeyAppPermission {
@@ -48,6 +48,13 @@ export const KEY_APP_PERMISSIONS: readonly KeyAppPermission[] = [
   { permission: 'dispute_read', name: 'Payment Disputes: read', group: 'Core', purpose: 'Show disputes.' },
   { permission: 'payment_method_configurations_read', name: 'Payment Method Configurations: read', group: 'Core', purpose: 'See which ways to pay you switched on.' },
   { permission: 'connected_account_read', name: ACCOUNT_PERMISSION.name, group: ACCOUNT_PERMISSION.group, purpose: 'Show which Stripe account the key belongs to.' },
+  // Memberships alone: Stripe charges each period on the member's card.
+  { permission: 'customer_write', name: 'Customers: write', group: 'Core', purpose: 'Make the Stripe customer a membership is billed to.', optional: true },
+  { permission: 'product_write', name: 'Products: write', group: 'Core', purpose: 'Make a product for each kind of membership.', optional: true },
+  { permission: 'plan_write', name: 'Prices: write', group: 'Billing', purpose: 'Make the price a membership is charged at.', optional: true },
+  { permission: 'subscription_write', name: 'Subscriptions: write', group: 'Billing', purpose: 'Cancel, pause, resume and change a membership.', optional: true },
+  { permission: 'invoice_write', name: 'Invoices: write', group: 'Billing', purpose: 'See which membership periods were paid.', optional: true },
+  { permission: 'customer_portal_write', name: 'Customer portal: write', group: 'Billing', purpose: 'Let a member change their card on the Stripe page.', optional: true },
   { permission: 'webhook_read', name: 'Webhook Endpoints, Event Destinations: read', group: 'Webhook Endpoints, Event Destinations', purpose: 'Check your live webhook.', optional: true },
   // Card readers at the counter: needed only once a reader is paired.
   { permission: 'payment_intent_write', name: 'Payment Intents: write', group: 'Core', purpose: 'Put an amount on a card reader, and take it off again.', optional: true },
@@ -190,4 +197,4 @@ export function keyAppTemplate(input: { shopName: string; installId: string }): 
 }
 
 /** The key check's names, in the app's order: the two lists must never drift apart. */
-export const KEY_APP_CHECKED_NAMES: readonly string[] = [...PERMISSION_PROBES.map((probe) => probe.name), ACCOUNT_PERMISSION.name];
+export const KEY_APP_CHECKED_NAMES: readonly string[] = [...PERMISSION_PROBES.map((probe) => probe.name), ...MEMBERSHIP_PERMISSION_PROBES.map((probe) => probe.name), ACCOUNT_PERMISSION.name];
