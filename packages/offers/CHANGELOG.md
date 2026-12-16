@@ -1,5 +1,11 @@
 # @adminium/add-on-offers
 
+## 1.0.46
+
+### Patch Changes
+
+- e5f5294: A pack can be bound to a membership's period: `sell-pack` takes `valid_until` (its last day, a hard end: a use given back after it does not bring the pack back), `valid_days`, and `quiet` (no mail of its own), and may then have no price; `recall-pack` takes `even_if_used` for a refunded period. Needs Adminium 0.4.0.
+
 ## 1.0.45
 
 ## 1.0.44
