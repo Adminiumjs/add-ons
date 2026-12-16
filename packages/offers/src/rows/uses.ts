@@ -64,12 +64,18 @@ function unitsOf(use: PostingUse): number {
   return units;
 }
 
-/** A voucher back in use after a use was given back: issued again, and — where its last day has passed — good for thirty days more. */
+/**
+ * A voucher back in use after a use was given back: issued again, and — where
+ * its last day has passed — good for thirty days more. A pack with a hard end
+ * (one bound to a membership's period) never moves past its last day: a use
+ * given back after it lapses with the pack.
+ */
 function reopen(answer: Answer, line: string, voucher: Row, today: string): void {
   const status = textOf(voucher['status']);
   const lastDay = textOf(voucher['expires_on']);
   const late = lastDay !== null && lastDay < today;
   if (status === 'voided' || (status === 'issued' && !late)) return;
+  if (late && yes(voucher['ends_hard'])) return;
   answer.update('vouchers', line, voucher['id'] ?? null, { ...(status === 'issued' ? {} : { status: 'issued' }), ...(late ? { expires_on: addDays(today, 30) } : {}) });
 }
 
@@ -274,6 +280,8 @@ export function sell(input: PostingInput, answer: Answer): void {
 const PACK_USES_MAX = 50;
 const PACK_WORDS_MAX: Readonly<Record<string, number>> = { name: 120, holder_email: 254, holder_name: 80, language: 12 };
 const PACK_TARGETS: readonly string[] = ['item', 'category', 'type', 'tag'];
+/** The most days a pack's `valid_days` may give it: ten years. */
+const PACK_DAYS_MAX = 3650;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The line a row stands for, as a pack a sale made names it. */
@@ -291,6 +299,14 @@ const saleOf = (input: PostingInput, line: PostingLine): { table: string; row: s
  * until then nobody can list or spend what does not exist. **Reverse**: a
  * cancel of an unpaid order has nothing to undo, and a paid pack is left for
  * `recallPack`, which the same cancel posts and which can refuse.
+ *
+ * **Its last day**, first of these that is given: `valid_until`, a date, the
+ * last day it can be used, which makes that end hard (`reopen`) — a
+ * membership's period end as Adminium writes it, which is already the
+ * period's last day on the venue's clock; `valid_days` after the day it is paid;
+ * the place's `pack_expiry_months`. A pack bound to a period may have no
+ * price: the period's payment is its sale. `quiet` makes a pack whose holder
+ * is not mailed: the app's own mail about the period tells them.
  */
 export function sellPack(input: PostingInput, answer: Answer): void {
   if (input.phase === 'reverse') return;
@@ -304,7 +320,13 @@ export function sellPack(input: PostingInput, answer: Answer): void {
     const email = words['holder_email']?.trim() ?? null;
     const name = words['name']?.trim() ?? '';
     const tooLong = Object.entries(words).some(([key, value]) => value !== null && [...value].length > (PACK_WORDS_MAX[key] ?? 0));
-    if (amount === null || amount <= 0n || uses === null || uses < 1 || uses > PACK_USES_MAX || what === null || !PACK_TARGETS.includes(what) || textOf(target?.table) === null || textOf(target?.row) === null || name === '' || email === null || !EMAIL.test(email) || tooLong) {
+    const until = line.inputs['valid_until'] ?? null;
+    // A day, never a moment: the posting file has no clock of the venue's to read a moment on.
+    const lastDay = typeof until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(until) ? addDays(until, 0) : null;
+    const days = line.inputs['valid_days'] ?? null;
+    const daysOk = days === null || (wholeOf(days) !== null && wholeOf(days)! >= 1 && wholeOf(days)! <= PACK_DAYS_MAX);
+    const bound = amount === 0n && lastDay !== null;
+    if (amount === null || (amount <= 0n && !bound) || (until !== null && lastDay === null) || !daysOk || uses === null || uses < 1 || uses > PACK_USES_MAX || what === null || !PACK_TARGETS.includes(what) || textOf(target?.table) === null || textOf(target?.row) === null || name === '' || email === null || !EMAIL.test(email) || tooLong) {
       answer.refuse(line.line, 'not-allowed');
       continue;
     }
@@ -321,6 +343,7 @@ export function sellPack(input: PostingInput, answer: Answer): void {
     // Posted again in the same round: the pack this line made is the one it has.
     if (written(input, 'vouchers').some((row) => same(row['sale_table'], sale.table) && same(row['sale_row'], sale.row))) continue;
     const months = wholeOf(input.settings['pack_expiry_months']);
+    const expires = lastDay ?? (days !== null ? addDays(input.today, wholeOf(days)!) : months === null || months < 1 ? null : addMonths(input.today, months));
     answer.insert('vouchers', line.line, {
       worth: 'pack',
       what,
@@ -337,7 +360,9 @@ export function sellPack(input: PostingInput, answer: Answer): void {
       tax_later: yes(line.inputs['tax_later']),
       sale_table: sale.table,
       sale_row: sale.row,
-      ...(months === null || months < 1 ? {} : { expires_on: addMonths(input.today, months) }),
+      ...(expires === null ? {} : { expires_on: expires }),
+      ...(lastDay === null ? {} : { ends_hard: true }),
+      ...(yes(line.inputs['quiet']) ? { quiet: true } : {}),
     });
   }
 }
@@ -346,7 +371,10 @@ export function sellPack(input: PostingInput, answer: Answer): void {
  * A paid pack, cancelled with its sale, under the pack's own lock, the lock a
  * use takes, so a use and a recall take turns. Refused (`used-up`, with the
  * uses left) once any use stands, held or counted: the order's money cannot
- * then go back. A use given back no longer counts. A pack already cancelled
+ * then go back. A use given back no longer counts. `even_if_used` (a
+ * membership's period refunded, which is decided elsewhere and cannot be
+ * refused here) cancels it all the same: the uses taken stand, the rest is
+ * gone. A pack already cancelled
  * or past its last day with nothing used passes and writes nothing. The
  * posting's reverse fires when the order is paid, so a cancel, a new payment
  * and a second cancel each recall what that payment made.
@@ -365,7 +393,7 @@ export function recallPack(input: PostingInput, answer: Answer): void {
     }
     for (const pack of mine) {
       const stands = spent.some((row) => same(row['voucher_id'], pack['id']) && textOf(row['state']) !== 'given_back');
-      if (stands) {
+      if (stands && !yes(line.inputs['even_if_used'])) {
         answer.refuse(line.line, 'used-up', String(Math.max(0, usesLeft(pack))));
         continue;
       }

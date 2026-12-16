@@ -1533,6 +1533,16 @@
             "type": "fk",
             "references": "postings",
             "nullable": true
+          },
+          {
+            "ref": "ends_hard",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "quiet",
+            "type": "bool",
+            "default": false
           }
         ],
         "indexes": [
@@ -3434,7 +3444,9 @@
             "note",
             "issued_by",
             "issued_at",
-            "receipt_id"
+            "receipt_id",
+            "ends_hard",
+            "quiet"
           ],
           "creatable": [
             "worth",
@@ -3601,7 +3613,9 @@
             "note",
             "issued_by",
             "issued_at",
-            "receipt_id"
+            "receipt_id",
+            "ends_hard",
+            "quiet"
           ]
         },
         "card_ledger": {
@@ -6294,10 +6308,16 @@
         "link": "voucher_id",
         "onCreate": {
           "table": "vouchers",
-          "where": {
-            "column": "holder_email",
-            "isNull": false
-          }
+          "where": [
+            {
+              "column": "holder_email",
+              "isNull": false
+            },
+            {
+              "column": "quiet",
+              "eq": false
+            }
+          ]
         },
         "recipient": {
           "column": "holder_email",
@@ -9106,7 +9126,9 @@
               "sale_price",
               "tax_later",
               "sale_table",
-              "sale_row"
+              "sale_row",
+              "ends_hard",
+              "quiet"
             ],
             "update": {
               "by": [
@@ -9667,7 +9689,10 @@
               "holder_name": "text?",
               "language": "text?",
               "proved": "bool?",
-              "tax_later": "bool?"
+              "tax_later": "bool?",
+              "valid_until": "date?",
+              "valid_days": "number?",
+              "quiet": "bool?"
             },
             "phases": [
               "reserve",
@@ -9699,7 +9724,8 @@
           },
           "recall-pack": {
             "inputs": {
-              "sale": "rowRef"
+              "sale": "rowRef",
+              "even_if_used": "bool?"
             },
             "phases": [
               "post",

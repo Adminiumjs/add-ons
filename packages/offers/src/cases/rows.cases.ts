@@ -747,6 +747,44 @@ export const ROWS_CASES: readonly RowsCase[] = [
     also: { notes: [{ line: 'b9', note: 'not-linked' }] },
   },
   {
+    name: 'P28 …a pack bound to a membership\'s period: no price, the period\'s last day its own, a hard end, and no mail of its own',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { amount: '0.00', valid_until: '2026-10-31', quiet: true })], reads: { made: [] }, settings: { ...SETTINGS, pack_expiry_months: 6 } }),
+    expect: { rows: [insert('vouchers', { public_name: 'Movement Ten', sale_price: '0.00', expires_on: '2026-10-31', ends_hard: true, quiet: true })] },
+  },
+  {
+    name: 'P28 …a pack the app gives so many days lasts that many days after the day it is paid, and ends as any pack does',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { valid_days: 30 })], reads: { made: [] }, settings: { ...SETTINGS, pack_expiry_months: 6 } }),
+    expect: { rows: [insert('vouchers', { sale_price: '360.00', expires_on: '2026-10-31' })] },
+  },
+  {
+    name: 'P27 …an end that is no day (a moment is not one), or a number of days no pack has, is refused before anything is paid',
+    input: call({ action: 'sell-pack', phase: 'reserve', lines: [packLine('b1', { valid_until: 'next month' }), packLine('b2', { valid_days: 0 }), packLine('b3', { valid_days: 3651 }), packLine('b4', { amount: '0.00', valid_days: 30 }), packLine('b5', { valid_until: '2026-10-31T23:00:00.000Z' }), packLine('b6', { valid_until: '2026-02-30' })], reads: { made: [] } }),
+    expect: { rows: [], refusals: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((key) => ({ line: key, reason: 'not-allowed' as const })) },
+  },
+  {
+    name: 'P13 …but a use given back to a period\'s pack past its last day lapses with it: never thirty days more',
+    input: call({
+      action: 'voucher-action',
+      lines: [line('20', { voucher: 5, action: 'give_back' }, 'offers:voucher_actions')],
+      reads: { voucher: [classes(0, { status: 'used', expires_on: '2026-09-30', ends_hard: true })], last: [{ id: 409, voucher_id: 5, state: 'counted', at: '2026-09-10T18:00:00.000Z' }], none: [] },
+    }),
+    expect: { rows: [update('redemptions', 409, { state: 'given_back', given_back_at: NOW })] },
+  },
+  {
+    name: 'P13 …and inside its period it is in use again as any pack is',
+    input: call({
+      action: 'voucher-action',
+      lines: [line('20', { voucher: 5, action: 'give_back' }, 'offers:voucher_actions')],
+      reads: { voucher: [classes(0, { status: 'used', expires_on: '2026-10-30', ends_hard: true })], last: [{ id: 409, voucher_id: 5, state: 'counted', at: '2026-09-10T18:00:00.000Z' }], none: [] },
+    }),
+    expect: { rows: [update('redemptions', 409, { state: 'given_back', given_back_at: NOW }), update('vouchers', 5, { status: 'issued' })] },
+  },
+  {
+    name: 'P30 …a period refunded cancels its pack even with uses taken: they stand, the rest is gone',
+    input: call({ action: 'recall-pack', lines: [line('b1', { sale: { table: PACK_LINES, row: 'b1' }, even_if_used: true }, PACK_LINES)], reads: { pack: [soldPack({ uses_left: 9 })], spent: [standingUse('counted')] } }),
+    expect: { rows: [update('vouchers', 70, { status: 'voided' })] },
+  },
+  {
     name: 'P31 a batch of three printed cards of $25.00, to be sold later: each made inactive, holding nothing, with its value and its batch',
     input: batchCall(),
     expect: {

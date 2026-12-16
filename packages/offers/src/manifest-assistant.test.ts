@@ -58,8 +58,8 @@ describe('the step Offers gives to a rule', () => {
   });
 
   it('the person it is for is told by the add-on\'s own email: a voucher with an address is one the outbox sends', () => {
-    const producers = (manifest.outbox as unknown as { producers: { kind: string; onCreate?: { table: string; where?: Doc } }[] }).producers;
-    expect(producers.find((producer) => producer.kind === 'voucher')!.onCreate).toEqual({ table: 'vouchers', where: { column: 'holder_email', isNull: false } });
+    const producers = (manifest.outbox as unknown as { producers: { kind: string; onCreate?: { table: string; where?: Doc | Doc[] } }[] }).producers;
+    expect(producers.find((producer) => producer.kind === 'voucher')!.onCreate).toEqual({ table: 'vouchers', where: [{ column: 'holder_email', isNull: false }, { column: 'quiet', eq: false }] });
     // And who it is for is kept personal by the table itself: the only place a rule may put a customer's address.
     for (const ref of ['holder_email', 'holder_name']) expect(table('vouchers').columns.find((column) => column.ref === ref)!.rules, ref).toMatchObject({ personal: true });
   });

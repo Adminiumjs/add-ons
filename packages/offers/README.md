@@ -155,6 +155,21 @@ writes none of them; the fit check says so.
   counts. Otherwise the pack is cancelled. Its `reverse` fires when the order is
   paid, so a cancel, a new payment and a second cancel each recall their pack.
 
+**How long a pack lasts.** The first of these that the line gives: `valid_until`,
+a date, the last day it can be used; `valid_days`, so many days after the day it
+is paid; the place's own number of months (`pack_expiry_months`). A pack given
+`valid_until` ends hard: a use given back after its last day does not bring it
+back, where any other pack gets thirty days more. Staff can still change a
+pack's last day by hand on the vouchers page.
+
+**A membership's credits.** An app that sells memberships makes a pack for each
+paid period: `valid_until` the period's end (which Adminium writes as the
+period's last day, on the venue's clock), `amount` 0, since the period's payment
+is the sale, and `quiet`, so the holder gets no mail about the pack: the app's
+own mail about the period tells them. A refunded period is recalled with
+`even_if_used`: the uses taken stand, the rest is gone, and the recall is never
+refused. A pack holds at most 50 uses, so a membership with no limit makes none.
+
 **A pack's money goes back through the cancel, and no other way.** A refund row
 that does not cancel the order runs no recall, so the pack would stay usable. A
 host keeps the refund of a pack sale behind the cancel.

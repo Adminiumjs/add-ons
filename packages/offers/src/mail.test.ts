@@ -105,8 +105,8 @@ describe('the outbox', () => {
       const table = producer.link === 'card_id' ? 'gift_cards' : 'vouchers';
       for (const column of [producer.recipient.column, producer.recipient.name, producer.recipient.language]) if (column !== undefined) expect(columnsOf(table), `${producer.kind}: ${column}`).toContain(column);
     }
-    // A voucher with nobody's address is nobody's mail.
-    expect(m.outbox.producers.find((one) => one.kind === 'voucher')!.onCreate).toEqual({ table: 'vouchers', where: { column: 'holder_email', isNull: false } });
+    // A voucher with nobody's address is nobody's mail, and a quiet pack (a membership's period's) is told by the app's own mail.
+    expect(m.outbox.producers.find((one) => one.kind === 'voucher')!.onCreate).toEqual({ table: 'vouchers', where: [{ column: 'holder_email', isNull: false }, { column: 'quiet', eq: false }] });
   });
 });
 

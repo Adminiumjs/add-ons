@@ -489,7 +489,7 @@ describe('the ledger', () => {
       sell: { inputs: 'voucher link?, amount decimal?, tax_later bool?', phases: 'post, reverse', reads: ['voucher: vouchers by id ← input.voucher'], locks: 'voucher.id of vouchers', writes: 'vouchers' },
       // A pack a shopper's order sells: judged when the order is written, made when it is paid.
       'sell-pack': {
-        inputs: 'amount decimal, name text, uses number, what text, target rowRef, holder_email text, holder_name text?, language text?, proved bool?, tax_later bool?',
+        inputs: 'amount decimal, name text, uses number, what text, target rowRef, holder_email text, holder_name text?, language text?, proved bool?, tax_later bool?, valid_until date?, valid_days number?, quiet bool?',
         phases: 'reserve, post, reverse',
         reads: ['made: vouchers by receipt_id ← receipt.id'],
         locks: 'made.id of vouchers',
@@ -497,7 +497,7 @@ describe('the ledger', () => {
       },
       // Named by the line that sold the pack, under the pack's own lock: the lock a use takes.
       'recall-pack': {
-        inputs: 'sale rowRef',
+        inputs: 'sale rowRef, even_if_used bool?',
         phases: 'post, reverse',
         reads: ['pack: vouchers by sale_table ← input.sale.table, sale_row ← input.sale.row', 'spent: redemptions by voucher_id ← pack.id'],
         locks: 'pack.id of vouchers',
@@ -537,7 +537,7 @@ describe('the ledger', () => {
         update: { by: ['id'], set: ['status', 'issued_at', 'expires_on', 'remind_on', 'notify', 'void_reason'] },
       },
       vouchers: {
-        insert: ['batch_id', 'worth', 'value', 'what', 'source_table', 'source_row', 'units', 'public_name', 'uses_total', 'expires_on', 'note', 'holder_email', 'holder_name', 'language', 'sold', 'sale_price', 'tax_later', 'sale_table', 'sale_row'],
+        insert: ['batch_id', 'worth', 'value', 'what', 'source_table', 'source_row', 'units', 'public_name', 'uses_total', 'expires_on', 'note', 'holder_email', 'holder_name', 'language', 'sold', 'sale_price', 'tax_later', 'sale_table', 'sale_row', 'ends_hard', 'quiet'],
         update: { by: ['id'], set: ['status', 'sold', 'awaiting_sale', 'sale_price', 'tax_later', 'expires_on'] },
       },
       offers: { update: { by: ['id'], set: ['used_up'] } },
