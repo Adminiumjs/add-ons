@@ -1,10 +1,8 @@
 /**
  * THE MANIFEST, HELD TO WHAT IT PROMISES.
  *
- * Validated with the validator an install uses. Until the engine release that
- * admits `subscription-provider@1` is published, the installed
- * `@adminiumjs/manifest` does not know the contract and the first case is red;
- * it goes green against the packed engine tarball and after the release.
+ * Validated with the validator an install uses: the one of the first Adminium
+ * that admits `subscription-provider@1`.
  */
 import { validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';

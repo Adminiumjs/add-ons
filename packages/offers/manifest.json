@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.71",
+    "minAdminiumVersion": "0.4.0-rc.13",
     "requires": []
   },
   "capabilities": [],

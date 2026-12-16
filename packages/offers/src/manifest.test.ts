@@ -131,7 +131,7 @@ describe('the manifest', () => {
   });
 
   it('asks for the server that runs a price rule, and for no app', () => {
-    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.3.71', requires: [] });
+    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.0-rc.13', requires: [] });
     expect(manifest.addOns.suggests.map((one) => one.key)).toEqual(['invoices']);
   });
 });

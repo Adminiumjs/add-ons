@@ -30,6 +30,6 @@
   "devDependencies": {
     "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.3.66",
     "@adminium/add-on-host": "*",
-    "@adminiumjs/manifest": "0.3.98"
+    "@adminiumjs/manifest": "0.4.0-rc.13"
   }
 }

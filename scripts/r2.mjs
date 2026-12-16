@@ -426,7 +426,11 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** The newest published Adminium, from the registry's `latest` tag. */
+/**
+ * The newest published Adminium: the newer of the registry's `latest` and
+ * `next` tags. A release candidate is published (on `next`), so a floor at it
+ * is one a server can meet; a server below it is offered the release before.
+ */
 export async function newestAdminium({ registry = registryFromEnv(), fetchImpl = fetch } = {}) {
   const url = `${registry}/${ADMINIUM_PACKAGE.replace('/', '%2f')}`;
   let res;
@@ -443,9 +447,11 @@ export async function newestAdminium({ registry = registryFromEnv(), fetchImpl =
     await res.body?.cancel();
     throw new R2Error(`${url} answered HTTP ${String(res.status)}`, 'compat');
   }
-  const latest = (await res.json().catch(() => null))?.['dist-tags']?.latest;
+  const tags = (await res.json().catch(() => null))?.['dist-tags'];
+  const latest = tags?.latest;
   if (typeof latest !== 'string' || !SEMVER_RE.test(latest)) throw new R2Error(`${url} names no latest version`, 'compat');
-  return latest;
+  const next = tags?.next;
+  return typeof next === 'string' && SEMVER_RE.test(next) && compareVersions(next, latest) > 0 ? next : latest;
 }
 
 /** Refuse a manifest whose minimum no published Adminium meets. Returns the minimum. */
