@@ -1,5 +1,7 @@
 # @adminium/add-on-personalizer
 
+## 1.0.47
+
 ## 1.0.46
 
 ## 1.0.45

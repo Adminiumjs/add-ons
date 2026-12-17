@@ -1,5 +1,11 @@
 # @adminium/add-on-payments-paypal
 
+## 1.0.47
+
+### Patch Changes
+
+- 3f8d0c9: Wallet payments says that PayPal changes what a member pays from the next period only, so Adminium 0.4.0-rc.14 never offers its members an upgrade at once.
+
 ## 1.0.46
 
 ### Patch Changes
