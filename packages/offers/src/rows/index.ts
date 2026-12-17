@@ -5,8 +5,9 @@
  * money back to a card, value put on one (and the card a sale makes), a card
  * a sale loaded cancelled with the sale, a manager's hand, a card closed, a
  * voucher used or sold or made, an old card brought in, a batch of printed
- * cards made, and one of them sold at the counter. Adminium calls with
- * everything the answer may depend on and writes what comes back itself.
+ * cards made, one of them sold at the counter, and a person kept in a group.
+ * Adminium calls with everything the answer may depend on and writes what
+ * comes back itself.
  * Whether the call is a look ahead, a dry run or the save changes nothing:
  * the same question has the same answer.
  *
@@ -17,6 +18,7 @@
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { activate, cardAction, close, issue, makeBatch, move, recall, refund, spend, unissue } from './cards.ts';
+import { groupMember } from './groups.ts';
 import { Answer, reverseCardRows } from './ledger.ts';
 import { make, recallPack, redeem, sell, sellPack, voucherAction } from './uses.ts';
 
@@ -30,6 +32,8 @@ export function rows(input: PostingInput): PostingOutput {
   else if (action === 'sell') sell(input, answer);
   else if (action === 'sell-pack') sellPack(input, answer);
   else if (action === 'recall-pack') recallPack(input, answer);
+  // A person kept in a group while a row of the app's holds them: joined on the post, left on the reverse.
+  else if (action === 'group-member') groupMember(input, answer);
   // A sale undone gives back what it put on a till's card, and cancels a card it made whose order was never paid.
   else if (action === 'issue' && input.phase === 'reverse') unissue(input, answer);
   else if (input.phase === 'reverse') {

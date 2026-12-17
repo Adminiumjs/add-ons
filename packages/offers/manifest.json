@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.13",
+    "minAdminiumVersion": "0.4.0-rc.14",
     "requires": []
   },
   "capabilities": [],
@@ -130,7 +130,11 @@
               "rollup": {
                 "from": "group_members",
                 "via": "group_id",
-                "count": true
+                "count": true,
+                "where": {
+                  "column": "active",
+                  "eq": true
+                }
               }
             }
           }
@@ -178,6 +182,27 @@
                 "of": "email"
               }
             }
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "ref": "held",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "postings",
+            "nullable": true
           }
         ]
       },
@@ -3348,6 +3373,16 @@
             "card_code",
             "paid_by",
             "note"
+          ]
+        },
+        "group_members": {
+          "writable": [
+            "group_id",
+            "email"
+          ],
+          "creatable": [
+            "group_id",
+            "email"
           ]
         }
       }
@@ -9153,6 +9188,23 @@
                 "used_up"
               ]
             }
+          },
+          "group_members": {
+            "insert": [
+              "group_id",
+              "email",
+              "active",
+              "held"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "active",
+                "held"
+              ]
+            }
           }
         },
         "actions": {
@@ -9969,6 +10021,52 @@
               "card_ledger",
               "gift_cards"
             ]
+          },
+          "group-member": {
+            "inputs": {
+              "group": "link?",
+              "email": "text"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "group",
+                "table": "groups",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.group"
+                  }
+                ]
+              },
+              {
+                "as": "member",
+                "table": "group_members",
+                "by": [
+                  {
+                    "column": "group_id",
+                    "from": "input.group"
+                  },
+                  {
+                    "column": "email",
+                    "from": "input.email"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "group",
+                "column": "id",
+                "table": "groups"
+              }
+            ],
+            "writes": [
+              "group_members"
+            ]
           }
         }
       }
@@ -10055,7 +10153,8 @@
         "groups": {
           "table": "group_members",
           "member": "member_key",
-          "group": "group_id"
+          "group": "group_id",
+          "active": "active"
         },
         "uses": {
           "table": "redemptions",

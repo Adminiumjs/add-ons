@@ -174,6 +174,24 @@ refused. A pack holds at most 50 uses, so a membership with no limit makes none.
 that does not cancel the order runs no recall, so the pack would stay usable. A
 host keeps the refund of a pack sale behind the cancel.
 
+## Member prices
+
+A group is who an offer can be limited to, by their address. An app that sells
+memberships keeps its members in a group while their membership counts, so an
+offer limited to that group is a member price.
+
+- `group-member` names the group (`group`, a link to `groups`; empty, and
+  nobody is put anywhere) and the person's address (`email`). Its **post**,
+  when the membership starts counting, puts them in the group; its
+  **reverse**, when it stops, takes them out. Nobody is told.
+- A person is in a group while their row's `active` says yes; a row stays when
+  they leave, so the group still knows them when they come back. `held` counts
+  what holds them: two memberships hold a person twice, and the first to end
+  leaves them in.
+- A row staff added by hand has no count and is theirs: no membership counts
+  it or takes it away. Staff take anyone out by deleting their row.
+- A group's `members` counts only those in it now.
+
 ## What a signed-in customer holds
 
 Two reads on the app's key, for a verified session: the packs and vouchers held

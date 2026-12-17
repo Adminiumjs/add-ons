@@ -132,6 +132,13 @@ const standingUse = (state: string): Row => ({ id: 400, voucher_id: 70, uses: 1,
 /** An old card of the till's, made here before its rows are brought in. */
 const moved = (status: string, balance: string): Row => card(40, '9930', balance, { status, moved_from: '7', moving: true, issued_at: null });
 
+/** A studio's membership, holding Ava in the group of members (7) while it runs. */
+const MEMBERSHIPS = 'studio:memberships';
+const joining = (more: PostingLine['inputs'] = {}): PostingLine => line('m1', { group: 7, email: 'ava@lumen.example', ...more }, MEMBERSHIPS);
+const MEMBERS: Row = { id: 7, name: 'Members', note: null, members: 12 };
+const inGroup = (more: Row = {}): Row => ({ id: 61, group_id: 7, email: 'ava@lumen.example', member_key: 'k-ava', active: true, held: 1, ...more });
+const membership = (more: Partial<Called> = {}): PostingInput => call({ action: 'group-member', source: { table: MEMBERSHIPS, row: 'm1' }, lines: [joining()], reads: { group: [MEMBERS], member: [] }, ...more });
+
 export const ROWS_CASES: readonly RowsCase[] = [
   {
     name: 'P1 a card that holds $19.00 pays $19.00 of $48.11',
@@ -881,5 +888,36 @@ export const ROWS_CASES: readonly RowsCase[] = [
     name: 'P32 …and the same card twice in one call is sold once',
     input: activation([sold('8', 40, 'GC-7K2MW3HN9QXA'), sold('9', 40, 'GC-7K2MW3HN9QXA')], [printed(40)]),
     expect: { rows: [insert('card_ledger', { card_id: 40, kind: 'issue', balance_after: '25.00' }, '8'), update('gift_cards', 40, { status: 'active' })], refusals: [{ line: '9', reason: 'used-up' }] },
+  },
+  {
+    name: 'P33 a membership that starts counting puts its holder in the group, by their address',
+    input: membership(),
+    expect: { rows: [insert('group_members', { group_id: 7, email: 'ava@lumen.example', active: true, held: 1 }, 'm1')] },
+  },
+  {
+    name: 'P33 …a second membership holds them twice, and one who had left comes back',
+    input: membership({ lines: [joining(), joining({ group: 8 })], reads: { group: [MEMBERS, { ...MEMBERS, id: 8, name: 'Founders' }], member: [inGroup(), inGroup({ id: 62, group_id: 8, active: false, held: 0 })] } }),
+    expect: { rows: [update('group_members', 61, { active: true, held: 2 }), update('group_members', 62, { active: true, held: 1 })] },
+  },
+  {
+    name: 'P33 …a person staff put in by hand is theirs, and posted again in its round nobody is held twice',
+    input: membership({ lines: [joining(), joining({ group: 8 })], reads: { group: [MEMBERS, { ...MEMBERS, id: 8 }], member: [inGroup({ held: null }), inGroup({ id: 62, group_id: 8 })] }, written: { group_members: [inGroup({ id: 62, group_id: 8 })] } }),
+    expect: { rows: [] },
+  },
+  {
+    name: 'P33 …a membership with no group, or a group since deleted, puts nobody anywhere',
+    input: membership({ lines: [joining({ group: null }), joining({ group: 9 })] }),
+    expect: { rows: [] },
+    also: { notes: [{ line: 'm1', note: 'not-linked' }, { line: 'm1', note: 'not-linked' }] },
+  },
+  {
+    name: 'P33 …the membership ended takes them out once nothing else holds them',
+    input: membership({ phase: 'reverse', reads: { group: [MEMBERS], member: [inGroup()] }, written: { group_members: [inGroup()] } }),
+    expect: { rows: [update('group_members', 61, { active: false, held: 0 })] },
+  },
+  {
+    name: 'P33 …leaves them in while another still does, and takes back nothing its round did not count',
+    input: membership({ phase: 'reverse', lines: [joining(), joining({ group: 8 })], reads: { group: [MEMBERS, { ...MEMBERS, id: 8 }], member: [inGroup({ held: 2 }), inGroup({ id: 62, group_id: 8, held: null })] }, written: { group_members: [inGroup()] } }),
+    expect: { rows: [update('group_members', 61, { held: 1 })] },
   },
 ];

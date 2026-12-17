@@ -131,7 +131,7 @@ describe('the manifest', () => {
   });
 
   it('asks for the server that runs a price rule, and for no app', () => {
-    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.0-rc.13', requires: [] });
+    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.0-rc.14', requires: [] });
     expect(manifest.addOns.suggests.map((one) => one.key)).toEqual(['invoices']);
   });
 });
@@ -405,10 +405,10 @@ describe('the states', () => {
 });
 
 describe('the ledger', () => {
-  it('is one ledger of sixteen actions, and money fails closed', () => {
+  it('is one ledger of seventeen actions, and money fails closed', () => {
     expect(ledgers).toHaveLength(1);
     expect(value).toMatchObject({ id: 'value', receipts: 'postings', refusal: 'value' });
-    expect(Object.keys(value.actions).sort()).toEqual(['activate', 'card-action', 'expire', 'issue', 'make', 'make-cards', 'move', 'recall', 'recall-pack', 'redeem', 'refund', 'sell', 'sell-pack', 'spend', 'void', 'voucher-action']);
+    expect(Object.keys(value.actions).sort()).toEqual(['activate', 'card-action', 'expire', 'issue', 'make', 'make-cards', 'move', 'recall', 'recall-pack', 'redeem', 'refund', 'sell', 'sell-pack', 'spend', 'void', 'voucher-action', 'group-member'].sort());
     // No action lets a save through while the add-on cannot answer.
     for (const [name, action] of Object.entries(value.actions)) expect(action.unavailable, name).toBeUndefined();
   });
@@ -519,6 +519,14 @@ describe('the ledger', () => {
       },
       // A printed card sold: named by the code typed (Adminium's lookup fills the link), and checked against it again.
       activate: { inputs: 'card link?, code text?, reason text?', phases: 'post', reads: [card], locks: cardLock, writes: 'card_ledger, gift_cards' },
+      // A person held in a group by a row of the app's (a membership), under the group's lock: two saves never count them at once.
+      'group-member': {
+        inputs: 'group link?, email text',
+        phases: 'post, reverse',
+        reads: ['group: groups by id ← input.group', 'member: group_members by group_id ← input.group, email ← input.email'],
+        locks: 'group.id of groups',
+        writes: 'group_members',
+      },
     });
   });
 
@@ -541,6 +549,8 @@ describe('the ledger', () => {
         update: { by: ['id'], set: ['status', 'sold', 'awaiting_sale', 'sale_price', 'tax_later', 'expires_on'] },
       },
       offers: { update: { by: ['id'], set: ['used_up'] } },
+      // A person joins a group by their address, and is held in it or let out by a count of what holds them.
+      group_members: { insert: ['group_id', 'email', 'active', 'held'], update: { by: ['id'], set: ['active', 'held'] } },
     });
   });
 
@@ -561,7 +571,7 @@ describe('the ledger', () => {
     expect(value.writes['gift_cards']?.update?.set).not.toContain('code');
     expect((columnOf('vouchers', 'code').rules as { code?: { givenByLedger?: boolean } }).code?.givenByLedger).toBeUndefined();
     expect(value.writes['vouchers']?.insert).not.toContain('code');
-    expect(Object.keys(value.writes).sort()).toEqual(['card_ledger', 'gift_cards', 'offers', 'redemptions', 'vouchers']);
+    expect(Object.keys(value.writes).sort()).toEqual(['card_ledger', 'gift_cards', 'group_members', 'offers', 'redemptions', 'vouchers']);
   });
 
   it('marks every row the deciding code adds with the receipt that added it', () => {
@@ -572,7 +582,7 @@ describe('the ledger', () => {
   });
 
   it('stays inside the limits a ledger is held to, and no action writes outside it', () => {
-    expect(Object.keys(value.actions).length).toBeLessThanOrEqual(16);
+    expect(Object.keys(value.actions).length).toBeLessThanOrEqual(24);
     for (const [name, action] of Object.entries(value.actions)) {
       expect(action.reads.length, name).toBeLessThanOrEqual(6);
       expect(action.writes, `${name} says what it writes`).toBeDefined();
@@ -655,7 +665,7 @@ describe('what a price is worked out from', () => {
   it('knows a person by a key, in their groups and in what they used before', () => {
     expect(adjuster.customerKey).toBe('hash');
     expect(adjuster.person).toEqual({
-      groups: { table: 'group_members', member: 'member_key', group: 'group_id' },
+      groups: { table: 'group_members', member: 'member_key', group: 'group_id', active: 'active' },
       uses: { table: 'redemptions', customer: 'customer', offer: 'offer_id', state: 'state', counted: ['held', 'counted'] },
       orders: true,
     });
