@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- 3f8d0c9: Wallet payments says that PayPal changes what a member pays from the next period only, so Adminium 0.4.0-rc.14 never offers its members an upgrade at once.
+- 3f8d0c9: Wallet payments says that PayPal changes what a member pays from the next period only, so Adminium 0.4.0-rc.14 never charges its members a new price before their next period.
 
 ## 1.0.46
 
