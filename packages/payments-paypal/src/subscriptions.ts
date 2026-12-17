@@ -562,6 +562,8 @@ export function createPaypalSubscriptions(context: PaymentProviderContext, optio
   const provider: SubscriptionProvider = {
     key: PAYPAL_ADD_ON_KEY,
     mode: context.mode,
+    /** PayPal changes what a member pays from the next period only. */
+    changesAtOnce: false,
 
     /** The payment half's check, then a read of the subscription prices: an app without Subscriptions cannot list them. */
     async checkCredentials(): Promise<CredentialCheck | ProviderError> {
