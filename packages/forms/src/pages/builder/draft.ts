@@ -18,7 +18,9 @@ import {
   FORM_QUESTION_KINDS,
   FORM_TICK_PURPOSES,
   FORMS_VOCABULARY_VERSION,
+  QUIZ_QUESTION_KINDS,
   SHOW_IF_KINDS,
+  type FormKind,
   type FormDefinitionInput,
   type FormFileKind,
   type FormLanguage,
@@ -62,7 +64,7 @@ function wordsOf(value: unknown): Words {
 }
 
 /** A stored definition, read leniently: whatever is not a form's shape is left out. */
-export function definitionOf(stored: unknown, kind: 'form' | 'survey', fallback: Lang): Definition {
+export function definitionOf(stored: unknown, kind: FormKind, fallback: Lang): Definition {
   const d = isRecord(stored) ? stored : {};
   const listed = Array.isArray(d['languages']) ? d['languages'].filter(isLang) : [];
   const languages = listed.length === 0 ? [isLang(d['defaultLanguage']) ? d['defaultLanguage'] : fallback] : [...new Set(listed)];
@@ -91,7 +93,7 @@ export function definitionOf(stored: unknown, kind: 'form' | 'survey', fallback:
 }
 
 /** Stored settings, read leniently. */
-export function settingsOf(stored: unknown, kind: 'form' | 'survey'): Settings {
+export function settingsOf(stored: unknown, kind: FormKind): Settings {
   const s = isRecord(stored) ? stored : {};
   const limits = isRecord(s['limits']) ? s['limits'] : {};
   const becomes = isRecord(s['becomes']) && typeof s['becomes']['table'] === 'string' ? (s['becomes'] as Becomes) : null;
@@ -104,7 +106,7 @@ export function settingsOf(stored: unknown, kind: 'form' | 'survey'): Settings {
   };
 }
 
-export const draftOf = (definition: unknown, settings: unknown, kind: 'form' | 'survey', fallback: Lang): Draft => ({ definition: definitionOf(definition, kind, fallback), settings: settingsOf(settings, kind) });
+export const draftOf = (definition: unknown, settings: unknown, kind: FormKind, fallback: Lang): Draft => ({ definition: definitionOf(definition, kind, fallback), settings: settingsOf(settings, kind) });
 
 /* ── reading ────────────────────────────────────────────────────────────── */
 
@@ -116,8 +118,9 @@ export const numberOf = (d: Definition, id: string): number => d.questions.findI
 export const ticksOf = (d: Definition): QuestionOf<'tick'>[] => d.questions.filter((question): question is QuestionOf<'tick'> => question.kind === 'tick');
 export const filesOf = (d: Definition): QuestionOf<'file'>[] => d.questions.filter((question): question is QuestionOf<'file'> => question.kind === 'file');
 
-/** The kinds the rail offers: a survey takes no file and signs nobody up. */
-export const kindsFor = (kind: 'form' | 'survey'): readonly FormQuestionKind[] => (kind === 'survey' ? FORM_QUESTION_KINDS.filter((one) => one !== 'file' && one !== 'tick') : FORM_QUESTION_KINDS);
+/** The kinds the rail offers: a survey takes no file and signs nobody up; a quiz asks only what is scored or marked. */
+export const kindsFor = (kind: FormKind): readonly FormQuestionKind[] =>
+  kind === 'quiz' ? QUIZ_QUESTION_KINDS : kind === 'survey' ? FORM_QUESTION_KINDS.filter((one) => one !== 'file' && one !== 'tick') : FORM_QUESTION_KINDS;
 
 /** The purposes no tick of the form asks for yet: a tick may only take one of these. */
 export const freePurposes = (d: Definition, except?: string): FormTickPurpose[] => FORM_TICK_PURPOSES.filter((purpose) => !ticksOf(d).some((tick) => tick.id !== except && tick.purpose === purpose));
