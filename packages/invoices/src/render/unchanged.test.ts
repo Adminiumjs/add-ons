@@ -69,8 +69,9 @@ const DIGESTS: Readonly<Record<string, string>> = {
   'invoice-jpy': '11870c86368eb434752bb20968ea21ae71f325d41aedee32f3d77812ba85e303',
   'invoice-inr': 'a04b9b8d9d23ae777e3fc9ebeca261101eba96e3e108e10638fbbe072d4e25c3',
   'invoice-hand': '86b6c80eabaefefb6da3f7cb16682aa27d1811cc4dae793cfc305f7f8a511daf',
-  'credit-note': '7a69a26a7f2d8ab7cbef1756c4ff54db6f48a2b85cd582e0d40b7be89317498b',
-  'credit-note-hand': '1552abecc5730b0f8de33f9529748ac6dd28b6557b94274eb77115f2c03323a8',
+  // Moved once, on purpose: a German correcting credit note says "Rechnungskorrektur" (plan 92 D-INV-1); every other drawing is as 1.0.5 drew it.
+  'credit-note': 'c4d9f32cfe000b0626e42391854b0decfdedca07955eb0c3ce930dcff0dac273',
+  'credit-note-hand': 'aad9568c6bc0fbd97f721e93fd84455df54eeb6b9b238a2db417a61c964cadaf',
   'receipt-payment': 'e5211f3afb469944f9d594cd0d1e978cb57304387e9273e08c534614ca5919b9',
   'receipt-void': '5aebb343f064ef7bd6a94b052bf22b1e4e21204b2c115ee2df8fb2fe36836dbd',
   'statement': '9f03077bc33e1c5509f92313b97287afad973697487c39b569d6c659b74ee5e8',

@@ -118,5 +118,18 @@
   "render.deliveryService": "Mode de livraison",
   "render.item": "Article",
   "render.variant": "Variante",
-  "render.sku": "Réf."
+  "render.sku": "Réf.",
+  "render.taxOn": "{tax} {rate} sur {net}",
+  "render.exempt": "Exonéré",
+  "render.reverseCharge": "Autoliquidation",
+  "render.reverseChargeMention": "Autoliquidation : la taxe est due par le client.",
+  "render.exemptMention": "Exonéré de taxe.",
+  "render.creditNotes": "Avoirs émis",
+  "render.credited": "Crédité",
+  "render.amountCredited": "Montant crédité",
+  "render.creditAgainst": "Avoir sur la facture {number}",
+  "render.why": "Motif",
+  "render.selfBilledTitle": "Autofacture",
+  "render.selfBilledMention": "Autofacturation : émise par le client au nom du fournisseur, comme convenu.",
+  "render.issuedFor": "Émis pour"
 }

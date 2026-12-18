@@ -118,5 +118,18 @@
   "render.deliveryService": "Delivery service",
   "render.item": "Item",
   "render.variant": "Variant",
-  "render.sku": "SKU"
+  "render.sku": "SKU",
+  "render.taxOn": "{tax} {rate} on {net}",
+  "render.exempt": "Exempt",
+  "render.reverseCharge": "Reverse charge",
+  "render.reverseChargeMention": "Reverse charge: the customer accounts for the tax.",
+  "render.exemptMention": "Exempt from tax.",
+  "render.creditNotes": "Credit notes issued",
+  "render.credited": "Credited",
+  "render.amountCredited": "Amount credited",
+  "render.creditAgainst": "Credit for invoice {number}",
+  "render.why": "Why",
+  "render.selfBilledTitle": "Self-billed statement",
+  "render.selfBilledMention": "Self-billed: issued by the customer on the supplier’s behalf, as agreed.",
+  "render.issuedFor": "Issued for"
 }

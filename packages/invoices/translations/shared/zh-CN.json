@@ -42,6 +42,8 @@
   "setting.number_start_invoice": "首个发票编号",
   "setting.number_start_receipt": "首个收据编号",
   "setting.number_start_quote": "首个报价单编号",
+  "setting.prefix_credit_note": "贷记单前缀",
+  "setting.number_start_credit_note": "首个贷记单编号",
   "setting.number_start.help": "编号从这里开始连续无空缺。首个编号只能调大：已给出的编号永不重复使用。",
   "setting.ladders": "提醒梯度",
   "setting.ladders.help": "到期日后三次提醒各自就绪的天数。每次提醒都会等待有人发送。",

@@ -58,6 +58,25 @@ export interface LayoutWords {
   readonly due: string;
   readonly reference: string;
   readonly corrects: string;
+  /** invoice@3: one rate's tax on the net it is charged on (`{tax}` the tax's name, `{rate}` and `{net}` written out). */
+  readonly taxOn: string;
+  /** Under a line with no tax, before its reason; the short word for a reverse-charge line. */
+  readonly exempt: string;
+  readonly reverseCharge: string;
+  /** The mentions the law asks for under a document taken out of tax. */
+  readonly reverseChargeMention: string;
+  readonly exemptMention: string;
+  /** The credit notes issued against an invoice, and what they credited. */
+  readonly creditNotes: string;
+  readonly credited: string;
+  /** A credit note: what it credits, its one line (`{number}` the invoice's), and why. */
+  readonly amountCredited: string;
+  readonly creditAgainst: string;
+  readonly why: string;
+  /** A self-billed credit note: its title, the mention the law asks for, and the heading over the supplier. */
+  readonly selfBilledTitle: string;
+  readonly selfBilledMention: string;
+  readonly issuedFor: string;
   readonly terms: string;
   readonly voided: string;
   readonly sent: string;

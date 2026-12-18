@@ -20,7 +20,7 @@
   "render.documents": "Belege",
   "render.kindInvoice": "Rechnung",
   "render.kindReceipt": "Quittung",
-  "render.kindCreditNote": "Gutschrift",
+  "render.kindCreditNote": "Rechnungskorrektur",
   "render.kindQuote": "Angebot",
   "render.kindStatement": "Kontoauszug",
   "render.kindPurchaseOrder": "Bestellung",
@@ -118,5 +118,18 @@
   "render.deliveryService": "Versandart",
   "render.item": "Artikel",
   "render.variant": "Variante",
-  "render.sku": "Art.-Nr."
+  "render.sku": "Art.-Nr.",
+  "render.taxOn": "{tax} {rate} auf {net}",
+  "render.exempt": "Steuerfrei",
+  "render.reverseCharge": "Reverse Charge",
+  "render.reverseChargeMention": "Steuerschuldnerschaft des Leistungsempfängers.",
+  "render.exemptMention": "Steuerfreie Leistung.",
+  "render.creditNotes": "Ausgestellte Rechnungskorrekturen",
+  "render.credited": "Gutgeschrieben",
+  "render.amountCredited": "Gutgeschriebener Betrag",
+  "render.creditAgainst": "Korrektur zu Rechnung {number}",
+  "render.why": "Grund",
+  "render.selfBilledTitle": "Gutschrift",
+  "render.selfBilledMention": "Gutschrift: vom Leistungsempfänger im Namen des Leistenden ausgestellt, wie vereinbart.",
+  "render.issuedFor": "Ausgestellt für"
 }

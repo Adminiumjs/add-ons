@@ -118,5 +118,18 @@
   "render.deliveryService": "Forsendelse",
   "render.item": "Vare",
   "render.variant": "Variant",
-  "render.sku": "Varenr."
+  "render.sku": "Varenr.",
+  "render.taxOn": "{tax} {rate} af {net}",
+  "render.exempt": "Fritaget",
+  "render.reverseCharge": "Omvendt betalingspligt",
+  "render.reverseChargeMention": "Omvendt betalingspligt: køberen afregner afgiften.",
+  "render.exemptMention": "Fritaget for afgift.",
+  "render.creditNotes": "Udstedte kreditnotaer",
+  "render.credited": "Krediteret",
+  "render.amountCredited": "Krediteret beløb",
+  "render.creditAgainst": "Kreditnota til faktura {number}",
+  "render.why": "Årsag",
+  "render.selfBilledTitle": "Selvfaktura",
+  "render.selfBilledMention": "Selvfakturering: udstedt af kunden på leverandørens vegne, som aftalt.",
+  "render.issuedFor": "Udstedt til"
 }

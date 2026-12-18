@@ -118,5 +118,18 @@
   "render.deliveryService": "配送方式",
   "render.item": "品項",
   "render.variant": "規格",
-  "render.sku": "庫存編號"
+  "render.sku": "庫存編號",
+  "render.taxOn": "{tax} {rate}（計稅金額 {net}）",
+  "render.exempt": "免稅",
+  "render.reverseCharge": "反向課徵",
+  "render.reverseChargeMention": "反向課徵：由買方申報繳納稅款。",
+  "render.exemptMention": "免稅。",
+  "render.creditNotes": "已開貸記單",
+  "render.credited": "已貸記",
+  "render.amountCredited": "貸記金額",
+  "render.creditAgainst": "發票 {number} 的貸記單",
+  "render.why": "原因",
+  "render.selfBilledTitle": "自開票結算單",
+  "render.selfBilledMention": "自開票：經雙方約定，由買方代供應方開立。",
+  "render.issuedFor": "開立對象"
 }

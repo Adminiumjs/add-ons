@@ -118,5 +118,18 @@
   "render.deliveryService": "配送方式",
   "render.item": "物品",
   "render.variant": "规格",
-  "render.sku": "库存编号"
+  "render.sku": "库存编号",
+  "render.taxOn": "{tax} {rate}（计税金额 {net}）",
+  "render.exempt": "免税",
+  "render.reverseCharge": "反向征收",
+  "render.reverseChargeMention": "反向征收：由买方申报缴纳税款。",
+  "render.exemptMention": "免税。",
+  "render.creditNotes": "已开贷记单",
+  "render.credited": "已贷记",
+  "render.amountCredited": "贷记金额",
+  "render.creditAgainst": "发票 {number} 的贷记单",
+  "render.why": "原因",
+  "render.selfBilledTitle": "自开票结算单",
+  "render.selfBilledMention": "自开票：经双方约定，由买方代供应方开具。",
+  "render.issuedFor": "开具对象"
 }
