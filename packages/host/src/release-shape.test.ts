@@ -94,6 +94,8 @@ describe('release shape: discovery', () => {
       'inventory',
       // The first that answers what an order's reductions come to (`price-adjust@1`), from the same file as its postings.
       'offers',
+      // The ledger of money owed to people who are not the business (instructors, affiliates): posted, never sent.
+      'earnings',
       // The first add-on whose pages a stranger fills, drawn and checked by the engine.
       'forms',
       // The second door a stranger uses: a website chat whose every conversation and message Adminium writes.

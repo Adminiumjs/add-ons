@@ -1,0 +1,1658 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "earnings",
+  "name": "Earnings",
+  "version": "1.0.47",
+  "publisher": {
+    "id": "adminium",
+    "name": "Adminium",
+    "url": "https://adminium.dev"
+  },
+  "license": "AGPL-3.0-only",
+  "description": {
+    "key": "addon.earnings.description",
+    "fallback": "Money owed to people who are not the business — instructors, affiliates, partners: lines from each payment, share rules, statements and payouts recorded outside Adminium."
+  },
+  "categories": [
+    "data"
+  ],
+  "capabilities": [],
+  "compatibility": {
+    "minAdminiumVersion": "0.4.0-rc.14",
+    "requires": []
+  },
+  "navGroups": [
+    {
+      "key": "earnings",
+      "label": {
+        "en-US": "Earnings",
+        "de-DE": "Einnahmen Dritter",
+        "fr-FR": "Rémunérations",
+        "da-DK": "Honorarer",
+        "cs-CZ": "Odměny",
+        "ar-EG": "المستحقات",
+        "zh-CN": "收益分成",
+        "zh-TW": "收益分成"
+      },
+      "order": 45
+    }
+  ],
+  "requiredSchema": {
+    "prefixed": true,
+    "tables": [
+      {
+        "ref": "settings",
+        "appGrants": {
+          "actions": [
+            "read"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "statement_prefix",
+            "type": "text",
+            "maxLength": 12,
+            "default": "SB-",
+            "rules": {
+              "validation": {
+                "maxLength": 12
+              }
+            }
+          },
+          {
+            "ref": "statement_start",
+            "type": "int",
+            "default": 1,
+            "rules": {
+              "validation": {
+                "min": 1
+              }
+            }
+          },
+          {
+            "ref": "hold_days",
+            "type": "int",
+            "default": 14,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 365
+              }
+            }
+          },
+          {
+            "ref": "referral_percent",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0.01,
+                "max": 90
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "payees",
+        "appGrants": {
+          "actions": [
+            "read",
+            "update"
+          ],
+          "writable": [
+            "email",
+            "address",
+            "tax_country",
+            "tax_number",
+            "iban"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 160
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "instructor",
+              "affiliate",
+              "partner",
+              "other"
+            ],
+            "default": "instructor"
+          },
+          {
+            "ref": "code",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "unique": true
+          },
+          {
+            "ref": "email",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "format": "email"
+              }
+            }
+          },
+          {
+            "ref": "address",
+            "type": "text",
+            "maxLength": 400,
+            "nullable": true
+          },
+          {
+            "ref": "tax_country",
+            "type": "text",
+            "maxLength": 2,
+            "nullable": true
+          },
+          {
+            "ref": "tax_number",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true
+          },
+          {
+            "ref": "iban",
+            "type": "text",
+            "maxLength": 34,
+            "nullable": true
+          },
+          {
+            "ref": "self_billed",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "ref": "owed",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "lines",
+                "via": "payee_id",
+                "sum": "amount"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "rules",
+        "appGrants": {
+          "actions": [
+            "read"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "payee_id",
+            "type": "fk",
+            "references": "payees"
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "sale",
+              "referral"
+            ],
+            "default": "sale"
+          },
+          {
+            "ref": "applies_table",
+            "type": "text",
+            "maxLength": 96,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "applies_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true
+          },
+          {
+            "ref": "percent",
+            "type": "decimal",
+            "scale": 2,
+            "rules": {
+              "validation": {
+                "min": 0.01,
+                "max": 90
+              }
+            }
+          },
+          {
+            "ref": "base",
+            "type": "enum",
+            "enum": [
+              "net",
+              "net-less-fee",
+              "gross"
+            ],
+            "default": "net"
+          },
+          {
+            "ref": "hold_days",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 365
+              }
+            }
+          },
+          {
+            "ref": "from_on",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "to_on",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "statements",
+        "appGrants": {
+          "actions": [
+            "read"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "payee_id",
+            "type": "fk",
+            "references": "payees"
+          },
+          {
+            "ref": "number_seq",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "sequence": {
+                "gapless": true,
+                "startSetting": {
+                  "table": "settings",
+                  "column": "statement_start"
+                }
+              }
+            }
+          },
+          {
+            "ref": "number",
+            "type": "text",
+            "maxLength": 24,
+            "nullable": true,
+            "unique": true,
+            "rules": {
+              "format": {
+                "from": "number_seq",
+                "prefixSetting": {
+                  "table": "settings",
+                  "column": "statement_prefix"
+                },
+                "pad": 4
+              }
+            }
+          },
+          {
+            "ref": "issued_on",
+            "type": "date",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "today",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "period_to",
+            "type": "date"
+          },
+          {
+            "ref": "total",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "lines",
+                "via": "statement_id",
+                "sum": "amount"
+              }
+            }
+          },
+          {
+            "ref": "line_count",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "lines",
+                "via": "statement_id",
+                "count": true
+              }
+            }
+          },
+          {
+            "ref": "paid",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "payouts",
+                "via": "statement_id",
+                "sum": "amount",
+                "balance": {
+                  "column": "unpaid",
+                  "of": "total"
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "unpaid",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true
+          },
+          {
+            "ref": "currency",
+            "type": "text",
+            "maxLength": 3,
+            "nullable": true,
+            "rules": {
+              "default": {
+                "from": "connection.currency"
+              }
+            }
+          },
+          {
+            "ref": "self_billed",
+            "type": "bool",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "payee_id",
+                "from": "self_billed",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "payee_name",
+            "type": "text",
+            "maxLength": 160,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "payee_id",
+                "from": "name",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "payee_address",
+            "type": "text",
+            "maxLength": 400,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "payee_id",
+                "from": "address",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "payee_tax_number",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "payee_id",
+                "from": "tax_number",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "recorded_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "recorded_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          }
+        ],
+        "postings": [
+          {
+            "id": "file",
+            "into": {
+              "addOn": "earnings",
+              "ledger": "earnings",
+              "action": "statement"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "payee": "payee_id",
+              "to": "period_to"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "lines",
+        "appGrants": {
+          "actions": [
+            "read"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "payee_id",
+            "type": "fk",
+            "references": "payees",
+            "nullable": true
+          },
+          {
+            "ref": "on",
+            "type": "date"
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "sale",
+              "vat",
+              "fee",
+              "share",
+              "referral",
+              "refund",
+              "dispute",
+              "restore",
+              "refused",
+              "flag",
+              "correction",
+              "payout"
+            ]
+          },
+          {
+            "ref": "label",
+            "type": "text",
+            "maxLength": 160,
+            "nullable": true
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true
+          },
+          {
+            "ref": "ref",
+            "type": "text",
+            "maxLength": 120,
+            "unique": true
+          },
+          {
+            "ref": "basis",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true
+          },
+          {
+            "ref": "amount",
+            "type": "decimal",
+            "scale": "currency"
+          },
+          {
+            "ref": "currency",
+            "type": "text",
+            "maxLength": 3,
+            "nullable": true
+          },
+          {
+            "ref": "rule_id",
+            "type": "fk",
+            "references": "rules",
+            "nullable": true
+          },
+          {
+            "ref": "payable_on",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "why",
+            "type": "text",
+            "maxLength": 300,
+            "nullable": true
+          },
+          {
+            "ref": "statement_id",
+            "type": "fk",
+            "references": "statements",
+            "nullable": true
+          },
+          {
+            "ref": "filed",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "written_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "postings",
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "payouts",
+        "appGrants": {
+          "actions": [
+            "read"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "payee_id",
+            "type": "fk",
+            "references": "payees"
+          },
+          {
+            "ref": "statement_id",
+            "type": "fk",
+            "references": "statements",
+            "nullable": true
+          },
+          {
+            "ref": "amount",
+            "type": "decimal",
+            "scale": "currency",
+            "rules": {
+              "validation": {
+                "min": 0.001
+              }
+            }
+          },
+          {
+            "ref": "currency",
+            "type": "text",
+            "maxLength": 3,
+            "nullable": true,
+            "rules": {
+              "default": {
+                "from": "connection.currency"
+              }
+            }
+          },
+          {
+            "ref": "paid_on",
+            "type": "date"
+          },
+          {
+            "ref": "method",
+            "type": "enum",
+            "enum": [
+              "bank-transfer",
+              "cash",
+              "other"
+            ],
+            "default": "bank-transfer"
+          },
+          {
+            "ref": "reference",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true
+          },
+          {
+            "ref": "recorded_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "recorded_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          }
+        ],
+        "postings": [
+          {
+            "id": "pay",
+            "into": {
+              "addOn": "earnings",
+              "ledger": "earnings",
+              "action": "payout"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "payee": "payee_id",
+              "amount": "amount",
+              "statement": "statement_id",
+              "on": "paid_on",
+              "currency": "currency"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "corrections",
+        "appGrants": {
+          "actions": [
+            "read"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "payee_id",
+            "type": "fk",
+            "references": "payees"
+          },
+          {
+            "ref": "amount",
+            "type": "decimal",
+            "scale": "currency"
+          },
+          {
+            "ref": "currency",
+            "type": "text",
+            "maxLength": 3,
+            "nullable": true,
+            "rules": {
+              "default": {
+                "from": "connection.currency"
+              }
+            }
+          },
+          {
+            "ref": "why",
+            "type": "text",
+            "maxLength": 300
+          },
+          {
+            "ref": "on",
+            "type": "date",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "today",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "recorded_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "recorded_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          }
+        ],
+        "postings": [
+          {
+            "id": "correct",
+            "into": {
+              "addOn": "earnings",
+              "ledger": "earnings",
+              "action": "correction"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "payee": "payee_id",
+              "amount": "amount",
+              "why": "why",
+              "on": "on",
+              "currency": "currency"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "postings",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64
+          },
+          {
+            "ref": "source_line",
+            "type": "text",
+            "maxLength": 64
+          },
+          {
+            "ref": "line_table",
+            "type": "text",
+            "maxLength": 96,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "ledger",
+            "type": "text",
+            "maxLength": 40
+          },
+          {
+            "ref": "action",
+            "type": "text",
+            "maxLength": 40
+          },
+          {
+            "ref": "posting",
+            "type": "text",
+            "maxLength": 40
+          },
+          {
+            "ref": "phase",
+            "type": "enum",
+            "enum": [
+              "reserve",
+              "post",
+              "reverse"
+            ]
+          },
+          {
+            "ref": "round",
+            "type": "int"
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "planned",
+              "unplanned"
+            ]
+          },
+          {
+            "ref": "rows",
+            "type": "int"
+          },
+          {
+            "ref": "add_on_version",
+            "type": "text",
+            "maxLength": 32
+          },
+          {
+            "ref": "origin",
+            "type": "enum",
+            "enum": [
+              "staff",
+              "public",
+              "system"
+            ]
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 64
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz"
+          },
+          {
+            "ref": "held_until",
+            "type": "timestamptz",
+            "nullable": true
+          }
+        ]
+      }
+    ]
+  },
+  "roles": [
+    {
+      "key": "finance",
+      "name": "Earnings · finance",
+      "permissions": [
+        "page:@earnings-payees:view",
+        "page:@earnings-lines:view",
+        "page:@earnings-statements:view",
+        "page:@earnings-payouts:view",
+        "page:@earnings-corrections:view",
+        "page:@earnings-rules:view",
+        "page:@earnings-settings:view",
+        "table:@settings:read",
+        "table:@payees:read",
+        "table:@rules:read",
+        "table:@statements:read",
+        "table:@lines:read",
+        "table:@payouts:read",
+        "table:@corrections:read",
+        "table:@postings:read",
+        "table:@settings:update",
+        "table:@payees:create",
+        "table:@payees:update",
+        "table:@rules:create",
+        "table:@rules:update",
+        "table:@rules:delete",
+        "table:@statements:create",
+        "table:@payouts:create",
+        "table:@corrections:create"
+      ]
+    },
+    {
+      "key": "viewer",
+      "name": "Earnings · viewer",
+      "permissions": [
+        "page:@earnings-payees:view",
+        "page:@earnings-lines:view",
+        "page:@earnings-statements:view",
+        "page:@earnings-payouts:view",
+        "page:@earnings-corrections:view",
+        "page:@earnings-rules:view",
+        "page:@earnings-settings:view",
+        "table:@settings:read",
+        "table:@payees:read",
+        "table:@rules:read",
+        "table:@statements:read",
+        "table:@lines:read",
+        "table:@payouts:read",
+        "table:@corrections:read",
+        "table:@postings:read"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "ref": "earnings-payees",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.earnings.page.payees",
+        "fallback": "Payees"
+      },
+      "titles": {
+        "en-US": "Payees",
+        "de-DE": "Empfänger",
+        "fr-FR": "Bénéficiaires",
+        "da-DK": "Modtagere",
+        "cs-CZ": "Příjemci",
+        "ar-EG": "المستفيدون",
+        "zh-CN": "收款人",
+        "zh-TW": "收款人"
+      },
+      "nav": {
+        "group": "manifest:earnings",
+        "icon": "users",
+        "order": 10
+      },
+      "bindings": {
+        "rows": "payees"
+      },
+      "config": {
+        "filters": [
+          {
+            "column": "kind",
+            "control": "any-of"
+          }
+        ]
+      }
+    },
+    {
+      "ref": "earnings-lines",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.earnings.page.lines",
+        "fallback": "Lines"
+      },
+      "titles": {
+        "en-US": "Lines",
+        "de-DE": "Buchungen",
+        "fr-FR": "Écritures",
+        "da-DK": "Posteringer",
+        "cs-CZ": "Položky",
+        "ar-EG": "القيود",
+        "zh-CN": "明细",
+        "zh-TW": "明細"
+      },
+      "nav": {
+        "group": "manifest:earnings",
+        "icon": "list",
+        "order": 20
+      },
+      "bindings": {
+        "rows": "lines"
+      },
+      "config": {
+        "filters": [
+          {
+            "column": "kind",
+            "control": "any-of"
+          },
+          {
+            "column": "on",
+            "control": "date-range"
+          }
+        ]
+      }
+    },
+    {
+      "ref": "earnings-statements",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.earnings.page.statements",
+        "fallback": "Statements"
+      },
+      "titles": {
+        "en-US": "Statements",
+        "de-DE": "Abrechnungen",
+        "fr-FR": "Relevés",
+        "da-DK": "Opgørelser",
+        "cs-CZ": "Vyúčtování",
+        "ar-EG": "الكشوف",
+        "zh-CN": "结算单",
+        "zh-TW": "結算單"
+      },
+      "nav": {
+        "group": "manifest:earnings",
+        "icon": "file-text",
+        "order": 30
+      },
+      "bindings": {
+        "rows": "statements"
+      },
+      "config": {
+        "filters": [
+          {
+            "column": "issued_on",
+            "control": "date-range"
+          }
+        ]
+      }
+    },
+    {
+      "ref": "earnings-payouts",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.earnings.page.payouts",
+        "fallback": "Payouts"
+      },
+      "titles": {
+        "en-US": "Payouts",
+        "de-DE": "Auszahlungen",
+        "fr-FR": "Versements",
+        "da-DK": "Udbetalinger",
+        "cs-CZ": "Výplaty",
+        "ar-EG": "المدفوعات",
+        "zh-CN": "付款",
+        "zh-TW": "付款"
+      },
+      "nav": {
+        "group": "manifest:earnings",
+        "icon": "hand-coins",
+        "order": 40
+      },
+      "bindings": {
+        "rows": "payouts"
+      },
+      "config": {
+        "filters": [
+          {
+            "column": "paid_on",
+            "control": "date-range"
+          }
+        ]
+      }
+    },
+    {
+      "ref": "earnings-corrections",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.earnings.page.corrections",
+        "fallback": "Corrections"
+      },
+      "titles": {
+        "en-US": "Corrections",
+        "de-DE": "Korrekturen",
+        "fr-FR": "Corrections",
+        "da-DK": "Rettelser",
+        "cs-CZ": "Opravy",
+        "ar-EG": "التصحيحات",
+        "zh-CN": "更正",
+        "zh-TW": "更正"
+      },
+      "nav": {
+        "group": "manifest:earnings",
+        "icon": "pencil",
+        "order": 50
+      },
+      "bindings": {
+        "rows": "corrections"
+      }
+    },
+    {
+      "ref": "earnings-rules",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.earnings.page.rules",
+        "fallback": "Share rules"
+      },
+      "titles": {
+        "en-US": "Share rules",
+        "de-DE": "Anteilsregeln",
+        "fr-FR": "Règles de partage",
+        "da-DK": "Fordelingsregler",
+        "cs-CZ": "Pravidla podílů",
+        "ar-EG": "قواعد الحصص",
+        "zh-CN": "分成规则",
+        "zh-TW": "分成規則"
+      },
+      "nav": {
+        "group": "manifest:earnings",
+        "icon": "percent",
+        "order": 60
+      },
+      "bindings": {
+        "rows": "rules"
+      }
+    },
+    {
+      "ref": "earnings-settings",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.earnings.page.settings",
+        "fallback": "Settings"
+      },
+      "titles": {
+        "en-US": "Settings",
+        "de-DE": "Einstellungen",
+        "fr-FR": "Réglages",
+        "da-DK": "Indstillinger",
+        "cs-CZ": "Nastavení",
+        "ar-EG": "الإعدادات",
+        "zh-CN": "设置",
+        "zh-TW": "設定"
+      },
+      "nav": {
+        "group": "manifest:earnings",
+        "icon": "settings",
+        "order": 90
+      },
+      "bindings": {
+        "rows": "settings"
+      }
+    }
+  ],
+  "documents": [
+    {
+      "kind": "credit-note",
+      "addOn": "invoices",
+      "table": "statements",
+      "name": {
+        "en-US": "Self-billed statement",
+        "de-DE": "Gutschrift",
+        "fr-FR": "Autofacture",
+        "da-DK": "Selvfaktura",
+        "cs-CZ": "Doklad vystavený zákazníkem",
+        "ar-EG": "كشف فاتورة ذاتية",
+        "zh-CN": "自开票结算单",
+        "zh-TW": "自開票結算單"
+      },
+      "mapping": {
+        "number": {
+          "column": "number"
+        },
+        "issuedAt": {
+          "column": "issued_on"
+        },
+        "currency": {
+          "column": "currency"
+        },
+        "selfBilled": {
+          "column": "self_billed"
+        },
+        "payeeName": {
+          "column": "payee_name"
+        },
+        "payeeLines": {
+          "column": "payee_address"
+        },
+        "payeeTaxNumber": {
+          "column": "payee_tax_number"
+        },
+        "periodTo": {
+          "column": "period_to"
+        },
+        "subtotal": {
+          "column": "total"
+        },
+        "total": {
+          "column": "total"
+        },
+        "items": {
+          "collection": {
+            "table": "lines",
+            "via": "statement_id",
+            "orderBy": "on",
+            "columns": {
+              "desc": "label",
+              "rate": "amount",
+              "amount": "amount",
+              "date": "on"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "addOns": {
+    "suggests": [
+      {
+        "key": "invoices",
+        "range": ">=1.0.48",
+        "checked": true,
+        "reason": {
+          "en-US": "Prints each statement as a self-billed document, in eight languages.",
+          "de-DE": "Druckt jede Abrechnung als Gutschrift, in acht Sprachen.",
+          "fr-FR": "Imprime chaque relevé en autofacture, en huit langues.",
+          "da-DK": "Udskriver hver opgørelse som selvfaktura, på otte sprog.",
+          "cs-CZ": "Vytiskne každé vyúčtování jako doklad vystavený zákazníkem, v osmi jazycích.",
+          "ar-EG": "يطبع كل كشف كفاتورة ذاتية بثماني لغات.",
+          "zh-CN": "以八种语言将每张结算单打印为自开票单据。",
+          "zh-TW": "以八種語言將每張結算單列印為自開票單據。"
+        }
+      }
+    ]
+  },
+  "addOn": {
+    "attaches": [
+      {
+        "app": "*"
+      }
+    ],
+    "connect": {
+      "kind": "none"
+    },
+    "provides": [
+      {
+        "contract": "posting-rows",
+        "version": 1,
+        "server": "dist/server.js"
+      }
+    ],
+    "settingsTable": "settings",
+    "ledgers": [
+      {
+        "id": "earnings",
+        "receipts": "postings",
+        "refusal": "value",
+        "writes": {
+          "lines": {
+            "insert": [
+              "payee_id",
+              "on",
+              "kind",
+              "label",
+              "source_table",
+              "source_row",
+              "ref",
+              "basis",
+              "amount",
+              "currency",
+              "rule_id",
+              "payable_on",
+              "why"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "statement_id",
+                "filed"
+              ]
+            }
+          }
+        },
+        "actions": {
+          "sale": {
+            "inputs": {
+              "amount": "decimal",
+              "vat": "decimal?",
+              "fee": "decimal?",
+              "currency": "text?",
+              "on": "date?",
+              "what": "rowRef",
+              "label": "text?",
+              "code": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "rules",
+                "table": "rules",
+                "by": [
+                  {
+                    "column": "applies_table",
+                    "from": "input.what.table"
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "referrer",
+                "table": "payees",
+                "by": [
+                  {
+                    "column": "code",
+                    "from": "input.code"
+                  }
+                ]
+              },
+              {
+                "as": "referral_rules",
+                "table": "rules",
+                "by": [
+                  {
+                    "column": "payee_id",
+                    "from": "referrer.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "kind",
+                    "eq": "referral"
+                  }
+                ]
+              },
+              {
+                "as": "payees",
+                "table": "payees",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "rules.payee_id"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "payees",
+                "column": "id",
+                "table": "payees"
+              }
+            ],
+            "writes": [
+              "lines"
+            ]
+          },
+          "event": {
+            "inputs": {
+              "kind": "text",
+              "amount": "decimal",
+              "at": "date?",
+              "payment": "rowRef"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "made",
+                "table": "lines",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "input.payment.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "input.payment.row"
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "payees",
+                "table": "payees",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "made.payee_id"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "payees",
+                "column": "id",
+                "table": "payees"
+              }
+            ],
+            "writes": [
+              "lines"
+            ]
+          },
+          "credit": {
+            "inputs": {
+              "code": "text",
+              "amount": "decimal",
+              "on": "date?",
+              "kind": "text?",
+              "label": "text?",
+              "currency": "text?",
+              "why": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "payee",
+                "table": "payees",
+                "by": [
+                  {
+                    "column": "code",
+                    "from": "input.code"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "payee",
+                "column": "id",
+                "table": "payees"
+              }
+            ],
+            "writes": [
+              "lines"
+            ]
+          },
+          "payout": {
+            "inputs": {
+              "payee": "link",
+              "amount": "decimal",
+              "statement": "link?",
+              "on": "date?",
+              "currency": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "payee",
+                "table": "payees",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.payee"
+                  }
+                ]
+              },
+              {
+                "as": "statement",
+                "table": "statements",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.statement"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "payee",
+                "column": "id",
+                "table": "payees"
+              }
+            ],
+            "writes": [
+              "lines"
+            ]
+          },
+          "correction": {
+            "inputs": {
+              "payee": "link",
+              "amount": "decimal",
+              "why": "text",
+              "on": "date?",
+              "currency": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "payee",
+                "table": "payees",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.payee"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "payee",
+                "column": "id",
+                "table": "payees"
+              }
+            ],
+            "writes": [
+              "lines"
+            ]
+          },
+          "statement": {
+            "inputs": {
+              "payee": "link",
+              "to": "date?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "payee",
+                "table": "payees",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.payee"
+                  }
+                ]
+              },
+              {
+                "as": "open",
+                "table": "lines",
+                "by": [
+                  {
+                    "column": "payee_id",
+                    "from": "input.payee"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "filed",
+                    "eq": false
+                  }
+                ],
+                "limit": 1000
+              }
+            ],
+            "locks": [
+              {
+                "read": "payee",
+                "column": "id",
+                "table": "payees"
+              }
+            ],
+            "writes": [
+              "lines"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
