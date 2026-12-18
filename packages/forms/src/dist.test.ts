@@ -28,8 +28,11 @@ const codeOf = (bytes: string) => bytes.replace(/\/\*[\s\S]*?\*\//g, ' ').replac
  * The size the one file stays under: every screen and eight languages of their
  * words, and the forms vocabulary itself (the builder checks a draft with the
  * same `parseForm` Adminium publishes with, so its schemas ride along).
+ * 800 kB from the quiz kind (plan 92, CR-FORMS-1): its key editor checks a
+ * key with the same `quizKeyIssues` Adminium writes with, and its words come
+ * in eight languages (759 kB built, 2026-12-18).
  */
-export const PAGE_MAX_BYTES = 750_000;
+export const PAGE_MAX_BYTES = 800_000;
 
 beforeAll(() => {
   buildForReal();

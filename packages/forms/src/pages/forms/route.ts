@@ -5,16 +5,21 @@
  * ref first (`forms`), then the page's own path. Empty, it is the add-on's
  * root, which opens the list.
  */
-import { PAGE, SURVEYS, type FormTab, type Kind, type SurveyTab } from '../shared/paths.ts';
+import { NEW_QUIZ, PAGE, QUIZZES, SURVEYS, type FormTab, type Kind, type QuizTab, type SurveyTab } from '../shared/paths.ts';
 
 export type Route =
   | { screen: 'list'; kind: Kind }
   | { screen: 'form'; kind: 'form'; slug: string; tab: FormTab }
   | { screen: 'form'; kind: 'survey'; slug: string; tab: SurveyTab }
+  /** A quiz, by its row's key (`slug` holds the key). */
+  | { screen: 'form'; kind: 'quiz'; slug: string; tab: QuizTab }
+  /** A new quiz, asked for by an app (`quiz/opened.ts`). */
+  | { screen: 'new-quiz' }
   | { screen: 'unknown' };
 
 const FORM_TABS: readonly FormTab[] = ['questions', 'share', 'answers'];
 const SURVEY_TABS: readonly SurveyTab[] = ['questions', 'share', 'results', 'invitations'];
+const QUIZ_TABS: readonly QuizTab[] = ['questions', 'answers'];
 
 const decoded = (part: string): string | null => {
   try {
@@ -32,9 +37,19 @@ function surveyRoute(rest: readonly string[]): Route {
   return { screen: 'form', kind: 'survey', slug, tab };
 }
 
+function quizRoute(rest: readonly string[]): Route {
+  if (rest.length === 0) return { screen: 'list', kind: 'quiz' };
+  if (rest[0] === NEW_QUIZ && rest.length === 1) return { screen: 'new-quiz' };
+  const key = decoded(rest[0]!);
+  const tab = rest[1] === undefined ? 'questions' : QUIZ_TABS.find((one) => one === rest[1]);
+  if (key === null || key === '' || key.length > 64 || tab === undefined || rest.length > 2) return { screen: 'unknown' };
+  return { screen: 'form', kind: 'quiz', slug: key, tab };
+}
+
 function formRoute(rest: readonly string[]): Route {
   if (rest.length === 0) return { screen: 'list', kind: 'form' };
   if (rest[0] === SURVEYS) return surveyRoute(rest.slice(1));
+  if (rest[0] === QUIZZES) return quizRoute(rest.slice(1));
   const slug = decoded(rest[0]!);
   const tab = rest[1] === undefined ? 'questions' : FORM_TABS.find((one) => one === rest[1]);
   if (slug === null || tab === undefined || rest.length > 2) return { screen: 'unknown' };

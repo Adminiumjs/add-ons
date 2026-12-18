@@ -64,9 +64,9 @@ describe('the manifest', () => {
     expect(manifest.addOn.attaches).toEqual([{ app: '*', range: '*' }]);
     expect(manifest.addOn.connect).toEqual({ kind: 'none' });
     expect(manifest.categories).toEqual(['marketing']);
-    // 0.3.68: the release that knows `addOn.reviews` and takes a customer's review through the app's own word; an
-    // older one refuses the block whole (0.3.65 took the `landing` ending, 0.3.42 judged a survey's consent on the person).
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.3.99');
+    // 0.4.0-rc.16: the release that takes a quiz (`forms.kind` may also be `quiz`, plan 92 LA4); an older one refuses
+    // the enum whole. (0.3.68 knew `addOn.reviews`, 0.3.65 took the `landing` ending, 0.3.42 judged a survey's consent.)
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.0-rc.16');
     expect(manifest.requiredSchema.prefixed).toBe(true);
     // No code of its own runs on a server: Adminium draws, checks and keeps every form.
     expect((manifest.addOn as Record<string, unknown>)['provides']).toBeUndefined();
@@ -90,7 +90,8 @@ describe('the forms tables', () => {
         expect(want.types, `${part}.${name}`).toContain(column.type);
         if (want.nullable === true) expect(column.nullable, `${part}.${name}`).toBe(true);
         if (want.unique === true) expect(column.unique, `${part}.${name}`).toBe(true);
-        if (want.values !== undefined) expect([...(column.enum ?? [])].sort(), `${part}.${name}`).toEqual([...want.values].sort());
+        // A value Adminium may also take (`mayAlso`: a quiz) is one this add-on takes.
+        if (want.values !== undefined) expect([...(column.enum ?? [])].sort(), `${part}.${name}`).toEqual([...want.values, ...(want.mayAlso ?? [])].sort());
         if (want.links !== undefined) expect(column.references, `${part}.${name}`).toBe(parts[want.links]);
         if (want.atLeast !== undefined && column.maxLength !== undefined) expect(column.maxLength, `${part}.${name}`).toBeGreaterThanOrEqual(want.atLeast);
       }

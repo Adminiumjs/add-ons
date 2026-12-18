@@ -9,7 +9,7 @@ import { useState, type ReactNode } from 'react';
 
 import { Button, Card, DataTable, Dialog, DialogBody, DialogFooter, DialogHeader, Divider, EmptyState, Grid, Link, SegmentedControl, Stack, Tabs, TabsContent, TabsList, TabsTrigger, Tag, asDataError, formatSince, lucideByName, useAccess, useFormSummary, useLocaleTag, useNavigate, useRecords, useWrite, type AddOnTranslate, type TableColumn } from '../shared/host.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
-import { formAt, listAt, type Kind } from '../shared/paths.ts';
+import { formAt, listAt, pathKeyOf, type Kind } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
 import { codeOf, epochOf, formRowOf, glanceOf, isAnonymous, titleOf, type FormRow } from '../shared/row.ts';
 import { StatePill } from '../shared/StatePill.tsx';
@@ -27,13 +27,17 @@ const Icon = ({ name }: { name: string }): ReactNode => {
   return <Found className="size-4" />;
 };
 
-/** How many answers a form has: counted by Adminium, and nothing asked for a draft. */
+/** How many answers a form has: counted by Adminium, and nothing asked for a draft, nor for a quiz (Adminium counts none). */
 function useCount(form: FormRow): { answers: number | null; invited: number | null; score: number | null } {
-  const counted = form.state !== 'draft';
+  const counted = form.state !== 'draft' && form.kind !== 'quiz';
   const { summary } = useFormSummary(counted ? form.id : null);
+  if (form.kind === 'quiz') return { answers: null, invited: null, score: null };
   if (!counted) return { answers: 0, invited: null, score: null };
   return { answers: summary?.total ?? null, invited: summary?.invited ?? null, score: summary?.recommendScore ?? null };
 }
+
+/** The icon of a kind of form. */
+const iconOf = (kind: Kind): string => (kind === 'survey' ? 'message-square-text' : kind === 'quiz' ? 'list-checks' : 'clipboard-list');
 
 const signed = (score: number): string => (score > 0 ? `+${String(score)}` : String(score));
 
@@ -59,6 +63,7 @@ function Updated({ t, form }: { t: AddOnTranslate; form: FormRow }): ReactNode {
 
 function AnswerCount({ form }: { form: FormRow }): ReactNode {
   const { answers } = useCount(form);
+  if (form.kind === 'quiz') return null;
   return <span className="font-mono">{answers === null ? '…' : String(answers)}</span>;
 }
 
@@ -94,19 +99,21 @@ function FormCard({ t, form, mayDelete, onDelete }: { t: AddOnTranslate; form: F
       <Stack gap="md">
               <Stack direction="row" align="center" justify="between">
                 <span className="inline-flex size-9 items-center justify-center rounded-lg bg-accent-soft text-accent" aria-hidden="true">
-                  <Icon name={form.kind === 'survey' ? 'message-square-text' : 'clipboard-list'} />
+                  <Icon name={iconOf(form.kind)} />
                 </span>
                 <StatePill t={t} state={form.state} />
         </Stack>
         <Stack gap="xs">
           <span className="font-bold text-fg">
-            <Link to={formAt(form.kind, form.slug)}>
+            <Link to={formAt(form.kind, pathKeyOf(form))}>
               <bdi>{titleOf(form, locale)}</bdi>
             </Link>
           </span>
-          <span className="text-body-sm text-fg-muted">
-            {answers === null ? '…' : t('list.answers', '{count, plural, one {# answer} other {# answers}}', { count: answers })}
-          </span>
+          {form.kind === 'quiz' ? (
+            <span className="text-body-sm text-fg-muted">{t('list.quizLine', 'Opens only inside its course')}</span>
+          ) : (
+            <span className="text-body-sm text-fg-muted">{answers === null ? '…' : t('list.answers', '{count, plural, one {# answer} other {# answers}}', { count: answers })}</span>
+          )}
           {form.kind === 'survey' ? <SurveyLine t={t} form={form} /> : null}
         </Stack>
         <Divider />
@@ -136,8 +143,9 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
 
   const all = read.rows.map(formRowOf);
   const shown = all.filter((form) => form.kind === kind);
-  const counts = { form: all.filter((form) => form.kind === 'form').length, survey: all.filter((form) => form.kind === 'survey').length };
-  const mayMake = access.canCreate('forms');
+  const counts = { form: all.filter((form) => form.kind === 'form').length, survey: all.filter((form) => form.kind === 'survey').length, quiz: all.filter((form) => form.kind === 'quiz').length };
+  // A quiz is made from a lesson in its course (`quiz/NewQuiz.tsx`), never from this list.
+  const mayMake = access.canCreate('forms') && kind !== 'quiz';
 
   const make = async (): Promise<void> => {
     setMaking(true);
@@ -177,6 +185,7 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
   };
 
   const newLabel = kind === 'survey' ? t('list.newSurvey', 'New survey') : t('list.newForm', 'New form');
+  const mayDelete = access.canCreate('forms');
   const newButton = mayMake ? (
     <Button variant="primary" iconLeft={<Icon name="plus" />} loading={making} onClick={() => void make()}>
       {newLabel}
@@ -192,10 +201,10 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
         return (
           <span className="inline-flex items-center gap-2">
             <span className="text-accent" aria-hidden="true">
-              <Icon name={form.kind === 'survey' ? 'message-square-text' : 'clipboard-list'} />
+              <Icon name={iconOf(form.kind)} />
             </span>
             <span className="font-bold">
-              <Link to={formAt(form.kind, form.slug)}>
+              <Link to={formAt(form.kind, pathKeyOf(form))}>
                 <bdi>{titleOf(form, locale)}</bdi>
               </Link>
             </span>
@@ -207,11 +216,13 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
     { key: 'answers', label: t('list.column.answers', 'Answers'), render: (row) => <AnswerCount form={formRowOf(row)} /> },
     { key: 'languages', label: t('list.column.languages', 'Languages'), render: (row) => <Languages form={formRowOf(row)} /> },
     { key: 'updated_at', label: t('list.column.updated', 'Updated'), render: (row) => <Updated t={t} form={formRowOf(row)} /> },
-    ...(mayMake ? [{ key: 'delete', label: t('list.column.actions', 'Actions'), render: (row: (typeof read.rows)[number]) => (formRowOf(row).state === 'draft' ? <DeleteDraft t={t} form={formRowOf(row)} onAsk={setAsked} /> : null) }] : []),
+    ...(mayDelete ? [{ key: 'delete', label: t('list.column.actions', 'Actions'), render: (row: (typeof read.rows)[number]) => (formRowOf(row).state === 'draft' ? <DeleteDraft t={t} form={formRowOf(row)} onAsk={setAsked} /> : null) }] : []),
   ];
 
   const empty =
-    kind === 'survey' ? (
+    kind === 'quiz' ? (
+      <EmptyState title={t('list.empty.quizzes.title', 'No quizzes yet')} body={t('list.empty.quizzes.body', 'Add one from a lesson in your course.')} />
+    ) : kind === 'survey' ? (
       <EmptyState title={t('list.empty.surveys.title', 'No surveys yet')} body={t('list.empty.surveys.body', 'Ask your customers how a job went. A rule sends the survey after the job, and each answer is counted in its results.')} actions={newButton} />
     ) : (
       <EmptyState title={t('list.empty.forms.title', 'No forms yet')} body={t('list.empty.forms.body', 'Make a form your website visitors can fill in. Each answer can become a row in one of your tables.')} actions={newButton} />
@@ -220,7 +231,7 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
   return (
     <PageFrame t={t} title={t('list.title', 'Forms')} actions={newButton} loading={!access.ready || read.loading} refused={access.ready && !access.canRead('forms')} error={read.error} onRetry={read.refetch} status={said} testId="forms-list">
       {/* The list is the open tab's own panel: the tab names it (`aria-controls`), so it must be there. */}
-      <Tabs value={kind} onValueChange={(value) => void navigate({ to: listAt(value === 'survey' ? 'survey' : 'form') })} variant="underline">
+      <Tabs value={kind} onValueChange={(value) => void navigate({ to: listAt(value === 'survey' ? 'survey' : value === 'quiz' ? 'quiz' : 'form') })} variant="underline">
         <Stack direction="row" align="center" justify="between" wrap>
           <TabsList aria-label={t('list.tabs', 'Forms or surveys')}>
             <TabsTrigger value="form">
@@ -235,6 +246,15 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
                 <span className="font-mono text-caption text-fg-subtle">{String(counts.survey)}</span>
               </span>
             </TabsTrigger>
+            {/* Only a reader who reaches some quiz, through the courses of an app, has the tab: Forms' own roles reach none. */}
+            {counts.quiz > 0 || kind === 'quiz' ? (
+              <TabsTrigger value="quiz">
+                <span className="inline-flex items-center gap-2">
+                  {t('list.tab.quizzes', 'Quizzes')}
+                  <span className="font-mono text-caption text-fg-subtle">{String(counts.quiz)}</span>
+                </span>
+              </TabsTrigger>
+            ) : null}
           </TabsList>
           {shown.length === 0 ? null : (
             <SegmentedControl
@@ -250,12 +270,13 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
         </Stack>
         <TabsContent value={kind}>
           <Stack gap="md">
+            {kind === 'quiz' ? <span className="text-body-sm text-fg-muted">{t('list.quizzesNote', 'Only the quizzes of the courses you may see. Quizzes open only inside their course: the forms page never serves them.')}</span> : null}
             {shown.length === 0 ? (
               empty
             ) : view === 'cards' ? (
               <Grid columns={3} gap="md">
                 {shown.map((form) => (
-                  <FormCard key={form.id} t={t} form={form} mayDelete={mayMake} onDelete={setAsked} />
+                  <FormCard key={form.id} t={t} form={form} mayDelete={mayDelete} onDelete={setAsked} />
                 ))}
               </Grid>
             ) : (

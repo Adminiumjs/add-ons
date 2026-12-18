@@ -14,7 +14,7 @@
 import { FORM_QUESTIONS_MAX, FORM_SECTIONS_MAX } from '@adminium/add-on-contracts/forms';
 import { useState, type ReactNode } from 'react';
 
-import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, EmptyState, Grid, IconButton, Input, Stack, Textarea, useFormTables, type AddOnTranslate } from '../shared/host.ts';
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, EmptyState, Grid, IconButton, Input, Stack, Textarea, useFormTables, useSearch, type AddOnTranslate } from '../shared/host.ts';
 import { isRightToLeft, languageName } from '../shared/languages.ts';
 import type { TabProps } from '../shared/slot.ts';
 import { useToast } from '../shared/toast.ts';
@@ -29,6 +29,11 @@ import { SettingsColumn } from './SettingsColumn.tsx';
 import { startingWords } from './starting.ts';
 import { useFormsStatus } from './status.ts';
 import type { Builder } from './store.ts';
+import { KeyBox } from '../quiz/KeyBox.tsx';
+import { KindLine, LockNote } from '../quiz/QuizNotes.tsx';
+import { keyProblems } from '../quiz/problems.ts';
+import { Scoring } from '../quiz/Scoring.tsx';
+import { openedOf } from '../quiz/opened.ts';
 
 const dirOf = (lang: string): 'rtl' | 'ltr' => (isRightToLeft(lang) ? 'rtl' : 'ltr');
 
@@ -129,7 +134,9 @@ function SectionCard({ t, builder, section, n, mayEdit }: { t: AddOnTranslate; b
 }
 
 export function Questions({ t, form, settings }: TabProps): ReactNode {
-  const { builder, mayEdit } = useFormBuilder(form, settings);
+  const { builder, mayEdit, quiz } = useFormBuilder(form, settings);
+  const isQuiz = form.kind === 'quiz';
+  const opened = openedOf(useSearch({ strict: false }));
   const { status } = useFormsStatus();
   const { tables } = useFormTables();
   const toast = useToast();
@@ -138,7 +145,7 @@ export function Questions({ t, form, settings }: TabProps): ReactNode {
   const d = builder.draft.definition;
   const frozen = frozenChoices(form.published);
   // What the vocabulary would refuse, shown at each question before anyone presses Publish.
-  const problems = publishProblems(builder.draft, { notice: null, tables: kitTables(tables), slug: form.slug });
+  const problems = [...publishProblems(builder.draft, { notice: null, tables: kitTables(tables), slug: form.slug }), ...(isQuiz && quiz.read === 'ready' ? keyProblems(d, quiz).filter((one) => one.code !== 'key-missing') : [])];
   const lang = builder.editing;
 
   const deleteNow = (id: string): void => {
@@ -157,15 +164,28 @@ export function Questions({ t, form, settings }: TabProps): ReactNode {
   const list = (
     <span className="flex min-w-0 flex-col gap-3">
       <FormHead t={t} builder={builder} mayEdit={mayEdit} />
+      {isQuiz ? <KindLine t={t} /> : null}
+      {isQuiz && quiz.locked ? <LockNote t={t} form={form} draft={builder.draft} quiz={quiz} opened={opened} /> : null}
       {d.questions.length === 0 ? <EmptyState compact title={t('builder.empty', 'No questions yet')} body={mayEdit ? t('builder.emptyBody', 'Pick a kind under “Add a question” to add the first one.') : undefined} /> : null}
       {items.map((item) =>
         item.type === 'section' ? (
           <SectionCard key={item.section.id} t={t} builder={builder} section={item.section} n={(sectionN += 1)} mayEdit={mayEdit} />
         ) : (
-          <QuestionCard key={item.question.id} t={t} builder={builder} question={item.question} mayEdit={mayEdit} problems={problemsAt(problems, item.question.id)} frozen={frozen} onDelete={askDelete} />
+          <QuestionCard
+            key={item.question.id}
+            t={t}
+            builder={builder}
+            question={item.question}
+            mayEdit={mayEdit}
+            problems={problemsAt(problems, item.question.id)}
+            frozen={frozen}
+            onDelete={askDelete}
+            {...(isQuiz ? { quizKey: <KeyBox t={t} question={item.question} quiz={quiz} open={builder.selected === item.question.id} mayEdit={mayEdit} lang={lang} fallback={d.defaultLanguage} /> } : {})}
+          />
         ),
       )}
-      {mayEdit ? (
+      {/* A quiz has no sections: its questions are drawn one by one. */}
+      {mayEdit && !isQuiz ? (
         <span>
           <Button
             variant="ghost"
@@ -191,14 +211,14 @@ export function Questions({ t, form, settings }: TabProps): ReactNode {
 
   return (
     <Stack gap="md">
-      <BlockedCards t={t} status={status} kind={form.kind} />
+      {isQuiz ? null : <BlockedCards t={t} status={status} kind={form.kind} />}
       {lang === d.defaultLanguage ? null : (
         <span className="flex items-center gap-2 rounded-lg bg-info-soft px-3 py-2 text-[12.5px] font-semibold text-info">
           <Icon name="languages" />
           {t('builder.editingIn', 'You are editing the {language} words. Everything else is the same in every language.', { language: languageName(lang) })}
         </span>
       )}
-      <Grid columns={1} gap="md" aside={<SettingsColumn t={t} form={form} builder={builder} mayEdit={mayEdit} status={status} />}>
+      <Grid columns={1} gap="md" aside={isQuiz ? <Scoring t={t} d={d} quiz={quiz} mayEdit={mayEdit} /> : <SettingsColumn t={t} form={form} builder={builder} mayEdit={mayEdit} status={status} />}>
         {mayEdit ? (
           <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-[14rem_1fr]">
             <KindsRail t={t} builder={builder} onAdded={setSaid} />

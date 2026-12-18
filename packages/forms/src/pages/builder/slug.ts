@@ -11,9 +11,18 @@
  * The rule itself is Adminium's own (`@adminium/add-on-contracts/forms`), so the
  * builder and the door can never disagree on which link names exist.
  */
-import { FORM_SLUG_MAX, isFormSlug } from '@adminium/add-on-contracts/forms';
+import { FORM_SLUG_MAX, isFormSlug as servedSlug } from '@adminium/add-on-contracts/forms';
 
-export { FORM_SLUG, FORM_SLUG_MAX, FORM_SLUGS_RESERVED, isFormSlug } from '@adminium/add-on-contracts/forms';
+import { QUIZZES } from '../shared/paths.ts';
+
+export { FORM_SLUG, FORM_SLUG_MAX, FORM_SLUGS_RESERVED } from '@adminium/add-on-contracts/forms';
+
+/**
+ * Whether a form may have this slug: Adminium serves it, and it is not the
+ * word this add-on's own addresses keep for quizzes (`shared/paths.ts`), which
+ * Adminium does not reserve yet.
+ */
+export const isFormSlug = (slug: unknown): slug is string => servedSlug(slug) && slug !== QUIZZES;
 
 /** The readable link name a title gives, or null when it gives none Adminium would serve. */
 export function readableSlug(title: string): string | null {

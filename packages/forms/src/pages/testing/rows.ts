@@ -1,7 +1,7 @@
 /** Forms rows as the data kit hands them back, for the screens' tests. */
 type Row = Record<string, string | number | boolean | null>;
 
-export function definition(kind: 'form' | 'survey', title: string, languages: string[] = ['en-US'], questions = 2): Record<string, unknown> {
+export function definition(kind: 'form' | 'survey' | 'quiz', title: string, languages: string[] = ['en-US'], questions = 2): Record<string, unknown> {
   return {
     v: 1,
     kind,
@@ -14,7 +14,7 @@ export function definition(kind: 'form' | 'survey', title: string, languages: st
 }
 
 /** A row; JSON columns as the text some databases hand back, unless `asObjects`. */
-export function formRow(id: number, more: { slug: string; kind?: 'form' | 'survey'; state?: 'draft' | 'live' | 'closed'; title: string; languages?: string[]; questions?: number; updated?: string; closed?: string | null; settings?: Record<string, unknown>; asObjects?: boolean }): Row {
+export function formRow(id: number, more: { slug: string; kind?: 'form' | 'survey' | 'quiz'; state?: 'draft' | 'live' | 'closed'; title: string; languages?: string[]; questions?: number; updated?: string; closed?: string | null; settings?: Record<string, unknown>; asObjects?: boolean }): Row {
   const kind = more.kind ?? 'form';
   const json = (value: unknown) => (more.asObjects === true ? (value as never) : JSON.stringify(value));
   return {

@@ -37,7 +37,7 @@ function reachWords(t: AddOnTranslate, state: string): { a: string; note: ReactN
   return { a: t('builder.block.unreached', 'Visitors can’t reach this server’s public pages.'), note: <Link to={PRIVACY}>{t('builder.block.privacyLink', 'Privacy & public pages')}</Link> };
 }
 
-export function BlockedCards({ t, status, kind }: { t: AddOnTranslate; status: FormsStatus | null; kind: 'form' | 'survey' }): ReactNode {
+export function BlockedCards({ t, status, kind }: { t: AddOnTranslate; status: FormsStatus | null; kind: 'form' | 'survey' | 'quiz' }): ReactNode {
   if (status === null) return null;
   const reach = status.reach.state === 'reachable' ? null : reachWords(t, status.reach.state);
   return (

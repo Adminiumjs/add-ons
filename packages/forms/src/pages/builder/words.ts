@@ -136,6 +136,29 @@ export function problemWords(t: AddOnTranslate, problem: Problem): string {
       return t('builder.problem.map', 'A column is filled twice, or by a question that cannot fill it.');
     case 'tell-duplicate':
       return t('builder.problem.tellTwice', 'Someone is on the list twice.');
+    case 'quiz-question-kind':
+      return t('builder.problem.quizKind', 'A quiz cannot ask this kind of question.');
+    case 'quiz-show-if':
+      return t('builder.problem.quizShowIf', 'A quiz asks each question on its own: take its “Show only if” off.');
+    case 'quiz-sections':
+      return t('builder.problem.quizSections', 'A quiz has no sections: its questions are drawn one by one. Remove them.');
+    case 'quiz-becomes':
+      return t('builder.problem.quizBecomes', 'A quiz becomes no row.');
+    case 'key-missing':
+      return t('builder.problem.keyMissing', 'Give it its right answer: the quiz is scored with it.');
+    case 'key-kind':
+    case 'key-choice':
+    case 'key-picks':
+    case 'key-number':
+    case 'key-unknown':
+      return t('builder.problem.keyOff', 'Its right answer no longer fits the question. Give it again.');
+    case 'key-pool':
+      return t('builder.problem.keyPool', 'A pool asks more questions than it holds.');
+    case 'key-no-points':
+      return t('builder.problem.keyNoPoints', 'Every question is worth nothing. Give some of them points.');
+    case 'key-not-quiz':
+    case 'key-unread':
+      return t('builder.problem.keyUnread', 'The answer key could not be read. Try again in a moment.');
     default:
       return t('builder.problem.other', 'This is not complete yet.');
   }

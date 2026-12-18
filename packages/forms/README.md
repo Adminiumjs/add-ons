@@ -42,6 +42,28 @@ and the totals through two public reads under the app's own key: a thing's
 reviews ten at a time, newest first, and the totals of every thing on a page in
 one read. Needs Adminium 0.3.68 or later.
 
+## Quizzes
+
+A quiz is a third kind of form, made for an app's lesson. Its questions are the
+form's (one choice, several choices, short text, number, long text), each with
+its points; its answer key, pass mark and pools are kept by Adminium apart from
+the form, read and written through Adminium's key route, and never served by a
+forms page, an export or a role of this add-on. Once a student has started, the
+questions and the key are locked: "Make a copy" changes them. Its answers tab
+lists each go handed in, scored by Adminium: the score, the go's number, the
+pass and an essay waiting for a teacher. A teacher sees the quizzes of the
+courses the app gives them, and no other; this add-on's own roles see none.
+
+An app opens a quiz from a lesson at
+
+    /add-ons/forms/forms/quizzes/<key>?from=<path>&context=<words>
+
+and the builder names the lesson ("Opened from: …") with a way back to `from`,
+a path of the dashboard (anything else is dropped). For a lesson with no quiz
+yet, `/add-ons/forms/forms/quizzes/new?from=<path>&context=<words>&title=<words>`
+makes a draft quiz when the person says so and goes back to `from` with
+`form=<key>` added, for the app to link it. Needs Adminium 0.4.0-rc.16 or later.
+
 ## Its screens
 
 One page in the Library, **Forms**: the forms and the surveys as cards or as a

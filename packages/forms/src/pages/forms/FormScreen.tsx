@@ -14,9 +14,12 @@ import type { ReactNode } from 'react';
 import { Answers } from '../answers/Answers.tsx';
 import { HeaderActions } from '../builder/HeaderActions.tsx';
 import { Questions } from '../builder/Questions.tsx';
-import { EmptyState, Link, Stack, Tabs, TabsContent, TabsList, TabsTrigger, useAccess, useFormSummary, useLocaleTag, useNavigate, useRecords, type AddOnTranslate } from '../shared/host.ts';
+import { EmptyState, Link, Stack, Tabs, TabsContent, TabsList, TabsTrigger, useAccess, useFormSummary, useLocaleTag, useNavigate, useRecords, useSearch, type AddOnTranslate } from '../shared/host.ts';
 import { PageFrame } from '../shared/PageFrame.tsx';
-import { formAt, listAt, type FormTab, type Kind, type SurveyTab } from '../shared/paths.ts';
+import { formAt, listAt, pathKeyOf, type FormTab, type Kind, type QuizTab, type SurveyTab } from '../shared/paths.ts';
+import { QuizAnswers } from '../quiz/QuizAnswers.tsx';
+import { OpenedBanner } from '../quiz/QuizNotes.tsx';
+import { openedOf, openedSearch } from '../quiz/opened.ts';
 import { formRowOf, glanceOf, titleOf } from '../shared/row.ts';
 import type { TabProps } from '../shared/slot.ts';
 import { StatePill } from '../shared/StatePill.tsx';
@@ -27,8 +30,9 @@ import { Results } from '../surveys/Results.tsx';
 export interface FormScreenProps {
   t: AddOnTranslate;
   kind: Kind;
+  /** A form's or survey's slug; a quiz's key. */
   slug: string;
-  tab: FormTab | SurveyTab;
+  tab: FormTab | SurveyTab | QuizTab;
   answer: string | null;
   settings: string | null;
 }
@@ -51,9 +55,9 @@ export function NotFound({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactN
   return (
     <PageFrame t={t} title={t('list.title', 'Forms')} backTo={listAt(kind)} testId="forms-missing">
       <EmptyState
-        title={kind === 'survey' ? t('shared.missing.survey', 'This survey is not here') : t('shared.missing.form', 'This form is not here')}
-        body={t('shared.missing.body', 'It may have been deleted, or the link is not quite right.')}
-        actions={<Link to={listAt(kind)}>{kind === 'survey' ? t('shared.missing.backSurveys', 'Back to surveys') : t('shared.missing.backForms', 'Back to forms')}</Link>}
+        title={kind === 'survey' ? t('shared.missing.survey', 'This survey is not here') : kind === 'quiz' ? t('shared.missing.quiz', 'This quiz is not here') : t('shared.missing.form', 'This form is not here')}
+        body={kind === 'quiz' ? t('shared.missing.quizBody', 'It may have been deleted, or it belongs to a course you do not teach.') : t('shared.missing.body', 'It may have been deleted, or the link is not quite right.')}
+        actions={<Link to={listAt(kind)}>{kind === 'survey' ? t('shared.missing.backSurveys', 'Back to surveys') : kind === 'quiz' ? t('shared.missing.backQuizzes', 'Back to quizzes') : t('shared.missing.backForms', 'Back to forms')}</Link>}
       />
     </PageFrame>
   );
@@ -63,11 +67,17 @@ export function FormScreen({ t, kind, slug, tab, answer, settings }: FormScreenP
   const access = useAccess();
   const locale = useLocaleTag();
   const navigate = useNavigate();
-  const read = useRecords('forms', { filter: [{ column: 'slug', op: 'eq', value: slug }], pageSize: 1, enabled: access.ready && access.canRead('forms') });
+  // A quiz opened from an app's lesson keeps the way back on every tab (CR-FORMS-3).
+  const search = useSearch({ strict: false });
+  const opened = kind === 'quiz' ? openedOf(search) : null;
+  // A quiz is opened by its key, any other form by its slug.
+  const read = useRecords('forms', { filter: [{ column: kind === 'quiz' ? 'id' : 'slug', op: 'eq', value: slug }], pageSize: 1, enabled: access.ready && access.canRead('forms') });
   const row = read.rows[0];
-  const form = row === undefined ? null : formRowOf(row);
-  // A draft has never taken an answer: nothing is counted for it.
-  const { summary } = useFormSummary(form !== null && form.state !== 'draft' ? form.id : null);
+  const found = row === undefined ? null : formRowOf(row);
+  // An address of a quiz opens only a quiz, and a form's address never a quiz.
+  const form = found === null || (kind === 'quiz') !== (found.kind === 'quiz') ? null : found;
+  // A draft has never taken an answer: nothing is counted for it. Adminium counts no quiz.
+  const { summary } = useFormSummary(form !== null && form.state !== 'draft' && form.kind !== 'quiz' ? form.id : null);
 
   if (access.ready && access.canRead('forms') && !read.loading && read.error === null && form === null) return <NotFound t={t} kind={kind} />;
   if (form === null) {
@@ -76,8 +86,13 @@ export function FormScreen({ t, kind, slug, tab, answer, settings }: FormScreenP
 
   // A link that names a form as a survey, or the other way round, opens the row as what it is.
   const as = form.kind;
-  const tabs: readonly { value: FormTab | SurveyTab; label: string; n: number | null }[] =
-    as === 'survey'
+  const tabs: readonly { value: FormTab | SurveyTab | QuizTab; label: string; n: number | null }[] =
+    as === 'quiz'
+      ? [
+          { value: 'questions', label: t('shared.tab.questions', 'Questions'), n: glanceOf(form.definition).questions },
+          { value: 'answers', label: t('shared.tab.answers', 'Answers'), n: null },
+        ]
+      : as === 'survey'
       ? [
           { value: 'questions', label: t('shared.tab.questions', 'Questions'), n: glanceOf(form.definition).questions },
           { value: 'share', label: t('shared.tab.share', 'Share'), n: null },
@@ -94,7 +109,7 @@ export function FormScreen({ t, kind, slug, tab, answer, settings }: FormScreenP
   const body: Record<string, () => ReactNode> = {
     questions: () => <Questions {...props} />,
     share: () => <Share {...props} />,
-    answers: () => <Answers {...props} />,
+    answers: () => (as === 'quiz' ? <QuizAnswers {...props} /> : <Answers {...props} />),
     results: () => <Results {...props} />,
     invitations: () => <Invitations {...props} />,
   };
@@ -102,7 +117,8 @@ export function FormScreen({ t, kind, slug, tab, answer, settings }: FormScreenP
   return (
     <PageFrame t={t} title={titleOf(form, locale)} backTo={listAt(as)} adornment={<StatePill t={t} state={form.state} />} actions={<HeaderActions {...props} />} testId="forms-form">
       <Stack gap="lg">
-        <Tabs value={open} onValueChange={(value) => void navigate({ to: formAt(as, form.slug, tabs.find((one) => one.value === value)?.value ?? 'questions') })} variant="underline">
+        {opened === null ? null : <OpenedBanner t={t} opened={opened} />}
+        <Tabs value={open} onValueChange={(value) => void navigate({ to: formAt(as, pathKeyOf(form), tabs.find((one) => one.value === value)?.value ?? 'questions'), ...(opened === null ? {} : { search: openedSearch(opened) }) })} variant="underline">
           <TabsList aria-label={as === 'survey' ? t('shared.tabs.survey', 'Parts of the survey') : t('shared.tabs.form', 'Parts of the form')}>
             {tabs.map((one) => (
               <TabsTrigger key={one.value} value={one.value}>

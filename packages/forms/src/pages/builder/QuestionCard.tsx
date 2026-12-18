@@ -54,6 +54,8 @@ export interface CardProps {
   /** The choices already live, as `question:choice`: their stored names stay. */
   frozen: ReadonlySet<string>;
   onDelete: (id: string) => void;
+  /** A quiz's question: its points and answer key, in place of "Required" and "Show only if" (`quiz/KeyBox.tsx`). */
+  quizKey?: ReactNode;
 }
 
 const dirOf = (lang: Lang): 'rtl' | 'ltr' => (isRightToLeft(lang) ? 'rtl' : 'ltr');
@@ -212,6 +214,8 @@ function KindSettings({ t, builder, question }: { t: AddOnTranslate; builder: Bu
   const numberKey = (key: 'min' | 'max' | 'maxLength', value: number | undefined) => set((one) => (value === undefined ? without(one, key) : ({ ...one, [key]: value } as Question)));
   switch (question.kind) {
     case 'short':
+      // A quiz's short answer is words to be scored: it asks for no address and names nobody.
+      if (d.kind === 'quiz') return <NumberField t={t} label={t('builder.short.longest', 'Longest answer')} value={question.maxLength ?? 200} min={1} max={500} onChange={(value) => numberKey('maxLength', value)} />;
       return (
         <span className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Select
@@ -302,7 +306,7 @@ function KindSettings({ t, builder, question }: { t: AddOnTranslate; builder: Bu
   }
 }
 
-export function QuestionCard({ t, builder, question, mayEdit, problems, frozen, onDelete }: CardProps): ReactNode {
+export function QuestionCard({ t, builder, question, mayEdit, problems, frozen, onDelete, quizKey }: CardProps): ReactNode {
   const d = builder.draft.definition;
   const lang = builder.editing;
   const n = numberOf(d, question.id);
@@ -315,7 +319,8 @@ export function QuestionCard({ t, builder, question, mayEdit, problems, frozen, 
   };
   const label = wordIn(question.label, lang);
   const shown = label === '' ? wordIn(question.label, d.defaultLanguage) : label;
-  const targets = showIfTargets(d, question.id);
+  // A quiz asks each question on its own: none is shown on another's answer.
+  const targets = d.kind === 'quiz' ? [] : showIfTargets(d, question.id);
   const editorId = `forms-q-${question.id}`;
   const fixed = question.kind === 'tick' || question.kind === 'hidden';
 
@@ -417,6 +422,9 @@ export function QuestionCard({ t, builder, question, mayEdit, problems, frozen, 
           ))}
         </span>
       ) : null}
+      {quizKey !== undefined ? (
+        <span onClick={stop}>{quizKey}</span>
+      ) : (
       <span className="flex items-center gap-2.5 border-t border-border pt-3" onClick={stop}>
         {fixed ? (
           <span className="text-[12.5px] font-semibold text-fg-subtle">{question.kind === 'tick' ? t('builder.card.tickNever', 'Never required: each visitor decides.') : t('builder.card.hiddenNever', 'Never required, never asked.')}</span>
@@ -431,6 +439,7 @@ export function QuestionCard({ t, builder, question, mayEdit, problems, frozen, 
           </span>
         ) : null}
       </span>
+      )}
     </>
   );
 

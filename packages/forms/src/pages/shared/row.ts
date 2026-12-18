@@ -61,7 +61,7 @@ export function formRowOf(row: DataRow): FormRow {
   return {
     id: String(row['id']),
     slug: textOf(row['slug']) ?? '',
-    kind: row['kind'] === 'survey' ? 'survey' : 'form',
+    kind: row['kind'] === 'survey' ? 'survey' : row['kind'] === 'quiz' ? 'quiz' : 'form',
     state: state === 'live' || state === 'closed' ? state : 'draft',
     name: textOf(row['name']) ?? '',
     definition: jsonOf(row['definition']),

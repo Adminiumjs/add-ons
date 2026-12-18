@@ -12,26 +12,38 @@
  * `/add-ons/forms/forms/<slug>?settings=limits`. A page ref must be the
  * add-on's key or start with it, so there is no page `surveys`: a survey is
  * a path inside `forms`, and no form may take the slug `surveys` (nor `api`).
+ *
+ * A quiz is `/add-ons/forms/forms/quizzes/<key>[/answers]`, by its row's KEY,
+ * not its slug: an app links a quiz by key (`assignments.form_id`) and opens
+ * it from a lesson by that key, and a quiz's slug is never served. No form
+ * takes the slug `quizzes` (`builder/slug.ts`).
  */
 export const ADD_ON = 'forms';
 /** The code page's ref: the add-on's key, the one ref every add-on may use. */
 export const PAGE = 'forms';
 /** The path segment surveys live under, inside the page. */
 export const SURVEYS = 'surveys';
+/** The path segment quizzes live under, inside the page. */
+export const QUIZZES = 'quizzes';
 
-export type Kind = 'form' | 'survey';
+export type Kind = 'form' | 'survey' | 'quiz';
 export type FormTab = 'questions' | 'share' | 'answers';
 export type SurveyTab = 'questions' | 'share' | 'results' | 'invitations';
+export type QuizTab = 'questions' | 'answers';
 
 const BASE = `/add-ons/${ADD_ON}/${PAGE}`;
 const slugPart = (slug: string): string => encodeURIComponent(slug);
 
-/** The list, on its forms or its surveys tab. */
-export const listAt = (kind: Kind): string => (kind === 'survey' ? `${BASE}/${SURVEYS}` : BASE);
-/** A form or a survey, on one of its tabs (the questions when none). */
-export function formAt(kind: Kind, slug: string, tab?: FormTab | SurveyTab): string {
-  const at = kind === 'survey' ? `${BASE}/${SURVEYS}/${slugPart(slug)}` : `${BASE}/${slugPart(slug)}`;
+/** The list, on its forms, surveys or quizzes tab. */
+export const listAt = (kind: Kind): string => (kind === 'survey' ? `${BASE}/${SURVEYS}` : kind === 'quiz' ? `${BASE}/${QUIZZES}` : BASE);
+/** A form or a survey by its slug, a quiz by its key, on one of its tabs (the questions when none). */
+export function formAt(kind: Kind, slug: string, tab?: FormTab | SurveyTab | QuizTab): string {
+  const at = kind === 'survey' ? `${BASE}/${SURVEYS}/${slugPart(slug)}` : kind === 'quiz' ? `${BASE}/${QUIZZES}/${slugPart(slug)}` : `${BASE}/${slugPart(slug)}`;
   return tab === undefined || tab === 'questions' ? at : `${at}/${tab}`;
 }
+/** Where a form's own screens are: a quiz by its key, any other by its slug. */
+export const pathKeyOf = (form: { kind: Kind; id: string; slug: string }): string => (form.kind === 'quiz' ? form.id : form.slug);
+/** The address a new quiz made from an app is asked for at. */
+export const NEW_QUIZ = 'new';
 /** The generated page that keeps how long answers are kept. */
 export const SETTINGS = '/p/forms-settings';

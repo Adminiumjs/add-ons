@@ -17,7 +17,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { asDataError, AutosaveIndicator, Button, Dialog, DialogBody, DialogFooter, DialogHeader, useAccess, useFormTables, useLocaleTag, useNavigate, useRead, useStateMove, useWrite, type AddOnTranslate } from '../shared/host.ts';
-import { formAt } from '../shared/paths.ts';
+import { formAt, pathKeyOf } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
 import { asJson, type FormRow } from '../shared/row.ts';
 import type { TabProps } from '../shared/slot.ts';
@@ -35,16 +35,23 @@ import { useFormsStatus, type FormsStatus } from './status.ts';
 import { useBuilder, type Builder } from './store.ts';
 import { problemWords, whereWords } from './words.ts';
 import { useServerLanguages } from '../shared/languages.ts';
+import { keyProblems } from '../quiz/problems.ts';
+import { useQuizKey, type QuizKeyState } from '../quiz/keyStore.ts';
 
-/** The builder of the form on screen, writing through the data kit while the reader may change forms. */
-export function useFormBuilder(form: FormRow, settings: string | null = null): { builder: Builder; mayEdit: boolean } {
+/**
+ * The builder of the form on screen, writing through the data kit while the
+ * reader may change forms; for a quiz, its answer key too. A quiz a student
+ * has started is changed by nobody (`quiz/keyStore.ts`).
+ */
+export function useFormBuilder(form: FormRow, settings: string | null = null): { builder: Builder; mayEdit: boolean; quiz: QuizKeyState } {
   const access = useAccess();
   const locale = useLocaleTag();
   const write = useWrite('forms');
-  const mayEdit = access.ready && access.canUpdate('forms');
+  const mayChange = access.ready && access.canUpdate('forms');
   const offered = useServerLanguages();
-  const builder = useBuilder(form, mayEdit ? (values) => write.update(form.id, values) : null, languageFor(locale, offered), settings);
-  return { builder, mayEdit };
+  const builder = useBuilder(form, mayChange ? (values) => write.update(form.id, values) : null, languageFor(locale, offered), settings);
+  const quiz = useQuizKey(form.id, builder.draft.definition, { enabled: form.kind === 'quiz', mayEdit: mayChange, draftFirst: builder.flush });
+  return { builder, mayEdit: mayChange && !quiz.locked, quiz };
 }
 
 /** What a toast says once a form is live: the truth about whether strangers can open it. */
@@ -55,6 +62,7 @@ function publishedWords(t: AddOnTranslate, form: FormRow, changes: boolean, stat
     if (reach === false) return t('builder.toast.changesUnreached', 'Changes published, but nobody can reach the pages yet.');
     return t('builder.toast.changesUnknown', 'Changes published.');
   }
+  if (form.kind === 'quiz') return changes ? t('builder.toast.quizChanges', 'Changes published. Goes started from now on use them.') : t('builder.toast.quiz', 'Quiz published. Students take it from its lesson, while the lesson has it open.');
   if (form.kind === 'survey') {
     if (reach === true) return t('builder.toast.survey', 'Survey published. Invitation links work now.');
     if (reach === false) return t('builder.toast.surveyUnreached', 'Survey published, but invitation links can’t be opened yet.');
@@ -66,7 +74,8 @@ function publishedWords(t: AddOnTranslate, form: FormRow, changes: boolean, stat
 }
 
 export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
-  const { builder, mayEdit } = useFormBuilder(form, settings);
+  const { builder, mayEdit, quiz } = useFormBuilder(form, settings);
+  const isQuiz = form.kind === 'quiz';
   const { status } = useFormsStatus();
   const access = useAccess();
   const move = useStateMove('forms');
@@ -80,7 +89,8 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
 
   const live = form.state === 'live';
   const changes = live && differsFromPublished(builder.draft, form.published);
-  const noticeUnset = status?.notice === false;
+  // A quiz is served to no stranger: the privacy notice of the public pages does not hold it back.
+  const noticeUnset = !isQuiz && status?.notice === false;
   const mayPublish = mayEdit && (live || access.canMove('forms', 'live'));
   const mayClose = access.ready && access.canMove('forms', 'closed');
 
@@ -89,18 +99,26 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
     try {
       const draft: Draft = builder.draft;
       const d = draft.definition;
-      // The first time a form goes live it takes a readable link name, kept for good after.
-      const first = form.state === 'draft' && form.publishedAt === null;
+      // The first time a form goes live it takes a readable link name, kept for good after. A quiz is never served by its slug.
+      const first = !isQuiz && form.state === 'draft' && form.publishedAt === null;
       const title = wordIn(d.title, d.defaultLanguage);
       const wanted = first ? readableSlug(title) : null;
       const clash = wanted !== null && wanted !== form.slug ? (await read.list('forms', { filter: [{ column: 'slug', op: 'eq', value: wanted }], columns: ['id'], pageSize: 2 })).rows.some((row) => String(row['id']) !== form.id) : false;
       const slug = slugAtPublish(form.slug, first, title, () => clash);
       // A form that ends on a landing page is held to the page being live: asked only then, so no other form asks.
       const pages = d.ending.kind === 'landing' ? await readLivePages() : null;
-      const found = publishProblems(draft, { notice: status?.notice ?? null, tables: kitTables(tables), slug, pages });
+      const found = [...publishProblems(draft, { notice: isQuiz ? null : (status?.notice ?? null), tables: kitTables(tables), slug, pages }), ...(isQuiz ? keyProblems(d, quiz) : [])];
       if (found.length > 0) {
         setProblems(found);
         return;
+      }
+      // A quiz goes live with its key kept: a go is drawn and scored with it.
+      if (isQuiz) {
+        await quiz.flush();
+        if (quiz.saveNow() !== 'saved') {
+          toast(t('builder.quiz.keyFirst', 'The answer key is not saved yet. Try again in a moment.'), 'error');
+          return;
+        }
       }
       const values = {
         definition: asJson(d),
@@ -116,7 +134,12 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
       toast(publishedWords(t, form, live, status));
       if (slug !== form.slug) await navigate({ to: formAt(form.kind, slug), replace: true });
     } catch (caught) {
-      toast(refusal(t, asDataError(caught)).message, 'error');
+      const refused = asDataError(caught);
+      // A student started meanwhile: the quiz is held as it is.
+      if (refused.code === 'QUIZ_HAS_ATTEMPTS') {
+        quiz.held();
+        toast(t('builder.quiz.locked', 'Questions and answers are locked because students have started.'), 'error');
+      } else toast(refusal(t, refused).message, 'error');
     } finally {
       setBusy(false);
     }
@@ -127,7 +150,13 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
     try {
       await builder.flush();
       await move(form.id, 'closed');
-      toast(form.kind === 'survey' ? t('builder.toast.surveyClosed', 'Survey closed. Invitation links now say it is closed.') : t('builder.toast.formClosed', 'Form closed. Visitors now see “This form is closed.”'));
+      toast(
+        form.kind === 'survey'
+          ? t('builder.toast.surveyClosed', 'Survey closed. Invitation links now say it is closed.')
+          : isQuiz
+            ? t('builder.toast.quizClosed', 'Quiz closed. No go can start; goes already handed in stay scored.')
+            : t('builder.toast.formClosed', 'Form closed. Visitors now see “This form is closed.”'),
+      );
     } catch (caught) {
       toast(refusal(t, asDataError(caught)).message, 'error');
     } finally {
@@ -143,10 +172,10 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
       if (problem.question !== undefined) builder.select(problem.question);
     }
     setProblems(null);
-    void navigate({ to: formAt(form.kind, form.slug) });
+    void navigate({ to: formAt(form.kind, pathKeyOf(form)) });
   };
 
-  const closeLabel = form.kind === 'survey' ? t('builder.closeSurvey', 'Close survey') : t('builder.closeForm', 'Close form');
+  const closeLabel = form.kind === 'survey' ? t('builder.closeSurvey', 'Close survey') : isQuiz ? t('builder.closeQuiz', 'Close quiz') : t('builder.closeForm', 'Close form');
   const d = builder.draft.definition;
 
   return (
@@ -158,10 +187,11 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
           {t('shared.retry', 'Try again')}
         </Button>
       ) : null}
-      <PreviewButton t={t} form={form} builder={builder} />
+      {/* Adminium previews no quiz: its questions leave the server only through the quiz door. */}
+      {isQuiz ? null : <PreviewButton t={t} form={form} builder={builder} />}
       {live ? (
         <>
-          {changes && mayEdit ? (
+          {changes && mayEdit && !quiz.locked ? (
             <Button variant="primary" iconLeft={<Icon name="send" />} loading={busy} disabled={noticeUnset} onClick={() => void publish()}>
               {t('builder.publishChanges', 'Publish changes')}
             </Button>
@@ -172,7 +202,7 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
             </Button>
           ) : null}
         </>
-      ) : mayPublish ? (
+      ) : mayPublish && !quiz.locked ? (
         <Button variant="primary" iconLeft={<Icon name="send" />} loading={busy} disabled={noticeUnset} onClick={() => void publish()}>
           {t('builder.publish', 'Publish')}
         </Button>
