@@ -85,5 +85,5 @@ export function correctionOf(amount: string, why: string): PostingInput {
 }
 
 export function statementOf(to: string, open: Row[]): PostingInput {
-  return base('statement', { table: 'earnings_statements', row: '4' }, { payee: 1, to }, { payee: [KOFI], open });
+  return base('statement', { table: 'earnings_statements', row: '4' }, { payee: 1, to }, { payee: [KOFI], statement: [{ id: 4, number: 'SB-0004' }], open });
 }

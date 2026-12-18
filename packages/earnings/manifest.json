@@ -1623,6 +1623,16 @@
                 ]
               },
               {
+                "as": "statement",
+                "table": "statements",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
                 "as": "open",
                 "table": "lines",
                 "by": [

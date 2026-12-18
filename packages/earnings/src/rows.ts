@@ -290,7 +290,8 @@ function statement(input: PostingInput): PostingOutput {
   const to = dayOf(at.inputs['to'], input.today);
   const open = (input.reads['open'] ?? []).filter((row) => !flag(row['filed']) && String(row['on']).slice(0, 10) <= to);
   if (open.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'empty' }] };
-  const filed = keyOf(input.source.row);
+  // The statement as the action read it (a line may name only a row the call was shown), else the row that fired.
+  const filed = keyOf((input.reads['statement'] ?? [])[0]?.['id'] ?? input.source.row);
   return {
     rows: open
       .slice()
