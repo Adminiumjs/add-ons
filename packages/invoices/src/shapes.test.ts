@@ -52,7 +52,7 @@ function issuesOf(result: ReturnType<typeof validateManifest>): string[] {
 
 /** The app's table for each part, by the name a shape's rule uses (`lines`, `quote@1/document`). */
 const TABLE_OF: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  invoice: { document: 'invoices', lines: 'invoice_lines', payments: 'payments', 'quote@1/document': 'quotes' },
+  invoice: { document: 'invoices', lines: 'invoice_lines', payments: 'payments', credits: 'credit_notes', 'quote@1/document': 'quotes' },
   quote: { document: 'quotes', lines: 'quote_lines', 'invoice@1/document': 'invoices' },
 };
 
@@ -161,6 +161,10 @@ function sampleApp(version = 1): Json {
             { ref: 'client_id', type: 'fk', references: 'clients', nullable: true, rules: { copy: { via: 'document_id', from: 'client_id', mode: 'always' } } },
           ],
         },
+        // invoice@3: the credit notes beside the invoices.
+        ...(invoice.parts['credits'] === undefined
+          ? []
+          : [{ ref: 'credit_notes', builtOn, part: 'credits', columns: spelledOut('invoice', invoice.parts['credits']), states: spelledStates('invoice', invoice.parts['credits'].states!) }]),
         {
           ref: 'quotes',
           builtOn: 'invoices/quote@1',
@@ -241,8 +245,9 @@ group('the add-on manifest', () => {
     expect(issuesOf(validateManifest(broken)).join('\n')).toContain('prefix_invoice');
   });
 
-  it('declares invoice@1 with three parts and quote@1 with two, and invoice@2 beside them', () => {
-    expect(SHAPES.map((entry) => `${entry.name}@${String(entry.version)}`)).toEqual(['invoice@1', 'quote@1', 'invoice@2']);
+  it('declares invoice@1 with three parts and quote@1 with two, and invoice@2 and @3 beside them', () => {
+    expect(SHAPES.map((entry) => `${entry.name}@${String(entry.version)}`)).toEqual(['invoice@1', 'quote@1', 'invoice@2', 'invoice@3']);
+    expect(Object.keys(shape('invoice', 3).parts)).toEqual(['document', 'lines', 'payments', 'credits']);
     expect(Object.keys(shape('invoice', 2).parts)).toEqual(['document', 'lines', 'payments']);
     expect(Object.keys(shape('invoice').parts)).toEqual(['document', 'lines', 'payments']);
     expect(Object.keys(shape('quote').parts)).toEqual(['document', 'lines']);
@@ -483,6 +488,11 @@ group('invoice@2, for payments taken online', () => {
   it('validates as an app whose invoices are built on it, and passes the conformance check', () => {
     expect(shapeConformanceIssues(sampleApp(2) as never, shapesByKey())).toEqual([]);
     expect(issuesOf(validateManifest(sampleApp(2)))).toEqual([]);
+  });
+
+  it('validates as an app whose invoices are built on invoice@3, credit notes and all', () => {
+    expect(shapeConformanceIssues(sampleApp(3) as never, shapesByKey())).toEqual([]);
+    expect(issuesOf(validateManifest(sampleApp(3)))).toEqual([]);
   });
 
   it('refuses an app on invoice@2 that leaves the payment reference out', () => {

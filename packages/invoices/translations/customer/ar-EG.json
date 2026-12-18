@@ -118,5 +118,18 @@
   "render.deliveryService": "طريقة التوصيل",
   "render.item": "الصنف",
   "render.variant": "الخيار",
-  "render.sku": "رمز الصنف"
+  "render.sku": "رمز الصنف",
+  "render.taxOn": "{tax} {rate} على {net}",
+  "render.exempt": "معفى",
+  "render.reverseCharge": "احتساب عكسي",
+  "render.reverseChargeMention": "احتساب عكسي: يحتسب العميل الضريبة.",
+  "render.exemptMention": "معفى من الضريبة.",
+  "render.creditNotes": "الإشعارات الدائنة الصادرة",
+  "render.credited": "المقيد دائنًا",
+  "render.amountCredited": "المبلغ المقيد دائنًا",
+  "render.creditAgainst": "إشعار دائن للفاتورة {number}",
+  "render.why": "السبب",
+  "render.selfBilledTitle": "كشف فاتورة ذاتية",
+  "render.selfBilledMention": "فاتورة ذاتية: أصدرها العميل نيابةً عن المورّد كما اتُّفق.",
+  "render.issuedFor": "صادر لصالح"
 }

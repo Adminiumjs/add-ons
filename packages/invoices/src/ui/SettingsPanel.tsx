@@ -94,12 +94,14 @@ const PREFIX_KEYS: Readonly<Record<Series, StringKey>> = {
   invoice: 'addon.invoices.setting.prefix_invoice',
   receipt: 'addon.invoices.setting.prefix_receipt',
   quote: 'addon.invoices.setting.prefix_quote',
+  credit_note: 'addon.invoices.setting.prefix_credit_note',
 };
 
 const START_KEYS: Readonly<Record<Series, StringKey>> = {
   invoice: 'addon.invoices.setting.number_start_invoice',
   receipt: 'addon.invoices.setting.number_start_receipt',
   quote: 'addon.invoices.setting.number_start_quote',
+  credit_note: 'addon.invoices.setting.number_start_credit_note',
 };
 
 /**

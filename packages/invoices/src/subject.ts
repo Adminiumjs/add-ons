@@ -327,6 +327,20 @@ export interface StoredLine {
   readonly date: string;
   /** The names printed under the line, in order. */
   readonly options: readonly string[];
+  /** `invoice@3`: the line's own tax rate in basis points, `null` when the line maps none. */
+  readonly taxRate: number | null;
+  /** `invoice@3`: the tax Adminium stored for the line. */
+  readonly tax: string | null;
+  /** `invoice@3`: why the line carries no tax, printed in its place; `''` for a taxed line. */
+  readonly exemptReason: string;
+}
+
+/** A credit note issued against an invoice (`invoice@3`'s `credits` part). */
+export interface StoredCredit {
+  readonly number: string;
+  readonly issuedOn: string;
+  readonly amount: string;
+  readonly reason: string;
 }
 
 export interface StoredPayment {
@@ -506,6 +520,21 @@ export interface SubjectFacts {
   /** The lines with their stored figures, or `null` when no line carries one. */
   readonly storedLines: readonly StoredLine[] | null;
   readonly payments: readonly StoredPayment[];
+  /** `invoice@3`: `reverse-charge`, `exempt`, or `''`; the text under the mention; what was refunded and credited. */
+  readonly taxNote: string;
+  readonly taxNoteText: string;
+  readonly refunded: string | null;
+  readonly credited: string | null;
+  readonly credits: readonly StoredCredit[];
+  /** A credit note: what it credits and why; and, when self-billed, whom it is issued for. */
+  readonly creditNote: {
+    readonly amount: string | null;
+    readonly reason: string;
+    readonly selfBilled: boolean;
+    readonly payeeName: string;
+    readonly payeeLines: readonly string[];
+    readonly payeeTaxNumber: string;
+  };
   readonly receipt: {
     readonly amount: string | null;
     readonly invoiceNumber: string;
@@ -698,8 +727,18 @@ export function documentFrom(
         discountKind: textOf(row.discountKind),
         share: numberOf(row.share),
         ...lineFactsOf(row),
+        taxRate: numberOf(row.taxRate),
+        tax: moneyOf(row.tax, scale),
+        exemptReason: textOf(row.exemptReason).trim(),
       }))
     : null;
+
+  const credits: StoredCredit[] = (subject.collections.credits ?? []).map((row) => ({
+    number: textOf(row.number),
+    issuedOn: dateOf(row.issuedOn),
+    amount: moneyOf(row.amount, scale) ?? minorToText(0, scale),
+    reason: textOf(row.reason).trim(),
+  }));
 
   const payments: StoredPayment[] = (subject.collections.payments ?? []).map((row) => ({
     number: textOf(row.number),
@@ -742,6 +781,19 @@ export function documentFrom(
     preparedBy: textOf(field('preparedBy')),
     storedLines,
     payments,
+    taxNote: textOf(field('taxNote')).trim().toLowerCase(),
+    taxNoteText: textOf(field('taxNoteText')).trim(),
+    refunded: moneyOf(field('refunded'), scale),
+    credited: moneyOf(field('credited'), scale),
+    credits,
+    creditNote: {
+      amount: kind === 'credit-note' ? moneyOf(field('amount'), scale) : null,
+      reason: textOf(field('reason')).trim(),
+      selfBilled: flagOf(field('selfBilled')),
+      payeeName: textOf(field('payeeName')).trim(),
+      payeeLines: linesOf(field('payeeLines')),
+      payeeTaxNumber: textOf(field('payeeTaxNumber')).trim(),
+    },
     receipt: {
       amount: moneyOf(field('amount'), scale),
       invoiceNumber: textOf(field('invoiceNumber')),

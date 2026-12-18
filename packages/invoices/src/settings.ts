@@ -41,8 +41,8 @@
 /** The paper a sheet-shaped document is drawn for. Receipts always use 80 mm. */
 export type SettingPaper = 'a4' | 'letter';
 
-/** The three numbered series, each with its own prefix and first number. */
-export const SERIES = ['invoice', 'receipt', 'quote'] as const;
+/** The four numbered series, each with its own prefix and first number (credit notes from invoice@3). */
+export const SERIES = ['invoice', 'receipt', 'quote', 'credit_note'] as const;
 export type Series = (typeof SERIES)[number];
 
 /** How firmly an unpaid invoice is chased: the days after it falls due that each reminder wakes. */
@@ -126,8 +126,8 @@ export const DEFAULT_SETTINGS: InvoiceSettings = {
   defaultTaxRate: 0,
   defaultTerms: 'net14',
   paymentInstructions: '',
-  prefixes: { invoice: 'INV-', receipt: 'REC-', quote: 'QUO-' },
-  starts: { invoice: 1, receipt: 1, quote: 1 },
+  prefixes: { invoice: 'INV-', receipt: 'REC-', quote: 'QUO-', credit_note: 'CN-' },
+  starts: { invoice: 1, receipt: 1, quote: 1, credit_note: 1 },
   ladders: DEFAULT_LADDER_DAYS,
   defaultLadder: 'standard',
   showPaymentLedger: true,
@@ -152,9 +152,11 @@ export const DEFAULT_SETTING_VALUES: Readonly<Record<string, unknown>> = {
   prefix_invoice: 'INV-',
   prefix_receipt: 'REC-',
   prefix_quote: 'QUO-',
+  prefix_credit_note: 'CN-',
   number_start_invoice: 1,
   number_start_receipt: 1,
   number_start_quote: 1,
+  number_start_credit_note: 1,
   ladders: { gentle: [7, 21, 45], standard: [3, 14, 30], firm: [1, 7, 21] },
   default_ladder: 'standard',
   show_payment_ledger: true,
@@ -275,11 +277,13 @@ export function settingsFrom(raw: Readonly<Record<string, unknown>> | undefined)
       invoice: prefix('prefix_invoice', DEFAULT_SETTINGS.prefixes.invoice),
       receipt: prefix('prefix_receipt', DEFAULT_SETTINGS.prefixes.receipt),
       quote: prefix('prefix_quote', DEFAULT_SETTINGS.prefixes.quote),
+      credit_note: prefix('prefix_credit_note', DEFAULT_SETTINGS.prefixes.credit_note),
     },
     starts: {
       invoice: startOf(values.number_start_invoice),
       receipt: startOf(values.number_start_receipt),
       quote: startOf(values.number_start_quote),
+      credit_note: startOf(values.number_start_credit_note),
     },
     ladders: laddersOf(values.ladders),
     defaultLadder: oneOf(values.default_ladder, LADDERS, DEFAULT_SETTINGS.defaultLadder),

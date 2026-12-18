@@ -53,6 +53,22 @@ import type {
   OutlineSlot,
 } from '@adminium/add-on-host/contracts';
 
+import {
+  CREDITED,
+  CREDITS,
+  LINE_EXEMPT_REASON,
+  LINE_TAX,
+  LINE_TAX_RATE,
+  PAYEE_LINES,
+  PAYEE_NAME,
+  PAYEE_TAX_NUMBER,
+  REASON,
+  REFUNDED,
+  SELF_BILLED,
+  TAX_NOTE,
+  TAX_NOTE_TEXT,
+} from './kinds-vat.ts';
+
 /*
  * ── A NOTE FOR TRANSLATORS, AND IT IS NOT OPTIONAL ─────────────────────────
  *
@@ -115,7 +131,7 @@ const KIND_LABELS = {
   },
   'credit-note': {
     'en-US': 'Credit note',
-    'de-DE': 'Gutschrift',
+    'de-DE': 'Rechnungskorrektur',
     'fr-FR': 'Avoir',
     'cs-CZ': 'Dobropis',
     'da-DK': 'Kreditnota',
@@ -454,12 +470,11 @@ const ITEMS: OutlineSlot = {
       required: true,
     },
     /*
-     * NO PER-LINE TAX RATE. A document carries one rate, and a column
-     * that used to sit here was mapped by profiles and then dropped on the way
-     * to the page (`subject.ts` never read it), so nothing that ever printed
-     * loses anything by its going. The four below are for the tables an app
-     * builds on this add-on's shapes: a line's reduction, its kind, the amount
-     * Adminium stored for it, and the share of a quote a stage line bills.
+     * A hand-mapped document carries one rate for the whole page. The four
+     * below are for the tables an app builds on this add-on's shapes: a line's
+     * reduction, its kind, the amount Adminium stored for it, and the share of
+     * a quote a stage line bills; `invoice@3` adds the line's own rate, its
+     * stored tax and an exemption (at the end of this list).
      */
     {
       id: 'discount',
@@ -620,6 +635,9 @@ const ITEMS: OutlineSlot = {
       type: 'text[]',
       required: false,
     },
+    LINE_TAX_RATE,
+    LINE_TAX,
+    LINE_EXEMPT_REASON,
   ],
 };
 
@@ -2898,6 +2916,11 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       STATUS,
       VOIDED_ON,
       PREPARED_BY,
+      TAX_NOTE,
+      TAX_NOTE_TEXT,
+      REFUNDED,
+      CREDITED,
+      CREDITS,
       SERVICE_FROM,
       SERVICE_TO,
       INVOICE_REFERENCE,
@@ -2956,7 +2979,28 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       RECEIPT_PAYMENTS,
     ],
   },
-  'credit-note': { slots: [...SHARED, REFERENCES, TITLE, ...PARTY, PREPARED_BY] },
+  'credit-note': {
+    slots: [
+      // Whom it is for is optional: a self-billed note is made out to the payee, and the app maps a customer when it has one.
+      ...SHARED.map((slot) => (slot === CUSTOMER_NAME ? CUSTOMER_NAME_OPTIONAL : slot)),
+      REFERENCES,
+      TITLE,
+      ...PARTY,
+      PREPARED_BY,
+      // invoice@3's notes and Earnings' self-billed statements (CR-INV-1, CR-INV-2).
+      AMOUNT,
+      REASON,
+      ...STORED_TOTALS,
+      TAX_NOTE,
+      TAX_NOTE_TEXT,
+      SELF_BILLED,
+      PAYEE_NAME,
+      PAYEE_LINES,
+      PAYEE_TAX_NUMBER,
+      PERIOD_FROM,
+      PERIOD_TO,
+    ],
+  },
   quote: {
     slots: [
       ...SHARED,

@@ -16,7 +16,7 @@ contract, so Adminium's own document machinery — the stored mappings, the
 record trigger, the render job — can drive it without knowing which
 implementation it has.
 
-**Build an app's tables on its shapes.** The add-on defines three shapes that an
+**Build an app's tables on its shapes.** The add-on defines four shapes that an
 app builds its own tables on (`addOn.shapes` in `manifest.json`):
 
 - `invoices/invoice@1` — a document (numbered, sent, void), its lines and its
@@ -32,6 +32,21 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
   opening under them ("Works until Friday, Nov 20, 2026"; Adminium 0.3.61 or
   later gives the day, an earlier one prints no such line). An app moves from
   `@1` to `@2` in its own update; `@1` does not change;
+- `invoices/invoice@3` — `@2`, with credit notes and tax per line. `paid` counts
+  what was taken, so a refund never reopens the balance or the pay link; the
+  invoice shows what was `refunded` beside it. A fourth part, `credits`, holds
+  the credit notes, numbered in their own series (`CN-`, from the settings
+  `prefix_credit_note` and `number_start_credit_note`), stamped, locked from the
+  moment they are made and never deleted; `credited` never goes past what was
+  paid. Adminium writes one for each refund made online (one per refund, by its
+  `refund_ref`); staff add one for money given back another way. Each line
+  carries its own `tax_rate` (filled from the invoice's, else the default) or an
+  `exempt_reason`; the invoice's `tax` is the sum of its lines' tax, or nothing
+  under a `tax_note` (`reverse-charge`, which asks for the buyer's
+  `buyer_tax_id`, or `exempt`), whose legal mention and `tax_note_text` print
+  under the figures. The printed invoice shows each rate on the net it is
+  charged on, and the credit notes issued against it; a credit note prints the
+  invoice it corrects. `@2` does not change;
 - `invoices/quote@1` — a document (sent, accepted, declined, withdrawn) and its
   lines.
 

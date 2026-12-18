@@ -118,5 +118,18 @@
   "render.deliveryService": "Způsob doručení",
   "render.item": "Položka",
   "render.variant": "Varianta",
-  "render.sku": "Kód"
+  "render.sku": "Kód",
+  "render.taxOn": "{tax} {rate} ze základu {net}",
+  "render.exempt": "Osvobozeno",
+  "render.reverseCharge": "Přenesená daňová povinnost",
+  "render.reverseChargeMention": "Daň odvede zákazník.",
+  "render.exemptMention": "Osvobozeno od daně.",
+  "render.creditNotes": "Vystavené dobropisy",
+  "render.credited": "Dobropisováno",
+  "render.amountCredited": "Dobropisovaná částka",
+  "render.creditAgainst": "Dobropis k faktuře {number}",
+  "render.why": "Důvod",
+  "render.selfBilledTitle": "Doklad vystavený zákazníkem",
+  "render.selfBilledMention": "Vystaveno zákazníkem jménem dodavatele, jak bylo dohodnuto.",
+  "render.issuedFor": "Vystaveno komu"
 }

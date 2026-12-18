@@ -42,6 +42,8 @@
   "setting.number_start_invoice": "Premier numéro de facture",
   "setting.number_start_receipt": "Premier numéro de reçu",
   "setting.number_start_quote": "Premier numéro de devis",
+  "setting.prefix_credit_note": "Préfixe des avoirs",
+  "setting.number_start_credit_note": "Premier numéro d’avoir",
   "setting.number_start.help": "Les numéros se suivent sans trou à partir d’ici. Le premier numéro ne peut que monter : un numéro déjà attribué ne l’est jamais deux fois.",
   "setting.ladders": "Paliers de relance",
   "setting.ladders.help": "Les jours après l’échéance où chacune des trois relances se prépare. Chacune attend que quelqu’un l’envoie.",

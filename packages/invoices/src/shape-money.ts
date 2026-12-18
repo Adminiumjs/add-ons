@@ -142,3 +142,33 @@ export function isZero(value: string | null): boolean {
   const ratio = ratioOf(value);
   return ratio === null || ratio.n === 0n;
 }
+
+/*
+ * ── invoice@3: A TAX RATE PER LINE (CR-INV-2) ────────────────────────────────
+ *
+ *   a line's tax   = round(amount × tax rate / 100), once, to the currency's
+ *                    decimals; 0 for a line with an exemption reason
+ *   the document   tax = the sum of the stored line taxes, or 0 under a note
+ *                  (reverse charge, exempt) that takes the whole document out
+ *                  total = subtotal + tax, as before
+ *
+ * Rounded per line, not per rate: the per-rate rows a document prints are sums
+ * of stored line figures, so they always add up to the stored tax (D-INV-2).
+ */
+
+/** One line's stored tax. */
+export function lineTax(amount: string | null, taxRate: string | null, exemptReason: string | null, scale: number): string {
+  if (exemptReason !== null && exemptReason !== '') return roundedText(ZERO, scale);
+  const base = ratioOf(amount) ?? ZERO;
+  const rate = ratioOf(taxRate) ?? ZERO;
+  return roundedText(div(mul(base, rate), HUNDRED), scale);
+}
+
+/** The document's stored tax and total from its lines' stored amounts and taxes. */
+export function documentTotalsByLine(lines: readonly { amount: string; tax: string }[], taxNote: string | null, scale: number): ShapeTotals {
+  const subtotal = lines.reduce<Ratio>((sum, line) => add(sum, ratioOf(line.amount) ?? ZERO), ZERO);
+  const taxed = lines.reduce<Ratio>((sum, line) => add(sum, ratioOf(line.tax) ?? ZERO), ZERO);
+  const tax = taxNote === null || taxNote === '' ? roundedText(taxed, scale) : roundedText(ZERO, scale);
+  const subtotalText = roundedText(subtotal, scale);
+  return { subtotal: subtotalText, tax, total: roundedText(add(ratioOf(subtotalText)!, ratioOf(tax)!), scale) };
+}

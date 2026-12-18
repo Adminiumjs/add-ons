@@ -317,7 +317,8 @@ export function layout(input: LayoutInput): Document {
   const { kind, body, facts, words, formats } = input;
   const isVoid = facts.status === 'void' || (kind === 'receipt' && facts.receipt.voided);
   const voidDay = facts.voidedOn === '' ? '' : formats.day(facts.voidedOn);
-  const kindWord = words[KIND_WORDS[kind] ?? 'kindInvoice'];
+  const selfBilled = kind === 'credit-note' && facts.creditNote.selfBilled;
+  const kindWord = selfBilled ? words.selfBilledTitle : words[KIND_WORDS[kind] ?? 'kindInvoice'];
 
   const blocks: Block[] = [letterheadBlock(input)];
   blocks.push(partiesBlock(input, kindWord, isVoid, voidDay));
@@ -335,6 +336,8 @@ export function layout(input: LayoutInput): Document {
     blocks.push(...purchaseOrderBlocks(input));
   } else if (kind === 'receipt' && facts.receipt.amount !== null && !hasLines(input)) {
     blocks.push(...paymentReceiptBlocks(input));
+  } else if (kind === 'credit-note' && facts.creditNote.amount !== null && !hasLines(input)) {
+    blocks.push(...creditNoteBlocks(input, kindWord));
   } else {
     blocks.push(...documentBlocks(input, isVoid));
   }
@@ -347,6 +350,14 @@ export function layout(input: LayoutInput): Document {
     ].filter((part) => part !== '');
     blocks.push({ kind: 'signed', heading: words.acceptedAndSigned, name: facts.quote.signedName, line: parts.join(' · ') });
   }
+
+  if (kind === 'credit-note' && facts.creditNote.reason !== '') blocks.push({ kind: 'passage', heading: words.why, lines: [facts.creditNote.reason] });
+  const mentions = [
+    facts.taxNote === 'reverse-charge' ? words.reverseChargeMention : facts.taxNote === 'exempt' ? words.exemptMention : '',
+    facts.taxNote === '' ? '' : facts.taxNoteText,
+    selfBilled ? words.selfBilledMention : '',
+  ].filter((line) => line !== '');
+  if (mentions.length > 0 && kind !== 'statement') blocks.push({ kind: 'passage', heading: '', lines: mentions });
 
   if (body.notes !== '') blocks.push({ kind: 'passage', heading: words.notes, lines: [body.notes] });
 
@@ -414,12 +425,17 @@ function partiesBlock(input: LayoutInput, kindWord: string, isVoid: boolean, voi
           ? words.receivedFrom
           : kind === 'statement'
             ? words.statementFor
-            : words.to;
-  const toName = order ? facts.purchaseOrder.supplierName : body.customerName;
+            : kind === 'credit-note' && facts.creditNote.selfBilled
+              ? words.issuedFor
+              : words.to;
+  const payee = kind === 'credit-note' && facts.creditNote.selfBilled && facts.creditNote.payeeName !== '';
+  const toName = order ? facts.purchaseOrder.supplierName : payee ? facts.creditNote.payeeName : body.customerName;
   const toLines = (
     order
       ? [facts.purchaseOrder.supplierEmail]
-      : [
+      : payee
+        ? [...facts.creditNote.payeeLines, facts.creditNote.payeeTaxNumber === '' ? '' : fill(words.taxNumber, { number: facts.creditNote.payeeTaxNumber })]
+        : [
           facts.customerContact,
           ...body.customer,
           facts.customerTaxNumber === '' ? '' : fill(words.taxNumber, { number: facts.customerTaxNumber }),
@@ -603,7 +619,13 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
       if (!isZero(off) && !isPositive(off)) rows.push({ label: words.reduction, value: money(off), emphasis: false });
     }
     if (delivery !== null) rows.push(deliveryRow(delivery));
-    if (!isZero(tax) || (facts.taxRate !== null && facts.taxRate !== 0)) {
+    const byRate = facts.taxNote === '' ? taxByRate(facts.storedLines, scale) : null;
+    if (byRate !== null) {
+      // invoice@3: each rate on the net it is charged on, from the stored line figures, so the rows add up to the stored tax.
+      for (const group of byRate) {
+        rows.push({ label: fill(words.taxOn, { tax: taxWord, rate: formats.percent(group.rate / 100), net: money(group.net) }), value: money(group.tax), emphasis: false });
+      }
+    } else if (facts.taxNote === '' && (!isZero(tax) || (facts.taxRate !== null && facts.taxRate !== 0))) {
       const rate = facts.taxRate === null ? '' : ` ${formats.percent(facts.taxRate / 100)}`;
       rows.push({ label: `${taxWord}${rate}`, value: money(tax), emphasis: false });
     }
@@ -692,7 +714,42 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
       due: money(due ?? totalText),
     });
   }
+  // invoice@3: the invoice stays paid; each credit note issued against it says what went back.
+  if (input.kind === 'invoice' && facts.credits.length > 0 && !isVoid) {
+    blocks.push({
+      kind: 'ledger',
+      heading: words.creditNotes,
+      rows: facts.credits.map((credit) => ({
+        date: credit.issuedOn === '' ? '' : formats.day(credit.issuedOn),
+        method: [credit.number, credit.reason].filter((part) => part !== '').join(' · '),
+        amount: money(credit.amount),
+      })),
+      dueLabel: words.credited,
+      due: money(facts.credited ?? sumText(facts.credits.map((credit) => credit.amount), facts.scale)),
+    });
+  }
   return blocks;
+}
+
+/**
+ * The stored lines' tax by rate (invoice@3): the net each rate is charged on
+ * and the tax, both summed from the stored line figures. Lines with an
+ * exemption are left out (their reason is printed under them). `null` when no
+ * line carries a rate of its own, so every earlier document draws as it did.
+ */
+function taxByRate(lines: readonly StoredLine[] | null, scale: number): { rate: number; net: string; tax: string }[] | null {
+  if (lines === null || !lines.some((line) => line.taxRate !== null || line.exemptReason !== '')) return null;
+  const groups = new Map<number, { net: string[]; tax: string[] }>();
+  for (const line of lines) {
+    if (line.exemptReason !== '' || line.taxRate === null) continue;
+    const group = groups.get(line.taxRate) ?? { net: [], tax: [] };
+    group.net.push(line.amount ?? '0');
+    group.tax.push(line.tax ?? '0');
+    groups.set(line.taxRate, group);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => b - a)
+    .map(([rate, group]) => ({ rate, net: sumText(group.net, scale), tax: sumText(group.tax, scale) }));
 }
 
 const NO_LINE_FACTS: LineFacts = { date: '', options: [] };
@@ -751,6 +808,18 @@ function storedLineRow(line: StoredLine, input: LayoutInput): { cells: string[];
     const off = line.discountKind === 'percent' ? formats.percent(line.discount) : formats.money(String(line.discount));
     note = fill(words.lessDiscount, { amount: off });
   }
+  // invoice@3: what the line is taxed at, or why it is not.
+  const taxed =
+    line.exemptReason !== ''
+      ? `${words.exempt}: ${line.exemptReason}`
+      : facts.taxNote === 'reverse-charge' && line.taxRate !== null
+        ? words.reverseCharge
+        : facts.taxNote === 'exempt' && line.taxRate !== null
+          ? words.exempt
+          : line.taxRate === null
+            ? ''
+            : `${facts.taxName !== '' ? facts.taxName : words.tax} ${formats.percent(line.taxRate / 100)}`;
+  if (taxed !== '') note = note === '' ? taxed : `${note}\n${taxed}`;
   return {
     cells: [line.desc, line.share === null ? formats.quantity(line.qty) : formats.percent(line.share), formats.money(line.rate), formats.money(amount)],
     note,
@@ -775,6 +844,17 @@ function paymentReceiptBlocks(input: LayoutInput): Block[] {
       rows: [{ cells: [description, formats.quantity('1'), formats.money(amount), formats.money(amount)], note: '' }],
     },
     { kind: 'ladder', rows },
+  ];
+}
+
+/** A credit note against an invoice (invoice@3's credits part): one line for what it credits, and the amount. */
+function creditNoteBlocks(input: LayoutInput, kindWord: string): Block[] {
+  const { extras, facts, words, formats } = input;
+  const amount = facts.creditNote.amount!;
+  const description = extras.references === '' ? kindWord : fill(words.creditAgainst, { number: extras.references });
+  return [
+    { kind: 'items', columns: itemColumns(words), rows: [{ cells: [description, formats.quantity('1'), formats.money(amount), formats.money(amount)], note: '' }] },
+    { kind: 'ladder', rows: [{ label: words.amountCredited, value: formats.money(amount), emphasis: true }] },
   ];
 }
 
