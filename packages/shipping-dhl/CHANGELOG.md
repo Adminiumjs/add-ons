@@ -1,5 +1,7 @@
 # @adminium/add-on-shipping-dhl
 
+## 1.0.48
+
 ## 1.0.47
 
 ## 1.0.46

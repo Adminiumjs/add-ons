@@ -1,5 +1,7 @@
 # @adminium/add-on-payments-stripe
 
+## 1.0.48
+
 ## 1.0.47
 
 ## 1.0.46

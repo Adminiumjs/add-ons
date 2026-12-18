@@ -1,5 +1,7 @@
 # @adminium/add-on-google-reviews
 
+## 1.0.48
+
 ## 1.0.47
 
 ## 1.0.46
