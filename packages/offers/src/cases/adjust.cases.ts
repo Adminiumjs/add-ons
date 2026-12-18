@@ -335,6 +335,53 @@ export const ADJUST_CASES: readonly AdjustCase[] = [
     expect: { order: '0.00', applied: [], refused: [{ typed: 'PK-TENCLASSES1', reason: 'used-up' }] },
   },
   {
+    name: 'A13 two packs: the one that ends sooner is used first, whatever order they came in (CR-OFFERS-1)',
+    input: ask({
+      lines: [other('1', 'Class', '15.00', 2)],
+      codes: [typedVoucher('held:7', { ...CLASSES, id: 7, expires_on: '2027-03-31', uses_left: 6 }), typedVoucher('held:8', { ...CLASSES, id: 8, expires_on: '2026-10-31', uses_left: 6 })],
+      more: { point: 'post' },
+    }),
+    expect: { order: '30.00', applied: [{ line: '1', voucher: '8', kind: 'pack', amount: '30.00' }], refused: [] },
+    also: { uses: [{ offer: null, code: null, voucher: '8', amount: '30.00', units: 2 }] },
+  },
+  {
+    name: 'A13 …the one ending sooner covers what it has left, the next the rest; one with no last day comes last',
+    input: ask({
+      lines: [other('1', 'Class', '15.00', 3)],
+      codes: [
+        typedVoucher('held:9', { ...CLASSES, id: 9, expires_on: null, uses_left: 6 }),
+        typedVoucher('held:7', { ...CLASSES, id: 7, expires_on: '2027-03-31', uses_left: 6 }),
+        typedVoucher('held:8', { ...CLASSES, id: 8, expires_on: '2026-10-31', uses_taken: 9, uses_left: 1 }),
+      ],
+      more: { point: 'post' },
+    }),
+    expect: { order: '45.00', applied: [{ line: '1', voucher: '8', kind: 'pack', amount: '15.00' }, { line: '1', voucher: '7', kind: 'pack', amount: '30.00' }], refused: [] },
+    also: { uses: [{ offer: null, code: null, voucher: '8', amount: '15.00', units: 1 }, { offer: null, code: null, voucher: '7', amount: '30.00', units: 2 }] },
+  },
+  {
+    name: 'A13 …of two ending the same day, the one with fewer uses left',
+    input: ask({ lines: [other('1', 'Class', '15.00')], codes: [typedVoucher('held:7', { ...CLASSES, id: 7, expires_on: '2026-10-31', uses_left: 6 }), typedVoucher('held:8', { ...CLASSES, id: 8, expires_on: '2026-10-31', uses_left: 2 })] }),
+    expect: { order: '15.00', applied: [{ line: '1', voucher: '8', kind: 'pack', amount: '15.00' }], refused: [] },
+  },
+  {
+    name: 'A13 a pack covers a line with no price: a use taken, nothing off (CR-OFFERS-1)',
+    input: ask({ lines: [other('1', 'Class', '0.00')], codes: [typedVoucher('held:5', CLASSES)], more: { point: 'post' } }),
+    expect: { order: '0.00', lines: { '1': '0.00' }, applied: [{ line: '1', voucher: '5', kind: 'pack', amount: '0.00', typed: true }], refused: [] },
+    also: { uses: [{ offer: null, code: null, voucher: '5', amount: '0.00', units: 1 }] },
+  },
+  {
+    name: 'A13 …and a priced line beside it: the priced class first, then the unpriced one, two uses',
+    input: ask({ lines: [other('1', 'Class', '0.00'), other('2', 'Class', '15.00')], codes: [typedVoucher('held:5', CLASSES)], more: { point: 'post' } }),
+    expect: { order: '15.00', lines: { '1': '0.00', '2': '15.00' }, refused: [] },
+    also: { uses: [{ offer: null, code: null, voucher: '5', amount: '15.00', units: 2 }] },
+  },
+  {
+    name: 'A13 a voucher for a thing is never spent on a line with no price',
+    input: ask({ lines: [other('1', 'Massage 60 min', '0.00')], codes: [typedVoucher('VC-MASSAGE0001', MASSAGE)], more: { point: 'post' } }),
+    expect: { order: '0.00', applied: [], refused: [] },
+    also: { uses: [] },
+  },
+  {
     name: 'A14 two five-dollar vouchers on four dollars: the first takes it all, the second nothing',
     input: ask({ lines: [line('1', 'PEN-BLK', 2)], codes: [typedVoucher('VC-LEAFLET0001', LEAFLET(101)), typedVoucher('VC-LEAFLET0002', LEAFLET(102))], more: { point: 'post' } }),
     expect: { order: '4.00', applied: [{ line: '1', voucher: '101', kind: 'voucher', amount: '4.00' }], refused: [] },

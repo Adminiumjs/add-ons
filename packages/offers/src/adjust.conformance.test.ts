@@ -44,12 +44,20 @@ describe('what the shared suite does not compare', () => {
     for (const one of ADJUST_CASES.filter((candidate) => candidate.also?.told === undefined)) expect(provider.adjust(one.input).told, one.name).toBeUndefined();
   });
 
-  it('never reports a use while a line is written, and never one for nothing', () => {
+  it('never reports a use while a line is written, and never one for nothing but a pack’s on a line with no price', () => {
     for (const one of ADJUST_CASES) {
       const answer = provider.adjust(one.input);
+      const unpriced = new Set(one.input.lines.filter((line) => Number(line.amount) === 0).map((line) => line.key));
       if (one.input.point !== 'post') expect(answer.uses, one.name).toEqual([]);
-      for (const use of answer.uses) expect(Number(use.amount), one.name).toBeGreaterThan(0);
-      for (const applied of answer.applied) expect(Number(applied.amount), one.name).toBeGreaterThan(0);
+      for (const use of answer.uses) {
+        // CR-OFFERS-1: a pack covering a line with no price takes a use, and nothing off.
+        if (Number(use.amount) === 0) expect(use.voucher !== null && (use.units ?? 0) >= 1 && answer.applied.some((applied) => applied.voucher === use.voucher && applied.kind === 'pack' && unpriced.has(applied.line)), one.name).toBe(true);
+        else expect(Number(use.amount), one.name).toBeGreaterThan(0);
+      }
+      for (const applied of answer.applied) {
+        if (applied.kind === 'pack' && unpriced.has(applied.line)) expect(Number(applied.amount), one.name).toBe(0);
+        else expect(Number(applied.amount), one.name).toBeGreaterThan(0);
+      }
     }
   });
 

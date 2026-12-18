@@ -195,6 +195,17 @@ export function take(standing: Standing, source: Source, shares: Map<number, big
  * says its units stand at afterwards (a run may come back as several). The
  * line loses exactly what its units lost.
  */
+/**
+ * A pack's uses on units worth nothing (an unpriced line a pack covers): the
+ * uses are recorded, on the lines they were taken from, and nothing comes off.
+ */
+export function takeUses(standing: Standing, source: Source, lines: readonly number[], units: number): Taken | null {
+  if (units < 1 || lines.length > room(standing)) return null;
+  const taken: Taken = { source, shares: new Map(lines.map((at) => [at, 0n])), total: 0n, units };
+  standing.taken.push(taken);
+  return taken;
+}
+
 export function takeUnits(standing: Standing, source: Source, change: Map<number, Run[]>, units?: number): Taken | null {
   const shares = new Map<number, bigint>();
   for (const [at, after] of change) shares.set(at, standing.left[at]! - after.reduce((total, run) => total + run.value * BigInt(run.count), 0n));

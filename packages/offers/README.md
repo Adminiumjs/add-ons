@@ -170,6 +170,16 @@ own mail about the period tells them. A refunded period is recalled with
 `even_if_used`: the uses taken stand, the rest is gone, and the recall is never
 refused. A pack holds at most 50 uses, so a membership with no limit makes none.
 
+**Which pack is used.** An order may name several packs, typed or held
+(`held:<key>`, a member's own): Offers uses the one that ends sooner first, by
+its last day (one with none comes last), then the one with fewer uses left, then
+the order they came in. A later pack covers only what the earlier ones left; one
+left with nothing to cover is not used and refuses nothing, so an app may name
+every pack a member holds. A pack also covers a line with no price (a lesson a
+membership's credit opens): it takes a use and takes nothing off, and the use is
+recorded at the order's post as any other. A voucher for a thing is never spent
+on a line with no price.
+
 **A pack's money goes back through the cancel, and no other way.** A refund row
 that does not cancel the order runs no recall, so the pack would stay usable. A
 host keeps the refund of a pack sale behind the cancel.
