@@ -1,0 +1,20 @@
+{
+  "Media item": "媒體檔案",
+  "Media": "媒體",
+  "Title": "標題",
+  "File": "檔案",
+  "Kind": "類型",
+  "Picture": "圖片",
+  "Video": "影片",
+  "Document": "文件",
+  "Alt text": "替代文字",
+  "Caption": "配文",
+  "Tags": "標籤",
+  "Made with AI": "由 AI 生成",
+  "Source": "來源",
+  "For table": "所屬資料表",
+  "For record": "所屬紀錄",
+  "Added": "新增時間",
+  "Changed": "修改時間",
+  "Media manager": "媒體管理員"
+}

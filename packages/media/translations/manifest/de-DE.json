@@ -1,0 +1,20 @@
+{
+  "Media item": "Medium",
+  "Media": "Medien",
+  "Title": "Titel",
+  "File": "Datei",
+  "Kind": "Art",
+  "Picture": "Bild",
+  "Video": "Video",
+  "Document": "Dokument",
+  "Alt text": "Alternativtext",
+  "Caption": "Begleittext",
+  "Tags": "Schlagwörter",
+  "Made with AI": "Mit KI erstellt",
+  "Source": "Quelle",
+  "For table": "Für Tabelle",
+  "For record": "Für Datensatz",
+  "Added": "Hinzugefügt",
+  "Changed": "Geändert",
+  "Media manager": "Medien verwalten"
+}

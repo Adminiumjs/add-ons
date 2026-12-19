@@ -100,6 +100,8 @@ describe('release shape: discovery', () => {
       'forms',
       // The second door a stranger uses: a website chat whose every conversation and message Adminium writes.
       'live-chat',
+      // A library of the business's own pictures, videos and PDFs, uploaded through the data kit into a file column of its own.
+      'media',
       // The first that provides `lead-source@1`: one server half the engine calls per source, each with only its own key and hosts.
       'lead-finder',
       // The third door a stranger uses: landing pages Adminium draws, publishes under its own seal and counts the views of.

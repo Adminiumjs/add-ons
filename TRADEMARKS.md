@@ -72,6 +72,7 @@ including the ones that name no company.
 | Landing pages | `packages/pages` | `LPG` | *(none)* | — |
 | Customiser | `packages/customiser` | `CZ` | *(none)* | — |
 | Earnings | `packages/earnings` | `ERN` | *(none)* | — |
+| Media | `packages/media` | `MED` | *(none)* | — |
 | Card payments | `packages/payments-stripe` | `CP` | **Stripe**, **Link**; ways to pay it names: **PayPal**, **Apple Pay**, **Google Pay**, **Klarna**; card schemes: **Visa**, **Mastercard**, **American Express**, **Interac** | Stripe, Inc.; PayPal, Inc.; Apple Inc.; Google LLC; Klarna Bank AB; Visa Inc.; Mastercard International Incorporated; American Express Company; Interac Corp. |
 | Wallet payments | `packages/payments-paypal` | `WP` | **PayPal** | PayPal, Inc. |
 | Card readers | `packages/payments-square` | `CR` | **Square**, **Square Terminal**; a card scheme it names: **Interac** | Block, Inc.; Interac Corp. |
@@ -1163,3 +1164,42 @@ database and shown only to the roles the operator gives them.
 It claims no affiliation with, and no endorsement by, any company, and none is
 implied by the words a payee or an operator types into it.
 
+---
+
+# Media — references no third-party trademarks
+
+## Why an add-on of pictures, videos and PDFs references no mark
+
+"Picture", "video", "caption" and "tag" are ordinary words for the files a
+business keeps for its posts, banners and brochures. **Every item here is the
+operator's own row, and every file the operator's own upload**, kept in their
+own database and their own file storage by their own Adminium. Nothing is
+uploaded to, hosted on or fetched from anybody's media or image service.
+
+What this section is about is the marks the PACKAGE ITSELF could have named, in
+its code, its manifest and its words, and did not:
+
+- **No image, video or storage service.** A file goes through the dashboard's
+  own files route into whatever storage the operator set up in Adminium; the
+  add-on names none and reaches no address.
+- **No social network.** A caption is "a post's text"; the add-on names no
+  network it could be posted to, and posts nothing.
+- **No AI service.** "Made with AI" is a mark on a row, set by whatever made
+  the file; the add-on names no AI product and calls none.
+- **File formats by their short names only.** PNG, JPEG, WebP, GIF, MP4, WebM
+  and PDF are named to say which files the column takes, as the engine's own
+  file rule names them, and for nothing else.
+
+## Affiliation
+
+The add-on is not affiliated with, endorsed by or sponsored by any company,
+because it deals with none: it connects to nothing, holds no credential, names
+no service and reaches no address.
+
+## How the claim is kept true
+
+`COMPANY_MARKS` in `packages/media/src/add-on-facts.ts` is the executable half
+of this section, and it is empty. The package's `sources.test.ts` checks that
+list, that the manifest declares no connection, and that no source file names
+an address; `dist.test.ts` reads every built byte for the words that may not
+ship.
