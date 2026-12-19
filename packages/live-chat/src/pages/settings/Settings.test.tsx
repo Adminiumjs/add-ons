@@ -319,6 +319,7 @@ describe('saving', () => {
       theme: 'dark',
       takes_app: null,
       holidays: null,
+      needs_someone: false,
     });
     expect(world.toasts.at(-1)?.title).toBe('Chat settings saved');
   });
@@ -388,5 +389,40 @@ describe('public holidays and where chats go', () => {
     cleanup();
     await draw();
     expect(screen.queryByText('Closed on the public holidays of')).toBeNull();
+  });
+});
+
+describe('showing the chat as open only while someone is available', () => {
+  const served: Answer = (_method, path) => (path === '/api/v1/chat/live-chat/available' ? { data: { mine: { available: false, here: false }, people: [], someone: false, needsSomeone: false } } : undefined);
+
+  it('is off as installed, and on once switched, with what it does said beside it', async () => {
+    await draw({ answer: served });
+    const hours = card('Opening hours');
+    const toggle = within(hours).getByRole('switch', { name: 'Show as open only while someone is available' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(within(hours).getByText(/the chat window says nobody is available right now\. Automatic answers still reply/)).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(within(hours).getByRole('switch', { name: 'Show as open only while someone is available' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved()?.['needs_someone']).toBe(true));
+  });
+
+  it('reads a row that has it on, in each engine\'s way of saying yes, and a row made before the column as off', async () => {
+    for (const on of [true, 1, '1']) {
+      await draw({ row: { needs_someone: on }, answer: served });
+      expect(screen.getByRole('switch', { name: 'Show as open only while someone is available' }).getAttribute('aria-checked'), String(on)).toBe('true');
+      cleanup();
+    }
+    await draw({ answer: served });
+    expect(screen.getByRole('switch', { name: 'Show as open only while someone is available' }).getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('is offered to a settings manager who reads no chat, and not on an Adminium that cannot say who is there', async () => {
+    await draw({ answer: (_method, path) => (path === '/api/v1/chat/live-chat/available' ? (() => { throw new Refused('TABLE_FORBIDDEN'); })() : undefined) });
+    expect(screen.getByRole('switch', { name: 'Show as open only while someone is available' })).toBeTruthy();
+    cleanup();
+    const gone = Object.assign(new Error('Not found'), { status: 404, code: 'NOT_FOUND' });
+    await draw({ answer: (_method, path) => (path === '/api/v1/chat/live-chat/available' ? (() => { throw gone; })() : undefined) });
+    expect(screen.queryByRole('switch', { name: 'Show as open only while someone is available' })).toBeNull();
   });
 });

@@ -22,6 +22,7 @@
  *   GET  tickets                     open tickets an "Add to a ticket" search finds
  *   GET  inbox                       a page of the inbox, its order and its counts
  *   GET  holidays                    the holiday sets the hours may close on
+ *   GET  available / POST available  my "Available" switch, and who is there to answer
  *
  * An Adminium older than the ticket routes answers them 404: the page then
  * shows what it showed before (an enquiry, the inbox read in the page).
@@ -159,6 +160,27 @@ export interface Holidays {
   chosen: string | null;
 }
 
+/** One colleague whose "Available" switch is on, and whether they are at a dashboard now. */
+export interface HerePerson extends ChatPerson {
+  here: boolean;
+}
+
+/** My own switch, who else is switched on, whether anyone is there, and whether the website shows it. */
+export interface Availability {
+  mine: { available: boolean; here: boolean };
+  people: readonly HerePerson[];
+  someone: boolean;
+  needsSomeone: boolean;
+}
+
+/** An availability answer as read: null when it does not have the shape. */
+function availabilityOf(read: unknown): Availability | null {
+  if (typeof read !== 'object' || read === null) return null;
+  const one = read as Partial<Availability>;
+  if (typeof one.mine !== 'object' || one.mine === null || !Array.isArray(one.people)) return null;
+  return { mine: { available: one.mine.available === true, here: one.mine.here === true }, people: one.people, someone: one.someone === true, needsSomeone: one.needsSomeone === true };
+}
+
 const data = <T,>(reply: unknown): T => (reply as { data: T }).data;
 const query = (params: Record<string, string | number | undefined>): string => {
   const pairs = Object.entries(params).filter((pair): pair is [string, string | number] => pair[1] !== undefined && pair[1] !== '');
@@ -210,6 +232,10 @@ export const chatRoutes = {
       const read = data<Holidays | undefined>(await api.get(`${BASE}/holidays`));
       return Array.isArray(read?.sets) ? read : null;
     }),
+  /** My switch and who is there; null on an Adminium without the route. */
+  available: async (): Promise<Availability | null> => orNone(async () => availabilityOf(data<unknown>(await api.get(`${BASE}/available`)))),
+  /** My switch on or off; answers who is there now. */
+  setAvailable: async (available: boolean): Promise<Availability | null> => availabilityOf(data<unknown>(await api.post(`${BASE}/available`, { available }))),
   draft: async (id: string): Promise<{ draft: string; tokens: number }> => data<{ draft: string; tokens: number }>(await api.post(conversation(id, 'draft'), {})),
   pause: async (): Promise<{ pausedUntil: string | null }> => data<{ pausedUntil: string | null }>(await api.get(`${BASE}/pause`)),
   resume: async (): Promise<{ resumed: boolean }> => data<{ resumed: boolean }>(await api.post(`${BASE}/resume`, {})),

@@ -477,3 +477,69 @@ describe('the inbox Adminium orders', () => {
     expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
   });
 });
+
+describe('who is here, where Adminium says it', () => {
+  const AVAILABLE = '/api/v1/chat/live-chat/available';
+  const state = (mine: boolean, more: Record<string, unknown> = {}) => ({
+    data: {
+      mine: { available: mine, here: mine },
+      people: mine ? [{ id: DANA, name: 'Dana Whitlock', firstName: 'Dana', initials: 'DW', here: true }, { id: SAM, name: 'Sam Okafor', firstName: 'Sam', initials: 'SO', here: false }] : [{ id: SAM, name: 'Sam Okafor', firstName: 'Sam', initials: 'SO', here: false }],
+      someone: mine,
+      needsSomeone: true,
+      ...more,
+    },
+  });
+  const switchOf = (): HTMLElement => screen.getByRole('button', { name: 'Available' });
+
+  it('shows my own switch, off, nobody here, and that the website tells visitors so', async () => {
+    await draw({ answer: (method, path) => (method === 'get' && path === AVAILABLE ? state(false) : undefined) });
+    await waitFor(() => expect(switchOf().getAttribute('aria-pressed')).toBe('false'));
+    expect(screen.getByText('Here now:')).toBeTruthy();
+    expect(screen.getByText('Nobody')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Nobody is available, so your website tells visitors nobody is there right now.');
+  });
+
+  it('switches me on, and lists who is here by name, the away line gone', async () => {
+    const sent: unknown[] = [];
+    await draw({
+      answer: (method, path, payload) => {
+        if (path !== AVAILABLE) return undefined;
+        if (method === 'post') {
+          sent.push(payload);
+          return state(true);
+        }
+        return state(false);
+      },
+    });
+    await waitFor(() => expect(switchOf().getAttribute('aria-pressed')).toBe('false'));
+    fireEvent.click(switchOf());
+    await waitFor(() => expect(switchOf().getAttribute('aria-pressed')).toBe('true'));
+    expect(sent).toEqual([{ available: true }]);
+    const here = screen.getByRole('list', { name: 'Who is here now' });
+    // Dana is here; Sam's switch is on but he is away, so he is not listed.
+    expect(within(here).getAllByRole('listitem').map((item) => item.getAttribute('title'))).toEqual(['Dana Whitlock']);
+    expect(screen.queryByText(/your website tells visitors/)).toBeNull();
+  });
+
+  it('says nothing of the website while it does not show who is there', async () => {
+    await draw({ answer: (method, path) => (method === 'get' && path === AVAILABLE ? state(false, { needsSomeone: false }) : undefined) });
+    await waitFor(() => expect(switchOf()).toBeTruthy());
+    expect(screen.queryByText(/your website tells visitors/)).toBeNull();
+  });
+
+  it('shows a reader who is here, with no switch of their own', async () => {
+    world.cannot.add('update:conversations');
+    await draw({ answer: (method, path) => (method === 'get' && path === AVAILABLE ? state(false, { people: [{ id: SAM, name: 'Sam Okafor', firstName: 'Sam', initials: 'SO', here: true }], someone: true }) : undefined) });
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Who is here now' })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Available' })).toBeNull();
+  });
+
+  it('shows none of it on an Adminium without the route', async () => {
+    const gone = Object.assign(new Error('Not found'), { status: 404, code: 'NOT_FOUND' });
+    await draw({ answer: (_method, path) => (path === AVAILABLE ? (() => { throw gone; })() : undefined) });
+    await act(async () => undefined);
+    expect(screen.queryByRole('button', { name: 'Available' })).toBeNull();
+    expect(screen.queryByText('Here now:')).toBeNull();
+    expect(chatCalls()).toContain(`get ${AVAILABLE}`);
+  });
+});

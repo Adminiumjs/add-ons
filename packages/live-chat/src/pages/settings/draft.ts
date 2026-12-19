@@ -4,7 +4,8 @@
  * Read from the one settings row into a draft the page changes, and written
  * back by "Save changes" as the columns Adminium reads (`hours`, `welcome`,
  * `outside_words`, `automatic`, `daily_tokens`, `milo_drafts`, `tell`,
- * `transcripts_months`, `theme`, `closed_until`, `takes_app`, `holidays`). A JSON column left empty
+ * `transcripts_months`, `theme`, `closed_until`, `takes_app`, `holidays`,
+ * `needs_someone`). A JSON column left empty
  * means the stock words, no hours (always outside hours) and "tell every
  * reader": the page writes null, never an empty object, for those.
  */
@@ -48,6 +49,8 @@ export interface Draft {
   takesApp: string;
   /** The holiday set the hours close on (`GB/england-and-wales`); empty: none. */
   holidays: string;
+  /** The website shows the chat as open only while someone is available (Adminium says who is there). */
+  needsSomeone: boolean;
 }
 
 /**
@@ -126,6 +129,7 @@ export function draftOf(row: DataRow | undefined): Draft {
     theme,
     takesApp: typeof row?.['takes_app'] === 'string' ? row['takes_app'] : '',
     holidays: typeof row?.['holidays'] === 'string' ? row['holidays'] : '',
+    needsSomeone: yes(row?.['needs_someone']),
   };
 }
 
@@ -186,6 +190,7 @@ export function valuesOf(draft: Draft): Record<string, DataValue> {
     transcripts_months: draft.months,
     takes_app: draft.takesApp === '' ? null : draft.takesApp,
     holidays: draft.holidays === '' ? null : draft.holidays,
+    needs_someone: draft.needsSomeone,
     theme: draft.theme,
   };
 }

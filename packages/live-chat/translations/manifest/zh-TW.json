@@ -68,5 +68,6 @@
   "Chat settings manager": "聊天設定管理員",
   "Live chat": "線上聊天",
   "Chats become tickets in": "聊天轉為工單的位置",
-  "Closed on the public holidays of": "在以下地區的國定假日關閉"
+  "Closed on the public holidays of": "在以下地區的國定假日關閉",
+  "Show as open only while someone is available": "僅在有人有空時顯示為營業中"
 }

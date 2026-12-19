@@ -1125,6 +1125,21 @@
               "zh-CN": "在以下地区的公共假日关闭",
               "zh-TW": "在以下地區的國定假日關閉"
             }
+          },
+          {
+            "ref": "needs_someone",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Show as open only while someone is available",
+              "de-DE": "Nur als geöffnet zeigen, solange jemand verfügbar ist",
+              "fr-FR": "Afficher comme ouvert seulement quand quelqu’un est disponible",
+              "da-DK": "Vis som åben kun, mens nogen er tilgængelig",
+              "cs-CZ": "Zobrazovat jako otevřeno, jen když je někdo k dispozici",
+              "ar-EG": "العرض كمفتوح فقط أثناء توفر أحد",
+              "zh-CN": "仅在有人有空时显示为营业中",
+              "zh-TW": "僅在有人有空時顯示為營業中"
+            }
           }
         ]
       }

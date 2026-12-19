@@ -119,6 +119,9 @@ describe('the chat tables', () => {
     expect(columnOf('settings', 'daily_tokens').default).toBe(0);
     expect(columnOf('settings', 'milo_drafts').default).toBe(false);
     expect(columnOf('settings', 'theme').default).toBe('light');
+    // "Show as open only while someone is available": off as installed, and as an update adds it to a chat made before it.
+    expect(columnOf('settings', 'needs_someone')).toMatchObject({ type: 'bool', default: false });
+    expect(columnOf('settings', 'needs_someone').nullable).toBeUndefined();
   });
 
   it('every other column of a table Adminium alone writes may be left out of its insert', () => {
