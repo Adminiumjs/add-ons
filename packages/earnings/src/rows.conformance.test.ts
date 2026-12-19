@@ -8,11 +8,11 @@
  * would run, in the bare context a save runs it in.
  */
 import { postingRowsConformance, type PostingRowsCase } from '@adminium/add-on-contracts/testing';
-import type { PlannedRow } from '@adminium/add-on-contracts';
+import type { PlannedRow, PostingScalar } from '@adminium/add-on-contracts';
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
-import { correctionOf, ELLA, hugosSale, KOFI, memberShare, moneyEvent, payoutOf, statementOf } from './cases.ts';
+import { correctionOf, ELLA, hugosSale, KOFI, memberMonthClose, memberShare, moneyEvent, payoutOf, statementOf } from './cases.ts';
 import { plusDays } from './rows.ts';
 import { buildForReal } from './testing/build.ts';
 import { builtProvider, builtServer } from './testing/vm.ts';
@@ -36,6 +36,20 @@ const CASES: PostingRowsCase[] = [
         { op: 'insert', table: 'lines', values: { payee_id: 1, kind: 'share', basis: '57.50', amount: '28.75', rule_id: 11, payable_on: '2026-10-18' } },
         // The business's 20 % of the price less VAT: Ella's €11.80 (T18).
         { op: 'insert', table: 'lines', values: { payee_id: 2, kind: 'referral', basis: '59.00', amount: '11.80', payable_on: '2026-10-18' } },
+      ],
+    },
+  },
+  {
+    name: 'a call of two lines: a sale of each, both with the call’s source, each line’s key in its refs',
+    input: memberMonthClose(),
+    expect: {
+      rows: [
+        { op: 'insert', table: 'lines', values: { payee_id: null, kind: 'sale', amount: '12.67', source_table: 'app_lp_member_months', source_row: '5', ref: 'app_lp_member_months:5:21:sale' } },
+        { op: 'insert', table: 'lines', values: { payee_id: null, kind: 'vat', amount: '-2.37', ref: 'app_lp_member_months:5:21:vat' } },
+        // Kofi's rule names course 7: 50 % of the slice less VAT (no fee).
+        { op: 'insert', table: 'lines', values: { payee_id: 1, kind: 'share', basis: '10.30', amount: '5.15', ref: 'app_lp_member_months:5:21:share:11' } },
+        { op: 'insert', table: 'lines', values: { payee_id: null, kind: 'sale', amount: '6.33', source_table: 'app_lp_member_months', source_row: '5', ref: 'app_lp_member_months:5:22:sale' } },
+        { op: 'insert', table: 'lines', values: { payee_id: null, kind: 'vat', amount: '-1.18', ref: 'app_lp_member_months:5:22:vat' } },
       ],
     },
   },
@@ -109,6 +123,30 @@ describe('what the conformance suite does not compare', () => {
   it('writes only the business’s lines for a sale with no code and nothing a rule names', () => {
     const out = provider.rows(hugosSale({ code: null, what: { table: 'app_lp_bundles', row: '2' } }));
     expect(lines(out.rows).map((values) => values['kind'])).toEqual(['sale', 'vat', 'fee']);
+  });
+
+  it('keeps a one-line call’s refs as they were (1.0.49): the source and the kind, no line key', () => {
+    expect(lines(provider.rows(hugosSale()).rows).map((values) => values['ref'])).toEqual([
+      'app_lp_payments:41:sale',
+      'app_lp_payments:41:vat',
+      'app_lp_payments:41:fee',
+      'app_lp_payments:41:share:11',
+      'app_lp_payments:41:referral',
+    ]);
+  });
+
+  it('gives back both sales of a two-line call on a refund of its source, in proportion', () => {
+    const written = lines(provider.rows(memberMonthClose()).rows).map((values, n) => ({ id: 201 + n, ...values }) as Record<string, PostingScalar | null>);
+    expect(new Set(written.map((values) => values['ref'])).size).toBe(written.length);
+    const event = moneyEvent('refund', '9.50', '2026-10-02');
+    const out = provider.rows({ ...event, lines: [{ ...event.lines[0]!, inputs: { ...event.lines[0]!.inputs, payment: { table: 'app_lp_member_months', row: '5' } } }], reads: { made: written, payees: [KOFI] } });
+    expect(lines(out.rows).map((values) => [values['payee_id'], values['kind'], values['amount']])).toEqual([
+      [null, 'refund', '-6.34'],
+      [null, 'vat', '1.19'],
+      [1, 'refused', '-2.58'],
+      [null, 'refund', '-3.17'],
+      [null, 'vat', '0.59'],
+    ]);
   });
 
   it('gives back no more than was taken', () => {

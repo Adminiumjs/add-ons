@@ -19,7 +19,7 @@
   ],
   "capabilities": [],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.14",
+    "minAdminiumVersion": "0.4.1",
     "requires": []
   },
   "navGroups": [
@@ -520,6 +520,21 @@
         "appGrants": {
           "actions": [
             "read"
+          ]
+        },
+        "publicRead": {
+          "via": "payee_id",
+          "columns": [
+            "id",
+            "on",
+            "kind",
+            "label",
+            "basis",
+            "amount",
+            "currency",
+            "payable_on",
+            "statement_id",
+            "filed"
           ]
         },
         "columns": [
