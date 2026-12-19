@@ -595,9 +595,27 @@ describe('a visitor signed in on one of the business’s websites', () => {
     expect(within(bubbleOf('Yes, we can clear and recycle your old furniture as part of the job.')).queryByText('Before sign-in')).toBeNull();
   });
 
-  it('says when it was last checked only from the last check', async () => {
-    await draw({ conversations: [{ ...MARTA, ...SIGNED, verified_last_at: null }, VISITOR, TOMAS, INES] });
+  it('says "Last checked" for a check under 15 minutes old, and nothing of doubt', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED }, VISITOR, TOMAS, INES] });
+    expect(rail().textContent).toContain('Last checked 09:34');
+    expect(document.body.textContent).not.toMatch(/Not checked since|no longer checked/);
+  });
+
+  it('says "Not checked since" in the row and the rail once the last check is over 15 minutes old', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED, verified_last_at: '2026-07-28T09:15:00.000Z' }, VISITOR, TOMAS, INES] });
+    expect(said(rows()[0]!, 'Not checked since 09:15')).toHaveLength(1);
+    expect(said(rail(), 'Not checked since 09:15')).toHaveLength(1);
     expect(said(rail(), 'Signed in at shop.meridian.example as marta.kovac@cobaltlegal.example')).toHaveLength(1);
     expect(rail().textContent).not.toContain('Last checked');
+  });
+
+  it('says "Sign-in no longer checked" when Adminium cleared the last check, and never when it was last checked', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED, verified_last_at: null }, VISITOR, TOMAS, INES] });
+    expect(within(rows()[0]!).getByText('Sign-in no longer checked')).toBeTruthy();
+    expect(within(rail()).getByText('Sign-in no longer checked')).toBeTruthy();
+    expect(rail().textContent).not.toContain('Last checked');
+    expect(rail().textContent).not.toContain('Not checked since');
+    // The lines before the first check stay marked.
+    expect(within(log()).getAllByText('Before sign-in')).toHaveLength(2);
   });
 });

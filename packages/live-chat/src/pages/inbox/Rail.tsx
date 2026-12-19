@@ -6,8 +6,10 @@
  * - Whether they are on the page or left it, from Adminium's presence read.
  * - Where one of the business's websites vouched for them: "Signed in at
  *   shop.meridian.example as …", the account that website named, and when
- *   Adminium last checked the sign-in (`SignedIn.tsx`). Never more than a
- *   sign-in.
+ *   Adminium last checked the sign-in (`SignedIn.tsx`); a check over 15
+ *   minutes old says "Not checked since", and one Adminium cleared (another
+ *   person, or nobody, signed in now) "Sign-in no longer checked". Never
+ *   more than a sign-in.
  * - The e-mail they typed, "· not confirmed": nobody checked it is theirs.
  *   On a signed-in chat it is the address the website signed in, said so
  *   above, and the rail does not say "not confirmed" of it.
@@ -24,10 +26,10 @@ import { useLocaleTag, useRecords, type AddOnTranslate } from '../shared/host.ts
 import { chatRoutes, type Presence, type TicketLink } from '../shared/chat.ts';
 import { Avatar, Icon, MicroTitle, SmallIcon, toneOf } from '../shared/parts.tsx';
 import { initialsOf, messageOf, pageOf, type Answer, type Conversation } from '../shared/rows.ts';
-import { clockOf, whenOf } from './decide.ts';
+import { clockOf, momentOf } from './decide.ts';
 import { Segs } from '../shared/Segs.tsx';
 import { questionOf, tableName } from './Thread.tsx';
-import { SignedInBadge } from './SignedIn.tsx';
+import { SignedInBadge, checkedOf } from './SignedIn.tsx';
 import { TicketBlock } from './Tickets.tsx';
 
 /** A language's name in the reader's own language: "English", "German"; Chinese by its script. */
@@ -39,13 +41,6 @@ export function languageIn(tag: string, locale: string): string {
   } catch {
     return tag;
   }
-}
-
-/** A moment as the rail writes it: the clock today, else the day and the clock. */
-function momentOf(at: number | null, locale: string): string {
-  const when = whenOf(at, Date.now(), locale);
-  const clock = clockOf(at, locale);
-  return when === clock ? clock : `${when}, ${clock}`;
 }
 
 function Entry({ label, children }: { label: string; children: ReactNode }): ReactNode {
@@ -125,9 +120,9 @@ export function Rail({ t, conversation, answers, presence, onClose }: { t: AddOn
           <div className="flex flex-col gap-1">
             <SignedInBadge t={t} conversation={conversation} wrap />
             {conversation.verifiedAccount === null ? null : <span className="text-[12.5px] text-fg-muted [overflow-wrap:anywhere]">{t('rail.account', 'Account {account}', { account: conversation.verifiedAccount })}</span>}
-            {conversation.verifiedLastAt === null ? null : (
+            {checkedOf(conversation, Date.now()) !== 'fresh' || conversation.verifiedLastAt === null ? null : (
               <span className="text-[12.5px] text-fg-muted">
-                <Segs text={t('rail.lastChecked', 'Last checked {time}', { time: momentOf(conversation.verifiedLastAt, locale) })} />
+                <Segs text={t('rail.lastChecked', 'Last checked {time}', { time: momentOf(conversation.verifiedLastAt, Date.now(), locale) })} />
               </span>
             )}
           </div>
@@ -162,7 +157,7 @@ export function Rail({ t, conversation, answers, presence, onClose }: { t: AddOn
           </Entry>
         )}
         <Entry label={t('rail.started', 'Started')}>
-          <span className="font-mono text-[12.5px]">{momentOf(conversation.startedAt, locale)}</span>
+          <span className="font-mono text-[12.5px]">{momentOf(conversation.startedAt, Date.now(), locale)}</span>
         </Entry>
         <Entry label={t('rail.language', 'Language')}>
           <span className="text-[13px]">{languageIn(conversation.language, locale)}</span>
