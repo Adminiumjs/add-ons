@@ -27,6 +27,10 @@ refunded. Finance issues statements, records payouts and adds corrections.
   payee's lines from the app's public side, when the app says so
   (`publicReads`): by `payee_id` alone, and never the line's source,
   reference, rule, reason or receipt (`publicRead`, Adminium 0.4.1).
+  An app's sample payments, money events and credits post into the ledger
+  as real ones would (`sample` on `sale`, `event` and `credit`, Adminium
+  0.4.2): the lines are worked out by the same rules and leave with the
+  sample. A payout, a correction and a statement are never a sample's.
 - `statements` — numbered without gaps (`SB-0001`), filing a payee's open lines
   up to a day; `total` and `paid` follow the lines and payouts, and a payout
   never goes past what is unpaid. Printed by the Invoices add-on as a

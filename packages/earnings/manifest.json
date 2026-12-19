@@ -19,7 +19,7 @@
   ],
   "capabilities": [],
   "compatibility": {
-    "minAdminiumVersion": "0.4.1",
+    "minAdminiumVersion": "0.4.2",
     "requires": []
   },
   "navGroups": [
@@ -1454,7 +1454,8 @@
             ],
             "writes": [
               "lines"
-            ]
+            ],
+            "sample": true
           },
           "event": {
             "inputs": {
@@ -1502,7 +1503,8 @@
             ],
             "writes": [
               "lines"
-            ]
+            ],
+            "sample": true
           },
           "credit": {
             "inputs": {
@@ -1538,7 +1540,8 @@
             ],
             "writes": [
               "lines"
-            ]
+            ],
+            "sample": true
           },
           "payout": {
             "inputs": {
