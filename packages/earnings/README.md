@@ -23,6 +23,10 @@ refunded. Finance issues statements, records payouts and adds corrections.
   payable before 14 days.
 - `lines` — written by the ledger alone, never changed or removed. The one
   thing a line gains later is the statement it is filed on.
+  A person whose row of the app links a payee (an affiliate) may read that
+  payee's lines from the app's public side, when the app says so
+  (`publicReads`): by `payee_id` alone, and never the line's source,
+  reference, rule, reason or receipt (`publicRead`, Adminium 0.4.1).
 - `statements` — numbered without gaps (`SB-0001`), filing a payee's open lines
   up to a day; `total` and `paid` follow the lines and payouts, and a payout
   never goes past what is unpaid. Printed by the Invoices add-on as a
