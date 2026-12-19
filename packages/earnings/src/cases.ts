@@ -68,6 +68,19 @@ export const HUGOS_LINES: Row[] = [
   { id: 105, payee_id: 2, on: '2026-09-18', kind: 'referral', label: 'Pronunciation Lab: English sounds', amount: '11.80', currency: 'EUR', rule_id: null, payable_on: '2026-10-18' },
 ];
 
+/** A member month's close (`app_lp_member_months` 5): two courses' slices of a €19.00 payment, its lines, each a sale. */
+export function memberMonthClose(): PostingInput {
+  const one = base('sale', { table: 'app_lp_member_months', row: '5' }, { amount: '12.67', vat: '2.37', currency: 'EUR', on: '2026-09-30', what: { table: COURSES, row: '7' }, label: 'Pronunciation Lab: English sounds' }, { rules: [KOFI_RULE], referrer: [], referral_rules: [], payees: [KOFI] });
+  const line = (key: string, inputs: PostingLine['inputs']) => ({ line: key, lineTable: 'app_lp_course_months', inputs, multipliers: {}, round: 2 });
+  return {
+    ...one,
+    lines: [
+      line('21', one.lines[0]!.inputs),
+      line('22', { amount: '6.33', vat: '1.18', currency: 'EUR', on: '2026-09-30', what: { table: COURSES, row: '8' }, label: 'Meetings in English' }),
+    ],
+  };
+}
+
 export function moneyEvent(kind: string, amount: string, at: string, row = '9'): PostingInput {
   return base('event', { table: EVENTS, row }, { kind, amount, at, payment: { table: PAYMENTS, row: '41' } }, { made: HUGOS_LINES, payees: [KOFI, ELLA] });
 }
