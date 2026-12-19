@@ -71,6 +71,7 @@ including the ones that name no company.
 | Live chat | `packages/live-chat` | `LC` | *(none)* | — |
 | Landing pages | `packages/pages` | `LPG` | *(none)* | — |
 | Customiser | `packages/customiser` | `CZ` | *(none)* | — |
+| Earnings | `packages/earnings` | `ERN` | *(none)* | — |
 | Card payments | `packages/payments-stripe` | `CP` | **Stripe**, **Link**; ways to pay it names: **PayPal**, **Apple Pay**, **Google Pay**, **Klarna**; card schemes: **Visa**, **Mastercard**, **American Express**, **Interac** | Stripe, Inc.; PayPal, Inc.; Apple Inc.; Google LLC; Klarna Bank AB; Visa Inc.; Mastercard International Incorporated; American Express Company; Interac Corp. |
 | Wallet payments | `packages/payments-paypal` | `WP` | **PayPal** | PayPal, Inc. |
 | Card readers | `packages/payments-square` | `CR` | **Square**, **Square Terminal**; a card scheme it names: **Interac** | Block, Inc.; Interac Corp. |
@@ -1141,3 +1142,24 @@ An owner who saves a key is bound by that service's terms, not by Adminium's:
 
 This repository ships no keys. The add-on's tests answer from handwritten
 replies about made-up companies; none calls a real service.
+
+---
+
+# Earnings — references no third-party trademarks
+
+## Why an add-on of payees, lines and payouts references no mark
+
+"Payee", "share", "statement" and "payout" are ordinary words for money a
+business owes people who are not the business. **Every line here is written by
+Adminium from the operator's own payments**, kept in their own database, and a
+payout is only a record of money the operator sent another way. The package
+names no payment service, no bank and no tax authority, and calls none.
+
+A statement is printed by the Invoices add-on as a self-billed credit note,
+whose words are that add-on's own. The tax details a payee gives (a country, a
+tax number, an account number) are their own data, kept in the operator's
+database and shown only to the roles the operator gives them.
+
+It claims no affiliation with, and no endorsement by, any company, and none is
+implied by the words a payee or an operator types into it.
+

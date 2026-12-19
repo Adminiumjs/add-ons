@@ -1,0 +1,141 @@
+/**
+ * The contract's own checks over the built file, and the worked postings.
+ *
+ * `posting-rows@1` ships a conformance suite: the answer has the contract's
+ * shape, writes only the tables and columns the ledger lets it, says the same
+ * twice and under another clock, answers a look ahead as it answers the save.
+ * Every worked posting below runs through it, against the file an install
+ * would run, in the bare context a save runs it in.
+ */
+import { postingRowsConformance, type PostingRowsCase } from '@adminium/add-on-contracts/testing';
+import type { PlannedRow } from '@adminium/add-on-contracts';
+import { describe, expect, it } from 'vitest';
+
+import manifest from '../manifest.json' with { type: 'json' };
+import { correctionOf, ELLA, hugosSale, KOFI, memberShare, moneyEvent, payoutOf, statementOf } from './cases.ts';
+import { plusDays } from './rows.ts';
+import { buildForReal } from './testing/build.ts';
+import { builtProvider, builtServer } from './testing/vm.ts';
+
+buildForReal();
+const provider = builtProvider();
+const ledger = manifest.addOn.ledgers[0] as unknown as { id: string; writes: Record<string, { insert?: string[]; update?: { by: string[]; set: string[] } }> };
+
+const lines = (rows: readonly PlannedRow[]) => rows.map((row) => (row.op === 'insert' ? row.values : row.set));
+
+const CASES: PostingRowsCase[] = [
+  {
+    name: 'a sale: the business’s own lines, the instructor’s share and the referrer’s',
+    input: hugosSale(),
+    expect: {
+      rows: [
+        { op: 'insert', table: 'lines', values: { payee_id: null, kind: 'sale', amount: '72.57', on: '2026-09-18', ref: 'app_lp_payments:41:sale' } },
+        { op: 'insert', table: 'lines', values: { payee_id: null, kind: 'vat', amount: '-13.57' } },
+        { op: 'insert', table: 'lines', values: { payee_id: null, kind: 'fee', amount: '-1.50' } },
+        // 50 % of the price less VAT and the fee: (72.57 − 13.57 − 1.50) × 50 %.
+        { op: 'insert', table: 'lines', values: { payee_id: 1, kind: 'share', basis: '57.50', amount: '28.75', rule_id: 11, payable_on: '2026-10-18' } },
+        // The business's 20 % of the price less VAT: Ella's €11.80 (T18).
+        { op: 'insert', table: 'lines', values: { payee_id: 2, kind: 'referral', basis: '59.00', amount: '11.80', payable_on: '2026-10-18' } },
+      ],
+    },
+  },
+  {
+    name: 'a full refund inside the hold: given back on every line, the payees’ refused',
+    input: moneyEvent('refund', '72.57', '2026-10-02'),
+    expect: {
+      rows: [
+        { values: { payee_id: null, kind: 'refund', amount: '-72.57', on: '2026-10-02', ref: 'app_lp_money_events:9:101' } },
+        { values: { payee_id: null, kind: 'vat', amount: '13.57' } },
+        { values: { payee_id: 1, kind: 'refused', amount: '-28.75' } },
+        { values: { payee_id: 2, kind: 'refused', amount: '-11.80' } },
+      ],
+    },
+  },
+  {
+    name: 'a part refund after the hold: in proportion, as refunds',
+    input: moneyEvent('refund', '29.03', '2026-10-20'),
+    expect: {
+      rows: [
+        { values: { kind: 'refund', amount: '-29.03' } },
+        { values: { kind: 'vat', amount: '5.43' } },
+        { values: { payee_id: 1, kind: 'refund', amount: '-11.50' } },
+        { values: { payee_id: 2, kind: 'refund', amount: '-4.72' } },
+      ],
+    },
+  },
+  {
+    name: 'a refund undone: restored on every line',
+    input: moneyEvent('refund_undone', '72.57', '2026-10-25'),
+    expect: {
+      rows: [
+        { values: { kind: 'restore', amount: '72.57' } },
+        { values: { kind: 'vat', amount: '-13.57' } },
+        { values: { payee_id: 1, kind: 'restore', amount: '28.75' } },
+        { values: { payee_id: 2, kind: 'restore', amount: '11.80' } },
+      ],
+    },
+  },
+  { name: 'a dispute opened: flagged, no money', input: moneyEvent('dispute_opened', '72.57', '2026-10-21'), expect: { rows: [{ values: { kind: 'flag', amount: '0.00', why: 'dispute_opened' } }] } },
+  {
+    name: 'a dispute lost: given back as a dispute',
+    input: moneyEvent('dispute_lost', '72.57', '2026-11-01'),
+    expect: { rows: [{ values: { kind: 'dispute', amount: '-72.57' } }, { values: { kind: 'vat', amount: '13.57' } }, { values: { payee_id: 1, kind: 'dispute' } }, { values: { payee_id: 2, kind: 'dispute' } }] },
+  },
+  { name: 'a member’s share credited by code', input: memberShare('KOFI', '2.98'), expect: { rows: [{ values: { payee_id: 1, kind: 'share', amount: '2.98', label: 'Member 4 · September', payable_on: '2026-10-30' } }] } },
+  { name: 'a payout recorded: a payout line naming the statement', input: payoutOf(KOFI, '87.64', '2026-10-13'), expect: { rows: [{ values: { payee_id: 1, kind: 'payout', amount: '-87.64', label: 'SB-0004' } }] } },
+  { name: 'a payout refused without tax details', input: payoutOf(ELLA, '9.59', '2026-10-13'), expect: { refusals: [{ reason: 'not-allowed', item: 'tax_number' }] } },
+  { name: 'a payout refused on a day after today', input: payoutOf(KOFI, '87.64', '2026-10-14'), expect: { refusals: [{ reason: 'not-valid', item: 'on' }] } },
+  { name: 'a correction: one line, with why', input: correctionOf('-2.00', 'Counted twice'), expect: { rows: [{ values: { payee_id: 1, kind: 'correction', amount: '-2.00', why: 'Counted twice' } }] } },
+  {
+    name: 'a statement files the open lines up to its last day',
+    input: statementOf('2026-09-30', [
+      { id: 104, payee_id: 1, on: '2026-09-18', kind: 'share', amount: '28.75', filed: false },
+      { id: 120, payee_id: 1, on: '2026-10-02', kind: 'refused', amount: '-28.75', filed: false },
+    ]),
+    expect: { rows: [{ op: 'update', table: 'lines', key: { id: 104 }, set: { statement_id: 4, filed: true } }] },
+  },
+  { name: 'a statement with nothing open is refused', input: statementOf('2026-09-30', []), expect: { refusals: [{ reason: 'empty' }] } },
+];
+
+postingRowsConformance(provider, { ledgers: { [ledger.id]: { writes: ledger.writes } }, cases: CASES, source: builtServer() });
+
+describe('what the conformance suite does not compare', () => {
+  it('writes nothing for a teacher who left, nor by a rule out of force, and nothing more than the cases say', () => {
+    const out = provider.rows(hugosSale());
+    expect(out.rows).toHaveLength(5);
+    expect(lines(out.rows).map((values) => values['payee_id'])).toEqual([null, null, null, 1, 2]);
+  });
+
+  it('writes only the business’s lines for a sale with no code and nothing a rule names', () => {
+    const out = provider.rows(hugosSale({ code: null, what: { table: 'app_lp_bundles', row: '2' } }));
+    expect(lines(out.rows).map((values) => values['kind'])).toEqual(['sale', 'vat', 'fee']);
+  });
+
+  it('gives back no more than was taken', () => {
+    const out = provider.rows(moneyEvent('refund', '100.00', '2026-10-02'));
+    expect(lines(out.rows)[0]).toMatchObject({ amount: '-72.57' });
+  });
+
+  it('writes nothing for a money event about a payment that wrote no lines', () => {
+    const input = moneyEvent('refund', '10.00', '2026-10-02');
+    expect(provider.rows({ ...input, reads: { made: [], payees: [] } }).rows).toEqual([]);
+  });
+
+  it('tells staff when a share names no payee, and writes nothing', () => {
+    expect(provider.rows(memberShare('NOBODY', '1.00'))).toEqual({ rows: [], notes: [{ line: '', note: 'not-linked', item: 'NOBODY' }] });
+  });
+
+  it('writes yen whole and dinars to three places', () => {
+    const yen = provider.rows(hugosSale({ currency: 'JPY', amount: '7257', vat: '1357', fee: '150' }));
+    expect(lines(yen.rows).map((values) => values['amount'])).toEqual(['7257', '-1357', '-150', '2875', '1180']);
+    const dinar = provider.rows(hugosSale({ currency: 'KWD', amount: '7.257', vat: '1.357', fee: '0.150' }));
+    expect(lines(dinar.rows).map((values) => values['amount'])).toEqual(['7.257', '-1.357', '-0.150', '2.875', '1.180']);
+  });
+
+  it('counts days on the calendar, across months, years and a leap day', () => {
+    expect(plusDays('2026-09-18', 30)).toBe('2026-10-18');
+    expect(plusDays('2026-12-20', 14)).toBe('2027-01-03');
+    expect(plusDays('2028-02-15', 14)).toBe('2028-02-29');
+    expect(plusDays('2026-10-13', 0)).toBe('2026-10-13');
+  });
+});

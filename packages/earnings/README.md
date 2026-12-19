@@ -1,0 +1,47 @@
+# Earnings
+
+Money owed to people who are not the business: instructors, affiliates and
+partners. Each payment an app posts writes the business's own lines (the sale,
+the VAT in it, the payment service's fee) and each payee's share by the rules
+that name what was sold; a referrer's code adds their line. Refunds and
+disputes, heard as dated money events, give back in proportion on every line
+the payment made: a payee's line still held is refused, one already payable is
+refunded. Finance issues statements, records payouts and adds corrections.
+
+**No money moves through it.** A payout is a record of money sent another way
+(a bank transfer, cash); Adminium holds no account, no key and no money.
+
+## What it keeps
+
+- `payees` — a name, a kind, a `code` a sale names them by, and the tax details
+  a payout needs (country, tax number, IBAN). `owed` is what their lines come to.
+- `rules` — a payee's share of what is sold: the table and (optionally) the row
+  it applies to, a percentage of the price less VAT (`net`), less VAT and the
+  fee (`net-less-fee`) or of the whole (`gross`), the days a line is held, and
+  the days it is in force. A `referral` rule is a referrer's own rate; without
+  one, the setting `referral_percent` applies. A referrer's line is never
+  payable before 14 days.
+- `lines` — written by the ledger alone, never changed or removed. The one
+  thing a line gains later is the statement it is filed on.
+- `statements` — numbered without gaps (`SB-0001`), filing a payee's open lines
+  up to a day; `total` and `paid` follow the lines and payouts, and a payout
+  never goes past what is unpaid. Printed by the Invoices add-on as a
+  self-billed credit note in eight languages.
+- `payouts` and `corrections` — each posts its own line.
+
+## How an app feeds it
+
+The app declares postings on its own tables into the `earnings` ledger:
+
+- `sale` on its payments table (`{"create": true}`): `amount`, `vat`, `fee`,
+  `currency`, `on`, `what` (the row sold: a course), `label`, `code` (the
+  referrer's).
+- `event` on its dated money events table (Adminium's `payments.events`):
+  `kind`, `amount`, `at`, `payment`.
+- `credit` on any row that owes a payee something (a member's monthly share):
+  `code`, `amount`, `on`, `kind`, `label`.
+
+An instructor or affiliate sees only their own lines through the app's own
+role: the app links its row for them to a payee (`rules.addOnLink`) and gives
+the role a read of `lines` reached through that row (`host`). Every table says
+what an app's role may be given of it (`appGrants`); the receipts, none.

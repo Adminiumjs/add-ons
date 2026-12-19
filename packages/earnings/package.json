@@ -1,0 +1,32 @@
+{
+  "name": "@adminium/add-on-earnings",
+  "version": "1.0.47",
+  "type": "module",
+  "description": "Earnings — money owed to instructors, affiliates and partners: lines from each payment, share rules, statements and payouts recorded outside Adminium. No money moves through it.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adminiumjs/add-ons.git",
+    "directory": "packages/earnings"
+  },
+  "homepage": "https://adminium.dev/marketplace",
+  "bugs": "https://github.com/Adminiumjs/add-ons/issues",
+  "files": [
+    "dist",
+    "translations",
+    "manifest.json",
+    "TRADEMARKS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/words/sync.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.3.43",
+    "@adminium/add-on-host": "*",
+    "@adminiumjs/manifest": "0.4.0-rc.14"
+  }
+}
