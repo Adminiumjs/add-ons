@@ -22,6 +22,10 @@
  * read every minute. While the settings show the website as open only when
  * someone is available, and nobody is, a line says the website tells
  * visitors so. An older Adminium shows none of it.
+ *
+ * A chat whose visitor one of the business's websites vouched for says so
+ * under its last message: "Signed in at shop.meridian.example as ana@example.com"
+ * (`SignedIn.tsx`). Nothing on an unverified chat or an older Adminium.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -34,6 +38,7 @@ import { answerOf, conversationOf, initialsOf, messageOf, type Conversation, typ
 import { Segs } from '../shared/Segs.tsx';
 import { FILTERS, latestByConversation, shown, waitedOf, waitingCount, waitingSince, whenOf, type Filter } from './decide.ts';
 import { Rail } from './Rail.tsx';
+import { SignedInBadge } from './SignedIn.tsx';
 import { Thread } from './Thread.tsx';
 
 /** The most chats, and the most recent messages, one read names. */
@@ -127,6 +132,7 @@ function Row({ t, conversation, latest, current, waited, when, onOpen }: { t: Ad
           </span>
           {conversation.state === 'waiting' ? <span role="img" aria-label={t('inbox.filter.waiting', 'Waiting for a person')} className="size-2 shrink-0 rounded-full bg-warn" /> : null}
         </span>
+        <SignedInBadge t={t} conversation={conversation} />
       </span>
     </>
   );

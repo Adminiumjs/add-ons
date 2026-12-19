@@ -543,3 +543,61 @@ describe('who is here, where Adminium says it', () => {
     expect(chatCalls()).toContain(`get ${AVAILABLE}`);
   });
 });
+
+describe('a visitor signed in on one of the business’s websites', () => {
+  const SIGNED = {
+    verified_site: 'https://shop.meridian.example',
+    verified_account: 'acc_42',
+    // First checked after her first two lines, last checked a minute ago.
+    verified_at: '2026-07-28T09:31:30.000Z',
+    verified_last_at: '2026-07-28T09:34:00.000Z',
+  };
+  const NONE = { verified_site: null, verified_account: null, verified_at: null, verified_last_at: null };
+  const rail = (): HTMLElement => screen.getByRole('complementary', { name: 'Visitor details' });
+  const said = (inside: HTMLElement, text: string): HTMLElement[] => within(inside).queryAllByText((_, node) => node?.textContent === text && node.children.length > 0 && node.parentElement?.textContent !== text);
+
+  it('says "Signed in at" the website’s host "as" the e-mail in the row and the rail, with the account and when it was last checked', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED }, VISITOR, TOMAS, INES] });
+    expect(said(rows()[0]!, 'Signed in at shop.meridian.example as marta.kovac@cobaltlegal.example')).toHaveLength(1);
+    expect(said(rail(), 'Signed in at shop.meridian.example as marta.kovac@cobaltlegal.example')).toHaveLength(1);
+    expect(within(rail()).getByText('Account acc_42')).toBeTruthy();
+    expect(rail().textContent).toContain('Last checked 09:34');
+    // The address is the one the website signed in: the rail does not call it unconfirmed.
+    expect(within(rail()).queryByText('· not confirmed')).toBeNull();
+    // Never more than a sign-in.
+    expect(document.body.textContent).not.toMatch(/identity|proved|verified/i);
+  });
+
+  it('says "Signed in at" the website alone when there is no address, and "Signed in" when the website is masked', async () => {
+    await draw({ conversation: '2', conversations: [MARTA, { ...VISITOR, ...SIGNED }, { ...TOMAS, ...SIGNED, verified_site: null, verified_account: null, email: null }, INES] });
+    expect(said(rows()[1]!, 'Signed in at shop.meridian.example')).toHaveLength(1);
+    expect(said(rail(), 'Signed in at shop.meridian.example')).toHaveLength(1);
+    expect(within(rows()[2]!).getByText('Signed in')).toBeTruthy();
+  });
+
+  it('shows nothing of it on a chat no website vouched for, nor on rows read from a table without the columns', async () => {
+    await draw({ conversations: [{ ...MARTA, ...NONE }, VISITOR, TOMAS, INES] });
+    expect(document.body.textContent).not.toContain('Signed in');
+    expect(document.body.textContent).not.toContain('Before sign-in');
+    expect(document.body.textContent).not.toContain('Last checked');
+    expect(within(rail()).queryByText(/^Account /)).toBeNull();
+    expect(within(rail()).getByText('· not confirmed')).toBeTruthy();
+  });
+
+  it('marks only the visitor’s lines sent before the first check "Before sign-in", never a later one or an automatic answer', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED }, VISITOR, TOMAS, INES] });
+    const marked = within(log()).getAllByText('Before sign-in');
+    expect(marked).toHaveLength(2);
+    const bubbleOf = (text: string): HTMLElement => within(log()).getByText((_, node) => node?.getAttribute('dir') === 'auto' && node.textContent === text).closest('.max-w-\\[80\\%\\]') as HTMLElement;
+    expect(within(bubbleOf('Hello, we’re moving office in September.')).queryByText('Before sign-in')).toBeTruthy();
+    expect(within(bubbleOf('do you take away our old desks?')).queryByText('Before sign-in')).toBeTruthy();
+    expect(within(bubbleOf('Great. Can someone look at our office layout? About 40 desks.')).queryByText('Before sign-in')).toBeNull();
+    expect(within(bubbleOf('Yes, we can clear and recycle your old furniture as part of the job.')).queryByText('Before sign-in')).toBeNull();
+  });
+
+  it('says when it was last checked only from the last check', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED, verified_last_at: null }, VISITOR, TOMAS, INES] });
+    expect(said(rail(), 'Signed in at shop.meridian.example as marta.kovac@cobaltlegal.example')).toHaveLength(1);
+    expect(rail().textContent).not.toContain('Last checked');
+  });
+});

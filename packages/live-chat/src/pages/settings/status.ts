@@ -12,7 +12,11 @@
  * - whether mail goes out, and why not;
  * - the roles, by their names in the reader's language;
  * - the chat's languages and its default one, the business's name, and the
- *   time zone its hours are in.
+ *   time zone its hours are in;
+ * - where Adminium knows signed-in visitors (`identity`): whether this
+ *   chat's table can keep them, the audience a website puts in its tokens,
+ *   the websites holding a key, and the sign-ins refused over the last day.
+ *   An older Adminium says nothing of it, and the page shows nothing.
  *
  * A refused or failed read claims nothing: no snippet and no card is drawn,
  * and the rest of the page stands.
@@ -23,6 +27,24 @@ import { api } from '../shared/host.ts';
 export const STATUS_PATH = `/api/v1/chat/${ADD_ON}/status`;
 
 export type MailBlocked = 'no-public-origin' | 'no-mail-server';
+
+/** A listed website holding a key for its signed-in visitors. */
+export interface IdentityWebsite {
+  origin: string;
+  /** `SHA256:…`, as the website's own side shows it, so the two can be compared. */
+  fingerprint: string;
+}
+
+/** Signed-in visitors, as Adminium says of them. */
+export interface ChatIdentity {
+  /** The chat's table has the four columns a signed-in visitor is kept in. */
+  columns: boolean;
+  /** What a website puts in its tokens' `aud`; null while this server has no public address. */
+  audience: string | null;
+  websites: readonly IdentityWebsite[];
+  /** Sign-ins refused over the last day, by reason. */
+  refusals: readonly { reason: string; count: number }[];
+}
 
 export interface ChatStatus {
   /** `reachable`, or why strangers cannot open the pages; null when the read said nothing of it. */
@@ -43,11 +65,28 @@ export interface ChatStatus {
   languages: readonly string[];
   /** The zone the chat's hours are in. */
   timeZone: string | null;
+  /** Signed-in visitors; null on an Adminium that does not know them. */
+  identity: ChatIdentity | null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const textOf = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
 const textsOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string' && one !== '') : []);
+
+/** The `identity` part, read leniently: null when absent or not one. */
+export function identityOf(value: unknown): ChatIdentity | null {
+  if (!isRecord(value) || typeof value['columns'] !== 'boolean') return null;
+  const websites = Array.isArray(value['websites']) ? value['websites'] : [];
+  const refusals = Array.isArray(value['refusals']) ? value['refusals'] : [];
+  return {
+    columns: value['columns'],
+    audience: textOf(value['audience']),
+    websites: websites.filter((one): one is { origin: string; fingerprint: string } => isRecord(one) && textOf(one['origin']) !== null && textOf(one['fingerprint']) !== null).map((one) => ({ origin: one.origin, fingerprint: one.fingerprint })),
+    refusals: refusals
+      .filter((one): one is { reason: string; count: number } => isRecord(one) && textOf(one['reason']) !== null && typeof one['count'] === 'number' && Number.isFinite(one['count']) && one['count'] > 0)
+      .map((one) => ({ reason: one.reason, count: Math.trunc(one.count) })),
+  };
+}
 
 /** The status read's reply, read leniently: null when it is not one. */
 export function statusOf(reply: unknown): ChatStatus | null {
@@ -68,6 +107,7 @@ export function statusOf(reply: unknown): ChatStatus | null {
     defaultLanguage: textOf(data['defaultLanguage']),
     languages: textsOf(data['languages']),
     timeZone: textOf(data['timeZone']),
+    identity: identityOf(data['identity']),
   };
 }
 

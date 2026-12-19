@@ -69,5 +69,9 @@
   "Live chat": "線上聊天",
   "Chats become tickets in": "聊天轉為工單的位置",
   "Closed on the public holidays of": "在以下地區的國定假日關閉",
-  "Show as open only while someone is available": "僅在有人有空時顯示為營業中"
+  "Show as open only while someone is available": "僅在有人有空時顯示為營業中",
+  "Signed in at": "登入的網站",
+  "Signed-in account": "登入的帳戶",
+  "First signed in": "首次登入時間",
+  "Sign-in last checked": "登入最後核對時間"
 }

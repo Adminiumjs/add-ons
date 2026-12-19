@@ -24,6 +24,14 @@ export interface Conversation {
   takenBy: string | null;
   becameTable: string | null;
   becameKey: string | null;
+  /** The website (its origin) that vouched for a signed-in visitor; null when none did, or masked. */
+  verifiedSite: string | null;
+  /** The account id that website gave; null when none, or masked. */
+  verifiedAccount: string | null;
+  /** The first proof: visitor lines sent before it were sent before sign-in. */
+  verifiedAt: number | null;
+  /** The last proof, re-checked while the chat is open. */
+  verifiedLastAt: number | null;
 }
 
 export interface Message {
@@ -96,6 +104,11 @@ export function conversationOf(row: DataRow): Conversation {
     takenBy: text(row['taken_by']),
     becameTable: text(row['became_table']),
     becameKey: text(row['became_key']),
+    // An Adminium older than signed-in visitors, or a table made before the columns: absent, so null.
+    verifiedSite: text(row['verified_site']),
+    verifiedAccount: text(row['verified_account']),
+    verifiedAt: epochOf(row['verified_at']),
+    verifiedLastAt: epochOf(row['verified_last_at']),
   };
 }
 
@@ -160,6 +173,15 @@ export function initialsOf(name: string | null): string {
   if (parts.length === 0) return '';
   const letters = parts.length === 1 ? [parts[0]!] : [parts[0]!, parts[parts.length - 1]!];
   return letters.map((part) => [...part][0]!.toLocaleUpperCase()).join('');
+}
+
+/** "shop.meridian.example": a website's origin shown as its host. */
+export function siteOf(origin: string): string {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return origin.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  }
 }
 
 /** "www.meridian.example/showroom": a page's address without its scheme, as the comps write it. */

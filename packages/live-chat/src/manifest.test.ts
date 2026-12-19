@@ -124,6 +124,16 @@ describe('the chat tables', () => {
     expect(columnOf('settings', 'needs_someone').nullable).toBeUndefined();
   });
 
+  it('keep a signed-in visitor in four optional columns, the website and the account personal like the e-mail', () => {
+    expect(columnOf('conversations', 'verified_site')).toMatchObject({ type: 'text', maxLength: 255, nullable: true, rules: { personal: true } });
+    expect(columnOf('conversations', 'verified_account')).toMatchObject({ type: 'text', maxLength: 64, nullable: true, rules: { personal: true } });
+    expect(columnOf('conversations', 'verified_at')).toMatchObject({ type: 'timestamptz', nullable: true });
+    expect(columnOf('conversations', 'verified_last_at')).toMatchObject({ type: 'timestamptz', nullable: true });
+    // The two moments say nothing of the person, and none has a default: a chat no website vouched for keeps all four empty.
+    for (const name of ['verified_at', 'verified_last_at']) expect(columnOf('conversations', name).rules?.personal, name).toBeUndefined();
+    for (const name of ['verified_site', 'verified_account', 'verified_at', 'verified_last_at']) expect(columnOf('conversations', name).default, name).toBeUndefined();
+  });
+
   it('every other column of a table Adminium alone writes may be left out of its insert', () => {
     for (const part of ['conversations', 'messages', 'choices'] as const) {
       const contract = CHAT_COLUMNS[part];
