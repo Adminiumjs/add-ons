@@ -155,13 +155,22 @@ describe('the forms, invitations and answers an app reads', () => {
   const grants = (table: string) => (tableOf(table) as Table & { appGrants?: { actions: string[]; readable?: string[]; writable?: string[]; creatable?: string[]; appColumn?: string } }).appGrants;
   const OPEN = {
     // With the questions (`definition`, and the `published` version answered): a teacher links and exports a quiz.
-    forms: ['id', 'name', 'slug', 'kind', 'state', 'definition', 'published', 'published_at', 'closed_at', 'updated_at'],
+    forms: ['id', 'name', 'slug', 'kind', 'state', 'definition', 'settings', 'published', 'published_at', 'closed_at', 'updated_at'],
     invitations: ['id', 'form_id', 'record_table', 'record_key', 'class', 'invited_at', 'answered_at', 'expires_at'],
     answers: ['id', 'form_id', 'submitted_at', 'language', 'became_table', 'became_key', 'invitation_id'],
   } as const;
 
   it('are open to an app’s roles for reading, these columns exactly', () => {
-    for (const [table, readable] of Object.entries(OPEN)) expect(grants(table), table).toEqual({ actions: ['read'], readable: [...readable] });
+    for (const [table, readable] of Object.entries(OPEN)) {
+      if (table !== 'forms') expect(grants(table), table).toEqual({ actions: ['read'], readable: [...readable] });
+      else expect(grants(table)?.readable, table).toEqual([...readable]);
+    }
+  });
+
+  it('let an app’s role change a form as the builder does — its questions, settings, name, link name and state — and nothing of who made it', () => {
+    // A teacher publishes the quiz they made, reached through their own course's rows (Adminium's own quiz reach).
+    expect(grants('forms')).toEqual({ actions: ['read', 'update'], readable: [...OPEN.forms], writable: ['name', 'slug', 'state', 'definition', 'settings', 'published', 'published_at'] });
+    for (const never of ['id', 'kind', 'created_by_id', 'closed_at', 'updated_at']) expect(grants('forms')?.writable, `forms.${never}`).not.toContain(never);
   });
 
   it('show an app no personal column: no address, name, person, token or answer', () => {
@@ -170,8 +179,8 @@ describe('the forms, invitations and answers an app reads', () => {
       for (const column of tableOf(table).columns.filter((one) => one.rules?.personal === true)) expect(readable, `${table}.${column.ref}`).not.toContain(column.ref);
       for (const never of ['email', 'name', 'person_table', 'person_key', 'token_hash', 'values', 'company', 'ip', 'user_agent', 'sent_from', 'consent_wording']) expect(readable, `${table}.${never}`).not.toContain(never);
     }
-    // A form's own settings and who made it stay the add-on's; its questions hold nobody's answer, and never the key.
-    for (const never of ['settings', 'created_by_id']) expect(grants('forms')?.readable, `forms.${never}`).not.toContain(never);
+    // Who made a form stays the add-on's; its questions and settings hold nobody's answer, and never the key.
+    for (const never of ['created_by_id']) expect(grants('forms')?.readable, `forms.${never}`).not.toContain(never);
   });
 
   it("give an app a quiz's questions and never its key: a question holds no right answer", () => {

@@ -55,9 +55,13 @@ pass and an essay waiting for a teacher. A teacher sees the quizzes of the
 courses the app gives them, and no other; this add-on's own roles see none.
 An app's role may be given a read of the forms with their questions
 (`definition`, and the `published` version a student answers): a teacher
-links a quiz they just made to a lesson, or exports its questions. The answer
-key, the pass mark and the pools are never in those rows, so no grant, export
-or public read carries them.
+links a quiz they just made to a lesson, or exports its questions. It may be
+given an update too, of what the builder writes (the questions, settings,
+name, link name and state), so a teacher publishes the quiz they made: a quiz
+is reached only through the app's own rows (its maker's, until a lesson links
+it), never through this add-on's own roles. The answer key, the pass mark and
+the pools are never in those rows, so no grant, export or public read carries
+them.
 
 An app opens a quiz from a lesson at
 
