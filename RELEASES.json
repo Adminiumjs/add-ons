@@ -4,200 +4,200 @@
     {
       "name": "@adminiumjs/add-on-barcode-labels",
       "key": "barcode-labels",
-      "version": "1.0.52",
-      "integrity": "sha512-WiHq7Hgh4oLBB7ni2FvlCotW5PKoyUNHpwUNUeOM2fn/hUgkObOjBu9szRTNi87as+VTukj9cBZGKBER97Q8fA==",
-      "shasum": "01aee88727b6e0f9d34e9c099cd4302689dd4adf",
+      "version": "1.0.53",
+      "integrity": "sha512-wtiteApQ75MHBncSf8wJ62PJ9YM82zDmYftIFEH1icKaR/RVqewhM45oxkeGNo62nxQBvdzYGWczPtQ+G16lEg==",
+      "shasum": "dcba4f8caa2225a7e7dae34cafb12a5bc3f6a6bd",
       "fileCount": 16,
-      "publishedAt": "2026-12-20T19:21:43.000Z"
+      "publishedAt": "2026-12-20T20:45:01.000Z"
     },
     {
       "name": "@adminiumjs/add-on-calendar-google",
       "key": "calendar-google",
-      "version": "1.0.52",
-      "integrity": "sha512-+PF7n3zLEYOM3tr1Jspkwo+3Ab41SzmQCJ39cEcYIBA6opshK9uL08urEcdN8ypUySPp97FLoTwn3BPjfGDODw==",
-      "shasum": "6411fce0c0a62e67ecda6963e48784d1595ea47a",
+      "version": "1.0.53",
+      "integrity": "sha512-bOUgAgUjVdBuWhPVrZi8DYwDpklIcsqGLY/NHqJsUAzHYT0pdMAChcO2BjC3qzr+n3IS7NgJ8yxfcm6OVigeAg==",
+      "shasum": "f99c0278d9ace0c5ef1e371a673dd4c49f8e12d2",
       "fileCount": 7,
-      "publishedAt": "2026-12-20T19:21:44.000Z"
+      "publishedAt": "2026-12-20T20:45:02.000Z"
     },
     {
       "name": "@adminiumjs/add-on-calendar-microsoft",
       "key": "calendar-microsoft",
-      "version": "1.0.52",
-      "integrity": "sha512-LuN0V6z2596GLSh18i4qSdmK22v3jNzIOdQfiOd2PFpZ790vTF67viLsxUDpFLG+qJqZ3hXkNJ3RyOp9yQRlxw==",
-      "shasum": "ee29b75e802d9df0d0a0e0e655aae34e327414bd",
+      "version": "1.0.53",
+      "integrity": "sha512-fiScJsIASPyQ85lJ8n9NYgyfIh4/ds5yLLFaBjhhhHw18AWWETs1oFC/430IY74ynvLdu61K6K/HD/PTDoeqAg==",
+      "shasum": "9ab8176f695fb03c35cf02751c079da21f565961",
       "fileCount": 7,
-      "publishedAt": "2026-12-20T19:21:45.000Z"
+      "publishedAt": "2026-12-20T20:45:03.000Z"
     },
     {
       "name": "@adminiumjs/add-on-customiser",
       "key": "customiser",
-      "version": "1.0.52",
-      "integrity": "sha512-UChSfF7dVYRkGhtlfSQaSbqNMDvCQGNGJz0c/7QtQ0wXUTsydXcjLazV9g0GHVbHkkSss/Rk0cMq2Ue5j8tq8Q==",
-      "shasum": "28128cd9dc517b778f3c1647191bc6677ce289ee",
+      "version": "1.0.53",
+      "integrity": "sha512-z/8G5PS4ytoOA0oDtovfKZWr2J+nWllnV/mt3HvfuS2AuMOFJDDcWtKYqfHq2KfZVIR8t0D7xiydcXISdo4BJg==",
+      "shasum": "acfe5a9cd86de885f6c239d6d1ca72857bd057e8",
       "fileCount": 63,
-      "publishedAt": "2026-12-20T19:21:47.000Z"
+      "publishedAt": "2026-12-20T20:45:04.000Z"
     },
     {
       "name": "@adminiumjs/add-on-design-studio",
       "key": "design-studio",
-      "version": "1.0.52",
-      "integrity": "sha512-Mpz9GuJcgnpXdOfPNbW8usmz/CNUJWQzns6YkFQVYgYeVMUSfSa7wCJaPgI/Qmvlzh5cwIxpwyKrHns7Sidttg==",
-      "shasum": "90f04a805607f8f1fcf08703e65bf7404ad0e292",
+      "version": "1.0.53",
+      "integrity": "sha512-3KZrT6tFgFQfW1pSNQiBJ4f1MOBKBk3JJ6z8YqtM3OUSbOYYgj4KMdF8mmU2uaSpQwA5yF9nVVfpk+5ooYyw8g==",
+      "shasum": "59c90e5844025a84d7c142ceae9fa398f997f5c7",
       "fileCount": 17,
-      "publishedAt": "2026-12-20T19:21:48.000Z"
+      "publishedAt": "2026-12-20T20:45:05.000Z"
     },
     {
       "name": "@adminiumjs/add-on-earnings",
       "key": "earnings",
-      "version": "1.0.52",
-      "integrity": "sha512-zz5x57Gv0NReFXYJ1/2GzEQR/YJwk2rWwNUUa9/8DXSHatY2/+F72wfwEwsnNBWgxRiXfsdfXJojveFhL5d5Iw==",
-      "shasum": "692df6002eaca77f1df17bd0c4ba2bd738317355",
+      "version": "1.0.53",
+      "integrity": "sha512-fAZ5ETJ1WVAxdPOITFBF2NXr+IWySGBie+f9ZGYUIGg0tGz2pfCPove49pnntFKxxyEEoZjgLsvzElnw2ZsWCA==",
+      "shasum": "cbcc61b911c2c8388bc7b4b3facbae5deed19163",
       "fileCount": 15,
-      "publishedAt": "2026-12-20T19:21:49.000Z"
+      "publishedAt": "2026-12-20T20:45:06.000Z"
     },
     {
       "name": "@adminiumjs/add-on-forms",
       "key": "forms",
-      "version": "1.0.52",
-      "integrity": "sha512-IpRAb1YJCQwJLTFiVnfJojFghbC8ZQWSDhRbjhROpAqI88IlZiitE3hdtl7X0v1a91nLBSUS0PxZ38juXHgpwA==",
-      "shasum": "03fd48832627a9098a5693451c7759752e4d8621",
+      "version": "1.0.53",
+      "integrity": "sha512-ecCPaB9S8FmNJTYgxVvMpYokfBAOS1TF6xxYV0f+99avIjVIMA6Kw9Y+m42/oybHbky+RAy6pHgicZMDS+sbrQ==",
+      "shasum": "489c0195911626e2ad67964eed6483ffebcae99f",
       "fileCount": 24,
-      "publishedAt": "2026-12-20T19:21:50.000Z"
+      "publishedAt": "2026-12-20T20:45:07.000Z"
     },
     {
       "name": "@adminiumjs/add-on-google-reviews",
       "key": "google-reviews",
-      "version": "1.0.52",
-      "integrity": "sha512-al7Xa/KgLTCF52D56kQ+xChqBuig0nW0fs2HCAw1q8Ucs2IMXpV+MoFi7Wi+wadzxvZR+UcxYOcLbjzbysoKfw==",
-      "shasum": "dce831bff613dab5b875ed8f759551b417c6d0ba",
+      "version": "1.0.53",
+      "integrity": "sha512-4oqanNGlyU76ubMg54QzRz8s2X2vbonGOxVRSmVAe2Plk3TPyOaTtwRNMfKLEkib5ZuZMoCb3c5DI6R+xzI3rQ==",
+      "shasum": "f89b20f514b8b232a6132169418f53cf1f382f5e",
       "fileCount": 32,
-      "publishedAt": "2026-12-20T19:21:51.000Z"
+      "publishedAt": "2026-12-20T20:45:08.000Z"
     },
     {
       "name": "@adminiumjs/add-on-holiday-calendars",
       "key": "holiday-calendars",
-      "version": "1.0.52",
-      "integrity": "sha512-IOOSi2Yj1AGogwIVoT3yXe8fVUhrGloUilax1lso7HFsY7zqoj0wC26oJ8jekX3LSSOT2o0wecun/OHRwCTmNw==",
-      "shasum": "a840c48ca3d9acd2857e2dd9517c1cc03d2543a0",
+      "version": "1.0.53",
+      "integrity": "sha512-bY809VJkR8+bbJ85JbRtIRpAApH6+yoVlS4mwUN8ji/6INKj6mmn661M0EQNiNKztFTshbFASLL6hSGON6eXjw==",
+      "shasum": "3d524c49bfbc0142d6257514598be9ba00f86e04",
       "fileCount": 24,
-      "publishedAt": "2026-12-20T19:21:52.000Z"
+      "publishedAt": "2026-12-20T20:45:09.000Z"
     },
     {
       "name": "@adminiumjs/add-on-import-canva",
       "key": "import-canva",
-      "version": "1.0.52",
-      "integrity": "sha512-GIGuNMdhJlDynSf/JQVI0r/d0oNzcsWy7imfpZ+aIl1DcO8SoDSKwQpzhRFxvV4AWIgLsaf+dg5EhgVAHXYzfQ==",
-      "shasum": "620c50d9ad22d3d9918d70ca2ff1139a0f9cba62",
+      "version": "1.0.53",
+      "integrity": "sha512-rgPFOgBZO8RLnfMJ/9UIm8CQGhvR473fi6npnegkH4hITWUOMtMD3TdtifESzNArQih6q9gSuU7vNHD7xsj9Ng==",
+      "shasum": "f478fa0c6e32c78a131eb2193b65a493f3a710ce",
       "fileCount": 17,
-      "publishedAt": "2026-12-20T19:21:53.000Z"
+      "publishedAt": "2026-12-20T20:45:10.000Z"
     },
     {
       "name": "@adminiumjs/add-on-inventory",
       "key": "inventory",
-      "version": "1.0.52",
-      "integrity": "sha512-ly2O0owZ5IEBGhIKXERffrxR0bT8GFDzGYYE8panSDmt46Qdeax5HLyOxG9B+Y/maaOuZmCt/50ZLcUOtuP8Jg==",
-      "shasum": "7aca0556b9c0d85d85cd1b3528d4ed82f14558f0",
+      "version": "1.0.53",
+      "integrity": "sha512-XLYqK3x9qYf8Z+2WPcwkT130OlJN36XbIGrNWbg+RAAeGfEe1Iyt/tWiFtL/THA64vJmWr/7XfBWDCUR596iVg==",
+      "shasum": "af6d90d056d4b40accdb9860daa11014ebeb9d97",
       "fileCount": 29,
-      "publishedAt": "2026-12-20T19:21:55.000Z"
+      "publishedAt": "2026-12-20T20:45:10.000Z"
     },
     {
       "name": "@adminiumjs/add-on-invoices",
       "key": "invoices",
-      "version": "1.0.52",
-      "integrity": "sha512-0mvgof8UJCSGQhK4MpncmcFE6bfHLfnw3WuHuCVPMRx66TCiQHDT2byWDJCm1VyT38cHpI/keYMXZE0IbFiAgQ==",
-      "shasum": "26630faf55e70df734ecd75b782ff0ca4e85002c",
+      "version": "1.0.53",
+      "integrity": "sha512-cHwnR4f68NaHqWLT2ZTlPE3Ueaj57zglrlm7B2dqfh6MLfZGlUO+/oyLvZC2+UjT/zIroHDf6iTJwzP5GOHnTQ==",
+      "shasum": "d7a27e5115de23bb43e177213966b13ec44878d5",
       "fileCount": 41,
-      "publishedAt": "2026-12-20T19:21:56.000Z"
+      "publishedAt": "2026-12-20T20:45:11.000Z"
     },
     {
       "name": "@adminiumjs/add-on-lead-finder",
       "key": "lead-finder",
-      "version": "1.0.52",
-      "integrity": "sha512-ps2dy7X1L2XoHjWS7NPgkFaKt6tJg9EM8jLrxo7ANSBl/ILUzSoDI3LMM9B4aNtvINQrRpItVEkgcPGr7bE/Iw==",
-      "shasum": "526d0bdc1a28efed889c1048d9d59e4d4edb3051",
+      "version": "1.0.53",
+      "integrity": "sha512-4zqg/7jB0S1DRWtT78pZITVCIfTHpTusNfu4ouoqXzrgr99zWF5Lxhsd4LgouYw2LDOyDa+cwTUDPXZDZ3riZQ==",
+      "shasum": "84a640b842317932601cd3a47ae79ef9effd3637",
       "fileCount": 25,
-      "publishedAt": "2026-12-20T19:21:57.000Z"
+      "publishedAt": "2026-12-20T20:45:12.000Z"
     },
     {
       "name": "@adminiumjs/add-on-live-chat",
       "key": "live-chat",
-      "version": "1.0.52",
-      "integrity": "sha512-2yWvwV5RPuuba+T4EtJzXW2eQVk/9E9mqiCdgHH+VNEhozu/Zo23Dg4bQDyAhKhEe77ofl/iG/eq/I2moGI50w==",
-      "shasum": "343e346a5d84f3e337af9c63ef8ad1d68c548716",
+      "version": "1.0.53",
+      "integrity": "sha512-hVuXTxKwq/m/ylavVzIp8EF4+rW3rhuW6lsNTe1vhBSd64NmkdZTfSpE8UHOLrb8PgsuCmfPEWF5mWHUvFGChw==",
+      "shasum": "b8276b522bd57d79292ae73da8bca8760cdd0af6",
       "fileCount": 24,
-      "publishedAt": "2026-12-20T19:21:59.000Z"
+      "publishedAt": "2026-12-20T20:45:13.000Z"
     },
     {
       "name": "@adminiumjs/add-on-offers",
       "key": "offers",
-      "version": "1.0.52",
-      "integrity": "sha512-MEMgMdMuHSrLuarypaq00Ey88pM0ZhDKsoLFrdH0F+StKQ8gUwWZ1TGSklN74c3KTmtVePP0mW+E5QkQ+M2RCQ==",
-      "shasum": "0aaae836c65710c6158f2996ed4ce09e027eb0e8",
+      "version": "1.0.53",
+      "integrity": "sha512-/pJxd9hNmsUvKjvz/4MogLsqroOy3IdDj1S+1aOKG1EOcTjv8QUssrHm2yEtmwGQBR86/UiB1z5Gl67K4pC/UA==",
+      "shasum": "70d2bb78b9cd878636ca19e0add5371ad84b31ea",
       "fileCount": 37,
-      "publishedAt": "2026-12-20T19:22:00.000Z"
+      "publishedAt": "2026-12-20T20:45:14.000Z"
     },
     {
       "name": "@adminiumjs/add-on-pages",
       "key": "pages",
-      "version": "1.0.52",
-      "integrity": "sha512-lBATYYocTz2ZQdfy1ThaTPO17TufdfpM22wRlzOdWMJcXUzc6rIRuPEOmOQT2JCNfEvMdLDHt7Jg7jisotqsFg==",
-      "shasum": "8dd385806d505995f2a0210027ef77fa6a1060a7",
+      "version": "1.0.53",
+      "integrity": "sha512-OCGjG0wgpf4hsAct0zxyB9TUOhLQdKr+ujCeStnrjI+Vah36ub+FhZATUC4whb8Mn1aRiGXxRlK8iL8N5wjPCg==",
+      "shasum": "6eb5d6b2d345680c36347f740c96a4d45b1b954e",
       "fileCount": 24,
-      "publishedAt": "2026-12-20T19:22:01.000Z"
+      "publishedAt": "2026-12-20T20:45:15.000Z"
     },
     {
       "name": "@adminiumjs/add-on-payments-paypal",
       "key": "payments-paypal",
-      "version": "1.0.52",
-      "integrity": "sha512-fI6SqHrlNycLNyUCpNQE8uZb5ew96R+4NkGyKfBS7EYYJfI6+c+Cw2WstTsmMdh60KtELaEB0/7tqh4mrisdNA==",
-      "shasum": "527388c94970d2e55fb34ba626a0c9bb95992673",
+      "version": "1.0.53",
+      "integrity": "sha512-tdg0RO0jLJjQbT01nmX6dyAVJHNkj6jpvwL6l1Sl0Qa07a1vIe6EqpCDW6VbV5nta6bkEtQ9xJsOyBts7uepEA==",
+      "shasum": "1cc8c443cfda6376ec295135a4ac3c324c4aa6e3",
       "fileCount": 6,
-      "publishedAt": "2026-12-20T19:22:02.000Z"
+      "publishedAt": "2026-12-20T20:45:16.000Z"
     },
     {
       "name": "@adminiumjs/add-on-payments-square",
       "key": "payments-square",
-      "version": "1.0.52",
-      "integrity": "sha512-FaucM0MjZIG8ejMKpjEn4v9um01irP2lFj4FQTFffQm8UlXLz47iUjMOvTZfualwsOMxJKD7Fio7DnbUJqy6uQ==",
-      "shasum": "ed3873d0ad3055d202f5ba635c5e136bf10d005c",
+      "version": "1.0.53",
+      "integrity": "sha512-OmDyCnd+SEuKSsx/S4LTpBSUwuXxiLfI8zldmYh/HELF+lII4izPAWlE97Q+yMNZRijKftVvW0/G1/fHzUAvyA==",
+      "shasum": "3b5a62e80e6fc99f3c5f38d86d3ca75dbee23c6b",
       "fileCount": 6,
-      "publishedAt": "2026-12-20T19:22:03.000Z"
+      "publishedAt": "2026-12-20T20:45:17.000Z"
     },
     {
       "name": "@adminiumjs/add-on-payments-stripe",
       "key": "payments-stripe",
-      "version": "1.0.52",
-      "integrity": "sha512-mrZ936eELD+GU6ENqExbHowVGRN4KVCdmrbCfZoRoIQEzkhQYfkLwlX5c4f4f3oQl153iTTtLTKvHO/mT/N2fg==",
-      "shasum": "2d2d5b72c4fb07836af8f8e9b89c95d7261bb2dd",
+      "version": "1.0.53",
+      "integrity": "sha512-g7YfUoCPFSvY13TbNDE6CKURK0paj3YSfSapL5ef2wD3FighW3bwwOSDpByYX9pk7/45GNy+R3rxH93GDVCtwA==",
+      "shasum": "c54e4738a33d352f8c261a433d32a83272268e84",
       "fileCount": 6,
-      "publishedAt": "2026-12-20T19:22:04.000Z"
+      "publishedAt": "2026-12-20T20:45:18.000Z"
     },
     {
       "name": "@adminiumjs/add-on-personalizer",
       "key": "personalizer",
-      "version": "1.0.52",
-      "integrity": "sha512-yo6S2DuJK8/oKE3UxcNuzFdSUDge64yW4zBY4bWzvYEjh38fERtrIvPAVIQ+G1YKmDJ1w7N9r3PW808VzL3rLg==",
-      "shasum": "df63a142a8181b3209b614f9af51f9b957d1c99b",
+      "version": "1.0.53",
+      "integrity": "sha512-XVwnAjUES5OSumS/cmvMZzOFfC2dqjek5NZwmU0H5zka+l6ucT1bHneawFSdjdMD99JwYcmlHKk+15sYR7MuVQ==",
+      "shasum": "50cd0d9840341288d6d9b7852573098d9a47183d",
       "fileCount": 17,
-      "publishedAt": "2026-12-20T19:22:05.000Z"
+      "publishedAt": "2026-12-20T20:45:19.000Z"
     },
     {
       "name": "@adminiumjs/add-on-shipping-dhl",
       "key": "shipping-dhl",
-      "version": "1.0.52",
-      "integrity": "sha512-Mt4ovN4g71kifoqvp8Lt6hsK9iDfNyQ18IOD7OKd9oQ5ZGcCTPlCavI4xdHE5iv51Ao+b68BlbE6uFiGOeUIZA==",
-      "shasum": "c80d021231a0884f276f08d4ddaf4222d6e5e811",
+      "version": "1.0.53",
+      "integrity": "sha512-NGS16bSOb4MJ7DpDh3mt0m+jqV/c99wske6ockbhe5qWFjabU3S7Z+sqMACMwFc8PaQUsDw5x9/pE1zk+bxGjg==",
+      "shasum": "87b09930a7e9ffe6439fcd169908eb486bfce737",
       "fileCount": 16,
-      "publishedAt": "2026-12-20T19:22:06.000Z"
+      "publishedAt": "2026-12-20T20:45:19.000Z"
     },
     {
       "name": "@adminiumjs/add-on-shipping-shippo",
       "key": "shipping-shippo",
-      "version": "1.0.52",
-      "integrity": "sha512-u9bTy791Y/V5OMD2yhfu1F0/c4zwhGHRhYYVKmGkVGYS3HeqF8rPOZQsZT1uf3hdkRvs90TIgcxsI9I5ASLCVQ==",
-      "shasum": "e7391a329c948cfa09eca705589a787302704362",
+      "version": "1.0.53",
+      "integrity": "sha512-Hf44VSpzfX0EC0mLhxxs4Z65AQ6iWzuR4yc66nF3DktrVC1myB300F94lUVPFn/G0Vxb9OTyrizhWSKGukPgqw==",
+      "shasum": "dbb9456491e5ceb0a652007aadea31f162957fe9",
       "fileCount": 16,
-      "publishedAt": "2026-12-20T19:22:08.000Z"
+      "publishedAt": "2026-12-20T20:45:20.000Z"
     }
   ]
 }
