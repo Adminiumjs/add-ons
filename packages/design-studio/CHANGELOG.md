@@ -1,5 +1,7 @@
 # @adminium/add-on-design-studio
 
+## 1.0.50
+
 ## 1.0.49
 
 ## 1.0.48

@@ -1,5 +1,7 @@
 # @adminium/add-on-lead-finder
 
+## 1.0.50
+
 ## 1.0.49
 
 ## 1.0.48
