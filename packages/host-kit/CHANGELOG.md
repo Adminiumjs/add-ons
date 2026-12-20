@@ -1,5 +1,7 @@
 # @adminium/add-on-host-kit
 
+## 1.0.52
+
 ## 1.0.51
 
 ## 1.0.50
