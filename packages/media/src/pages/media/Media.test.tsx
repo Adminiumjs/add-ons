@@ -234,7 +234,7 @@ describe('the detail sheet', () => {
     expect(within(sheet).getByText('Marked by what made it. The mark cannot be changed here.')).toBeTruthy();
     expect(within(sheet).queryByRole('checkbox')).toBeNull();
     expect(within(sheet).getByText('studio:reel-15s')).toBeTruthy();
-    expect(within(sheet).getByText('events · 42')).toBeTruthy();
+    expect(within(sheet).getByText('Events · 42')).toBeTruthy();
   });
 
   it('opens a PDF in the browser, and downloads any file from the dashboard’s files route', async () => {

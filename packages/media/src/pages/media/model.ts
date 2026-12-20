@@ -173,3 +173,10 @@ export function isChanged(draft: Draft, row: DataRow | null, kind: Kind | null):
 export function canSave(draft: Draft): boolean {
   return draft.title.trim() !== '' && draft.title.trim().length <= TITLE_MAX && draft.alt.length <= ALT_MAX && draft.caption.length <= CAPTION_MAX;
 }
+
+/** A table's name as words for people: no schema prefix, no underscores ("main.price_list" → "Price list"). */
+export function tableWords(name: string): string {
+  const bare = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : name;
+  const words = bare.replace(/_/g, ' ').trim();
+  return words === '' ? '' : words.charAt(0).toUpperCase() + words.slice(1);
+}

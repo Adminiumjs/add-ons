@@ -44,6 +44,7 @@ import {
   TABLE,
   TAGS_MAX,
   TITLE_MAX,
+  tableWords,
   valuesOf,
   type Draft,
 } from './model.ts';
@@ -161,7 +162,7 @@ export function Detail({ rowKey, canEdit, onClose, onChanged, onTag }: { rowKey:
     { label: w.kind, value: kindWord(w, kind) },
     { label: w.added, value: when(row['created_at'], locale) },
     ...(source === '' ? [] : [{ label: w.source, value: source, mono: true }]),
-    ...(forTable === '' && forRecord === '' ? [] : [{ label: w.madeFor, value: [forTable, forRecord].filter((one) => one !== '').join(' · '), mono: true }]),
+    ...(forTable === '' && forRecord === '' ? [] : [{ label: w.madeFor, value: [tableWords(forTable), forRecord].filter((one) => one !== '').join(' · ') }]),
   ];
 
   return (
@@ -232,3 +233,4 @@ export function Detail({ rowKey, canEdit, onClose, onChanged, onTag }: { rowKey:
     </>
   );
 }
+

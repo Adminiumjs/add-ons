@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asKind, canSave, draftOf, fileAddress, fileIdOf, filtersFor, hasTag, isChanged, isChosen, isYes, kindOf, NO_CHOICE, parseTags, tagsIn, tagsText, TAGS_MAX, titleFromName, TITLE_MAX, valuesOf } from './model.ts';
+import { asKind, canSave, draftOf, fileAddress, fileIdOf, filtersFor, hasTag, isChanged, isChosen, isYes, kindOf, NO_CHOICE, parseTags, tagsIn, tableWords, tagsText, TAGS_MAX, titleFromName, TITLE_MAX, valuesOf } from './model.ts';
 import { fill, PAGE_WORDS, pageWords } from './words.ts';
 
 const FILE = 'file_01JH8Z3Q4R5S6T7V8W9X0Y1Z2A';
@@ -150,5 +150,13 @@ describe('the words', () => {
   it('fill their places, and leave a place with no value as written', () => {
     expect(fill('{name} was added to Media.', { name: 'a.png' })).toBe('a.png was added to Media.');
     expect(fill('{count} of {max}', { count: 3 })).toBe('3 of {max}');
+  });
+});
+
+describe('a table named for people', () => {
+  it('drops a schema prefix and underscores', () => {
+    expect(tableWords('main.price_list')).toBe('Price list');
+    expect(tableWords('categories')).toBe('Categories');
+    expect(tableWords('')).toBe('');
   });
 });
