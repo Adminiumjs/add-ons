@@ -1,5 +1,7 @@
 # @adminium/add-on-payments-paypal
 
+## 1.0.51
+
 ## 1.0.50
 
 ## 1.0.49
