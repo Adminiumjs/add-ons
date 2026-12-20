@@ -325,7 +325,8 @@
         },
         "appGrants": {
           "actions": [
-            "read"
+            "read",
+            "update"
           ],
           "readable": [
             "id",
@@ -334,10 +335,20 @@
             "kind",
             "state",
             "definition",
+            "settings",
             "published",
             "published_at",
             "closed_at",
             "updated_at"
+          ],
+          "writable": [
+            "name",
+            "slug",
+            "state",
+            "definition",
+            "settings",
+            "published",
+            "published_at"
           ]
         }
       },
