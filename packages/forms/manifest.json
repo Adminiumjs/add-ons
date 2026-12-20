@@ -333,6 +333,8 @@
             "slug",
             "kind",
             "state",
+            "definition",
+            "published",
             "published_at",
             "closed_at",
             "updated_at"
