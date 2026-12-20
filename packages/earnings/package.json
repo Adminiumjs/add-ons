@@ -25,8 +25,8 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.1",
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.2",
     "@adminium/add-on-host": "*",
-    "@adminiumjs/manifest": "0.4.1"
+    "@adminiumjs/manifest": "0.4.2"
   }
 }
