@@ -1,5 +1,7 @@
 # @adminium/add-on-inventory
 
+## 1.0.53
+
 ## 1.0.52
 
 ## 1.0.51
