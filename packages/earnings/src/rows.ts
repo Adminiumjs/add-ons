@@ -26,7 +26,7 @@
  */
 import type { PlannedRow, PostingInput, PostingOutput, PostingScalar } from '@adminium/add-on-contracts';
 
-import { decimalsOf, div, isPositive, isZero, less, mul, neg, percentOf, ratio, sub, text } from './decimals.ts';
+import { add, decimalsOf, div, isPositive, isZero, less, mul, neg, percentOf, ratio, sub, text } from './decimals.ts';
 
 type Row = Record<string, PostingScalar | null>;
 type Values = Record<string, PostingScalar | null>;
@@ -77,14 +77,20 @@ function line(at: string, values: Values): PlannedRow {
 }
 
 function sale(input: PostingInput): PostingOutput {
-  const at = input.lines[0]!;
+  // One sale per line the call hands over: a row's own posting is one line; a parent's lines (a member month's courses)
+  // are each their own sale, all with the parent as their source, each line's key in its refs.
+  if (input.lines.length > 1) return { rows: input.lines.flatMap((at) => saleOf(input, at, `:${at.line}`).rows) };
+  return saleOf(input, input.lines[0]!, '');
+}
+
+function saleOf(input: PostingInput, at: PostingInput['lines'][number], part: string): PostingOutput {
   const i = at.inputs;
   const currency = textOf(i['currency']) ?? input.currency;
   const scale = decimalsOf(currency);
   const on = dayOf(i['on'], input.today);
   const what = i['what'] !== null && typeof i['what'] === 'object' ? i['what'] : null;
   const label = textOf(i['label']);
-  const base = `${input.source.table}:${input.source.row}`;
+  const base = `${input.source.table}:${input.source.row}${part}`;
   const common = { on, label, source_table: input.source.table, source_row: input.source.row, currency };
   const amount = ratio(i['amount']);
   const vat = ratio(i['vat']);
@@ -169,7 +175,8 @@ function event(input: PostingInput): PostingOutput {
   const back = kind === 'refund' || kind === 'dispute_lost';
   const again = kind === 'refund_undone';
   if (!back && !again) return NONE;
-  const taken = ratio(sold['amount']);
+  // What was taken: every sale of the business's the source wrote (a member month's close writes one per course).
+  const taken = made.filter((row) => row['kind'] === 'sale' && row['payee_id'] === null).reduce((sum, row) => add(sum, ratio(row['amount'])), ratio('0'));
   let part = div(ratio(i['amount']), taken);
   if (less({ n: 1n, d: 1n }, part)) part = { n: 1n, d: 1n };
   const out: PlannedRow[] = [];

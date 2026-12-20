@@ -1,5 +1,12 @@
 # @adminium/add-on-earnings
 
+## 1.0.50
+
+### Patch Changes
+
+- 4e49c7e: A payee's own lines can be read by the person whose row of the app links that payee (an affiliate signed in to the app): `lines` opts in to a public read by its `payee_id` alone, of its date, kind, label, basis, amount, currency, payable day, statement and whether it is filed — never its source, reference, rule, reason or receipt. The app says through which of its rows (`publicReads`); nothing is written through it. Needs Adminium 0.4.1.
+- bc68d30: A posting that hands over several lines of one row (a member's month, closed with a slice of its payment for each course the member learned in) writes a sale for every line, each by its own amounts and with that row as the source: each line's key is in its references, so they stay unique. A refund of that row gives back across all of its sales in proportion. A posting of one line writes exactly what it wrote before.
+
 ## 1.0.49
 
 ### Patch Changes
