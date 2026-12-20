@@ -9,6 +9,7 @@
  * person reads is there in all eight languages.
  */
 import { ANSWER_INVITATION_COLUMN, FORMS_COLUMNS, REVIEW_COLUMNS, REVIEW_TOTALS_COLUMNS, validateManifest } from '@adminiumjs/manifest';
+import { formQuestionSchema } from '@adminium/add-on-contracts/forms';
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
@@ -153,7 +154,8 @@ describe('the forms tables', () => {
 describe('the forms, invitations and answers an app reads', () => {
   const grants = (table: string) => (tableOf(table) as Table & { appGrants?: { actions: string[]; readable?: string[]; writable?: string[]; creatable?: string[]; appColumn?: string } }).appGrants;
   const OPEN = {
-    forms: ['id', 'name', 'slug', 'kind', 'state', 'published_at', 'closed_at', 'updated_at'],
+    // With the questions (`definition`, and the `published` version answered): a teacher links and exports a quiz.
+    forms: ['id', 'name', 'slug', 'kind', 'state', 'definition', 'published', 'published_at', 'closed_at', 'updated_at'],
     invitations: ['id', 'form_id', 'record_table', 'record_key', 'class', 'invited_at', 'answered_at', 'expires_at'],
     answers: ['id', 'form_id', 'submitted_at', 'language', 'became_table', 'became_key', 'invitation_id'],
   } as const;
@@ -168,7 +170,15 @@ describe('the forms, invitations and answers an app reads', () => {
       for (const column of tableOf(table).columns.filter((one) => one.rules?.personal === true)) expect(readable, `${table}.${column.ref}`).not.toContain(column.ref);
       for (const never of ['email', 'name', 'person_table', 'person_key', 'token_hash', 'values', 'company', 'ip', 'user_agent', 'sent_from', 'consent_wording']) expect(readable, `${table}.${never}`).not.toContain(never);
     }
-    for (const never of ['definition', 'settings', 'published', 'created_by_id']) expect(grants('forms')?.readable, `forms.${never}`).not.toContain(never);
+    // A form's own settings and who made it stay the add-on's; its questions hold nobody's answer, and never the key.
+    for (const never of ['settings', 'created_by_id']) expect(grants('forms')?.readable, `forms.${never}`).not.toContain(never);
+  });
+
+  it("give an app a quiz's questions and never its key: a question holds no right answer", () => {
+    const question = { id: 'q1', kind: 'one', label: { 'en-US': 'Hola means' }, choices: [{ id: 'a', label: { 'en-US': 'Hello' } }, { id: 'b', label: { 'en-US': 'Bye' } }] };
+    expect(formQuestionSchema.safeParse(question).success).toBe(true);
+    // The key's words are refused in a question: the right choice, the words taken as right, the points.
+    for (const key of [{ right: 'a' }, { rights: ['a'] }, { accepted: ['hello'] }, { points: 2 }]) expect(formQuestionSchema.safeParse({ ...question, ...key }).success, JSON.stringify(key)).toBe(false);
   });
 
   it('leave no table an app is meant to read closed by the reviews’ grants', () => {

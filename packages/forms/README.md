@@ -53,6 +53,11 @@ questions and the key are locked: "Make a copy" changes them. Its answers tab
 lists each go handed in, scored by Adminium: the score, the go's number, the
 pass and an essay waiting for a teacher. A teacher sees the quizzes of the
 courses the app gives them, and no other; this add-on's own roles see none.
+An app's role may be given a read of the forms with their questions
+(`definition`, and the `published` version a student answers): a teacher
+links a quiz they just made to a lesson, or exports its questions. The answer
+key, the pass mark and the pools are never in those rows, so no grant, export
+or public read carries them.
 
 An app opens a quiz from a lesson at
 
