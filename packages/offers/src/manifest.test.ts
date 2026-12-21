@@ -438,7 +438,7 @@ describe('the ledger', () => {
     const cardLock = 'card.id of gift_cards';
     expect(told).toEqual({
       redeem: {
-        inputs: 'reason link?, label text?',
+        inputs: 'reason link?, label text?, called_off bool?',
         phases: 'reserve, post, reverse',
         // What this round wrote, then the rows a use — or a row this round wrote — counts on: a reverse hands no uses, and still reads them.
         reads: [

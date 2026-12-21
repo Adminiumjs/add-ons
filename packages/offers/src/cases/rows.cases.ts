@@ -348,6 +348,28 @@ export const ROWS_CASES: readonly RowsCase[] = [
     }),
     expect: { rows: [update('redemptions', 410, { state: 'given_back', given_back_at: NOW }), update('vouchers', 5, { status: 'issued' })] },
   },
+  ...([
+    { said: 'a class the seller called off on a pack\'s last day leaves the pack thirty days, counted from the give-back', inputs: { called_off: true }, pack: { expires_on: '2026-10-01' }, set: { expires_on: '2026-10-31' } },
+    { said: 'a pack that class had used up is in use again, for the same thirty days', inputs: { called_off: true }, pack: { status: 'used', uses_left: 0, expires_on: '2026-10-20' }, set: { status: 'issued', expires_on: '2026-10-31' } },
+    { said: 'a pack that lasts longer keeps its last day', inputs: { called_off: true }, pack: { expires_on: '2026-10-31' }, set: null },
+    { said: 'one with no last day gets none', inputs: { called_off: true }, pack: { expires_on: null }, set: null },
+    { said: 'one bound to a membership\'s period still ends with it', inputs: { called_off: true }, pack: { expires_on: '2026-10-01', ends_hard: true }, set: null },
+    { said: 'a cancelled one stays cancelled', inputs: { called_off: true }, pack: { status: 'voided', expires_on: '2026-10-01' }, set: null },
+    { said: 'the customer\'s own cancel moves no last day that has not passed', inputs: { called_off: false }, pack: { expires_on: '2026-10-01' }, set: null },
+    { said: 'nor does a cancel that says nothing of it', inputs: {}, pack: { expires_on: '2026-10-01' }, set: null },
+  ] as { said: string; inputs: PostingLine['inputs']; pack: Row; set: Row | null }[]).map(
+    ({ said, inputs, pack, set }): RowsCase => ({
+      name: `P36 ${said}`,
+      input: call({
+        action: 'redeem',
+        phase: 'reverse',
+        lines: [line('', inputs)],
+        reads: { mine: [], offers: [], codes: [], vouchers: [classes(4, pack)] },
+        written: { redemptions: [{ id: 410, kind: 'pack', offer_id: null, code_id: null, voucher_id: 5, amount: '15.00', uses: 1, state: 'counted' }] },
+      }),
+      expect: { rows: [update('redemptions', 410, { state: 'given_back', given_back_at: NOW }), ...(set === null ? [] : [update('vouchers', 5, set)])] },
+    }),
+  ),
   {
     name: 'P13 …a use given back to a pack past its day gives it thirty days more',
     input: call({

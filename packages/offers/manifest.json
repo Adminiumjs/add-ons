@@ -9292,7 +9292,8 @@
           "redeem": {
             "inputs": {
               "reason": "link?",
-              "label": "text?"
+              "label": "text?",
+              "called_off": "bool?"
             },
             "phases": [
               "reserve",

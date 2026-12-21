@@ -68,19 +68,30 @@ function unitsOf(use: PostingUse): number {
   return units;
 }
 
+/** How many days a pack is good for after a use came back to it at or past its end. */
+const GIVEN_BACK_DAYS = 30;
+
 /**
  * A voucher back in use after a use was given back: issued again, and — where
  * its last day has passed — good for thirty days more. A pack with a hard end
  * (one bound to a membership's period) never moves past its last day: a use
  * given back after it lapses with the pack.
+ *
+ * `calledOff`: the seller called off what the use was for. The pack is then
+ * good for those thirty days from today whether its last day has passed or
+ * is only near: a class called off on a pack's last evening does not end the
+ * pack with it. A pack that lasts longer keeps its day.
  */
-function reopen(answer: Answer, line: string, voucher: Row, today: string): void {
+function reopen(answer: Answer, line: string, voucher: Row, today: string, calledOff = false): void {
   const status = textOf(voucher['status']);
   const lastDay = textOf(voucher['expires_on']);
   const late = lastDay !== null && lastDay < today;
-  if (status === 'voided' || (status === 'issued' && !late)) return;
-  if (late && yes(voucher['ends_hard'])) return;
-  answer.update('vouchers', line, voucher['id'] ?? null, { ...(status === 'issued' ? {} : { status: 'issued' }), ...(late ? { expires_on: addDays(today, 30) } : {}) });
+  const again = addDays(today, GIVEN_BACK_DAYS);
+  const hard = yes(voucher['ends_hard']);
+  const longer = lastDay !== null && (late || (calledOff && !hard && again !== null && lastDay.slice(0, 10) < again));
+  if (status === 'voided' || (status === 'issued' && !longer)) return;
+  if (late && hard) return;
+  answer.update('vouchers', line, voucher['id'] ?? null, { ...(status === 'issued' ? {} : { status: 'issued' }), ...(longer ? { expires_on: again } : {}) });
 }
 
 /** What an order used: held at a reserve, counted at a post, given back at a reverse. */
@@ -92,6 +103,8 @@ export function redeem(input: PostingInput, answer: Answer): void {
   const spent = input.reads['spent'] === undefined ? null : read(input, 'spent');
   const scale = scaleOf(...uses.map((use) => use.amount), ...mine.map((row) => row['amount']), ...offers.flatMap((row) => [row['budget_left'], row['budget']]), ...vouchers.map((row) => row['sale_price']), ...(spent ?? []).map((row) => row['prepaid']));
   const acted = input.lines[0] === undefined ? null : actedBy(input, input.lines[0]);
+  // Said on a give-back only: what the order was for was called off by the seller, not by the customer.
+  const calledOff = input.phase === 'reverse' && yes(input.lines[0]?.inputs['called_off']);
   /**
    * WHAT THE ROUND HOLDS AND THE ORDER STILL HAS. A held use is this order's
    * own only while it is the same use for the same amount: an order changed
@@ -196,7 +209,7 @@ export function redeem(input: PostingInput, answer: Answer): void {
     // The flag comes off unless this same call has just set it again.
     if (offer !== undefined && yes(offer['used_up']) && !moreUses.has(String(offer['id']))) answer.update('offers', line, offer['id'] ?? null, { used_up: false });
     const voucher = vouchers.find((one) => same(one['id'], row['voucher_id']));
-    if (voucher !== undefined && !taken.has(String(voucher['id']))) reopen(answer, line, voucher, input.today);
+    if (voucher !== undefined && !taken.has(String(voucher['id']))) reopen(answer, line, voucher, input.today, calledOff);
   }
 }
 
