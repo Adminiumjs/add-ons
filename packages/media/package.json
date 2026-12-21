@@ -1,0 +1,37 @@
+{
+  "name": "@adminium/add-on-media",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Media: one place for the pictures, short videos and PDFs a business uses in posts, banners and brochures, with their captions, alt text and tags.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adminiumjs/add-ons.git",
+    "directory": "packages/media"
+  },
+  "homepage": "https://adminium.dev/marketplace",
+  "bugs": "https://github.com/Adminiumjs/add-ons/issues",
+  "files": [
+    "dist",
+    "translations",
+    "manifest.json",
+    "TRADEMARKS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/words/sync.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.3.43",
+    "@adminium/add-on-host": "*",
+    "@adminiumjs/manifest": "0.4.0-rc.16",
+    "@testing-library/react": "^16.3.0",
+    "happy-dom": "^18.0.1"
+  }
+}

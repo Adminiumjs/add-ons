@@ -1,0 +1,371 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "media",
+  "name": "Media",
+  "version": "0.1.0",
+  "publisher": {
+    "id": "adminium",
+    "name": "Adminium",
+    "url": "https://adminium.dev"
+  },
+  "license": "AGPL-3.0-only",
+  "description": {
+    "key": "addon.media.line",
+    "fallback": "One place for the pictures, short videos and PDFs you use in posts, banners and brochures: upload your own, find them by kind, tag or title, and keep their captions and alt text with them."
+  },
+  "categories": [
+    "marketing"
+  ],
+  "compatibility": {
+    "minAdminiumVersion": "0.4.0",
+    "requires": []
+  },
+  "requiredSchema": {
+    "prefixed": true,
+    "tables": [
+      {
+        "ref": "media",
+        "keyField": "title",
+        "label": {
+          "en-US": "Media item",
+          "de-DE": "Medium",
+          "fr-FR": "Média",
+          "da-DK": "Medie",
+          "cs-CZ": "Médium",
+          "ar-EG": "وسيط",
+          "zh-CN": "媒体文件",
+          "zh-TW": "媒體檔案"
+        },
+        "labelPlural": {
+          "en-US": "Media",
+          "de-DE": "Medien",
+          "fr-FR": "Médias",
+          "da-DK": "Medier",
+          "cs-CZ": "Média",
+          "ar-EG": "الوسائط",
+          "zh-CN": "媒体",
+          "zh-TW": "媒體"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "id",
+            "role": "pk"
+          },
+          {
+            "ref": "title",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Title",
+              "de-DE": "Titel",
+              "fr-FR": "Titre",
+              "da-DK": "Titel",
+              "cs-CZ": "Název",
+              "ar-EG": "العنوان",
+              "zh-CN": "标题",
+              "zh-TW": "標題"
+            },
+            "rules": {
+              "required": true,
+              "normalize": "trim"
+            }
+          },
+          {
+            "ref": "file",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "File",
+              "de-DE": "Datei",
+              "fr-FR": "Fichier",
+              "da-DK": "Fil",
+              "cs-CZ": "Soubor",
+              "ar-EG": "الملف",
+              "zh-CN": "文件",
+              "zh-TW": "檔案"
+            },
+            "rules": {
+              "file": {
+                "accept": ["png", "jpeg", "webp", "gif", "mp4", "webm", "pdf"],
+                "maxBytes": 104857600
+              }
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": ["picture", "video", "document"],
+            "label": {
+              "en-US": "Kind",
+              "de-DE": "Art",
+              "fr-FR": "Type",
+              "da-DK": "Type",
+              "cs-CZ": "Druh",
+              "ar-EG": "النوع",
+              "zh-CN": "类型",
+              "zh-TW": "類型"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "picture": {
+                    "en-US": "Picture",
+                    "de-DE": "Bild",
+                    "fr-FR": "Image",
+                    "da-DK": "Billede",
+                    "cs-CZ": "Obrázek",
+                    "ar-EG": "صورة",
+                    "zh-CN": "图片",
+                    "zh-TW": "圖片"
+                  },
+                  "video": {
+                    "en-US": "Video",
+                    "de-DE": "Video",
+                    "fr-FR": "Vidéo",
+                    "da-DK": "Video",
+                    "cs-CZ": "Video",
+                    "ar-EG": "فيديو",
+                    "zh-CN": "视频",
+                    "zh-TW": "影片"
+                  },
+                  "document": {
+                    "en-US": "Document",
+                    "de-DE": "Dokument",
+                    "fr-FR": "Document",
+                    "da-DK": "Dokument",
+                    "cs-CZ": "Dokument",
+                    "ar-EG": "مستند",
+                    "zh-CN": "文档",
+                    "zh-TW": "文件"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "alt",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "label": {
+              "en-US": "Alt text",
+              "de-DE": "Alternativtext",
+              "fr-FR": "Texte alternatif",
+              "da-DK": "Alternativ tekst",
+              "cs-CZ": "Alternativní text",
+              "ar-EG": "النص البديل",
+              "zh-CN": "替代文字",
+              "zh-TW": "替代文字"
+            },
+            "rules": {
+              "normalize": "trim"
+            }
+          },
+          {
+            "ref": "caption",
+            "type": "text",
+            "nullable": true,
+            "label": {
+              "en-US": "Caption",
+              "de-DE": "Begleittext",
+              "fr-FR": "Légende",
+              "da-DK": "Billedtekst",
+              "cs-CZ": "Popisek",
+              "ar-EG": "التعليق",
+              "zh-CN": "配文",
+              "zh-TW": "配文"
+            },
+            "rules": {
+              "validation": {
+                "maxLength": 2200
+              }
+            }
+          },
+          {
+            "ref": "tags",
+            "type": "text",
+            "maxLength": 500,
+            "nullable": true,
+            "label": {
+              "en-US": "Tags",
+              "de-DE": "Schlagwörter",
+              "fr-FR": "Étiquettes",
+              "da-DK": "Tags",
+              "cs-CZ": "Štítky",
+              "ar-EG": "الوسوم",
+              "zh-CN": "标签",
+              "zh-TW": "標籤"
+            }
+          },
+          {
+            "ref": "made_with_ai",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Made with AI",
+              "de-DE": "Mit KI erstellt",
+              "fr-FR": "Créé avec l’IA",
+              "da-DK": "Lavet med AI",
+              "cs-CZ": "Vytvořeno pomocí AI",
+              "ar-EG": "صُنع بالذكاء الاصطناعي",
+              "zh-CN": "由 AI 生成",
+              "zh-TW": "由 AI 生成"
+            }
+          },
+          {
+            "ref": "source",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Source",
+              "de-DE": "Quelle",
+              "fr-FR": "Source",
+              "da-DK": "Kilde",
+              "cs-CZ": "Zdroj",
+              "ar-EG": "المصدر",
+              "zh-CN": "来源",
+              "zh-TW": "來源"
+            }
+          },
+          {
+            "ref": "for_table",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "For table",
+              "de-DE": "Für Tabelle",
+              "fr-FR": "Pour la table",
+              "da-DK": "Til tabel",
+              "cs-CZ": "Cílová tabulka",
+              "ar-EG": "للجدول",
+              "zh-CN": "所属表",
+              "zh-TW": "所屬資料表"
+            },
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "for_record",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "For record",
+              "de-DE": "Für Datensatz",
+              "fr-FR": "Pour l’enregistrement",
+              "da-DK": "Til post",
+              "cs-CZ": "Cílový záznam",
+              "ar-EG": "للسجل",
+              "zh-CN": "所属记录",
+              "zh-TW": "所屬紀錄"
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "role": "created_at",
+            "default": "now",
+            "label": {
+              "en-US": "Added",
+              "de-DE": "Hinzugefügt",
+              "fr-FR": "Ajouté le",
+              "da-DK": "Tilføjet",
+              "cs-CZ": "Přidáno",
+              "ar-EG": "أُضيف في",
+              "zh-CN": "添加时间",
+              "zh-TW": "新增時間"
+            }
+          },
+          {
+            "ref": "updated_at",
+            "type": "timestamptz",
+            "role": "updated_at",
+            "default": "now",
+            "label": {
+              "en-US": "Changed",
+              "de-DE": "Geändert",
+              "fr-FR": "Modifié le",
+              "da-DK": "Ændret",
+              "cs-CZ": "Změněno",
+              "ar-EG": "عُدّل في",
+              "zh-CN": "修改时间",
+              "zh-TW": "修改時間"
+            }
+          }
+        ],
+        "indexes": [
+          ["kind", "created_at"]
+        ],
+        "appGrants": {
+          "actions": ["read"]
+        }
+      }
+    ]
+  },
+  "roles": [
+    {
+      "key": "manager",
+      "name": "Media manager",
+      "names": {
+        "en-US": "Media manager",
+        "de-DE": "Medien verwalten",
+        "fr-FR": "Gestion des médias",
+        "da-DK": "Medieansvarlig",
+        "cs-CZ": "Správce médií",
+        "ar-EG": "مدير الوسائط",
+        "zh-CN": "媒体管理员",
+        "zh-TW": "媒體管理員"
+      },
+      "permissions": [
+        "table:@media:read",
+        "table:@media:create",
+        "table:@media:update",
+        "table:@media:delete",
+        "page:@media:view"
+      ]
+    }
+  ],
+  "addOn": {
+    "attaches": [
+      {
+        "app": "*",
+        "range": "*"
+      }
+    ],
+    "connect": {
+      "kind": "none"
+    },
+    "hostApi": 2,
+    "pages": [
+      {
+        "ref": "media",
+        "title": {
+          "key": "addon.media.page.media",
+          "fallback": "Media"
+        },
+        "titles": {
+          "en-US": "Media",
+          "de-DE": "Medien",
+          "fr-FR": "Médias",
+          "da-DK": "Medier",
+          "cs-CZ": "Média",
+          "ar-EG": "الوسائط",
+          "zh-CN": "媒体",
+          "zh-TW": "媒體"
+        },
+        "icon": "images",
+        "client": "dist/pages/media.js",
+        "nav": {
+          "group": "library",
+          "order": 25
+        }
+      }
+    ]
+  }
+}

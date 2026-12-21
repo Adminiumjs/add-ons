@@ -100,7 +100,7 @@ function packAsReleased(addOn: AddOn): Map<string, number> {
 }
 
 describe('release tarballs: discovery', () => {
-  it('packs all twenty-two add-ons, and refuses to pass over none', () => {
+  it('packs all twenty-three add-ons, and refuses to pass over none', () => {
     expect(found.map((addOn) => addOn.name)).toEqual([
       'barcode-labels',
       'calendar-google',
@@ -116,6 +116,7 @@ describe('release tarballs: discovery', () => {
       'invoices',
       'lead-finder',
       'live-chat',
+      'media',
       'offers',
       'pages',
       'payments-paypal',
