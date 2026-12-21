@@ -489,7 +489,7 @@ describe('the ledger', () => {
       sell: { inputs: 'voucher link?, amount decimal?, tax_later bool?', phases: 'post, reverse', reads: ['voucher: vouchers by id ← input.voucher'], locks: 'voucher.id of vouchers', writes: 'vouchers' },
       // A pack a shopper's order sells: judged when the order is written, made when it is paid.
       'sell-pack': {
-        inputs: 'amount decimal, name text, uses number, what text, target rowRef, holder_email text, holder_name text?, language text?, proved bool?, tax_later bool?, valid_until date?, valid_days number?, quiet bool?',
+        inputs: 'amount decimal, name text, uses number, what text, target rowRef, holder_email text, holder_name text?, language text?, proved bool?, tax_later bool?, valid_until date?, valid_days number?, quiet bool?, usable_from date?, only_at text?, everywhere bool?',
         phases: 'reserve, post, reverse',
         reads: ['made: vouchers by receipt_id ← receipt.id'],
         locks: 'made.id of vouchers',
@@ -545,7 +545,7 @@ describe('the ledger', () => {
         update: { by: ['id'], set: ['status', 'issued_at', 'expires_on', 'remind_on', 'notify', 'void_reason'] },
       },
       vouchers: {
-        insert: ['batch_id', 'worth', 'value', 'what', 'source_table', 'source_row', 'units', 'public_name', 'uses_total', 'expires_on', 'note', 'holder_email', 'holder_name', 'language', 'sold', 'sale_price', 'tax_later', 'sale_table', 'sale_row', 'ends_hard', 'quiet'],
+        insert: ['batch_id', 'worth', 'value', 'what', 'source_table', 'source_row', 'units', 'public_name', 'uses_total', 'expires_on', 'note', 'holder_email', 'holder_name', 'language', 'sold', 'sale_price', 'tax_later', 'sale_table', 'sale_row', 'ends_hard', 'quiet', 'usable_from', 'only_at'],
         update: { by: ['id'], set: ['status', 'sold', 'awaiting_sale', 'sale_price', 'tax_later', 'expires_on'] },
       },
       offers: { update: { by: ['id'], set: ['used_up'] } },

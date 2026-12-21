@@ -66,7 +66,7 @@ describe('the look-up', () => {
         rows: 'card_ledger by card_id: at, kind, amount, balance_after, note, source_label',
       },
       pack: {
-        show: ['code_last4', 'worth', 'what', 'public_name', 'uses_left', 'uses_total', 'status', 'expires_on', 'holder_name', 'sold', 'awaiting_sale', 'batch_id'],
+        show: ['code_last4', 'worth', 'what', 'public_name', 'uses_left', 'uses_total', 'status', 'expires_on', 'holder_name', 'sold', 'awaiting_sale', 'usable_from', 'batch_id'],
         rows: 'redemptions by voucher_id: at, state, amount, uses, source_label',
       },
       voucher: {

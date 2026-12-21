@@ -71,6 +71,7 @@ export function typedOf(input: AdjustInput, offers: Offer[]): { vouchers: TypedV
     // A voucher or a pack: which, the row says — never the word in front of what was typed.
     const status = textOf(row['status']);
     const lastDay = dayOf(row['expires_on']);
+    const firstDay = dayOf(row['usable_from']);
     const worth = textOf(row['worth']);
     const holder = textOf(row['holder_key']);
     // What it is worth is one of four things; a row that says none of them is nothing anybody can use.
@@ -94,9 +95,13 @@ export function typedOf(input: AdjustInput, offers: Offer[]): { vouchers: TypedV
                 : // Its holder asked to be forgotten and it was emptied: given back later, it is still nobody's to take online.
                   holder === null && yes(row['holder_forgotten']) && input.origin !== 'staff'
                   ? 'unknown'
-                  : null;
+                  : // Good from a day still to come. Last, so only its holder and staff ever hear it.
+                    firstDay !== null && firstDay > input.today
+                    ? 'not-yet'
+                    : null;
     if (reason === null) vouchers.push({ typed: code.typed, id, row });
-    else refused.push({ typed: code.typed, reason });
+    // Not yet: the day it can be used from is said with it.
+    else refused.push({ typed: code.typed, reason, ...(reason === 'not-yet' && firstDay !== null ? { params: { name: firstDay } } : {}) });
   }
   return { vouchers, refused };
 }

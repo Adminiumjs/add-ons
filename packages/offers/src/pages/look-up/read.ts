@@ -11,8 +11,8 @@
 import type { DataRow, LookUpAnswer } from '../shared/host.ts';
 
 export type CardPill = 'inactive' | 'active' | 'void' | 'expired';
-export type VoucherPill = 'issued' | 'used' | 'used-up' | 'expired' | 'voided' | 'not-sold';
-export type Why = 'inactive' | 'void' | 'expired' | 'empty' | 'used' | 'used-up' | 'not-sold' | 'switched-off' | null;
+export type VoucherPill = 'issued' | 'used' | 'used-up' | 'expired' | 'voided' | 'not-sold' | 'not-yet';
+export type Why = 'inactive' | 'void' | 'expired' | 'empty' | 'used' | 'used-up' | 'not-sold' | 'not-yet' | 'switched-off' | null;
 
 interface Base {
   table: string;
@@ -45,6 +45,8 @@ export interface ShownVoucher extends Base {
   holder: string | null;
   usesLeft: number | null;
   usesTotal: number | null;
+  /** The first day it can be used, where that is still to come. */
+  from: string | null;
   batch: string | null;
 }
 export interface ShownCode extends Base {
@@ -100,7 +102,9 @@ function voucher(answer: LookUpAnswer, today: string): ShownVoucher {
   const past = expires !== null && expires < today;
   const status = text(row['status']) ?? 'issued';
   const waiting = yes(row['awaiting_sale']);
-  let pill: VoucherPill = status === 'voided' ? 'voided' : status === 'expired' || past ? 'expired' : status === 'used' || (left !== null && left < 1) ? (pack ? 'used-up' : 'used') : waiting ? 'not-sold' : 'issued';
+  const first = day(row['usable_from']);
+  const from = first !== null && first > today ? first : null;
+  let pill: VoucherPill = status === 'voided' ? 'voided' : status === 'expired' || past ? 'expired' : status === 'used' || (left !== null && left < 1) ? (pack ? 'used-up' : 'used') : waiting ? 'not-sold' : from !== null ? 'not-yet' : 'issued';
   if (pack && pill === 'used') pill = 'used-up';
   const why: Why = pill === 'issued' ? null : pill === 'voided' ? 'void' : pill;
   return {
@@ -118,6 +122,7 @@ function voucher(answer: LookUpAnswer, today: string): ShownVoucher {
     holder: text(row['holder_name']),
     usesLeft: left,
     usesTotal: total,
+    from,
     batch: text(row['batch_id']),
     rows: answer.rows ?? [],
   };

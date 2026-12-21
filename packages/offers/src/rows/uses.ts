@@ -12,6 +12,7 @@
 
 import type { PostingInput, PostingLine, PostingUse } from '@adminium/add-on-contracts';
 
+import { placesText } from '../places.ts';
 import { toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
 import { actedBy, amountText, Answer, read, same, scaleOf, textOf, wholeOf, written, yes, type Row } from './ledger.ts';
@@ -23,6 +24,9 @@ function unusable(voucher: Row, today: string, units: number): 'void' | 'expired
   const lastDay = textOf(voucher['expires_on']);
   if (status === 'expired' || (lastDay !== null && lastDay < today)) return 'expired';
   if (yes(voucher['awaiting_sale'])) return 'inactive';
+  // Sold, and not good before a day that is still to come.
+  const firstDay = textOf(voucher['usable_from']);
+  if (firstDay !== null && firstDay.slice(0, 10) > today) return 'inactive';
   return usesLeft(voucher) < units ? 'used-up' : null;
 }
 
@@ -282,6 +286,10 @@ const PACK_WORDS_MAX: Readonly<Record<string, number>> = { name: 120, holder_ema
 const PACK_TARGETS: readonly string[] = ['item', 'category', 'type', 'tag'];
 /** The most days a pack's `valid_days` may give it: ten years. */
 const PACK_DAYS_MAX = 3650;
+/** The furthest ahead a pack's first day may be: a year and a day. */
+const PACK_AHEAD_MAX = 366;
+/** A day as text, and a day there is; null for a moment or anything else. */
+const realDay = (value: unknown): string | null => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? addDays(value, 0) : null);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The line a row stands for, as a pack a sale made names it. */
@@ -307,6 +315,18 @@ const saleOf = (input: PostingInput, line: PostingLine): { table: string; row: s
  * the place's `pack_expiry_months`. A pack bound to a period may have no
  * price: the period's payment is its sale. `quiet` makes a pack whose holder
  * is not mailed: the app's own mail about the period tells them.
+ *
+ * **Its first day**, `usable_from`: the pack is sold and paid now and good
+ * from that day (a buyer who did not ask to start inside their withdrawal
+ * period). `valid_days` and the place's months are counted from it. A day
+ * that has come by the time the pack is paid holds nothing back, and the pack
+ * lasts from the day it is paid.
+ *
+ * **Where it is good**, `only_at`: the keys of the places, with commas
+ * between them, compared with the tags of the lines it is used on
+ * (`places.ts`). `everywhere`, the seller's own yes or no, is held to it: a
+ * pack that is not good everywhere and names no place is refused, never sold
+ * as good everywhere.
  */
 export function sellPack(input: PostingInput, answer: Answer): void {
   if (input.phase === 'reverse') return;
@@ -322,11 +342,17 @@ export function sellPack(input: PostingInput, answer: Answer): void {
     const tooLong = Object.entries(words).some(([key, value]) => value !== null && [...value].length > (PACK_WORDS_MAX[key] ?? 0));
     const until = line.inputs['valid_until'] ?? null;
     // A day, never a moment: the posting file has no clock of the venue's to read a moment on.
-    const lastDay = typeof until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(until) ? addDays(until, 0) : null;
+    const lastDay = realDay(until);
+    const from = line.inputs['usable_from'] ?? null;
+    const firstDay = realDay(from);
+    const fromOk = from === null || (firstDay !== null && firstDay <= addDays(input.today, PACK_AHEAD_MAX)! && (lastDay === null || lastDay >= firstDay));
+    const all = line.inputs['everywhere'] ?? null;
+    const limited = all === null ? textOf(line.inputs['only_at']) !== null : !yes(all);
+    const onlyAt = limited ? placesText(line.inputs['only_at']) : null;
     const days = line.inputs['valid_days'] ?? null;
     const daysOk = days === null || (wholeOf(days) !== null && wholeOf(days)! >= 1 && wholeOf(days)! <= PACK_DAYS_MAX);
     const bound = amount === 0n && lastDay !== null;
-    if (amount === null || (amount <= 0n && !bound) || (until !== null && lastDay === null) || !daysOk || uses === null || uses < 1 || uses > PACK_USES_MAX || what === null || !PACK_TARGETS.includes(what) || textOf(target?.table) === null || textOf(target?.row) === null || name === '' || email === null || !EMAIL.test(email) || tooLong) {
+    if (amount === null || (amount <= 0n && !bound) || (until !== null && lastDay === null) || !daysOk || !fromOk || (limited && onlyAt === null) || uses === null || uses < 1 || uses > PACK_USES_MAX || what === null || !PACK_TARGETS.includes(what) || textOf(target?.table) === null || textOf(target?.row) === null || name === '' || email === null || !EMAIL.test(email) || tooLong) {
       answer.refuse(line.line, 'not-allowed');
       continue;
     }
@@ -343,7 +369,10 @@ export function sellPack(input: PostingInput, answer: Answer): void {
     // Posted again in the same round: the pack this line made is the one it has.
     if (written(input, 'vouchers').some((row) => same(row['sale_table'], sale.table) && same(row['sale_row'], sale.row))) continue;
     const months = wholeOf(input.settings['pack_expiry_months']);
-    const expires = lastDay ?? (days !== null ? addDays(input.today, wholeOf(days)!) : months === null || months < 1 ? null : addMonths(input.today, months));
+    // A first day still to come; one that has come holds nothing back.
+    const starts = firstDay !== null && firstDay > input.today ? firstDay : null;
+    const counted = starts ?? input.today;
+    const expires = lastDay ?? (days !== null ? addDays(counted, wholeOf(days)!) : months === null || months < 1 ? null : addMonths(counted, months));
     answer.insert('vouchers', line.line, {
       worth: 'pack',
       what,
@@ -363,6 +392,8 @@ export function sellPack(input: PostingInput, answer: Answer): void {
       ...(expires === null ? {} : { expires_on: expires }),
       ...(lastDay === null ? {} : { ends_hard: true }),
       ...(yes(line.inputs['quiet']) ? { quiet: true } : {}),
+      ...(starts === null ? {} : { usable_from: starts }),
+      ...(onlyAt === null ? {} : { only_at: onlyAt }),
     });
   }
 }

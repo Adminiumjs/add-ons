@@ -1568,6 +1568,17 @@
             "ref": "quiet",
             "type": "bool",
             "default": false
+          },
+          {
+            "ref": "usable_from",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "only_at",
+            "type": "text",
+            "maxLength": 500,
+            "nullable": true
           }
         ],
         "indexes": [
@@ -3481,7 +3492,9 @@
             "issued_at",
             "receipt_id",
             "ends_hard",
-            "quiet"
+            "quiet",
+            "usable_from",
+            "only_at"
           ],
           "creatable": [
             "worth",
@@ -3650,7 +3663,9 @@
             "issued_at",
             "receipt_id",
             "ends_hard",
-            "quiet"
+            "quiet",
+            "usable_from",
+            "only_at"
           ]
         },
         "card_ledger": {
@@ -4971,6 +4986,10 @@
                   "control": "readonly"
                 },
                 {
+                  "column": "usable_from",
+                  "control": "readonly"
+                },
+                {
                   "column": "issued_at",
                   "control": "readonly"
                 }
@@ -6104,7 +6123,9 @@
         "uses_total",
         "uses_left",
         "expires_on",
-        "code_last4"
+        "code_last4",
+        "usable_from",
+        "only_at"
       ],
       "filters": [
         {
@@ -8126,7 +8147,8 @@
         "voucher.public_name",
         "voucher.code.grouped",
         "voucher.code.qr",
-        "voucher.expires_on"
+        "voucher.expires_on",
+        "voucher.usable_from"
       ],
       "locales": {
         "en-US": {
@@ -8162,6 +8184,13 @@
               "block": "email.text",
               "data": {
                 "text": "Only for you, signed in or named by our staff."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You can use it from {{voucher.usable_from}}.",
+                "onlyWith": "voucher.usable_from"
               }
             },
             {
@@ -8212,6 +8241,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "Einlösbar ab {{voucher.usable_from}}.",
+                "onlyWith": "voucher.usable_from"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "Einlösbar bis {{voucher.expires_on}}.",
                 "onlyWith": "voucher.expires_on"
               }
@@ -8252,6 +8288,13 @@
               "block": "email.text",
               "data": {
                 "text": "Réservé à vous : connecté à votre compte ou identifié par notre personnel."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Utilisable à partir du {{voucher.usable_from}}.",
+                "onlyWith": "voucher.usable_from"
               }
             },
             {
@@ -8302,6 +8345,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "Kan bruges fra {{voucher.usable_from}}.",
+                "onlyWith": "voucher.usable_from"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "Brug den senest {{voucher.expires_on}}.",
                 "onlyWith": "voucher.expires_on"
               }
@@ -8342,6 +8392,13 @@
               "block": "email.text",
               "data": {
                 "text": "Určeno jen vám – po přihlášení nebo po ověření naším personálem."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Lze využít od {{voucher.usable_from}}.",
+                "onlyWith": "voucher.usable_from"
               }
             },
             {
@@ -8392,6 +8449,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "يمكن استخدامها ابتداءً من {{voucher.usable_from}}.",
+                "onlyWith": "voucher.usable_from"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "استخدمها قبل {{voucher.expires_on}}.",
                 "onlyWith": "voucher.expires_on"
               }
@@ -8437,6 +8501,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "自 {{voucher.usable_from}} 起可使用。",
+                "onlyWith": "voucher.usable_from"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "请在 {{voucher.expires_on}} 前使用。",
                 "onlyWith": "voucher.expires_on"
               }
@@ -8477,6 +8548,13 @@
               "block": "email.text",
               "data": {
                 "text": "僅限您本人使用：登入後使用，或由店員登記您的姓名。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "自 {{voucher.usable_from}} 起可使用。",
+                "onlyWith": "voucher.usable_from"
               }
             },
             {
@@ -8830,6 +8908,7 @@
             "holder_name",
             "sold",
             "awaiting_sale",
+            "usable_from",
             "batch_id"
           ],
           "rows": {
@@ -9163,7 +9242,9 @@
               "sale_table",
               "sale_row",
               "ends_hard",
-              "quiet"
+              "quiet",
+              "usable_from",
+              "only_at"
             ],
             "update": {
               "by": [
@@ -9744,7 +9825,10 @@
               "tax_later": "bool?",
               "valid_until": "date?",
               "valid_days": "number?",
-              "quiet": "bool?"
+              "quiet": "bool?",
+              "usable_from": "date?",
+              "only_at": "text?",
+              "everywhere": "bool?"
             },
             "phases": [
               "reserve",
@@ -11201,6 +11285,8 @@
             "value": "The amount or the percent, when worth is one of those.",
             "uses_left": "How many uses remain; 0 means used up.",
             "holder_email": "Who it was issued to. Personal.",
+            "usable_from": "The first day it can be used, when that is still to come; empty means at once.",
+            "only_at": "The places it is good at, as keys of the app's own rows; empty means everywhere.",
             "status": "issued (usable), used, expired or voided."
           }
         },

@@ -50,7 +50,7 @@ describe('what the shared suite does not compare', () => {
       const unpriced = new Set(one.input.lines.filter((line) => Number(line.amount) === 0).map((line) => line.key));
       if (one.input.point !== 'post') expect(answer.uses, one.name).toEqual([]);
       for (const use of answer.uses) {
-        // CR-OFFERS-1: a pack covering a line with no price takes a use, and nothing off.
+        // A pack covering a line with no price takes a use, and nothing off.
         if (Number(use.amount) === 0) expect(use.voucher !== null && (use.units ?? 0) >= 1 && answer.applied.some((applied) => applied.voucher === use.voucher && applied.kind === 'pack' && unpriced.has(applied.line)), one.name).toBe(true);
         else expect(Number(use.amount), one.name).toBeGreaterThan(0);
       }

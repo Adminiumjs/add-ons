@@ -213,9 +213,9 @@ describe('the templates', () => {
     expect(english('offers-gift-card-cancelled').find((block) => block.block === 'email.box')!.data).toEqual({ label: 'Card ending in', value: '{{card.label}}' });
   });
 
-  it('a voucher for one person says so, and a voucher with a last day says which', () => {
+  it('a voucher for one person says so, and a voucher with a first or a last day says which', () => {
     // This mail goes only for a voucher made for somebody, so it always says so.
-    expect(shape(english('offers-voucher'))).toEqual(['email.heading', 'email.box', 'email.image', 'email.text', 'email.text', 'email.text with voucher.expires_on']);
+    expect(shape(english('offers-voucher'))).toEqual(['email.heading', 'email.box', 'email.image', 'email.text', 'email.text', 'email.text with voucher.usable_from', 'email.text with voucher.expires_on']);
     // A mail prints no column marked personal: who gave a card is told to its recipient, so that name is not marked so.
     const cards = (manifest.requiredSchema.tables as unknown as { ref: string; columns: { ref: string; rules?: { personal?: boolean } }[] }[]).find((table) => table.ref === 'gift_cards')!;
     const personal = new Set(cards.columns.filter((column) => column.rules?.personal === true).map((column) => column.ref));

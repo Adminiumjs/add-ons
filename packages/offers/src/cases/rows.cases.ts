@@ -769,6 +769,56 @@ export const ROWS_CASES: readonly RowsCase[] = [
     expect: { rows: [], refusals: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((key) => ({ line: key, reason: 'not-allowed' as const })) },
   },
   {
+    name: 'P34 a pack good from a later day: its days are counted from that day, not from the day it is paid',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { usable_from: '2026-10-16', valid_days: 30 })], reads: { made: [] } }),
+    expect: { rows: [insert('vouchers', { sale_price: '360.00', usable_from: '2026-10-16', expires_on: '2026-11-15' })] },
+  },
+  {
+    name: 'P34 …and so are the months the place gives a pack',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { usable_from: '2026-10-16' })], reads: { made: [] }, settings: { ...SETTINGS, pack_expiry_months: 6 } }),
+    expect: { rows: [insert('vouchers', { usable_from: '2026-10-16', expires_on: '2027-04-16' })] },
+  },
+  {
+    name: 'P34 …a day that has come by the time it is paid holds nothing back, and it lasts from the day it is paid',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { usable_from: '2026-09-28', valid_days: 30 }), packLine('b2', { usable_from: '2026-10-01', valid_days: 30 })], reads: { made: [] } }),
+    expect: { rows: [insert('vouchers', { sale_row: 'b1', expires_on: '2026-10-31' }), insert('vouchers', { sale_row: 'b2', expires_on: '2026-10-31' })] },
+  },
+  {
+    name: 'P34 …a last day the app gives stands as it is given',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { usable_from: '2026-10-16', valid_until: '2026-11-30' })], reads: { made: [] } }),
+    expect: { rows: [insert('vouchers', { usable_from: '2026-10-16', expires_on: '2026-11-30', ends_hard: true })] },
+  },
+  {
+    name: 'P34 …a first day that is no day, is over a year ahead, or comes after the last one is refused before anything is paid',
+    input: call({ action: 'sell-pack', phase: 'reserve', lines: [packLine('b1', { usable_from: '2026-10-16T00:00:00.000Z' }), packLine('b2', { usable_from: '2026-02-30' }), packLine('b3', { usable_from: '2027-10-03' }), packLine('b4', { usable_from: '2026-10-16', valid_until: '2026-10-15' }), packLine('b5', { usable_from: '2027-10-02' })], reads: { made: [] } }),
+    expect: { rows: [], refusals: ['b1', 'b2', 'b3', 'b4'].map((key) => ({ line: key, reason: 'not-allowed' as const })) },
+  },
+  {
+    name: 'P35 a pack good at some places keeps them, each once',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { only_at: ' 2, 5 ,2', everywhere: false }), packLine('b2', { only_at: '2' })], reads: { made: [] } }),
+    expect: { rows: [insert('vouchers', { sale_row: 'b1', only_at: '2,5' }), insert('vouchers', { sale_row: 'b2', only_at: '2' })] },
+  },
+  {
+    name: 'P35 …one good everywhere keeps none, whatever places are named beside it',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { only_at: '2,5', everywhere: true }), packLine('b2', { everywhere: true })], reads: { made: [] } }),
+    expect: { rows: [insert('vouchers', { sale_row: 'b1' }), insert('vouchers', { sale_row: 'b2' })] },
+  },
+  {
+    name: 'P35 …and one that is not good everywhere and names no place is refused, never sold as good everywhere',
+    input: call({ action: 'sell-pack', phase: 'reserve', lines: [packLine('b1', { everywhere: false }), packLine('b2', { everywhere: false, only_at: ' , ' }), packLine('b3', { only_at: ',' }), packLine('b4', { only_at: 'x'.repeat(65) }), packLine('b5', { only_at: Array.from({ length: 41 }, (_, at) => String(at + 1)).join(',') })], reads: { made: [] } }),
+    expect: { rows: [], refusals: ['b1', 'b2', 'b3', 'b4', 'b5'].map((key) => ({ line: key, reason: 'not-allowed' as const })) },
+  },
+  {
+    name: 'P34 a pack good from a later day is not used by hand before it',
+    input: call({ action: 'voucher-action', lines: [line('9', { voucher: 5, action: 'use' }, 'offers:voucher_actions')], reads: { voucher: [classes(6, { usable_from: '2026-10-02' })], last: [], none: [] } }),
+    expect: { rows: [], refusals: [{ line: '9', reason: 'inactive' }] },
+  },
+  {
+    name: 'P34 …and a sale given back before that day cancels it as any other',
+    input: call({ action: 'recall-pack', lines: [recalledPack()], reads: { pack: [soldPack({ usable_from: '2026-10-16' })], spent: [] } }),
+    expect: { rows: [update('vouchers', 70, { status: 'voided' })] },
+  },
+  {
     name: 'P13 …but a use given back to a period\'s pack past its last day lapses with it: never thirty days more',
     input: call({
       action: 'voucher-action',

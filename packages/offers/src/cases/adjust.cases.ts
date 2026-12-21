@@ -213,6 +213,11 @@ export interface AdjustCase {
   also?: { refused?: AdjustOutput['refused']; uses?: AdjustOutput['uses']; told?: AdjustOutput['told']; explain?: Record<string, { applies: boolean; reason?: string; amount?: string }> };
 }
 
+/** A class at a place: what it is, and where, as a tag. */
+const at = (key: string, price: string, place: string): AdjustLine => {
+  const one = other(key, 'Class', price);
+  return { ...one, what: [...one.what, { as: 'tag', table: '', row: place }] };
+};
 const WORKED = (): AdjustLine[] => [line('1', 'MUG-SPK', 2), line('2', 'TOTE-NAT', 2), line('3', 'NB-A5')];
 const said = (text: string) => ({ 'en-US': text });
 const TOTE_PAIR = { line: '2', offer: '3', code: null, voucher: null, kind: 'offer' as const, amount: '15.00', typed: false, name: said('Two totes, the cheaper one on us') };
@@ -335,7 +340,7 @@ export const ADJUST_CASES: readonly AdjustCase[] = [
     expect: { order: '0.00', applied: [], refused: [{ typed: 'PK-TENCLASSES1', reason: 'used-up' }] },
   },
   {
-    name: 'A13 two packs: the one that ends sooner is used first, whatever order they came in (CR-OFFERS-1)',
+    name: 'A13 two packs: the one that ends sooner is used first, whatever order they came in',
     input: ask({
       lines: [other('1', 'Class', '15.00', 2)],
       codes: [typedVoucher('held:7', { ...CLASSES, id: 7, expires_on: '2027-03-31', uses_left: 6 }), typedVoucher('held:8', { ...CLASSES, id: 8, expires_on: '2026-10-31', uses_left: 6 })],
@@ -364,10 +369,47 @@ export const ADJUST_CASES: readonly AdjustCase[] = [
     expect: { order: '15.00', applied: [{ line: '1', voucher: '8', kind: 'pack', amount: '15.00' }], refused: [] },
   },
   {
-    name: 'A13 a pack covers a line with no price: a use taken, nothing off (CR-OFFERS-1)',
+    name: 'A13 a pack covers a line with no price: a use taken, nothing off',
     input: ask({ lines: [other('1', 'Class', '0.00')], codes: [typedVoucher('held:5', CLASSES)], more: { point: 'post' } }),
     expect: { order: '0.00', lines: { '1': '0.00' }, applied: [{ line: '1', voucher: '5', kind: 'pack', amount: '0.00', typed: true }], refused: [] },
     also: { uses: [{ offer: null, code: null, voucher: '5', amount: '0.00', units: 1 }] },
+  },
+  {
+    name: 'A32 a pack good from a later day is refused until that day, and says which',
+    input: ask({ lines: [other('1', 'Class', '15.00')], codes: [typedVoucher('held:5', { ...CLASSES, usable_from: '2026-10-16' })] }),
+    expect: { order: '0.00', applied: [], refused: [{ typed: 'held:5', reason: 'not-yet' }] },
+    also: { refused: [{ typed: 'held:5', reason: 'not-yet', params: { name: '2026-10-16' } }] },
+  },
+  {
+    name: 'A32 …and is used from it',
+    input: ask({ lines: [other('1', 'Class', '15.00')], codes: [typedVoucher('held:5', { ...CLASSES, usable_from: SAMPLE_DAY.today })] }),
+    expect: { order: '15.00', applied: [{ line: '1', voucher: '5', kind: 'pack', amount: '15.00' }], refused: [] },
+  },
+  {
+    name: 'A32 …only its holder and staff hear of the day: anybody else is told it is not known',
+    input: { ...ask({ lines: [other('1', 'Class', '15.00')], codes: [typedVoucher('held:5', { ...CLASSES, usable_from: '2026-10-16', holder_key: 'k-ava' })] }), origin: 'public' },
+    expect: { order: '0.00', applied: [], refused: [{ typed: 'held:5', reason: 'unknown' }] },
+    also: { refused: [{ typed: 'held:5', reason: 'unknown' }] },
+  },
+  {
+    name: 'A33 a pack good at two places covers a class at one of them',
+    input: ask({ lines: [at('1', '15.00', '5')], codes: [typedVoucher('held:5', { ...CLASSES, only_at: '2,5' })] }),
+    expect: { order: '15.00', applied: [{ line: '1', voucher: '5', kind: 'pack', amount: '15.00' }], refused: [] },
+  },
+  {
+    name: 'A33 …and not one at a third, nor one that says no place',
+    input: ask({ lines: [at('1', '15.00', '3'), other('2', 'Class', '15.00'), at('3', '15.00', '25')], codes: [typedVoucher('held:5', { ...CLASSES, only_at: '2,5' })] }),
+    expect: { order: '0.00', applied: [], refused: [{ typed: 'held:5', reason: 'not-for-these-items' }] },
+  },
+  {
+    name: 'A33 …a place alone is not enough: the class must be one it covers',
+    input: ask({ lines: [{ ...at('1', '15.00', '5'), what: [{ as: 'item', table: ITEMS, row: 'Course' }, { as: 'tag', table: '', row: '5' }] }], codes: [typedVoucher('held:5', { ...CLASSES, only_at: '2,5' })] }),
+    expect: { order: '0.00', applied: [], refused: [{ typed: 'held:5', reason: 'not-for-these-items' }] },
+  },
+  {
+    name: 'A33 …a pack with no places is good at each of them, and one whose places cannot be read at none',
+    input: ask({ lines: [at('1', '15.00', '3')], codes: [typedVoucher('held:6', { ...CLASSES, id: 6, only_at: ',' }), typedVoucher('held:5', { ...CLASSES, only_at: null })] }),
+    expect: { order: '15.00', applied: [{ line: '1', voucher: '5', kind: 'pack', amount: '15.00' }], refused: [{ typed: 'held:6', reason: 'not-for-these-items' }] },
   },
   {
     name: 'A13 …and a priced line beside it: the priced class first, then the unpriced one, two uses',

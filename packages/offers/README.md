@@ -162,6 +162,25 @@ is paid; the place's own number of months (`pack_expiry_months`). A pack given
 back, where any other pack gets thirty days more. Staff can still change a
 pack's last day by hand on the vouchers page.
 
+**A pack good from a later day.** `usable_from`, a date: the pack is sold and
+paid now and can be used from that day — for a buyer who did not ask to start
+inside their withdrawal period. `valid_days` and the place's months are counted
+from it. Used before, it is refused as `not-yet`, with the day in the refusal's
+`name`; only its holder and staff are told so. A day that has come by the time
+the pack is paid holds nothing back. It may be a year ahead at most, and never
+after `valid_until`. The holder's mail says the day, and so does what they read of the pack.
+
+**A pack good at some places only.** `only_at`, text: the keys of the places
+with commas between them (`2,5`), at most 40. It covers a line that sells what
+the pack covers **and** carries one of those keys as a tag, so the app's price
+rule names the line's place: `{ "column": "location_id", "as": "tag" }` in
+`what`. A line at another place, or one that says none, is refused as
+`not-for-these-items`. Map `everywhere` too, the pack's own yes or no: a pack
+that is not good everywhere and names no place is then refused when the order
+is written, never sold as good everywhere. With neither input a pack is good
+everywhere, as before. A tag is compared by its text alone, so give the place
+the only tag of a line, or keys no other tag has.
+
 **A membership's credits.** An app that sells memberships makes a pack for each
 paid period: `valid_until` the period's end (which Adminium writes as the
 period's last day, on the venue's clock), `amount` 0, since the period's payment

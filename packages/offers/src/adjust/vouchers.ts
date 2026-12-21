@@ -4,7 +4,7 @@
  * A voucher for a thing — one candle, one night — and a pack of uses come
  * first: each takes the dearest matching unit that still has something left.
  * Vouchers for a thing go in the order typed; packs the one that ENDS SOONER
- * first (CR-OFFERS-1, for the Learning Platform): by their last day, then the fewer uses left,
+ * first: by their last day, then the fewer uses left,
  * then the order typed — an app may name every pack a member holds and Offers
  * picks. A later pack covers only what the earlier ones left, and one left
  * with nothing to cover is simply not used. A pack also covers a line that
@@ -16,6 +16,7 @@
 
 import type { AdjustInput } from '@adminium/add-on-contracts';
 
+import { placesOf } from '../places.ts';
 import { percentOf, toUnits } from '../units.ts';
 import { goodsLeft, keyOf, runsOf, take, takeUnits, takeUses, textOf, wholeOf, yes, type Line, type Question, type Refused, type Row, type Run, type Source, type Standing, type TypedVoucher } from './standing.ts';
 import { voucherName } from './names.ts';
@@ -30,6 +31,9 @@ const sourceOf = (voucher: TypedVoucher): Source => {
 export function sells(line: Line, what: string | null, table: string, row: string): boolean {
   return line.what.some((entry) => entry.as === what && entry.table === table && keyOf(entry.row) === row);
 }
+
+/** Whether a line is at one of the places a pack is good at: a tag of the line names it. No places: every line is. */
+const isAt = (line: Line, places: readonly string[] | null): boolean => places === null || line.what.some((entry) => entry.as === 'tag' && places.includes(keyOf(entry.row)));
 
 /** The units of the order's own held use of a voucher: its own, and not counted against it. */
 function ownUnits(input: AdjustInput, id: string): number {
@@ -59,8 +63,8 @@ export function inUseOrder(vouchers: readonly TypedVoucher[]): TypedVoucher[] {
  * A voucher for a thing covers `units` units, a pack as many units as the
  * lines ask for and it has left — the dearest first, each taken from its own
  * line. A voucher for a thing never takes a unit that has nothing left; a
- * pack does, for a use. Nothing it names in the basket: it is not for these
- * items.
+ * pack does, for a use. Nothing it names in the basket, or nothing at a
+ * place it is good at: it is not for these items.
  */
 export function things(question: Question, standing: Standing, typed: readonly TypedVoucher[]): Refused[] {
   const refused: Refused[] = [];
@@ -71,7 +75,8 @@ export function things(question: Question, standing: Standing, typed: readonly T
     const worth = textOf(voucher.row['worth']);
     if (worth !== 'thing' && worth !== 'pack') continue;
     const [what, table, row] = [textOf(voucher.row['what']), textOf(voucher.row['source_table']) ?? '', textOf(voucher.row['source_row']) ?? ''];
-    const matching = question.lines.filter((line) => line.goods && sells(line, what, table, row));
+    const places = placesOf(voucher.row['only_at']);
+    const matching = question.lines.filter((line) => line.goods && sells(line, what, table, row) && isAt(line, places));
     if (matching.length === 0) {
       refused.push({ typed: voucher.typed, reason: 'not-for-these-items' });
       continue;

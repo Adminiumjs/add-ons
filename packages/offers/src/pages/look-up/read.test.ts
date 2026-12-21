@@ -28,6 +28,9 @@ describe('what a look-up answer says', () => {
     expect(voucher('pack', {})).toMatchObject({ kind: 'pack', pill: 'issued', usable: true, usesLeft: 6, usesTotal: 10 });
     expect(voucher('pack', { uses_left: 0 })).toMatchObject({ pill: 'used-up', usable: false, why: 'used-up' });
     expect(voucher('pack', { status: 'used', uses_left: 0 })).toMatchObject({ pill: 'used-up' });
+    // Sold and paid, and good from a day still to come; from that day it reads as any pack.
+    expect(voucher('pack', { usable_from: '2026-10-16' })).toMatchObject({ pill: 'not-yet', usable: false, why: 'not-yet', from: '2026-10-16' });
+    expect(voucher('pack', { usable_from: TODAY })).toMatchObject({ pill: 'issued', usable: true, why: null, from: null });
   });
 
   it('an expired card with money left does not read usable: the day counts, not only the balance', () => {
