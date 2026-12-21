@@ -1,0 +1,31 @@
+{
+  "name": "@adminium/add-on-payments-gocardless",
+  "version": "1.0.54",
+  "private": true,
+  "heldBack": "Not proved against a GoCardless sandbox account yet: run scripts/sandbox-proof.mjs, then take this line and \"private\" out.",
+  "type": "module",
+  "description": "Bank debit payments — lets a business collect memberships and single payments by direct debit, with its own GoCardless account.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adminiumjs/add-ons.git",
+    "directory": "packages/payments-gocardless"
+  },
+  "homepage": "https://adminium.dev/marketplace",
+  "bugs": "https://github.com/Adminiumjs/add-ons/issues",
+  "files": [
+    "dist",
+    "manifest.json",
+    "TRADEMARKS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@adminium/add-on-host": "*"
+  }
+}

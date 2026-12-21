@@ -76,6 +76,22 @@ export function filesFor(manifest, options = {}) {
   return ['dist', ...outside.sort(), ...(hasTranslations(options.read) ? ['translations'] : []), ...FILES_FIELD.slice(1)];
 }
 
+/**
+ * Why an add-on is left out of every release, or null. An add-on that is built
+ * and tested but not proved yet (against a real account of the service it
+ * connects to) says so in its own `package.json`: `"heldBack": "<why>"`, with
+ * `"private": true`. Everything else is released without it. Taking the two
+ * lines out is what releases it.
+ */
+export function heldBack(pkg) {
+  const why = pkg.heldBack;
+  if (why === undefined) return null;
+  if (typeof why !== 'string' || why.trim() === '' || pkg.private !== true) {
+    throw new Error(`${pkg.name}: an add-on held back says why ("heldBack") and is private`);
+  }
+  return why;
+}
+
 /** The released name: the source scope mapped to the published one. */
 export const mappedName = (key, scope = 'adminiumjs') => `@${scope}/add-on-${key}`;
 

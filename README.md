@@ -16,6 +16,7 @@ packages/holiday-calendars/ Holiday Calendars: no contract, no egress, connects 
 packages/inventory/         Inventory: posting-rows@1, connects to nothing
 packages/invoices/          Invoices & Receipts: document-render@1, connects to nothing
 packages/offers/            Offers & gift cards: posting-rows@1, price-adjust@1, document-render@1, connects to nothing
+packages/payments-gocardless/ Bank debit payments: payment-provider@1, subscription-provider@1, api-key, not released yet
 packages/payments-paypal/   Wallet payments: payment-provider@1, api-key, one per server
 packages/payments-stripe/   Card payments: payment-provider@1, card-terminal@1, api-key, one per server
 packages/payments-square/   Card readers: card-terminal@1, api-key, one per server

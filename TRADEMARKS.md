@@ -75,6 +75,7 @@ including the ones that name no company.
 | Media | `packages/media` | `MED` | *(none)* | — |
 | Card payments | `packages/payments-stripe` | `CP` | **Stripe**, **Link**; ways to pay it names: **PayPal**, **Apple Pay**, **Google Pay**, **Klarna**; card schemes: **Visa**, **Mastercard**, **American Express**, **Interac** | Stripe, Inc.; PayPal, Inc.; Apple Inc.; Google LLC; Klarna Bank AB; Visa Inc.; Mastercard International Incorporated; American Express Company; Interac Corp. |
 | Wallet payments | `packages/payments-paypal` | `WP` | **PayPal** | PayPal, Inc. |
+| Bank debit payments | `packages/payments-gocardless` | `BD` | **GoCardless** | GoCardless Ltd |
 | Card readers | `packages/payments-square` | `CR` | **Square**, **Square Terminal**; a card scheme it names: **Interac** | Block, Inc.; Interac Corp. |
 | Lead finder | `packages/lead-finder` | `LF` | **Hunter**, **OpenCorporates**; public registers it names: Companies House, the Register of France (Recherche d’entreprises), the Register of Norway (Brønnøysundregistrene) | Hunter Web Services, Inc.; OpenCorporates Ltd |
 
@@ -979,6 +980,46 @@ Adminium's:
 
 This repository ships no credentials, and its tests run against the official
 Stripe mock server, never against a live account.
+
+---
+
+# Bank debit payments — GoCardless
+
+**GoCardless** is a trademark of GoCardless Ltd. It is referenced **nominatively
+only**: to say which payment service this add-on connects to.
+
+## Not affiliated
+
+Adminium, this add-on and every app that uses it are not affiliated with,
+sponsored by, endorsed by, certified by or in partnership with GoCardless Ltd.
+No approval of any kind has been sought or given.
+
+Adminium takes no part in a payment. Each business connects its own GoCardless
+account with its own access token; the money goes from the payer to that
+account, no fee is added to a payment, and this repository holds no account, no
+token and no money of anyone's.
+
+## How the name is written
+
+The add-on is named for what it does, "Bank debit payments", and its card and
+listing say "Connects to GoCardless". It says "the GoCardless page" and never a
+possessive form, the same rule as the Card payments add-on. SEPA Direct Debit
+and Bacs Direct Debit are named as the schemes a debit is taken under, in plain
+text.
+
+## No logo, no brand colour
+
+The add-on is represented by a monogram tile in `--fg-muted` on `--surface-3`.
+No GoCardless logo, no scheme logo, no brand colour and no brand typeface
+appears in its code, its README or its documentation.
+
+## The vendor's own terms
+
+A business that connects a real account is bound by the GoCardless terms, not by
+Adminium's:
+
+- GoCardless legal terms: <https://gocardless.com/legal/>
+- API reference: <https://docs.gocardless.com/docs/api-reference/>
 
 ---
 

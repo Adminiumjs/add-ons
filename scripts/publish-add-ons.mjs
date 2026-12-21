@@ -79,7 +79,7 @@ import { fileURLToPath } from 'node:url';
 
 import { assertMinimumReleased, newestAdminium, objectKeyFor, publishObject, r2ConfigFromEnv, sriOf } from './r2.mjs';
 import { ledgerRow, publishedAtOf } from './ledger-row.mjs';
-import { mappedName as mapped, publishManifest, xray } from './tarball-shape.mjs';
+import { heldBack, mappedName as mapped, publishManifest, xray } from './tarball-shape.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = join(ROOT, 'packages');
@@ -199,7 +199,13 @@ async function main() {
   // Before packing: a missing credential should cost nothing.
   const config = DRY_RUN ? undefined : r2ConfigFromEnv(process.env);
   if (config?.test) console.log(`TEST ENDPOINTS — bucket ${config.endpoint}, read-back ${config.publicBase}`);
-  const found = addOns();
+  const every = addOns();
+  // Built, tested and not proved yet: named here on every run, and left out of it.
+  for (const addOn of every) {
+    const why = heldBack(addOn.pkg);
+    if (why !== null) console.log(`HELD BACK  ${addOn.manifest.key}: ${why}`);
+  }
+  const found = every.filter((addOn) => heldBack(addOn.pkg) === null);
   if (found.length < 6) {
     // An empty or short discovery is the worst outcome: a release that silently
     // ships nothing looks exactly like a release that succeeded.

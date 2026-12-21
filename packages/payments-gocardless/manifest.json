@@ -1,0 +1,66 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "payments-gocardless",
+  "name": "Bank debit payments",
+  "version": "1.0.54",
+  "publisher": {
+    "id": "adminium",
+    "name": "Adminium",
+    "url": "https://adminium.dev"
+  },
+  "license": "MIT",
+  "description": {
+    "key": "addon.payments-gocardless.line",
+    "fallback": "Connects to GoCardless. Your members pay by direct debit from their bank account (SEPA or Bacs), set up on the GoCardless page, and each payment is recorded here."
+  },
+  "categories": ["payments"],
+  "compatibility": {
+    "minAdminiumVersion": "0.4.0-rc.13",
+    "requires": ["outbound-http"]
+  },
+  "capabilities": ["outbound-http"],
+  "addOn": {
+    "attaches": [{ "app": "*" }],
+    "scope": "server",
+    "provides": [
+      { "contract": "payment-provider", "version": 1, "server": "dist/server.js" },
+      { "contract": "subscription-provider", "version": 1, "server": "dist/server.js" }
+    ],
+    "connect": { "kind": "api-key" },
+    "network": {
+      "allow": ["api.gocardless.com", "api-sandbox.gocardless.com", "pay.gocardless.com", "pay-sandbox.gocardless.com"]
+    },
+    "publicSettings": []
+  },
+  "settings": [
+    {
+      "key": "access_token",
+      "type": "string",
+      "secret": true,
+      "required": true,
+      "label": {
+        "key": "addon.payments-gocardless.setting.accessToken",
+        "fallback": "Access token"
+      },
+      "help": {
+        "key": "addon.payments-gocardless.setting.accessTokenHelp",
+        "fallback": "From Developers, Create, Access token in your GoCardless account for this mode, with read-write access. It can collect from every mandate you hold, so keep it here and nowhere else."
+      }
+    },
+    {
+      "key": "webhook_secret",
+      "type": "string",
+      "secret": true,
+      "required": true,
+      "label": {
+        "key": "addon.payments-gocardless.setting.webhookSecret",
+        "fallback": "Webhook secret"
+      },
+      "help": {
+        "key": "addon.payments-gocardless.setting.webhookSecretHelp",
+        "fallback": "The secret of the webhook endpoint you added in GoCardless. Adminium needs it to check that a webhook came from GoCardless."
+      }
+    }
+  ]
+}

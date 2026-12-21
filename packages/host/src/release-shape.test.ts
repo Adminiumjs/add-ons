@@ -29,7 +29,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error a plain script of the repo, read as the release runs it
-import { declaredEntryPoints, filesFor } from '../../../scripts/tarball-shape.mjs';
+import { declaredEntryPoints, filesFor, heldBack } from '../../../scripts/tarball-shape.mjs';
 
 /** `packages/host/src/` → the repo's `packages/`. */
 const PACKAGES = join(new URL('../..', import.meta.url).pathname);
@@ -112,6 +112,8 @@ describe('release shape: discovery', () => {
       'payments-paypal',
       // The first that provides `card-terminal@1` alone: card readers at the counter, asked by the server, no pay page.
       'payments-square',
+      // Bank debits, the third pay service: held back until it is proved on a real sandbox account (below).
+      'payments-gocardless',
       'personalizer',
       'shipping-dhl',
       // The second carrier: a real one, on the shop's own account, with no demo.
@@ -136,7 +138,20 @@ describe('release shape: discovery', () => {
   });
 });
 
-describe.each(found)('release shape: $name', (addOn) => {
+describe('release shape: what a release leaves out', () => {
+  it('names every add-on held back, with why, and no other', () => {
+    const held = found.flatMap((addOn) => (heldBack(addOn.pkg) === null ? [] : [addOn.name]));
+    expect(held).toEqual(['payments-gocardless']);
+  });
+
+  it('refuses one held back without a reason, or not private', () => {
+    expect(heldBack({ name: 'a' })).toBeNull();
+    expect(() => heldBack({ name: 'a', private: true, heldBack: ' ' })).toThrow(/says why/);
+    expect(() => heldBack({ name: 'a', heldBack: 'Not proved yet.' })).toThrow(/private/);
+  });
+});
+
+describe.each(found.filter((addOn) => heldBack(addOn.pkg) === null))('release shape: $name', (addOn) => {
   it('is publishable — not private', () => {
     expect(addOn.pkg['private']).toBeUndefined();
   });
