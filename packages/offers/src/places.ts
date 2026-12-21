@@ -2,7 +2,7 @@
  * WHERE A PACK IS GOOD.
  *
  * A pack covers a thing — a class, a group of classes — and may be good at
- * some places only: a studio's two locations of five. The places are kept on
+ * some places only: two of a studio's five locations. The places are kept on
  * the pack as it was sold, as one text of keys with commas between them, and
  * each is compared with the tags of a line (`as: "tag"`), which is how an app
  * says where a line takes place. No text: good everywhere.

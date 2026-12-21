@@ -784,6 +784,11 @@ export const ROWS_CASES: readonly RowsCase[] = [
     expect: { rows: [insert('vouchers', { sale_row: 'b1', expires_on: '2026-10-31' }), insert('vouchers', { sale_row: 'b2', expires_on: '2026-10-31' })] },
   },
   {
+    name: 'P34 …and none is waited for by a buyer who asked to start at once',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { usable_from: '2026-10-16', valid_days: 30, at_once: true }), packLine('b2', { usable_from: '2026-10-16', valid_days: 30, at_once: false })], reads: { made: [] } }),
+    expect: { rows: [insert('vouchers', { sale_row: 'b1', expires_on: '2026-10-31' }), insert('vouchers', { sale_row: 'b2', usable_from: '2026-10-16', expires_on: '2026-11-15' })] },
+  },
+  {
     name: 'P34 …a last day the app gives stands as it is given',
     input: call({ action: 'sell-pack', lines: [packLine('b1', { usable_from: '2026-10-16', valid_until: '2026-11-30' })], reads: { made: [] } }),
     expect: { rows: [insert('vouchers', { usable_from: '2026-10-16', expires_on: '2026-11-30', ends_hard: true })] },

@@ -167,14 +167,15 @@ paid now and can be used from that day — for a buyer who did not ask to start
 inside their withdrawal period. `valid_days` and the place's months are counted
 from it. Used before, it is refused as `not-yet`, with the day in the refusal's
 `name`; only its holder and staff are told so. A day that has come by the time
-the pack is paid holds nothing back. It may be a year ahead at most, and never
+the pack is paid holds nothing back, and `at_once`, a yes, sets the day aside
+(the buyer asked to start now, or bought at the counter). It may be a year ahead at most, and never
 after `valid_until`. The holder's mail says the day, and so does what they read of the pack.
 
 **A pack good at some places only.** `only_at`, text: the keys of the places
-with commas between them (`2,5`), at most 40. It covers a line that sells what
+with commas between them (`north,harbour`), at most 40. It covers a line that sells what
 the pack covers **and** carries one of those keys as a tag, so the app's price
-rule names the line's place: `{ "column": "location_id", "as": "tag" }` in
-`what`. A line at another place, or one that says none, is refused as
+rule names the line's place: `{ "column": "location_code", "as": "tag" }` in
+`what`, a text column (Adminium takes no link for a tag). A line at another place, or one that says none, is refused as
 `not-for-these-items`. Map `everywhere` too, the pack's own yes or no: a pack
 that is not good everywhere and names no place is then refused when the order
 is written, never sold as good everywhere. With neither input a pack is good

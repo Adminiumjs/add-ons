@@ -9827,6 +9827,7 @@
               "valid_days": "number?",
               "quiet": "bool?",
               "usable_from": "date?",
+              "at_once": "bool?",
               "only_at": "text?",
               "everywhere": "bool?"
             },

@@ -489,7 +489,7 @@ describe('the ledger', () => {
       sell: { inputs: 'voucher link?, amount decimal?, tax_later bool?', phases: 'post, reverse', reads: ['voucher: vouchers by id ← input.voucher'], locks: 'voucher.id of vouchers', writes: 'vouchers' },
       // A pack a shopper's order sells: judged when the order is written, made when it is paid.
       'sell-pack': {
-        inputs: 'amount decimal, name text, uses number, what text, target rowRef, holder_email text, holder_name text?, language text?, proved bool?, tax_later bool?, valid_until date?, valid_days number?, quiet bool?, usable_from date?, only_at text?, everywhere bool?',
+        inputs: 'amount decimal, name text, uses number, what text, target rowRef, holder_email text, holder_name text?, language text?, proved bool?, tax_later bool?, valid_until date?, valid_days number?, quiet bool?, usable_from date?, at_once bool?, only_at text?, everywhere bool?',
         phases: 'reserve, post, reverse',
         reads: ['made: vouchers by receipt_id ← receipt.id'],
         locks: 'made.id of vouchers',

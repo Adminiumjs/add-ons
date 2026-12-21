@@ -320,7 +320,8 @@ const saleOf = (input: PostingInput, line: PostingLine): { table: string; row: s
  * from that day (a buyer who did not ask to start inside their withdrawal
  * period). `valid_days` and the place's months are counted from it. A day
  * that has come by the time the pack is paid holds nothing back, and the pack
- * lasts from the day it is paid.
+ * lasts from the day it is paid. `at_once`, a yes, sets the day aside: the
+ * buyer asked to start now, or bought it at the counter.
  *
  * **Where it is good**, `only_at`: the keys of the places, with commas
  * between them, compared with the tags of the lines it is used on
@@ -343,7 +344,7 @@ export function sellPack(input: PostingInput, answer: Answer): void {
     const until = line.inputs['valid_until'] ?? null;
     // A day, never a moment: the posting file has no clock of the venue's to read a moment on.
     const lastDay = realDay(until);
-    const from = line.inputs['usable_from'] ?? null;
+    const from = yes(line.inputs['at_once']) ? null : (line.inputs['usable_from'] ?? null);
     const firstDay = realDay(from);
     const fromOk = from === null || (firstDay !== null && firstDay <= addDays(input.today, PACK_AHEAD_MAX)! && (lastDay === null || lastDay >= firstDay));
     const all = line.inputs['everywhere'] ?? null;
