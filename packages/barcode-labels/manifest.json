@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.barcode-labels.line",
     "fallback": "Give a catalogue row an EAN-13 or Code 128 number and print a sheet of labels for it, from the row's own screen. The symbols are drawn here; nothing is fetched and no number is allocated."

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The block vocabulary (the comp's `blockOrder` 1114, `gate` 1490,
  * `optionalSecs()` 1257-1265, `customDefs()` 1266-1272): the 23 built-in

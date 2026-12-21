@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * What every panel receives — the inspector's own props, minus the section
  * (each panel IS a section) — so the twenty-nine panels share one signature

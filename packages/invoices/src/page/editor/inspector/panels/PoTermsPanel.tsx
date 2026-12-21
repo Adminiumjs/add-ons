@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The PO terms panel (comp 935-940): the seven-row textarea, *Remove section* (`poShow`). */
 import { t } from '../../../messages.js';
 import { RemoveSectionButton, TextAreaField } from '../parts.js';

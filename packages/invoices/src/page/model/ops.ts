@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Structural edits over the envelope. Every function is pure and returns a
  * new body; the editor's `useDocumentEdits` decides which of them record a

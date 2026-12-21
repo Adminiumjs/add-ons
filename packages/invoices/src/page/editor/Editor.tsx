@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The invoice editor: the header, the canvas and the inspector over ONE draft
  * that only `save()` sends (explicit save, no autosave).

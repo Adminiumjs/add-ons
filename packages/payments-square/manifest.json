@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.payments-square.line",
     "fallback": "Connects to Square. The till puts the amount on a Square Terminal at your counter, the customer taps or inserts a card, and the payment is recorded here."

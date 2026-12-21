@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Multi-currency panel (comp 943-950; `mcEdit` 1700, `addFx` 1701): code · symbol · rate per row, *Add currency*, the note, *Remove section* (`mcShow`). */
 import { cn } from '@adminium/ui';
 

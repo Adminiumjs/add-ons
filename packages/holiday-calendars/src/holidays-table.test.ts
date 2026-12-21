@@ -46,7 +46,7 @@ function linkingApp(over: { link?: unknown; actions?: string[] } = {}) {
     name: "Studio fixture",
     version: "0.2.0",
     publisher: { id: "adminium", name: "Adminium", url: "https://adminium.dev" },
-    license: "AGPL-3.0-only",
+    license: "MIT",
     description: { key: "app.fixture.line", fallback: "A studio that closes on public holidays." },
     categories: ["operations"],
     compatibility: { minAdminiumVersion: "0.3.28", requires: [] },

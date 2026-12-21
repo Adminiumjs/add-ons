@@ -138,7 +138,7 @@ function hostRuntimeAlias(): PluginOption {
  * banned word, and `dist.test.ts` skipped exactly those two by extension. The
  * choice was to grep them or to stop shipping them; this repo does BOTH, and
  * this line is the first half. A published add-on is two modules a host loads;
- * it is not a debugging session, its sources are public under AGPL-3.0 anyway,
+ * it is not a debugging session, its sources are public under MIT anyway,
  * and dropping the maps takes the artefact from 470 KB to 144 KB.
  *
  * The second half is in `dist.test.ts`, which no longer exempts `.map` from the

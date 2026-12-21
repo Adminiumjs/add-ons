@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Loyalty points panel (comp 1015-1021; bindings 1720): balance and earned
  * (mono, `parseInt || 0` as the comp), then the level — "Level" is the

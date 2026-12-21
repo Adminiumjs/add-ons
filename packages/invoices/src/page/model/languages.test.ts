@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The six document languages: the fixed order, and `localizeBody` — the
  * comp's `localize` (1203-1207) — which moves exactly three fields and leaves

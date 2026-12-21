@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.design-studio.line",
     "fallback": "Retired: replaced by the Customiser. A small artwork editor inside your site. Customers pick a starting layout and edit it on a canvas drawn at the finished size, with the bleed and safe area already on it."

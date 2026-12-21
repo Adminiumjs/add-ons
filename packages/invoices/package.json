@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Invoices & Receipts — invoices, receipts and credit notes rendered from your own records. No network, no account, no service.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Reading an uploaded image into the document (the comp's `readImg`,
  * 1324-1328): a `FileReader` data URL, capped so a single letterhead

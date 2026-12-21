@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Payment panel (comp 856-861): *Payment instructions* over the `payment` line editor. */
 import { t } from '../../../messages.js';
 import { LineListEditor } from '../LineListEditor.js';

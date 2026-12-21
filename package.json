@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "The Adminium add-ons: one shared host contract and every add-on written against it.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "workspaces": [
     "packages/*"
   ],

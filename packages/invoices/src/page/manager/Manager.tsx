@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The invoice manager: the topbar's title, subtitle and ONE primary
  * *New {template|invoice}*; the toolbar; the gallery or list of cards in

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Notes panel (comp 864-869): the footer-notes textarea and its hint. */
 import { t } from '../../../messages.js';
 import { Note, TextAreaField } from '../parts.js';

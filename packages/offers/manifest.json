@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.offers.description",
     "fallback": "Discounts, codes, vouchers, packs and gift cards, worked out and recorded in the same save as the order they belong to."

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Every locale this page ships: the `staff` part of the package's words
  * (`translations/staff/<tag>.json`), where a word is changed.

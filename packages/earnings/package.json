@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Earnings — money owed to instructors, affiliates and partners: lines from each payment, share rules, statements and payouts recorded outside Adminium. No money moves through it.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

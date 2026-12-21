@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The picture blocks (comp 522-531, 656-664): `qr` — *Pay by QR*, the uploaded
  * code as a 96 px tile or the comp's white placeholder tile with the 74 px

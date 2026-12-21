@@ -232,7 +232,7 @@ every declared entry point resolves that way onto a file that exists.
 
 **No sourcemaps.** `dist/` is the published artefact, not a debugging session: a `.map` carries a
 verbatim copy of every source file, comments included, which triples the artefact and puts the
-repo's own prose into the bytes the release sweep reads. The sources are public under AGPL-3.0
+repo's own prose into the bytes the release sweep reads. The sources are public under MIT
 anyway. `dist.test.ts` greps every file in `dist/` with no extension filter, and fails if a `.map`
 appears at all.
 
@@ -245,6 +245,6 @@ carrier hostname appears in it, and that the built bytes are clean of the releas
 
 ## License
 
-AGPL-3.0-only. The full text is in [`LICENSE`](LICENSE), and `package.json` and `manifest.json`
+MIT. The full text is in [`LICENSE`](LICENSE), and `package.json` and `manifest.json`
 both declare it. See [`TRADEMARKS.md`](TRADEMARKS.md) for the marks this add-on references and the affiliation it
 disclaims.

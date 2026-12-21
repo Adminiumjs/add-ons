@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * What every canvas block receives: the body it draws, the ONE totals
  * derivation (six consumers, one `totalsOf`), the edits surface,

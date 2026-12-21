@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The inspector aside (the comp's 729-1033): a 294 px right aside with
  * the accent-soft header — the selected section's icon, title and hint

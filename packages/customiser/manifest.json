@@ -8,7 +8,7 @@
     "id": "adminium",
     "name": "Adminium"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.customiser.description",
     "fallback": "Products your customers make their own: ready-made designs to fill in, their own words, logos and colours, checked and kept as data for you to proof and make."

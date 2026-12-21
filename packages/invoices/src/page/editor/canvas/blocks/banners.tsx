@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The tinted banner blocks (comp 508-517, 536-543, 571-579, 643-651):
  * `approval` — a surface-2 card with a status-tinted icon tile, name, title and

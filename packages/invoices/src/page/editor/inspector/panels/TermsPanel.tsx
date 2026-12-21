@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Terms panel (comp 892-897): the *Pre-checked* toggle, the checkbox-label textarea, *Remove section* (`termsShow`). */
 import { t } from '../../../messages.js';
 import { RemoveSectionButton, TextAreaField, Toggle } from '../parts.js';

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Signature panel (comp 883-889): signatory name, title, the pen-line hint, *Remove section* (`sigShow`). */
 import { PenLine } from 'lucide-react';
 

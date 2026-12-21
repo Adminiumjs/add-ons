@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Delivery timeline panel (comp 1024-1031; `delEdit` 1722, `addDel`
  * 1723): label · a 96 px status button that cycles todo → current → done ·

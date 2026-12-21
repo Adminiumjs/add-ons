@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // React's `CSSProperties` does not type `--*` keys, and this page passes CSS
 // custom properties through the style attribute — the sanctioned escape hatch
 // from the no-style-prop rule. The UI kit carries the same augmentation in its

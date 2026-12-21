@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Payment QR panel (comp 918-924): the centred white tile — the comp's
  * 92 px qr-code glyph, or the uploaded `qrImage` — the caption, the info hint

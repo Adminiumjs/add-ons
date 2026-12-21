@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Shippo Shipping: buys parcel labels on the shop's own Shippo account, for Adminium example apps.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

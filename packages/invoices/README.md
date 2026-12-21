@@ -207,4 +207,4 @@ with the note "For this language, use Print and choose Save as PDF."
 
 ## Licence
 
-AGPL-3.0-only.
+MIT.

@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Live Personalizer — the maker draws the areas a customer may change, and the customer watches their own words appear on the piece.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

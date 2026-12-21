@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Discount codes panel (comp 962-968; `discEdit` 1706, `addDisc` 1707): a card per code — code · amount · remove, then the label — *Add code*, *Remove section* (`discShow`). */
 import { cn } from '@adminium/ui';
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The address blocks (comp 388-421): `parties` — *From* and *Invoice to* side
  * by side; `shipping` — *Ship to*; `meta` — the four-column Issued · Due ·

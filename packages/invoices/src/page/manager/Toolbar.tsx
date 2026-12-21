@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The manager's toolbar row (comp 195-216): the Templates/Invoices
  * tray with count badges, the *Group* eyebrow and its None · Topic ·

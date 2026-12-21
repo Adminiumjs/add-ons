@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.payments-stripe.line",
     "fallback": "Connects to Stripe. Your customers pay an invoice or a record by card and the other ways your Stripe account offers, on the Stripe page, and the payment is recorded here."

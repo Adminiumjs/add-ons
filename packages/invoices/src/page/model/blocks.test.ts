@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The block vocabulary: the gate filters and keeps pre-filter indexes, the
  * Add-section modal lists exactly the off blocks, and the vocabulary the CI

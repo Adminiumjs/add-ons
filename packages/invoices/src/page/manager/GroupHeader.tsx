@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * A group's heading. The gallery draws it above its grid (comp
  * 233-239): a 26 px accent-soft icon tile, the label, the sub-line and a

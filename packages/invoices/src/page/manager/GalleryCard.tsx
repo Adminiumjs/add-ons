@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * One gallery card (comp 242-274): the thumbnail region with the
  * mini sheet, name + meta, the lang chip and the status pill, and the action

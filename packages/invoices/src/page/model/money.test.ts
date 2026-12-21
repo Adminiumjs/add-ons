@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The money law against the shared fixture: the same JSON table the server's
  * summary and, later, the add-on's renderer assert. A number that changes

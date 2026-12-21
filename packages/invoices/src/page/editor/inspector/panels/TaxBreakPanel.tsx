@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Tax breakdown panel (comp 971-978; `taxbEdit` 1710, `addTaxb` 1711):
  * label · 76 px rate box · remove per component, *Add tax line*, the note,

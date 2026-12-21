@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The string-list editor (comp 810-811, 820-821, 859-860, 877-878; `mkLines`
  * 1562): one boxed input per line with a 32×34 `minus` beside it, then the

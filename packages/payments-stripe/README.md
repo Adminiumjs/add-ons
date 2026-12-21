@@ -185,4 +185,4 @@ service this add-on connects to. Adminium is not affiliated with Stripe. See
 
 ## Licence
 
-AGPL-3.0-only.
+MIT.

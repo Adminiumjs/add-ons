@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Ship-to panel (comp 872-880): the ship-to name, the `ship` line editor, *Remove section* (`shipShow`). */
 import { t } from '../../../messages.js';
 import { LineListEditor } from '../LineListEditor.js';

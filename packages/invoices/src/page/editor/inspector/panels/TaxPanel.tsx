@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Tax & totals panel (comp 843-853): the two rate fields with a `%`
  * suffix and the ladder card — Subtotal, Discount (only when there is one,

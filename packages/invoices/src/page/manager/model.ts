@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The manager's view-model helpers: the status pill's tone and
  * label, the topic and language labels, the comp's search and grouping

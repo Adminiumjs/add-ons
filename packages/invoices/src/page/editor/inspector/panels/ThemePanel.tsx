@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Title & theme panel (comp 783-804): document title, the five swatches
  * (1577), the four currencies (1578), the decimals toggle (788, 1607), the five

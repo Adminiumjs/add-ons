@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Invoice-to panel (the comp's `billto`, 815-822; the banned-word lexicon
  * retires the word from the key and the header — the body copy was already

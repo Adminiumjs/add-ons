@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Design Studio — a small in-browser artwork editor that attaches to the Adminium Print Shop.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

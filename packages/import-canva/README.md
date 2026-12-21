@@ -178,4 +178,4 @@ src/
 
 ## Licence
 
-AGPL-3.0-only, as with everything in the Adminium marketplace.
+MIT, as with everything in the Adminium marketplace.

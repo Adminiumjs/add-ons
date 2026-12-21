@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * An invoice's payments, as Adminium keeps them: what the canvas prints (the
  * Paid and Balance due lines, the recorded payments) and what the inspector
