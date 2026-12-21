@@ -498,6 +498,17 @@ const HOST_ROOTS: readonly { name: string; root: string }[] = [
       process.env.ADMINIUM_BOOKING_SCHEDULER ??
       fileURLToPath(new URL('../../../../booking-scheduler', import.meta.url)),
   },
+  /*
+   * Fitness Studio (`fitness`) copies the days its staff pick from Holiday
+   * Calendars into its own closures, and leans on Offers for its packs. It
+   * mounts no add-on slots, so it is checked for installability.
+   */
+  {
+    name: 'fitness-studio',
+    root:
+      process.env.ADMINIUM_FITNESS_STUDIO ??
+      fileURLToPath(new URL('../../../../fitness-studio', import.meta.url)),
+  },
 ];
 
 /** The checked-out directory a host name stands for. */
