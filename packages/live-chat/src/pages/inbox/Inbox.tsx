@@ -17,7 +17,7 @@
  * message makes the lists read again. `?conversation=<id>` opens one chat;
  * Adminium's "a chat is waiting" notice links there.
  *
- * Under the title, where Adminium knows who is there (0.4.3): the person's
+ * Under the title, where Adminium knows who is there (0.4.5): the person's
  * own "Available" switch (for someone who may answer), and who is here now,
  * read every minute. While the settings show the website as open only when
  * someone is available, and nobody is, a line says the website tells
