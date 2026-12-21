@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.media.line",
     "fallback": "One place for the pictures, short videos and PDFs you use in posts, banners and brochures: upload your own, find them by kind, tag or title, and keep their captions and alt text with them."

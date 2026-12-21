@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Media: one place for the pictures, short videos and PDFs a business uses in posts, banners and brochures, with their captions, alt text and tags.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",
