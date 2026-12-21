@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Card readers — puts the amount on a Square Terminal at the counter, with the shop's own Square account and access token.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

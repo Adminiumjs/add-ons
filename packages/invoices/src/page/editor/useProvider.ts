@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Whether a document provider (the invoices add-on) is installed on this
  * instance — what the editor's primary button reads off: with a provider,

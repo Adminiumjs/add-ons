@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The user-authored section (comp 669-718; bindings 1509-1548): one selectable
  * region whose header is the title input in kicker style beside a 26 px *Remove

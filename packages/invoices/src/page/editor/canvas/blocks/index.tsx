@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The block registry: every key in `blockOrder` (comp 1114) to the component
  * that draws it, plus the name the grip and the insert chip announce for it.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * EVERY ADD-ON, PACKED AS THE RELEASE PACKS IT.
  *

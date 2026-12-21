@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Every label the editor prints for a section, an optional block, a custom
  * type or a seeded row (the comp's `insMeta` 1565, `optionalSecs()`

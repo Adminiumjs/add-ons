@@ -142,4 +142,4 @@ this add-on connects to. Adminium is not affiliated with PayPal. See
 
 ## Licence
 
-AGPL-3.0-only.
+MIT.

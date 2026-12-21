@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: MIT
 #
 # WHERE A RELEASE GOES. Each packed add-on is uploaded to the Adminiumjs
 # downloads bucket, read back from https://downloads.adminium.dev, and only

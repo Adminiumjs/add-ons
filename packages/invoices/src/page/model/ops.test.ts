@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The structural edits: the three comp behaviours by line — `reorderBlk`
  * 1359, `addBuiltin` 1300-1305, `hideSec` 1361 vs `delCustom` 1320 — plus

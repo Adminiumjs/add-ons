@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.forms.description",
     "fallback": "Forms your website visitors fill in, and surveys you send after a job. Each answer can become a row in one of your tables."

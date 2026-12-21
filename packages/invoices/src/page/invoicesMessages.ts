@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The page's message readiness, kept under its old name so the two route
  * components that await it did not have to change.

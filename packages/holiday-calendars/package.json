@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Holiday Calendars — curated public-holiday day-sets, shipped as data inside the add-on. No network, no account, no live service.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

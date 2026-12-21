@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Contact panel (comp 1006-1012): name (bold), email and phone (mono), *Remove section* (`conShow`). */
 import { t } from '../../../messages.js';
 import { RemoveSectionButton, TextField } from '../parts.js';

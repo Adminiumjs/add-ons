@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The prose blocks (comp 458-495, 548-553, 614-638): `paynotes` — *Payment*
  * lines beside a *Notes* textarea over a top border; `signature` — the optional

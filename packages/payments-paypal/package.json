@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Wallet payments — lets a shop's customers pay an invoice or a record on the PayPal page, with the shop's own PayPal Business account.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

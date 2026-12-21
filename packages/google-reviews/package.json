@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Google reviews — up to five of a business's Google reviews, loaded from Google in the visitor's browser when they ask, in a sandboxed page. Nothing is fetched by or stored in Adminium.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

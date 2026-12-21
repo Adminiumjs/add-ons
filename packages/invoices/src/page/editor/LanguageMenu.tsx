@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The header's language button and its menu (comp 344-356, 1617-1634):
  * `{CODE} ▾` opens *Language variations* — one row per DOCUMENT language (the

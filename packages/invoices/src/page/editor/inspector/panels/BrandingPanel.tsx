@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Branding panel (comp 774-780; `logoIconList` 1580): brand name, the
  * twelve-mark grid, the logo upload with its Remove, the note that an upload

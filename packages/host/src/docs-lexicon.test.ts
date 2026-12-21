@@ -53,8 +53,8 @@
  *    eight packages.
  *
  * WHAT IS DELIBERATELY NOT SWEPT: the tarball's contents as a whole. The
- * `LICENSE` staged into every package at pack time is the AGPL, whose preamble
- * says `free` twenty-two times. A sweep written over `package/**` rather than
+ * `LICENSE` staged into every package at pack time is the MIT License, whose
+ * grant says `free of charge`. A sweep written over `package/**` rather than
  * over named surfaces turns all six packages red the moment the licence is
  * staged — and the correct response to that would be to weaken the gate.
  */

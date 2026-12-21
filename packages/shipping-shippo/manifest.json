@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.shipping-shippo.line",
     "fallback": "Connects to Shippo. Buys shipping labels on your own account, and brings back each label and tracking number."

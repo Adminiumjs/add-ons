@@ -5,7 +5,7 @@
   "name": "Holiday Calendars",
   "version": "1.0.53",
   "publisher": { "id": "adminium", "name": "Adminium", "url": "https://adminium.dev" },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.holiday-calendars.line",
     "fallback": "Checked public-holiday day-sets for a handful of countries, carried inside the add-on. Choose a country and a year, look at the days, and import them."

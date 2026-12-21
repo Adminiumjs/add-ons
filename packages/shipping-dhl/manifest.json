@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.shipping-dhl.line",
     "fallback": "A demo carrier: practise booking a collection, with a sample label and tracking reference. It books no real parcel."

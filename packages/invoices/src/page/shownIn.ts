@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * "SHOWN IN", AS THIS PAGE TAKES IT FROM THE HOST: the host's parts and hooks
  * when it publishes them (0.3.49 on), and on an older host stand-ins that draw

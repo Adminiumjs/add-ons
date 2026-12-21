@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Recurring panel (comp 953-959; `recurOptions` 1726): the four frequencies, the next issue date, the schedule note, *Remove section* (`recurShow`). */
 import { t } from '../../../messages.js';
 import { RECURRING_FREQUENCIES } from '../../../model/envelope.js';

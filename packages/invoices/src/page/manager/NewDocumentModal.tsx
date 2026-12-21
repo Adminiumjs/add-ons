@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The New modal (comp 108-141, props 1406-1413): a dashed *Blank
  * invoice* tile and the twelve starters in a four-column grid, each starter

@@ -82,7 +82,7 @@ export function buildManifest(): Record<string, unknown> {
     name: 'Customiser',
     version: VERSION,
     publisher: { id: 'adminium', name: 'Adminium' },
-    license: 'AGPL-3.0-only',
+    license: 'MIT',
     description: { key: 'addon.customiser.description', fallback: DESCRIPTION['en-US'] },
     categories: ['artwork'],
     compatibility: { minAdminiumVersion: FLOOR, requires: [] },

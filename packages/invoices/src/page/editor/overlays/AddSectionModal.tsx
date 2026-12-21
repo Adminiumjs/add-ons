@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Add-section modal (comp 71-105, 1645-1655): *Add a section* — *Build your
  * own* (the four custom types, a 2-column grid of tiles with hints) and

@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.live-chat.description",
     "fallback": "A chat window on your website. Your team answers in Adminium, with automatic answers you write if you want them."

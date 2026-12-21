@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.lead-finder.description",
     "fallback": "Find companies by what they do and where, fill in a company’s details from its website and public registers, and find the people who work there."

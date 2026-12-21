@@ -3,7 +3,7 @@
   "version": "1.0.53",
   "type": "module",
   "description": "Canva Import — an artwork-source add-on for the Adminium Print Shop example app.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Adminiumjs/add-ons.git",

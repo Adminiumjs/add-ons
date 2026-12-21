@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.google-reviews.line",
     "fallback": "Up to five of your Google reviews, loaded from Google in the visitor’s browser when they ask. Nothing is fetched by or stored in Adminium."

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The generic "rows + Add + per-row remove" shape the comp draws for
  * attachments 903, currencies 946, discount codes 965, tax components 974,

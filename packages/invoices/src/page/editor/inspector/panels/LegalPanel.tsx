@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Legal footer panel (comp 990-995): the seven-row textarea, *Remove section* (`legalShow`). */
 import { t } from '../../../messages.js';
 import { RemoveSectionButton, TextAreaField } from '../parts.js';

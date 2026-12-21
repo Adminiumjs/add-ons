@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * One change handler for every file input in the inspector (the comp's
  * `readImg`, 1324-1328): the first picked image through `readImageFile`, the

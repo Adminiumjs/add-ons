@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The list layout (comp 283-320): ONE card-styled table with the
  * comp's four columns — Name · Status · Updated · Actions — group bands

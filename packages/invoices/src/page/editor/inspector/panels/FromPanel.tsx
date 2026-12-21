@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The From panel (comp 807-812): *Company details* over the `from` line editor. */
 import { t } from '../../../messages.js';
 import { LineListEditor } from '../LineListEditor.js';

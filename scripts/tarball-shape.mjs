@@ -113,7 +113,7 @@ export function xray(label, entries, { manifest, read }) {
     if (!paths.includes(required)) {
       problems.push(
         required === 'LICENSE'
-          ? `no LICENSE — the manifest declares "${manifest.license}" and AGPL §4 wants the text in every copy`
+          ? `no LICENSE — the manifest declares "${manifest.license}" and the MIT License wants its notice in every copy`
           : `no ${required}`,
       );
     }

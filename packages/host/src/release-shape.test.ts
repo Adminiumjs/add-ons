@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The packaging invariants, guarded.
  *
@@ -190,7 +190,7 @@ describe.each(found)('release shape: $name', (addOn) => {
   });
 
   it('ships the two documents the tarball is required to carry', () => {
-    // The LICENSE is staged from the repo root at pack time (AGPL §4), so it is
+    // The LICENSE is staged from the repo root at pack time (the MIT License wants its notice in every copy), so it is
     // deliberately absent here; these two are committed per package.
     expect(existsSync(join(addOn.dir, 'README.md'))).toBe(true);
     expect(existsSync(join(addOn.dir, 'TRADEMARKS.md'))).toBe(true);
@@ -282,7 +282,7 @@ describe('release shape: the repo-level pieces the pipeline needs', () => {
     expect(existsSync(join(REPO, 'scripts/sync-manifest-versions.mjs'))).toBe(true);
   });
 
-  it('still stages the LICENSE into every package at pack time (AGPL §4)', () => {
+  it('still stages the LICENSE into every package at pack time (the MIT License wants its notice in every copy)', () => {
     // The one release property NO pack-shape test can catch, and it is worth
     // saying why. No package commits a LICENSE; the publish script copies the
     // root one in before packing. `pack-shape.test.ts` stages it the same way

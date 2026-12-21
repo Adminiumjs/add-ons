@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Approval panel (comp 909-915; `apprOptions` 1685): approver name, role, the three tinted statuses, *Remove section* (`approvalShow`). */
 import { t } from '../../../messages.js';
 import type { ApprovalStatus } from '../../../model/envelope.js';

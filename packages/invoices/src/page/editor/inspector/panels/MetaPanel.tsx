@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Invoice details panel (comp 825-832): number (mono), the two dates, the
  * terms and the PO number (mono). The number is authored text. */
 import { t } from '../../../messages.js';

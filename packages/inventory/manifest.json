@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.inventory.description",
     "fallback": "Stock by place and by batch, counted, received and moved, and taken by the rows of your own tables in the same save."

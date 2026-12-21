@@ -181,4 +181,4 @@ This add-on names no company and connects to nothing. See [TRADEMARKS.md](../../
 
 ## Licence
 
-AGPL-3.0-only. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

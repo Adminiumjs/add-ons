@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The custom section's panel (comp 753-770; bindings 1668-1678): the title
  * for every type; a body textarea (text), an upload + caption + height range

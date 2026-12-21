@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.payments-paypal.line",
     "fallback": "Connects to PayPal. Your customers pay an invoice or a record with their PayPal account on the PayPal page, and the payment is recorded here."

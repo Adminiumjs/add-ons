@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The card's thumbnail — a miniature of the sheet (comp 245-250, props
  * 1432-1449): the accent logo chip with the brand word and the title word,

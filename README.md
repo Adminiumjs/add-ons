@@ -262,4 +262,4 @@ beside this repo.
 
 ## Licence
 
-AGPL-3.0-only. One `LICENSE` at the root covers every package.
+MIT. One `LICENSE` at the root covers every package.

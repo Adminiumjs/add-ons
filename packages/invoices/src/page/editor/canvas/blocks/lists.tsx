@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The row-list blocks (comp 496-503, 558-566, 584-589, 594-599, 604-609):
  * `attachments` — surface-2 chips with the paperclip, the name and the mono

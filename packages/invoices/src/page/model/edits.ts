@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The editing surface every panel and canvas block speaks to. One interface,
  * implemented once by the editor's `useDocumentEdits`, so the twenty-nine

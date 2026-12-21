@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.earnings.description",
     "fallback": "Money owed to people who are not the business — instructors, affiliates, partners: lines from each payment, share rules, statements and payouts recorded outside Adminium."

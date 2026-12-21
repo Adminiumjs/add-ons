@@ -9,7 +9,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "addon.pages.description",
     "fallback": "Pages for offers and events, each at its own address, with one of your forms on it if you like. Adminium draws every page for your visitors, and funnels show how many views each step gets."

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The canvas (comp 365-724): the paper, the letterhead — the
  * branding region (logo tile or image, the brand name input, *Branding ·

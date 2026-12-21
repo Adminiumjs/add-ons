@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Copy each package's `package.json` version into its `manifest.json`, so the
  * two versions a build asserts equal stay equal.

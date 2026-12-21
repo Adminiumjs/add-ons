@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Images panel (comp 732-750; `imgSlot` 1567-1575, `imgSlots` 1658): the
  * five fixed slots — a 54 px thumb or a dashed slot that IS a file input —

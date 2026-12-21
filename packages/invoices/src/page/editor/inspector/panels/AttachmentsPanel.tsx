@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /** The Attachments panel (comp 900-906; `attachEdit` 1681, `addAttach` 1682): name + 60 px mono size per file, *Add file*, *Remove section* (`attachShow`). */
 import { cn } from '@adminium/ui';
 

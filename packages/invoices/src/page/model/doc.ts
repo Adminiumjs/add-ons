@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The editor's draft: the five things a save carries — name, status,
  * topic, language and the body — as one value, so history snapshots and

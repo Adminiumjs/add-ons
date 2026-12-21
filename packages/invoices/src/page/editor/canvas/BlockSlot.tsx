@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * One block's slot in the stack (comp 383-387, 1494-1508): the wrapper that
  * fades to 40 % while dragged and paints an inset 3 px accent bar when dragged

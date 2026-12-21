@@ -78,5 +78,5 @@ Activity.
 
 ## Licence
 
-AGPL-3.0-only. See `LICENSE` and, for the marks this add-on names,
+MIT. See `LICENSE` and, for the marks this add-on names,
 `TRADEMARKS.md`.

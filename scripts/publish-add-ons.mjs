@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Pack, X-ray, upload and LEDGER every add-on in this repository.
  *
@@ -20,7 +20,7 @@
  *  - `devDependencies` name `@adminium/add-on-host`, which is on no registry,
  *    and `scripts` name tsconfigs that `files[]` excludes. Both would ship as
  *    instructions a consumer cannot follow.
- *  - The LICENSE lives once, at the repo root, and AGPL §4 wants it in every
+ *  - The LICENSE lives once, at the repo root, and the MIT License wants it in every
  *    copy. npm only picks up a LICENSE from the PACKAGE root, so one is staged
  *    beside each package at pack time and removed afterwards.
  *  - The release LEDGER records the integrity of the exact bytes the public

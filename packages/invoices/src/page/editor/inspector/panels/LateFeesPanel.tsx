@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The Late fees panel (comp 927-932): the rate with its unit and the grace
  * period in days, *Remove section* (`lateShow`). The unit reads "% per month"

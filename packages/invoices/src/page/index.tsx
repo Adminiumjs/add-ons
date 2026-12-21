@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The page this add-on contributes to the dashboard rail, and the module the
  * manifest points `pages[].client` at.

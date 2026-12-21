@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The header's save chip (comp 334-337, 1586-1588): *Saving…* · *Unsaved
  * changes* · *All changes saved*, plus *Couldn't save* when a PUT fails. The

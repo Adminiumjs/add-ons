@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * The two pills every card and row carries (comp 1436-1443): the language
  * code in mono — `EN`, uppercased as the comp prints it (1437) — and the
