@@ -1,5 +1,13 @@
 # @adminium/add-on-live-chat
 
+## 1.0.54
+
+### Patch Changes
+
+- c5e3718: On an Adminium that offers it, each person who answers chats has an "Available" switch at the top of the inbox, and everyone who reads the chats sees who is here now. The settings gain "Show as open only while someone is available": while it is on and nobody is available in hours, the chat window on the website says nobody is available right now, automatic answers still reply, and the inbox says the website tells visitors so. It is off as installed, and an older Adminium shows none of it.
+- 2e8c378: On an Adminium that offers it, a visitor who is signed in on one of your own websites is known in the chat. The inbox row and the visitor's details say "Signed in at" that website, with the e-mail address of their account; the details also name the account and when the sign-in was last checked. A sign-in not checked for over 15 minutes says "Not checked since" that time, and one Adminium stopped vouching for, because another person or nobody is signed in now, says "Sign-in no longer checked". The visitor's lines sent before they signed in say "Before sign-in". The chat settings show, read-only, each website holding a key for signed-in visitors with the key's fingerprint, the audience a website puts in its tokens, and the sign-ins refused in the last day, by reason. The chat's table gains four optional columns for this. An older Adminium shows none of it.
+- 06dcecf: Licensed under MIT from this version.
+
 ## 1.0.53
 
 ## 1.0.52

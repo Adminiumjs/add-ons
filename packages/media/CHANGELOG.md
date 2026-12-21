@@ -1,5 +1,11 @@
 # @adminium/add-on-media
 
+## 1.0.54
+
+### Patch Changes
+
+- 0a1593f: A new Media add-on: a library of pictures, videos and files, kept as records with their alt text, so an app's records and Adminium Studio's results can name them.
+
 ## 0.1.0
 
 ### Minor Changes
