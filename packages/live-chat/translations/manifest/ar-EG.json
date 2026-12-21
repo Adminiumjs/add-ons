@@ -68,5 +68,10 @@
   "Chat settings manager": "مدير إعدادات المحادثة",
   "Live chat": "المحادثة المباشرة",
   "Chats become tickets in": "تصبح المحادثات تذاكر في",
-  "Closed on the public holidays of": "مغلق في العطلات الرسمية في"
+  "Closed on the public holidays of": "مغلق في العطلات الرسمية في",
+  "Show as open only while someone is available": "العرض كمفتوح فقط أثناء توفر أحد",
+  "Signed in at": "سجّل الدخول في",
+  "Signed-in account": "الحساب المسجّل دخوله",
+  "First signed in": "أول تسجيل دخول",
+  "Sign-in last checked": "آخر تحقق من تسجيل الدخول"
 }

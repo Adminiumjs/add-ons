@@ -68,5 +68,10 @@
   "Chat settings manager": "Ansvarlig for chatindstillinger",
   "Live chat": "Livechat",
   "Chats become tickets in": "Chats bliver til sager i",
-  "Closed on the public holidays of": "Lukket på helligdagene i"
+  "Closed on the public holidays of": "Lukket på helligdagene i",
+  "Show as open only while someone is available": "Vis som åben kun, mens nogen er tilgængelig",
+  "Signed in at": "Logget ind på",
+  "Signed-in account": "Indlogget konto",
+  "First signed in": "Første gang logget ind",
+  "Sign-in last checked": "Login senest tjekket"
 }

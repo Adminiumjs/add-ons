@@ -335,6 +335,74 @@
               "zh-CN": "自动回答",
               "zh-TW": "自動回答"
             }
+          },
+          {
+            "ref": "verified_site",
+            "type": "text",
+            "maxLength": 255,
+            "nullable": true,
+            "rules": {
+              "personal": true
+            },
+            "label": {
+              "en-US": "Signed in at",
+              "de-DE": "Angemeldet bei",
+              "fr-FR": "Connecté sur",
+              "da-DK": "Logget ind på",
+              "cs-CZ": "Přihlášen na",
+              "ar-EG": "سجّل الدخول في",
+              "zh-CN": "登录的网站",
+              "zh-TW": "登入的網站"
+            }
+          },
+          {
+            "ref": "verified_account",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "rules": {
+              "personal": true
+            },
+            "label": {
+              "en-US": "Signed-in account",
+              "de-DE": "Angemeldetes Konto",
+              "fr-FR": "Compte connecté",
+              "da-DK": "Indlogget konto",
+              "cs-CZ": "Přihlášený účet",
+              "ar-EG": "الحساب المسجّل دخوله",
+              "zh-CN": "登录的账户",
+              "zh-TW": "登入的帳戶"
+            }
+          },
+          {
+            "ref": "verified_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "First signed in",
+              "de-DE": "Zuerst angemeldet",
+              "fr-FR": "Première connexion",
+              "da-DK": "Første gang logget ind",
+              "cs-CZ": "Poprvé přihlášen",
+              "ar-EG": "أول تسجيل دخول",
+              "zh-CN": "首次登录时间",
+              "zh-TW": "首次登入時間"
+            }
+          },
+          {
+            "ref": "verified_last_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Sign-in last checked",
+              "de-DE": "Anmeldung zuletzt geprüft",
+              "fr-FR": "Connexion vérifiée en dernier",
+              "da-DK": "Login senest tjekket",
+              "cs-CZ": "Přihlášení naposledy ověřeno",
+              "ar-EG": "آخر تحقق من تسجيل الدخول",
+              "zh-CN": "登录最后核对时间",
+              "zh-TW": "登入最後核對時間"
+            }
           }
         ]
       },
@@ -1124,6 +1192,21 @@
               "ar-EG": "مغلق في العطلات الرسمية في",
               "zh-CN": "在以下地区的公共假日关闭",
               "zh-TW": "在以下地區的國定假日關閉"
+            }
+          },
+          {
+            "ref": "needs_someone",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Show as open only while someone is available",
+              "de-DE": "Nur als geöffnet zeigen, solange jemand verfügbar ist",
+              "fr-FR": "Afficher comme ouvert seulement quand quelqu’un est disponible",
+              "da-DK": "Vis som åben kun, mens nogen er tilgængelig",
+              "cs-CZ": "Zobrazovat jako otevřeno, jen když je někdo k dispozici",
+              "ar-EG": "العرض كمفتوح فقط أثناء توفر أحد",
+              "zh-CN": "仅在有人有空时显示为营业中",
+              "zh-TW": "僅在有人有空時顯示為營業中"
             }
           }
         ]

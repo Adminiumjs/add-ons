@@ -4,7 +4,15 @@
  *
  * - Their name as they typed it, or "Visitor — no e-mail yet".
  * - Whether they are on the page or left it, from Adminium's presence read.
+ * - Where one of the business's websites vouched for them: "Signed in at
+ *   shop.meridian.example as …", the account that website named, and when
+ *   Adminium last checked the sign-in (`SignedIn.tsx`); a check over 15
+ *   minutes old says "Not checked since", and one Adminium cleared (another
+ *   person, or nobody, signed in now) "Sign-in no longer checked". Never
+ *   more than a sign-in.
  * - The e-mail they typed, "· not confirmed": nobody checked it is theirs.
+ *   On a signed-in chat it is the address the website signed in, said so
+ *   above, and the rail does not say "not confirmed" of it.
  * - "Came from": the page the window was opened on.
  * - "Contact" only once the chat became a row ("Make an enquiry"): a typed
  *   address is never matched to a contact by itself.
@@ -18,9 +26,10 @@ import { useLocaleTag, useRecords, type AddOnTranslate } from '../shared/host.ts
 import { chatRoutes, type Presence, type TicketLink } from '../shared/chat.ts';
 import { Avatar, Icon, MicroTitle, SmallIcon, toneOf } from '../shared/parts.tsx';
 import { initialsOf, messageOf, pageOf, type Answer, type Conversation } from '../shared/rows.ts';
-import { clockOf, whenOf } from './decide.ts';
+import { clockOf, momentOf } from './decide.ts';
 import { Segs } from '../shared/Segs.tsx';
 import { questionOf, tableName } from './Thread.tsx';
+import { SignedInBadge, checkedOf } from './SignedIn.tsx';
 import { TicketBlock } from './Tickets.tsx';
 
 /** A language's name in the reader's own language: "English", "German"; Chinese by its script. */
@@ -107,6 +116,17 @@ export function Rail({ t, conversation, answers, presence, onClose }: { t: AddOn
             <span>{t('rail.here', 'On the page · now')}</span>
           </span>
         )}
+        {conversation.verifiedAt === null ? null : (
+          <div className="flex flex-col gap-1">
+            <SignedInBadge t={t} conversation={conversation} wrap />
+            {conversation.verifiedAccount === null ? null : <span className="text-[12.5px] text-fg-muted [overflow-wrap:anywhere]">{t('rail.account', 'Account {account}', { account: conversation.verifiedAccount })}</span>}
+            {checkedOf(conversation, Date.now()) !== 'fresh' || conversation.verifiedLastAt === null ? null : (
+              <span className="text-[12.5px] text-fg-muted">
+                <Segs text={t('rail.lastChecked', 'Last checked {time}', { time: momentOf(conversation.verifiedLastAt, Date.now(), locale) })} />
+              </span>
+            )}
+          </div>
+        )}
       </div>
       <dl className="m-0 flex flex-col gap-3">
         {conversation.email === null ? null : (
@@ -115,8 +135,12 @@ export function Rail({ t, conversation, answers, presence, onClose }: { t: AddOn
               <bdi dir="ltr" className="font-mono text-[11.5px]">
                 {conversation.email}
               </bdi>
-              {' '}
-              <span className="text-fg-muted">{t('rail.notConfirmed', '· not confirmed')}</span>
+              {conversation.verifiedAt === null ? (
+                <>
+                  {' '}
+                  <span className="text-fg-muted">{t('rail.notConfirmed', '· not confirmed')}</span>
+                </>
+              ) : null}
             </span>
           </Entry>
         )}
@@ -133,7 +157,7 @@ export function Rail({ t, conversation, answers, presence, onClose }: { t: AddOn
           </Entry>
         )}
         <Entry label={t('rail.started', 'Started')}>
-          <span className="font-mono text-[12.5px]">{whenOf(conversation.startedAt, Date.now(), locale) === clockOf(conversation.startedAt, locale) ? clockOf(conversation.startedAt, locale) : `${whenOf(conversation.startedAt, Date.now(), locale)}, ${clockOf(conversation.startedAt, locale)}`}</span>
+          <span className="font-mono text-[12.5px]">{momentOf(conversation.startedAt, Date.now(), locale)}</span>
         </Entry>
         <Entry label={t('rail.language', 'Language')}>
           <span className="text-[13px]">{languageIn(conversation.language, locale)}</span>

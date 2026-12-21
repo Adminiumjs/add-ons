@@ -119,6 +119,19 @@ describe('the chat tables', () => {
     expect(columnOf('settings', 'daily_tokens').default).toBe(0);
     expect(columnOf('settings', 'milo_drafts').default).toBe(false);
     expect(columnOf('settings', 'theme').default).toBe('light');
+    // "Show as open only while someone is available": off as installed, and as an update adds it to a chat made before it.
+    expect(columnOf('settings', 'needs_someone')).toMatchObject({ type: 'bool', default: false });
+    expect(columnOf('settings', 'needs_someone').nullable).toBeUndefined();
+  });
+
+  it('keep a signed-in visitor in four optional columns, the website and the account personal like the e-mail', () => {
+    expect(columnOf('conversations', 'verified_site')).toMatchObject({ type: 'text', maxLength: 255, nullable: true, rules: { personal: true } });
+    expect(columnOf('conversations', 'verified_account')).toMatchObject({ type: 'text', maxLength: 64, nullable: true, rules: { personal: true } });
+    expect(columnOf('conversations', 'verified_at')).toMatchObject({ type: 'timestamptz', nullable: true });
+    expect(columnOf('conversations', 'verified_last_at')).toMatchObject({ type: 'timestamptz', nullable: true });
+    // The two moments say nothing of the person, and none has a default: a chat no website vouched for keeps all four empty.
+    for (const name of ['verified_at', 'verified_last_at']) expect(columnOf('conversations', name).rules?.personal, name).toBeUndefined();
+    for (const name of ['verified_site', 'verified_account', 'verified_at', 'verified_last_at']) expect(columnOf('conversations', name).default, name).toBeUndefined();
   });
 
   it('every other column of a table Adminium alone writes may be left out of its insert', () => {

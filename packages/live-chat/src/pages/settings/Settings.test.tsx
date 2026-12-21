@@ -265,6 +265,64 @@ describe('putting the chat on a website', () => {
     expect(screen.getByText('Shown under “Hartwell & Co” at the top of the chat.')).toBeTruthy();
   });
 
+  describe('signed-in visitors, where Adminium says of them', () => {
+    const IDENTITY = {
+      columns: true,
+      audience: 'https://crm.meridian.example/x/chat/live-chat',
+      websites: [{ origin: 'https://shop.meridian.example', fingerprint: 'SHA256:3q2-7wAAAAB4Vr0gQk1kTiSvA4l6fRkqV1vJZm0bYxc', addedAt: '2026-07-20T10:00:00.000Z' }],
+      refusals: [
+        { reason: 'expired', count: 3 },
+        { reason: 'signature', count: 1 },
+      ],
+    };
+    const identity = (): HTMLElement => card('Signed-in visitors');
+
+    it('shows each website holding a key with its fingerprint, the audience to copy, the refusals of the last day, and where the key is set', async () => {
+      const writeText = vi.fn(async () => undefined);
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+      await draw({ status: { data: { ...REACHABLE.data, identity: IDENTITY } } });
+      const block = identity();
+      expect(within(block).getByText('shop.meridian.example')).toBeTruthy();
+      expect(within(block).getByText('Signed-in visitors: key set (SHA256:3q2-7wAAAAB4Vr0gQk1kTiSvA4l6fRkqV1vJZm0bYxc)')).toBeTruthy();
+      expect(within(block).getByText('https://crm.meridian.example/x/chat/live-chat')).toBeTruthy();
+      fireEvent.click(within(block).getByRole('button', { name: 'Copy the audience' }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://crm.meridian.example/x/chat/live-chat'));
+      const refused = within(within(block).getByRole('list', { name: 'Sign-ins refused in the last day' })).getAllByRole('listitem');
+      expect(refused.map((one) => one.textContent)).toEqual(['3 sign-ins refused in the last day: expired', '1 sign-in refused in the last day: the signature does not match the key']);
+      expect(within(block).getByRole('link', { name: 'Open Privacy and public pages' }).getAttribute('href')).toBe('/studio/privacy');
+      // Read-only: no field, no switch. The key is never a setting of the chat.
+      expect(within(block).queryAllByRole('textbox')).toHaveLength(0);
+      expect(within(block).queryAllByRole('switch')).toHaveLength(0);
+      expect(screen.queryByText('Update Live chat to know signed-in visitors.')).toBeNull();
+    });
+
+    it('says to update Live chat when its table cannot keep a signed-in visitor, and when no website holds a key or there is no public address', async () => {
+      await draw({ status: { data: { ...REACHABLE.data, identity: { columns: false, audience: null, websites: [], refusals: [{ reason: 'columns', count: 2 }] } } } });
+      expect(screen.getByRole('alert').querySelector('h3')?.textContent).toBe('Update Live chat to know signed-in visitors.');
+      const block = identity();
+      expect(within(block).getByText('No website has a key for signed-in visitors yet.')).toBeTruthy();
+      expect(within(block).getByText('A website can’t sign visitors in to the chat until this server has a public address.')).toBeTruthy();
+      expect(within(block).queryByRole('button', { name: 'Copy the audience' })).toBeNull();
+      expect(within(block).getByText('2 sign-ins refused in the last day: Live chat needs an update')).toBeTruthy();
+    });
+
+    it('words every reason Adminium gives, and shows one it does not know as given', async () => {
+      const { refusalWords } = await import('./Website.tsx');
+      const t = (_key: string, fallback: string): string => fallback;
+      const reasons = ['shape', 'header', 'issuer', 'site', 'signature', 'audience', 'expired', 'early', 'lifetime', 'claims', 'replay', 'columns', 'origin'];
+      const words = reasons.map((reason) => refusalWords(t, reason));
+      expect(words.every((one, index) => one !== reasons[index] || one === 'expired')).toBe(true);
+      expect(new Set(words).size).toBe(12);
+      expect(refusalWords(t, 'something-new')).toBe('something-new');
+    });
+
+    it('shows nothing of it on an Adminium that does not say it', async () => {
+      await draw();
+      expect(screen.queryByRole('heading', { name: 'Signed-in visitors' })).toBeNull();
+      expect(screen.queryByText(/signed-in visitors/i)).toBeNull();
+    });
+  });
+
   it('claims nothing when the status read is refused: no snippet, no card, and the rest of the page stands', async () => {
     await draw({
       answer: (_method, path) => {
@@ -319,6 +377,7 @@ describe('saving', () => {
       theme: 'dark',
       takes_app: null,
       holidays: null,
+      needs_someone: false,
     });
     expect(world.toasts.at(-1)?.title).toBe('Chat settings saved');
   });
@@ -388,5 +447,40 @@ describe('public holidays and where chats go', () => {
     cleanup();
     await draw();
     expect(screen.queryByText('Closed on the public holidays of')).toBeNull();
+  });
+});
+
+describe('showing the chat as open only while someone is available', () => {
+  const served: Answer = (_method, path) => (path === '/api/v1/chat/live-chat/available' ? { data: { mine: { available: false, here: false }, people: [], someone: false, needsSomeone: false } } : undefined);
+
+  it('is off as installed, and on once switched, with what it does said beside it', async () => {
+    await draw({ answer: served });
+    const hours = card('Opening hours');
+    const toggle = within(hours).getByRole('switch', { name: 'Show as open only while someone is available' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(within(hours).getByText(/the chat window says nobody is available right now\. Automatic answers still reply/)).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(within(hours).getByRole('switch', { name: 'Show as open only while someone is available' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved()?.['needs_someone']).toBe(true));
+  });
+
+  it('reads a row that has it on, in each engine\'s way of saying yes, and a row made before the column as off', async () => {
+    for (const on of [true, 1, '1']) {
+      await draw({ row: { needs_someone: on }, answer: served });
+      expect(screen.getByRole('switch', { name: 'Show as open only while someone is available' }).getAttribute('aria-checked'), String(on)).toBe('true');
+      cleanup();
+    }
+    await draw({ answer: served });
+    expect(screen.getByRole('switch', { name: 'Show as open only while someone is available' }).getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('is offered to a settings manager who reads no chat, and not on an Adminium that cannot say who is there', async () => {
+    await draw({ answer: (_method, path) => (path === '/api/v1/chat/live-chat/available' ? (() => { throw new Refused('TABLE_FORBIDDEN'); })() : undefined) });
+    expect(screen.getByRole('switch', { name: 'Show as open only while someone is available' })).toBeTruthy();
+    cleanup();
+    const gone = Object.assign(new Error('Not found'), { status: 404, code: 'NOT_FOUND' });
+    await draw({ answer: (_method, path) => (path === '/api/v1/chat/live-chat/available' ? (() => { throw gone; })() : undefined) });
+    expect(screen.queryByRole('switch', { name: 'Show as open only while someone is available' })).toBeNull();
   });
 });

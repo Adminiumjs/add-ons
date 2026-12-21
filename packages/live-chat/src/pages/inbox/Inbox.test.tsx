@@ -477,3 +477,145 @@ describe('the inbox Adminium orders', () => {
     expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
   });
 });
+
+describe('who is here, where Adminium says it', () => {
+  const AVAILABLE = '/api/v1/chat/live-chat/available';
+  const state = (mine: boolean, more: Record<string, unknown> = {}) => ({
+    data: {
+      mine: { available: mine, here: mine },
+      people: mine ? [{ id: DANA, name: 'Dana Whitlock', firstName: 'Dana', initials: 'DW', here: true }, { id: SAM, name: 'Sam Okafor', firstName: 'Sam', initials: 'SO', here: false }] : [{ id: SAM, name: 'Sam Okafor', firstName: 'Sam', initials: 'SO', here: false }],
+      someone: mine,
+      needsSomeone: true,
+      ...more,
+    },
+  });
+  const switchOf = (): HTMLElement => screen.getByRole('button', { name: 'Available' });
+
+  it('shows my own switch, off, nobody here, and that the website tells visitors so', async () => {
+    await draw({ answer: (method, path) => (method === 'get' && path === AVAILABLE ? state(false) : undefined) });
+    await waitFor(() => expect(switchOf().getAttribute('aria-pressed')).toBe('false'));
+    expect(screen.getByText('Here now:')).toBeTruthy();
+    expect(screen.getByText('Nobody')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Nobody is available, so your website tells visitors nobody is there right now.');
+  });
+
+  it('switches me on, and lists who is here by name, the away line gone', async () => {
+    const sent: unknown[] = [];
+    await draw({
+      answer: (method, path, payload) => {
+        if (path !== AVAILABLE) return undefined;
+        if (method === 'post') {
+          sent.push(payload);
+          return state(true);
+        }
+        return state(false);
+      },
+    });
+    await waitFor(() => expect(switchOf().getAttribute('aria-pressed')).toBe('false'));
+    fireEvent.click(switchOf());
+    await waitFor(() => expect(switchOf().getAttribute('aria-pressed')).toBe('true'));
+    expect(sent).toEqual([{ available: true }]);
+    const here = screen.getByRole('list', { name: 'Who is here now' });
+    // Dana is here; Sam's switch is on but he is away, so he is not listed.
+    expect(within(here).getAllByRole('listitem').map((item) => item.getAttribute('title'))).toEqual(['Dana Whitlock']);
+    expect(screen.queryByText(/your website tells visitors/)).toBeNull();
+  });
+
+  it('says nothing of the website while it does not show who is there', async () => {
+    await draw({ answer: (method, path) => (method === 'get' && path === AVAILABLE ? state(false, { needsSomeone: false }) : undefined) });
+    await waitFor(() => expect(switchOf()).toBeTruthy());
+    expect(screen.queryByText(/your website tells visitors/)).toBeNull();
+  });
+
+  it('shows a reader who is here, with no switch of their own', async () => {
+    world.cannot.add('update:conversations');
+    await draw({ answer: (method, path) => (method === 'get' && path === AVAILABLE ? state(false, { people: [{ id: SAM, name: 'Sam Okafor', firstName: 'Sam', initials: 'SO', here: true }], someone: true }) : undefined) });
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Who is here now' })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Available' })).toBeNull();
+  });
+
+  it('shows none of it on an Adminium without the route', async () => {
+    const gone = Object.assign(new Error('Not found'), { status: 404, code: 'NOT_FOUND' });
+    await draw({ answer: (_method, path) => (path === AVAILABLE ? (() => { throw gone; })() : undefined) });
+    await act(async () => undefined);
+    expect(screen.queryByRole('button', { name: 'Available' })).toBeNull();
+    expect(screen.queryByText('Here now:')).toBeNull();
+    expect(chatCalls()).toContain(`get ${AVAILABLE}`);
+  });
+});
+
+describe('a visitor signed in on one of the business’s websites', () => {
+  const SIGNED = {
+    verified_site: 'https://shop.meridian.example',
+    verified_account: 'acc_42',
+    // First checked after her first two lines, last checked a minute ago.
+    verified_at: '2026-07-28T09:31:30.000Z',
+    verified_last_at: '2026-07-28T09:34:00.000Z',
+  };
+  const NONE = { verified_site: null, verified_account: null, verified_at: null, verified_last_at: null };
+  const rail = (): HTMLElement => screen.getByRole('complementary', { name: 'Visitor details' });
+  const said = (inside: HTMLElement, text: string): HTMLElement[] => within(inside).queryAllByText((_, node) => node?.textContent === text && node.children.length > 0 && node.parentElement?.textContent !== text);
+
+  it('says "Signed in at" the website’s host "as" the e-mail in the row and the rail, with the account and when it was last checked', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED }, VISITOR, TOMAS, INES] });
+    expect(said(rows()[0]!, 'Signed in at shop.meridian.example as marta.kovac@cobaltlegal.example')).toHaveLength(1);
+    expect(said(rail(), 'Signed in at shop.meridian.example as marta.kovac@cobaltlegal.example')).toHaveLength(1);
+    expect(within(rail()).getByText('Account acc_42')).toBeTruthy();
+    expect(rail().textContent).toContain('Last checked 09:34');
+    // The address is the one the website signed in: the rail does not call it unconfirmed.
+    expect(within(rail()).queryByText('· not confirmed')).toBeNull();
+    // Never more than a sign-in.
+    expect(document.body.textContent).not.toMatch(/identity|proved|verified/i);
+  });
+
+  it('says "Signed in at" the website alone when there is no address, and "Signed in" when the website is masked', async () => {
+    await draw({ conversation: '2', conversations: [MARTA, { ...VISITOR, ...SIGNED }, { ...TOMAS, ...SIGNED, verified_site: null, verified_account: null, email: null }, INES] });
+    expect(said(rows()[1]!, 'Signed in at shop.meridian.example')).toHaveLength(1);
+    expect(said(rail(), 'Signed in at shop.meridian.example')).toHaveLength(1);
+    expect(within(rows()[2]!).getByText('Signed in')).toBeTruthy();
+  });
+
+  it('shows nothing of it on a chat no website vouched for, nor on rows read from a table without the columns', async () => {
+    await draw({ conversations: [{ ...MARTA, ...NONE }, VISITOR, TOMAS, INES] });
+    expect(document.body.textContent).not.toContain('Signed in');
+    expect(document.body.textContent).not.toContain('Before sign-in');
+    expect(document.body.textContent).not.toContain('Last checked');
+    expect(within(rail()).queryByText(/^Account /)).toBeNull();
+    expect(within(rail()).getByText('· not confirmed')).toBeTruthy();
+  });
+
+  it('marks only the visitor’s lines sent before the first check "Before sign-in", never a later one or an automatic answer', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED }, VISITOR, TOMAS, INES] });
+    const marked = within(log()).getAllByText('Before sign-in');
+    expect(marked).toHaveLength(2);
+    const bubbleOf = (text: string): HTMLElement => within(log()).getByText((_, node) => node?.getAttribute('dir') === 'auto' && node.textContent === text).closest('.max-w-\\[80\\%\\]') as HTMLElement;
+    expect(within(bubbleOf('Hello, we’re moving office in September.')).queryByText('Before sign-in')).toBeTruthy();
+    expect(within(bubbleOf('do you take away our old desks?')).queryByText('Before sign-in')).toBeTruthy();
+    expect(within(bubbleOf('Great. Can someone look at our office layout? About 40 desks.')).queryByText('Before sign-in')).toBeNull();
+    expect(within(bubbleOf('Yes, we can clear and recycle your old furniture as part of the job.')).queryByText('Before sign-in')).toBeNull();
+  });
+
+  it('says "Last checked" for a check under 15 minutes old, and nothing of doubt', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED }, VISITOR, TOMAS, INES] });
+    expect(rail().textContent).toContain('Last checked 09:34');
+    expect(document.body.textContent).not.toMatch(/Not checked since|no longer checked/);
+  });
+
+  it('says "Not checked since" in the row and the rail once the last check is over 15 minutes old', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED, verified_last_at: '2026-07-28T09:15:00.000Z' }, VISITOR, TOMAS, INES] });
+    expect(said(rows()[0]!, 'Not checked since 09:15')).toHaveLength(1);
+    expect(said(rail(), 'Not checked since 09:15')).toHaveLength(1);
+    expect(said(rail(), 'Signed in at shop.meridian.example as marta.kovac@cobaltlegal.example')).toHaveLength(1);
+    expect(rail().textContent).not.toContain('Last checked');
+  });
+
+  it('says "Sign-in no longer checked" when Adminium cleared the last check, and never when it was last checked', async () => {
+    await draw({ conversations: [{ ...MARTA, ...SIGNED, verified_last_at: null }, VISITOR, TOMAS, INES] });
+    expect(within(rows()[0]!).getByText('Sign-in no longer checked')).toBeTruthy();
+    expect(within(rail()).getByText('Sign-in no longer checked')).toBeTruthy();
+    expect(rail().textContent).not.toContain('Last checked');
+    expect(rail().textContent).not.toContain('Not checked since');
+    // The lines before the first check stay marked.
+    expect(within(log()).getAllByText('Before sign-in')).toHaveLength(2);
+  });
+});

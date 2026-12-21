@@ -115,7 +115,7 @@ function Destination({ t, draft, change, targets }: { t: AddOnTranslate; draft: 
   );
 }
 
-function Hours({ t, draft, change, zone, locale, languages, defaultLanguage, holidays }: { t: AddOnTranslate; draft: Draft; change: (next: (was: Draft) => Draft) => void; zone: string | null; locale: string; languages: readonly string[]; defaultLanguage: string; holidays: Holidays | null }): ReactNode {
+function Hours({ t, draft, change, zone, locale, languages, defaultLanguage, holidays, presence }: { t: AddOnTranslate; draft: Draft; change: (next: (was: Draft) => Draft) => void; zone: string | null; locale: string; languages: readonly string[]; defaultLanguage: string; holidays: Holidays | null; presence: boolean }): ReactNode {
   const setDay = (day: Day, next: Partial<Draft['hours'][Day]>): void => change((was) => ({ ...was, hours: { ...was.hours, [day]: { ...was.hours[day], ...next } } }));
   const issue = draftIssues(draft);
   return (
@@ -161,6 +161,19 @@ function Hours({ t, draft, change, zone, locale, languages, defaultLanguage, hol
           <span className="text-[11.5px] text-fg-subtle">{t('settings.hours.closedUntilHint', 'For a holiday: closed every day before this one.')}</span>
         </div>
         {holidays === null ? null : <HolidayRow t={t} draft={draft} change={change} holidays={holidays} locale={locale} />}
+        {!presence ? null : (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border py-[13px]">
+            <Toggle on={draft.needsSomeone} labelledBy="chat-needs-someone" onPress={() => change((was) => ({ ...was, needsSomeone: !was.needsSomeone }))} />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span id="chat-needs-someone" className="text-[13px] font-semibold">
+                {t('settings.hours.needsSomeone', 'Show as open only while someone is available')}
+              </span>
+              <span className="text-[11.5px] text-fg-subtle">
+                {t('settings.hours.needsSomeoneHint', 'In hours, while nobody is switched to Available in the inbox, the chat window says nobody is available right now. Automatic answers still reply, and the chat waits for a person.')}
+              </span>
+            </span>
+          </div>
+        )}
       </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -426,6 +439,8 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
   const [ai, setAi] = useState<AiState | null>(null);
   const [pausedUntil, setPausedUntil] = useState<string | null>(null);
   const [holidays, setHolidays] = useState<Holidays | null>(null);
+  // Whether this Adminium says who is there: an older one answers the route 404, and the setting would do nothing.
+  const [presence, setPresence] = useState(false);
   const [targets, setTargets] = useState<readonly ChatTarget[]>([]);
 
   // The row as saved, read into the draft once it arrives (and again after a save).
@@ -449,6 +464,11 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
     chatRoutes.holidays().then(
       (read) => live && setHolidays(read),
       () => undefined,
+    );
+    chatRoutes.available().then(
+      (read) => live && setPresence(read !== null),
+      // Refused (a settings manager who reads no chat): the route is there.
+      () => live && setPresence(true),
     );
     chatRoutes.targets().then(
       (read) => live && setTargets(read?.targets ?? []),
@@ -514,7 +534,7 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
         <div className="flex flex-col gap-1 pb-1">
           <p className="m-0 text-[13px] text-fg-muted">{t('settings.lead', 'Live chat add-on. A chat window on your website; its conversations come into the chat inbox.')}</p>
         </div>
-        <Hours t={t} draft={shown} change={change} zone={status?.timeZone ?? null} locale={locale} languages={languages} defaultLanguage={defaultLanguage} holidays={holidays} />
+        <Hours t={t} draft={shown} change={change} zone={status?.timeZone ?? null} locale={locale} languages={languages} defaultLanguage={defaultLanguage} holidays={holidays} presence={presence} />
         <Destination t={t} draft={shown} change={change} targets={targets} />
         <Welcome t={t} draft={shown} change={change} languages={languages} defaultLanguage={defaultLanguage} business={business} />
         <Automatic t={t} draft={shown} change={change} answers={answers.filter((one) => one.active).length} ai={ai} business={business} roles={status?.roles ?? NO_ROLES} onBlocked={(why) => toast(why, 'info')} />

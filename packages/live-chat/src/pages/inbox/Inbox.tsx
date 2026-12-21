@@ -16,11 +16,21 @@
  * Live where the host can follow a table (0.3.64): a visitor's new chat or
  * message makes the lists read again. `?conversation=<id>` opens one chat;
  * Adminium's "a chat is waiting" notice links there.
+ *
+ * Under the title, where Adminium knows who is there (0.4.5): the person's
+ * own "Available" switch (for someone who may answer), and who is here now,
+ * read every minute. While the settings show the website as open only when
+ * someone is available, and nobody is, a line says the website tells
+ * visitors so. An older Adminium shows none of it.
+ *
+ * A chat whose visitor one of the business's websites vouched for says so
+ * under its last message: "Signed in at shop.meridian.example as ana@example.com"
+ * (`SignedIn.tsx`). Nothing on an unverified chat or an older Adminium.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Link, PageActions, PageSurface, Sheet, SheetBody, Spinner, useAccess, useLocaleTag, useNavigate, useRecords, type AddOnTranslate } from '../shared/host.ts';
-import { chatRoutes, readMe, readPeople, type InboxPage, type Presence } from '../shared/chat.ts';
+import { chatRoutes, readMe, readPeople, type Availability, type InboxPage, type Presence } from '../shared/chat.ts';
 import { useLayout, useLive, useNow } from '../shared/live.ts';
 import { Avatar, Icon, WebsiteChip, toneOf } from '../shared/parts.tsx';
 import { conversationAt, settingsAt } from '../shared/paths.ts';
@@ -28,6 +38,7 @@ import { answerOf, conversationOf, initialsOf, messageOf, type Conversation, typ
 import { Segs } from '../shared/Segs.tsx';
 import { FILTERS, latestByConversation, shown, waitedOf, waitingCount, waitingSince, whenOf, type Filter } from './decide.ts';
 import { Rail } from './Rail.tsx';
+import { SignedInBadge } from './SignedIn.tsx';
 import { Thread } from './Thread.tsx';
 
 /** The most chats, and the most recent messages, one read names. */
@@ -58,6 +69,52 @@ function FilterButton({ t, filter, on, count, onPick }: { t: AddOnTranslate; fil
   );
 }
 
+/** "Available": the person's own switch, a toggle button. */
+function AvailableButton({ t, on, onPress }: { t: AddOnTranslate; on: boolean; onPress: () => void }): ReactNode {
+  const label = t('inbox.available.label', 'Available');
+  return on ? (
+    <button type="button" aria-pressed="true" onClick={onPress} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent bg-accent-soft px-2.5 text-[12.5px] font-bold text-accent">
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+      {label}
+    </button>
+  ) : (
+    <button type="button" aria-pressed="false" onClick={onPress} className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-border-strong bg-surface px-2.5 text-[12.5px] font-bold text-fg-muted hover:bg-surface-3">
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-fg-muted" />
+      {label}
+    </button>
+  );
+}
+
+/** Who is here now: the colleagues whose switch is on and who are at a dashboard, and the website's away line. */
+function WhoIsHere({ t, state, mayAnswer, onSwitch }: { t: AddOnTranslate; state: Availability; mayAnswer: boolean; onSwitch: () => void }): ReactNode {
+  const here = state.people.filter((one) => one.here);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {mayAnswer ? <AvailableButton t={t} on={state.mine.available} onPress={onSwitch} /> : null}
+        <span className="text-[12.5px] font-semibold text-fg-muted">{t('inbox.here.title', 'Here now:')}</span>
+        {here.length === 0 ? (
+          <span className="text-[12.5px] text-fg-subtle">{t('inbox.here.none', 'Nobody')}</span>
+        ) : (
+          <div role="list" aria-label={t('inbox.here.list', 'Who is here now')} className="flex flex-wrap items-center gap-1">
+            {here.map((one) => (
+              <span key={one.id} role="listitem" title={one.name} className="inline-flex">
+                <Avatar initials={one.initials === '' ? initialsOf(one.name) : one.initials} tone="neutral" size={28} />
+                <span className="sr-only">{one.name}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      {state.needsSomeone && !state.someone ? (
+        <p role="status" className="m-0 rounded-[10px] bg-warn-soft px-3 py-2 text-[12.5px] text-warn">
+          {t('inbox.here.away', 'Nobody is available, so your website tells visitors nobody is there right now.')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Row({ t, conversation, latest, current, waited, when, onOpen }: { t: AddOnTranslate; conversation: Conversation; latest: Message | undefined; current: boolean; waited: string | null; when: string; onOpen: () => void }): ReactNode {
   const name = conversation.name ?? t('inbox.visitor', 'Visitor');
   const body = (
@@ -75,6 +132,7 @@ function Row({ t, conversation, latest, current, waited, when, onOpen }: { t: Ad
           </span>
           {conversation.state === 'waiting' ? <span role="img" aria-label={t('inbox.filter.waiting', 'Waiting for a person')} className="size-2 shrink-0 rounded-full bg-warn" /> : null}
         </span>
+        <SignedInBadge t={t} conversation={conversation} />
       </span>
     </>
   );
@@ -117,6 +175,9 @@ export function Inbox({ t, conversationId }: { t: AddOnTranslate; conversationId
   const [view, setView] = useState<'inbox' | 'thread'>('thread');
   const [railOpen, setRailOpen] = useState(false);
   const [presence, setPresence] = useState<Presence | null>(null);
+  // Who is there: undefined until Adminium answers, null on an Adminium without it.
+  const [availability, setAvailability] = useState<Availability | null | undefined>(undefined);
+  const [switching, setSwitching] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -208,6 +269,38 @@ export function Inbox({ t, conversationId }: { t: AddOnTranslate; conversationId
     };
   }, [currentId, currentLast]);
 
+  // Who is there: read now and every minute, while the person may read the chats.
+  useEffect(() => {
+    if (!mayRead) return;
+    let live = true;
+    const ask = (): void => {
+      chatRoutes.available().then(
+        (read) => live && setAvailability(read),
+        () => live && setAvailability((was) => (was === undefined ? null : was)),
+      );
+    };
+    ask();
+    const timer = setInterval(ask, PRESENCE_EVERY_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [mayRead]);
+
+  const switchAvailable = (): void => {
+    if (switching || availability === null || availability === undefined) return;
+    setSwitching(true);
+    chatRoutes
+      .setAvailable(!availability.mine.available)
+      .then(
+        (read) => {
+          if (read !== null) setAvailability(read);
+        },
+        () => undefined,
+      )
+      .finally(() => setSwitching(false));
+  };
+
   const open = (id: string): void => {
     setView('thread');
     setRailOpen(false);
@@ -225,6 +318,7 @@ export function Inbox({ t, conversationId }: { t: AddOnTranslate; conversationId
             </span>
           </Link>
         </div>
+        {availability === null || availability === undefined ? null : <WhoIsHere t={t} state={availability} mayAnswer={mayAnswer} onSwitch={switchAvailable} />}
         <div className="flex h-[38px] items-center gap-2 rounded-[10px] border border-border-strong bg-surface-2 px-[11px]">
           <span className="text-fg-subtle">
             <Icon name="search" />

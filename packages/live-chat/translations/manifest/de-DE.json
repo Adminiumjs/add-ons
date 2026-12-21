@@ -68,5 +68,10 @@
   "Chat settings manager": "Chat-Einstellungen verwalten",
   "Live chat": "Live-Chat",
   "Chats become tickets in": "Chats werden zu Tickets in",
-  "Closed on the public holidays of": "Geschlossen an den Feiertagen von"
+  "Closed on the public holidays of": "Geschlossen an den Feiertagen von",
+  "Show as open only while someone is available": "Nur als geöffnet zeigen, solange jemand verfügbar ist",
+  "Signed in at": "Angemeldet bei",
+  "Signed-in account": "Angemeldetes Konto",
+  "First signed in": "Zuerst angemeldet",
+  "Sign-in last checked": "Anmeldung zuletzt geprüft"
 }

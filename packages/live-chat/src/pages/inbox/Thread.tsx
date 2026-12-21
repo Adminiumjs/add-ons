@@ -16,6 +16,8 @@
  *   reply is also mailed, and why not (`mailLine.ts`).
  * - Send is always the person's own press: a Milo draft fills the box and
  *   waits there.
+ * - On a chat a website vouched for, the visitor's lines sent before that
+ *   first check say "Before sign-in".
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
@@ -59,6 +61,14 @@ export function questionOf(answers: readonly Answer[], ref: string | null, langu
   return versionIn(answer, language, Object.keys(answer.versions)[0] ?? language)?.title ?? null;
 }
 
+/**
+ * A visitor's line sent before a website first vouched for them: a signed-in
+ * chat may have begun as a stranger's, and its earlier lines are never
+ * counted as the signed-in person's.
+ */
+export const beforeSignIn = (message: Pick<Message, 'kind' | 'sentAt'>, conversation: Pick<Conversation, 'verifiedAt'>): boolean =>
+  message.kind === 'visitor' && conversation.verifiedAt !== null && message.sentAt !== null && message.sentAt < conversation.verifiedAt;
+
 function Bubble({ t, message, conversation, answers, locale }: { t: AddOnTranslate; message: Message; conversation: Conversation; answers: readonly Answer[]; locale: string }): ReactNode {
   const time = clockOf(message.sentAt, locale);
   if (message.kind === 'visitor') {
@@ -69,7 +79,14 @@ function Bubble({ t, message, conversation, answers, locale }: { t: AddOnTransla
           <div dir="auto" className="rounded-[14px] rounded-es-sm border border-border bg-surface px-3 py-2 text-[13px] leading-normal text-fg shadow-sm [overflow-wrap:anywhere]">
             <Segs text={message.body} />
           </div>
-          <span className="font-mono text-[10.5px] text-fg-subtle">{time}</span>
+          {beforeSignIn(message, conversation) ? (
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[10.5px] text-fg-subtle">{time}</span>
+              <span className="text-[10.5px] font-semibold text-fg-muted">{t('thread.beforeSignIn', 'Before sign-in')}</span>
+            </span>
+          ) : (
+            <span className="font-mono text-[10.5px] text-fg-subtle">{time}</span>
+          )}
         </div>
       </div>
     );

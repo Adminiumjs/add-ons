@@ -58,6 +58,13 @@ export function whenOf(at: number | null, now: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(date);
 }
 
+/** A moment as the rail writes it: the clock on the day itself, else the day and the clock. */
+export function momentOf(at: number | null, now: number, locale: string): string {
+  const when = whenOf(at, now, locale);
+  const clock = clockOf(at, locale);
+  return when === clock ? clock : `${when}, ${clock}`;
+}
+
 /** The clock, as 09:30. */
 export const clockOf = (at: number | null, locale: string): string => (at === null ? '' : new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(at)));
 

@@ -68,5 +68,10 @@
   "Chat settings manager": "聊天设置管理员",
   "Live chat": "在线聊天",
   "Chats become tickets in": "聊天转为工单的位置",
-  "Closed on the public holidays of": "在以下地区的公共假日关闭"
+  "Closed on the public holidays of": "在以下地区的公共假日关闭",
+  "Show as open only while someone is available": "仅在有人有空时显示为营业中",
+  "Signed in at": "登录的网站",
+  "Signed-in account": "登录的账户",
+  "First signed in": "首次登录时间",
+  "Sign-in last checked": "登录最后核对时间"
 }
