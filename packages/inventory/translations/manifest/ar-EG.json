@@ -396,6 +396,8 @@
   "Anyone can use this stock again. The record it was kept for is not told.": "يمكن لأي شخص استخدام هذا المخزون مجددًا. لن يُبلَّغ السجل الذي حُجز لأجله.",
   "Somebody waits: draft an order and tell the stock manager": "هناك من ينتظر: إعداد مسودة طلب وإبلاغ مدير المخزون",
   "When a record waits for an item that is not there, puts it on a draft order for its preferred supplier and tells the stock manager. When nobody waits any more, takes the names off the draft.": "عندما ينتظر سجل صنفًا غير متوفر، يُضاف الصنف إلى مسودة طلب لدى المورد المفضل ويُبلَّغ مدير المخزون. وعندما لا ينتظر أحد، تُزال الأسماء من المسودة.",
+  "Somebody waits for an item new to a place: draft an order and tell the stock manager": "هناك من ينتظر صنفًا جديدًا في المكان: إعداد مسودة طلب وإبلاغ مدير المخزون",
+  "The same, for an item the place has never held: its first stock line is made by the record that waits for it.": "الأمر نفسه لصنف لم يكن في المكان من قبل: ينشئ السجل الذي ينتظره أول سطر مخزون له.",
   "What is waited for has changed": "تغيّر ما يُنتظَر",
   "Does nobody wait any more?": "ألم يعد أحد ينتظر؟",
   "Is nothing left to order?": "ألم يبقَ ما يُطلب؟",

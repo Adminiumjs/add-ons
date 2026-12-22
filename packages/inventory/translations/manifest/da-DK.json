@@ -396,6 +396,8 @@
   "Anyone can use this stock again. The record it was kept for is not told.": "Alle kan bruge varerne igen. Den post, de var gemt til, får ikke besked.",
   "Somebody waits: draft an order and tell the stock manager": "Nogen venter: lav en ordrekladde, og giv lageransvarlig besked",
   "When a record waits for an item that is not there, puts it on a draft order for its preferred supplier and tells the stock manager. When nobody waits any more, takes the names off the draft.": "Når en post venter på en vare, der mangler, kommer varen på en ordrekladde hos den foretrukne leverandør, og den lageransvarlige får besked. Når ingen venter længere, fjernes navnene fra kladden.",
+  "Somebody waits for an item new to a place: draft an order and tell the stock manager": "Nogen venter på en vare, der er ny på stedet: lav en ordrekladde, og giv lageransvarlig besked",
+  "The same, for an item the place has never held: its first stock line is made by the record that waits for it.": "Det samme for en vare, stedet aldrig har haft: dens første lagerlinje oprettes af den post, der venter på den.",
   "What is waited for has changed": "Det, der ventes på, er ændret",
   "Does nobody wait any more?": "Venter ingen længere?",
   "Is nothing left to order?": "Er der intet at bestille?",

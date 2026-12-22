@@ -396,6 +396,8 @@
   "Anyone can use this stock again. The record it was kept for is not told.": "Anyone can use this stock again. The record it was kept for is not told.",
   "Somebody waits: draft an order and tell the stock manager": "Somebody waits: draft an order and tell the stock manager",
   "When a record waits for an item that is not there, puts it on a draft order for its preferred supplier and tells the stock manager. When nobody waits any more, takes the names off the draft.": "When a record waits for an item that is not there, puts it on a draft order for its preferred supplier and tells the stock manager. When nobody waits any more, takes the names off the draft.",
+  "Somebody waits for an item new to a place: draft an order and tell the stock manager": "Somebody waits for an item new to a place: draft an order and tell the stock manager",
+  "The same, for an item the place has never held: its first stock line is made by the record that waits for it.": "The same, for an item the place has never held: its first stock line is made by the record that waits for it.",
   "What is waited for has changed": "What is waited for has changed",
   "Does nobody wait any more?": "Does nobody wait any more?",
   "Is nothing left to order?": "Is nothing left to order?",

@@ -396,6 +396,8 @@
   "Anyone can use this stock again. The record it was kept for is not told.": "Alle können diese Ware wieder verwenden. Der Datensatz, für den sie zurückgelegt war, wird nicht benachrichtigt.",
   "Somebody waits: draft an order and tell the stock manager": "Jemand wartet: Bestellung entwerfen und Lagerleitung informieren",
   "When a record waits for an item that is not there, puts it on a draft order for its preferred supplier and tells the stock manager. When nobody waits any more, takes the names off the draft.": "Wenn ein Datensatz auf einen fehlenden Artikel wartet, kommt dieser auf einen Bestellentwurf beim bevorzugten Lieferanten, und die Lagerleitung wird informiert. Wartet niemand mehr, werden die Namen vom Entwurf entfernt.",
+  "Somebody waits for an item new to a place: draft an order and tell the stock manager": "Jemand wartet auf einen am Ort neuen Artikel: Bestellung entwerfen und Lagerleitung informieren",
+  "The same, for an item the place has never held: its first stock line is made by the record that waits for it.": "Dasselbe für einen Artikel, den der Ort noch nie hatte: Seine erste Bestandszeile entsteht durch den Datensatz, der auf ihn wartet.",
   "What is waited for has changed": "Was erwartet wird, hat sich geändert",
   "Does nobody wait any more?": "Wartet niemand mehr?",
   "Is nothing left to order?": "Ist nichts mehr zu bestellen?",

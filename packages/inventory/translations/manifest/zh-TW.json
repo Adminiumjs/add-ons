@@ -396,6 +396,8 @@
   "Anyone can use this stock again. The record it was kept for is not told.": "任何人都可以再次使用這些庫存。原先為其保留的記錄不會收到通知。",
   "Somebody waits: draft an order and tell the stock manager": "有人在等待：草擬採購單並通知庫存經理",
   "When a record waits for an item that is not there, puts it on a draft order for its preferred supplier and tells the stock manager. When nobody waits any more, takes the names off the draft.": "當某筆記錄等待缺貨的品項時，將其加入首選供應商的採購單草稿並通知庫存經理。無人等待時，從草稿中移除名稱。",
+  "Somebody waits for an item new to a place: draft an order and tell the stock manager": "有人在等待某地點的新品項：草擬採購單並通知庫存經理",
+  "The same, for an item the place has never held: its first stock line is made by the record that waits for it.": "對該地點從未有過的品項同樣處理：等待它的記錄會建立其第一筆庫存列。",
   "What is waited for has changed": "等待的需求發生變化",
   "Does nobody wait any more?": "是否已無人等待？",
   "Is nothing left to order?": "是否已無需訂購？",

@@ -15656,6 +15656,461 @@
       }
     },
     {
+      "key": "somebody-waits-new",
+      "name": {
+        "en-US": "Somebody waits for an item new to a place: draft an order and tell the stock manager",
+        "de-DE": "Jemand wartet auf einen am Ort neuen Artikel: Bestellung entwerfen und Lagerleitung informieren",
+        "fr-FR": "Quelqu’un attend un article nouveau dans un lieu : préparer une commande et prévenir le responsable du stock",
+        "da-DK": "Nogen venter på en vare, der er ny på stedet: lav en ordrekladde, og giv lageransvarlig besked",
+        "cs-CZ": "Někdo čeká na položku, která je na místě nová: připravit objednávku a informovat vedoucího skladu",
+        "ar-EG": "هناك من ينتظر صنفًا جديدًا في المكان: إعداد مسودة طلب وإبلاغ مدير المخزون",
+        "zh-CN": "有人在等待某地点的新物品：起草采购单并通知库存经理",
+        "zh-TW": "有人在等待某地點的新品項：草擬採購單並通知庫存經理"
+      },
+      "description": {
+        "en-US": "The same, for an item the place has never held: its first stock line is made by the record that waits for it.",
+        "de-DE": "Dasselbe für einen Artikel, den der Ort noch nie hatte: Seine erste Bestandszeile entsteht durch den Datensatz, der auf ihn wartet.",
+        "fr-FR": "La même chose pour un article que le lieu n’a jamais eu : sa première ligne de stock est créée par la fiche qui l’attend.",
+        "da-DK": "Det samme for en vare, stedet aldrig har haft: dens første lagerlinje oprettes af den post, der venter på den.",
+        "cs-CZ": "Totéž pro položku, kterou místo nikdy nemělo: její první řádek zásob vytvoří záznam, který na ni čeká.",
+        "ar-EG": "الأمر نفسه لصنف لم يكن في المكان من قبل: ينشئ السجل الذي ينتظره أول سطر مخزون له.",
+        "zh-CN": "对该地点从未有过的物品同样处理：等待它的记录会创建其第一条库存行。",
+        "zh-TW": "對該地點從未有過的品項同樣處理：等待它的記錄會建立其第一筆庫存列。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "created",
+        "table": "stock_points",
+        "when": [
+          {
+            "left": {
+              "field": "to_order"
+            },
+            "op": "gt",
+            "right": 0
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "What is waited for has changed",
+              "de-DE": "Was erwartet wird, hat sich geändert",
+              "fr-FR": "Ce qui est attendu a changé",
+              "da-DK": "Det, der ventes på, er ændret",
+              "cs-CZ": "Změnilo se, na co se čeká",
+              "ar-EG": "تغيّر ما يُنتظَر",
+              "zh-CN": "等待的需求发生变化",
+              "zh-TW": "等待的需求發生變化"
+            }
+          },
+          {
+            "id": "request",
+            "kind": "action",
+            "title": {
+              "en-US": "Ask for a reorder",
+              "de-DE": "Nachbestellung anfordern",
+              "fr-FR": "Demander un réapprovisionnement",
+              "da-DK": "Anmod om genbestilling",
+              "cs-CZ": "Požádat o doobjednání",
+              "ar-EG": "طلب إعادة الطلب",
+              "zh-CN": "请求补货",
+              "zh-TW": "要求補貨"
+            },
+            "action": {
+              "kind": "record.create",
+              "table": "reorder_requests",
+              "values": {
+                "stock_point_id": "{{record.id}}",
+                "because": "waiting"
+              }
+            }
+          },
+          {
+            "id": "wait",
+            "kind": "wait",
+            "title": {
+              "en-US": "Wait a minute",
+              "de-DE": "Eine Minute warten",
+              "fr-FR": "Attendre une minute",
+              "da-DK": "Vent et minut",
+              "cs-CZ": "Počkat minutu",
+              "ar-EG": "انتظر دقيقة",
+              "zh-CN": "等待一分钟",
+              "zh-TW": "等待一分鐘"
+            },
+            "amount": 1,
+            "unit": "minutes"
+          },
+          {
+            "id": "nobody",
+            "kind": "branch",
+            "title": {
+              "en-US": "Does nobody wait any more?",
+              "de-DE": "Wartet niemand mehr?",
+              "fr-FR": "Plus personne n’attend ?",
+              "da-DK": "Venter ingen længere?",
+              "cs-CZ": "Už nikdo nečeká?",
+              "ar-EG": "ألم يعد أحد ينتظر؟",
+              "zh-CN": "是否已无人等待？",
+              "zh-TW": "是否已無人等待？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "nobody_waits"
+            },
+            "branches": [
+              {
+                "id": "nobody-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-nobody",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "Nobody waits for {{record.item_name}} any more",
+                        "de-DE": "Niemand wartet mehr auf {{record.item_name}}",
+                        "fr-FR": "Plus personne n’attend {{record.item_name}}",
+                        "da-DK": "Ingen venter længere på {{record.item_name}}",
+                        "cs-CZ": "Na {{record.item_name}} už nikdo nečeká",
+                        "ar-EG": "لم يعد أحد ينتظر {{record.item_name}}",
+                        "zh-CN": "已无人等待 {{record.item_name}}",
+                        "zh-TW": "已無人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.",
+                        "de-DE": "Der Artikel steht noch auf einem Bestellentwurf für {{record.request_supplier}}. Verringern oder entfernen Sie die Zeile, wenn Sie ihn nicht brauchen.",
+                        "fr-FR": "Il est encore sur un brouillon de commande pour {{record.request_supplier}}. Réduisez ou retirez la ligne si vous n’en avez pas besoin.",
+                        "da-DK": "Varen står stadig på en ordrekladde til {{record.request_supplier}}. Sæt antallet ned, eller fjern linjen, hvis I ikke skal bruge den.",
+                        "cs-CZ": "Je stále v konceptu objednávky u {{record.request_supplier}}. Pokud ji nepotřebujete, snižte množství nebo řádek odeberte.",
+                        "ar-EG": "لا يزال في مسودة طلب لدى {{record.request_supplier}}. قلّل السطر أو أزله إذا لم تكن بحاجة إليه.",
+                        "zh-CN": "它仍在 {{record.request_supplier}} 的采购单草稿中。如不需要，请减少数量或删除该行。",
+                        "zh-TW": "它仍在 {{record.request_supplier}} 的採購單草稿中。如不需要，請減少數量或刪除該行。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-nobody",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "nobody-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "nothing",
+            "kind": "branch",
+            "title": {
+              "en-US": "Is nothing left to order?",
+              "de-DE": "Ist nichts mehr zu bestellen?",
+              "fr-FR": "Plus rien à commander ?",
+              "da-DK": "Er der intet at bestille?",
+              "cs-CZ": "Nic k objednání?",
+              "ar-EG": "ألم يبقَ ما يُطلب؟",
+              "zh-CN": "是否已无需订购？",
+              "zh-TW": "是否已無需訂購？"
+            },
+            "condition": {
+              "left": {
+                "field": "to_order"
+              },
+              "op": "is",
+              "right": 0
+            },
+            "branches": [
+              {
+                "id": "nothing-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "stop-nothing",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "nothing-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "no-supplier",
+            "kind": "branch",
+            "title": {
+              "en-US": "No supplier is set?",
+              "de-DE": "Ist kein Lieferant festgelegt?",
+              "fr-FR": "Aucun fournisseur défini ?",
+              "da-DK": "Er der ikke angivet nogen leverandør?",
+              "cs-CZ": "Není nastaven dodavatel?",
+              "ar-EG": "هل لم يُحدَّد مورّد؟",
+              "zh-CN": "没有设置供应商？",
+              "zh-TW": "沒有設定供應商？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "needs_supplier"
+            },
+            "branches": [
+              {
+                "id": "no-supplier-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-no-supplier",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                        "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                        "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                        "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                        "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                        "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "No supplier is set for it, so no order was drafted. Choose a preferred supplier on the item.",
+                        "de-DE": "Dafür ist kein Lieferant festgelegt, daher wurde keine Bestellung entworfen. Wählen Sie beim Artikel einen bevorzugten Lieferanten.",
+                        "fr-FR": "Aucun fournisseur n’est défini pour cet article, donc aucune commande n’a été préparée. Choisissez un fournisseur préféré sur l’article.",
+                        "da-DK": "Der er ikke angivet nogen leverandør for den, så der blev ikke lavet en kladdeordre. Vælg en foretrukken leverandør på varen.",
+                        "cs-CZ": "Není nastaven dodavatel, proto nebyl sepsán koncept objednávky. U položky vyberte upřednostňovaného dodavatele.",
+                        "ar-EG": "لم يُحدَّد له مورّد، فلم يُعدّ أي أمر. اختر مورّدًا مفضّلًا في الصنف.",
+                        "zh-CN": "未设置供应商，因此没有起草订单。请在物品上选择首选供应商。",
+                        "zh-TW": "此品項沒有設定供應商，因此未草擬訂單。請在品項上選擇首選供應商。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-no-supplier",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "no-supplier-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "elsewhere",
+            "kind": "branch",
+            "title": {
+              "en-US": "Enough in another place?",
+              "de-DE": "Genug an anderem Lagerort?",
+              "fr-FR": "Assez dans un autre emplacement ?",
+              "da-DK": "Er der nok et andet sted?",
+              "cs-CZ": "Dost na jiném místě?",
+              "ar-EG": "هل يكفي في موقع آخر؟",
+              "zh-CN": "其他地点库存充足？",
+              "zh-TW": "其他地點庫存充足？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "elsewhere"
+            },
+            "branches": [
+              {
+                "id": "elsewhere-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-elsewhere",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                        "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                        "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                        "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                        "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                        "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "{{record.request_elsewhere}} holds enough, so no order was drafted.",
+                        "de-DE": "{{record.request_elsewhere}} hat genug, daher wurde keine Bestellung entworfen.",
+                        "fr-FR": "{{record.request_elsewhere}} en a assez en stock, donc aucune commande n’a été préparée.",
+                        "da-DK": "Der er nok i {{record.request_elsewhere}}, så der blev ikke lavet en kladdeordre.",
+                        "cs-CZ": "Dost je na místě {{record.request_elsewhere}}, proto nebyl sepsán koncept objednávky.",
+                        "ar-EG": "{{record.request_elsewhere}} فيه ما يكفي، فلم يُعدّ أي أمر.",
+                        "zh-CN": "{{record.request_elsewhere}} 的库存充足，因此没有起草订单。",
+                        "zh-TW": "{{record.request_elsewhere}} 庫存充足，因此未草擬訂單。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-elsewhere",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "elsewhere-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "tell-drafted",
+            "kind": "action",
+            "title": {
+              "en-US": "Tell the stock manager",
+              "de-DE": "Lagerleitung informieren",
+              "fr-FR": "Prévenir le responsable du stock",
+              "da-DK": "Giv lageransvarlig besked",
+              "cs-CZ": "Upozornit správce skladu",
+              "ar-EG": "إبلاغ مسؤول المخزون",
+              "zh-CN": "通知库存管理员",
+              "zh-TW": "通知庫存管理員"
+            },
+            "action": {
+              "kind": "notification",
+              "to": {
+                "roles": [
+                  "manager"
+                ]
+              },
+              "title": {
+                "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+              },
+              "body": {
+                "en-US": "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.",
+                "de-DE": "{{record.to_order}} zu bestellen. Der Artikel steht auf einem Bestellentwurf für {{record.request_supplier}}.",
+                "fr-FR": "{{record.to_order}} à commander. L’article est sur un brouillon de commande pour {{record.request_supplier}}.",
+                "da-DK": "{{record.to_order}} skal bestilles. Varen står på en ordrekladde til {{record.request_supplier}}.",
+                "cs-CZ": "K objednání: {{record.to_order}}. Je v konceptu objednávky u {{record.request_supplier}}.",
+                "ar-EG": "المطلوب شراؤه: {{record.to_order}}. وهو في مسودة طلب لدى {{record.request_supplier}}.",
+                "zh-CN": "需订购 {{record.to_order}}。已加入 {{record.request_supplier}} 的采购单草稿。",
+                "zh-TW": "需訂購 {{record.to_order}}。已加入 {{record.request_supplier}} 的採購單草稿。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "key": "send-drafts-daily",
       "name": {
         "en-US": "Send draft orders at 17:00",

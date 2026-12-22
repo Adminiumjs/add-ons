@@ -61,10 +61,11 @@ const recordTable = (rule: Rule) => rule.trigger.table ?? rule.trigger.forEach?.
 const SENDS = { kind: 'record.update', values: { status: 'sent', sent_how: 'email' } };
 
 describe('the rules the add-on ships', () => {
-  it('are five, and only the three that email nobody are on from the start', () => {
+  it('are six, and only the four that email nobody are on from the start', () => {
     expect(rules.map((rule) => [rule.key, rule.enabled])).toEqual([
       ['low-stock', true],
       ['somebody-waits', true],
+      ['somebody-waits-new', true],
       ['send-drafts-daily', false],
       ['send-when-drafted', false],
       ['expiring-soon', true],
@@ -146,6 +147,14 @@ describe('somebody waits', () => {
     ]);
     expect(branches.map((node) => node.branches?.[0]?.nodes.map((step) => step.kind))).toEqual([['action', 'stop'], ['stop'], ['action', 'stop'], ['action', 'stop']]);
     expect(rule.graph.nodes.at(-1)?.action?.kind).toBe('notification');
+  });
+});
+
+describe('somebody waits for an item new to a place', () => {
+  it('does the same when the save that waits also made the stock point: a row made has no figure that changed', () => {
+    const rule = ruleOf('somebody-waits-new');
+    expect(rule.trigger).toEqual({ kind: 'record', event: 'created', table: 'stock_points', when: [{ left: { field: 'to_order' }, op: 'gt', right: 0 }] });
+    expect(rule.graph).toEqual(ruleOf('somebody-waits').graph);
   });
 });
 
