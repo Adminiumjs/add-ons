@@ -50,6 +50,9 @@ posts into **`hold-item`** with an item and a quantity:
   What is missing goes onto a draft order for the item's supplier, with `for` beside it (at most 80
   characters: a job's number, not a customer's name), and is set aside in the save that books the delivery
   in. A customer on a public page never waits, so none can make you order.
+  A row Adminium itself makes afterwards (`issues`, a rule) may wait.
+- **Give the quantity** when you make the row. One left to the column's default is not there yet when the
+  posting is read, and the row is refused.
 - **`heldUntil`** cannot move while something is held: give it a day far enough away, and let go when the job ends.
 
 The page *Set aside and waiting* lists it all; a manager can let one go. "Use stock" and transfers leave
