@@ -98,7 +98,14 @@ export function createGocardlessProvider(context: PaymentProviderContext, option
 
   /** The one payment a page's mandate was used for, or null. */
   async function paymentOf(ref: string, mandate: string): Promise<Json | null | ProviderError> {
-    const rows = await client.all(PATHS.payments, 'payments', { mandate }, 1);
+    let rows = await client.all(PATHS.payments, 'payments', { mandate }, 1);
+    if (!isError(rows) && rows.length === 0) {
+      // GoCardless may have replaced the mandate, and listed its payment with the new one: it is still the same payer's.
+      const found = await client.call('GET', PATHS.mandate(mandate), 'mandates');
+      if (isRefusal(found)) return found.error;
+      const customer = linkOf(found, 'customer');
+      if (customer !== null) rows = await client.all(PATHS.payments, 'payments', { customer }, 1);
+    }
     if (isError(rows)) return rows;
     return rows.find((one) => metaOf(one, META.price) === ref) ?? null;
   }

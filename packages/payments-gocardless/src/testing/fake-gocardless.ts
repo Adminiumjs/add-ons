@@ -390,6 +390,7 @@ export function createFakeGocardless(options: FakeOptions) {
           ? events
           : [...tables[kind]!.values()];
     let rows = all.filter((one) => {
+      if (query.has('customer') && links(tables['mandates']!.get(links(one)['mandate']!)!)['customer'] !== query.get('customer')) return false;
       for (const name of ['subscription', 'mandate', 'payment', 'billing_request', 'refund']) if (query.has(name) && (links(one)[name] !== query.get(name) || (kind === 'events' && one['resource_type'] !== `${name}s`))) return false;
       for (const name of ['resource_type', 'action', 'status']) if (query.has(name) && one[name] !== query.get(name)) return false;
       const made = Date.parse(one.created_at);
@@ -513,6 +514,16 @@ export function createFakeGocardless(options: FakeOptions) {
       (request['mandate_request'] as Json)['links'] = { mandate: mandate.id };
       links(request)['mandate_request_mandate'] = mandate.id;
       tell('billing_requests', 'fulfilled', ref);
+    },
+    /** GoCardless gives a mandate another id: the subscription goes with it, what was paid stays with the old one (GUESS: no sandbox can be made to). */
+    replace(ref: string): string {
+      const old = row('mandates', ref);
+      const mandate: Row = { ...old, id: next('MD'), created_at: at(), metadata: { ...(old['metadata'] as Json) }, links: { ...links(old) } };
+      tables['mandates']!.set(mandate.id, mandate);
+      old['status'] = 'cancelled';
+      for (const one of tables['subscriptions']!.values()) if (links(one)['mandate'] === ref) links(one)['mandate'] = mandate.id;
+      tell('mandates', 'replaced', ref, now(), { links: { mandate: ref, new_mandate: mandate.id } });
+      return mandate.id;
     },
     /** The second person signs too. */
     approve(ref: string): void {
