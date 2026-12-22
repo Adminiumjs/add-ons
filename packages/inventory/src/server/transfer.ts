@@ -4,7 +4,7 @@
  * A move is two movements of the same batch, out of one place and into the
  * other, the second naming the first. The item's total does not change and
  * neither does what it costs. Stock past its date may be moved. Staff are
- * never refused: what the books do not hold goes out of, and into, the batch
+ * refused only for stock set aside for somebody: otherwise what the books do not hold goes out of, and into, the batch
  * nobody has named, and the place it left is marked to be counted.
  */
 
@@ -12,7 +12,7 @@ import type { PostingLine } from '@adminium/add-on-contracts';
 
 import { type Book, inputKey, type Point, type Row, same, textOf } from './book.ts';
 import { pick } from './batches.ts';
-import { QTY, read } from './decimal.ts';
+import { max, min, QTY, read, shown } from './decimal.ts';
 
 /** Moves an amount of an item between two of its stock points, batch by batch. */
 export function movePair(book: Book, line: string, from: Point, to: Point, amount: bigint, options: { batch?: unknown } = {}): void {
@@ -51,5 +51,15 @@ export function transfer(book: Book, line: PostingLine): void {
   const out = book.point(line.line, item, from);
   const into = book.point(line.line, item, to);
   if (out === null || into === null) throw new Error('a place of a transfer was not read');
-  movePair(book, line.line, out, into, quantity, { batch: inputKey(line, 'batch') });
+  // What is set aside for somebody stays where it is: its box is not this move's to take.
+  const open = book.beyondAside(out);
+  const batch = inputKey(line, 'batch');
+  const named = batch === null ? null : book.levelRead(out, batch);
+  const left = named === null || open === null ? open : min(open, max(0n, book.left(named)));
+  if (left !== null && quantity > left) {
+    const name = textOf(item['name']);
+    book.refuse(line.line, 'out-of-stock', { left: shown(left, Number(item['decimals'] ?? 0)), ...(name === null ? {} : { item: name }) });
+    return;
+  }
+  movePair(book, line.line, out, into, quantity, { batch });
 }

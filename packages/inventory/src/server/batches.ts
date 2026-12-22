@@ -37,8 +37,8 @@ export const expired = (level: Level, today: string): boolean => {
 
 /** The levels a take would use, in order. */
 export function order(book: Book, point: Point, today: string, options: { batch?: unknown; anyDate?: boolean } = {}): Level[] {
+  if (options.batch !== undefined && options.batch !== null) return book.levelsOf(point).filter((level) => same(level.batch, options.batch) && book.left(level, true) > 0n);
   const stocked = book.levelsOf(point).filter((level) => book.left(level) > 0n);
-  if (options.batch !== undefined && options.batch !== null) return stocked.filter((level) => same(level.batch, options.batch));
   const real = stocked
     .filter((level) => !level.unassigned && (options.anyDate === true || !expired(level, today)))
     .sort((a, b) => {
@@ -57,9 +57,10 @@ export function order(book: Book, point: Point, today: string, options: { batch?
 export function pick(book: Book, point: Point, amount: bigint, today: string, options: { batch?: unknown; anyDate?: boolean } = {}): Picked {
   const takes: Take[] = [];
   let remaining = amount;
+  const byName = options.batch !== undefined && options.batch !== null;
   for (const level of order(book, point, today, options)) {
     if (remaining <= 0n) break;
-    const part = min(book.left(level), remaining);
+    const part = min(book.left(level, byName), remaining);
     takes.push({ level, amount: part });
     remaining -= part;
   }

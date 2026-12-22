@@ -324,6 +324,7 @@
   "counts.scope.staleDays": "{days} 天未盘点的物品",
   "counts.scope.toCheck": "标记待核对",
   "counts.scope.toCheckItems": "标记待核对的物品",
+  "counts.setAside": "此处已留出 {qty}，请一并清点",
   "counts.sheet.subtitle": "{number} · {scope} · {date} 开始",
   "counts.sheet.title": "盘点",
   "counts.sheet.titlePlace": "盘点 · {place}",

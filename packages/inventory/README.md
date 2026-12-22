@@ -26,6 +26,36 @@ Adminium reads and writes.
 It attaches to no app in particular, and works with none at all: stock can be
 received, counted and moved from its own screens.
 
+## Set aside for one job
+
+A row that wants a part for itself (a repair, a production order, a back-order)
+posts into **`hold-item`** with an item and a quantity:
+
+```json
+"postings": [{
+  "id": "part",
+  "into": { "addOn": "inventory", "ledger": "stock", "action": "hold-item" },
+  "reserve": { "on": { "to": ["wanted"] } },
+  "post": { "on": { "to": ["fitted"] } },
+  "reverse": { "on": { "to": ["given_back"] } },
+  "map": { "item": "item_id", "quantity": "qty", "place": "place_id", "for": "job_number", "wait": { "value": true } },
+  "heldUntil": "hold_until"
+}]
+```
+
+- **Setting aside** never promises what is not there, whatever the item says of going below zero. Of two
+  jobs that ask at once for the last one, one gets it.
+- **`batch`** keeps one exact batch or serial number; nothing else picks it.
+- **`wait`**: a row that is short is not refused. It gets what there is and waits for the rest, oldest first.
+  What is missing goes onto a draft order for the item's supplier, with `for` beside it (at most 80
+  characters: a job's number, not a customer's name), and is set aside in the save that books the delivery
+  in. A customer on a public page never waits, so none can make you order.
+- **`heldUntil`** cannot move while something is held: give it a day far enough away, and let go when the job ends.
+
+The page *Set aside and waiting* lists it all; a manager can let one go. "Use stock" and transfers leave
+set-aside stock alone. A till or a visit that takes it all the same goes through, staff are told to look,
+and *Stock by place* shows what is set aside but missing.
+
 ## The file that decides
 
 `dist/server.js` implements the `posting-rows@1` contract. It is one classic

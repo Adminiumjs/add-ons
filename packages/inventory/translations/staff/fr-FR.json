@@ -324,6 +324,7 @@
   "counts.scope.staleDays": "Articles non comptés depuis {days} jours",
   "counts.scope.toCheck": "À vérifier",
   "counts.scope.toCheckItems": "Articles à vérifier",
+  "counts.setAside": "{qty} mis de côté ici, à compter aussi",
   "counts.sheet.subtitle": "{number} · {scope} · commencé le {date}",
   "counts.sheet.title": "Inventaire",
   "counts.sheet.titlePlace": "Inventaire · {place}",

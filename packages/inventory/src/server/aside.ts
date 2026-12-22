@@ -1,0 +1,401 @@
+/**
+ * STOCK SET ASIDE FOR ONE ROW, AND STOCK A ROW IS WAITING FOR.
+ *
+ * A repair, a production order, a customer's back-order: each wants a part
+ * for itself. `hold-item` sets it aside, takes it when it is used, and lets
+ * it go when it is not. A row that says it will wait is not refused when the
+ * shelf is short: what is missing is kept as a hold with no goods yet, goes
+ * onto a supplier's order, and is set aside in the save that books the
+ * delivery in. The oldest is served first.
+ *
+ * UNLIKE A SHOP'S HOLD, IT NEVER PROMISES WHAT IS NOT THERE, whatever the
+ * settings say of selling short: a part cannot be put in a box twice.
+ *
+ * ONE HOLD, AND ITS PIECES. The row a hold starts with carries the whole
+ * story: what was wanted, how much of it is here (`got`), and its state. A
+ * delivery that brings a part of it adds a PIECE: a held row of its own that
+ * names the first (`part_of_id`) and the call that began it
+ * (`for_receipt_id`), so using or letting go finds them all.
+ *
+ * WAITING OR ORDERED is one rule, worked out again whenever what is on order
+ * moves: oldest first, a hold is ordered while what is on its way covers it
+ * and everyone before it.
+ */
+
+import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
+
+import { type Book, blank, inputKey, inputText, keyOf, type Level, type Point, type Ref, type Row, same, textOf, type Value, yes } from './book.ts';
+import { expired } from './batches.ts';
+import { max, min, QTY, readOr0, shown, text } from './decimal.ts';
+import { quantityOf } from './expand.ts';
+import { pointOf } from './place.ts';
+import { reverseMoves, take } from './use.ts';
+
+/** The states a hold is still something in. */
+const OPEN = ['held', 'waiting', 'ordered'];
+const MISSING = ['waiting', 'ordered'];
+/** The kinds of movement a hold may end in. */
+const TAKES = ['used', 'sold', 'consumed'];
+/** How much of who it is for is kept: a job's number, not a letter. */
+const FOR_LENGTH = 80;
+
+/** A stored hold, with what this call has decided of it so far; written once, when all is decided. */
+export interface Hold {
+  row: Row;
+  id: number;
+  state: string;
+  qty: bigint;
+  got: bigint;
+  poLine: Value;
+  expected: Value;
+}
+
+const isPiece = (hold: Hold): boolean => !blank(hold.row['part_of_id']);
+const byAge = (a: Hold, b: Hold): number => a.id - b.id;
+
+/** The holds a call was handed, by reading them or as what its round wrote, each once. */
+export function holdsOf(book: Book, name: string): Hold[] {
+  const seen = new Map<string, Hold>();
+  for (const row of [...book.read(name), ...book.written('reservations')]) {
+    if (!yes(row['aside']) || seen.has(String(row['id']))) continue;
+    seen.set(String(row['id']), {
+      row,
+      id: Number(row['id']),
+      state: String(row['state']),
+      qty: readOr0(row['qty'], QTY),
+      got: readOr0(row['got'], QTY),
+      poLine: row['po_line_id'] ?? null,
+      expected: row['expected_on'] ?? null,
+    });
+  }
+  return [...seen.values()].sort(byAge);
+}
+
+/** Writes what changed of each hold, one change a row. */
+export function keep(book: Book, line: string, holds: readonly Hold[]): void {
+  for (const hold of holds) {
+    const set: Record<string, Value> = {};
+    if (hold.state !== String(hold.row['state'])) set['state'] = hold.state;
+    if (hold.qty !== readOr0(hold.row['qty'], QTY)) set['qty'] = text(hold.qty, QTY);
+    if (hold.got !== readOr0(hold.row['got'], QTY)) set['got'] = text(hold.got, QTY);
+    if (!same(hold.poLine, hold.row['po_line_id']) && !(blank(hold.poLine) && blank(hold.row['po_line_id']))) set['po_line_id'] = hold.poLine;
+    if (String(hold.expected ?? '') !== String(hold.row['expected_on'] ?? '')) set['expected_on'] = hold.expected;
+    if (Object.keys(set).length > 0) book.update(line, 'reservations', hold.row['id'] as PostingScalar, set);
+  }
+}
+
+/**
+ * What a stock point can still set aside: what it has available, and never
+ * stock past its date. `available` leaves out every promise; the dates are
+ * judged on the batches, less what is promised from them without a name.
+ */
+export function spare(book: Book, point: Point): { amount: bigint; cause: 'out-of-stock' | 'expired' } {
+  const available = book.available(point);
+  const levels = book.levelsOf(point);
+  let good = 0n;
+  let old = false;
+  for (const level of levels) {
+    const left = book.left(level);
+    if (left <= 0n) continue;
+    if (!level.unassigned && expired(level, book.input.today)) old = true;
+    else good += left;
+  }
+  const named = levels.reduce((sum, level) => sum + (level.row === null ? 0n : readOr0(level.row['set_aside'], QTY)), 0n);
+  const unnamed = max(0n, (point.row === null ? 0n : readOr0(point.row['reserved'], QTY)) - named) + book.looseAt(point);
+  const able = max(0n, good - unnamed);
+  return able < available ? { amount: able, cause: old ? 'expired' : 'out-of-stock' } : { amount: available, cause: 'out-of-stock' };
+}
+
+/** The holds that still miss something at a stock point, oldest first. */
+const missingAt = (holds: readonly Hold[], point: Point): Hold[] => holds.filter((hold) => MISSING.includes(hold.state) && same(hold.row['stock_point_id'], point.row?.['id']));
+
+/** Gives what a stock point can spare to who waits there, oldest first; a part of what is wanted is given too. */
+export function serve(book: Book, line: string, point: Point, holds: readonly Hold[]): void {
+  let left = spare(book, point).amount;
+  for (const hold of missingAt(holds, point)) {
+    if (left <= 0n) return;
+    const give = min(left, hold.qty);
+    if (give <= 0n) continue;
+    if (give === hold.qty) hold.state = 'held';
+    else {
+      hold.qty -= give;
+      book.insert(line, 'reservations', {
+        ...asideRow(point, give, 'held', give, give),
+        source_table: hold.row['source_table'] ?? null,
+        source_row: hold.row['source_row'] ?? null,
+        for_label: hold.row['for_label'] ?? null,
+        waits: true,
+        part_of_id: hold.row['id'] ?? null,
+        for_receipt_id: hold.row['receipt_id'] ?? null,
+      });
+    }
+    hold.got += give;
+    book.promiseLoose(point, give);
+    left -= give;
+  }
+}
+
+/** The supplier's line a hold reads as ordered on, when the call knows it. */
+export interface Coming {
+  poLine: Value;
+  expected: Value;
+}
+
+/** Says of each hold still missing something whether what is on its way covers it. `onOrder`: what is on order once this call is done. */
+export function cover(point: Point, holds: readonly Hold[], onOrder: bigint, coming?: Coming): void {
+  let left = onOrder;
+  for (const hold of missingAt(holds, point)) {
+    // One that does not fit is not stepped over for a smaller, younger one.
+    const fits = left >= hold.qty;
+    left = fits ? left - hold.qty : 0n;
+    if (!fits) {
+      hold.state = 'waiting';
+      hold.poLine = null;
+      hold.expected = null;
+    } else if (hold.state === 'waiting') {
+      hold.state = 'ordered';
+      // With no order in hand, the one it stood on before is the best that is known.
+      hold.poLine = coming?.poLine ?? hold.poLine;
+      hold.expected = coming?.expected ?? hold.expected;
+    }
+  }
+}
+
+const onOrderOf = (point: Point): bigint => (point.row === null ? 0n : readOr0(point.row['on_order'], QTY));
+
+/** A hold's row as an answer adds it. */
+const asideRow = (point: Point, qty: bigint, state: string, wanted: bigint, got: bigint): Record<string, Value | { '@row': string }> => ({
+  stock_point_id: point.ref as Value | { '@row': string },
+  qty: text(qty, QTY),
+  state,
+  aside: true,
+  wanted: text(wanted, QTY),
+  got: text(got, QTY),
+});
+
+/** Who a hold is for, on one line. */
+function forWhom(line: PostingLine): string | null {
+  const said = inputText(line, 'for');
+  // Control characters and line ends go: this is shown in lists and on a draft order.
+  const plain = said === null ? '' : said.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim().slice(0, FOR_LENGTH);
+  return plain === '' ? null : plain;
+}
+
+/** One line set aside: all of it, or — for a row that waits — what there is, and a place in the line for the rest. */
+function setAside(book: Book, line: PostingLine, holds: readonly Hold[]): void {
+  const amount = quantityOf(line);
+  if (amount === 0n) return;
+  const item = book.item(line.inputs['item']);
+  const name = textOf(item['name']) ?? undefined;
+  const decimals = Number(item['decimals'] ?? 0);
+  const refuse = (reason: 'out-of-stock' | 'expired', left: bigint): void => book.refuse(line.line, reason, { left: shown(left, decimals), ...(name === undefined ? {} : { item: name }) });
+  const point = pointOf(book, line, item, null);
+  if (point === null) return refuse('out-of-stock', 0n);
+  // Whoever waited before this row is served first.
+  serve(book, line.line, point, holds);
+
+  const batch = inputKey(line, 'batch');
+  let level: Level | null = null;
+  let can = spare(book, point);
+  if (batch !== null) {
+    level = book.levelRead(point, batch);
+    if (level !== null && expired(level, book.input.today)) return refuse('expired', 0n);
+    // What is set aside with no batch named may stand on this one: `spare` has already left room for it.
+    can = { amount: level === null ? 0n : max(0n, min(book.left(level), can.amount)), cause: 'out-of-stock' };
+  }
+  const got = min(can.amount, amount);
+  // A stranger never makes the business order goods, and one exact batch cannot be waited for.
+  const waits = yes(line.inputs['wait']) && book.input.origin !== 'public' && batch === null;
+  if (got < amount && !waits) return refuse(can.cause, can.amount);
+
+  const missing = amount - got;
+  const who = { source_table: book.input.source.table, source_row: book.input.source.row, for_label: forWhom(line), waits };
+  const ahead = missingAt(holds, point).reduce((sum, hold) => sum + hold.qty, 0n) + book.waitingAt(point);
+  const state = missing === 0n ? 'held' : onOrderOf(point) - ahead >= missing ? 'ordered' : 'waiting';
+  const label = `h:${line.line}`.slice(0, 64);
+  book.insert(line.line, 'reservations', { ...asideRow(point, missing === 0n ? amount : missing, state, amount, got), ...who, level_id: (level?.ref ?? null) as Value }, label);
+  if (missing > 0n) {
+    book.waitFor(point, missing);
+    if (got > 0n) book.insert(line.line, 'reservations', { ...asideRow(point, got, 'held', got, got), ...who, part_of_id: { '@row': label } });
+  }
+  if (got > 0n) {
+    if (level === null) book.promiseLoose(point, got);
+    else {
+      book.promise(point, got);
+      book.take(level, got);
+    }
+  }
+}
+
+/** The holds of the round in hand: what its own call wrote, and the pieces deliveries added to it. */
+export function ownHolds(book: Book, holds: readonly Hold[]): Hold[] {
+  const mine = book.written('reservations');
+  const calls = mine.map((row) => row['receipt_id']);
+  return holds.filter((hold) => mine.some((row) => same(row['id'], hold.id)) || calls.some((call) => same(call, hold.row['for_receipt_id'])));
+}
+
+/** Sets aside, for each line of the call. */
+export function reserveItem(book: Book): void {
+  const holds = holdsOf(book, 'open');
+  for (const line of book.input.lines) setAside(book, line, holds);
+  keep(book, book.first(), holds);
+}
+
+/**
+ * Takes for each line of the call. The round's own holds are done with first,
+ * so what they kept is there to take; one whose goods never came is taken all
+ * the same, as any work a shop has done is. A customer who set nothing aside
+ * is held to what is there.
+ */
+export function useItem(book: Book): void {
+  const own = ownHolds(book, holdsOf(book, 'open')).filter((hold) => OPEN.includes(hold.state));
+  const kept = new Map<string, bigint>();
+  for (const hold of own) {
+    const at = String(hold.row['stock_point_id']);
+    if (hold.state === 'held') kept.set(at, (kept.get(at) ?? 0n) + hold.qty);
+    hold.state = 'fulfilled';
+  }
+  keep(book, book.first(), own);
+  const firsts = own.filter((hold) => !isPiece(hold));
+  for (const line of book.input.lines) {
+    const amount = quantityOf(line);
+    if (amount === 0n) continue;
+    const item = book.item(line.inputs['item']);
+    const place = heldPlace(book, firsts, item, amount);
+    const point = pointOf(book, line, item, place);
+    if (book.input.origin === 'public' && own.length === 0) {
+      const can = point === null ? { amount: 0n, cause: 'out-of-stock' as const } : spare(book, point);
+      if (amount > can.amount) {
+        const name = textOf(item['name']);
+        book.refuse(line.line, can.cause, { left: shown(can.amount, Number(item['decimals'] ?? 0)), ...(name === null ? {} : { item: name }) });
+        continue;
+      }
+      if (point !== null) book.promise(point, amount);
+    }
+    const asked = inputText(line, 'kind');
+    take(
+      book,
+      line,
+      { item, amount, action: 'use', place, to: null },
+      { kind: asked !== null && TAKES.includes(asked) ? asked : 'used', batch: inputKey(line, 'batch'), strict: false, reason: null, note: null },
+      { promise: false, own: point?.row === null || point === null ? 0n : (kept.get(String(point.row['id'])) ?? 0n) },
+    );
+  }
+}
+
+/** Where a line's own hold stands: the first of the item and the quantity that no earlier line used. */
+function heldPlace(book: Book, holds: Hold[], item: Row, amount: bigint): PostingScalar | null {
+  const at = holds.findIndex((hold) => same(hold.row['item_id'], item['id']) && readOr0(hold.row['wanted'], QTY) === amount);
+  if (at === -1) return null;
+  const [hold] = holds.splice(at, 1);
+  const point = book.read('points').find((row) => same(row['id'], hold?.row['stock_point_id']));
+  return point === undefined ? null : keyOf(point['place_id']);
+}
+
+/** A round undone: the stock it took is put back, its holds are let go, and what that leaves is given to who waits. */
+export function releaseItem(book: Book): void {
+  reverseMoves(book);
+  const at = book.first();
+  const holds = holdsOf(book, 'open');
+  const own = ownHolds(book, holds);
+  const points = new Map<string, Point>();
+  const pointAt = (id: unknown): Point | null => {
+    const row = book.read('points').find((one) => same(one['id'], id));
+    if (row === undefined) return null;
+    const point = points.get(String(id)) ?? { key: `p${String(row['id'])}`, ref: row['id'] as Ref, row, item: { id: row['item_id'] ?? null }, place: String(row['place_id']) };
+    points.set(String(id), point);
+    return point;
+  };
+  for (const hold of own) {
+    if (!OPEN.includes(hold.state)) continue;
+    const point = pointAt(hold.row['stock_point_id']);
+    if (hold.state === 'held' && point !== null) {
+      const level = blank(hold.row['level_id']) ? undefined : book.levelsOf(point).find((one) => same(one.row?.['id'], hold.row['level_id']));
+      if (level === undefined) book.promiseLoose(point, -hold.qty);
+      else {
+        book.promise(point, -hold.qty);
+        book.take(level, -hold.qty);
+      }
+    }
+    hold.state = 'released';
+  }
+  // Stock the round had taken is back on its level.
+  for (const row of book.written('movements')) {
+    const point = pointAt(row['stock_point_id']);
+    if (point === null) continue;
+    const qty = readOr0(row['qty'], QTY);
+    book.promise(point, qty);
+    const level = book.levelsOf(point).find((one) => same(one.row?.['id'], row['level_id']));
+    if (level !== undefined) book.take(level, qty);
+  }
+  for (const point of points.values()) {
+    serve(book, at, point, holds);
+    cover(point, holds, onOrderOf(point));
+  }
+  keep(book, at, holds);
+}
+
+/** What is on its way, judged again in every place of an item: a delivery may arrive somewhere else than it was ordered to. */
+function coverAll(book: Book, item: Row, holds: readonly Hold[]): void {
+  for (const row of book.read('points')) {
+    if (!same(row['item_id'], item['id'])) continue;
+    const point = book.pointRead(item, row['place_id']);
+    if (point !== null) cover(point, holds, onOrderOf(point));
+  }
+}
+
+/** Goods came into a place: who waits there is served. */
+export function serveWaiting(book: Book): void {
+  const holds = holdsOf(book, 'open');
+  for (const line of book.input.lines) {
+    const item = book.item(line.inputs['item']);
+    const point = book.pointRead(item, line.inputs['place']);
+    if (point !== null) serve(book, line.line, point, holds);
+    coverAll(book, item, holds);
+  }
+  keep(book, book.first(), holds);
+}
+
+/**
+ * Goods left again (a receipt undone, a line sent back, a transfer undone):
+ * where the shelf no longer covers what is set aside, the youngest holds that
+ * would wait go back to waiting. One that never said it waits stays as it
+ * is: a person decides, and the stock point says it is not covered.
+ */
+export function unserve(book: Book): void {
+  const holds = holdsOf(book, 'open');
+  for (const line of book.input.lines) {
+    const item = book.item(line.inputs['item']);
+    const point = book.pointRead(item, line.inputs['place']);
+    if (point === null) continue;
+    let lack = readOr0(point.row?.['reserved'], QTY) - readOr0(point.row?.['on_hand'], QTY);
+    let undone = 0n;
+    for (const hold of [...holds].reverse()) {
+      if (lack <= 0n) break;
+      if (hold.state !== 'held' || !yes(hold.row['waits']) || !same(hold.row['stock_point_id'], point.row?.['id'])) continue;
+      lack -= hold.qty;
+      undone += hold.qty;
+      const first = isPiece(hold) ? holds.find((one) => same(one.row['id'], hold.row['part_of_id'])) : hold;
+      if (first !== undefined && first !== hold) {
+        hold.state = 'released';
+        // A first row whose own part is still here keeps it as a piece would: what is missing joins it.
+        if (first.state === 'held') {
+          lack -= first.qty;
+          undone += first.qty;
+          first.got -= first.qty;
+        }
+        first.qty += hold.qty;
+      }
+      const back = first ?? hold;
+      back.got -= hold.qty;
+      back.state = 'waiting';
+    }
+    if (undone > 0n) {
+      // What was undone beyond what was lacking goes back to the oldest.
+      book.promiseLoose(point, -undone);
+      serve(book, line.line, point, holds);
+    }
+    coverAll(book, item, holds);
+  }
+  keep(book, book.first(), holds);
+}

@@ -7,8 +7,17 @@
  * order's own state is the person's move: nothing here changes an order.
  */
 
-import { type Book, inputKey, inputText, type Row, same } from './book.ts';
+import { cover, holdsOf, keep } from './aside.ts';
+import { type Book, inputKey, inputText, type Point, type Row, same } from './book.ts';
 import { max, QTY, readOr0 } from './decimal.ts';
+
+const onOrderAt = (point: Point): bigint => readOr0(point.row?.['on_order'], QTY);
+
+/** The day an order is expected, for whoever waits for something on it. */
+const expectedOf = (book: Book, line: Row): string | null => {
+  const day = book.read('order').find((row) => same(row['id'], line['po_id']))?.['expected_on'];
+  return day === undefined || day === null || day === '' ? null : String(day).slice(0, 10);
+};
 
 /** The order line a call's line stands for: lines are handed by their own key. */
 function orderLine(book: Book, key: string): Row {
@@ -18,6 +27,7 @@ function orderLine(book: Book, key: string): Row {
 }
 
 export function onOrder(book: Book): void {
+  const holds = holdsOf(book, 'open');
   for (const line of book.input.lines) {
     const row = orderLine(book, line.line);
     const place = inputKey(line, 'place');
@@ -26,10 +36,13 @@ export function onOrder(book: Book): void {
     const point = book.point(line.line, book.item(row['item_id']), place);
     if (point === null) throw new Error('the place of an order was not read');
     if (qty > 0n) book.onOrder(line.line, point, qty, 'sent');
+    cover(point, holds, onOrderAt(point) + qty, { poLine: row['id'] ?? null, expected: expectedOf(book, row) });
   }
+  keep(book, book.first(), holds);
 }
 
 export function onOrderClose(book: Book): void {
+  const holds = holdsOf(book, 'open');
   for (const line of book.input.lines) {
     const row = orderLine(book, line.line);
     const place = inputKey(line, 'place');
@@ -38,7 +51,24 @@ export function onOrderClose(book: Book): void {
     const point = book.point(line.line, book.item(row['item_id']), place);
     if (point === null) throw new Error('the place of an order was not read');
     if (open > 0n) book.onOrder(line.line, point, -open, inputText(line, 'how') === 'cancelled' ? 'cancelled' : 'closed');
+    // Nobody waits on a line that is over; another order may still cover them.
+    for (const hold of holds) if (hold.state === 'ordered' && same(hold.poLine, row['id'])) [hold.poLine, hold.expected] = [null, null];
+    cover(point, holds, onOrderAt(point) - open);
   }
+  keep(book, book.first(), holds);
+}
+
+/** An order opened again: what was taken off is on its way once more, and covers who waits. The moves are put back by the caller. */
+export function onOrderReopened(book: Book): void {
+  const holds = holdsOf(book, 'open');
+  for (const line of book.input.lines) {
+    const row = orderLine(book, line.line);
+    const point = book.pointRead(book.item(row['item_id']), line.inputs['place']);
+    if (point === null) continue;
+    const back = book.written('on_order_moves').filter((move) => same(move['stock_point_id'], point.row?.['id'])).reduce((sum, move) => sum - readOr0(move['qty'], QTY), 0n);
+    cover(point, holds, onOrderAt(point) + back, { poLine: row['id'] ?? null, expected: expectedOf(book, row) });
+  }
+  keep(book, book.first(), holds);
 }
 
 /**

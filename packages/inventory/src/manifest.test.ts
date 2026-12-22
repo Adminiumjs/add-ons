@@ -195,11 +195,11 @@ const moveOf = (ref: string, from: string, to: string): Move => {
 const postingsOf = (ref: string): Posting[] => ((tableOf(ref) as unknown as { postings?: Posting[] }).postings ?? []);
 
 describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the documents', () => {
-  it('make thirty tables in all, and a ledger of fourteen actions over twelve of them', () => {
+  it('make thirty tables in all, and a ledger of sixteen actions over twelve of them', () => {
     expect(tables).toHaveLength(30);
     const [stock] = ledgers;
     expect(Object.keys(stock?.actions ?? {}).sort()).toEqual(
-      ['adopt', 'count', 'count-mark', 'hold', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'transfer', 'use', 'use-item'].sort(),
+      ['adopt', 'count', 'count-mark', 'hold', 'hold-item', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'serve-waiting', 'transfer', 'use', 'use-item'].sort(),
     );
     expect(Object.keys(stock?.writes ?? {})).toHaveLength(12);
   });
@@ -215,9 +215,11 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
         'po_lines/on-order → on-order',
         'receipt_lines/receive → receive',
         'receipt_lines/send-back → send-back',
+        'receipt_lines/serve → serve-waiting',
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',
         'transfer_lines/move → transfer',
+        'transfer_lines/serve → serve-waiting',
         'uses/use → use-item',
       ].sort(),
     );
@@ -332,7 +334,7 @@ describe.skipIf(roles.length < 3)('the roles', () => {
 
   it('let no person write what only a posting writes', () => {
     for (const role of roles) {
-      for (const table of ['levels', 'movements', 'reservations', 'on_order_moves']) {
+      for (const table of ['levels', 'movements', 'on_order_moves']) {
         for (const action of ['create', 'update', 'delete']) expect(may(role, table, action), `${role.key} ${table} ${action}`).toBe(false);
       }
       // A batch is made by a posting; a manager may only correct its date.
@@ -340,6 +342,9 @@ describe.skipIf(roles.length < 3)('the roles', () => {
       expect(may(role, 'batches', 'delete'), role.key).toBe(false);
     }
     expect(roleOf('manager').limits?.['batches']).toEqual({ writable: ['expires_on'] });
+    // A hold is made and used by a posting; a manager may let one go, and change nothing else of it.
+    for (const role of roles) for (const action of ['create', 'delete', ...(role.key === 'manager' ? [] : ['update'])]) expect(may(role, 'reservations', action), `${role.key} reservations ${action}`).toBe(false);
+    expect(roleOf('manager').limits?.['reservations']).toEqual({ writable: ['state'], writableValues: { state: ['released'] } });
     expect(roleOf('manager').limits?.['stock_points']?.writable).toEqual(['reorder_level', 'reorder_qty', 'reorder_paused']);
   });
 

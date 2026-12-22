@@ -324,6 +324,7 @@
   "counts.scope.staleDays": "Položky nespočítané déle než {days} dní",
   "counts.scope.toCheck": "Označené ke kontrole",
   "counts.scope.toCheckItems": "Položky označené ke kontrole",
+  "counts.setAside": "{qty} odloženo stranou, počítejte je také",
   "counts.sheet.subtitle": "{number} · {scope} · zahájeno {date}",
   "counts.sheet.title": "Inventura",
   "counts.sheet.titlePlace": "Inventura · {place}",

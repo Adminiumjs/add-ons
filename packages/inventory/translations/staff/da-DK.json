@@ -324,6 +324,7 @@
   "counts.scope.staleDays": "Varer, der ikke er optalt i {days} dage",
   "counts.scope.toCheck": "Markeret til tjek",
   "counts.scope.toCheckItems": "Varer markeret til tjek",
+  "counts.setAside": "{qty} lagt til side her, tæl dem med",
   "counts.sheet.subtitle": "{number} · {scope} · startet {date}",
   "counts.sheet.title": "Optælling",
   "counts.sheet.titlePlace": "Optælling · {place}",

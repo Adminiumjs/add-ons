@@ -64,6 +64,14 @@ describe('a count sheet', () => {
     expect(screen.getByText('1 difference · \u2212$1.10')).toBeTruthy();
   });
 
+  it('says what is set aside in the place, so a box on another shelf is counted too', async () => {
+    sheet([line(1, 'Pump', { set_aside: '2.000' }), line(2, 'Gloves', { set_aside: '0.000' })]);
+    render(<CountSheet t={t} countId="5" />);
+    await screen.findByLabelText('Counted, Pump');
+    expect(within(row('Pump')).getByText('2 set aside here, count them too')).toBeTruthy();
+    expect(within(row('Gloves')).queryByText(/set aside/)).toBeNull();
+  });
+
   it('a cleared count un-counts the line, and a refused mark says so on its line and keeps what was typed', async () => {
     sheet([line(1, 'Alcohol swab', { counted: '12.000', qty_when_counted: '13.000', difference: '-1.000', value: '-1.10', is_counted: 1, differs: 1 })]);
     render(<CountSheet t={t} countId="5" />);

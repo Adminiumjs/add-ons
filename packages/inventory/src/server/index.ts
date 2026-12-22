@@ -13,10 +13,11 @@
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { adopt } from './adopt.ts';
+import { releaseItem, reserveItem, serveWaiting, unserve, useItem } from './aside.ts';
 import { Book } from './book.ts';
 import { count, countMark, countReverse } from './count.ts';
 import { giveBack } from './give-back.ts';
-import { onOrder, onOrderClose, orderProgress } from './orders.ts';
+import { onOrder, onOrderClose, onOrderReopened, orderProgress } from './orders.ts';
 import { receive, receiveReverse, sendBack } from './receive.ts';
 import { reorder } from './reorder.ts';
 import { transfer } from './transfer.ts';
@@ -33,7 +34,12 @@ function rows(input: PostingInput): PostingOutput {
   if (input.phase === 'reverse') {
     if (input.action === 'receive') receiveReverse(book);
     else if (input.action === 'count') countReverse(book);
-    else reverse(book);
+    else if (input.action === 'hold-item') releaseItem(book);
+    else if (input.action === 'serve-waiting') unserve(book);
+    else {
+      reverse(book);
+      if (input.action === 'on-order-close') onOrderReopened(book);
+    }
     return book.output();
   }
   switch (input.action) {
@@ -43,6 +49,13 @@ function rows(input: PostingInput): PostingOutput {
       break;
     case 'use-item':
       use(book, true);
+      break;
+    case 'hold-item':
+      if (input.phase === 'reserve') reserveItem(book);
+      else useItem(book);
+      break;
+    case 'serve-waiting':
+      serveWaiting(book);
       break;
     case 'return':
       giveBack(book);

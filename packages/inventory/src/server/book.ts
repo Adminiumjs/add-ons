@@ -57,6 +57,9 @@ export class Book {
   /** What earlier lines of this call took from each level, and promised from each point. */
   readonly took = new Map<string, bigint>();
   readonly promised = new Map<string, bigint>();
+  /** What this call set aside at each point with no batch named, and what it left waiting there. */
+  private readonly loose = new Map<string, bigint>();
+  private readonly waiting = new Map<string, bigint>();
   private readonly points = new Map<string, Point>();
   private readonly levels = new Map<string, Level>();
   private readonly batches = new Map<string, Ref>();
@@ -235,9 +238,14 @@ export class Book {
     return this.level(line, point, this.unassignedBatch(line, point.item), true);
   }
 
-  /** What a level still holds once this call's earlier takes are off it. */
-  left(level: Level): bigint {
-    return (level.row === null ? 0n : readOr0(level.row['qty'], QTY)) - (this.took.get(level.key) ?? 0n);
+  /**
+   * What a level still holds once this call's earlier takes are off it. What
+   * is set aside from this very batch (a serial number kept for a job) is
+   * nobody else's to pick; whoever names the batch means it, and sees it all.
+   */
+  left(level: Level, named = false): bigint {
+    const kept = named || level.row === null ? 0n : readOr0(level.row['set_aside'], QTY);
+    return (level.row === null ? 0n : readOr0(level.row['qty'], QTY)) - kept - (this.took.get(level.key) ?? 0n);
   }
 
   take(level: Level, amount: bigint): void {
@@ -253,6 +261,33 @@ export class Book {
 
   promise(point: Point, amount: bigint): void {
     this.promised.set(point.key, (this.promised.get(point.key) ?? 0n) + amount);
+  }
+
+  /** A promise that names no batch: any of the point's stock may keep it. */
+  promiseLoose(point: Point, amount: bigint): void {
+    this.promise(point, amount);
+    this.loose.set(point.key, (this.loose.get(point.key) ?? 0n) + amount);
+  }
+
+  looseAt(point: Point): bigint {
+    return this.loose.get(point.key) ?? 0n;
+  }
+
+  waitFor(point: Point, amount: bigint): void {
+    this.waiting.set(point.key, (this.waiting.get(point.key) ?? 0n) + amount);
+  }
+
+  waitingAt(point: Point): bigint {
+    return this.waiting.get(point.key) ?? 0n;
+  }
+
+  /** What a stock point can give without touching what is set aside, or nothing to say (null) when nothing is. `own`: what is set aside for whoever takes. */
+  beyondAside(point: Point, own = 0n): bigint | null {
+    const aside = (point.row === null ? 0n : readOr0(point.row['set_aside'], QTY)) - own;
+    if (aside <= 0n) return null;
+    const taken = this.levelsOf(point).reduce((sum, level) => sum + (this.took.get(level.key) ?? 0n), 0n);
+    const rest = readOr0(point.row?.['on_hand'], QTY) - taken - aside;
+    return rest > 0n ? rest : 0n;
   }
 
   /** One movement of a level. `qty` is signed: in is plus. */

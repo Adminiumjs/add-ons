@@ -324,6 +324,7 @@
   "counts.scope.staleDays": "Artikel, die seit {days} Tagen nicht gezählt wurden",
   "counts.scope.toCheck": "Zum Prüfen markiert",
   "counts.scope.toCheckItems": "Zum Prüfen markierte Artikel",
+  "counts.setAside": "{qty} hier zurückgelegt, bitte mitzählen",
   "counts.sheet.subtitle": "{number} · {scope} · begonnen {date}",
   "counts.sheet.title": "Zählung",
   "counts.sheet.titlePlace": "Zählung · {place}",
