@@ -235,7 +235,9 @@ offer limited to that group is a member price.
 Two reads on the app's key, for a verified session: the packs and vouchers held
 in the address it proved, and the gift cards sent to it. Each shows a name, what
 is left, the last day and the code's last four characters, and never a code. A
-card dated for a later day is neither listed nor spent online before that day.
+pack also names the line it was sold on (`sale_table`, `sale_row`), so an app
+can show it beside its own purchase, and `uses_left` is empty until its first
+use: read `uses_total` then. A card dated for a later day is neither listed nor spent online before that day.
 
 To spend one, the page sends `held:<id>` where a code goes. Adminium finds a
 voucher only if it has a holder, and Offers then holds it to the proved customer.

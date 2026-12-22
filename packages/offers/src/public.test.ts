@@ -75,7 +75,7 @@ describe('what Offers answers to the public', () => {
     expect(myPacks).toMatchObject({ table: 'vouchers', level: 'verified', heldBy: { address: 'holder_email' } });
     // A card dated for a birthday is not shown to its recipient before the day.
     expect(myCards).toMatchObject({ table: 'gift_cards', level: 'verified', heldBy: { address: 'recipient_email', from: 'send_on' } });
-    expect(myPacks.select).toEqual(['id', 'worth', 'public_name', 'uses_total', 'uses_left', 'expires_on', 'code_last4', 'usable_from', 'only_at']);
+    expect(myPacks.select).toEqual(['id', 'worth', 'public_name', 'uses_total', 'uses_left', 'expires_on', 'code_last4', 'usable_from', 'only_at', 'sale_table', 'sale_row']);
     expect(myCards.select).toEqual(['id', 'label', 'balance', 'expires_on']);
     for (const entry of [myPacks, myCards]) {
       expect(entry.methods).toEqual(['GET']);

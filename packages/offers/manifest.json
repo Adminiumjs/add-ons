@@ -6125,7 +6125,9 @@
         "expires_on",
         "code_last4",
         "usable_from",
-        "only_at"
+        "only_at",
+        "sale_table",
+        "sale_row"
       ],
       "filters": [
         {
