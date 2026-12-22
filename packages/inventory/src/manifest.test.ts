@@ -216,11 +216,12 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
         'receipt_lines/receive → receive',
         'receipt_lines/send-back → send-back',
         'receipt_lines/serve → serve-waiting',
-        'receipt_lines/serve-sent-back → serve-waiting',
+        'receipt_lines/serve-gone → serve-waiting',
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',
         'transfer_lines/move → transfer',
         'transfer_lines/serve → serve-waiting',
+        'transfer_lines/serve-gone → serve-waiting',
         'uses/use → use-item',
       ].sort(),
     );

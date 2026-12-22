@@ -8901,23 +8901,13 @@
                 ]
               }
             },
-            "reverse": {
-              "on": {
-                "to": [
-                  "reversed"
-                ],
-                "from": [
-                  "posted"
-                ]
-              }
-            },
             "map": {
               "item": "item_id",
               "place": "place_id"
             }
           },
           {
-            "id": "serve-sent-back",
+            "id": "serve-gone",
             "into": {
               "addOn": "inventory",
               "ledger": "stock",
@@ -8926,7 +8916,8 @@
             "post": {
               "on": {
                 "to": [
-                  "sent_back"
+                  "sent_back",
+                  "reversed"
                 ],
                 "from": [
                   "posted"
@@ -9703,7 +9694,19 @@
                 ]
               }
             },
-            "reverse": {
+            "map": {
+              "item": "item_id",
+              "place": "to_place_id"
+            }
+          },
+          {
+            "id": "serve-gone",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
               "on": {
                 "to": [
                   "reversed"
@@ -19148,8 +19151,7 @@
               "place": "link"
             },
             "phases": [
-              "post",
-              "reverse"
+              "post"
             ],
             "reads": [
               {

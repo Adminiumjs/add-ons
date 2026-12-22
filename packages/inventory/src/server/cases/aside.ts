@@ -157,12 +157,12 @@ export const ASIDE_CASES: Case[] = [
   },
   {
     name: 'S18 · a delivery undone: the youngest waits again, and its pieces are one again',
-    input: call({ action: 'serve-waiting', phase: 'reverse', lines: one(), reads: shelf('1.000', { reserved: '3.000', available: '-2.000', set_aside: '3.000', on_order: '2.000' }, [hold(11, 'held', '1.000'), hold(12, 'held', '1.000', { wanted: '2.000', got: '2.000' }), hold(13, 'held', '1.000', { receipt_id: 7777, part_of_id: 12, for_receipt_id: 9012 })]) }),
+    input: call({ action: 'serve-waiting', lines: one(), reads: shelf('1.000', { reserved: '3.000', available: '-2.000', set_aside: '3.000', on_order: '2.000' }, [hold(11, 'held', '1.000'), hold(12, 'held', '1.000', { wanted: '2.000', got: '2.000' }), hold(13, 'held', '1.000', { receipt_id: 7777, part_of_id: 12, for_receipt_id: 9012 })]) }),
     expect: { rows: [change(12, { state: 'ordered', qty: '2.000', got: '0.000' }), change(13, { state: 'released' })] },
   },
   {
     name: 'S19 · and a hold that never said it waits is left for a person',
-    input: call({ action: 'serve-waiting', phase: 'reverse', lines: one(), reads: shelf('0.000', { reserved: '1.000', available: '-1.000', set_aside: '1.000' }) }),
+    input: call({ action: 'serve-waiting', lines: one(), reads: shelf('0.000', { reserved: '1.000', available: '-1.000', set_aside: '1.000' }) }),
     expect: { rows: [] },
   },
   {
