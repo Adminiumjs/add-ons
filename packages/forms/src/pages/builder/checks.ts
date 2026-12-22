@@ -20,12 +20,12 @@ import { isFormSlug } from './slug.ts';
 
 /** The form settings' sections, by the name `?settings=` opens them with. */
 export const SETTINGS_SECTIONS = ['becomes', 'tick', 'after', 'tell', 'limits', 'files'] as const;
-export type SettingsSection = (typeof SETTINGS_SECTIONS)[number] | 'survey';
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number] | 'survey' | 'health';
 
 export type Where = { at: 'form' } | { at: 'question'; id: string } | { at: 'section'; id: string } | { at: 'settings'; section: SettingsSection };
 
 /** What a text is, for a sentence that names it. */
-export type Field = 'title' | 'intro' | 'section' | 'label' | 'wording' | 'help' | 'choice' | 'ending' | 'source' | 'other';
+export type Field = 'title' | 'intro' | 'section' | 'label' | 'wording' | 'help' | 'choice' | 'ending' | 'source' | 'consent' | 'other';
 
 export interface Problem {
   where: Where;
@@ -45,7 +45,7 @@ export interface Problem {
 }
 
 /** The codes this file adds to the vocabulary's. */
-export const BUILDER_CODES = ['notice-unset', 'table-gone', 'column-gone', 'column-link', 'column-required', 'column-values', 'slug', 'ending-landing', 'ending-landing-off'] as const;
+export const BUILDER_CODES = ['notice-unset', 'table-gone', 'column-gone', 'column-link', 'column-required', 'column-values', 'slug', 'ending-landing', 'ending-landing-off', 'health-app', 'health-second'] as const;
 
 const isLang = (part: unknown): part is Lang => isLanguageTag(part);
 
@@ -70,6 +70,7 @@ export function placed(issue: FormIssue, d: Definition): Problem {
     const section = d.sections?.[second];
     return { ...base, where: section === undefined ? { at: 'form' } : { at: 'section', id: section.id }, field: 'section', n: second + 1 };
   }
+  if (first === 'health') return { ...base, where: { at: 'settings', section: 'health' }, field: second === 'consent' ? 'consent' : 'other' };
   if (first === 'ending') return { ...base, where: { at: 'settings', section: 'after' }, field: 'ending' };
   return { ...base, where: { at: 'form' }, field: first === 'title' ? 'title' : first === 'intro' ? 'intro' : 'other' };
 }

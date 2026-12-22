@@ -17,6 +17,7 @@ import { Icon } from './parts.tsx';
 import { AfterSection, afterSummary, FilesSection, filesSummary, LimitsSection, limitsSummary, nameOf, TellSection, tellSummary, TickSection, tickSummary } from './Sections.tsx';
 import { usePeople, type FormsStatus } from './status.ts';
 import type { Builder } from './store.ts';
+import { HealthSettings } from '../health/HealthSettings.tsx';
 import { SurveySettings } from '../surveys/SurveySettings.tsx';
 import type { Settings } from './draft.ts';
 import { sectionName } from './words.ts';
@@ -45,12 +46,13 @@ function Head({ part, open, onToggle }: { part: Part; open: boolean; onToggle: (
   );
 }
 
-export function SettingsColumn({ t, builder, mayEdit, status }: { t: AddOnTranslate; form: FormRow; builder: Builder; mayEdit: boolean; status: FormsStatus | null }): ReactNode {
+export function SettingsColumn({ t, form, builder, mayEdit, status }: { t: AddOnTranslate; form: FormRow; builder: Builder; mayEdit: boolean; status: FormsStatus | null }): ReactNode {
   const tables = kitTables(useFormTables().tables);
   const draft = builder.draft;
   const survey = draft.definition.kind === 'survey';
   // People are asked for once Tell is open, or someone is told already.
   const people = usePeople(builder.open === 'tell' || (draft.settings.tell ?? []).some((one) => one.kind === 'person'));
+  if (draft.definition.kind === 'health') return <HealthSettings t={t} form={form} builder={builder} mayEdit={mayEdit} apps={status?.health ?? null} />;
   // A survey's column is its own panel; this folder's three sections are drawn inside it.
   if (survey)
     return (

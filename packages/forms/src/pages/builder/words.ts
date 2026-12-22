@@ -23,6 +23,8 @@ export function sectionName(t: AddOnTranslate, section: SettingsSection): string
       return t('builder.s.limits', 'Limits');
     case 'files':
       return t('builder.s.files', 'Files');
+    case 'health':
+      return t('builder.s.health', 'Consent and app');
     default:
       return t('builder.s.survey', 'Survey settings');
   }
@@ -60,6 +62,8 @@ function fieldWords(t: AddOnTranslate, problem: Problem): string {
       return t('builder.field.choice', 'Choice {n}', { n: problem.n ?? 1 });
     case 'ending':
       return t('builder.field.ending', 'The thank-you words');
+    case 'consent':
+      return t('builder.field.consent', 'The consent');
     case 'source':
       return t('builder.field.source', 'The value every new row gets');
     default:
@@ -144,6 +148,19 @@ export function problemWords(t: AddOnTranslate, problem: Problem): string {
       return t('builder.problem.quizSections', 'A quiz has no sections: its questions are drawn one by one. Remove them.');
     case 'quiz-becomes':
       return t('builder.problem.quizBecomes', 'A quiz becomes no row.');
+    case 'health-question-kind':
+      return t('builder.problem.healthKind', 'Health questions cannot ask this kind of question.');
+    case 'health-identity':
+      return t('builder.problem.healthIdentity', 'Health questions never ask who somebody is: the app knows it from their sign-in.');
+    case 'health-becomes':
+      return t('builder.problem.healthBecomes', 'Health answers become no row.');
+    case 'health-tell':
+      return t('builder.problem.healthTell', 'Nobody is told of a health answer.');
+    case 'health-missing':
+    case 'health-app':
+      return t('builder.problem.healthApp', 'Pick the app these questions are for. Only an installed app that asks health questions can use them.');
+    case 'health-second':
+      return t('builder.problem.healthSecond', '“{name}” already asks for this app. Close it first: an app asks one set of health questions.', { name: (problem.names ?? []).join(', ') });
     case 'key-missing':
       return t('builder.problem.keyMissing', 'Give it its right answer: the quiz is scored with it.');
     case 'key-kind':

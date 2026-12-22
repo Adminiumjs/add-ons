@@ -3,7 +3,8 @@
  *
  * One read of the forms table names them all. Each card then asks Adminium
  * for its own counted results, one request a card and none for a draft, which
- * has never taken an answer: a count is always counted, never stored.
+ * has never taken an answer: a count is always counted, never stored. Health
+ * questions are not counted here: each look at that figure is written down.
  */
 import { useState, type ReactNode } from 'react';
 
@@ -15,6 +16,8 @@ import { codeOf, epochOf, formRowOf, glanceOf, isAnonymous, titleOf, type FormRo
 import { StatePill } from '../shared/StatePill.tsx';
 import { useToast } from '../shared/toast.ts';
 import { useServerLanguages } from '../shared/languages.ts';
+import { useFormsStatus } from '../builder/status.ts';
+import { NewHealth } from '../health/NewHealth.tsx';
 import { draftValues, newSlug } from './newForm.ts';
 
 /** What the list reads of each form: never the published copy. */
@@ -27,17 +30,20 @@ const Icon = ({ name }: { name: string }): ReactNode => {
   return <Found className="size-4" />;
 };
 
-/** How many answers a form has: counted by Adminium, and nothing asked for a draft, nor for a quiz (Adminium counts none). */
+/** Kinds no count is asked for: a quiz (Adminium counts none), and health questions (their own Answers tab asks). */
+const uncounted = (kind: Kind): boolean => kind === 'quiz' || kind === 'health';
+
+/** How many answers a form has: counted by Adminium, and nothing asked for a draft. */
 function useCount(form: FormRow): { answers: number | null; invited: number | null; score: number | null } {
-  const counted = form.state !== 'draft' && form.kind !== 'quiz';
+  const counted = form.state !== 'draft' && !uncounted(form.kind);
   const { summary } = useFormSummary(counted ? form.id : null);
-  if (form.kind === 'quiz') return { answers: null, invited: null, score: null };
+  if (uncounted(form.kind)) return { answers: null, invited: null, score: null };
   if (!counted) return { answers: 0, invited: null, score: null };
   return { answers: summary?.total ?? null, invited: summary?.invited ?? null, score: summary?.recommendScore ?? null };
 }
 
 /** The icon of a kind of form. */
-const iconOf = (kind: Kind): string => (kind === 'survey' ? 'message-square-text' : kind === 'quiz' ? 'list-checks' : 'clipboard-list');
+const iconOf = (kind: Kind): string => (kind === 'survey' ? 'message-square-text' : kind === 'quiz' ? 'list-checks' : kind === 'health' ? 'shield-alert' : 'clipboard-list');
 
 const signed = (score: number): string => (score > 0 ? `+${String(score)}` : String(score));
 
@@ -61,9 +67,10 @@ function Updated({ t, form }: { t: AddOnTranslate; form: FormRow }): ReactNode {
   return since === null ? null : <span className="text-caption text-fg-subtle">{t('list.updated', 'Updated {since}', { since })}</span>;
 }
 
-function AnswerCount({ form }: { form: FormRow }): ReactNode {
+function AnswerCount({ t, form }: { t: AddOnTranslate; form: FormRow }): ReactNode {
   const { answers } = useCount(form);
   if (form.kind === 'quiz') return null;
+  if (form.kind === 'health') return <span className="text-fg-muted">{t('list.healthLine', 'Not listed here')}</span>;
   return <span className="font-mono">{answers === null ? '…' : String(answers)}</span>;
 }
 
@@ -111,6 +118,8 @@ function FormCard({ t, form, mayDelete, onDelete }: { t: AddOnTranslate; form: F
           </span>
           {form.kind === 'quiz' ? (
             <span className="text-body-sm text-fg-muted">{t('list.quizLine', 'Opens only inside its course')}</span>
+          ) : form.kind === 'health' ? (
+            <span className="text-body-sm text-fg-muted">{t('list.healthAnswers', 'Its answers are not listed here')}</span>
           ) : (
             <span className="text-body-sm text-fg-muted">{answers === null ? '…' : t('list.answers', '{count, plural, one {# answer} other {# answers}}', { count: answers })}</span>
           )}
@@ -140,12 +149,16 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
   const [making, setMaking] = useState(false);
   const [asked, setAsked] = useState<FormRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   const all = read.rows.map(formRowOf);
   const shown = all.filter((form) => form.kind === kind);
-  const counts = { form: all.filter((form) => form.kind === 'form').length, survey: all.filter((form) => form.kind === 'survey').length, quiz: all.filter((form) => form.kind === 'quiz').length };
+  const counts = { form: all.filter((form) => form.kind === 'form').length, survey: all.filter((form) => form.kind === 'survey').length, quiz: all.filter((form) => form.kind === 'quiz').length, health: all.filter((form) => form.kind === 'health').length };
+  // The apps that ask health questions through this add-on: none, and from an older Adminium nothing is known of any.
+  const { status } = useFormsStatus();
+  const apps = status?.health ?? [];
   // A quiz is made from a lesson in its course (`quiz/NewQuiz.tsx`), never from this list.
-  const mayMake = access.canCreate('forms') && kind !== 'quiz';
+  const mayMake = access.canCreate('forms') && kind !== 'quiz' && (kind !== 'health' || apps.length > 0);
 
   const make = async (): Promise<void> => {
     setMaking(true);
@@ -184,10 +197,10 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
     }
   };
 
-  const newLabel = kind === 'survey' ? t('list.newSurvey', 'New survey') : t('list.newForm', 'New form');
+  const newLabel = kind === 'health' ? t('list.newHealth', 'New health questions') : kind === 'survey' ? t('list.newSurvey', 'New survey') : t('list.newForm', 'New form');
   const mayDelete = access.canCreate('forms');
   const newButton = mayMake ? (
-    <Button variant="primary" iconLeft={<Icon name="plus" />} loading={making} onClick={() => void make()}>
+    <Button variant="primary" iconLeft={<Icon name="plus" />} loading={making} onClick={() => (kind === 'health' ? setAsking(true) : void make())}>
       {newLabel}
     </Button>
   ) : null;
@@ -213,7 +226,7 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
       },
     },
     { key: 'state', label: t('list.column.status', 'Status'), render: (row) => <StatePill t={t} state={formRowOf(row).state} /> },
-    { key: 'answers', label: t('list.column.answers', 'Answers'), render: (row) => <AnswerCount form={formRowOf(row)} /> },
+    { key: 'answers', label: t('list.column.answers', 'Answers'), render: (row) => <AnswerCount t={t} form={formRowOf(row)} /> },
     { key: 'languages', label: t('list.column.languages', 'Languages'), render: (row) => <Languages form={formRowOf(row)} /> },
     { key: 'updated_at', label: t('list.column.updated', 'Updated'), render: (row) => <Updated t={t} form={formRowOf(row)} /> },
     ...(mayDelete ? [{ key: 'delete', label: t('list.column.actions', 'Actions'), render: (row: (typeof read.rows)[number]) => (formRowOf(row).state === 'draft' ? <DeleteDraft t={t} form={formRowOf(row)} onAsk={setAsked} /> : null) }] : []),
@@ -222,6 +235,12 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
   const empty =
     kind === 'quiz' ? (
       <EmptyState title={t('list.empty.quizzes.title', 'No quizzes yet')} body={t('list.empty.quizzes.body', 'Add one from a lesson in your course.')} />
+    ) : kind === 'health' ? (
+      <EmptyState
+        title={t('list.empty.health.title', 'No health questions yet')}
+        body={apps.length > 0 ? t('list.empty.health.body', 'Ask people what the ones who look after them should know. Their answers are kept apart, under a consent of their own.') : t('list.empty.health.noApp', 'No app installed here asks health questions.')}
+        actions={newButton}
+      />
     ) : kind === 'survey' ? (
       <EmptyState title={t('list.empty.surveys.title', 'No surveys yet')} body={t('list.empty.surveys.body', 'Ask your customers how a job went. A rule sends the survey after the job, and each answer is counted in its results.')} actions={newButton} />
     ) : (
@@ -231,7 +250,7 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
   return (
     <PageFrame t={t} title={t('list.title', 'Forms')} actions={newButton} loading={!access.ready || read.loading} refused={access.ready && !access.canRead('forms')} error={read.error} onRetry={read.refetch} status={said} testId="forms-list">
       {/* The list is the open tab's own panel: the tab names it (`aria-controls`), so it must be there. */}
-      <Tabs value={kind} onValueChange={(value) => void navigate({ to: listAt(value === 'survey' ? 'survey' : value === 'quiz' ? 'quiz' : 'form') })} variant="underline">
+      <Tabs value={kind} onValueChange={(value) => void navigate({ to: listAt(value === 'survey' ? 'survey' : value === 'quiz' ? 'quiz' : value === 'health' ? 'health' : 'form') })} variant="underline">
         <Stack direction="row" align="center" justify="between" wrap>
           <TabsList aria-label={t('list.tabs', 'Forms or surveys')}>
             <TabsTrigger value="form">
@@ -255,6 +274,15 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
                 </span>
               </TabsTrigger>
             ) : null}
+            {/* Only where an app asks them, or some were made. */}
+            {apps.length > 0 || counts.health > 0 || kind === 'health' ? (
+              <TabsTrigger value="health">
+                <span className="inline-flex items-center gap-2">
+                  {t('list.tab.health', 'Health')}
+                  <span className="font-mono text-caption text-fg-subtle">{String(counts.health)}</span>
+                </span>
+              </TabsTrigger>
+            ) : null}
           </TabsList>
           {shown.length === 0 ? null : (
             <SegmentedControl
@@ -271,6 +299,7 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
         <TabsContent value={kind}>
           <Stack gap="md">
             {kind === 'quiz' ? <span className="text-body-sm text-fg-muted">{t('list.quizzesNote', 'Only the quizzes of the courses you may see. Quizzes open only inside their course: the forms page never serves them.')}</span> : null}
+            {kind === 'health' ? <span className="text-body-sm text-fg-muted">{t('list.healthNote', 'Special category data. Answered inside the app that uses them; the forms page never serves them.')}</span> : null}
             {shown.length === 0 ? (
               empty
             ) : view === 'cards' ? (
@@ -286,6 +315,7 @@ export function List({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactNode 
           </Stack>
         </TabsContent>
       </Tabs>
+      {asking ? <NewHealth t={t} apps={apps} open onClose={() => setAsking(false)} /> : null}
       <Dialog open={asked !== null} onOpenChange={(open) => (open ? undefined : setAsked(null))} size="sm">
         <DialogHeader title={t('list.delete.title', 'Delete this draft?')} closeLabel={t('shared.close', 'Close')} tone="danger" />
         <DialogBody>
