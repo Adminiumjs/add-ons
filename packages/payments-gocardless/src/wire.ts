@@ -100,8 +100,14 @@ export const REFUND_WAIT_DAYS = 7;
 /** The most refunds of one payment. */
 export const REFUNDS_MAX = 5;
 
-/** How long an event may take to appear in the list after its own time: under a second was seen. */
+/** How long an event may take to appear in the list after its own time: under a second was seen… */
 export const EVENT_DELAY_MS = 3000;
+/** …and one that takes longer is still found: each look reads this much of the time before it again. */
+export const EVENT_AGAIN_MS = 10 * 60 * 1000;
+/** The events of that time a cursor can name, so that they are not told again. */
+export const EVENTS_NAMED = 160;
+/** How long after a debit was paid it may still fail and be asked for again. */
+export const RETRIED_WITHIN_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** Events a list call asks for, and the pages one call reads. */
 export const EVENTS_PAGE = 200;

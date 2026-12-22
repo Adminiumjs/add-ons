@@ -27,7 +27,7 @@ import {
 import { decimalOf, readMinor, toMinor } from './money.ts';
 import { signatureMatches } from './signature.ts';
 import { DAY_MS, dayText } from './terms.ts';
-import { API_VERSION, EVENT_DELAY_MS, EVENT_PAGES, EVENTS_PAGE, GOCARDLESS_HOSTS, IDEMPOTENCY_KEY_MAX, META, PATHS, REFUND_WAIT_DAYS, REFUNDS_MAX, SIGNATURE_HEADER, TOKEN_PREFIX, type GocardlessHosts } from './wire.ts';
+import { API_VERSION, EVENT_AGAIN_MS, EVENT_DELAY_MS, EVENT_PAGES, EVENTS_NAMED, EVENTS_PAGE, GOCARDLESS_HOSTS, IDEMPOTENCY_KEY_MAX, META, PATHS, REFUND_WAIT_DAYS, REFUNDS_MAX, RETRIED_WITHIN_MS, SIGNATURE_HEADER, TOKEN_PREFIX, type GocardlessHosts } from './wire.ts';
 
 export type Json = Record<string, unknown>;
 
@@ -100,6 +100,8 @@ export interface GocardlessClient {
     kinds: readonly { type: string; include?: string }[],
     read: (event: Json, linked: Json | null) => Promise<T | null | ProviderError>,
   ): Promise<{ ok: true; events: T[]; cursor: string | null; more: boolean } | ProviderError>;
+  /** Whether a payment was asked for again after it had failed: one list for as long as this client lives. */
+  retried(ref: string): Promise<boolean | ProviderError>;
   payUrl(flow: Json): string | ProviderError;
 }
 
@@ -329,17 +331,31 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
   };
 
   /**
-   * Events are listed newest first, a kind at a time. The cursor is the newest
-   * moment read so far and the ids at exactly that moment, so nothing is told
-   * twice; a first call goes back three days. Where one call cannot read them
-   * all, it reads a shorter time from the cursor instead: the cursor never
-   * moves past an event that was not read.
+   * Events are listed newest first, a kind at a time. An event may appear in
+   * the list later than its own time says, so each look starts some minutes
+   * before the newest event told, and the cursor names the ones told since
+   * then: `<from>|<told at from>|<names>`. When they are too many to name, it
+   * starts later, up to that newest moment itself; of one moment with more
+   * events than that, the last id told says how far it was read. A first call
+   * goes back three days. Where one call cannot read them all, it reads a
+   * shorter time instead: the cursor never moves past an event not read.
    */
+  const NAME = 6;
+  const nameOf = (id: string): string => createHash('sha256').update(id).digest('base64url').slice(0, NAME);
+  /** Where the next look starts, after the ones told so far. */
+  const cursorAfter = (told: readonly { id: string; at: number }[], since: number): string => {
+    const newest = told.at(-1)!;
+    const first = told.at(-1 - EVENTS_NAMED)?.at ?? -Infinity;
+    if (first === newest.at) return `${new Date(newest.at).toISOString()}|${newest.id}|`;
+    const from = Math.max(newest.at - EVENT_AGAIN_MS, first + 1, since);
+    return `${new Date(from).toISOString()}||${told.filter((one) => one.at >= from).map((one) => nameOf(one.id)).join('')}`;
+  };
   const missed: GocardlessClient['missed'] = async (cursor, kinds, read) => {
-    const [since, seenText] = cursor === null ? [new Date(now() - 3 * DAY_MS).toISOString(), ''] : cursor.split('|', 2);
+    const [since, upTo = '', names = ''] = cursor === null ? [new Date(now() - 3 * DAY_MS).toISOString()] : cursor.split('|', 3);
     const sinceMs = Date.parse(since ?? '');
     if (Number.isNaN(sinceMs)) return providerError('INVALID_REQUEST', 'The sweep cursor is not a time.');
-    const seen = new Set((seenText ?? '').split(',').filter((one) => one !== ''));
+    const named = new Set(names.match(new RegExp(`.{${String(NAME)}}`, 'g')) ?? []);
+    const isTold = (one: { id: string; at: number }): boolean => (upTo !== '' && one.at === sinceMs && one.id <= upTo) || named.has(nameOf(one.id));
     /** Every event of the wanted kinds from the cursor to `until`; null when there are more than one call reads. */
     const window = async (until: number): Promise<{ event: Json; linked: Json | null; id: string; at: number }[] | null | ProviderError> => {
       const found: { event: Json; linked: Json | null; id: string; at: number }[] = [];
@@ -361,7 +377,7 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
           for (const event of got.rows) {
             const id = text(event['id']);
             const at = momentOf(event['created_at']);
-            if (id === null || at === null || at < sinceMs || (at === sinceMs && seen.has(id))) continue;
+            if (id === null || at === null || at < sinceMs) continue;
             const about = kind.include === undefined ? null : linkOf(event, kind.include);
             found.push({ event, linked: included.find((one) => about !== null && one['id'] === about) ?? null, id, at });
           }
@@ -381,8 +397,10 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     }
     if (found === null) return providerError('UNAVAILABLE', 'More events wait at GoCardless than one look can read.', true);
     if (isError(found)) return found;
-    found.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-    const kept = found.slice(0, 200);
+    const order = (a: { id: string; at: number }, b: { id: string; at: number }): number => a.at - b.at || (a.id === b.id ? 0 : a.id < b.id ? -1 : 1);
+    found.sort(order);
+    const untold = found.filter((one) => !isTold(one));
+    const kept = untold.slice(0, 200);
     const events = [];
     for (const one of kept) {
       const told = await read(one.event, one.linked);
@@ -396,14 +414,22 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     const newest = kept.at(-1);
     let next = cursor;
     if (newest !== undefined) {
-      const ids = kept.filter((one) => one.at === newest.at).map((one) => one.id);
-      next = `${new Date(newest.at).toISOString()}|${[...new Set([...(newest.at === sinceMs ? seen : []), ...ids])].join(',')}`;
-      // Too many at one moment to name: move on a millisecond rather than cut an id in half.
-      if (next.length > 1024) next = `${new Date(newest.at + 1).toISOString()}|`;
+      // One that appeared late moves nothing back: what was told after it stays told.
+      next = cursorAfter(found.filter((one) => isTold(one) || order(one, newest) <= 0), sinceMs);
+    } else if (until < end) {
+      // A shorter window with nothing new in it: the next look starts where it stopped.
+      next = `${new Date(until + 1).toISOString()}||`;
     }
-    // A shorter window read to its end: the next look starts where it stopped.
-    if (until < end && kept.length === found.length && (newest === undefined || newest.at < until)) next = `${new Date(until).toISOString()}|`;
-    return { ok: true, events, cursor: next, more: kept.length < found.length || until < end };
+    return { ok: true, events, cursor: next, more: kept.length < untold.length || until < end };
+  };
+
+  let again: Promise<Json[] | ProviderError> | null = null;
+  const retried: GocardlessClient['retried'] = async (ref) => {
+    again ??= all(PATHS.events, 'events', { resource_type: 'payments', action: 'resubmission_requested', 'created_at[gte]': new Date(now() - RETRIED_WITHIN_MS).toISOString() });
+    const events = await again;
+    if (!isError(events)) return events.some((one) => linkOf(one, 'payment') === ref);
+    again = null;
+    return events;
   };
 
   function payUrl(flow: Json): string | ProviderError {
@@ -418,5 +444,5 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     return url !== null && host === hosts.pay ? url : providerError('UNAVAILABLE', `GoCardless sent a page outside ${hosts.pay}.`);
   }
 
-  return { live, hosts, now, call, request, create, all, creditor, check, ready, refund, refundStatus, verified, missed, payUrl };
+  return { live, hosts, now, call, request, create, all, creditor, check, ready, refund, refundStatus, verified, missed, retried, payUrl };
 }
