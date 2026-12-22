@@ -32,7 +32,14 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 /** Every check, over a built server file, an HTTP client and a way to move the bank along. */
 export async function prove({ module, http, token, simulate, finish, say, pause = wait, now = () => Date.now() }) {
   const credentials = { access_token: token, webhook_secret: 'not-used-by-this-script' };
-  const members = () => module.createSubscriptionProvider({ http, credentials, mode: 'test' });
+  /** The next call that matches is not made: it is answered as by a GoCardless that is away. */
+  let lost = null;
+  const shaky = async (url, init = {}) => {
+    if (lost === null || !lost.test(`${init.method ?? 'GET'} ${new URL(url).pathname}`)) return http(url, init);
+    lost = null;
+    return { status: 503, headers: { get: () => null }, text: async () => '{"error":{"message":"Away","errors":[]}}' };
+  };
+  const members = () => module.createSubscriptionProvider({ http: shaky, credentials, mode: 'test' });
   const payments = () => module.createPaymentProvider({ http, credentials, mode: 'test' });
   const run = `proof-${now().toString(36)}`;
   const tally = { passed: 0, failed: 0, skipped: 0 };
@@ -159,6 +166,70 @@ export async function prove({ module, http, token, simulate, finish, say, pause 
       hold('a debit still waits', (await wanted()) === '');
       ok(await members().undoCancel(early.ref));
       hold(`it was ${before} and is ${await wanted()}`, before !== '' && before === (await wanted()));
+    });
+
+    /** What still waits to be debited, and what was asked for in all. */
+    const waiting = async (ref) => {
+      const rows = ok(await periods(ref)).periods;
+      return { open: rows.filter((row) => row.state === 'open').map((row) => row.kind).sort().join(' '), rows: rows.length };
+    };
+    await check(`${scheme}: a joining fee whose call was lost is asked for by the next look, once`, async () => {
+      lost = /^POST \/payments$/;
+      const half = await join('fee-lost', { joiningFee: '5.00' });
+      hold('no call was lost', lost === null);
+      ok(await members().status(half.ref));
+      const seen = await until(() => periods(half.ref), (answer) => answer.periods.length === 2);
+      hold('the joining fee is not there once', seen.periods.filter((row) => row.kind === 'fee' && row.state === 'open').length === 1);
+    });
+
+    await check(`${scheme}: a cancel, a pause and their ends, one call of each lost, take nothing that was stopped and nothing twice`, async () => {
+      const half = await join('half');
+      await firstPeriod(half.ref);
+      const twice = async (name, call, work, open, rows) => {
+        lost = call;
+        const first = await work();
+        hold(`${name}: no call was lost`, lost === null);
+        hold(`${name}: it was taken for done`, first.ok === false && first.retryable === true);
+        ok(await members().status(half.ref));
+        const between = await waiting(half.ref);
+        ok(await work());
+        const after = await waiting(half.ref);
+        hold(`${name}: ${between.open || 'nothing'} waited after a look, ${after.open || 'nothing'} of ${after.rows} after asking again`, between.open === '' && after.open === open && after.rows === rows);
+      };
+      await twice('pause', /cancel$/, () => members().pause(half.ref), '', 1);
+      await twice('resume', /^POST \/payments$/, () => members().resume(half.ref, { at: 'renewal', idempotencyKey: `${run}-half` }), 'period', 2);
+      await twice('cancel', /^POST \/payments\/.*cancel$/, () => members().cancel(half.ref, { at: 'period_end' }), '', 2);
+      await twice('undo', /^POST \/payments$/, () => members().undoCancel(half.ref), 'period', 3);
+      lost = /^POST \/payments\/.*cancel$/;
+      hold('cancel now: it was taken for done', (await members().cancel(half.ref, { at: 'now' })).ok === false && lost === null);
+      hold('it runs on', ok(await members().status(half.ref)).status === 'ended');
+      hold('a debit still waits', (await waiting(half.ref)).open === '');
+    });
+
+    await check(`${scheme}: the last of a set number of payments, stopped and wanted after all, is asked for once`, async () => {
+      const last = await join('last', { priceRef: await price('10.00', 1) });
+      await firstPeriod(last.ref);
+      ok(await members().cancel(last.ref, { at: 'period_end' }));
+      hold('a debit still waits', (await waiting(last.ref)).open === '');
+      ok(await members().undoCancel(last.ref));
+      ok(await members().status(last.ref));
+      const after = await waiting(last.ref);
+      hold(`${after.open || 'nothing'} of ${after.rows}`, after.open === 'period' && after.rows === 2);
+    });
+
+    await check(`${scheme}: a paid debit that failed late, asked for again and paid, is told as lost and then won`, async () => {
+      const bought = await join('again');
+      const charge = await firstPeriod(bought.ref);
+      await activate(bought.mandate);
+      await simulate('payment_late_failure', charge);
+      await pause(3_000);
+      const since = now();
+      const answer = await http(`${API}/payments/${charge}/actions/retry`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'GoCardless-Version': '2015-07-06', 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ payments: {} }) });
+      hold(`GoCardless answered ${answer.status} to asking again`, answer.status === 200);
+      await simulate('payment_confirmed', charge);
+      const told = await news(members, since, (event) => event.periodRef === charge && event.type === 'payments.confirmed');
+      hold(`it is told as ${told?.kind} ${told?.dispute?.status}`, told?.dispute?.status === 'won');
+      ok(await members().cancel(bought.ref, { at: 'now' }));
     });
 
     let paid = null;

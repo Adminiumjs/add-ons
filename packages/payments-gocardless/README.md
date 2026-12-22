@@ -56,7 +56,10 @@ on under the ways to pay.
 - The member sets up a mandate on the GoCardless page; the subscription is made
   from it at once. The first debit is taken as soon as the mandate allows, or
   on the member's start date where they did not ask to start early. A joining
-  fee is a debit of its own on the same day.
+  fee is a debit of its own on the same day, or on the first day after it that
+  can still be reached. If GoCardless refuses to ask for that fee, the
+  membership runs all the same and the fee is shown as failed: collect it
+  another way.
 - **Two signatures.** An account in the UK that needs two people to sign waits
   for the second. Until then the membership is not paid, and nothing is taken.
 - **The next debit is made early**: two working days ahead by SEPA and five by
@@ -64,7 +67,9 @@ on under the ways to pay.
 - **Cancelling** at the end of the paid period stops the next debit, and can be
   taken back until then. A debit that has already gone to the bank is still
   collected, and the member keeps the time it pays for. One that was stopped
-  and is wanted after all is asked for again.
+  and is wanted after all is asked for again. So is one whose day can no longer
+  be reached, because the cancel or the pause was taken back in the last days:
+  it is taken on the first day it can be.
 - **Pausing** keeps the days that are paid for and can be taken back while they
   last. After that the member signs up again: a debit cannot be taken at once.
 - **A price change** is taken from the next debit that has not been made yet,

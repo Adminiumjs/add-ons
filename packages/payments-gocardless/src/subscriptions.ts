@@ -21,7 +21,13 @@
  *     end asked for is written in the subscription's own notes, and the
  *     subscription is PAUSED there as soon as no wanted payment is left: a
  *     pause makes no further payment and can be undone. When the day comes it
- *     is cancelled. Any read that finds this undone does it again.
+ *     is cancelled. A pause asked for is written there too.
+ *   - WHAT IS WRITTEN IS KEPT. Most of what is done here takes several calls,
+ *     and any of them can fail. So an end or a pause is written down first,
+ *     and taken off last when it is taken back; every read puts the
+ *     subscription and its waiting debits where the notes say (`keep`). A
+ *     call that failed half way is finished, or undone, by whatever comes
+ *     next: the same call again, or a mere look.
  *   - Pausing or ending does not stop a payment GoCardless has already made.
  *     One that has not gone to the bank is cancelled here; one that has is
  *     collected, and the member keeps the time it pays for.
@@ -64,11 +70,11 @@ import {
   type WebhookDelivery,
 } from '@adminium/add-on-host/contracts';
 
-import { asObject, createClient, isError, isRefusal, linkOf, list, metaOf, momentOf, noWayBack, text, type Json } from './client.ts';
+import { asObject, createClient, isError, isRefusal, linkOf, list, metaOf, momentOf, noWayBack, text, type Json, type Refusal } from './client.ts';
 import { decimalOf, readMinor, toCollect, toMinor } from './money.ts';
 import { pageLanguage } from './locale.ts';
 import { membershipNews, worstFirst } from './news.ts';
-import { chargeDay, DAY_MS, dayMs, later, markOf, notesOf, notesText, priceRefOf, termsOf, type Notes, type Terms } from './terms.ts';
+import { chargeDay, DAY_MS, dayMs, dayText, later, markOf, notesOf, notesText, priceRefOf, termsOf, type Notes, type Terms } from './terms.ts';
 import { GOCARDLESS_ADD_ON_KEY, type GocardlessOptions } from './transport.ts';
 import { MAX_INTERVAL, META, METHOD, PATHS, SCHEMES, SIGNUP_LIFETIME_MS } from './wire.ts';
 
@@ -92,6 +98,10 @@ interface Charge {
   day: number;
   fee: boolean;
   scheme: string | null;
+  /** Which of the subscription's own days it is for, counted from its start; null when that cannot be told. */
+  slot: number | null;
+  /** The end of the time it pays for. */
+  end: number;
 }
 
 /** A subscription with everything a call reads of it. */
@@ -108,8 +118,12 @@ interface Held {
 const FAILED = new Set(['failed', 'charged_back']);
 const PAID = new Set(['confirmed', 'paid_out']);
 const VOID = new Set(['cancelled', 'customer_approval_denied']);
-/** What a debit asked for by hand, in place of one that was stopped, carries where a sign-up keeps its notes. */
-const IN_PLACE = 'period';
+/** Not gone to the bank yet: it can still be stopped. */
+const WAITING = new Set(['pending_submission', 'pending_customer_approval']);
+/** What a debit asked for here, in place of one the subscription will not make, carries where a sign-up keeps its notes: the day it is for. */
+const IN_PLACE = 'for:';
+/** A change is tried so often against a look that pauses the subscription again meanwhile. */
+const TRIES = 3;
 
 const stateOfCharge = (charge: Charge): SubscriptionPeriod['state'] => (PAID.has(charge.status) ? 'paid' : FAILED.has(charge.status) ? 'failed' : VOID.has(charge.status) ? 'void' : charge.status === 'submitted' ? 'processing' : 'open');
 
@@ -118,28 +132,48 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
   const client = createClient(context, { now });
   const { live, request } = client;
 
-  const endOf = (charge: Charge, terms: Terms | null): number => later(charge.day, terms?.every ?? 'month', terms?.count ?? 1);
-
   // ─── reading a subscription ──────────────────────────────────────────────
 
-  function chargeOf(body: Json, fee: boolean): Charge | null {
+  /** The days a subscription charges on by its own calendar, weekends included: the so-manieth from its start. */
+  type Calendar = (slot: number) => number;
+  function calendarOf(body: Json, terms: Terms | null): Calendar | null {
+    const start = dayMs(body['start_date']);
+    return start === null || terms === null ? null : (slot) => later(start, terms.every, terms.count * slot);
+  }
+  /** The slot a day falls in: a debit is taken on its day or, over a weekend or a holiday, a few days after it. */
+  function slotAt(calendar: Calendar, day: number): number {
+    let slot = 0;
+    while (slot < 5_000 && calendar(slot + 1) <= day) slot += 1;
+    return slot;
+  }
+
+  function chargeOf(body: Json, ref: string, terms: Terms | null, calendar: Calendar | null): Charge | null {
     const id = text(body['id']);
     const minor = readMinor(body['amount']);
     const currency = text(body['currency'])?.toUpperCase() ?? null;
     const day = dayMs(body['charge_date']) ?? dayMs(body['created_at']);
-    return id === null || minor === null || minor === 0 || currency === null || day === null ? null : { id, status: text(body['status']) ?? 'pending_submission', minor, currency, day, fee, scheme: text(body['scheme']) };
+    if (id === null || minor === null || minor === 0 || currency === null || day === null) return null;
+    const note = metaOf(body, META.notes);
+    const inPlace = note?.startsWith(IN_PLACE) === true ? dayMs(note.slice(IN_PLACE.length)) : null;
+    const fee = isFee(body, ref);
+    const slot = fee || calendar === null ? null : slotAt(calendar, inPlace ?? day);
+    // One in place of another may be taken later than its day, and still pays for that one's time only.
+    const end = inPlace === null || slot === null ? later(day, terms?.every ?? 'month', terms?.count ?? 1) : Math.max(calendar!(slot + 1), day + DAY_MS);
+    return { id, status: text(body['status']) ?? 'pending_submission', minor, currency, day, fee, scheme: text(body['scheme']), slot, end };
   }
 
   /** Whether a payment of a subscription's mandate is its joining fee: asked for beside the subscription, and not in place of a debit of it. */
-  const isFee = (body: Json, ref: string): boolean => linkOf(body, 'subscription') === null && metaOf(body, META.price) === ref && metaOf(body, META.notes) !== IN_PLACE;
+  const isFee = (body: Json, ref: string): boolean => linkOf(body, 'subscription') === null && metaOf(body, META.price) === ref && metaOf(body, META.notes)?.startsWith(IN_PLACE) !== true;
 
   /** Everything a subscription took: its mandate is its alone, so its payments are the mandate's. */
-  async function chargesOf(ref: string, mandate: string | null): Promise<Charge[] | ProviderError> {
+  async function chargesOf(ref: string, body: Json, terms: Terms | null): Promise<Charge[] | ProviderError> {
+    const mandate = linkOf(body, 'mandate');
     const rows = await client.all(PATHS.payments, 'payments', mandate === null ? { subscription: ref } : { mandate });
     if (isError(rows)) return rows;
+    const calendar = calendarOf(body, terms);
     return rows
       .filter((one) => linkOf(one, 'subscription') === ref || metaOf(one, META.price) === ref)
-      .map((one) => chargeOf(one, isFee(one, ref)))
+      .map((one) => chargeOf(one, ref, terms, calendar))
       .filter((one): one is Charge => one !== null)
       .sort((a, b) => a.day - b.day || Number(b.fee) - Number(a.fee) || (a.id < b.id ? -1 : 1));
   }
@@ -151,7 +185,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
     let notes = notesOf(metaOf(body, META.notes));
     const terms = termsOf(metaOf(body, META.price));
     const mandate = linkOf(body, 'mandate');
-    const charges = await chargesOf(ref, mandate);
+    const charges = await chargesOf(ref, body, terms);
     if (isError(charges)) return charges;
     // With its last payment made it takes no more changes, whatever it is called: GoCardless says `finished` only later.
     const spent = status === 'finished' || (status === 'active' && readMinor(body['count']) !== null && list(body['upcoming_payments']).length === 0 && charges.some((one) => !one.fee));
@@ -178,7 +212,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
   const periodsIn = (held: Held): Charge[] => held.charges.filter((one) => !one.fee && !VOID.has(one.status));
   /** The end of the time that is paid for or whose money has gone to be collected; null when there is none. */
   function paidEnd(held: Held): number | null {
-    const ends = periodsIn(held).filter((one) => PAID.has(one.status) || one.status === 'submitted').map((one) => endOf(one, held.terms));
+    const ends = periodsIn(held).filter((one) => PAID.has(one.status) || one.status === 'submitted').map((one) => one.end);
     return ends.length === 0 ? null : Math.max(...ends);
   }
 
@@ -208,7 +242,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
   /** Cancels the payments that have not gone to the bank and are due on or after a day. */
   async function stopCharges(held: Held, from: number): Promise<ProviderError | null> {
     for (const charge of held.charges) {
-      if (charge.status !== 'pending_submission' && charge.status !== 'pending_customer_approval') continue;
+      if (!WAITING.has(charge.status)) continue;
       if (charge.day < from) continue;
       // Gone to the bank a moment ago: it is collected, and pays for its time.
       const failed = await act(PATHS.paymentCancel(charge.id), 'payments', ['cancellation_failed']);
@@ -217,95 +251,187 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
     return null;
   }
 
-  /** The notes of a subscription that takes no more changes are kept on its mandate, which is its alone. */
-  async function writeNotes(held: Held, notes: Notes): Promise<Json | ProviderError> {
-    if (held.status === 'finished' && held.mandate !== null) return request('PUT', PATHS.mandate(held.mandate), 'mandates', { metadata: { [META.notes]: notesText(notes) } });
-    return request('PUT', PATHS.subscription(held.ref), 'subscriptions', { metadata: { [META.owner]: metaOf(held.body, META.owner) ?? '', [META.price]: metaOf(held.body, META.price) ?? '', [META.notes]: notesText(notes) } });
-  }
-
+  const pauseIt = (ref: string, settled: readonly string[]): Promise<ProviderError | null> => act(PATHS.subscriptionAction(ref, 'pause'), 'subscriptions', settled);
   const wake = (ref: string): Promise<ProviderError | null> => act(PATHS.subscriptionAction(ref, 'resume'), 'subscriptions', ['subscription_not_paused']);
 
+  const metaWith = (held: Held, notes: Notes, price = metaOf(held.body, META.price) ?? ''): Json => ({ [META.owner]: metaOf(held.body, META.owner) ?? '', [META.price]: price, [META.notes]: notesText(notes) });
+
   /**
-   * GoCardless changes nothing on a subscription that is paused, its metadata
-   * included: it is started again for the change, and paused again whether or
-   * not the change was taken.
+   * Changes a subscription. GoCardless changes nothing on one that is paused,
+   * its metadata included: it is started for the change. A look at the same
+   * moment may pause it again before the change is through, so that is tried again.
    */
-  async function whileAwake<T extends object>(held: Held, change: () => Promise<T>): Promise<T | ProviderError> {
-    if (held.status !== 'paused') return change();
-    const woken = await wake(held.ref);
-    if (woken !== null) return woken;
-    const done = await change();
-    const failed = await act(PATHS.subscriptionAction(held.ref, 'pause'), 'subscriptions', ['subscription_cannot_be_paused']);
-    if (failed !== null) return failed;
-    // A debit made in between is stopped too.
-    const after = await hold(held.ref);
-    if (isError(after)) return after;
-    return (await stopCharges({ ...after, charges: after.charges.filter((one) => !one.fee) }, now())) ?? done;
+  async function change(held: Held, body: Json): Promise<Json | Refusal> {
+    for (let tries = 1; ; tries += 1) {
+      if (held.status === 'paused' || tries > 1) {
+        const woken = await client.call('POST', PATHS.subscriptionAction(held.ref, 'resume'), 'subscriptions', {});
+        if (isRefusal(woken) && !woken.reasons.includes('subscription_not_paused')) return woken;
+      }
+      const done = await client.call('PUT', PATHS.subscription(held.ref), 'subscriptions', body);
+      if (!isRefusal(done) || !done.reasons.includes('subscription_not_active') || held.status === 'pending_customer_approval' || tries === TRIES) return done;
+    }
+  }
+
+  /** The notes of a subscription that takes no more changes are kept on its mandate, which is its alone. */
+  async function writeNotes(held: Held, notes: Notes): Promise<ProviderError | null> {
+    const done = held.status === 'finished' && held.mandate !== null ? await client.call('PUT', PATHS.mandate(held.mandate), 'mandates', { metadata: { [META.notes]: notesText(notes) } }) : await change(held, { metadata: metaWith(held, notes) });
+    return isRefusal(done) ? done.error : null;
   }
 
   /**
-   * A subscription that goes on does not make a stopped debit again: GoCardless
-   * goes to the one after it. A stopped debit whose day is still to come is
-   * asked for anew, or the member would have that time, and the joining fee, for nothing.
+   * A change of one that is, and stays, stopped. That it is paused goes with
+   * the change, for one that was paused in GoCardless itself as well: were the
+   * next call lost, a look would pause it again. It is paused again whether or
+   * not the change was taken.
    */
-  async function askAgain(ref: string): Promise<ProviderError | null> {
-    const held = await hold(ref);
-    if (isError(held)) return held;
-    const { mandate, body } = held;
-    if (held.status !== 'active' || mandate === null) return null;
-    for (const fee of [true, false]) {
-      const own = held.charges.filter((one) => one.fee === fee);
-      const lost = own.filter((one) => one.status === 'cancelled' && one.day > now()).at(-1);
-      if (lost === undefined || own.some((one) => !VOID.has(one.status) && one.day >= lost.day - ROLL_MS)) continue;
-      const found = await request('GET', PATHS.mandate(mandate), 'mandates');
-      if (isError(found)) return found;
-      const day = Math.max(lost.day, dayMs(found['next_possible_charge_date']) ?? 0);
-      const next = nextDay(held);
-      const until = endOf(lost, held.terms) - ROLL_MS;
-      if (!fee && (day >= until || (next !== null && next < until))) continue;
-      const made = await client.create(
-        PATHS.payments,
-        'payments',
-        {
-          amount: fee ? lost.minor : (readMinor(body['amount']) ?? lost.minor),
-          currency: lost.currency,
-          charge_date: new Date(day).toISOString().slice(0, 10),
-          ...(text(body['name']) === null ? {} : { description: text(body['name']) }),
-          metadata: { [META.owner]: metaOf(body, META.owner) ?? '', [META.price]: ref, ...(fee ? {} : { [META.notes]: IN_PLACE }) },
-          links: { mandate },
-        },
-        `again:${lost.id}`,
-      );
-      if (isRefusal(made)) return made.error;
+  async function whileStopped(held: Held, body: (notes: Notes) => Json, notes: Notes): Promise<Json | Refusal> {
+    if (held.status !== 'paused') return change(held, body(notes));
+    const done = await change(held, body(held.notes.e === undefined ? { ...notes, p: true } : notes));
+    const failed = await pauseIt(held.ref, ['subscription_cannot_be_paused']);
+    if (isRefusal(done) && held.notes.e === undefined && held.notes.p === undefined) {
+      // Nothing is written down to stop what was made in between by.
+      const after = await hold(held.ref);
+      if (!isError(after)) await stopCharges({ ...after, charges: after.charges.filter((one) => !one.fee) }, now());
+    }
+    return isRefusal(done) || failed === null ? done : { error: failed, status: 0, reasons: [], conflicting: null, refundIn: null };
+  }
+
+  /**
+   * The days that were passed over: a stopped debit is never made again (with
+   * a set number of payments it even counts as made), and one that fell due
+   * during a pause was not made at all. (Of a set number that one is made at
+   * the end instead, so asking for it would take one too many.) From the last
+   * debit that stands to the next one GoCardless will make, without those
+   * whose time is over.
+   */
+  function passedOver(held: Held): { slot: number; day: number; stopped: number }[] {
+    const calendar = calendarOf(held.body, held.terms);
+    if (calendar === null || !['active', 'paused', 'finished'].includes(held.status)) return [];
+    const own = held.charges.filter((one) => !one.fee && one.slot !== null);
+    const next = held.status === 'paused' ? dayMs(held.body['earliest_charge_date_after_resume']) : nextDay(held);
+    const counted = readMinor(held.body['count']) !== null;
+    const until = next !== null ? slotAt(calendar, next) : counted ? own.reduce((last, one) => Math.max(last, one.slot! + 1), 0) : 0;
+    const out: { slot: number; day: number; stopped: number }[] = [];
+    for (let slot = own.reduce((last, one) => (VOID.has(one.status) ? last : Math.max(last, one.slot!)), -1) + 1; slot < until; slot += 1) {
+      const stopped = own.filter((one) => one.slot === slot).length;
+      // One that runs may have made it this second, and the list not say so yet: only what is seen to be stopped counts.
+      if (calendar(slot + 1) > now() && (stopped > 0 || (held.status !== 'active' && !counted))) out.push({ slot, day: calendar(slot), stopped });
+    }
+    return out;
+  }
+
+  /** Asks for one payment on the mandate, on its day or the first one that can still be made. Once: its key says what for. */
+  async function ask(held: Held, asked: { minor: number; day: number; note?: string; key: string }): Promise<ProviderError | null> {
+    const found = await request('GET', PATHS.mandate(held.mandate!), 'mandates');
+    if (isError(found)) return found;
+    const name = text(held.body['name']);
+    const made = await client.create(
+      PATHS.payments,
+      'payments',
+      {
+        amount: asked.minor,
+        currency: text(held.body['currency'])?.toUpperCase(),
+        charge_date: dayText(Math.max(asked.day, dayMs(found['next_possible_charge_date']) ?? 0)),
+        ...(name === null ? {} : { description: name }),
+        metadata: { [META.owner]: metaOf(held.body, META.owner) ?? '', [META.price]: held.ref, ...(asked.note === undefined ? {} : { [META.notes]: asked.note }) },
+        links: { mandate: held.mandate! },
+      },
+      asked.key,
+    );
+    return isRefusal(made) ? made.error : null;
+  }
+
+  /**
+   * What a subscription that goes on will not take by itself is asked for, or
+   * the member would have that time, and the joining fee, for nothing.
+   */
+  async function askAgain(held: Held): Promise<ProviderError | null> {
+    if (held.mandate === null) return null;
+    const amount = readMinor(held.body['amount']);
+    const fees = held.charges.filter((one) => one.fee);
+    const lost = fees.at(-1);
+    if (lost !== undefined && lost.day > now() && fees.every((one) => VOID.has(one.status))) {
+      const failed = await ask(held, { minor: lost.minor, day: lost.day, key: `again:${held.ref}:fee:${String(fees.length)}` });
+      if (failed !== null) return failed;
+    }
+    for (const { day, stopped } of amount === null ? [] : passedOver(held)) {
+      const failed = await ask(held, { minor: amount!, day, note: `${IN_PLACE}${dayText(day)}`, key: `again:${held.ref}:${dayText(day)}:${String(stopped)}` });
+      if (failed !== null) return failed;
     }
     return null;
   }
 
-  /** Keeps an end that was asked for: nothing is charged for time after it, and once it has come the subscription is cancelled. */
-  async function keepEnd(held: Held): Promise<Held | ProviderError> {
-    const end = endingAt(held);
-    if (end === null || held.status === 'cancelled') return held;
-    if (now() >= end) {
-      if (held.status === 'finished') return held;
-      const failed = await act(PATHS.subscriptionAction(held.ref, 'cancel'), 'subscriptions', ['cancellation_failed']);
-      if (failed !== null) return failed;
-      return hold(held.ref);
-    }
-    const paid = held.notes.e!.paid;
-    const next = nextDay(held);
-    const from = paid ? end - ROLL_MS : held.notes.e!.at - ROLL_MS;
-    // Ended before anything was taken: the joining fee goes too. Else it was owed with the first debit, and stands.
-    const charges = held.charges.filter((one) => !one.fee || firstDay(held) !== null);
-    const waiting = charges.some((one) => (one.status === 'pending_submission' || one.status === 'pending_customer_approval') && one.day >= from);
-    const run = held.status === 'active' && (paid || (next !== null && next >= from));
-    if (!run && !waiting) return held;
-    if (run) {
-      const failed = await act(PATHS.subscriptionAction(held.ref, 'pause'), 'subscriptions', ['subscription_already_ended']);
-      if (failed !== null) return failed;
-    }
-    const failed = await stopCharges({ ...held, charges }, from);
+  /** A joining fee nobody asked for yet: the call that should have was lost, or refused. */
+  const feeMissing = (held: Held): boolean =>
+    (held.notes.j ?? 0) > 0 && held.notes.r !== undefined && held.notes.e === undefined && held.mandate !== null && held.status !== 'cancelled' && held.status !== 'customer_approval_denied' && !held.charges.some((one) => one.fee);
+  /**
+   * Asked for with the first charge, or as soon after it as it can be.
+   * GoCardless away is asked again by the next look. A fee it refuses is
+   * written down and told as one that failed (`periods`): it is collected
+   * another way, so it is never asked for again.
+   */
+  async function askFee(held: Held): Promise<Held | ProviderError> {
+    if (held.notes.x === true) return held;
+    const failed = await ask(held, { minor: held.notes.j!, day: dayMs(held.body['start_date']) ?? 0, key: `fee:${held.notes.r!}` });
+    if (failed === null) return hold(held.ref);
+    if (failed.retryable) return failed;
+    return held.status === 'active' ? ((await writeNotes(held, { ...held.notes, x: true })) ?? hold(held.ref)) : held;
+  }
+
+  /** Starts a stopped subscription again, with what it will not take by itself asked for first: while it is stopped, nothing else is made. */
+  async function goOn(held: Held): Promise<ProviderError | null> {
+    return (await askAgain(held)) ?? (held.status === 'paused' ? wake(held.ref) : null);
+  }
+
+  /** Takes an end or a pause back. The note goes last: interrupted before that it still stands, and the next look keeps it. */
+  async function takeBack(held: Held): Promise<Held | ProviderError> {
+    const { e: _end, p: _pause, ...kept } = held.notes;
+    const started: Held = held.status === 'paused' ? { ...held, status: 'active' } : held;
+    const failed = (await goOn(held)) ?? (held.notes.e === undefined && held.notes.p === undefined ? null : await writeNotes(started, kept));
     if (failed !== null) return failed;
-    return hold(held.ref);
+    return settled(await hold(held.ref));
+  }
+
+  /**
+   * After a stop or a start: where the notes no longer ask for a stop, but a
+   * call that read them a moment before stopped it all the same, it goes on.
+   */
+  async function settled(after: Held | ProviderError): Promise<Held | ProviderError> {
+    if (isError(after) || after.notes.e !== undefined || after.notes.p !== undefined || !['active', 'paused'].includes(after.status)) return after;
+    if (after.status === 'active' && passedOver(after).length === 0) return after;
+    const failed = await goOn(after);
+    return failed ?? hold(after.ref);
+  }
+
+  /** Puts a subscription and its waiting debits where its notes say. */
+  async function keep(held: Held): Promise<Held | ProviderError> {
+    const { ref, notes } = held;
+    if (held.status === 'cancelled' || held.status === 'customer_approval_denied') {
+      // Over: nothing more is taken, whoever ended it and wherever that stopped half way.
+      if (!held.charges.some((one) => WAITING.has(one.status))) return held;
+      return (await stopCharges(held, 0)) ?? hold(ref);
+    }
+    const end = endingAt(held);
+    if (end === null && notes.p === undefined) {
+      return feeMissing(held) ? askFee(held) : held;
+    }
+    if (end !== null && now() >= end) {
+      if (held.status !== 'finished') {
+        const failed = await act(PATHS.subscriptionAction(ref, 'cancel'), 'subscriptions', ['cancellation_failed']);
+        if (failed !== null) return failed;
+      } else if (!held.charges.some((one) => WAITING.has(one.status))) return held;
+      return (await stopCharges(held, 0)) ?? hold(ref);
+    }
+    const paid = notes.e?.paid === true;
+    const from = end === null || notes.p !== undefined ? 0 : (paid ? end : notes.e!.at) - ROLL_MS;
+    // Ended before anything was taken: the joining fee goes too. Else it was owed with the first debit, and stands.
+    const charges = held.charges.filter((one) => !one.fee || (end !== null && firstDay(held) !== null));
+    const waiting = charges.some((one) => WAITING.has(one.status) && one.day >= from);
+    const next = nextDay(held);
+    const run = held.status === 'active' && (paid || notes.p !== undefined || (next !== null && next >= from));
+    if (!run && !waiting) return held;
+    const failed = (run ? await pauseIt(ref, ['subscription_already_ended', 'subscription_cannot_be_paused']) : null) ?? (await stopCharges({ ...held, charges }, from));
+    return failed ?? settled(await hold(ref));
   }
 
   // ─── how it stands ───────────────────────────────────────────────────────
@@ -333,7 +459,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
       if (!FAILED.has(charge.status)) break;
       failures += 1;
     }
-    const lastEnd = periodsIn(held).reduce<number | null>((end, one) => Math.max(end ?? 0, endOf(one, terms)), null);
+    const lastEnd = periodsIn(held).reduce<number | null>((end, one) => Math.max(end ?? 0, one.end), null);
     const asked = endingAt(held);
     const first = firstDay(held);
     let status: SubscriptionStatus;
@@ -341,7 +467,9 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
     let cancelAt: number | null = null;
     let atPeriodEnd = false;
     // Its last payment made (a set number of them): it runs to the end of what that one pays for, and is then over.
-    const over = held.status === 'finished' && (lastEnd === null || now() >= lastEnd || (asked !== null && now() >= asked));
+    // (With every one of them stopped, to the end that was asked for: until then it can be taken back.)
+    const upTo = lastEnd ?? asked;
+    const over = held.status === 'finished' && (upTo === null || now() >= upTo || (asked !== null && now() >= asked));
     if (held.status === 'cancelled' || held.status === 'customer_approval_denied') {
       status = 'ended';
       const at = await endedAt(held);
@@ -349,7 +477,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
       ended = at;
     } else if (over) {
       status = 'ended';
-      ended = Math.min(asked ?? Infinity, lastEnd ?? now());
+      ended = Math.min(asked ?? Infinity, upTo ?? now());
     } else if (held.status === 'pending_customer_approval') {
       status = 'pending';
     } else if (held.status === 'paused' && notes.e === undefined) {
@@ -357,7 +485,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
     } else {
       // A first day asked for and not reached is a charge held back; the days a new mandate needs are not.
       status = notes.f !== null && first !== null && first > now() ? 'delayed' : failures > 0 ? 'past_due' : 'active';
-      if (held.status === 'finished') cancelAt = lastEnd;
+      if (held.status === 'finished') cancelAt = upTo;
       else if (notes.e !== undefined) {
         if (notes.e.paid) atPeriodEnd = true;
         else cancelAt = asked;
@@ -365,7 +493,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
     }
     const running = status !== 'ended' && status !== 'pending' && status !== 'delayed' && latest !== null;
     const start = running ? latest.day : null;
-    let end = running ? endOf(latest, terms) : null;
+    let end = running ? latest.end : null;
     if (start !== null && end !== null && held.status === 'active') {
       // The next debit is where the time being served runs to: a made one, else the next one announced.
       const made = periodsIn(held).find((one) => one.day > now())?.day ?? nextDay(held);
@@ -404,7 +532,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
   async function current(ref: string): Promise<{ held: Held; state: SubscriptionState } | ProviderError> {
     const read = await hold(ref);
     if (isError(read)) return read;
-    const held = await keepEnd(read);
+    const held = await keep(read);
     if (isError(held)) return held;
     const state = await stateOf(held);
     return isError(state) ? state : { held, state };
@@ -485,26 +613,10 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
     }
     const subscriptionRef = text(body['id']);
     if (subscriptionRef === null) return providerError('UNAVAILABLE', 'GoCardless made the subscription but sent no id.');
-    if (notes.j !== null && notes.j > 0 && text(body['status']) !== 'cancelled') {
-      const charged = await client.all(PATHS.payments, 'payments', { mandate }, 1);
-      if (isError(charged)) return charged;
-      if (!charged.some((one) => isFee(one, subscriptionRef))) {
-        const made = await client.create(
-          PATHS.payments,
-          'payments',
-          {
-            amount: notes.j,
-            currency: terms.currency,
-            // With the first charge, never before it.
-            ...(text(body['start_date']) === null ? {} : { charge_date: text(body['start_date']) }),
-            ...(terms.name === '' ? {} : { description: terms.name }),
-            metadata: { [META.owner]: owner, [META.price]: subscriptionRef },
-            links: { mandate },
-          },
-          `fee:${ref}`,
-        );
-        if (isRefusal(made)) return made.error;
-      }
+    if (notes.j !== null && notes.j > 0) {
+      // The subscription stands whatever becomes of this: every look at it asks for a fee that is missing.
+      const held = await holdOf(body);
+      if (!isError(held) && feeMissing(held)) await askFee(held);
     }
     return subscriptionRef;
   }
@@ -641,9 +753,15 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
     async periods(subscriptionRef: string, query: PeriodsQuery): Promise<SubscriptionPeriods | ProviderError> {
       const from = query.cursor === null ? 0 : /^\d{1,6}$/.test(query.cursor) ? Number(query.cursor) : null;
       if (from === null) return providerError('INVALID_REQUEST', 'The cursor is not one this list gave.');
-      const held = await hold(subscriptionRef);
+      const read = await hold(subscriptionRef);
+      const held = isError(read) ? read : await keep(read);
       if (isError(held)) return held;
-      const rows = held.charges
+      const day = dayMs(held.body['start_date']) ?? momentOf(held.body['created_at']) ?? now();
+      const fee = decimalOf(held.notes.j ?? 0);
+      const unasked: SubscriptionPeriod[] = !feeMissing(held) || (query.since !== null && day < query.since)
+        ? []
+        : [{ periodRef: `fee:${held.notes.r!}`, kind: 'fee', state: 'failed', amount: fee, currency: text(held.body['currency'])?.toUpperCase() ?? '', joiningFee: fee, start: day, end: day, chargeRef: null, paidWith: null, paidAt: null, failureMessage: 'GoCardless refused to ask for the joining fee, so it was not debited.' }];
+      const charged = held.charges
         .filter((one) => query.since === null || one.day >= query.since)
         .map((one): SubscriptionPeriod => {
           const state = stateOfCharge(one);
@@ -656,7 +774,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
             currency: one.currency,
             joiningFee: one.fee ? decimalOf(one.minor) : null,
             start: one.day,
-            end: one.fee ? one.day : endOf(one, held.terms),
+            end: one.fee ? one.day : one.end,
             chargeRef: state === 'paid' || state === 'processing' ? one.id : null,
             paidWith: state === 'paid' || state === 'processing' ? { method: METHOD, label, delayed: true } : null,
             // The day it left the member's account: GoCardless keeps no moment for it.
@@ -664,6 +782,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
             failureMessage: state === 'failed' ? (one.status === 'charged_back' ? 'The member’s bank took this debit back.' : 'The member’s bank did not pay this debit.') : null,
           };
         });
+      const rows = [...unasked, ...charged];
       const page = rows.slice(from, from + PERIODS_PAGE);
       const more = from + PERIODS_PAGE < rows.length;
       return { ok: true, periods: page, cursor: more ? String(from + PERIODS_PAGE) : null, more, livemode: live };
@@ -678,7 +797,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
         // One GoCardless calls finished may not be cancelled there: its end is written down as well.
         if (held.status === 'finished') {
           const written = await writeNotes(held, { ...held.notes, e: { at: now(), paid: false } });
-          if (isError(written)) return written;
+          if (written !== null) return written;
         }
         const failed = await act(PATHS.subscriptionAction(subscriptionRef, 'cancel'), 'subscriptions', ['cancellation_failed']);
         if (failed !== null) return failed;
@@ -690,8 +809,10 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
       if (typeof input.at === 'number' && !(Number.isSafeInteger(input.at) && input.at > now())) return providerError('INVALID_REQUEST', 'An end is set for a day still to come.');
       const at = typeof input.at === 'number' ? input.at : (paidEnd(held) ?? firstDay(held) ?? now());
       // Written first: a stop that is interrupted is finished by the next read.
-      const written = await whileAwake(held, () => writeNotes(held, { ...held.notes, e: { at, paid: input.at === 'period_end' } }));
-      return isError(written) ? written : reread(subscriptionRef);
+      const notes: Notes = { ...held.notes, e: { at, paid: input.at === 'period_end' } };
+      if (held.status === 'finished') return (await writeNotes(held, notes)) ?? reread(subscriptionRef);
+      const written = await whileStopped(held, (kept) => ({ metadata: metaWith(held, kept) }), notes);
+      return isRefusal(written) ? written.error : reread(subscriptionRef);
     },
 
     async undoCancel(subscriptionRef: string): Promise<SubscriptionState | ProviderError> {
@@ -699,16 +820,8 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
       if (isError(found)) return found;
       const { held } = found;
       if (held.notes.e === undefined) return found.state;
-      const { e: _end, ...kept } = held.notes;
-      // Started first, as a paused one takes no change. Interrupted here, the end is still written down, and the next read keeps it.
-      if (held.status === 'paused') {
-        const failed = await wake(subscriptionRef);
-        if (failed !== null) return failed;
-      }
-      const lost = await askAgain(subscriptionRef);
-      if (lost !== null) return lost;
-      const written = await writeNotes(held, kept);
-      return isError(written) ? written : reread(subscriptionRef);
+      const back = await takeBack(held);
+      return isError(back) ? back : stateOf(back);
     },
 
     async pause(subscriptionRef: string): Promise<SubscriptionState | ProviderError> {
@@ -718,11 +831,8 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
       if (state.status === 'paused') return state;
       if (held.notes.e !== undefined) return providerError('INVALID_REQUEST', 'This membership is ending, so there is nothing to pause.');
       if (held.status === 'finished') return providerError('INVALID_REQUEST', 'The last payment has been made, so there is nothing to pause.');
-      const failed = await act(PATHS.subscriptionAction(subscriptionRef, 'pause'), 'subscriptions');
-      if (failed !== null) return failed;
-      // GoCardless goes on collecting what it has made: the next period's, where it can still be stopped, is.
-      const stopped = await stopCharges({ ...held, charges: held.charges.filter((one) => !one.fee) }, now());
-      return stopped ?? reread(subscriptionRef);
+      // Written first, and kept by the look that follows: it stops the next period's debit too, where that can still be stopped.
+      return (await writeNotes(held, { ...held.notes, p: true })) ?? reread(subscriptionRef);
     },
 
     async resume(subscriptionRef: string, input: ResumeInput): Promise<SubscriptionState | ProviderError> {
@@ -730,9 +840,19 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
       const found = await changeable(subscriptionRef);
       if (isError(found)) return found;
       if (found.state.status !== 'paused') return found.state;
-      const end = paidEnd(found.held);
+      // Until the paid time is over, or the first day comes of one that has paid nothing yet.
+      const end = paidEnd(found.held) ?? firstDay(found.held);
       if (end === null || end <= now()) return providerError('INVALID_REQUEST', 'The paid period has ended; the member signs up again.');
-      return (await wake(subscriptionRef)) ?? (await askAgain(subscriptionRef)) ?? reread(subscriptionRef);
+      let { held } = found;
+      if (held.status === 'paused' && held.notes.p === undefined) {
+        // Paused in GoCardless itself: written down first, so that a start which stops half way is no start.
+        const written = await whileStopped(held, (notes) => ({ metadata: metaWith(held, notes) }), held.notes);
+        const again = isRefusal(written) ? written.error : await current(subscriptionRef);
+        if (isError(again)) return again;
+        held = again.held;
+      }
+      const back = await takeBack(held);
+      return isError(back) ? back : stateOf(back);
     },
 
     async changePrice(subscriptionRef: string, input: ChangeInput): Promise<ChangeMade | ProviderError> {
@@ -748,14 +868,13 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
         return providerError('INVALID_REQUEST', 'GoCardless keeps how often a subscription is charged: a change is to a price with the same period. For another one the member signs up again.');
       }
       if (held.status === 'finished') return providerError('INVALID_REQUEST', 'The last payment has been made, so there is nothing left to change.');
-      const changed = await whileAwake(held, () =>
-        client.call('PUT', PATHS.subscription(subscriptionRef), 'subscriptions', {
-          amount: target.minor * input.quantity,
-          ...(target.name === '' ? {} : { name: target.name }),
-          metadata: { [META.owner]: metaOf(held.body, META.owner) ?? '', [META.price]: input.priceRef, [META.notes]: notesText({ ...held.notes, q: input.quantity }) },
-        }),
+      // Changed already, by a call whose answer was lost: GoCardless takes ten changes and no more.
+      if (metaOf(held.body, META.price) === input.priceRef && held.notes.q === input.quantity && readMinor(held.body['amount']) === target.minor * input.quantity) return { ok: true, subscription: found.state, approveUrl: null, differenceRef: null };
+      const changed = await whileStopped(
+        held,
+        (notes) => ({ amount: target.minor * input.quantity, ...(target.name === '' ? {} : { name: target.name }), metadata: metaWith(held, notes, input.priceRef) }),
+        { ...held.notes, q: input.quantity },
       );
-      if (isError(changed)) return changed;
       if (isRefusal(changed)) {
         return changed.reasons.includes('number_of_subscription_amendments_exceeded') ? providerError('INVALID_REQUEST', 'GoCardless changes what a subscription takes ten times at most. The member signs up again.') : changed.error;
       }

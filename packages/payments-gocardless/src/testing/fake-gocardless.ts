@@ -158,6 +158,8 @@ export function createFakeGocardless(options: FakeOptions) {
     return rolled(later(dayMs(sub['start_date'])!, UNITS[sub['interval_unit'] as string]!, Number(sub['interval']) * index));
   }
   const nextOf = (sub: Row): number => sub['_next'] as number;
+  /** What is left of a set number of payments. One that was made and stopped counts; one a pause passed over does not, and is made at the end. */
+  const leftOf = (sub: Row): number => (sub['count'] === null ? Infinity : Number(sub['count']) - [...tables['payments']!.values()].filter((one) => links(one)['subscription'] === sub.id).length);
 
   function settle(payment: Row, when = now()): void {
     const outcome = outcomes.get(links(payment)['subscription'] ?? payment.id) ?? options.outcome?.(payment) ?? 'confirmed';
@@ -168,14 +170,14 @@ export function createFakeGocardless(options: FakeOptions) {
   function catchUp(): void {
     for (const sub of tables['subscriptions']!.values()) {
       const scheme = tables['mandates']!.get(links(sub)['mandate']!)!['scheme'];
-      while (sub['status'] === 'active' && (sub['count'] === null || nextOf(sub) < Number(sub['count'])) && dayOf(sub, nextOf(sub)) <= soonestOf(scheme, now())) {
+      while (sub['status'] === 'active' && leftOf(sub) > 0 && dayOf(sub, nextOf(sub)) <= soonestOf(scheme, now())) {
         const index = nextOf(sub);
         const payment = debit(links(sub)['mandate']!, { amount: sub['amount'], currency: sub['currency'], description: sub['name'] }, dayOf(sub, index), sub.id);
         sub['_next'] = index + 1;
         tell('subscriptions', 'payment_created', sub.id, now(), { links: { subscription: sub.id, payment: payment.id } });
       }
       // GUESS: with its last payment made it reads active for hours, at the least; `finished` comes by the day that payment is taken.
-      if (sub['status'] === 'active' && sub['count'] !== null && nextOf(sub) >= Number(sub['count']) && dayOf(sub, Number(sub['count']) - 1) <= now()) {
+      if (sub['status'] === 'active' && leftOf(sub) <= 0 && dayOf(sub, nextOf(sub) - 1) <= now()) {
         sub['status'] = 'finished';
         tell('subscriptions', 'finished', sub.id);
       }
@@ -197,7 +199,7 @@ export function createFakeGocardless(options: FakeOptions) {
     if (kind === 'mandates') out['next_possible_charge_date'] = ['cancelled', 'failed', 'expired'].includes(one['status'] as string) ? null : dayText(options.instant === true ? now() : soonestOf(one['scheme'], now()));
     if (kind === 'subscriptions') {
       const upcoming: Json[] = [];
-      for (let index = nextOf(one); one['status'] === 'active' && upcoming.length < 10 && (one['count'] === null || index < Number(one['count'])); index += 1) upcoming.push({ charge_date: dayText(dayOf(one, index)), amount: one['amount'] });
+      for (let index = nextOf(one); one['status'] === 'active' && upcoming.length < Math.min(10, leftOf(one)); index += 1) upcoming.push({ charge_date: dayText(dayOf(one, index)), amount: one['amount'] });
       out['upcoming_payments'] = upcoming;
       // A changed amount is forgotten by one that was cancelled, once a payment was made at the first.
       if (one['status'] === 'cancelled') out['amount'] = one['_first'];
@@ -206,10 +208,10 @@ export function createFakeGocardless(options: FakeOptions) {
     return out;
   }
 
-  /** A resumed subscription goes on at the next day of its old rhythm the bank can still make. */
+  /** A resumed subscription goes on at the next day of its old rhythm the bank can still make; one whose debit was made and stopped is not made again. */
   function resumeAt(sub: Row): number {
     let index = 0;
-    const taken = [...tables['payments']!.values()].filter((one) => links(one)['subscription'] === sub.id && one['status'] !== 'cancelled').map((one) => dayMs(one['charge_date'])!);
+    const taken = [...tables['payments']!.values()].filter((one) => links(one)['subscription'] === sub.id).map((one) => dayMs(one['charge_date'])!);
     while (dayOf(sub, index) < soonestOf(row('mandates', links(sub)['mandate']!)['scheme'], now()) || taken.includes(dayOf(sub, index))) index += 1;
     return index;
   }
@@ -321,6 +323,13 @@ export function createFakeGocardless(options: FakeOptions) {
       if (status !== 'pending_submission' && status !== 'pending_customer_approval') throw state('cancellation_failed', 'Only a payment that has not been submitted can be cancelled');
       one['status'] = 'cancelled';
       tell(kind, 'cancelled', id);
+    } else if (kind === 'payments' && action === 'retry') {
+      // One that came back after it was paid may be asked for again; one the payer's bank took back may not.
+      if (status !== 'failed') throw state('retry_failed', 'Only failed payments can be retried');
+      if (!events.some((event) => links(event)['payment'] === id && event['action'] === 'confirmed')) throw state('retry_failed', 'Payment will be retried automatically');
+      one['status'] = 'pending_submission';
+      one['charge_date'] = dayText(soonestOf(one['scheme'], now()));
+      tell(kind, 'resubmission_requested', id, now(), { details: { origin: 'api', cause: 'payment_retried', description: '' } });
     } else if (kind === 'subscriptions' && action === 'cancel') {
       // GUESS for `finished`: only one that still read active could be asked.
       if (status === 'cancelled' || status === 'finished') throw state('cancellation_failed', 'Cancellation failed');
@@ -328,7 +337,7 @@ export function createFakeGocardless(options: FakeOptions) {
       tell(kind, 'cancelled', id);
     } else if (kind === 'subscriptions' && action === 'pause') {
       if (status !== 'active' && status !== 'paused') throw state('subscription_already_ended', 'Subscription has already ended');
-      if (one['count'] !== null && nextOf(one) >= Number(one['count'])) throw state('subscription_already_ended', 'Subscription has already ended');
+      if (leftOf(one) <= 0) throw state('subscription_already_ended', 'Subscription has already ended');
       if (status === 'paused') throw state('subscription_cannot_be_paused', 'Already paused');
       one['status'] = 'paused';
       tell(kind, 'paused', id);
@@ -354,7 +363,7 @@ export function createFakeGocardless(options: FakeOptions) {
     for (const field of Object.keys(body)) if (!['amount', 'name', 'metadata', 'payment_reference', 'retry_if_possible'].includes(field)) throw invalid(field, 'cannot be changed');
     // One that is paused takes no change at all, its metadata included; one with its last payment made neither.
     if (['paused', 'cancelled', 'pending_customer_approval'].includes(one['status'] as string)) throw state('subscription_not_active', 'Subscription not active');
-    if (one['status'] === 'finished' || (one['count'] !== null && nextOf(one) >= Number(one['count']))) throw state('subscription_already_ended', 'Subscription has already ended');
+    if (one['status'] === 'finished' || leftOf(one) <= 0) throw state('subscription_already_ended', 'Subscription has already ended');
     if (body['amount'] !== undefined && Number(body['amount']) !== one['amount']) {
       if (Number(one['_amended']) >= 10) throw state('number_of_subscription_amendments_exceeded', 'A maximum of ten amount amendments can be created against a subscription');
       if (nextOf(one) === 0) one['_first'] = Number(body['amount']);
@@ -523,7 +532,7 @@ export function createFakeGocardless(options: FakeOptions) {
       outcomes.set(ref, outcome);
     },
     /** A payment moves on by hand: taken back late, charged back, paid out. */
-    move(ref: string, status: 'failed' | 'charged_back' | 'paid_out' | 'confirmed', action: string = status): Json {
+    move(ref: string, status: 'failed' | 'charged_back' | 'paid_out' | 'confirmed', action: string = status): Row {
       row('payments', ref)['status'] = status;
       return tell('payments', action, ref);
     },
