@@ -397,7 +397,7 @@
   "Somebody waits: draft an order and tell the stock manager": "Někdo čeká: připravit objednávku a informovat vedoucího skladu",
   "When a record waits for an item that is not there, puts it on a draft order for its preferred supplier and tells the stock manager. When nobody waits any more, takes the names off the draft.": "Když záznam čeká na chybějící položku, přidá ji do konceptu objednávky u preferovaného dodavatele a informuje vedoucího skladu. Když už nikdo nečeká, odebere z konceptu jména.",
   "Somebody waits for an item new to a place: draft an order and tell the stock manager": "Někdo čeká na položku, která je na místě nová: připravit objednávku a informovat vedoucího skladu",
-  "The same, for an item the place has never held: its first stock line is made by the record that waits for it.": "Totéž pro položku, kterou místo nikdy nemělo: její první řádek zásob vytvoří záznam, který na ni čeká.",
+  "The same, for an item the place has never held: its first stock line is made by the record that waits for it.": "Totéž u položky, kterou místo nikdy nemělo: její první řádek zásob vytvoří záznam, který na ni čeká.",
   "What is waited for has changed": "Změnilo se, na co se čeká",
   "Does nobody wait any more?": "Už nikdo nečeká?",
   "Is nothing left to order?": "Nic k objednání?",

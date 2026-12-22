@@ -177,7 +177,7 @@ const asideRow = (point: Point, qty: bigint, state: string, wanted: bigint, got:
 function forWhom(line: PostingLine): string | null {
   const said = inputText(line, 'for');
   // Control characters and line ends go: this is shown in lists and on a draft order.
-  const plain = said === null ? '' : said.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim().slice(0, FOR_LENGTH);
+  const plain = said === null ? '' : said.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim().slice(0, FOR_LENGTH);
   return plain === '' ? null : plain;
 }
 

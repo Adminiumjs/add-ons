@@ -15675,7 +15675,7 @@
         "de-DE": "Dasselbe für einen Artikel, den der Ort noch nie hatte: Seine erste Bestandszeile entsteht durch den Datensatz, der auf ihn wartet.",
         "fr-FR": "La même chose pour un article que le lieu n’a jamais eu : sa première ligne de stock est créée par la fiche qui l’attend.",
         "da-DK": "Det samme for en vare, stedet aldrig har haft: dens første lagerlinje oprettes af den post, der venter på den.",
-        "cs-CZ": "Totéž pro položku, kterou místo nikdy nemělo: její první řádek zásob vytvoří záznam, který na ni čeká.",
+        "cs-CZ": "Totéž u položky, kterou místo nikdy nemělo: její první řádek zásob vytvoří záznam, který na ni čeká.",
         "ar-EG": "الأمر نفسه لصنف لم يكن في المكان من قبل: ينشئ السجل الذي ينتظره أول سطر مخزون له.",
         "zh-CN": "对该地点从未有过的物品同样处理：等待它的记录会创建其第一条库存行。",
         "zh-TW": "對該地點從未有過的品項同樣處理：等待它的記錄會建立其第一筆庫存列。"
