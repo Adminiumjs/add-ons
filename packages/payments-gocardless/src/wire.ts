@@ -4,8 +4,9 @@
  * Read from the GoCardless API reference (docs.gocardless.com/docs/
  * api-reference: billing-request, billing-request-flow, subscription, payment,
  * mandate, refund, creditor, event, webhooks, limits, responses-and-errors).
- * What the reference does not say is marked UNPROVED here and asked by
- * `scripts/sandbox-proof.mjs`.
+ * What the reference does not say was asked of a sandbox account
+ * (`scripts/sandbox-proof.mjs`), whose answers are kept in
+ * `src/testing/recorded.json`.
  */
 
 import type { PaymentMode } from '@adminium/add-on-host/contracts';
@@ -65,6 +66,9 @@ export const SCHEMES: Readonly<Record<string, { scheme: string; label: string }>
   GBP: { scheme: 'bacs', label: 'Bacs Direct Debit' },
 };
 
+/** The least GoCardless collects at a time, in the smallest unit: 1.00 in both currencies. */
+export const LEAST_MINOR = 100;
+
 /** The one way to pay this add-on offers. */
 export const METHOD = 'direct_debit';
 
@@ -95,6 +99,9 @@ export const REFUND_WAIT_DAYS = 7;
 
 /** The most refunds of one payment. */
 export const REFUNDS_MAX = 5;
+
+/** How long an event may take to appear in the list after its own time: under a second was seen. */
+export const EVENT_DELAY_MS = 3000;
 
 /** Events a list call asks for, and the pages one call reads. */
 export const EVENTS_PAGE = 200;

@@ -26,8 +26,8 @@ import {
 
 import { decimalOf, readMinor, toMinor } from './money.ts';
 import { signatureMatches } from './signature.ts';
-import { DAY_MS, dayMs, dayText } from './terms.ts';
-import { API_VERSION, EVENT_PAGES, EVENTS_PAGE, GOCARDLESS_HOSTS, IDEMPOTENCY_KEY_MAX, META, PATHS, REFUND_WAIT_DAYS, REFUNDS_MAX, SIGNATURE_HEADER, TOKEN_PREFIX, type GocardlessHosts } from './wire.ts';
+import { DAY_MS, dayText } from './terms.ts';
+import { API_VERSION, EVENT_DELAY_MS, EVENT_PAGES, EVENTS_PAGE, GOCARDLESS_HOSTS, IDEMPOTENCY_KEY_MAX, META, PATHS, REFUND_WAIT_DAYS, REFUNDS_MAX, SIGNATURE_HEADER, TOKEN_PREFIX, type GocardlessHosts } from './wire.ts';
 
 export type Json = Record<string, unknown>;
 
@@ -37,6 +37,17 @@ export const list = (value: unknown): Json[] => (Array.isArray(value) ? value.ma
 export const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
 export const linkOf = (body: Json | null, name: string): string | null => text(asObject(body?.['links'])?.[name]);
 export const metaOf = (body: Json | null, name: string): string | null => text(asObject(body?.['metadata'])?.[name]);
+/** GoCardless sends a payer back to a name only: an Adminium opened by an IP address is told so before anything is made. */
+export function noWayBack(...addresses: string[]): ProviderError | null {
+  const bare = addresses.some((one) => {
+    try {
+      return /^(\[.*\]|[\d.]+)$/.test(new URL(one).hostname);
+    } catch {
+      return false;
+    }
+  });
+  return bare ? providerError('INVALID_REQUEST', 'GoCardless sends people back to a domain name only, not to an IP address. Open Adminium under a name.') : null;
+}
 /** A moment GoCardless wrote, as epoch ms, or null. */
 export function momentOf(value: unknown): number | null {
   const at = Date.parse(text(value) ?? '');
@@ -50,6 +61,8 @@ export interface Refusal {
   readonly reasons: readonly string[];
   /** The resource an idempotency key already made. */
   readonly conflicting: string | null;
+  /** The days until a payment can be refunded, where that is why it was refused. */
+  readonly refundIn: number | null;
 }
 
 export type Method = 'GET' | 'POST' | 'PUT';
@@ -130,7 +143,8 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
       .slice(0, 6);
     const message = scrub([...new Set(said)].join(' '));
     const conflicting = errors.map((one) => text(asObject(one['links'])?.['conflicting_resource_id'])).find((one) => one !== null) ?? null;
-    const make = (code: ProviderError['code'], retryable = false): Refusal => ({ error: providerError(code, message, retryable), status, reasons, conflicting });
+    const refundIn = errors.map((one) => readMinor(asObject(one['metadata'])?.['no_of_days_until_refund_possible'])).find((one) => one !== null) ?? null;
+    const make = (code: ProviderError['code'], retryable = false): Refusal => ({ error: providerError(code, message, retryable), status, reasons, conflicting, refundIn });
     if (status === 401) return make('CREDENTIALS_REFUSED');
     if (status === 403) return make('PERMISSION_MISSING');
     if (status === 404 || status === 410) return make('NOT_FOUND');
@@ -138,8 +152,8 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     if (status >= 500) return make('UNAVAILABLE', true);
     return make('INVALID_REQUEST');
   }
-  const away = (message: string): Refusal => ({ error: providerError('UNAVAILABLE', message, true), status: 0, reasons: [], conflicting: null });
-  const no = (code: ProviderError['code'], message: string): Refusal => ({ error: providerError(code, message), status: 0, reasons: [], conflicting: null });
+  const away = (message: string): Refusal => ({ error: providerError('UNAVAILABLE', message, true), status: 0, reasons: [], conflicting: null, refundIn: null });
+  const no = (code: ProviderError['code'], message: string): Refusal => ({ error: providerError(code, message), status: 0, reasons: [], conflicting: null, refundIn: null });
 
   async function exchange(method: Method, path: string, body?: Json, key?: string): Promise<Json | Refusal> {
     if (token === '') return no('CREDENTIALS_REFUSED', `No access token is saved for ${context.mode} payments.`);
@@ -261,19 +275,17 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
   }
 
   /** Why GoCardless refused a refund, in words that say what to do. */
-  async function whyNoRefund(refused: Refusal, payment: Json): Promise<ProviderError> {
-    const { reasons, error, status } = refused;
+  async function whyNoRefund(refused: Refusal): Promise<ProviderError> {
+    const { reasons, error, status, refundIn } = refused;
     const said = (message: string): ProviderError => providerError('REFUND_REFUSED', message);
     if (error.retryable || status === 401 || status === 0) return error;
     if (reasons.includes('available_refund_amount_insufficient')) return said('Your GoCardless balance is lower than this refund. Try again once more payments have come in, or give the money back by bank transfer.');
     if (reasons.includes('number_of_refunds_exceeded')) return said(`GoCardless refunds one payment ${String(REFUNDS_MAX)} times at most.`);
     if (reasons.includes('refund_is_unreachable')) return said('The payer’s bank account cannot be reached any more. Give the money back by bank transfer.');
     if (reasons.includes('refund_payment_invalid_state')) return said('GoCardless has not collected this payment, or it came back, so there is nothing to refund.');
+    if (refundIn !== null) return said(`GoCardless refunds a payment once ${String(REFUND_WAIT_DAYS)} days have passed since it was charged. Try again from ${dayText(now() + refundIn * DAY_MS)}.`);
     const own = await creditor();
     if (!isError(own) && !own.refunds) return said(REFUNDS_OFF);
-    const charged = dayMs(payment['charge_date']);
-    const from = charged === null ? null : charged + (REFUND_WAIT_DAYS + 1) * DAY_MS;
-    if (from !== null && now() < from) return said(`GoCardless refunds a payment once ${String(REFUND_WAIT_DAYS)} days have passed since it was charged. Try again from ${dayText(from)}.`);
     return said(error.providerMessage);
   }
 
@@ -294,7 +306,7 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     if (same !== undefined) return refundOf(same, input.paymentRef);
     if (back + amount > taken) return providerError('REFUND_REFUSED', 'This is more than is left of the payment.');
     const made = await create(PATHS.refunds, 'refunds', { amount, total_amount_confirmation: back + amount, links: { payment: input.paymentRef }, metadata: { [META.owner]: mark } }, `refund:${input.idempotencyKey}`);
-    return isRefusal(made) ? whyNoRefund(made, payment) : refundOf(made.made, input.paymentRef);
+    return isRefusal(made) ? whyNoRefund(made) : refundOf(made.made, input.paymentRef);
   };
 
   const refundStatus: GocardlessClient['refundStatus'] = async (ref) => {
@@ -359,8 +371,8 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
       }
       return found;
     };
-    // Up to a second ago: an event still being written is left for the next look.
-    const end = Math.max(sinceMs, now() - 1000);
+    // An event still being written is left for the next look.
+    const end = Math.max(sinceMs, now() - EVENT_DELAY_MS);
     let until = end;
     let found = await window(until);
     for (let tries = 0; found === null && tries < 6; tries += 1) {

@@ -9,15 +9,18 @@
  * account, with read-write access. Refunds must be switched on in it. Nothing
  * of the token is ever printed, and a live token is refused.
  *
- * It drives the BUILT file (`dist/server.js`), the way the engine does, and
- * moves the bank along with the scenario simulators GoCardless has. Where the
- * sandbox lets no script fill in the payer's page it prints the page's address
- * and waits ten minutes for you to finish it with the test bank details
- * GoCardless publishes. It also asks what the API reference does not say; those answers are
- * marked ASKED, and go into `src/wire.ts`.
+ * It drives the BUILT file (`dist/server.js`), the way the engine does, once
+ * in euros (SEPA) and once in pounds (Bacs), and moves the bank along with the
+ * scenario simulators GoCardless has. It sets each debit up through the API
+ * with a made-up payer and the test bank details GoCardless publishes. With
+ * `--page` it prints the address of each payer's page instead, and waits ten
+ * minutes for you to finish it.
  *
- * It leaves sandbox mandates and payments behind, and ends every subscription
- * it made. Exit code 0: everything held.
+ * A REFUND needs a second run: GoCardless gives nothing back until seven days
+ * after the charge. A run leaves one paid payment behind, and a run three weeks
+ * later gives it back.
+ *
+ * It cancels every mandate it made but that one. Exit code 0: everything held.
  */
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -33,7 +36,6 @@ export async function prove({ module, http, token, simulate, finish, say, pause 
   const payments = () => module.createPaymentProvider({ http, credentials, mode: 'test' });
   const run = `proof-${now().toString(36)}`;
   const tally = { passed: 0, failed: 0, skipped: 0 };
-  const made = [];
   const raw = async (path) => {
     const answer = await http(`${API}${path}`, { method: 'GET', headers: { authorization: `Bearer ${token}`, 'GoCardless-Version': '2015-07-06', accept: 'application/json' } });
     return JSON.parse(await answer.text());
@@ -68,8 +70,9 @@ export async function prove({ module, http, token, simulate, finish, say, pause 
   };
 
   const pages = { successUrl: 'https://example.com/done', cancelUrl: 'https://example.com/back' };
-  const price = async (amount, maxCycles = null) => ok(await members().ensurePrice({ productKey: 'proof:members', planKey: 'one', name: 'Proof', amount, currency: 'EUR', interval: 'month', intervalCount: 1, maxCycles, idempotencyKey: `${run}-price` })).priceRef;
-  const signup = async (label, more = {}) => ({ priceRef: await price('10.00'), quantity: 1, customerRef: null, customerEmail: 'proof@example.com', locale: 'de-DE', firstChargeAt: null, joiningFee: null, ...pages, membershipId: `${run}-${label}`, idempotencyKey: `${run}-${label}`, ...more });
+  const list = async (path, name) => (await raw(path))[name] ?? [];
+  const mandateOf = async (signupRef) => (await raw(`/billing_requests/${signupRef}`)).billing_requests.links.mandate_request_mandate;
+  const letGo = async (mandate) => http(`${API}/mandates/${mandate}/actions/cancel`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'GoCardless-Version': '2015-07-06', 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ mandates: {} }) });
 
   if (!(await check('the token works, and the account may give money back', async () => {
     const answer = ok(await members().checkCredentials());
@@ -77,112 +80,243 @@ export async function prove({ module, http, token, simulate, finish, say, pause 
     hold('a live answer', answer.livemode === false);
   }))) return tally;
 
-  await check('a page asked for twice is one sign-up with two pages', async () => {
-    const input = await signup('twice');
-    const first = ok(await members().startSignup(input));
-    const again = ok(await members().startSignup({ ...input, knownRef: first.signupRef }));
-    hold('two sign-ups were made', first.signupRef === again.signupRef);
-    hold('an ended page still reads open', ok(await members().endSignup(first.signupRef)).status === 'expired');
-    const other = ok(await members().startSignup(input));
-    hold('an ended sign-up was handed out again', other.signupRef !== first.signupRef);
-    ok(await members().endSignup(other.signupRef));
-  });
+  for (const currency of ['EUR', 'GBP']) {
+    const scheme = currency === 'GBP' ? 'Bacs' : 'SEPA';
+    const mandates = [];
+    const price = async (amount, maxCycles = null) => ok(await members().ensurePrice({ productKey: 'proof:members', planKey: 'one', name: 'Proof', amount, currency, interval: 'month', intervalCount: 1, maxCycles, idempotencyKey: `${run}-price` })).priceRef;
+    const signup = async (label, more = {}) => ({ priceRef: await price('10.00'), quantity: 1, customerRef: null, customerEmail: `${run}-${currency}-${label}@example.com`, locale: currency === 'GBP' ? 'en-GB' : 'de-DE', firstChargeAt: null, joiningFee: null, ...pages, membershipId: `${run}-${currency}-${label}`, idempotencyKey: `${run}-${currency}-${label}`, ...more });
+    const join = async (label, more) => {
+      const started = ok(await members().startSignup(await signup(label, more)));
+      await finish(started.signupRef, started.url, currency);
+      const done = await until(() => members().signupStatus(started.signupRef), (one) => one.status === 'completed');
+      hold(`the sign-up is ${done.status}`, done.status === 'completed');
+      const mandate = await mandateOf(started.signupRef);
+      mandates.push(mandate);
+      return { ref: done.subscriptionRef, signupRef: started.signupRef, mandate };
+    };
+    const periods = (ref) => members().periods(ref, { since: null, cursor: null });
+    const firstPeriod = async (ref) => {
+      const { periods: rows } = await until(() => periods(ref), (one) => one.periods.length > 0);
+      hold('no debit was made', rows.length > 0);
+      return rows[0].periodRef;
+    };
+    /** The news of a payment, from the list the engine reads. */
+    const news = async (half, since, holds) => {
+      for (let tries = 0; tries < 12; tries += 1) {
+        const found = ok(await half().listMissedEvents(`${new Date(since).toISOString()}|`)).events.find(holds);
+        if (found !== undefined) return found;
+        await pause(3_000);
+      }
+      return null;
+    };
+    /** The bank is moved along: a Bacs mandate is active before anything is taken from it, a SEPA one by its first debit. */
+    const activate = async (mandate) => {
+      if (currency === 'GBP') await simulate('mandate_activated', mandate);
+    };
 
-  let ref = null;
-  const first = now() + 20 * DAY_MS;
-  const joined = await check('a member who starts later is charged first on that day, with the joining fee', async () => {
-    const started = ok(await members().startSignup(await signup('later', { firstChargeAt: first, firstChargeFor: 'start', joiningFee: '5.00' })));
-    await finish(started.signupRef, started.url);
-    const done = await until(() => members().signupStatus(started.signupRef), (one) => one.status === 'completed');
-    hold(`the sign-up is ${done.status}`, done.status === 'completed');
-    ref = done.subscriptionRef;
-    made.push(ref);
-    hold('a second subscription was made', ok(await members().signupStatus(started.signupRef)).subscriptionRef === ref);
-    const state = ok(await members().status(ref));
-    hold(`it reads ${state.status}`, state.status === 'delayed' && !state.foreign);
-    hold('it is charged too early', state.firstChargeAt >= first - DAY_MS);
-    const rows = ok(await members().periods(ref, { since: null, cursor: null })).periods;
-    hold('the joining fee is not there once', rows.filter((one) => one.kind === 'fee').length === 1);
-    return `first debit ${new Date(state.firstChargeAt).toISOString().slice(0, 10)}`;
-  });
+    await check(`${scheme}: a page asked for twice is one sign-up with two pages`, async () => {
+      const input = await signup('twice');
+      const first = ok(await members().startSignup(input));
+      const again = ok(await members().startSignup({ ...input, knownRef: first.signupRef }));
+      hold('two sign-ups were made', first.signupRef === again.signupRef);
+      hold('an ended page still reads open', ok(await members().endSignup(first.signupRef)).status === 'expired');
+      const other = ok(await members().startSignup(input));
+      hold('an ended sign-up was handed out again', other.signupRef !== first.signupRef);
+      ok(await members().endSignup(other.signupRef));
+    });
 
-  if (joined) {
-    await check('an end at the period’s end can be asked for and taken back', async () => {
-      const before = (await raw(`/subscriptions/${ref}`)).subscriptions;
-      hold('no end', ok(await members().cancel(ref, { at: 'period_end' })).cancelAtPeriodEnd === true);
-      hold('it still ends', ok(await members().undoCancel(ref)).cancelAtPeriodEnd === false);
-      const after = (await raw(`/subscriptions/${ref}`)).subscriptions;
-      asked('does a resumed subscription keep its days', `${before.upcoming_payments?.[0]?.charge_date} before, ${after.upcoming_payments?.[0]?.charge_date} after`);
+    const first = now() + 20 * DAY_MS;
+    let one = null;
+    const joined = await check(`${scheme}: a member who starts later is charged first on that day, with the joining fee`, async () => {
+      one = await join('later', { firstChargeAt: first, firstChargeFor: 'start', joiningFee: '5.00' });
+      hold('a second subscription was made', ok(await members().signupStatus(one.signupRef)).subscriptionRef === one.ref);
+      const state = ok(await members().status(one.ref));
+      hold(`it reads ${state.status}`, state.status === 'delayed' && !state.foreign);
+      hold('it is charged too early', state.firstChargeAt >= first - DAY_MS);
+      const rows = ok(await periods(one.ref)).periods;
+      hold('the joining fee is not there once', rows.filter((row) => row.kind === 'fee').length === 1);
+      return `first debit ${new Date(state.firstChargeAt).toISOString().slice(0, 10)}`;
     });
-    await check('another price is taken from the next debit', async () => {
-      const dearer = await price('12.00');
-      const change = ok(await members().changePrice(ref, { priceRef: dearer, quantity: 1, when: 'renewal', returnUrl: pages.successUrl, idempotencyKey: `${run}-change` }));
-      hold('the price is the old one', change.subscription.priceRef === dearer && change.subscription.unitAmount === '12.00');
+
+    if (joined) {
+      await check(`${scheme}: another price is taken from the next debit`, async () => {
+        const dearer = await price('12.00');
+        const change = ok(await members().changePrice(one.ref, { priceRef: dearer, quantity: 1, when: 'renewal', returnUrl: pages.successUrl, idempotencyKey: `${run}-change` }));
+        hold('the price is the old one', change.subscription.priceRef === dearer && change.subscription.unitAmount === '12.00');
+      });
+      await check(`${scheme}: ended at once before the first day, nothing is ever taken`, async () => {
+        hold('it runs on', ok(await members().cancel(one.ref, { at: 'now' })).status === 'ended');
+        hold('a debit still waits', ok(await periods(one.ref)).periods.every((row) => row.state !== 'open'));
+      });
+    }
+
+    await check(`${scheme}: a cancel taken back before the first debit asks for it and the joining fee again`, async () => {
+      const early = await join('early', { joiningFee: '5.00' });
+      const wanted = async () => ok(await periods(early.ref)).periods.filter((row) => row.state === 'open').map((row) => `${row.kind} ${row.amount} ${row.start}`).join(', ');
+      await until(() => periods(early.ref), (answer) => answer.periods.length === 2);
+      const before = await wanted();
+      ok(await members().cancel(early.ref, { at: 'period_end' }));
+      hold('a debit still waits', (await wanted()) === '');
+      ok(await members().undoCancel(early.ref));
+      hold(`it was ${before} and is ${await wanted()}`, before !== '' && before === (await wanted()));
     });
-    await check('ended at once, nothing more is taken', async () => {
+
+    let paid = null;
+    await check(`${scheme}: a member who starts now: the debit is made and paid`, async () => {
+      paid = await join('now');
+      paid.charge = await firstPeriod(paid.ref);
+      const payment = (await raw(`/payments/${paid.charge}`)).payments;
+      asked(`${scheme}: when is a payment made`, `on ${payment.created_at.slice(0, 10)} for ${payment.charge_date}`);
+      await activate(paid.mandate);
+      const since = now();
+      await simulate('payment_paid_out', paid.charge);
+      const list = await until(() => periods(paid.ref), (answer) => answer.periods[0]?.state === 'paid');
+      hold(`the period is ${list.periods[0]?.state}`, list.periods[0]?.state === 'paid');
+      const told = await news(members, since, (event) => event.periodRef === paid.charge && event.type === 'payments.confirmed');
+      hold('nobody was told', told !== null && told.kind === 'period' && told.subscriptionRef === paid.ref);
+    });
+
+    if (paid?.charge !== undefined) {
+      await check(`${scheme}: an end at the paid period's end stops the debits, and is taken back`, async () => {
+        const before = (await raw(`/subscriptions/${paid.ref}`)).subscriptions;
+        hold('no end', ok(await members().cancel(paid.ref, { at: 'period_end' })).cancelAtPeriodEnd === true);
+        hold('it still charges', (await raw(`/subscriptions/${paid.ref}`)).subscriptions.status === 'paused');
+        const back = ok(await members().undoCancel(paid.ref));
+        hold('it still ends', back.cancelAtPeriodEnd === false && back.status === 'active');
+        const after = (await raw(`/subscriptions/${paid.ref}`)).subscriptions;
+        hold('its days have moved', before.upcoming_payments[0].charge_date === after.upcoming_payments[0].charge_date);
+      });
+      await check(`${scheme}: a pause, another price while it lasts, and its end`, async () => {
+        hold('it is not paused', ok(await members().pause(paid.ref)).status === 'paused');
+        const dearer = await price('12.00');
+        const change = ok(await members().changePrice(paid.ref, { priceRef: dearer, quantity: 1, when: 'renewal', returnUrl: pages.successUrl, idempotencyKey: `${run}-paused` }));
+        hold('the change ended the pause', change.subscription.status === 'paused' && change.subscription.unitAmount === '12.00');
+        const state = ok(await members().resume(paid.ref, { at: 'renewal', idempotencyKey: `${run}-resume` }));
+        hold(`it reads ${state.status} at ${state.unitAmount}`, state.status === 'active' && state.unitAmount === '12.00');
+      });
+      await check(`${scheme}: a paid debit that fails late is money that went back`, async () => {
+        const since = now();
+        await simulate('payment_late_failure', paid.charge);
+        const told = await news(payments, since, (event) => event.paymentRef === paid.charge && event.kind === 'dispute');
+        hold('it was not told as a lost dispute', told?.dispute?.status === 'lost');
+        hold('its period still reads paid', ok(await periods(paid.ref)).periods[0].state === 'failed');
+      });
+      await check(`${scheme}: ended at once at the price it was changed to`, async () => {
+        const state = ok(await members().cancel(paid.ref, { at: 'now' }));
+        hold(`it reads ${state.status} at ${state.unitAmount}`, state.status === 'ended' && state.unitAmount === '12.00' && !state.foreign);
+      });
+    }
+
+    await check(`${scheme}: a set number of payments, its last one made, runs on and can be ended`, async () => {
+      const { ref, mandate } = await join('count', { priceRef: await price('10.00', 1) });
+      const charge = await firstPeriod(ref);
+      await activate(mandate);
+      await simulate('payment_paid_out', charge);
+      await until(() => periods(ref), (answer) => answer.periods[0]?.state === 'paid');
+      const state = await until(() => members().status(ref), (answer) => answer.cancelAt !== null);
+      hold(`it reads ${state.status}, ending ${state.cancelAt}`, state.status === 'active' && state.cancelAt !== null);
+      ok(await members().cancel(ref, { at: 'period_end' }));
       hold('it runs on', ok(await members().cancel(ref, { at: 'now' })).status === 'ended');
-      const rows = ok(await members().periods(ref, { since: null, cursor: null })).periods;
-      hold('a debit still waits', rows.every((one) => one.state !== 'open'));
     });
-  }
 
-  await check('a member who starts now: the debit is made, taken, and then fails late', async () => {
-    const started = ok(await members().startSignup(await signup('now')));
-    await finish(started.signupRef, started.url);
-    const done = await until(() => members().signupStatus(started.signupRef), (one) => one.status === 'completed');
-    hold(`the sign-up is ${done.status}`, done.status === 'completed');
-    made.push(done.subscriptionRef);
-    const list = await until(() => members().periods(done.subscriptionRef, { since: null, cursor: null }), (one) => one.periods.length > 0);
-    const body = (await raw(`/subscriptions/${done.subscriptionRef}`)).subscriptions;
-    if (list.periods.length === 0) {
+    for (const [name, why] of [['payment_failed', 'past_due'], ['payment_charged_back', 'dispute']]) {
+      await check(`${scheme}: ${name.replace(/_/g, ' ')}`, async () => {
+        const { ref, mandate } = await join(name);
+        const charge = await firstPeriod(ref);
+        await activate(mandate);
+        const since = now();
+        await simulate(name, charge);
+        const list = await until(() => periods(ref), (answer) => answer.periods[0]?.state === 'failed');
+        hold(`the period is ${list.periods[0]?.state}`, list.periods[0]?.state === 'failed');
+        const state = ok(await members().status(ref));
+        hold(`it reads ${state.status}`, state.status === 'past_due');
+        const told = await news(members, since, (event) => event.periodRef === charge && /^payments\.(?:failed|charged_back)$/.test(event.type));
+        hold(`it is told as ${told?.kind}`, told?.kind === (why === 'dispute' ? 'dispute' : 'period'));
+        ok(await members().cancel(ref, { at: 'now' }));
+      });
+    }
+
+    for (const name of ['mandate_cancelled', 'mandate_expired', ...(currency === 'GBP' ? ['mandate_failed'] : [])]) {
+      await check(`${scheme}: ${name.replace(/_/g, ' ')} ends the membership`, async () => {
+        const { ref, mandate } = await join(name);
+        await firstPeriod(ref);
+        const since = now();
+        await simulate(name, mandate);
+        const told = await news(members, since, (event) => event.subscriptionRef === ref && event.type === 'subscriptions.cancelled');
+        hold('nobody was told', told?.kind === 'subscription');
+        const state = ok(await members().status(ref));
+        hold(`it reads ${state.status}`, state.status === 'ended' && state.endedAt !== null);
+        hold('a debit still waits', ok(await periods(ref)).periods.every((row) => row.state === 'void'));
+      });
+    }
+
+    await check(`${scheme}: a mandate moved to another bank goes on`, async () => {
+      const { ref, mandate } = await join('moved');
+      await firstPeriod(ref);
+      await simulate('mandate_transferred', mandate);
+      await pause(3_000);
+      hold('it ended', ok(await members().status(ref)).status === 'active');
+      ok(await members().cancel(ref, { at: 'now' }));
+    });
+
+    const buy = async (label) => {
+      const page = ok(await payments().createCheckout({ payable: { reference: run, description: 'Proof', amount: '7.00', currency, customerEmail: `${run}-${currency}-${label}@example.com`, locale: 'de-DE' }, methods: ['direct_debit'], ...pages, attemptId: `${run}-${currency}-${label}`, idempotencyKey: `${run}-${currency}-${label}` }));
+      await finish(page.ref, page.url, currency);
+      let state = null;
+      for (let tries = 0; tries < 20 && state?.paymentRef == null; tries += 1) {
+        state = ok(await payments().complete(page.ref, `${run}-${label}:${tries}`));
+        if (state.paymentRef === null) await pause(3_000);
+      }
+      hold(`it reads ${state?.status}`, state?.status === 'processing');
+      return { page: page.ref, payment: state.paymentRef, mandate: await mandateOf(page.ref) };
+    };
+    await check(`${scheme}: one payment: set up, asked for once, paid, and not given back too soon`, async () => {
+      const bought = await buy('one');
+      hold('another debit was made', ok(await payments().complete(bought.page, `${run}-again`)).paymentRef === bought.payment);
+      await activate(bought.mandate);
+      await simulate('payment_confirmed', bought.payment);
+      const answer = await until(() => payments().status(bought.page), (state) => state.status === 'succeeded');
+      hold(`it reads ${answer.status}`, answer.status === 'succeeded' && answer.amount === '7.00');
+      const back = await payments().refund({ paymentRef: bought.payment, amount: '7.00', currency, reason: 'requested_by_customer', idempotencyKey: `${run}-${currency}-refund` });
+      if (back.ok === false) {
+        hold(`${back.code}: ${back.providerMessage}`, back.code === 'REFUND_REFUSED');
+        asked(`${scheme}: what is a refund refused with`, back.providerMessage);
+      }
+    });
+    await check(`${scheme}: one payment taken back by the payer`, async () => {
+      const bought = await buy('back');
+      mandates.push(bought.mandate);
+      await activate(bought.mandate);
+      await simulate('payment_charged_back', bought.payment);
+      const answer = await until(() => payments().status(bought.page), (state) => state.status !== 'processing');
+      hold('it still reads paid', answer.status === 'failed');
+    });
+
+    const due = (await list('/payments?limit=500', 'payments')).find((payment) => ['confirmed', 'paid_out'].includes(payment.status) && payment.currency === currency && payment.metadata?.adminium_ref?.startsWith('proof-') && payment.amount_refunded === 0 && Date.parse(payment.charge_date) + 7 * DAY_MS <= now());
+    if (due === undefined) {
       tally.skipped += 1;
-      asked('when is a payment made', `not yet, with the first debit on ${body.upcoming_payments?.[0]?.charge_date}: run this again in a few days`);
-      return 'no payment yet';
+      asked(`${scheme}: can money be given back`, 'no payment of an earlier run is seven days old: run this again in three weeks');
+    } else {
+      await check(`${scheme}: a payment of an earlier run is given back, once`, async () => {
+        const input = { paymentRef: due.id, amount: (due.amount / 100).toFixed(2), currency, reason: 'requested_by_customer', idempotencyKey: `refund-${due.id}` };
+        const back = ok(await payments().refund(input));
+        hold('asked again it is another refund', ok(await payments().refund(input)).ref === back.ref);
+        await simulate('refund_paid', back.ref);
+        const state = await until(() => payments().refundStatus(back.ref), (answer) => answer.status !== 'pending');
+        hold(`it reads ${state.status}`, state.status === 'succeeded');
+        await letGo(due.links.mandate);
+      });
     }
-    const [period] = list.periods;
-    const payment = (await raw(`/payments/${period.periodRef}`)).payments;
-    asked('when is a payment made', `on ${payment.created_at.slice(0, 10)} for ${payment.charge_date}`);
-    await simulate('payment_confirmed', period.periodRef);
-    const paid = await until(() => members().periods(done.subscriptionRef, { since: null, cursor: null }), (one) => one.periods[0]?.state === 'paid');
-    hold(`the period is ${paid.periods[0]?.state}`, paid.periods[0]?.state === 'paid');
-    const from = now() - 60_000;
-    await simulate('payment_late_failure', period.periodRef);
-    await pause(3_000);
-    asked('what does a late failure read as', (await raw(`/payments/${period.periodRef}`)).payments.status);
-    let news;
-    for (let tries = 0; news === undefined && tries < 10; tries += 1) {
-      news = ok(await payments().listMissedEvents(`${new Date(from).toISOString()}|`)).events.find((one) => one.paymentRef === period.periodRef && one.kind === 'dispute');
-      if (news === undefined) await pause(3_000);
-    }
-    hold('it was not told as money that went back', news?.dispute?.status === 'lost');
-  });
-
-  await check('one payment: set up, asked for once, paid, and given back', async () => {
-    const page = ok(await payments().createCheckout({ payable: { reference: run, description: 'Proof', amount: '7.00', currency: 'EUR', customerEmail: 'proof@example.com', locale: 'de-DE' }, methods: ['direct_debit'], ...pages, attemptId: `${run}-one`, idempotencyKey: `${run}-one` }));
-    await finish(page.ref, page.url);
-    let state = null;
-    for (let tries = 0; tries < 20 && state?.paymentRef == null; tries += 1) {
-      state = ok(await payments().complete(page.ref, `${run}-one:${tries}`));
-      if (state.paymentRef === null) await pause(3_000);
-    }
-    hold(`it reads ${state?.status}`, state?.status === 'processing');
-    hold('another debit was made', ok(await payments().complete(page.ref, `${run}-again`)).paymentRef === state.paymentRef);
-    await simulate('payment_confirmed', state.paymentRef);
-    const paid = await until(() => payments().status(page.ref), (one) => one.status === 'succeeded');
-    hold(`it reads ${paid.status}`, paid.status === 'succeeded');
-    const back = await payments().refund({ paymentRef: state.paymentRef, amount: '7.00', currency: 'EUR', reason: 'requested_by_customer', idempotencyKey: `${run}-refund` });
-    if (back.ok === false) {
-      hold(`${back.code}: ${back.providerMessage}`, back.code === 'REFUND_REFUSED');
-      asked('what is a refund refused with', back.providerMessage);
-    } else hold('asked again it is another refund', ok(await payments().refund({ paymentRef: state.paymentRef, amount: '7.00', currency: 'EUR', reason: 'requested_by_customer', idempotencyKey: `${run}-refund` })).ref === back.ref);
-    await simulate('payment_charged_back', state.paymentRef);
-    await pause(3_000);
-    hold('a debit taken back still reads paid', ok(await payments().status(page.ref)).status !== 'succeeded');
-  });
-
-  for (const one of made) await members().cancel(one, { at: 'now' });
+    for (const mandate of mandates) await letGo(mandate);
+  }
   return tally;
 }
+
+/** A made-up payer, and the test bank details GoCardless publishes for its sandbox. */
+const PAYERS = {
+  EUR: { address: { address_line1: 'Beispielweg 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }, bank: { iban: 'DE89370400440532013000' } },
+  GBP: { address: { address_line1: '1 Example Street', city: 'London', postal_code: 'EC1V 7EN', country_code: 'GB' }, bank: { branch_code: '200000', account_number: '55779911', country_code: 'GB' } },
+};
 
 async function main() {
   const token = process.env.GOCARDLESS_SANDBOX_TOKEN ?? '';
@@ -198,25 +332,26 @@ async function main() {
     return { status: response.status, text: await response.text() };
   };
   const say = (line) => console.log(line.split(token).join('[the token]'));
-  // The reference shows this body two ways: whichever the sandbox takes.
-  const simulate = async (name, resource) => {
-    let last = null;
-    for (const envelope of ['data', 'scenario_simulators']) {
-      last = await post(`/scenario_simulators/${name}/actions/run`, { [envelope]: { links: { resource } } });
-      if (last.status < 300) return;
-    }
-    throw new Error(`${name} was refused: ${last.status} ${last.text.slice(0, 300)}`);
+  const done = async (path, body) => {
+    const answer = await post(path, body);
+    if (answer.status >= 300) throw new Error(`${path.split('/').at(-1)} was refused: ${answer.status} ${answer.text.slice(0, 300)}`);
   };
+  const simulate = (name, resource) => done(`/scenario_simulators/${name}/actions/run`, { data: { links: { resource } } });
   const statusOf = async (ref) => JSON.parse(await (await http(`${API}/billing_requests/${ref}`, { headers: { authorization: `Bearer ${token}`, 'GoCardless-Version': '2015-07-06' } })).text()).billing_requests?.status;
-  const finish = async (ref, url) => {
-    try {
-      await simulate('billing_request_fulfilled', ref);
-    } catch {
-      say(`HAND  Finish this page within ten minutes, with the test bank details GoCardless publishes: ${url}`);
-    }
+  const byHand = async (ref, url) => {
+    say(`HAND  Finish this page within ten minutes, with the test bank details GoCardless publishes: ${url}`);
     for (const deadline = Date.now() + 600_000; Date.now() < deadline; await wait(3_000)) if ((await statusOf(ref)) === 'fulfilled') return;
     throw new Error('nobody finished the page in ten minutes');
   };
+  const byApi = async (ref, _url, currency) => {
+    const { address, bank } = PAYERS[currency];
+    const act = (action, data) => done(`/billing_requests/${ref}/actions/${action}`, { data });
+    await act('collect_customer_details', { customer: { given_name: 'Mira', family_name: 'Beispiel', email: 'payer@example.com' }, customer_billing_detail: address });
+    await act('collect_bank_account', { account_holder_name: 'Mira Beispiel', ...bank });
+    await act('confirm_payer_details', {});
+    await act('fulfil', {});
+  };
+  const finish = process.argv.includes('--page') ? byHand : byApi;
   const module = await import(pathToFileURL(resolve(fileURLToPath(new URL('../dist/server.js', import.meta.url)))).href);
   const tally = await prove({ module, http, token, simulate, finish, say });
   say(`${tally.passed} passed, ${tally.failed} failed, ${tally.skipped} not reached`);

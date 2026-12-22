@@ -40,8 +40,8 @@ import {
   type WebhookDelivery,
 } from '@adminium/add-on-host/contracts';
 
-import { createClient, isError, isRefusal, linkOf, metaOf, momentOf, text, type Json } from './client.ts';
-import { decimalOf, fromMinor, readMinor, toMinor } from './money.ts';
+import { createClient, isError, isRefusal, linkOf, metaOf, momentOf, noWayBack, text, type Json } from './client.ts';
+import { decimalOf, fromMinor, readMinor, toCollect, toMinor } from './money.ts';
 import { pageLanguage } from './locale.ts';
 import { paymentNews, worstFirst } from './news.ts';
 import { dayMs } from './terms.ts';
@@ -159,10 +159,11 @@ export function createGocardlessProvider(context: PaymentProviderContext, option
     },
 
     async createCheckout(input: CheckoutInput): Promise<CheckoutCreated | ProviderError> {
-      const money = toMinor(input.payable.amount, input.payable.currency);
+      const money = toCollect(input.payable.amount, input.payable.currency);
       if (isError(money)) return money;
-      if (Number(money.minor) < 1) return providerError('INVALID_REQUEST', 'A payment is more than nothing.');
       if (!input.methods.includes(METHOD)) return providerError('INVALID_REQUEST', 'No way to pay is allowed for this payment.');
+      const nowhere = noWayBack(input.successUrl, input.cancelUrl);
+      if (nowhere !== null) return nowhere;
       const account = await client.ready();
       if (isError(account)) return account;
       // A plain row's description is often its number again: say it once.
@@ -186,6 +187,8 @@ export function createGocardlessProvider(context: PaymentProviderContext, option
         redirect_uri: input.successUrl,
         exit_uri: input.cancelUrl,
         ...(input.payable.customerEmail === null ? {} : { prefilled_customer: { email: input.payable.customerEmail } }),
+        // Else the payer may choose another currency on the page, and the mandate would not fit the price.
+        lock_currency: true,
         ...(language === null ? {} : { language }),
         links: { billing_request: ref },
       });

@@ -85,7 +85,7 @@ describe('a price that is its own reference', () => {
     expect(code(await ask({ interval: 'day' }))).toBe('INVALID_REQUEST');
     expect(code(await ask({ interval: 'year', intervalCount: 2 }))).toBe('INVALID_REQUEST');
     expect(code(await ask({ currency: 'USD' }))).toBe('CURRENCY_UNSUPPORTED');
-    expect(code(await ask({ amount: '0.00' }))).toBe('INVALID_REQUEST');
+    expect(await ask({ amount: '0.99' })).toMatchObject({ code: 'INVALID_REQUEST', providerMessage: 'GoCardless collects 1.00 EUR or more at a time.' });
     expect(gocardless.requests).toEqual([]);
   });
 });
@@ -216,18 +216,17 @@ describe('a member who did not ask to start early', () => {
 describe('a debit on its way', () => {
   it('is open, then processing, then paid, and the member is active and not delayed while they wait', async () => {
     const ref = await member();
-    // The first day a new mandate allows is the 9th, a Saturday: taken on Monday the 11th.
+    // The first day a new mandate allows is two working days on: the 7th.
     expect(await status(ref)).toMatchObject({ status: 'active', firstChargeAt: null, currentPeriodStart: null, delayedMethod: true, quantity: 1, unitAmount: '49.00', foreign: false });
-    go(1);
     expect((await periods(ref)).map((one) => one.state)).toEqual(['open']);
-    until('2027-01-10');
+    until('2027-01-06');
     expect(await periods(ref)).toMatchObject([{ state: 'processing', paidAt: null, paidWith: { method: 'direct_debit', label: 'SEPA Direct Debit', delayed: true } }]);
     until('2027-01-14');
     const [paid] = await periods(ref);
     expect(paid).toMatchObject({ state: 'paid', amount: '49.00' });
-    expect([day(paid!.start), day(paid!.end), day(paid!.paidAt)]).toEqual(['2027-01-11', '2027-02-11', '2027-01-11']);
-    // The next debit is what the time runs to.
-    expect(day((await status(ref)).currentPeriodEnd)).toBe('2027-02-11');
+    expect([day(paid!.start), day(paid!.end), day(paid!.paidAt)]).toEqual(['2027-01-07', '2027-02-07', '2027-01-07']);
+    // The next debit is what the time runs to: the 7th is a Sunday.
+    expect(day((await status(ref)).currentPeriodEnd)).toBe('2027-02-08');
   });
 
   it('a debit the bank does not pay is past due, and a later one that is paid ends that', async () => {
@@ -254,21 +253,26 @@ describe('a debit on its way', () => {
 
   it('a set number of payments runs to the end of the last one, though GoCardless calls it finished sooner', async () => {
     const ref = await member({ priceRef: await price('49.00', 2) });
-    until('2027-02-08');
-    expect(gocardless.row('subscriptions', ref)['status']).toBe('finished');
+    // Its last payment is made, and GoCardless takes no more changes, but still calls it active.
+    until('2027-02-05');
+    expect(gocardless.row('subscriptions', ref)).toMatchObject({ status: 'active', upcoming_payments: [] });
     const state = await status(ref);
-    expect([state.status, day(state.cancelAt)]).toEqual(['active', '2027-03-11']);
+    expect([state.status, day(state.cancelAt)]).toEqual(['active', '2027-03-08']);
+    expect(ok(await half().cancel(ref, { at: 'period_end' }))).toMatchObject({ status: 'active' });
+    until('2027-02-09');
+    expect(gocardless.row('subscriptions', ref)['status']).toBe('finished');
     until('2027-02-20');
     expect((await periods(ref)).map((one) => one.state)).toEqual(['paid', 'paid']);
     expect((await status(ref)).status).toBe('active');
     until('2027-03-12');
     const over = await status(ref);
-    expect([over.status, day(over.endedAt)]).toEqual(['ended', '2027-03-11']);
+    expect([over.status, day(over.endedAt)]).toEqual(['ended', '2027-03-08']);
   });
 
-  it('one whose last payment is made can still be ended at once', async () => {
+  it.each([false, true])('one whose last payment is made can still be ended at once (called finished: %s)', async (finished) => {
     const ref = await member({ priceRef: await price('49.00', 1) });
-    until('2027-01-14');
+    until(finished ? '2027-01-14' : '2027-01-05');
+    expect(gocardless.row('subscriptions', ref)['status']).toBe(finished ? 'finished' : 'active');
     expect(ok(await half().cancel(ref, { at: 'now' })).status).toBe('ended');
     go(1);
     expect((await status(ref)).status).toBe('ended');
@@ -284,13 +288,13 @@ describe('a debit on its way', () => {
 describe('an end asked for', () => {
   it('at the end of the paid period: no later debit is made, one already made is stopped, and then it is over', async () => {
     const ref = await member();
-    until('2027-02-07');
+    until('2027-02-04');
     // The February debit is made and has not gone to the bank.
     expect((await periods(ref)).map((one) => one.state)).toEqual(['paid', 'open']);
     const state = ok(await half().cancel(ref, { at: 'period_end' }));
     expect(state).toMatchObject({ status: 'active', cancelAtPeriodEnd: true, cancelAt: null });
     expect((await periods(ref)).map((one) => one.state)).toEqual(['paid', 'void']);
-    until('2027-02-12');
+    until('2027-02-08');
     expect(await status(ref)).toMatchObject({ status: 'ended' });
     expect(gocardless.row('subscriptions', ref)['status']).toBe('cancelled');
     until('2027-06-01');
@@ -300,7 +304,7 @@ describe('an end asked for', () => {
 
   it('a debit that has gone to the bank is collected, and the member keeps the month it pays for', async () => {
     const ref = await member();
-    until('2027-02-10');
+    until('2027-02-06');
     expect((await periods(ref)).at(-1)!.state).toBe('processing');
     expect(ok(await half().cancel(ref, { at: 'period_end' })).cancelAtPeriodEnd).toBe(true);
     until('2027-02-15');
@@ -313,16 +317,16 @@ describe('an end asked for', () => {
   it('on a day: it goes on being charged to that day and not after', async () => {
     const ref = await member();
     until('2027-01-14');
-    const end = Date.parse('2027-04-11T00:00:00.000Z');
+    const end = Date.parse('2027-04-07T00:00:00.000Z');
     expect(ok(await half().cancel(ref, { at: end }))).toMatchObject({ status: 'active', cancelAt: end, cancelAtPeriodEnd: false });
     expect(gocardless.row('subscriptions', ref)['status']).toBe('active');
-    for (const at of ['2027-02-14', '2027-03-14', '2027-04-06', '2027-04-10']) {
+    for (const at of ['2027-02-14', '2027-03-14', '2027-04-02', '2027-04-06']) {
       until(at);
       expect((await status(ref)).status, at).toBe('active');
     }
-    until('2027-04-12');
+    until('2027-04-08');
     expect((await status(ref)).status).toBe('ended');
-    expect(gocardless.rows('payments').filter((one) => one['status'] === 'confirmed').map((one) => one['charge_date'])).toEqual(['2027-01-11', '2027-02-11', '2027-03-11']);
+    expect(gocardless.rows('payments').filter((one) => one['status'] === 'confirmed').map((one) => one['charge_date'])).toEqual(['2027-01-07', '2027-02-08', '2027-03-08']);
   });
 
   it('is taken back while the paid time runs, and the debits go on', async () => {
@@ -347,7 +351,7 @@ describe('an end asked for', () => {
 
   it('now: nothing more goes to the bank', async () => {
     const ref = await member({ joiningFee: '20.00' });
-    go(1);
+    expect((await periods(ref)).map((one) => one.state)).toEqual(['open', 'open']);
     expect(ok(await half().cancel(ref, { at: 'now' })).status).toBe('ended');
     until('2027-03-01');
     gocardless.catchUp();
@@ -359,11 +363,12 @@ describe('a pause', () => {
   it('is staff’s to give: the half does not say it can end one by itself', () => {
     expect(half().resumesAtOnce).toBeUndefined();
     expect(half().changesAtOnce).toBe(false);
+    expect(half().priceChangeLeadDays).toBe(14);
   });
 
   it('stops the debit that is made and not sent, and is taken back only while paid time runs', async () => {
     const ref = await member();
-    until('2027-02-07');
+    until('2027-02-04');
     expect(ok(await half().pause(ref))).toMatchObject({ status: 'paused', pausedBy: 'request' });
     expect((await periods(ref)).map((one) => one.state)).toEqual(['paid', 'void']);
     until('2027-02-20');
@@ -372,7 +377,156 @@ describe('a pause', () => {
   });
 });
 
+describe('an account two people sign for', () => {
+  it('waits for the second one, and its joining fee is asked for once though it cannot be written down', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
+    gocardless.finish(started.signupRef, 'second signature');
+    const { status: signed, subscriptionRef } = ok(await half().signupStatus(started.signupRef));
+    expect(signed).toBe('completed');
+    expect(ok(await half().signupStatus(started.signupRef)).subscriptionRef).toBe(subscriptionRef);
+    expect(await status(subscriptionRef!)).toMatchObject({ status: 'pending' });
+    expect(await periods(subscriptionRef!)).toMatchObject([{ kind: 'fee', state: 'open', amount: '20.00' }]);
+    gocardless.approve((gocardless.row('subscriptions', subscriptionRef!)['links'] as Record<string, string>)['mandate']!);
+    expect(await status(subscriptionRef!)).toMatchObject({ status: 'active' });
+    expect((await periods(subscriptionRef!)).map((one) => one.kind)).toEqual(['fee', 'period']);
+  });
+
+  it('is over at once when it is ended before that', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
+    gocardless.finish(started.signupRef, 'second signature');
+    const { subscriptionRef } = ok(await half().signupStatus(started.signupRef));
+    expect(ok(await half().cancel(subscriptionRef!, { at: 'period_end' })).status).toBe('ended');
+    expect((await periods(subscriptionRef!)).map((one) => one.state)).toEqual(['void']);
+  });
+});
+
+describe('the page', () => {
+  it('lets nobody change the currency, and is asked for in a language it speaks', async () => {
+    for (const [locale, language] of [['de-DE', 'de'], ['nl', 'nl'], ['no-NO', 'nb'], ['ar', undefined], ['ja-JP', undefined]] as const) {
+      ok(await half().startSignup(await input({ locale, membershipId: `m-${locale}`, idempotencyKey: `m-${locale}` })));
+      const asked = sent('POST', /billing_request_flows$/).at(-1)!.body!['billing_request_flows'] as Record<string, unknown>;
+      expect([asked['lock_currency'], asked['language']]).toEqual([true, language]);
+    }
+  });
+
+  it('is not opened for an Adminium that has no name to come back to', async () => {
+    for (const back of ['http://192.0.2.4:4600/join', 'http://[2001:db8::1]/join']) expect(code(await half().startSignup(await input({ cancelUrl: back })))).toBe('INVALID_REQUEST');
+    expect(sent('POST', /billing_requests$/)).toHaveLength(0);
+    ok(await half().startSignup(await input({ successUrl: 'http://localhost:4600/join' })));
+  });
+
+  it('is not opened for a joining fee too small to collect', async () => {
+    expect(code(await half().startSignup(await input({ joiningFee: '0.50' })))).toBe('INVALID_REQUEST');
+    expect(ok(await half().startSignup(await input({ joiningFee: '0' }))).signupRef).toMatch(/^BRQ/);
+  });
+});
+
+describe('a debit the bank refuses before its day', () => {
+  it.each(['failed', 'charged_back'] as const)('is a missed payment at once (%s)', async (how) => {
+    const started = ok(await half().startSignup(await input()));
+    gocardless.finish(started.signupRef);
+    const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
+    const [first] = await periods(ref);
+    expect([first!.state, first!.start! > clock]).toEqual(['open', true]);
+    gocardless.move(first!.periodRef, how);
+    expect(await status(ref)).toMatchObject({ status: 'past_due', failedAttempts: 1, currentPeriodStart: null });
+  });
+});
+
+describe('a debit that was made, stopped, and is wanted after all', () => {
+  const live = async (ref: string) => (await periods(ref)).filter((one) => one.state !== 'void').map((one) => [one.kind, one.amount, day(one.start)]);
+
+  it('is asked for again with the joining fee when a cancel is taken back, once', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
+    gocardless.finish(started.signupRef);
+    const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
+    const before = await live(ref);
+    expect(before.map((one) => one[0])).toEqual(['fee', 'period']);
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    expect(await live(ref)).toEqual([]);
+    ok(await half().undoCancel(ref));
+    expect(await live(ref)).toEqual(before);
+    ok(await half().undoCancel(ref));
+    expect(await live(ref)).toEqual(before);
+    // Its payment is one of the subscription's: it pays for its time, and can be stopped again.
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    expect(await live(ref)).toEqual([]);
+    ok(await half().undoCancel(ref));
+    until('2027-01-14');
+    expect(await status(ref)).toMatchObject({ status: 'active', cancelAtPeriodEnd: false });
+    expect((await periods(ref)).filter((one) => one.state === 'paid')).toHaveLength(2);
+  });
+
+  it('is asked for again when a pause ends before the period it was for', async () => {
+    const ref = await member();
+    until('2027-02-04');
+    const before = await live(ref);
+    expect(before).toHaveLength(2);
+    ok(await half().pause(ref));
+    expect(await live(ref)).toHaveLength(1);
+    ok(await half().resume(ref, { at: 'renewal', idempotencyKey: 'r1' } as never));
+    expect(await live(ref)).toEqual(before);
+    until('2027-03-20');
+    expect((await live(ref)).map((one) => one[2])).toEqual(['2027-01-07', '2027-02-08', '2027-03-08']);
+  });
+
+  it('is not asked for twice where GoCardless makes it itself', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    ok(await half().undoCancel(ref));
+    expect(await live(ref)).toHaveLength(1);
+    until('2027-02-20');
+    expect(await live(ref)).toHaveLength(2);
+  });
+});
+
+describe('a subscription that is paused', () => {
+  it('takes no change at GoCardless: an end is taken back by starting it first, and one cut short there keeps its end', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    await half().cancel(ref, { at: 'period_end' });
+    gocardless.fail(1, 503, /PUT .subscriptions/);
+    expect(code(await half().undoCancel(ref))).toBe('UNAVAILABLE');
+    expect(await status(ref)).toMatchObject({ cancelAtPeriodEnd: true });
+    expect(gocardless.row('subscriptions', ref)['status']).toBe('paused');
+    expect(ok(await half().undoCancel(ref))).toMatchObject({ status: 'active', cancelAtPeriodEnd: false });
+  });
+
+  it('is paused again after another price, whether or not that was taken', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    await half().pause(ref);
+    const change = { priceRef: await price('59.00'), quantity: 1, when: 'renewal', returnUrl: '', idempotencyKey: 'c1' } as const;
+    gocardless.fail(1, 503, /PUT .subscriptions/);
+    expect(code(await half().changePrice(ref, change))).toBe('UNAVAILABLE');
+    expect(gocardless.row('subscriptions', ref)).toMatchObject({ status: 'paused', amount: 4900 });
+    expect(ok(await half().changePrice(ref, change)).subscription).toMatchObject({ status: 'paused', unitAmount: '59.00' });
+    expect(gocardless.row('subscriptions', ref)).toMatchObject({ status: 'paused', amount: 5900 });
+  });
+
+  it('can be told to end with the time that is paid', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    await half().pause(ref);
+    expect(ok(await half().cancel(ref, { at: 'period_end' }))).toMatchObject({ status: 'active', cancelAtPeriodEnd: true });
+    expect(gocardless.row('subscriptions', ref)['status']).toBe('paused');
+    until('2027-02-20');
+    expect((await status(ref)).status).toBe('ended');
+    expect(gocardless.rows('payments')).toHaveLength(1);
+  });
+});
+
 describe('another price', () => {
+  it('is still the one it says once it has ended, though GoCardless shows the first amount again', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    const dearer = await price('59.00');
+    await half().changePrice(ref, { priceRef: dearer, quantity: 1, when: 'renewal', returnUrl: '', idempotencyKey: 'c1' });
+    expect(ok(await half().cancel(ref, { at: 'now' }))).toMatchObject({ status: 'ended', priceRef: dearer, unitAmount: '59.00', foreign: false });
+    expect(gocardless.row('subscriptions', ref)['amount']).toBe(4900);
+  });
+
   it('is taken from the next debit, for every place, and only with the same period', async () => {
     const ref = await member({ quantity: 2 });
     until('2027-01-20');
@@ -501,7 +655,7 @@ describe('one delivery with many events', () => {
 
 describe('the notes a subscription carries', () => {
   it('read back, and nothing else reads as them', () => {
-    expect(notesOf('{"q":2,"f":null,"j":2000,"r":"BRQ1","p":"PM1","e":{"at":5,"paid":true}}')).toEqual({ q: 2, f: null, j: 2000, r: 'BRQ1', p: 'PM1', e: { at: 5, paid: true } });
+    expect(notesOf('{"q":2,"f":null,"j":2000,"r":"BRQ1","e":{"at":5,"paid":true}}')).toEqual({ q: 2, f: null, j: 2000, r: 'BRQ1', e: { at: 5, paid: true } });
     for (const text of [null, '', 'null', '[]', '{}', '{"q":0}', '{"q":"2"}']) expect(notesOf(text)).toBeNull();
   });
 });

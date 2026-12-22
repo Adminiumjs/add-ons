@@ -60,28 +60,31 @@ describe('dist/server.js', () => {
     let clock = Date.parse('2027-01-05T09:00:00.000Z');
     Date.now = () => clock;
     try {
-      const gocardless = createFakeGocardless({ now: () => clock, token, secret: 'unused' });
+      const gocardless = createFakeGocardless({ now: () => clock, token, secret: 'unused', refundWait: true });
       const said: string[] = [];
-      const tally = await prove({
+      const input: Parameters<Proof['prove']>[0] = {
         module,
         http: gocardless.http,
         token,
         now: () => clock,
         say: (line) => said.push(line),
-        pause: async () => {
-          clock += DAY_MS / 4;
+        pause: async (ms) => {
+          clock += ms;
         },
         finish: async (ref) => gocardless.finish(ref),
         simulate: async (name, ref) => {
           clock += 3000;
-          const moves: Record<string, Parameters<typeof gocardless.move>[1]> = { payment_confirmed: 'confirmed', payment_late_failure: 'failed', payment_charged_back: 'charged_back' };
-          gocardless.move(ref, moves[name]!);
+          gocardless.simulate(name, ref);
           clock += 3000;
         },
-      });
+      };
+      const tally = await prove(input);
       expect(said.filter((line) => line.startsWith('FAIL'))).toEqual([]);
-      expect(tally).toMatchObject({ failed: 0, skipped: 0 });
-      expect(tally.passed).toBeGreaterThanOrEqual(8);
+      // A refund needs a payment a week old, so a first run cannot make one…
+      expect(tally).toMatchObject({ failed: 0, skipped: 2 });
+      clock += 20 * DAY_MS;
+      // …and one three weeks later does, in both currencies.
+      expect(await prove(input)).toMatchObject({ passed: tally.passed + 2, failed: 0, skipped: 0 });
       expect(said.join('\n')).not.toContain(token);
     } finally {
       Date.now = real;
