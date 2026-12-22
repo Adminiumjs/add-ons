@@ -2,4 +2,4 @@
 "@adminium/add-on-offers": patch
 ---
 
-A use given back can say that the seller called it off (`called_off`): the pack is then good for at least thirty days from that day, even when its last day is today. A customer's own cancel works as before.
+When you call off what a pack was used for (a class, say), the use goes back and the pack is then good for at least thirty days more, even when its last day is today. A customer's own cancel works as before. For apps that say so (`called_off`).
