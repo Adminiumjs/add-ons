@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-payments-gocardless",
-  "version": "1.0.55",
+  "version": "1.0.56",
   "private": true,
   "heldBack": "Not proved against a GoCardless sandbox account yet: run scripts/sandbox-proof.mjs, then take this line and \"private\" out.",
   "type": "module",

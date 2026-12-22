@@ -18,6 +18,7 @@ import {
   FORM_QUESTION_KINDS,
   FORM_TICK_PURPOSES,
   FORMS_VOCABULARY_VERSION,
+  HEALTH_QUESTION_KINDS,
   QUIZ_QUESTION_KINDS,
   SHOW_IF_KINDS,
   type FormKind,
@@ -89,11 +90,20 @@ export function definitionOf(stored: unknown, kind: FormKind, fallback: Lang): D
     ...(sections.length === 0 ? {} : { sections }),
     questions: questions.map((question) => ({ ...question, label: wordsOf(question.label), ...(question.help === undefined ? {} : { help: wordsOf(question.help) }) }) as Question),
     ending,
+    ...(kind === 'health' ? { health: healthPartOf(d['health']) } : {}),
   };
+}
+
+/** The app health questions are for and the consent they are answered under, read leniently. */
+function healthPartOf(stored: unknown): NonNullable<Definition['health']> {
+  const h = isRecord(stored) ? stored : {};
+  return { app: typeof h['app'] === 'string' ? h['app'] : '', consent: wordsOf(h['consent']), version: typeof h['version'] === 'number' && h['version'] >= 1 ? h['version'] : 1 };
 }
 
 /** Stored settings, read leniently. */
 export function settingsOf(stored: unknown, kind: FormKind): Settings {
+  // Health questions have none: nobody is told of an answer, and it becomes no row.
+  if (kind === 'health') return {};
   const s = isRecord(stored) ? stored : {};
   const limits = isRecord(s['limits']) ? s['limits'] : {};
   const becomes = isRecord(s['becomes']) && typeof s['becomes']['table'] === 'string' ? (s['becomes'] as Becomes) : null;
@@ -118,9 +128,9 @@ export const numberOf = (d: Definition, id: string): number => d.questions.findI
 export const ticksOf = (d: Definition): QuestionOf<'tick'>[] => d.questions.filter((question): question is QuestionOf<'tick'> => question.kind === 'tick');
 export const filesOf = (d: Definition): QuestionOf<'file'>[] => d.questions.filter((question): question is QuestionOf<'file'> => question.kind === 'file');
 
-/** The kinds the rail offers: a survey takes no file and signs nobody up; a quiz asks only what is scored or marked. */
+/** The kinds the rail offers: a survey takes no file and signs nobody up; a quiz asks only what is scored or marked; health questions ask for no file and no name. */
 export const kindsFor = (kind: FormKind): readonly FormQuestionKind[] =>
-  kind === 'quiz' ? QUIZ_QUESTION_KINDS : kind === 'survey' ? FORM_QUESTION_KINDS.filter((one) => one !== 'file' && one !== 'tick') : FORM_QUESTION_KINDS;
+  kind === 'health' ? HEALTH_QUESTION_KINDS : kind === 'quiz' ? QUIZ_QUESTION_KINDS : kind === 'survey' ? FORM_QUESTION_KINDS.filter((one) => one !== 'file' && one !== 'tick') : FORM_QUESTION_KINDS;
 
 /** The purposes no tick of the form asks for yet: a tick may only take one of these. */
 export const freePurposes = (d: Definition, except?: string): FormTickPurpose[] => FORM_TICK_PURPOSES.filter((purpose) => !ticksOf(d).some((tick) => tick.id !== except && tick.purpose === purpose));
@@ -486,6 +496,7 @@ function eachWords(d: Definition, change: (words: Words) => Words): Definition {
     ...(d.sections === undefined ? {} : { sections: d.sections.map((section) => ({ ...section, title: change(section.title) })) }),
     questions,
     ending: d.ending.kind === 'words' ? { kind: 'words', words: change(d.ending.words) } : d.ending,
+    ...(d.health === undefined ? {} : { health: { ...d.health, consent: change(d.health.consent) } }),
   };
 }
 
@@ -499,7 +510,9 @@ export function textsOf(d: Definition): Words[] {
     if (question.help !== undefined) out.push(question.help);
     if (isChoicey(question)) for (const choice of question.choices) out.push(choice.label);
   }
-  if (d.ending.kind === 'words') out.push(d.ending.words);
+  // Nobody is shown the ending of health questions, so none is waited for.
+  if (d.health !== undefined) out.push(d.health.consent);
+  else if (d.ending.kind === 'words') out.push(d.ending.words);
   return out;
 }
 

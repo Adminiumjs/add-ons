@@ -115,5 +115,12 @@
   "Goes only to people who may be e-mailed for Surveys, with an unsubscribe link.": "Odejde jen lidem, kterým smíte psát kvůli průzkumům, s odkazem k odhlášení.",
   "Use only for mail about work you did for them. People who said no to surveys are still skipped.": "Jen na e-maily o práci, kterou jste jim odvedli. Lidé, kteří průzkumy odmítli, se stále přeskočí.",
   "Not yet": "Zatím ne",
-  "No survey sent yet": "Zatím nebyl odeslán žádný průzkum"
+  "No survey sent yet": "Zatím nebyl odeslán žádný průzkum",
+  "Given by a guardian": "Uvedl zákonný zástupce",
+  "Questions as asked": "Otázky, jak byly položeny",
+  "Given on": "Uvedeno dne",
+  "Agreed on": "Souhlas udělen dne",
+  "Last confirmed on": "Naposledy potvrzeno dne",
+  "Reminded on": "Připomenuto dne",
+  "Health questions": "Otázky na zdraví"
 }

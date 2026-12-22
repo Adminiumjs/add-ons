@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-media",
-  "version": "1.0.55",
+  "version": "1.0.56",
   "type": "module",
   "description": "Media: one place for the pictures, short videos and PDFs a business uses in posts, banners and brochures, with their captions, alt text and tags.",
   "license": "MIT",
@@ -30,7 +30,7 @@
   "devDependencies": {
     "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.3.43",
     "@adminium/add-on-host": "*",
-    "@adminiumjs/manifest": "0.4.3",
+    "@adminiumjs/manifest": "0.4.9",
     "@testing-library/react": "^16.3.0",
     "happy-dom": "^18.0.1"
   }

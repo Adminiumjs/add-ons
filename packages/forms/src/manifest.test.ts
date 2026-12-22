@@ -2,7 +2,7 @@
  * THE MANIFEST, HELD TO WHAT IT PROMISES.
  *
  * Validated with the validator an install uses, then held to what a
- * validator cannot know: that its four forms tables carry every column
+ * validator cannot know: that its five forms tables carry every column
  * Adminium reads and writes, as the engine names them; that nobody of the
  * add-on writes an answer or a stranger's file; that each survey invitation
  * is mailed for the Surveys purpose with its own link; and that every word a
@@ -65,9 +65,10 @@ describe('the manifest', () => {
     expect(manifest.addOn.attaches).toEqual([{ app: '*', range: '*' }]);
     expect(manifest.addOn.connect).toEqual({ kind: 'none' });
     expect(manifest.categories).toEqual(['marketing']);
-    // 0.4.0-rc.16: the release that takes a quiz (`forms.kind` may also be `quiz`, plan 92 LA4); an older one refuses
-    // the enum whole. (0.3.68 knew `addOn.reviews`, 0.3.65 took the `landing` ending, 0.3.42 judged a survey's consent.)
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.0-rc.16');
+    // 0.4.9: the release that keeps a special table. An older one refuses the whole manifest, for the table's own word
+    // and the block's `health`, so there is no version of it that an older Adminium installs without health questions: it stays on
+    // the release before. (0.4.0-rc.16 took a quiz, 0.3.68 knew `addOn.reviews`, 0.3.65 took the `landing` ending, 0.3.42 judged a survey's consent.)
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.9');
     expect(manifest.requiredSchema.prefixed).toBe(true);
     // No code of its own runs on a server: Adminium draws, checks and keeps every form.
     expect((manifest.addOn as Record<string, unknown>)['provides']).toBeUndefined();
@@ -79,8 +80,8 @@ describe('the manifest', () => {
 });
 
 describe('the forms tables', () => {
-  it('name the four parts as the engine reads them', () => {
-    expect(manifest.addOn.forms).toEqual({ forms: 'forms', answers: 'answers', invitations: 'invitations', files: 'answer_files' });
+  it('name the five parts as the engine reads them', () => {
+    expect(manifest.addOn.forms).toEqual({ forms: 'forms', answers: 'answers', invitations: 'invitations', files: 'answer_files', health: 'health_answers' });
   });
 
   it('carry every column Adminium reads and writes, of its kind', () => {
@@ -192,7 +193,43 @@ describe('the forms, invitations and answers an app reads', () => {
 
   it('leave no table an app is meant to read closed by the reviews’ grants', () => {
     const open = tables.filter((table) => (table as Table & { appGrants?: unknown }).appGrants !== undefined).map((table) => table.ref);
-    expect(open.sort()).toEqual(['answers', 'forms', 'invitations', 'review_totals', 'reviews']);
+    expect(open.sort()).toEqual(['answers', 'forms', 'health_answers', 'invitations', 'review_totals', 'reviews']);
+  });
+});
+
+describe('the health answers', () => {
+  const table = tableOf('health_answers') as Table & { special?: unknown; unique?: string[][]; appGrants?: { actions: string[]; readable?: string[] } };
+
+  it('are a special table of their own, one row a person and app', () => {
+    expect(table.special).toEqual({ subject: 'person_key' });
+    expect(table.unique).toEqual([['app', 'person_table', 'person_key']]);
+    // No rule on a column: a personal one would be blank to the instructor the app lets read it.
+    for (const column of table.columns) expect(column.rules, column.ref).toBeUndefined();
+    for (const ref of ['forms', 'answers', 'invitations', 'answer_files']) expect((tableOf(ref) as Table & { special?: unknown }).special, ref).toBeUndefined();
+  });
+
+  it('are read by an app’s role through the app’s own rows, and never say who agreed to what, or for whom', () => {
+    expect(table.appGrants).toEqual({ actions: ['read'], readable: ['id', 'asked', 'values', 'language', 'given_at', 'confirmed_at'] });
+  });
+
+  it('are named by nothing else of the add-on: no role, page, step, mail or public entry', () => {
+    const { requiredSchema: _schema, addOn, ...rest } = manifest as unknown as { requiredSchema: unknown; addOn: Record<string, unknown> };
+    const { forms: _forms, ...block } = addOn;
+    expect(JSON.stringify([rest, block])).not.toContain('health_answers');
+  });
+
+  it('are refused to a role of this add-on by the check an install makes', () => {
+    const changed = structuredClone(manifest) as unknown as { roles: { permissions: string[] }[] };
+    changed.roles[0]!.permissions.push('table:@health_answers:read');
+    expect(validateManifest(changed).ok).toBe(false);
+  });
+
+  it('need the release that keeps them: a lower floor is no manifest', () => {
+    const changed = structuredClone(manifest) as unknown as { compatibility: { minAdminiumVersion: string } };
+    changed.compatibility.minAdminiumVersion = '0.4.5';
+    const read = validateManifest(changed);
+    expect(read.ok).toBe(false);
+    expect(JSON.stringify(read)).toContain('health');
   });
 });
 

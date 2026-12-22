@@ -115,5 +115,12 @@
   "Goes only to people who may be e-mailed for Surveys, with an unsubscribe link.": "N’est envoyé qu’aux personnes qui acceptent d’être contactées pour les enquêtes, avec un lien de désinscription.",
   "Use only for mail about work you did for them. People who said no to surveys are still skipped.": "Uniquement pour un e-mail sur un travail fait pour la personne. Les personnes qui ont refusé les enquêtes sont quand même ignorées.",
   "Not yet": "Pas encore",
-  "No survey sent yet": "Aucune enquête envoyée pour l’instant"
+  "No survey sent yet": "Aucune enquête envoyée pour l’instant",
+  "Given by a guardian": "Donné par un responsable légal",
+  "Questions as asked": "Questions telles que posées",
+  "Given on": "Donné le",
+  "Agreed on": "Accord donné le",
+  "Last confirmed on": "Confirmé pour la dernière fois le",
+  "Reminded on": "Rappel envoyé le",
+  "Health questions": "Questions de santé"
 }

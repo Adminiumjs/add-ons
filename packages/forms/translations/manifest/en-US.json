@@ -115,5 +115,12 @@
   "Goes only to people who may be e-mailed for Surveys, with an unsubscribe link.": "Goes only to people who may be e-mailed for Surveys, with an unsubscribe link.",
   "Use only for mail about work you did for them. People who said no to surveys are still skipped.": "Use only for mail about work you did for them. People who said no to surveys are still skipped.",
   "Not yet": "Not yet",
-  "No survey sent yet": "No survey sent yet"
+  "No survey sent yet": "No survey sent yet",
+  "Given by a guardian": "Given by a guardian",
+  "Questions as asked": "Questions as asked",
+  "Given on": "Given on",
+  "Agreed on": "Agreed on",
+  "Last confirmed on": "Last confirmed on",
+  "Reminded on": "Reminded on",
+  "Health questions": "Health questions"
 }

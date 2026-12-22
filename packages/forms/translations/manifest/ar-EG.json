@@ -115,5 +115,12 @@
   "Goes only to people who may be e-mailed for Surveys, with an unsubscribe link.": "يُرسل فقط إلى من يجوز مراسلتهم بشأن الاستطلاعات، مع رابط لإلغاء الاشتراك.",
   "Use only for mail about work you did for them. People who said no to surveys are still skipped.": "استخدمه فقط لبريد عن عمل أنجزته لهم. من رفضوا الاستطلاعات يُتخطَّون مع ذلك.",
   "Not yet": "ليس بعد",
-  "No survey sent yet": "لم يُرسل أي استطلاع بعد"
+  "No survey sent yet": "لم يُرسل أي استطلاع بعد",
+  "Given by a guardian": "قدّمها ولي الأمر",
+  "Questions as asked": "الأسئلة كما طُرحت",
+  "Given on": "قُدّمت في",
+  "Agreed on": "تاريخ الموافقة",
+  "Last confirmed on": "آخر تأكيد في",
+  "Reminded on": "تاريخ التذكير",
+  "Health questions": "أسئلة صحية"
 }

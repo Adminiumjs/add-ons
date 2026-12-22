@@ -197,7 +197,7 @@ function Choices({ t, builder, question, mayEdit, open, frozen }: { t: AddOnTran
           </Button>
         </span>
       ) : null}
-      {open && mayEdit && question.kind === 'several' ? <span className="text-[11.5px] text-fg-subtle">{t('builder.card.storedNote', 'A row this answer fills gets the picked choices’ stored names, joined by commas.')}</span> : null}
+      {open && mayEdit && question.kind === 'several' && d.kind !== 'health' ? <span className="text-[11.5px] text-fg-subtle">{t('builder.card.storedNote', 'A row this answer fills gets the picked choices’ stored names, joined by commas.')}</span> : null}
     </span>
   );
 }
@@ -214,8 +214,8 @@ function KindSettings({ t, builder, question }: { t: AddOnTranslate; builder: Bu
   const numberKey = (key: 'min' | 'max' | 'maxLength', value: number | undefined) => set((one) => (value === undefined ? without(one, key) : ({ ...one, [key]: value } as Question)));
   switch (question.kind) {
     case 'short':
-      // A quiz's short answer is words to be scored: it asks for no address and names nobody.
-      if (d.kind === 'quiz') return <NumberField t={t} label={t('builder.short.longest', 'Longest answer')} value={question.maxLength ?? 200} min={1} max={500} onChange={(value) => numberKey('maxLength', value)} />;
+      // A quiz's short answer is words to be scored, a health question's is about a body: neither asks for an address or a name.
+      if (d.kind === 'quiz' || d.kind === 'health') return <NumberField t={t} label={t('builder.short.longest', 'Longest answer')} value={question.maxLength ?? 200} min={1} max={500} onChange={(value) => numberKey('maxLength', value)} />;
       return (
         <span className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Select

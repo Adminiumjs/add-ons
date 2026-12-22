@@ -51,9 +51,9 @@ export function randomKey(random: (bytes: Uint8Array) => Uint8Array = (bytes) =>
  */
 export function draftValues(t: AddOnTranslate, kind: Kind, locale: string, slug: string, newKey: () => string = randomKey, offered: readonly string[] = FORM_LANGUAGES): Record<string, DataValue> {
   const language = languageFor(locale, offered);
-  const title = kind === 'survey' ? t('list.untitledSurvey', 'Untitled survey') : kind === 'quiz' ? t('list.untitledQuiz', 'Untitled quiz') : t('list.untitledForm', 'Untitled form');
-  // A quiz never shows its ending (the app shows the result), but the vocabulary asks every form for one.
-  const thanks = kind === 'survey' ? t('list.thanksSurvey', 'Thank you. Your answers help us.') : kind === 'quiz' ? t('list.thanksQuiz', 'Handed in.') : t('list.thanksForm', 'Thank you. We have your answers.');
+  const title = kind === 'health' ? t('list.untitledHealth', 'Untitled health questions') : kind === 'survey' ? t('list.untitledSurvey', 'Untitled survey') : kind === 'quiz' ? t('list.untitledQuiz', 'Untitled quiz') : t('list.untitledForm', 'Untitled form');
+  // A quiz and health questions never show their ending (the app says what follows), but the vocabulary asks every form for one.
+  const thanks = kind === 'health' ? t('list.thanksHealth', 'Thank you. Your answers are kept.') : kind === 'survey' ? t('list.thanksSurvey', 'Thank you. Your answers help us.') : kind === 'quiz' ? t('list.thanksQuiz', 'Handed in.') : t('list.thanksForm', 'Thank you. We have your answers.');
   const definition = {
     v: FORMS_VOCABULARY_VERSION,
     kind,

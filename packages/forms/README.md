@@ -73,6 +73,33 @@ yet, `/add-ons/forms/forms/quizzes/new?from=<path>&context=<words>&title=<words>
 makes a draft quiz when the person says so and goes back to `from` with
 `form=<key>` added, for the app to link it. Needs Adminium 0.4.0-rc.16 or later.
 
+## Health questions
+
+Health questions are a fourth kind, made for one installed app that asks its
+people about their health. Adminium asks them, keeps the answers and deletes
+them; no code of this add-on ever holds one.
+
+- They are answered inside the app, by somebody signed in with a proved mailbox
+  or by a child's guardian, under a consent of their own. The forms page never
+  serves them.
+- The answers are in a special table of their own (`health_answers`), not among
+  the other answers. No role of this add-on reads it, whoever holds it: the
+  Answers tab says how many there are and nothing else, and each look at that
+  figure is written down.
+- Nobody is told of an answer, and it becomes no row. It is in no export, search,
+  mail or summary, and the assistant is shown none.
+- They are deleted when the consent is taken back, some days after the last thing
+  in the app that held them ended, and months after they were last confirmed. The
+  app says how many.
+- New words of the consent are a new version, and everybody is asked again.
+
+Whoever runs the server, or holds a backup of its database, can still read them
+there. The guide is
+[Health questions and other special data](https://docs.adminium.dev/guides/apps/health-questions/).
+
+They need Adminium 0.4.9, and so does this add-on from the release that brings
+them: an older Adminium keeps the release it has.
+
 ## Its screens
 
 One page in the Library, **Forms**: the forms and the surveys as cards or as a

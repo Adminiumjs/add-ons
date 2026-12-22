@@ -17,15 +17,15 @@
 import { useState, type ReactNode } from 'react';
 
 import { asDataError, AutosaveIndicator, Button, Dialog, DialogBody, DialogFooter, DialogHeader, useAccess, useFormTables, useLocaleTag, useNavigate, useRead, useStateMove, useWrite, type AddOnTranslate } from '../shared/host.ts';
-import { formAt, pathKeyOf } from '../shared/paths.ts';
+import { byKey, formAt, pathKeyOf } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
-import { asJson, type FormRow } from '../shared/row.ts';
+import { asJson, formRowOf, type FormRow } from '../shared/row.ts';
 import type { TabProps } from '../shared/slot.ts';
 import { useToast } from '../shared/toast.ts';
 import { languageFor } from '../forms/newForm.ts';
 import { readLivePages } from '../shared/landing.ts';
 import { publishProblems, type Problem } from './checks.ts';
-import { differsFromPublished, wordIn, type Draft } from './draft.ts';
+import { definitionOf, differsFromPublished, wordIn, type Draft } from './draft.ts';
 import { LanguageMenu } from './LanguageMenu.tsx';
 import { kitTables } from './mapping.ts';
 import { Icon } from './parts.tsx';
@@ -57,11 +57,13 @@ export function useFormBuilder(form: FormRow, settings: string | null = null): {
 /** What a toast says once a form is live: the truth about whether strangers can open it. */
 function publishedWords(t: AddOnTranslate, form: FormRow, changes: boolean, status: FormsStatus | null): string {
   const reach = status === null ? null : status.reach.state === 'reachable';
+  if (changes && form.kind === 'health') return t('builder.toast.healthChanges', 'Changes published. The app asks these from now on.');
   if (changes) {
     if (reach === true) return t('builder.toast.changes', 'Changes published. They show from now on.');
     if (reach === false) return t('builder.toast.changesUnreached', 'Changes published, but nobody can reach the pages yet.');
     return t('builder.toast.changesUnknown', 'Changes published.');
   }
+  if (form.kind === 'health') return t('builder.toast.health', 'Health questions published. The app asks them from now on.');
   if (form.kind === 'quiz') return changes ? t('builder.toast.quizChanges', 'Changes published. Goes started from now on use them.') : t('builder.toast.quiz', 'Quiz published. Students take it from its lesson, while the lesson has it open.');
   if (form.kind === 'survey') {
     if (reach === true) return t('builder.toast.survey', 'Survey published. Invitation links work now.');
@@ -76,6 +78,7 @@ function publishedWords(t: AddOnTranslate, form: FormRow, changes: boolean, stat
 export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
   const { builder, mayEdit, quiz } = useFormBuilder(form, settings);
   const isQuiz = form.kind === 'quiz';
+  const isHealth = form.kind === 'health';
   const { status } = useFormsStatus();
   const access = useAccess();
   const move = useStateMove('forms');
@@ -94,20 +97,31 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
   const mayPublish = mayEdit && (live || access.canMove('forms', 'live'));
   const mayClose = access.ready && access.canMove('forms', 'closed');
 
+  /** What the vocabulary cannot know of health questions: an app that asks them, and no other set already live for it. */
+  const healthProblems = async (d: Draft['definition']): Promise<Problem[]> => {
+    const app = d.health?.app ?? '';
+    const where = { at: 'settings', section: 'health' } as const;
+    const apps = status?.health ?? null;
+    if (apps !== null && !apps.some((one) => one.app === app)) return [{ where, code: 'health-app' }];
+    const others = await read.list('forms', { filter: [{ column: 'kind', op: 'eq', value: 'health' }, { column: 'state', op: 'eq', value: 'live' }], columns: ['id', 'name', 'definition', 'published'], pageSize: 50 });
+    const second = others.rows.map(formRowOf).find((one) => one.id !== form.id && definitionOf((one.published as { definition?: unknown } | null)?.definition ?? one.definition, 'health', 'en-US').health?.app === app);
+    return second === undefined ? [] : [{ where, code: 'health-second', names: [second.name] }];
+  };
+
   const publish = async (): Promise<void> => {
     setBusy(true);
     try {
       const draft: Draft = builder.draft;
       const d = draft.definition;
-      // The first time a form goes live it takes a readable link name, kept for good after. A quiz is never served by its slug.
-      const first = !isQuiz && form.state === 'draft' && form.publishedAt === null;
+      // The first time a form goes live it takes a readable link name, kept for good after. A quiz and health questions are never served by their slug.
+      const first = !byKey(form.kind) && form.state === 'draft' && form.publishedAt === null;
       const title = wordIn(d.title, d.defaultLanguage);
       const wanted = first ? readableSlug(title) : null;
       const clash = wanted !== null && wanted !== form.slug ? (await read.list('forms', { filter: [{ column: 'slug', op: 'eq', value: wanted }], columns: ['id'], pageSize: 2 })).rows.some((row) => String(row['id']) !== form.id) : false;
       const slug = slugAtPublish(form.slug, first, title, () => clash);
       // A form that ends on a landing page is held to the page being live: asked only then, so no other form asks.
       const pages = d.ending.kind === 'landing' ? await readLivePages() : null;
-      const found = [...publishProblems(draft, { notice: isQuiz ? null : (status?.notice ?? null), tables: kitTables(tables), slug, pages }), ...(isQuiz ? keyProblems(d, quiz) : [])];
+      const found = [...publishProblems(draft, { notice: isQuiz ? null : (status?.notice ?? null), tables: kitTables(tables), slug, pages }), ...(isQuiz ? keyProblems(d, quiz) : []), ...(isHealth ? await healthProblems(d) : [])];
       if (found.length > 0) {
         setProblems(found);
         return;
@@ -153,7 +167,9 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
       toast(
         form.kind === 'survey'
           ? t('builder.toast.surveyClosed', 'Survey closed. Invitation links now say it is closed.')
-          : isQuiz
+          : isHealth
+            ? t('builder.toast.healthClosed', 'Closed. The app asks nobody new; the answers already given are kept and deleted by the same rules.')
+            : isQuiz
             ? t('builder.toast.quizClosed', 'Quiz closed. No go can start; goes already handed in stay scored.')
             : t('builder.toast.formClosed', 'Form closed. Visitors now see “This form is closed.”'),
       );
@@ -175,7 +191,7 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
     void navigate({ to: formAt(form.kind, pathKeyOf(form)) });
   };
 
-  const closeLabel = form.kind === 'survey' ? t('builder.closeSurvey', 'Close survey') : isQuiz ? t('builder.closeQuiz', 'Close quiz') : t('builder.closeForm', 'Close form');
+  const closeLabel = isHealth ? t('builder.closeHealth', 'Close') : form.kind === 'survey' ? t('builder.closeSurvey', 'Close survey') : isQuiz ? t('builder.closeQuiz', 'Close quiz') : t('builder.closeForm', 'Close form');
   const d = builder.draft.definition;
 
   return (
@@ -187,8 +203,8 @@ export function HeaderActions({ t, form, settings }: TabProps): ReactNode {
           {t('shared.retry', 'Try again')}
         </Button>
       ) : null}
-      {/* Adminium previews no quiz: its questions leave the server only through the quiz door. */}
-      {isQuiz ? null : <PreviewButton t={t} form={form} builder={builder} />}
+      {/* Adminium previews no quiz and no health questions: they leave the server only through a door of their own. */}
+      {byKey(form.kind) ? null : <PreviewButton t={t} form={form} builder={builder} />}
       {live ? (
         <>
           {changes && mayEdit && !quiz.locked ? (

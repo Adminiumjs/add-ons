@@ -27,6 +27,15 @@ export interface FormsStatus {
   publicOrigin: string | null;
   websites: readonly string[];
   roles: readonly { id: string; name: string }[];
+  /** The apps that ask health questions, and how long each keeps the answers; null from an Adminium that does not say. */
+  health: readonly HealthApp[] | null;
+}
+
+export interface HealthApp {
+  app: string;
+  name: string;
+  days: number;
+  months: number;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -45,6 +54,7 @@ export function statusOf(reply: unknown): FormsStatus | null {
     publicOrigin: typeof data['publicOrigin'] === 'string' ? data['publicOrigin'] : null,
     websites: Array.isArray(data['websites']) ? data['websites'].filter((one): one is string => typeof one === 'string') : [],
     roles: Array.isArray(data['roles']) ? data['roles'].filter((one): one is { id: string; name: string } => isRecord(one) && typeof one['id'] === 'string' && typeof one['name'] === 'string') : [],
+    health: Array.isArray(data['health']) ? data['health'].filter((one): one is HealthApp => isRecord(one) && typeof one['app'] === 'string' && typeof one['name'] === 'string' && typeof one['days'] === 'number' && typeof one['months'] === 'number') : null,
   };
 }
 

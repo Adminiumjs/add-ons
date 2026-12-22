@@ -12,12 +12,13 @@ function inLanguage(lang: Lang): (key: string, english: string, args?: Record<st
   return (key, english, args = {}) => Object.entries(args).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), words[key] ?? english);
 }
 
-export function startingWords(lang: Lang): Starting & { section: string } {
+export function startingWords(lang: Lang): Starting & { section: string; consent: string } {
   const t = inLanguage(lang);
   return {
     question: t('builder.start.question', 'Untitled question'),
     choice: (n) => t('builder.start.choice', 'Choice {n}', { n: String(n) }),
     tick: t('builder.start.tick', 'Yes, send me the newsletter by e-mail. I can stop it at any time with the link in each mail.'),
     section: t('builder.start.section', 'Untitled section'),
+    consent: t('builder.start.consent', 'I agree that my health answers are kept, and shown to the people who look after me here. I can take this back at any time; my answers are then deleted.'),
   };
 }

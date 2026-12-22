@@ -115,5 +115,12 @@
   "Goes only to people who may be e-mailed for Surveys, with an unsubscribe link.": "Sendes kun til personer, der må få e-mails om undersøgelser, med et link til at framelde sig.",
   "Use only for mail about work you did for them. People who said no to surveys are still skipped.": "Brug kun til mails om arbejde, du har udført for dem. Personer, der har sagt nej til undersøgelser, springes stadig over.",
   "Not yet": "Ikke endnu",
-  "No survey sent yet": "Ingen undersøgelse sendt endnu"
+  "No survey sent yet": "Ingen undersøgelse sendt endnu",
+  "Given by a guardian": "Givet af en værge",
+  "Questions as asked": "Spørgsmål, som de blev stillet",
+  "Given on": "Givet den",
+  "Agreed on": "Samtykke givet den",
+  "Last confirmed on": "Sidst bekræftet den",
+  "Reminded on": "Påmindet den",
+  "Health questions": "Helbredsspørgsmål"
 }
