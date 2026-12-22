@@ -8904,7 +8904,28 @@
             "reverse": {
               "on": {
                 "to": [
-                  "reversed",
+                  "reversed"
+                ],
+                "from": [
+                  "posted"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "place_id"
+            }
+          },
+          {
+            "id": "serve-sent-back",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
+              "on": {
+                "to": [
                   "sent_back"
                 ],
                 "from": [
@@ -18739,11 +18760,6 @@
                 "read": "items",
                 "column": "id",
                 "table": "items"
-              },
-              {
-                "read": "points",
-                "column": "id",
-                "table": "stock_points"
               }
             ],
             "writes": [

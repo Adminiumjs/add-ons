@@ -13,7 +13,7 @@
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { adopt } from './adopt.ts';
-import { releaseItem, reserveItem, serveWaiting, unserve, useItem } from './aside.ts';
+import { releaseItem, reserveItem, serveWaiting, useItem } from './aside.ts';
 import { Book } from './book.ts';
 import { count, countMark, countReverse } from './count.ts';
 import { giveBack } from './give-back.ts';
@@ -35,7 +35,7 @@ function rows(input: PostingInput): PostingOutput {
     if (input.action === 'receive') receiveReverse(book);
     else if (input.action === 'count') countReverse(book);
     else if (input.action === 'hold-item') releaseItem(book);
-    else if (input.action === 'serve-waiting') unserve(book);
+    else if (input.action === 'serve-waiting') serveWaiting(book);
     else {
       reverse(book);
       if (input.action === 'on-order-close') onOrderReopened(book);

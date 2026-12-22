@@ -344,58 +344,52 @@ function coverAll(book: Book, item: Row, holds: readonly Hold[]): void {
   }
 }
 
-/** Goods came into a place: who waits there is served. */
+/**
+ * WHO WAITS, AFTER GOODS CAME INTO A PLACE OR LEFT IT AGAIN (a receipt undone,
+ * a line sent back, a transfer undone).
+ *
+ * Where the shelf no longer covers what is set aside, the youngest holds that
+ * would wait go back to waiting. One that never said it waits stays as it
+ * is: a person decides, and the stock point says it is not covered. Then
+ * whoever waits is served, oldest first.
+ */
 export function serveWaiting(book: Book): void {
   const holds = holdsOf(book, 'open');
   for (const line of book.input.lines) {
     const item = book.item(line.inputs['item']);
     const point = book.pointRead(item, line.inputs['place']);
-    if (point !== null) serve(book, line.line, point, holds);
-    coverAll(book, item, holds);
-  }
-  keep(book, book.first(), holds);
-}
-
-/**
- * Goods left again (a receipt undone, a line sent back, a transfer undone):
- * where the shelf no longer covers what is set aside, the youngest holds that
- * would wait go back to waiting. One that never said it waits stays as it
- * is: a person decides, and the stock point says it is not covered.
- */
-export function unserve(book: Book): void {
-  const holds = holdsOf(book, 'open');
-  for (const line of book.input.lines) {
-    const item = book.item(line.inputs['item']);
-    const point = book.pointRead(item, line.inputs['place']);
-    if (point === null) continue;
-    let lack = readOr0(point.row?.['reserved'], QTY) - readOr0(point.row?.['on_hand'], QTY);
-    let undone = 0n;
-    for (const hold of [...holds].reverse()) {
-      if (lack <= 0n) break;
-      if (hold.state !== 'held' || !yes(hold.row['waits']) || !same(hold.row['stock_point_id'], point.row?.['id'])) continue;
-      lack -= hold.qty;
-      undone += hold.qty;
-      const first = isPiece(hold) ? holds.find((one) => same(one.row['id'], hold.row['part_of_id'])) : hold;
-      if (first !== undefined && first !== hold) {
-        hold.state = 'released';
-        // A first row whose own part is still here keeps it as a piece would: what is missing joins it.
-        if (first.state === 'held') {
-          lack -= first.qty;
-          undone += first.qty;
-          first.got -= first.qty;
-        }
-        first.qty += hold.qty;
-      }
-      const back = first ?? hold;
-      back.got -= hold.qty;
-      back.state = 'waiting';
-    }
-    if (undone > 0n) {
-      // What was undone beyond what was lacking goes back to the oldest.
-      book.promiseLoose(point, -undone);
+    if (point !== null) {
+      takeBack(book, point, holds);
       serve(book, line.line, point, holds);
     }
     coverAll(book, item, holds);
   }
   keep(book, book.first(), holds);
+}
+
+/** Holds the shelf does not cover any more, back to waiting: the youngest first. */
+function takeBack(book: Book, point: Point, holds: readonly Hold[]): void {
+  let lack = readOr0(point.row?.['reserved'], QTY) - readOr0(point.row?.['on_hand'], QTY);
+  let undone = 0n;
+  for (const hold of [...holds].reverse()) {
+    if (lack <= 0n) break;
+    if (hold.state !== 'held' || !same(hold.row['stock_point_id'], point.row?.['id'])) continue;
+    lack -= hold.qty;
+    undone += hold.qty;
+    const first = isPiece(hold) ? holds.find((one) => same(one.row['id'], hold.row['part_of_id'])) : undefined;
+    if (first !== undefined) {
+      hold.state = 'released';
+      // A first row whose own part is still here keeps it as a piece would: what is missing joins it.
+      if (first.state === 'held') {
+        lack -= first.qty;
+        undone += first.qty;
+        first.got -= first.qty;
+      }
+      first.qty += hold.qty;
+    }
+    const back = first ?? hold;
+    back.got -= hold.qty;
+    back.state = 'waiting';
+  }
+  if (undone > 0n) book.promiseLoose(point, -undone);
 }

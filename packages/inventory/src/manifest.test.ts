@@ -216,6 +216,7 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
         'receipt_lines/receive → receive',
         'receipt_lines/send-back → send-back',
         'receipt_lines/serve → serve-waiting',
+        'receipt_lines/serve-sent-back → serve-waiting',
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',
         'transfer_lines/move → transfer',
@@ -227,6 +228,14 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
       expect(posting.into).toMatchObject({ addOn: 'inventory', ledger: 'stock' });
       expect(Object.keys(ledgers[0]?.actions ?? {}), posting.id).toContain(posting.into.action);
     }
+  });
+
+  it('serve who waits under the item\'s lock alone: the delivery before it, in the same save, may have added the stock point', () => {
+    // A lock is named before the save from what is there then. A point the save itself adds has no name yet, and asking for it would refuse every first delivery.
+    const actions = ledgers[0]?.actions as unknown as Record<string, { locks: { table: string }[] }>;
+    expect(actions['serve-waiting']?.locks.map((lock) => lock.table)).toEqual(['items']);
+    // The item's lock is what every action that moves stock takes, so it is enough.
+    for (const [name, action] of Object.entries(actions)) if (!['adopt', 'order-progress'].includes(name)) expect(action.locks.map((lock) => lock.table), name).toContain('items');
   });
 
   it('post line by line: a line moves only while its sheet is being posted, and back only while it is being undone', () => {
