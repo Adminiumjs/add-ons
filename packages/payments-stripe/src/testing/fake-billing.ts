@@ -84,6 +84,7 @@ interface Subscription {
   pending: { price: string; quantity: number; expires_at: number } | null;
   paused_from_end: number | null;
   latest_invoice: string | null;
+  waiting: { id: string; amount: number; metadata: Json }[];
   card: 'succeeds' | 'fails';
 }
 
@@ -95,6 +96,8 @@ interface BillingSession {
   client_reference_id: string | null;
   metadata: Json;
   subscription_metadata: Json;
+  /** Our line at the button of the page. */
+  says: string | null;
   trial_end: number | null;
   price: string;
   quantity: number;
@@ -112,6 +115,8 @@ export interface FakeBilling {
   renew(subscriptionId: string, outcome: 'succeeds' | 'fails'): void;
   /** A genuine signed delivery of the newest event about this subscription or sign-up. */
   latestDelivery(about: { subscriptionRef: string | null; signupRef: string | null }, webhookSecret: string): Promise<WebhookDelivery | null>;
+  /** Our line at the button of a sign-up page, or null. */
+  says(sessionId: string): string | null;
   /** The member's card declines every charge from now on. */
   declineCard(subscriptionId: string): void;
   /** Sets a subscription's fields as the Stripe dashboard could (a coupon, a second item, a status). */
@@ -464,6 +469,7 @@ export function createFakeBilling(shared: BillingShared): FakeBilling {
           client_reference_id: params['client_reference_id'] === undefined ? null : String(params['client_reference_id']),
           metadata: (params['metadata'] as Json | undefined) ?? {},
           subscription_metadata: (data['metadata'] as Json | undefined) ?? {},
+          says: (((params['custom_text'] as Json | undefined)?.['submit'] as Json | undefined)?.['message'] as string | undefined) ?? null,
           trial_end: data['trial_end'] === undefined ? null : Number(data['trial_end']),
           price: String(first['price']),
           quantity: Number(first['quantity'] ?? 1),
@@ -558,6 +564,12 @@ export function createFakeBilling(shared: BillingShared): FakeBilling {
           sub.cancel_at = params['cancel_at'] === '' ? null : Number(params['cancel_at']);
           sub.cancel_at_period_end = false;
         }
+        for (const added of (params['add_invoice_items'] as Json[] | undefined) ?? []) {
+          const data = (added['price_data'] as Json | undefined) ?? {};
+          // Stripe takes an existing product here and no `product_data`.
+          if (!products.has(String(data['product']))) return missing('product', String(data['product']));
+          sub.waiting.push({ id: id('ii'), amount: Number(data['unit_amount']) * Number(added['quantity'] ?? 1), metadata: (added['metadata'] as Json | undefined) ?? {} });
+        }
         const items = params['items'] as Json[] | undefined;
         if (items !== undefined) {
           const next = items[0] ?? {};
@@ -612,6 +624,18 @@ export function createFakeBilling(shared: BillingShared): FakeBilling {
         const { credit, debit } = proration(sub, String(item['price']), Number(item['quantity'] ?? 1), at);
         return respond(200, { object: 'invoice', amount_due: Math.max(0, credit + debit), currency: prices.get(sub.item.price)!.currency, livemode: false });
       }
+    }
+
+    if (parts[1] === 'invoiceitems') {
+      const block = denied('Invoice items: write');
+      if (block !== null) return block;
+      if (method === 'GET') return list([...subscriptions.values()].filter((sub) => sub.customer === query.get('customer')).flatMap((sub) => sub.waiting.map((one) => ({ ...one, object: 'invoiceitem', invoice: null, livemode: false }))));
+      const holder = [...subscriptions.values()].find((sub) => sub.waiting.some((one) => one.id === parts[2]));
+      if (method === 'DELETE' && holder !== undefined) {
+        holder.waiting = holder.waiting.filter((one) => one.id !== parts[2]);
+        return respond(200, { id: parts[2], object: 'invoiceitem', deleted: true });
+      }
+      return missing('invoiceitem', parts[2] ?? '');
     }
 
     if (parts[1] === 'payment_intents' && parts[2] !== undefined && method === 'GET') {
@@ -693,6 +717,7 @@ export function createFakeBilling(shared: BillingShared): FakeBilling {
         pending: null,
         paused_from_end: null,
         latest_invoice: null,
+        waiting: [],
         card: 'succeeds',
       };
       subscriptions.set(sub.id, sub);
@@ -716,7 +741,18 @@ export function createFakeBilling(shared: BillingShared): FakeBilling {
       sub.item.start = start;
       sub.item.end = end;
       sub.card = outcome;
-      const invoice = newInvoice(sub, 'subscription_cycle', [periodLine(sub, start, end)]);
+      // A subscription that ends with its trial is billed for nothing but what still waits on it.
+      const over = sub.cancel_at !== null && sub.cancel_at <= start;
+      const waiting: Line[] = sub.waiting.map((one) => ({ amount: one.amount, start, end: start, price: null, subscription: false, proration: false }));
+      sub.waiting = [];
+      if (over) {
+        if (waiting.length > 0) charge(newInvoice(sub, 'subscription_cycle', waiting), outcome);
+        sub.status = 'canceled';
+        sub.ended_at = start;
+        emit('customer.subscription.deleted', subscriptionBody(sub));
+        return;
+      }
+      const invoice = newInvoice(sub, 'subscription_cycle', [periodLine(sub, start, end), ...waiting]);
       charge(invoice, outcome);
       sub.status = outcome === 'succeeds' ? 'active' : 'past_due';
       emit('customer.subscription.updated', subscriptionBody(sub));
@@ -734,6 +770,7 @@ export function createFakeBilling(shared: BillingShared): FakeBilling {
       if (sub === undefined) throw new Error(`no fake subscription ${subscriptionId}`);
       sub.card = 'fails';
     },
+    says: (sessionId) => sessions.get(sessionId)?.says ?? null,
     tamper(subscriptionId, change) {
       tampered.set(subscriptionId, change);
     },

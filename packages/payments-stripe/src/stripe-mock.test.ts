@@ -19,8 +19,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { PaymentHttpClient } from '@adminium/add-on-host/contracts';
 
+import { createStripeSubscriptions } from './subscriptions.ts';
 import { createStripeProvider } from './transport.ts';
-import { LISTENED_EVENTS, PERMISSION_PROBES } from './wire.ts';
+import { JOINING_FEE_KEY, JOINING_FEE_KIND, KIND_KEY, LISTENED_EVENTS, PERMISSION_PROBES, STRIPE_PATHS } from './wire.ts';
 
 const MOCK = process.env['STRIPE_MOCK_URL'];
 
@@ -149,6 +150,31 @@ describe.skipIf(MOCK === undefined)(`the Stripe wire, against ${STRIPE_MOCK_IMAG
   it(`asks for missed events with the ${LISTENED_EVENTS.length} listened types and a cursor`, async () => {
     expect((await provider.listMissedEvents(null)).ok).toBe(true);
     expect((await provider.listMissedEvents('evt_stripemock')).ok).toBe(true);
+  });
+
+  it('makes a sign-up that starts later, and puts its joining fee on the first invoice, in fields Stripe accepts', async () => {
+    // The mock keeps no state and answers its own subscription: two fields are put on it, so that the fee is due and then waits.
+    const inner = mockClient(seen);
+    let mark = '2500:due:0';
+    const http: PaymentHttpClient = async (url, init) => {
+      const response = await inner(url, init);
+      const path = new URL(url).pathname;
+      const body = JSON.parse(await response.text()) as Record<string, unknown>;
+      if (path.startsWith('/v1/checkout/sessions/')) Object.assign(body, { mode: 'subscription', status: 'complete', subscription: 'sub_mock', metadata: { [JOINING_FEE_KEY]: mark } });
+      if (path.startsWith('/v1/subscriptions/')) Object.assign(body, { status: 'trialing', trial_end: Math.floor(Date.now() / 1000) + 864_000, metadata: { [JOINING_FEE_KEY]: mark } });
+      if (path === STRIPE_PATHS.invoiceItems) for (const item of body['data'] as Record<string, unknown>[]) item['metadata'] = { [KIND_KEY]: JOINING_FEE_KIND };
+      return { status: response.status, headers: response.headers, text: async () => JSON.stringify(body) };
+    };
+    const members = createStripeSubscriptions({ http, credentials: { secret_key: 'rk_test_stripemock000001', webhook_secret: 'whsec_stripemock0000001' }, mode: 'test' });
+    const started = await members.startSignup({ priceRef: 'price_mock', quantity: 2, customerRef: null, customerEmail: 'lena@example.test', locale: 'de-DE', firstChargeAt: Date.now() + 15 * 86_400_000, firstChargeFor: 'start', joiningFee: '25.00', successUrl: 'https://club.example.test/done', cancelUrl: 'https://club.example.test/join', membershipId: 'mbr_mock', idempotencyKey: 'mbs:mock' });
+    expect(started.ok).toBe(true);
+    expect(decodeURIComponent(seen.at(-1)!.body)).toContain('custom_text[submit][message]=Ihre');
+    expect((await members.signupStatus('cs_test_mock')).ok).toBe(true);
+    expect(decodeURIComponent(seen.at(-1)!.body)).toContain('add_invoice_items[0][price_data][unit_amount]=2500');
+    mark = '2500:added:1';
+    const before = seen.length;
+    await members.cancel('sub_mock', { at: 'period_end' });
+    expect(seen.slice(before).map((one) => `${one.method} ${one.path.replace(/\/ii_.*/, '/ii')} ${String(one.status)}`)).toEqual(expect.arrayContaining(['GET /v1/invoiceitems 200', 'DELETE /v1/invoiceitems/ii 200']));
   });
 
   it('sent nothing Stripe refused as malformed', () => {

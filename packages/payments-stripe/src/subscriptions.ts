@@ -23,6 +23,10 @@
  *     paid end is kept on the subscription's metadata, nothing is credited
  *     (`bill_for` none), and a pause taken back before that day resumes with
  *     the billing day unchanged and nothing charged.
+ *   - A membership that starts later is a subscription with a trial at Stripe:
+ *     there is no other way to hold its first charge back. The page says the
+ *     start date in our line (`start-words.ts`), and a joining fee waits for the
+ *     first invoice (`JOINING_FEE_KEY`) instead of being taken at the sign-up.
  *   - No subscription schedules, and never `pause_collection`.
  *
  * Every answer is data; a refusal is a `ProviderError`. Stripe's own words reach
@@ -76,6 +80,7 @@ import type { FormValue } from './form.ts';
 import { checkoutLocale } from './locale.ts';
 import { methodInfo } from './methods.ts';
 import { verifyStripeSignature } from './signature.ts';
+import { startWords } from './start-words.ts';
 import {
   asObject,
   checkStripeCredentials,
@@ -91,6 +96,9 @@ import {
   type StripeProviderOptions,
 } from './transport.ts';
 import {
+  JOINING_FEE_KEY,
+  JOINING_FEE_KIND,
+  KIND_KEY,
   MEMBERSHIP_KEY,
   MEMBERSHIP_PERMISSION_PROBES,
   PAID_THROUGH_KEY,
@@ -433,6 +441,68 @@ export function createStripeSubscriptions(context: PaymentProviderContext, optio
     };
   }
 
+  // ─── A joining fee that waits for the first invoice ───────────────────────
+
+  interface Fee {
+    minor: string;
+    state: 'due' | 'added' | 'held';
+    times: number;
+  }
+  const feeText = (fee: Fee) => `${fee.minor}:${fee.state}:${String(fee.times)}`;
+  function feeOf(sub: Json): Fee | null {
+    const match = /^([1-9]\d{0,14}):(due|added|held):(\d{1,4})$/.exec(text(asObject(sub['metadata'])?.[JOINING_FEE_KEY]) ?? '');
+    return match === null ? null : { minor: match[1]!, state: match[2] as Fee['state'], times: Number(match[3]) };
+  }
+
+  /** What a joining fee is billed as at Stripe, made the first time. */
+  async function feeEntry(): Promise<string | ProviderError> {
+    const ref = `adm_${await digest(JOINING_FEE_KIND)}`;
+    const known = await request('GET', STRIPE_PATHS.product(ref));
+    if (!isError(known)) return ref;
+    if (known.code !== 'NOT_FOUND') return known;
+    const made = await request('POST', STRIPE_PATHS.products, { id: ref, name: JOINING_FEE_NAME, metadata: { [KIND_KEY]: JOINING_FEE_KIND } }, `product:${ref}`);
+    return isError(made) ? made : ref;
+  }
+
+  /** Puts a fee that is not on an invoice yet on the next one, and says so in the same write, so it is put there once. */
+  async function addFee(sub: Json): Promise<ProviderError | null> {
+    const fee = feeOf(sub);
+    const ref = text(sub['id']);
+    const currency = text(sub['currency']);
+    if (fee === null || fee.state === 'added' || ref === null || currency === null) return null;
+    const product = await feeEntry();
+    if (isError(product)) return product;
+    const added = await request(
+      'POST',
+      STRIPE_PATHS.subscription(ref),
+      {
+        add_invoice_items: [{ price_data: { currency, product, unit_amount: fee.minor }, quantity: 1, metadata: { [KIND_KEY]: JOINING_FEE_KIND } }],
+        proration_behavior: 'none',
+        metadata: { [JOINING_FEE_KEY]: feeText({ ...fee, state: 'added', times: fee.times + 1 }) },
+      },
+      `fee:${ref}:${String(fee.times)}`,
+    );
+    return isError(added) ? added : null;
+  }
+
+  /** Takes a waiting fee off again. The customer is this membership's alone, and only Adminium's own line is touched. */
+  async function removeFee(sub: Json): Promise<ProviderError | null> {
+    const fee = feeOf(sub);
+    const ref = text(sub['id']);
+    const customer = idOf(sub['customer']);
+    if (fee === null || fee.state !== 'added' || ref === null || customer === null) return null;
+    const waiting = await request('GET', `${STRIPE_PATHS.invoiceItems}?${new URLSearchParams({ customer, pending: 'true', limit: '100' }).toString()}`);
+    if (isError(waiting)) return waiting;
+    for (const item of list(waiting['data'])) {
+      const id = text(item['id']);
+      if (id === null || text(asObject(item['metadata'])?.[KIND_KEY]) !== JOINING_FEE_KIND) continue;
+      const gone = await request('DELETE', STRIPE_PATHS.invoiceItem(id));
+      if (isError(gone) && gone.code !== 'NOT_FOUND') return gone;
+    }
+    const written = await request('POST', STRIPE_PATHS.subscription(ref), { metadata: { [JOINING_FEE_KEY]: feeText({ ...fee, state: 'held' }) } });
+    return isError(written) ? written : null;
+  }
+
   // ─── Sign-ups ─────────────────────────────────────────────────────────────
 
   function signupOf(session: Json): SignupState | ProviderError {
@@ -465,7 +535,13 @@ export function createStripeSubscriptions(context: PaymentProviderContext, optio
     const session = await request('GET', STRIPE_PATHS.session(ref));
     if (isError(session)) return session;
     if (text(session['mode']) !== null && text(session['mode']) !== 'subscription') return providerError('NOT_FOUND', 'That checkout is not a membership sign-up.');
-    return signupOf(session);
+    const state = signupOf(session);
+    if (isError(state) || state.subscriptionRef === null || text(asObject(session['metadata'])?.[JOINING_FEE_KEY]) === null) return state;
+    // A fee that goes with the first charge is on the next invoice before the sign-up counts as finished.
+    const sub = await request('GET', STRIPE_PATHS.subscription(state.subscriptionRef));
+    if (isError(sub)) return sub;
+    const failed = feeOf(sub)?.state === 'due' && text(sub['status']) !== 'canceled' ? await addFee(sub) : null;
+    return failed ?? state;
   }
 
   // ─── The card page ────────────────────────────────────────────────────────
@@ -499,6 +575,8 @@ export function createStripeSubscriptions(context: PaymentProviderContext, optio
   const provider: SubscriptionProvider = {
     key: STRIPE_ADD_ON_KEY,
     mode: context.mode,
+    /** A pause that has begun ends with a fresh period, charged then. */
+    resumesAtOnce: true,
 
     checkCredentials(): Promise<CredentialCheck | ProviderError> {
       return checkStripeCredentials(context, options, MEMBERSHIP_PROBES);
@@ -578,13 +656,21 @@ export function createStripeSubscriptions(context: PaymentProviderContext, optio
       }
       if (!Number.isInteger(input.quantity) || input.quantity < 1) return providerError('INVALID_REQUEST', 'A membership is for one or more.');
       const lines: FormValue[] = [{ price: input.priceRef, quantity: input.quantity }];
-      if (input.joiningFee !== null) {
+      const starts = input.firstChargeAt !== null && input.firstChargeFor === 'start';
+      let waits: string | null = null;
+      let says: string | null = null;
+      if (input.joiningFee !== null || starts) {
         const price = await request('GET', `${STRIPE_PATHS.prices}/${encodeURIComponent(input.priceRef)}`);
         if (isError(price)) return price;
         const currency = text(price['currency'])?.toUpperCase() ?? '';
-        const fee = stripeMinor(input.joiningFee, currency);
+        const fee = stripeMinor(input.joiningFee ?? '0', currency);
         if (isError(fee)) return fee;
-        if (fee.minor !== '0') lines.push({ quantity: 1, price_data: { currency: fee.currency.toLowerCase(), unit_amount: fee.minor, product_data: { name: JOINING_FEE_NAME } } });
+        if (starts) {
+          waits = fee.minor === '0' ? null : `${fee.minor}:due:0`;
+          const minor = typeof price['unit_amount'] === 'number' ? BigInt(price['unit_amount']) * BigInt(input.quantity) : null;
+          const [amount, total] = [minor, minor === null ? null : minor + BigInt(fee.minor)].map((one) => amountOf(one === null ? null : String(one), currency));
+          if (amount != null && total != null) says = startWords({ locale: input.locale, at: input.firstChargeAt!, amount, total, fee: waits === null ? null : amountOf(fee.minor, currency), currency });
+        } else if (fee.minor !== '0') lines.push({ quantity: 1, price_data: { currency: fee.currency.toLowerCase(), unit_amount: fee.minor, product_data: { name: JOINING_FEE_NAME } } });
       }
       const form: { [field: string]: FormValue } = {
         mode: 'subscription',
@@ -593,9 +679,10 @@ export function createStripeSubscriptions(context: PaymentProviderContext, optio
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,
         client_reference_id: input.membershipId.slice(0, 200),
-        metadata: { [MEMBERSHIP_KEY]: input.membershipId },
+        metadata: { [MEMBERSHIP_KEY]: input.membershipId, ...(waits === null ? {} : { [JOINING_FEE_KEY]: waits }) },
+        ...(says === null ? {} : { custom_text: { submit: { message: says } } }),
         subscription_data: {
-          metadata: { [MEMBERSHIP_KEY]: input.membershipId },
+          metadata: { [MEMBERSHIP_KEY]: input.membershipId, ...(waits === null ? {} : { [JOINING_FEE_KEY]: waits }) },
           billing_mode: { type: 'flexible' },
           ...(input.firstChargeAt === null ? {} : { trial_end: seconds(input.firstChargeAt) }),
         },
@@ -662,7 +749,20 @@ export function createStripeSubscriptions(context: PaymentProviderContext, optio
       if (isError(now_)) return now_;
       if (input.at === 'now') {
         const body = await request('DELETE', STRIPE_PATHS.subscription(ref));
-        return isError(body) ? body : status(ref);
+        if (isError(body)) return body;
+        // A fee still waiting has no invoice to go on any more; taken off all the same, so nobody bills it by hand.
+        if (now_.state.status === 'delayed') await removeFee(now_.sub);
+        return status(ref);
+      }
+      if (now_.state.status === 'delayed' && (input.at === 'period_end' || input.at <= (now_.state.firstChargeAt ?? 0))) {
+        // Ended before it starts: the fee must not be billed on that day. Where Stripe will not take it off, the
+        // subscription ends now instead: nothing of it was given yet, and nothing is left to bill it with.
+        const failed = await removeFee(now_.sub);
+        if (failed !== null) {
+          if (failed.retryable) return failed;
+          const body = await request('DELETE', STRIPE_PATHS.subscription(ref));
+          return isError(body) ? body : status(ref);
+        }
       }
       if (input.at === 'period_end') return write(STRIPE_PATHS.subscription(ref), { cancel_at_period_end: true });
       if (!Number.isFinite(input.at) || input.at <= now()) return providerError('INVALID_REQUEST', 'An end date is in the future.');
@@ -672,9 +772,11 @@ export function createStripeSubscriptions(context: PaymentProviderContext, optio
     async undoCancel(ref: string): Promise<SubscriptionState | ProviderError> {
       const now_ = await running(ref);
       if (isError(now_)) return now_;
-      if (now_.sub['cancel_at_period_end'] === true) return write(STRIPE_PATHS.subscription(ref), { cancel_at_period_end: false });
-      if (now_.sub['cancel_at'] !== null && now_.sub['cancel_at'] !== undefined) return write(STRIPE_PATHS.subscription(ref), { cancel_at: '' });
-      return now_.state;
+      const ending = now_.sub['cancel_at_period_end'] === true ? { cancel_at_period_end: false } : now_.sub['cancel_at'] !== null && now_.sub['cancel_at'] !== undefined ? { cancel_at: '' } : null;
+      const after = ending === null ? now_.state : await write(STRIPE_PATHS.subscription(ref), ending);
+      if (isError(after) || feeOf(now_.sub)?.state !== 'held') return after;
+      // It starts after all: the fee goes with its first charge again.
+      return (await addFee(now_.sub)) ?? after;
     },
 
     /**

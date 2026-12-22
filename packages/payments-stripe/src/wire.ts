@@ -58,6 +58,8 @@ export const STRIPE_PATHS = {
   resumeSubscription: (id: string) => `/v1/subscriptions/${encodeURIComponent(id)}/resume`,
   invoices: '/v1/invoices',
   invoicePreview: '/v1/invoices/create_preview',
+  invoiceItems: '/v1/invoiceitems',
+  invoiceItem: (id: string) => `/v1/invoiceitems/${encodeURIComponent(id)}`,
   paymentIntent: (id: string) => `/v1/payment_intents/${encodeURIComponent(id)}`,
   portalConfigurations: '/v1/billing_portal/configurations',
   portalConfiguration: (id: string) => `/v1/billing_portal/configurations/${encodeURIComponent(id)}`,
@@ -140,6 +142,20 @@ export const PAID_THROUGH_KEY = 'adminium_paid_through';
 
 /** The metadata key the membership id travels under, on the customer, the session and the subscription. */
 export const MEMBERSHIP_KEY = 'membership';
+
+/**
+ * A joining fee that goes with the first charge of a membership that starts
+ * later: how much it is and where it stands, on the subscription's metadata
+ * (`<minor units>:<due | added | held>:<times added>`). Stripe takes a one-off
+ * line of a sign-up at once, so the fee is put on the next invoice instead
+ * (`add_invoice_items`), and taken off again when the membership is ended
+ * before it starts: Stripe keeps a waiting line and would bill it.
+ */
+export const JOINING_FEE_KEY = 'adminium_joining_fee';
+
+/** The metadata that marks that waiting line as Adminium's. */
+export const KIND_KEY = 'adminium_kind';
+export const JOINING_FEE_KIND = 'joining_fee';
 
 /** The metadata that marks the card page configuration Adminium made, so it is found again rather than made twice. */
 export const PORTAL_MARK = { adminium: 'memberships' } as const;

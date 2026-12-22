@@ -11,6 +11,7 @@ import type { SubscriptionProvider } from '@adminium/add-on-host/contracts';
 import { createStripeSubscriptions } from './subscriptions.ts';
 import { createFakeStripe } from './testing/fake-stripe.ts';
 import { signStripeWebhook } from './signature.ts';
+import { START_LOCALES, startWords } from './start-words.ts';
 
 const credentials = { secret_key: 'rk_test_memberships0001', webhook_secret: 'whsec_memberships00000001' };
 const DAY = 86_400_000;
@@ -21,7 +22,7 @@ function setup(missing: readonly string[] = []) {
   const stripe = createFakeStripe({ now, missing });
   const half = (): SubscriptionProvider => createStripeSubscriptions({ http: stripe.http, credentials, mode: 'test' }, { now });
   let n = 0;
-  async function join(extra: { firstChargeAt?: number | null; joiningFee?: string | null } = {}) {
+  async function join(extra: { firstChargeAt?: number | null; firstChargeFor?: 'trial' | 'start'; joiningFee?: string | null; quantity?: number } = {}) {
     n += 1;
     const membershipId = `mbr_${n}`;
     const price = await half().ensurePrice({ productKey: 'members', planKey: 'gold', name: 'Gold', amount: '12.00', currency: 'EUR', interval: 'month', intervalCount: 1, maxCycles: null, idempotencyKey: `p${n}` });
@@ -30,11 +31,12 @@ function setup(missing: readonly string[] = []) {
     if (!customer.ok) throw new Error(customer.code);
     const signup = await half().startSignup({
       priceRef: price.priceRef,
-      quantity: 1,
+      quantity: extra.quantity ?? 1,
       customerRef: customer.customerRef,
       customerEmail: 'm@example.test',
       locale: 'de-DE',
       firstChargeAt: extra.firstChargeAt ?? null,
+      ...(extra.firstChargeFor === undefined ? {} : { firstChargeFor: extra.firstChargeFor }),
       joiningFee: extra.joiningFee ?? null,
       successUrl: 'https://club.example.test/done',
       cancelUrl: 'https://club.example.test/join',
@@ -98,6 +100,88 @@ describe('a sign-up sent to Stripe', () => {
     });
     expect(answer).toMatchObject({ ok: false, code: 'TOO_SOON' });
     expect(stripe.requests.length).toBe(before);
+  });
+});
+
+describe('a membership that starts later', () => {
+  const START = Date.UTC(2027, 0, 25);
+  const later = { firstChargeAt: START, firstChargeFor: 'start', joiningFee: '25.00', quantity: 2 } as const;
+  const kinds = async (half: () => SubscriptionProvider, ref: string) => {
+    const answer = await half().periods(ref, { since: null, cursor: null });
+    if (!answer.ok) throw new Error(answer.code);
+    return answer.periods.map((one) => [one.kind, one.state, one.amount, one.joiningFee]);
+  };
+
+  it('says the day and what is taken then in our line on the page, and nothing of a trial', async () => {
+    const { stripe, join } = setup();
+    const made = await join(later);
+    expect(stripe.billing.says(made.signupRef)!.replaceAll('\u00a0', ' ')).toBe('Ihre Mitgliedschaft beginnt am 25. Januar 2027. Heute wird nichts abgebucht; an diesem Tag werden 49,00 € abgebucht: 24,00 € für den ersten Zeitraum und einmalig 25,00 € Aufnahmegebühr.');
+    const without = await join({ ...later, joiningFee: null });
+    expect(stripe.billing.says(without.signupRef)!.replaceAll('\u00a0', ' ')).toBe('Ihre Mitgliedschaft beginnt am 25. Januar 2027. Heute wird nichts abgebucht; die erste Zahlung von 24,00 € erfolgt an diesem Tag.');
+    // Days given for nothing are said by Stripe alone, as before.
+    expect(stripe.billing.says((await join({ firstChargeAt: START })).signupRef)).toBeNull();
+    expect(stripe.billing.says((await join({ firstChargeAt: START, firstChargeFor: 'trial' })).signupRef)).toBeNull();
+  });
+
+  it('speaks every language of ours, with no word for a trial or for nothing to pay', () => {
+    expect(START_LOCALES).toHaveLength(8);
+    for (const locale of START_LOCALES) {
+      for (const fee of [null, '25.00']) {
+        const text = startWords({ locale, at: START, amount: '24.00', total: '49.00', fee, currency: 'EUR' });
+        expect(text, locale).not.toMatch(/trial|free|probe|gratis|gratuit|essai|kostenlos|prøve|zdarma|zkušeb|تجرب|مجان|试用|免费|試用|免費|undefined|NaN/i);
+        expect(text.length).toBeLessThan(1200);
+      }
+    }
+    expect(startWords({ locale: null, at: START, amount: '24.00', total: '24.00', fee: null, currency: 'USD' })).toBe('Your membership starts on January 25, 2027. Nothing is charged today; the first payment of $24.00 is taken on that day.');
+  });
+
+  it('takes the joining fee with the first invoice and nothing at the sign-up', async () => {
+    const { stripe, half, join } = setup();
+    const { subscriptionRef, signupRef } = await join(later);
+    expect(await half().status(subscriptionRef)).toMatchObject({ status: 'delayed', firstChargeAt: START });
+    expect(await kinds(half, subscriptionRef)).toEqual([]);
+    // Asked again, it is still there once.
+    await half().signupStatus(signupRef);
+    await half().signupStatus(signupRef);
+    expect(stripe.requests.filter((one) => one.params['add_invoice_items'] !== undefined)).toHaveLength(1);
+    stripe.billing.renew(subscriptionRef, 'succeeds');
+    expect(await kinds(half, subscriptionRef)).toEqual([['period', 'paid', '49.00', '25.00']]);
+    stripe.billing.renew(subscriptionRef, 'succeeds');
+    expect((await kinds(half, subscriptionRef)).at(-1)).toEqual(['period', 'paid', '24.00', null]);
+  });
+
+  it('ended before it starts bills nothing, the fee included, and taken back it goes with the first charge again', async () => {
+    const { stripe, half, join } = setup();
+    const ended = await join(later);
+    expect(await half().cancel(ended.subscriptionRef, { at: 'period_end' })).toMatchObject({ ok: true, status: 'delayed', cancelAtPeriodEnd: true });
+    stripe.billing.renew(ended.subscriptionRef, 'succeeds');
+    expect(await kinds(half, ended.subscriptionRef)).toEqual([]);
+    expect(await half().status(ended.subscriptionRef)).toMatchObject({ status: 'ended' });
+
+    const back = await join(later);
+    await half().cancel(back.subscriptionRef, { at: 'period_end' });
+    expect(await half().undoCancel(back.subscriptionRef)).toMatchObject({ ok: true, cancelAtPeriodEnd: false });
+    stripe.billing.renew(back.subscriptionRef, 'succeeds');
+    expect(await kinds(half, back.subscriptionRef)).toEqual([['period', 'paid', '49.00', '25.00']]);
+  });
+
+  it('is ended at once when the key may not take the fee off: it is never billed on the day', async () => {
+    const { stripe, half, join } = setup(['Invoice items: write']);
+    const { subscriptionRef } = await join(later);
+    expect(await half().cancel(subscriptionRef, { at: 'period_end' })).toMatchObject({ ok: true, status: 'ended' });
+    expect(stripe.requests.filter((one) => one.method === 'DELETE')).toMatchObject([{ path: `/v1/subscriptions/${subscriptionRef}` }]);
+  });
+
+  it('keeps the fee when it ends on a day after it started', async () => {
+    const { stripe, half, join } = setup();
+    const { subscriptionRef } = await join(later);
+    await half().cancel(subscriptionRef, { at: Date.UTC(2028, 0, 25) });
+    stripe.billing.renew(subscriptionRef, 'succeeds');
+    expect(await kinds(half, subscriptionRef)).toEqual([['period', 'paid', '49.00', '25.00']]);
+  });
+
+  it('says a member may pause by themselves: a pause ends with a charge taken then', () => {
+    expect(setup().half().resumesAtOnce).toBe(true);
   });
 });
 

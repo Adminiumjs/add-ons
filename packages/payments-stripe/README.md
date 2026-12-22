@@ -168,6 +168,14 @@ events on the same webhook too: `invoice.paid`, `invoice.payment_failed`,
   what they pay for, because those would happen outside Adminium.
 - A pause starts at Stripe straight away, but the member keeps the days they
   paid for: nothing is charged until the pause ends, and nothing is credited.
+- A member may pause and come back by themselves, where your kind of membership
+  allows it: when a pause ends, a fresh period is charged on that day.
+- A membership that starts on a later day charges nothing at the sign-up. The
+  page says the day it starts and what is taken then, and the joining fee goes
+  with that first payment. Stripe can hold a payment back in one way only, and
+  adds a line of its own about the days until then; that line cannot be changed.
+- A membership cancelled before its first day is charged nothing, the joining
+  fee included.
 - No discount codes are offered on the join page, and the number of places
   cannot be changed there.
 
