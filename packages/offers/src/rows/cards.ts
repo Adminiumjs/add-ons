@@ -20,6 +20,7 @@ import type { PostingInput, PostingLine } from '@adminium/add-on-contracts';
 import { least, toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
 import { actedBy, amountText, Answer, Balances, read, reverseCardRows, same, scaleOf, textOf, wholeOf, written, yes, type Row, type Scalar } from './ledger.ts';
+import { languageOf, plainName, plainWords } from './words.ts';
 
 /** Why a card cannot be used as it stands; null when it can. A card not yet sold holds nothing to use. */
 function unusable(card: Row, today: string): 'inactive' | 'void' | 'expired' | null {
@@ -249,8 +250,10 @@ export function issue(input: PostingInput, answer: Answer): void {
   }
 }
 
-/** The most each of a recipient's words may hold: what the card's own columns take. */
-const RECIPIENT_MAX: Readonly<Record<string, number>> = { to_name: 80, sender: 80, to_email: 254, message: 200, language: 12 };
+/** The most a card's own columns take of a name, an address and a message. */
+const NAME_MAX = 80;
+const EMAIL_MAX = 254;
+const MESSAGE_MAX = 200;
 /** Digits a gift message may carry: enough for a date or a year, never a card number or a phone number in full. */
 const MESSAGE_DIGITS = 20;
 /** An address shaped like one: somebody, an at, a place with a dot in it. The table's own rule judges it again. */
@@ -282,9 +285,10 @@ function madeFor(input: PostingInput, line: PostingLine, made: readonly Row[]): 
  * hears it before paying. A line that names a card (a till's) loads it when
  * paid and has nothing to do yet.
  *
- * Nothing about a stranger's words is trusted beyond what the card's own
- * columns take: a value they would refuse is refused here, by name, rather
- * than failing the save with a row Adminium cannot write.
+ * A stranger's words are never a reason to refuse the sale: what the card's
+ * own columns would not take of a name or a message is left out (`words.ts`).
+ * Only a message too long to keep is refused, here, before anything is paid:
+ * it is the buyer's to shorten.
  */
 function makeCards(input: PostingInput, answer: Answer): void {
   const scale = scaleOf(...input.lines.map((line) => line.inputs['amount']), input.settings['card_min'], input.settings['card_max']);
@@ -300,12 +304,10 @@ function makeCards(input: PostingInput, answer: Answer): void {
       answer.refuse(line.line, 'not-allowed');
       continue;
     }
-    const words = Object.fromEntries(Object.keys(RECIPIENT_MAX).map((name) => [name, textOf(line.inputs[name])]));
-    const email = words['to_email'] ?? null;
-    const tooLong = Object.entries(words).some(([name, value]) => value !== null && [...value].length > (RECIPIENT_MAX[name] ?? 0));
-    const digits = (words['message'] ?? '').replace(/\D/g, '').length;
+    const email = textOf(line.inputs['to_email'])?.trim() ?? null;
+    const message = plainWords(line.inputs['message'], MESSAGE_DIGITS);
     // A card nobody is sent is a card nobody can use: its code is told to its recipient and to nobody else.
-    if (email === null || !EMAIL.test(email.trim()) || tooLong || digits > MESSAGE_DIGITS) {
+    if (email === null || email.length > EMAIL_MAX || !EMAIL.test(email) || (message !== null && message.length > MESSAGE_MAX)) {
       answer.refuse(line.line, 'not-allowed');
       continue;
     }
@@ -318,11 +320,11 @@ function makeCards(input: PostingInput, answer: Answer): void {
     answer.insert('gift_cards', line.line, {
       kind: 'card',
       status: 'inactive',
-      recipient_name: words['to_name'] ?? null,
-      recipient_email: email.trim(),
-      sender_name: words['sender'] ?? null,
-      message: words['message'] ?? null,
-      language: words['language'] ?? null,
+      recipient_name: plainName(line.inputs['to_name'], NAME_MAX),
+      recipient_email: email,
+      sender_name: plainName(line.inputs['sender'], NAME_MAX),
+      message,
+      language: languageOf(line.inputs['language']),
       ...(sendOn === null ? {} : { send_on: sendOn }),
       source_table: own.table,
       source_row: own.row,

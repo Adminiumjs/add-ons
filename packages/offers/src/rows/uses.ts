@@ -16,6 +16,7 @@ import { placesText } from '../places.ts';
 import { toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
 import { actedBy, amountText, Answer, read, same, scaleOf, textOf, wholeOf, written, yes, type Row } from './ledger.ts';
+import { languageOf, plainName } from './words.ts';
 
 /** Why a voucher or a pack cannot be used; null when it can. `units`: how many uses are asked of it. */
 function unusable(voucher: Row, today: string, units: number): 'void' | 'expired' | 'inactive' | 'used-up' | null {
@@ -341,7 +342,9 @@ export function sell(input: PostingInput, answer: Answer): void {
 
 /** The most uses a pack holds, and the most a pack's words may hold: what the voucher's own columns take. */
 const PACK_USES_MAX = 50;
-const PACK_WORDS_MAX: Readonly<Record<string, number>> = { name: 120, holder_email: 254, holder_name: 80, language: 12 };
+const PACK_NAME_MAX = 120;
+const EMAIL_MAX = 254;
+const HOLDER_NAME_MAX = 80;
 const PACK_TARGETS: readonly string[] = ['item', 'category', 'type', 'tag'];
 /** The most days a pack's `valid_days` may give it: ten years. */
 const PACK_DAYS_MAX = 3650;
@@ -398,10 +401,8 @@ export function sellPack(input: PostingInput, answer: Answer): void {
     const uses = wholeOf(line.inputs['uses']);
     const what = textOf(line.inputs['what']);
     const target = line.inputs['target'] as { table?: unknown; row?: unknown } | null | undefined;
-    const words = Object.fromEntries(Object.keys(PACK_WORDS_MAX).map((name) => [name, textOf(line.inputs[name])]));
-    const email = words['holder_email']?.trim() ?? null;
-    const name = words['name']?.trim() ?? '';
-    const tooLong = Object.entries(words).some(([key, value]) => value !== null && [...value].length > (PACK_WORDS_MAX[key] ?? 0));
+    const email = textOf(line.inputs['holder_email'])?.trim() ?? null;
+    const name = textOf(line.inputs['name'])?.trim() ?? '';
     const until = line.inputs['valid_until'] ?? null;
     // A day, never a moment: the posting file has no clock of the venue's to read a moment on.
     const lastDay = realDay(until);
@@ -414,7 +415,7 @@ export function sellPack(input: PostingInput, answer: Answer): void {
     const days = line.inputs['valid_days'] ?? null;
     const daysOk = days === null || (wholeOf(days) !== null && wholeOf(days)! >= 1 && wholeOf(days)! <= PACK_DAYS_MAX);
     const bound = amount === 0n && lastDay !== null;
-    if (amount === null || (amount <= 0n && !bound) || (until !== null && lastDay === null) || !daysOk || !fromOk || (limited && onlyAt === null) || uses === null || uses < 1 || uses > PACK_USES_MAX || what === null || !PACK_TARGETS.includes(what) || textOf(target?.table) === null || textOf(target?.row) === null || name === '' || email === null || !EMAIL.test(email) || tooLong) {
+    if (amount === null || (amount <= 0n && !bound) || (until !== null && lastDay === null) || !daysOk || !fromOk || (limited && onlyAt === null) || uses === null || uses < 1 || uses > PACK_USES_MAX || what === null || !PACK_TARGETS.includes(what) || textOf(target?.table) === null || textOf(target?.row) === null || name === '' || name.length > PACK_NAME_MAX || email === null || email.length > EMAIL_MAX || !EMAIL.test(email)) {
       answer.refuse(line.line, 'not-allowed');
       continue;
     }
@@ -446,8 +447,9 @@ export function sellPack(input: PostingInput, answer: Answer): void {
       public_name: name,
       uses_total: uses,
       holder_email: email,
-      holder_name: textOf(line.inputs['holder_name']),
-      language: textOf(line.inputs['language']),
+      // Never a reason to refuse: the pack is made once its order is paid, and the buyer typed the name.
+      holder_name: plainName(line.inputs['holder_name'], HOLDER_NAME_MAX),
+      language: languageOf(line.inputs['language']),
       sold: true,
       sale_price: amountText(amount, scale),
       tax_later: yes(line.inputs['tax_later']),

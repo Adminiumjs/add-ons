@@ -87,9 +87,12 @@ export class Answer {
   }
 }
 
+/** What a ledger row keeps of the label the host gave it: a longer one is cut, never a reason to refuse a payment. */
+const LABEL_MAX = 80;
+
 /** The row that acted: the line's own under a link, else the source — with the label the host mapped, and the moment. */
 export function actedBy(input: PostingInput, line: PostingLine): { source_table: string; source_row: string; source_label: string | null; at: string } {
-  return { source_table: line.lineTable === '' ? input.source.table : line.lineTable, source_row: line.line === '' ? input.source.row : line.line, source_label: textOf(line.inputs['label']), at: input.now };
+  return { source_table: line.lineTable === '' ? input.source.table : line.lineTable, source_row: line.line === '' ? input.source.row : line.line, source_label: textOf(line.inputs['label'])?.slice(0, LABEL_MAX) ?? null, at: input.now };
 }
 
 /** A read's rows. */

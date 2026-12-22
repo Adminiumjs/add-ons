@@ -530,14 +530,24 @@ export const ROWS_CASES: readonly RowsCase[] = [
     },
   },
   {
-    name: 'P22 …and refused before anything is paid: too little, too much, nobody to send it to, an address that is none, a message full of digits',
+    name: 'P22 …and refused before anything is paid: too little, too much, nobody to send it to, an address that is none, a message too long to keep',
     input: call({
       action: 'issue',
       phase: 'reserve',
-      lines: [gift('a', { amount: '5.00' }), gift('b', { amount: '600.00' }), gift('c', { to_email: null }), gift('d', { to_email: 'mira at home' }), gift('e', { message: 'Call 0123456789 or 0123456789 0' })],
+      lines: [gift('a', { amount: '5.00' }), gift('b', { amount: '600.00' }), gift('c', { to_email: null }), gift('d', { to_email: 'mira at home' }), gift('e', { message: 'Dear '.repeat(50) })],
       more: { origin: 'public' },
     }),
     expect: { rows: [], refusals: ['a', 'b', 'c', 'd', 'e'].map((key) => ({ line: key, reason: 'not-allowed' as const })) },
+  },
+  {
+    name: 'P22 …but never for what the buyer typed: a name or a message that is not plain is made so, or left out',
+    input: call({ action: 'issue', phase: 'reserve', lines: [gift('a', { to_name: 'Mira 2', sender: 'jon@daybreak.example', message: 'Love ❤️ from us, 7/8', language: 'whatever they speak' })], more: { origin: 'public' } }),
+    expect: { rows: [insert('gift_cards', { recipient_name: 'Mira', sender_name: null, message: 'Love from us, 7 8', language: null, recipient_email: 'mira@daybreak.example' })] },
+  },
+  {
+    name: 'P28 …a paid pack is made whatever its buyer is called',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { holder_name: 'Max Weber 2' }), packLine('b2', { holder_name: 'max@weber.example' }), packLine('b3', { holder_name: 'A'.repeat(120), language: 'a language of their own' })], reads: { made: [] } }),
+    expect: { rows: [insert('vouchers', { holder_name: 'Max Weber' }), insert('vouchers', { holder_name: null }), insert('vouchers', { holder_name: 'A'.repeat(80), language: null })] },
   },
   {
     name: 'P22 …nor while the owner has paused cards',

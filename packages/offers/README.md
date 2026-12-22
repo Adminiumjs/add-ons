@@ -55,7 +55,10 @@ line carries what the card needs (`to_name`, `to_email`, `message`, `sender`,
   made, inactive and holding nothing, for the recipient, and it names the line
   that made it (`gift_cards.source_table`, `source_row`). Cards paused, the
   least and the most a card is sold for, an address that is none and a message
-  with more than 20 digits are refused here, before anything is paid.
+  over 200 characters are refused here, before anything is paid. A name or a
+  message is never refused for what is in it: the column takes plain text
+  alone, so a digit in a name, a symbol, a link or a telephone number is left
+  out.
   **Post**, when the order is paid: the card is loaded, made active and mailed
   once — what was judged at the reserve is not judged again. A post set off by
   a guest's own save is refused (`not-allowed`): a guest never pays by saving,
@@ -149,7 +152,9 @@ writes none of them; the fit check says so.
   everything is judged. A guest's order must have proved who is buying
   (`proved`: a column Adminium attests, or that only a verified, claimed create
   sets). **Post**, when it is paid: the pack is made, sold, in the holder's name,
-  and its mail goes once. An unpaid order that is cancelled has made nothing.
+  and its mail goes once. The holder's name is kept as plain text, without what
+  does not fit, or left empty: a name never stops a paid order. An unpaid order
+  that is cancelled has made nothing.
 - `recall-pack`, fired by the same cancel, under the pack's lock. It is refused
   (`used-up`) once any use stands, held or counted. A use given back no longer
   counts. Otherwise the pack is cancelled. Its `reverse` fires when the order is
