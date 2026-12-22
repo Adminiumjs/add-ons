@@ -51,6 +51,7 @@ describe('dist/server.js', () => {
   it('loads the way the engine loads it, and passes every check of the sandbox script on the fake', async () => {
     const module = (await import(pathToFileURL(join(ROOT, OUTPUT.server)).href)) as Record<string, unknown>;
     expect(module['webhookBatches']).toBe(true);
+    expect(module['webhookBadSignatureStatus']).toBe(498);
     // Every event reaches the endpoint, whatever is chosen: there is no list to tick.
     expect(module['webhookEvents']).toBeUndefined();
     const { prove } = (await import(pathToFileURL(join(ROOT, 'scripts/sandbox-proof.mjs')).href)) as Proof;

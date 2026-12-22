@@ -39,7 +39,7 @@ const code = (answer: unknown) => ((answer as ProviderError).ok === false ? (ans
 
 const price = async (amount = '49.00', maxCycles: number | null = null, interval: 'week' | 'month' = 'month') =>
   ok(await half().ensurePrice({ productKey: 'fitness:members', planKey: '3', name: 'Unlimited · Monatsbeitrag', amount, currency: 'EUR', interval, intervalCount: 1, maxCycles, idempotencyKey: `p-${amount}` })).priceRef;
-const input = async (over: Partial<SignupInput> & { firstChargeFor?: string } = {}): Promise<SignupInput> => ({
+const input = async (over: Partial<SignupInput> = {}): Promise<SignupInput> => ({
   priceRef: await price(),
   quantity: 1,
   customerRef: null,
@@ -189,7 +189,7 @@ describe('a member who did not ask to start early', () => {
   });
 
   it('is charged as soon as the mandate allows when the page is finished after that day', async () => {
-    const started = ok(await half().startSignup(await input({ firstChargeAt: START + 3 * DAY_MS, firstChargeFor: 'start' } as never)));
+    const started = ok(await half().startSignup(await input({ firstChargeAt: START + 3 * DAY_MS, firstChargeFor: 'start' })));
     go(3);
     gocardless.finish(started.signupRef);
     const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
@@ -356,6 +356,11 @@ describe('an end asked for', () => {
 });
 
 describe('a pause', () => {
+  it('is staff’s to give: the half does not say it can end one by itself', () => {
+    expect(half().resumesAtOnce).toBeUndefined();
+    expect(half().changesAtOnce).toBe(false);
+  });
+
   it('stops the debit that is made and not sent, and is taken back only while paid time runs', async () => {
     const ref = await member();
     until('2027-02-07');

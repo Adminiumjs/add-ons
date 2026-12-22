@@ -468,6 +468,7 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
     mode: context.mode,
     /** A change of what a member pays is debited from the next period only. */
     changesAtOnce: false,
+    // `resumesAtOnce` is left out: a debit cannot be taken on the day a pause ends, so a member cannot book one.
 
     async checkCredentials(): Promise<CredentialCheck | ProviderError> {
       return client.check();
@@ -500,9 +501,8 @@ export function createGocardlessSubscriptions(context: PaymentProviderContext, o
       if (isError(fee)) return fee;
       const account = await client.ready();
       if (isError(account)) return account;
-      // The engine says why a charge is held back, from the release that has start dates: a start is a day, anything else a moment.
-      const start = (input as { firstChargeFor?: 'trial' | 'start' }).firstChargeFor === 'start';
-      const first = input.firstChargeAt === null ? null : dayMs(chargeDay(input.firstChargeAt, start));
+      // A start is a day, and an end of free days a moment: an engine that does not say which means the second.
+      const first = input.firstChargeAt === null ? null : dayMs(chargeDay(input.firstChargeAt, input.firstChargeFor === 'start'));
       const notes: Notes = { q: input.quantity, f: first, j: fee === null || Number(fee.minor) === 0 ? null : Number(fee.minor) };
       const words = [terms.name, `${decimalOf(terms.minor * input.quantity)} ${terms.currency}`, ...(notes.j === null ? [] : [`+ ${decimalOf(notes.j)} ${terms.currency}`]), ...(first === null ? [] : [new Date(first).toISOString().slice(0, 10)])].filter((one) => one !== '').join(' · ');
       const asked: Json = {

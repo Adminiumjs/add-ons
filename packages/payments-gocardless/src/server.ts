@@ -16,3 +16,9 @@ export { createSubscriptionProvider, createGocardlessSubscriptions } from './sub
  * rest from the events list at once, rather than on its next look.
  */
 export const webhookBatches = true;
+
+/**
+ * GoCardless sends a delivery eight times more when it is answered an error,
+ * and stops on 498, its word for a signature that does not match.
+ */
+export const webhookBadSignatureStatus = 498;
