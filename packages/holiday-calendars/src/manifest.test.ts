@@ -215,10 +215,13 @@ describe("the manifest", () => {
    * staff pick into its own `closures` rows, for one location or for all of
    * them. Its first release may be on either line, so the range takes both.
    *
+   * THE TENTH, REPAIR SHOP (`repairs`), copies them the same way, into its own
+   * closed days. Its first release may be on either line too.
+   *
    * PEOPLE MOVES TO ITS 0.2.0 LINE. People (`hr`) was never released on 0.1.x,
    * so its range is `^0.2.0` alone: the line that reads the `holidays` rows.
    */
-  it("attaches to the nine apps that use its days", () => {
+  it("attaches to the ten apps that use its days", () => {
     expect(manifest.addOn.attaches).toEqual([
       { app: "hr", range: "^0.2.0" },
       { app: "clinic", range: "^0.2.0 || ^0.3.0" },
@@ -229,6 +232,7 @@ describe("the manifest", () => {
       { app: "bookings", range: "^0.2.0" },
       { app: "helpdesk", range: "^0.2.0" },
       { app: "fitness", range: "^0.1.0 || ^0.2.0" },
+      { app: "repairs", range: "^0.1.0 || ^0.2.0" },
     ]);
     // The portal reads the days through the public setting, so it must stay public.
     expect(manifest.addOn.publicSettings).toContain(STORAGE_KEY);

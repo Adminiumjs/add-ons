@@ -75,6 +75,10 @@ and whether they close one location or all of them, and the app writes its own c
 days are copied, so a later change here moves no class. The German set holds the nine days kept in
 every state: a studio types its own state's further days itself.
 
+**Repair Shop (`repairs`) copies its rows the same way**, on `^0.1.0 || ^0.2.0`: staff pick the days and
+the app writes its own closed day for each, so no repair is promised for one. The days are copied, so a
+later change here moves no promised day.
+
 A seed file holds at most 200 rows. Two reviewed years are 150 rows; a third would be 225, so adding
 a year means dropping a past one from the seed (the panel and the read surface are not limited). Starting rows are written into an empty table only, so an install that
 already has the table keeps its rows when a later release adds a year.
