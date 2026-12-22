@@ -1,5 +1,11 @@
 # @adminium/add-on-holiday-calendars
 
+## 1.0.55
+
+### Patch Changes
+
+- 3bde9ae: Attaches to Fitness Studio: a studio copies public holidays into its own closures, for one location or for all of them. Nothing else changes for the other apps.
+
 ## 1.0.54
 
 ### Patch Changes

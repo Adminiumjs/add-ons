@@ -1,5 +1,18 @@
 # @adminium/add-on-offers
 
+## 1.0.55
+
+### Patch Changes
+
+- 9e39bf9: **Important if you sell packs.** Somebody whose name had a digit, a slash or a symbol in it ("Max Weber 2") could pay for a pack and get nothing: the money was recorded, but the order stayed open and no pack was made. The pack is now always made, and what does not fit is left out of the name. The names and the message on a gift card work the same way; before, such an order was refused. A gift message over 200 characters and an address that is none are still refused, before anything is paid.
+
+  **If it happened to you:** look for orders with nothing left to pay that are not marked paid. If the order is still open, move it to paid after this update: the pack is made then, and its mail goes out. If the order was already let go or cancelled, it cannot be opened again: give the money back by hand.
+
+- 05799c1: When you call off what a pack was used for (a class, say), the use goes back and the pack is then good for at least thirty days more, even when its last day is today. A customer's own cancel works as before. For apps that say so (`called_off`).
+- 0045a60: Two new mails to whoever holds a pack: that it is running low, and the day it ends. Both are off until you switch them on in Offers' settings, where you also set at how many uses left and how many days before. Each goes once a pack, in eight languages, and can be reworded. An app that writes to its customers itself can keep them to itself.
+- ef4cdb6: A signed-in customer's packs say which purchase they came from, so an app can show what is left on a pack beside that purchase.
+- 5528808: A pack can be sold today and be good from a later day: its days are counted from that day, and its mail says when it starts. A pack can also be good at some of your locations only. For apps that say so (`usable_from`, `at_once`, `only_at`, `everywhere`); packs already sold work as before.
+
 ## 1.0.54
 
 ### Patch Changes

@@ -1,5 +1,7 @@
 # @adminium/add-on-shipping-kit
 
+## 1.0.55
+
 ## 1.0.54
 
 ## 1.0.53

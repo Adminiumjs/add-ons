@@ -1,5 +1,7 @@
 # @adminium/add-on-pages
 
+## 1.0.55
+
 ## 1.0.54
 
 ### Patch Changes

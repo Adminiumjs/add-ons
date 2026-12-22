@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-earnings",
-  "version": "1.0.54",
+  "version": "1.0.55",
   "type": "module",
   "description": "Earnings — money owed to instructors, affiliates and partners: lines from each payment, share rules, statements and payouts recorded outside Adminium. No money moves through it.",
   "license": "MIT",

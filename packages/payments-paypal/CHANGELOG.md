@@ -1,5 +1,11 @@
 # @adminium/add-on-payments-paypal
 
+## 1.0.55
+
+### Patch Changes
+
+- 6db2033: The check for missed PayPal events no longer reads an event twice when many arrive in the same second.
+
 ## 1.0.54
 
 ### Patch Changes
