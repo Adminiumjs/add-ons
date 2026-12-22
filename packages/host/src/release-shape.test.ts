@@ -141,7 +141,7 @@ describe('release shape: discovery', () => {
 describe('release shape: what a release leaves out', () => {
   it('names every add-on held back, with why, and no other', () => {
     const held = found.flatMap((addOn) => (heldBack(addOn.pkg) === null ? [] : [addOn.name]));
-    expect(held).toEqual(['payments-gocardless']);
+    expect(held).toEqual([]);
   });
 
   it('refuses one held back without a reason, or not private', () => {
