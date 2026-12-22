@@ -1,5 +1,7 @@
 # @adminium/add-on-payments-paypal
 
+## 1.0.56
+
 ## 1.0.55
 
 ### Patch Changes

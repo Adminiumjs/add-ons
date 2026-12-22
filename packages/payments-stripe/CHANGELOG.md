@@ -1,5 +1,7 @@
 # @adminium/add-on-payments-stripe
 
+## 1.0.56
+
 ## 1.0.55
 
 ### Patch Changes
