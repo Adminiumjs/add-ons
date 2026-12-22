@@ -16,7 +16,7 @@
   },
   "categories": ["payments"],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.13",
+    "minAdminiumVersion": "0.4.9",
     "requires": ["outbound-http"]
   },
   "capabilities": ["outbound-http"],
