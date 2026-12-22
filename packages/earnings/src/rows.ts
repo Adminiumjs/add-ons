@@ -14,13 +14,16 @@
  *
  *   sale        a payment taken: the business's own lines (sale, VAT, fee),
  *               each payee's share by their rules, and a referrer's line
- *   event       a dated money event about a payment (LA21): a refund or a lost
+ *   event       a dated money event about a payment: a refund or a lost
  *               dispute gives back, a refund undone restores, an opened or won
  *               dispute is flagged with no money
  *   credit      an app's own row credits a payee by code (a member's share)
  *   payout      money paid to a payee outside Adminium, recorded
  *   correction  finance adds a line, plus or minus, with why
  *   statement   files a payee's open lines on a statement
+ *
+ * A code no payee has is never dropped in silence: a line of no money says
+ * which code it was and what was not credited (`noPayee`).
  *
  * Money never moves here: a payout is a record of money sent another way.
  */
@@ -55,6 +58,7 @@ export function plusDays(day: string, days: number): string {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day2).padStart(2, '0')}`;
 }
 
+/** The day of a value. Adminium hands a date on the business's own calendar; nothing here can turn an instant into one (no time zones reach this code). */
 const dayOf = (value: unknown, fallback: string): string => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : fallback);
 const textOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : typeof value === 'number' ? String(value) : null);
 const flag = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true';
@@ -76,10 +80,30 @@ function line(at: string, values: Values): PlannedRow {
   return { op: 'insert', table: 'lines', line: at, values };
 }
 
+/**
+ * A code no payee has. Whoever saved the row is told at once (the note), and
+ * the owner finds it on the Lines page whoever saved it, a timer included: a
+ * flag, with no money, that names the code in `why` and what the payee's part
+ * would have been worked out from in `basis`.
+ */
+function noPayee(input: PostingInput, at: PostingInput['lines'][number], code: string, values: Values, part = ''): Required<Pick<PostingOutput, 'rows' | 'notes'>> {
+  const source = { source_table: input.source.table, source_row: input.source.row };
+  // Named by the rule and its round: a row that posts twice with the wrong code is flagged twice.
+  const ref = `${input.source.table}:${input.source.row}${part}:no-payee:${input.posting}:${at.round}`;
+  return {
+    rows: [line(at.line, { ...source, ...values, payee_id: null, kind: 'flag', why: `no payee: ${code}`.slice(0, 300), ref: ref.slice(-120) })],
+    notes: [{ line: at.line, note: 'not-linked', item: code.slice(0, 200) }],
+  };
+}
+
 function sale(input: PostingInput): PostingOutput {
   // One sale per line the call hands over: a row's own posting is one line; a parent's lines (a member month's courses)
   // are each their own sale, all with the parent as their source, each line's key in its refs.
-  if (input.lines.length > 1) return { rows: input.lines.flatMap((at) => saleOf(input, at, `:${at.line}`).rows) };
+  if (input.lines.length > 1) {
+    const each = input.lines.map((at) => saleOf(input, at, `:${at.line}`));
+    const notes = each.flatMap((one) => one.notes ?? []);
+    return { rows: each.flatMap((one) => one.rows), ...(notes.length === 0 ? {} : { notes }) };
+  }
   return saleOf(input, input.lines[0]!, '');
 }
 
@@ -131,7 +155,12 @@ function saleOf(input: PostingInput, at: PostingInput['lines'][number], part: st
   }
   // A referrer's line: their own rule, else the business's rate; never payable before 14 days.
   const referrer = (input.reads['referrer'] ?? [])[0];
-  if (referrer !== undefined && flag(referrer['active']) && textOf(i['code']) !== null) {
+  const code = textOf(i['code']);
+  if (referrer === undefined && code !== null) {
+    const unknown = noPayee(input, at, code, { ...common, basis: text(net, scale), amount: text(ratio('0'), scale) }, part);
+    return { rows: [...out, ...unknown.rows], notes: unknown.notes };
+  }
+  if (referrer !== undefined && flag(referrer['active']) && code !== null) {
     const rule = (input.reads['referral_rules'] ?? []).find((one) => one['kind'] === 'referral' && inForce(one, on));
     const percent = rule === undefined ? ratio(input.settings['referral_percent']) : ratio(rule['percent']);
     const basis = rule === undefined ? net : baseOf(rule['base']);
@@ -216,10 +245,14 @@ function credit(input: PostingInput): PostingOutput {
   const at = input.lines[0]!;
   const i = at.inputs;
   const payee = (input.reads['payee'] ?? [])[0];
-  if (payee === undefined) return { rows: [], notes: [{ line: at.line, note: 'not-linked', ...(textOf(i['code']) === null ? {} : { item: textOf(i['code'])! }) }] };
   const currency = textOf(i['currency']) ?? input.currency;
   const scale = decimalsOf(currency);
   const on = dayOf(i['on'], input.today);
+  if (payee === undefined) {
+    const code = textOf(i['code']);
+    if (code === null) return { rows: [], notes: [{ line: at.line, note: 'not-linked' }] };
+    return noPayee(input, at, code, { on, label: textOf(i['label']), basis: text(ratio(i['amount']), scale), amount: text(ratio('0'), scale), currency });
+  }
   const kind = ['share', 'referral', 'correction'].includes(String(i['kind'])) ? String(i['kind']) : 'share';
   return {
     rows: [

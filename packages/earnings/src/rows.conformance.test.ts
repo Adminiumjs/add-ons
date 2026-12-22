@@ -159,8 +159,30 @@ describe('what the conformance suite does not compare', () => {
     expect(provider.rows({ ...input, reads: { made: [], payees: [] } }).rows).toEqual([]);
   });
 
-  it('tells staff when a share names no payee, and writes nothing', () => {
-    expect(provider.rows(memberShare('NOBODY', '1.00'))).toEqual({ rows: [], notes: [{ line: '', note: 'not-linked', item: 'NOBODY' }] });
+  it('tells whoever saved it and the owner when a share names no payee: a flag with the code, no money', () => {
+    const out = provider.rows(memberShare('NOBODY', '1.00'));
+    expect(out.notes).toEqual([{ line: '', note: 'not-linked', item: 'NOBODY' }]);
+    expect(lines(out.rows)).toEqual([expect.objectContaining({ payee_id: null, kind: 'flag', basis: '1.00', amount: '0.00', why: 'no payee: NOBODY' })]);
+  });
+
+  it('flags every round of a row that posts again with the wrong code, each under a ref of its own', () => {
+    const input = memberShare('NOBODY', '1.00');
+    const again = { ...input, lines: [{ ...input.lines[0]!, round: 3 }] };
+    expect(lines(provider.rows(input).rows)[0]!['ref']).not.toBe(lines(provider.rows(again).rows)[0]!['ref']);
+  });
+
+  it('writes a sale whole when nobody has its referrer’s code, and flags the code', () => {
+    const sold = hugosSale({ code: 'GONE-1' });
+    const out = provider.rows({ ...sold, reads: { ...sold.reads, referrer: [] } });
+    expect(lines(out.rows).map((values) => [values['kind'], values['payee_id'], values['amount']])).toEqual([
+      ['sale', null, '72.57'],
+      ['vat', null, '-13.57'],
+      ['fee', null, '-1.50'],
+      ['share', 1, '28.75'],
+      ['flag', null, '0.00'],
+    ]);
+    expect(lines(out.rows)[4]).toMatchObject({ why: 'no payee: GONE-1', basis: '59.00' });
+    expect(out.notes).toEqual([{ line: '', note: 'not-linked', item: 'GONE-1' }]);
   });
 
   it('writes yen whole and dinars to three places', () => {

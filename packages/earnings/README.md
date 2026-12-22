@@ -13,8 +13,9 @@ refunded. Finance issues statements, records payouts and adds corrections.
 
 ## What it keeps
 
-- `payees` — a name, a kind, a `code` a sale names them by, and the tax details
-  a payout needs (country, tax number, IBAN). `owed` is what their lines come to.
+- `payees` — a name, a kind, a `code` a sale names them by, and their
+  tax and bank details (country, tax number, IBAN). No payout is recorded
+  before the tax number is in. `owed` is what their lines come to.
 - `rules` — a payee's share of what is sold: the table and (optionally) the row
   it applies to, a percentage of the price less VAT (`net`), less VAT and the
   fee (`net-less-fee`) or of the whole (`gross`), the days a line is held, and
@@ -23,6 +24,9 @@ refunded. Finance issues statements, records payouts and adds corrections.
   payable before 14 days.
 - `lines` — written by the ledger alone, never changed or removed. The one
   thing a line gains later is the statement it is filed on.
+  A code no payee has writes a `flag` line with no money: `why` names the code
+  and `basis` what was not credited. Filter the Lines page by `flag` to find
+  them; give the payee that code, and add what is missing as a correction.
   A person whose row of the app links a payee (an affiliate) may read that
   payee's lines from the app's public side, when the app says so
   (`publicReads`): by `payee_id` alone, and never the line's source,
@@ -34,7 +38,7 @@ refunded. Finance issues statements, records payouts and adds corrections.
 - `statements` — numbered without gaps (`SB-0001`), filing a payee's open lines
   up to a day; `total` and `paid` follow the lines and payouts, and a payout
   never goes past what is unpaid. Printed by the Invoices add-on as a
-  self-billed credit note in eight languages.
+  self-billed document in eight languages.
 - `payouts` and `corrections` — each posts its own line.
 
 ## How an app feeds it
@@ -48,6 +52,8 @@ The app declares postings on its own tables into the `earnings` ledger:
   `kind`, `amount`, `at`, `payment`.
 - `credit` on any row that owes a payee something (a member's monthly share):
   `code`, `amount`, `on`, `kind`, `label`.
+
+`on` and `at` are read as a day. Map a date column where the row has one.
 
 An instructor or affiliate sees only their own lines through the app's own
 role: the app links its row for them to a payee (`rules.addOnLink`) and gives

@@ -12,7 +12,7 @@
   "license": "MIT",
   "description": {
     "key": "addon.earnings.description",
-    "fallback": "Money owed to people who are not the business — instructors, affiliates, partners: lines from each payment, share rules, statements and payouts recorded outside Adminium."
+    "fallback": "Money owed to people who are not the business — instructors, affiliates, partners: lines from each payment, share rules, statements, and a record of payouts made outside Adminium."
   },
   "categories": [
     "data"
