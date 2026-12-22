@@ -184,6 +184,9 @@ export function refundOf(body: Json, paymentRef?: string): RefundState | Provide
   return { ok: true, ref, paymentRef: payment, status, amount, currency, failureMessage: refundFailure(status) };
 }
 
+/** An event in the sweep's cursor: enough of its fingerprint to know it again, so a busy second fits in one. */
+const eventMark = (id: string): string => createHash('sha256').update(id).digest('base64url').slice(0, 8);
+
 /** Pages of the events list one sweep call reads: 100 events each, newest first. */
 const EVENT_PAGES_PER_CALL = 20;
 
@@ -400,8 +403,9 @@ export function createPaypalClient(context: PaymentProviderContext, options: Pay
   /**
    * PayPal lists events by time, not by a cursor, and cannot filter by type
    * or delivery. The cursor is the newest event time read so far plus the ids
-   * at exactly that time, so a page that ends on a shared second repeats
-   * nothing. A first sweep starts three days back, PayPal's retry window.
+   * at exactly that time (as marks; a cursor of an earlier version holds them
+   * whole), so a page that ends on a shared second repeats nothing. A first
+   * sweep starts three days back, PayPal's retry window.
    */
   async function missedEvents<T extends { eventId: string; occurredAt: number }>(
     cursor: string | null,
@@ -432,7 +436,7 @@ export function createPaypalClient(context: PaymentProviderContext, options: Pay
     for (const one of raw) {
       if (!wanted.has(text(one['event_type']) ?? '')) continue;
       const event = read(one);
-      if (isError(event) || event.occurredAt < sinceMs || (event.occurredAt === sinceMs && seen.has(event.eventId))) continue;
+      if (isError(event) || event.occurredAt < sinceMs || (event.occurredAt === sinceMs && (seen.has(eventMark(event.eventId)) || seen.has(event.eventId)))) continue;
       events.push(event);
     }
     events.sort((a, b) => a.occurredAt - b.occurredAt || (a.eventId < b.eventId ? -1 : 1));
@@ -440,7 +444,7 @@ export function createPaypalClient(context: PaymentProviderContext, options: Pay
     const newest = kept.at(-1);
     let next = cursor;
     if (newest !== undefined) {
-      const atNewest = kept.filter((one) => one.occurredAt === newest.occurredAt).map((one) => one.eventId);
+      const atNewest = kept.filter((one) => one.occurredAt === newest.occurredAt).map((one) => eventMark(one.eventId));
       const carried = newest.occurredAt === sinceMs ? [...seen] : [];
       next = `${new Date(newest.occurredAt).toISOString()}|${[...new Set([...carried, ...atNewest])].join(',')}`.slice(0, 1024);
     }

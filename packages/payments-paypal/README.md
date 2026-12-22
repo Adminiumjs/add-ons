@@ -122,6 +122,9 @@ the PayPal page with their PayPal account, and PayPal charges them each period.
   again. A change of what a member pays waits for them to approve it on PayPal
   and applies from their next period; nothing is charged at once. PayPal has no
   card page of its own: a member changes how they pay in their PayPal account.
+- **A joining fee is taken when the member joins**, also when the membership
+  starts on a later day: PayPal takes its set-up fee at the approval and has no
+  way to hold it back. The first period is charged on the day it starts.
 - **A join page lasts a day.** PayPal cannot close a join page nobody has
   approved. Adminium stops waiting for one after a day; if the member approves
   it later, or approves an older page after a newer one, the extra membership
