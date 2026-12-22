@@ -92,5 +92,11 @@
   "Which vouchers were issued and never used?": "哪些代金券已发出但从未使用？",
   "How much is still left on gift cards?": "礼品卡上还剩多少余额？",
   "Which offer was used most this month?": "本月哪个优惠用得最多？",
-  "Which codes reach their last day this month?": "哪些优惠码本月到期？"
+  "Which codes reach their last day this month?": "哪些优惠码本月到期？",
+  "Mail when a pack is running low": "次数包即将用完时发送邮件",
+  "Sent at this many uses left": "剩余多少次时发送",
+  "Mail before a pack ends": "次数包到期前发送邮件",
+  "Sent this many days before the end": "到期前多少天发送",
+  "Pack running low": "次数包即将用完",
+  "Pack about to end": "次数包即将到期"
 }

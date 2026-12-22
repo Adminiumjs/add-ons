@@ -29,7 +29,7 @@ const CATEGORIES = 'studio:categories';
 export const REFUNDS = 'shop:refunds';
 
 /** The settings row of a fresh install. */
-export const SETTINGS: Row = { combine_default: false, card_expiry_months: null, card_reminder_days: 30, card_min: '10.00', card_max: '500.00', pack_expiry_months: null, from_name: null, tax_later: false, cards_paused: false };
+export const SETTINGS: Row = { combine_default: false, card_expiry_months: null, card_reminder_days: 30, card_min: '10.00', card_max: '500.00', pack_expiry_months: null, pack_low_mail: false, pack_low_uses: 2, pack_ends_mail: false, pack_ends_days: 14, from_name: null, tax_later: false, cards_paused: false };
 
 /** A card as its row reads. */
 export function card(id: number, last4: string, balance: string, more: Row = {}): Row {
@@ -867,6 +867,16 @@ export const ROWS_CASES: readonly RowsCase[] = [
     name: 'P30 …a period refunded cancels its pack even with uses taken: they stand, the rest is gone',
     input: call({ action: 'recall-pack', lines: [line('b1', { sale: { table: PACK_LINES, row: 'b1' }, even_if_used: true }, PACK_LINES)], reads: { pack: [soldPack({ uses_left: 9 })], spent: [standingUse('counted')] } }),
     expect: { rows: [update('vouchers', 70, { status: 'voided' })] },
+  },
+  {
+    name: 'P12 …a use that leaves two says once that the pack is running low, where the place switched that on',
+    input: call({ action: 'voucher-action', lines: [line('9', { voucher: 5, action: 'use' }, 'offers:voucher_actions')], reads: { voucher: [classes(3, { holder_email: 'ava@lumen.example' })], last: [], none: [] }, settings: { ...SETTINGS, pack_low_mail: true } }),
+    expect: { rows: [insert('redemptions', { kind: 'pack', uses: 1, state: 'counted' }), update('vouchers', 5, { notify: 'low' })] },
+  },
+  {
+    name: 'P28 …with the day its holder is told that it ends, where the place switched that on',
+    input: call({ action: 'sell-pack', lines: [packLine('b1', { valid_days: 30 })], reads: { made: [] }, settings: { ...SETTINGS, pack_ends_mail: true } }),
+    expect: { rows: [insert('vouchers', { worth: 'pack', expires_on: '2026-10-31', remind_on: '2026-10-17' })] },
   },
   {
     name: 'P31 a batch of three printed cards of $25.00, to be sold later: each made inactive, holding nothing, with its value and its batch',

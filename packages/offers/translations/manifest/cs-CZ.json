@@ -92,5 +92,11 @@
   "Which vouchers were issued and never used?": "Které poukazy byly vydány a nikdy použity?",
   "How much is still left on gift cards?": "Kolik ještě zbývá na dárkových kartách?",
   "Which offer was used most this month?": "Která nabídka byla tento měsíc použita nejčastěji?",
-  "Which codes reach their last day this month?": "Kterým kódům tento měsíc končí platnost?"
+  "Which codes reach their last day this month?": "Kterým kódům tento měsíc končí platnost?",
+  "Mail when a pack is running low": "E-mail, když v balíčku zbývá málo vstupů",
+  "Sent at this many uses left": "Odešle se při tomto počtu zbývajících využití",
+  "Mail before a pack ends": "E-mail před koncem platnosti balíčku",
+  "Sent this many days before the end": "Odešle se tolik dní před koncem",
+  "Pack running low": "V balíčku zbývá málo vstupů",
+  "Pack about to end": "Balíček před koncem platnosti"
 }

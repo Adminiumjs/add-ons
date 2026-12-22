@@ -92,5 +92,11 @@
   "Which vouchers were issued and never used?": "ما القسائم التي صدرت ولم تُستخدم؟",
   "How much is still left on gift cards?": "كم المبلغ المتبقي في بطاقات الهدايا؟",
   "Which offer was used most this month?": "ما العرض الأكثر استخدامًا هذا الشهر؟",
-  "Which codes reach their last day this month?": "ما الرموز التي ينتهي آخر يوم لها هذا الشهر؟"
+  "Which codes reach their last day this month?": "ما الرموز التي ينتهي آخر يوم لها هذا الشهر؟",
+  "Mail when a pack is running low": "بريد عندما توشك الباقة على النفاد",
+  "Sent at this many uses left": "يُرسل عند بقاء هذا العدد من الاستخدامات",
+  "Mail before a pack ends": "بريد قبل انتهاء الباقة",
+  "Sent this many days before the end": "يُرسل قبل الانتهاء بهذا العدد من الأيام",
+  "Pack running low": "باقة توشك على النفاد",
+  "Pack about to end": "باقة توشك على الانتهاء"
 }

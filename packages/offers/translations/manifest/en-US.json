@@ -92,5 +92,11 @@
   "Which vouchers were issued and never used?": "Which vouchers were issued and never used?",
   "How much is still left on gift cards?": "How much is still left on gift cards?",
   "Which offer was used most this month?": "Which offer was used most this month?",
-  "Which codes reach their last day this month?": "Which codes reach their last day this month?"
+  "Which codes reach their last day this month?": "Which codes reach their last day this month?",
+  "Mail when a pack is running low": "Mail when a pack is running low",
+  "Sent at this many uses left": "Sent at this many uses left",
+  "Mail before a pack ends": "Mail before a pack ends",
+  "Sent this many days before the end": "Sent this many days before the end",
+  "Pack running low": "Pack running low",
+  "Pack about to end": "Pack about to end"
 }

@@ -84,6 +84,78 @@
             }
           },
           {
+            "ref": "pack_low_mail",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Mail when a pack is running low",
+              "de-DE": "E-Mail, wenn ein Paket zur Neige geht",
+              "fr-FR": "E-mail quand un forfait touche à sa fin",
+              "da-DK": "E-mail, når et klippekort er ved at være brugt",
+              "cs-CZ": "E-mail, když v balíčku zbývá málo vstupů",
+              "ar-EG": "بريد عندما توشك الباقة على النفاد",
+              "zh-CN": "次数包即将用完时发送邮件",
+              "zh-TW": "次數包即將用完時寄送郵件"
+            }
+          },
+          {
+            "ref": "pack_low_uses",
+            "type": "int",
+            "default": 2,
+            "label": {
+              "en-US": "Sent at this many uses left",
+              "de-DE": "Gesendet bei so vielen verbleibenden Nutzungen",
+              "fr-FR": "Envoyé quand il reste ce nombre d’utilisations",
+              "da-DK": "Sendes, når der er så mange brug tilbage",
+              "cs-CZ": "Odešle se při tomto počtu zbývajících využití",
+              "ar-EG": "يُرسل عند بقاء هذا العدد من الاستخدامات",
+              "zh-CN": "剩余多少次时发送",
+              "zh-TW": "剩餘多少次時寄送"
+            },
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 49
+              }
+            }
+          },
+          {
+            "ref": "pack_ends_mail",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Mail before a pack ends",
+              "de-DE": "E-Mail, bevor ein Paket abläuft",
+              "fr-FR": "E-mail avant la fin d’un forfait",
+              "da-DK": "E-mail, før et klippekort udløber",
+              "cs-CZ": "E-mail před koncem platnosti balíčku",
+              "ar-EG": "بريد قبل انتهاء الباقة",
+              "zh-CN": "次数包到期前发送邮件",
+              "zh-TW": "次數包到期前寄送郵件"
+            }
+          },
+          {
+            "ref": "pack_ends_days",
+            "type": "int",
+            "default": 14,
+            "label": {
+              "en-US": "Sent this many days before the end",
+              "de-DE": "So viele Tage vor dem Ende gesendet",
+              "fr-FR": "Envoyé ce nombre de jours avant la fin",
+              "da-DK": "Sendes så mange dage før udløb",
+              "cs-CZ": "Odešle se tolik dní před koncem",
+              "ar-EG": "يُرسل قبل الانتهاء بهذا العدد من الأيام",
+              "zh-CN": "到期前多少天发送",
+              "zh-TW": "到期前多少天寄送"
+            },
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 365
+              }
+            }
+          },
+          {
             "ref": "from_name",
             "type": "text",
             "maxLength": 80,
@@ -1579,6 +1651,24 @@
             "type": "text",
             "maxLength": 500,
             "nullable": true
+          },
+          {
+            "ref": "notify",
+            "type": "enum",
+            "enum": [
+              "low"
+            ],
+            "nullable": true
+          },
+          {
+            "ref": "remind_on",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "own_reminders",
+            "type": "bool",
+            "default": false
           }
         ],
         "indexes": [
@@ -3094,7 +3184,9 @@
               "gift_card_cancelled",
               "credit",
               "voucher",
-              "voucher_again"
+              "voucher_again",
+              "pack_low",
+              "pack_ends"
             ]
           },
           {
@@ -3253,6 +3345,10 @@
             "card_min",
             "card_max",
             "pack_expiry_months",
+            "pack_low_mail",
+            "pack_low_uses",
+            "pack_ends_mail",
+            "pack_ends_days",
             "from_name",
             "tax_later"
           ]
@@ -3494,7 +3590,10 @@
             "ends_hard",
             "quiet",
             "usable_from",
-            "only_at"
+            "only_at",
+            "notify",
+            "remind_on",
+            "own_reminders"
           ],
           "creatable": [
             "worth",
@@ -3665,7 +3764,10 @@
             "ends_hard",
             "quiet",
             "usable_from",
-            "only_at"
+            "only_at",
+            "notify",
+            "remind_on",
+            "own_reminders"
           ]
         },
         "card_ledger": {
@@ -5794,6 +5896,23 @@
               ]
             },
             {
+              "id": "s3",
+              "fields": [
+                {
+                  "column": "pack_low_mail"
+                },
+                {
+                  "column": "pack_low_uses"
+                },
+                {
+                  "column": "pack_ends_mail"
+                },
+                {
+                  "column": "pack_ends_days"
+                }
+              ]
+            },
+            {
               "id": "s2",
               "fields": [
                 {
@@ -6215,7 +6334,9 @@
       "gift_card_cancelled": "offers-gift-card-cancelled",
       "credit": "offers-credit",
       "voucher": "offers-voucher",
-      "voucher_again": "offers-voucher"
+      "voucher_again": "offers-voucher",
+      "pack_low": "offers-pack-low",
+      "pack_ends": "offers-pack-ends"
     },
     "producers": [
       {
@@ -6403,6 +6524,157 @@
           "name": "holder_name",
           "language": "language"
         }
+      },
+      {
+        "kind": "pack_low",
+        "link": "voucher_id",
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "pack_low_mail"
+          }
+        },
+        "onChange": {
+          "table": "vouchers",
+          "column": "notify",
+          "to": "low"
+        },
+        "holdSeconds": 600,
+        "dropWhen": [
+          {
+            "column": "status",
+            "in": [
+              "voided",
+              "expired"
+            ],
+            "reason": "void"
+          },
+          {
+            "column": "status",
+            "in": [
+              "used"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "holder_forgotten",
+            "in": [
+              true
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "recipient": {
+          "column": "holder_email",
+          "name": "holder_name",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "pack_ends",
+        "link": "voucher_id",
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "pack_ends_mail"
+          }
+        },
+        "onCreate": {
+          "table": "vouchers",
+          "where": {
+            "column": "remind_on",
+            "isNull": false
+          }
+        },
+        "due": {
+          "date": "remind_on",
+          "days": 0,
+          "at": "09:00"
+        },
+        "dropWhen": [
+          {
+            "column": "status",
+            "in": [
+              "voided",
+              "expired"
+            ],
+            "reason": "void"
+          },
+          {
+            "column": "status",
+            "in": [
+              "used"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "holder_forgotten",
+            "in": [
+              true
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "recipient": {
+          "column": "holder_email",
+          "name": "holder_name",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "pack_ends",
+        "link": "voucher_id",
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "pack_ends_mail"
+          }
+        },
+        "onChange": {
+          "table": "vouchers",
+          "columns": [
+            "remind_on"
+          ],
+          "changed": true,
+          "where": {
+            "column": "status",
+            "eq": "issued"
+          }
+        },
+        "due": {
+          "date": "remind_on",
+          "days": 0,
+          "at": "09:00"
+        },
+        "dropWhen": [
+          {
+            "column": "status",
+            "in": [
+              "voided",
+              "expired"
+            ],
+            "reason": "void"
+          },
+          {
+            "column": "status",
+            "in": [
+              "used"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "holder_forgotten",
+            "in": [
+              true
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "recipient": {
+          "column": "holder_email",
+          "name": "holder_name",
+          "language": "language"
+        }
       }
     ],
     "classes": {
@@ -6413,7 +6685,9 @@
       "gift_card_cancelled": "service",
       "credit": "service",
       "voucher": "service",
-      "voucher_again": "service"
+      "voucher_again": "service",
+      "pack_low": "service",
+      "pack_ends": "service"
     }
   },
   "emailTemplates": [
@@ -8820,6 +9094,624 @@
           "footer": "{{appName}}"
         }
       }
+    },
+    {
+      "key": "offers-pack-low",
+      "name": {
+        "en-US": "Pack running low",
+        "de-DE": "Paket geht zur Neige",
+        "fr-FR": "Forfait bientôt épuisé",
+        "da-DK": "Klippekort næsten brugt",
+        "cs-CZ": "V balíčku zbývá málo vstupů",
+        "ar-EG": "باقة توشك على النفاد",
+        "zh-CN": "次数包即将用完",
+        "zh-TW": "次數包即將用完"
+      },
+      "vars": [
+        "voucher.public_name",
+        "voucher.uses_left.number",
+        "voucher.expires_on"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your pack is running low",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Uses left"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Use what is left by {{voucher.expires_on}}.",
+                "onlyWith": "voucher.expires_on"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihr Paket geht zur Neige",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Verbleibende Nutzungen"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nutzbar bis {{voucher.expires_on}}.",
+                "onlyWith": "voucher.expires_on"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre forfait est bientôt épuisé",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Utilisations restantes"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "À utiliser jusqu’au {{voucher.expires_on}} inclus.",
+                "onlyWith": "voucher.expires_on"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Dit klippekort er næsten brugt",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Brug tilbage"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Kan bruges til og med {{voucher.expires_on}}.",
+                "onlyWith": "voucher.expires_on"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Ve vašem balíčku už zbývá málo",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Zbývá využití"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Lze využít do {{voucher.expires_on}} včetně.",
+                "onlyWith": "voucher.expires_on"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "باقتك توشك على النفاد",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "الاستخدامات المتبقية"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يمكن استخدامها حتى {{voucher.expires_on}}.",
+                "onlyWith": "voucher.expires_on"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "您的次数包即将用完",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "剩余次数"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "可使用至 {{voucher.expires_on}}（含当天）。",
+                "onlyWith": "voucher.expires_on"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的次數包即將用完",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "剩餘次數"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "可使用至 {{voucher.expires_on}}（含當天）。",
+                "onlyWith": "voucher.expires_on"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "offers-pack-ends",
+      "name": {
+        "en-US": "Pack about to end",
+        "de-DE": "Paket läuft bald ab",
+        "fr-FR": "Forfait bientôt terminé",
+        "da-DK": "Klippekort udløber snart",
+        "cs-CZ": "Balíček před koncem platnosti",
+        "ar-EG": "باقة توشك على الانتهاء",
+        "zh-CN": "次数包即将到期",
+        "zh-TW": "次數包即將到期"
+      },
+      "vars": [
+        "voucher.public_name",
+        "voucher.uses_left",
+        "voucher.uses_left.number",
+        "voucher.uses_total.number",
+        "voucher.expires_on"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your pack ends on {{voucher.expires_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Uses left"
+                  }
+                ],
+                "onlyWith": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_total.number}}",
+                    "label": "Uses left"
+                  }
+                ],
+                "onlyWithout": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Use what is left by {{voucher.expires_on}}."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihr Paket endet am {{voucher.expires_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Verbleibende Nutzungen"
+                  }
+                ],
+                "onlyWith": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_total.number}}",
+                    "label": "Verbleibende Nutzungen"
+                  }
+                ],
+                "onlyWithout": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nutzbar bis {{voucher.expires_on}}."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre forfait se termine le {{voucher.expires_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Utilisations restantes"
+                  }
+                ],
+                "onlyWith": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_total.number}}",
+                    "label": "Utilisations restantes"
+                  }
+                ],
+                "onlyWithout": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "À utiliser jusqu’au {{voucher.expires_on}} inclus."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Dit klippekort udløber {{voucher.expires_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Brug tilbage"
+                  }
+                ],
+                "onlyWith": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_total.number}}",
+                    "label": "Brug tilbage"
+                  }
+                ],
+                "onlyWithout": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Kan bruges til og med {{voucher.expires_on}}."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Platnost vašeho balíčku končí {{voucher.expires_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "Zbývá využití"
+                  }
+                ],
+                "onlyWith": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_total.number}}",
+                    "label": "Zbývá využití"
+                  }
+                ],
+                "onlyWithout": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Lze využít do {{voucher.expires_on}} včetně."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "تنتهي باقتك في {{voucher.expires_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "الاستخدامات المتبقية"
+                  }
+                ],
+                "onlyWith": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_total.number}}",
+                    "label": "الاستخدامات المتبقية"
+                  }
+                ],
+                "onlyWithout": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يمكن استخدامها حتى {{voucher.expires_on}}."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "您的次数包将于 {{voucher.expires_on}} 到期",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "剩余次数"
+                  }
+                ],
+                "onlyWith": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_total.number}}",
+                    "label": "剩余次数"
+                  }
+                ],
+                "onlyWithout": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "可使用至 {{voucher.expires_on}}（含当天）。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的次數包將於 {{voucher.expires_on}} 到期",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.public_name}}"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_left.number}}",
+                    "label": "剩餘次數"
+                  }
+                ],
+                "onlyWith": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.stats",
+              "data": {
+                "stats": [
+                  {
+                    "value": "{{voucher.uses_total.number}}",
+                    "label": "剩餘次數"
+                  }
+                ],
+                "onlyWithout": "voucher.uses_left"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "可使用至 {{voucher.expires_on}}（含當天）。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
     }
   ],
   "addOns": {
@@ -9246,7 +10138,9 @@
               "ends_hard",
               "quiet",
               "usable_from",
-              "only_at"
+              "only_at",
+              "remind_on",
+              "own_reminders"
             ],
             "update": {
               "by": [
@@ -9258,7 +10152,9 @@
                 "awaiting_sale",
                 "sale_price",
                 "tax_later",
-                "expires_on"
+                "expires_on",
+                "notify",
+                "remind_on"
               ]
             }
           },
@@ -9832,7 +10728,8 @@
               "usable_from": "date?",
               "at_once": "bool?",
               "only_at": "text?",
-              "everywhere": "bool?"
+              "everywhere": "bool?",
+              "own_reminders": "bool?"
             },
             "phases": [
               "reserve",
@@ -11291,7 +12188,8 @@
             "holder_email": "Who it was issued to. Personal.",
             "usable_from": "The first day it can be used, when that is still to come; empty means at once.",
             "only_at": "The places it is good at, as keys of the app's own rows; empty means everywhere.",
-            "status": "issued (usable), used, expired or voided."
+            "status": "issued (usable), used, expired or voided.",
+            "remind_on": "The day its holder is mailed that it ends soon, when the place switched that mail on."
           }
         },
         "voucher_batches": {

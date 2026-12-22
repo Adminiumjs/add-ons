@@ -254,6 +254,66 @@ describe('what the shared suite does not compare', () => {
     expect(used(3, 2).refusals).toEqual([{ line: '', reason: 'used-up' }]);
   });
 
+  describe('the two mails about a pack', () => {
+    type Values = Record<string, string | number | boolean | null>;
+    const ON: Values = { ...SETTINGS, pack_low_mail: true, pack_ends_mail: true };
+    const mine = (left: number, more: Record<string, string | number | boolean | null> = {}) => classes(left, { holder_email: 'ava@lumen.example', ...more });
+    const byHand = (action: string, voucher: ReturnType<typeof classes>, settings = ON) => {
+      const last = action === 'use' ? [] : [{ id: 7, voucher_id: 5, state: 'counted', at: '2026-09-24T18:00:00.000Z' }];
+      return updates(provider.rows(call({ action: 'voucher-action', lines: [line('1', { voucher: 5, action }, 'offers:voucher_actions')], reads: { voucher: [voucher], last, none: [] }, settings })), 'vouchers');
+    };
+    const onOrder = (voucher: ReturnType<typeof classes>, more: Partial<Parameters<typeof call>[0]> = {}, held: Record<string, string | number | null>[] = []) =>
+      updates(provider.rows(call({ action: 'redeem', lines: [line('', {})], uses: [{ offer: null, code: null, voucher: '5', amount: '0.00', units: 1 }], reads: { mine: held, offers: [], codes: [], vouchers: [voucher] }, written: { redemptions: held }, settings: ON, ...more })), 'vouchers');
+    const LOW = [{ id: 5, notify: 'low' }];
+
+    it('running low is said when what is left first comes down to the number, and once', () => {
+      expect(onOrder(mine(4))).toEqual([]);
+      expect(onOrder(mine(3))).toEqual(LOW);
+      expect(onOrder(mine(2))).toEqual(LOW);
+      expect(onOrder(mine(3, { notify: 'low' }))).toEqual([]);
+      // The last use says nothing but that the pack is used.
+      expect(onOrder(mine(1))).toEqual([{ id: 5, status: 'used' }]);
+      expect(byHand('use', mine(3))).toEqual(LOW);
+      // A pack a batch made, with nothing worked out for it yet.
+      expect(byHand('use', mine(0, { uses_left: null, uses_total: 3, status: 'issued' }))).toEqual(LOW);
+    });
+
+    it('a use only held says nothing; counted, it says what the pack then has', () => {
+      const held = [{ id: 900, kind: 'pack', offer_id: null, code_id: null, voucher_id: 5, amount: '0.00', uses: 1, state: 'held' }];
+      expect(onOrder(mine(3), { phase: 'reserve' })).toEqual([]);
+      // Held already, so the pack's row counts it.
+      expect(onOrder(mine(2), {}, held)).toEqual(LOW);
+      expect(onOrder(mine(3), {}, held)).toEqual([]);
+    });
+
+    it('nothing is said with the switches off, of a pack nobody holds, a quiet one, one whose app writes itself, or a voucher that is no pack', () => {
+      const ends = { expires_on: '2026-12-31' };
+      expect(onOrder(mine(3, ends), { settings: SETTINGS })).toEqual([]);
+      for (const more of [{ holder_email: null }, { quiet: true }, { own_reminders: true }, { holder_forgotten: true }, { worth: 'thing' }] as Values[]) expect(onOrder(mine(3, { ...ends, ...more })), JSON.stringify(more)).toEqual([]);
+    });
+
+    it('the day to be reminded on is set at the sale, unless the pack is too short for it, quiet, or its app writes itself', () => {
+      const sold = (more: Record<string, string | number | boolean | null>, settings = ON) =>
+        inserted(provider.rows(call({ action: 'sell-pack', lines: [line('b1', { amount: '60.00', name: 'Five', uses: 5, what: 'category', target: { table: 'studio:categories', row: '4' }, holder_email: 'ava@lumen.example', proved: true, ...more }, 'studio:purchase_lines')], reads: { made: [] }, settings })), 'vouchers')[0]!;
+      expect(sold({ valid_days: 30 })).toMatchObject({ expires_on: '2026-10-31', remind_on: '2026-10-17' });
+      expect(sold({ valid_days: 15 })).toMatchObject({ remind_on: '2026-10-02' });
+      for (const none of [{ valid_days: 14 }, {}, { valid_days: 30, quiet: true }, { valid_days: 30, own_reminders: true }] as Values[]) expect(sold(none), JSON.stringify(none)).not.toHaveProperty('remind_on');
+      expect(sold({ valid_days: 30 }, SETTINGS)).not.toHaveProperty('remind_on');
+      expect(sold({ valid_days: 30, own_reminders: true })).toMatchObject({ own_reminders: true });
+      // Never before the pack can be used at all.
+      expect(sold({ usable_from: '2026-10-16', valid_days: 10 })).not.toHaveProperty('remind_on');
+      expect(sold({ usable_from: '2026-10-16', valid_days: 30 })).toMatchObject({ expires_on: '2026-11-15', remind_on: '2026-11-01' });
+    });
+
+    it('the day follows the last day: at the next use, and when a use given back moves it', () => {
+      expect(onOrder(mine(9, { expires_on: '2026-12-31', remind_on: null }))).toEqual([{ id: 5, remind_on: '2026-12-17' }]);
+      expect(onOrder(mine(9, { expires_on: '2026-12-31', remind_on: '2026-12-17' }))).toEqual([]);
+      expect(onOrder(mine(3, { expires_on: '2026-12-31', remind_on: '2026-11-30' }))).toEqual([{ id: 5, notify: 'low', remind_on: '2026-12-17' }]);
+      expect(byHand('give_back', mine(0, { status: 'expired', expires_on: '2026-09-15', remind_on: '2026-09-01' }))).toEqual([{ id: 5, status: 'issued', expires_on: '2026-10-31', remind_on: '2026-10-17' }]);
+      expect(byHand('give_back', mine(0, { status: 'expired', expires_on: '2026-09-15' }), SETTINGS)).toEqual([{ id: 5, status: 'issued', expires_on: '2026-10-31' }]);
+    });
+  });
+
   it('what staff took off by hand is a use with its reason, and names no offer', () => {
     const used = (reasons: Record<string, string | number>[]) =>
       provider.rows(call({ action: 'redeem', lines: [line('', { reason: 2 })], uses: [{ offer: null, code: null, voucher: null, amount: '4.98' }, { offer: '1', code: '1', voucher: null, amount: '4.95' }], reads: { mine: [], offers: [{ id: 1, max_uses: null, uses: 0, budget_open: true }], codes: [{ id: 1, max_uses: null, uses: 0 }], vouchers: [], reasons } }));

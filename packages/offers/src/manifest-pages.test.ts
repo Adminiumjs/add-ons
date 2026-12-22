@@ -205,8 +205,10 @@ describe('what a person types on a generated form', () => {
 
   it('the settings form never offers the latch that stops cards while they are brought in', () => {
     const settings = fieldsOf(pageOf('offers-settings')).map((field) => field.column);
-    expect(settings).toEqual(['card_expiry_months', 'card_reminder_days', 'card_min', 'card_max', 'pack_expiry_months', 'combine_default', 'tax_later', 'from_name']);
+    expect(settings).toEqual(['card_expiry_months', 'card_reminder_days', 'card_min', 'card_max', 'pack_expiry_months', 'pack_low_mail', 'pack_low_uses', 'pack_ends_mail', 'pack_ends_days', 'combine_default', 'tax_later', 'from_name']);
     expect(settings).not.toContain('cards_paused');
+    // Both mails about a pack are off until the owner switches them on, an update included.
+    for (const ref of ['pack_low_mail', 'pack_ends_mail']) expect((columnOf('settings', ref) as { default?: unknown }).default, ref).toBe(false);
   });
 });
 

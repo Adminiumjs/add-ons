@@ -92,5 +92,11 @@
   "Which vouchers were issued and never used?": "Hvilke vouchere er udstedt, men aldrig brugt?",
   "How much is still left on gift cards?": "Hvor meget står der tilbage på gavekortene?",
   "Which offer was used most this month?": "Hvilket tilbud blev brugt mest i denne måned?",
-  "Which codes reach their last day this month?": "Hvilke koder har sidste dag i denne måned?"
+  "Which codes reach their last day this month?": "Hvilke koder har sidste dag i denne måned?",
+  "Mail when a pack is running low": "E-mail, når et klippekort er ved at være brugt",
+  "Sent at this many uses left": "Sendes, når der er så mange brug tilbage",
+  "Mail before a pack ends": "E-mail, før et klippekort udløber",
+  "Sent this many days before the end": "Sendes så mange dage før udløb",
+  "Pack running low": "Klippekort næsten brugt",
+  "Pack about to end": "Klippekort udløber snart"
 }

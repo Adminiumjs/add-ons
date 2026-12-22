@@ -59,6 +59,13 @@ export class Answer {
   update(table: string, line: string, id: Scalar, set: Record<string, Scalar>): void {
     this.rows.push({ op: 'update', table, line, key: { id: id as string | number }, set });
   }
+  /** The same, written into the change this answer makes to that row already, where it makes one: a row is changed once. */
+  also(table: string, line: string, id: Scalar, set: Record<string, Scalar>): void {
+    const at = this.rows.findIndex((row) => row.op === 'update' && row.table === table && same(row.key['id'], id));
+    const there = this.rows[at];
+    if (there?.op === 'update') this.rows[at] = { ...there, set: { ...there.set, ...set } };
+    else this.update(table, line, id, set);
+  }
   decide(line: string, input: string, value: string): void {
     this.decides.push({ line, input, value });
   }

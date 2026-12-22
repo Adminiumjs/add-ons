@@ -68,6 +68,40 @@ function unitsOf(use: PostingUse): number {
   return units;
 }
 
+/**
+ * THE TWO MAILS ABOUT A PACK, each off until the place switches it on.
+ *
+ * Whose pack is written about: a pack of uses held by an address. Not one
+ * whose app does it itself (`own_reminders`), nor a quiet one, a
+ * membership's period's, which is told by the app's own mail.
+ */
+const toldOf = (pack: Row): boolean => textOf(pack['worth']) === 'pack' && textOf(pack['holder_email']) !== null && !yes(pack['holder_forgotten']) && !yes(pack['quiet']) && !yes(pack['own_reminders']);
+
+/** The day the holder is told that the pack ends, so many days before; null when that is not after `after`, a pack too short to be told of. */
+function remindDay(input: PostingInput, pack: Row, lastDay: string | null, after: string): string | null {
+  const days = wholeOf(input.settings['pack_ends_days']);
+  if (!yes(input.settings['pack_ends_mail']) || days === null || days < 1 || lastDay === null || !toldOf(pack)) return null;
+  const day = addDays(lastDay, -days);
+  return day !== null && day > after ? day : null;
+}
+
+/**
+ * What a use leaves to say of a pack. Running low is said once, when what is
+ * left first comes down to the place's number, and never of a pack with
+ * nothing left. The day to remind on is set again too: the mail may have been
+ * switched on since the sale, or staff may have moved the last day.
+ */
+function tell(input: PostingInput, answer: Answer, line: string, pack: Row, left: number): void {
+  if (left <= 0 || !toldOf(pack)) return;
+  const low = wholeOf(input.settings['pack_low_uses']);
+  const day = remindDay(input, pack, textOf(pack['expires_on']), input.today);
+  const set: Record<string, string> = {
+    ...(yes(input.settings['pack_low_mail']) && low !== null && left <= low && textOf(pack['notify']) === null ? { notify: 'low' } : {}),
+    ...(day !== null && day !== (textOf(pack['remind_on'])?.slice(0, 10) ?? null) ? { remind_on: day } : {}),
+  };
+  if (Object.keys(set).length > 0) answer.also('vouchers', line, pack['id'] ?? null, set);
+}
+
 /** How many days a pack is good for after a use came back to it at or past its end. */
 const GIVEN_BACK_DAYS = 30;
 
@@ -82,7 +116,8 @@ const GIVEN_BACK_DAYS = 30;
  * is only near: a class called off on a pack's last evening does not end the
  * pack with it. A pack that lasts longer keeps its day.
  */
-function reopen(answer: Answer, line: string, voucher: Row, today: string, calledOff = false): void {
+function reopen(input: PostingInput, answer: Answer, line: string, voucher: Row, calledOff = false): void {
+  const { today } = input;
   const status = textOf(voucher['status']);
   const lastDay = textOf(voucher['expires_on']);
   const late = lastDay !== null && lastDay < today;
@@ -91,7 +126,8 @@ function reopen(answer: Answer, line: string, voucher: Row, today: string, calle
   const longer = lastDay !== null && (late || (calledOff && !hard && again !== null && lastDay.slice(0, 10) < again));
   if (status === 'voided' || (status === 'issued' && !longer)) return;
   if (late && hard) return;
-  answer.update('vouchers', line, voucher['id'] ?? null, { ...(status === 'issued' ? {} : { status: 'issued' }), ...(longer ? { expires_on: again } : {}) });
+  const remind = longer ? remindDay(input, voucher, again, today) : null;
+  answer.update('vouchers', line, voucher['id'] ?? null, { ...(status === 'issued' ? {} : { status: 'issued' }), ...(longer ? { expires_on: again } : {}), ...(remind === null ? {} : { remind_on: remind }) });
 }
 
 /** What an order used: held at a reserve, counted at a post, given back at a reverse. */
@@ -209,7 +245,16 @@ export function redeem(input: PostingInput, answer: Answer): void {
     // The flag comes off unless this same call has just set it again.
     if (offer !== undefined && yes(offer['used_up']) && !moreUses.has(String(offer['id']))) answer.update('offers', line, offer['id'] ?? null, { used_up: false });
     const voucher = vouchers.find((one) => same(one['id'], row['voucher_id']));
-    if (voucher !== undefined && !taken.has(String(voucher['id']))) reopen(answer, line, voucher, input.today, calledOff);
+    if (voucher !== undefined && !taken.has(String(voucher['id']))) reopen(input, answer, line, voucher, calledOff);
+  }
+
+  // What is left on each pack this order used, told once the use is counted: an order only held may still fall through.
+  if (input.phase !== 'post') return;
+  for (const voucher of vouchers) {
+    const id = String(voucher['id']);
+    if (!taken.has(id) && ![...kept.values()].some((row) => same(row['voucher_id'], voucher['id']))) continue;
+    const back = freed.filter((row) => same(row['voucher_id'], voucher['id'])).reduce((total, row) => total + (wholeOf(row['uses']) ?? 1), 0);
+    tell(input, answer, line, voucher, usesLeft(voucher) + back - (taken.get(id) ?? 0));
   }
 }
 
@@ -242,6 +287,7 @@ export function voucherAction(input: PostingInput, answer: Answer): void {
         state: 'counted',
       });
       if (usesLeft(voucher) - 1 <= 0) answer.update('vouchers', line.line, voucher['id'] ?? null, { status: 'used' });
+      else tell(input, answer, line.line, voucher, usesLeft(voucher) - 1);
     } else if (action === 'give_back') {
       // The newest counted use of this voucher.
       const last = counted.filter((row) => same(row['voucher_id'], voucher['id'])).sort((a, b) => (String(a['at'] ?? '') === String(b['at'] ?? '') ? (Number.isFinite(Number(a['id'])) && Number.isFinite(Number(b['id'])) ? Number(b['id']) - Number(a['id']) : String(a['id']) < String(b['id']) ? 1 : -1) : String(a['at'] ?? '') < String(b['at'] ?? '') ? 1 : -1))[0];
@@ -250,7 +296,7 @@ export function voucherAction(input: PostingInput, answer: Answer): void {
         continue;
       }
       answer.update('redemptions', line.line, last['id'] ?? null, { state: 'given_back', given_back_at: input.now });
-      reopen(answer, line.line, voucher, input.today);
+      reopen(input, answer, line.line, voucher);
     } else if (action === 'void') {
       if (textOf(voucher['status']) === 'voided') answer.refuse(line.line, 'void');
       else answer.update('vouchers', line.line, voucher['id'] ?? null, { status: 'voided' });
@@ -328,6 +374,8 @@ const saleOf = (input: PostingInput, line: PostingLine): { table: string; row: s
  * the place's `pack_expiry_months`. A pack bound to a period may have no
  * price: the period's payment is its sale. `quiet` makes a pack whose holder
  * is not mailed: the app's own mail about the period tells them.
+ * `own_reminders` leaves out only the two later mails, that the pack is
+ * running low and that it ends soon, for an app that sends its own.
  *
  * **Its first day**, `usable_from`: the pack is sold and paid now and good
  * from that day (a buyer who did not ask to start inside their withdrawal
@@ -387,6 +435,8 @@ export function sellPack(input: PostingInput, answer: Answer): void {
     const starts = firstDay !== null && firstDay > input.today ? firstDay : null;
     const counted = starts ?? input.today;
     const expires = lastDay ?? (days !== null ? addDays(counted, wholeOf(days)!) : months === null || months < 1 ? null : addMonths(counted, months));
+    const holds = { worth: 'pack', holder_email: email, quiet: yes(line.inputs['quiet']), own_reminders: yes(line.inputs['own_reminders']) };
+    const remind = remindDay(input, holds, expires, counted);
     answer.insert('vouchers', line.line, {
       worth: 'pack',
       what,
@@ -408,6 +458,8 @@ export function sellPack(input: PostingInput, answer: Answer): void {
       ...(yes(line.inputs['quiet']) ? { quiet: true } : {}),
       ...(starts === null ? {} : { usable_from: starts }),
       ...(onlyAt === null ? {} : { only_at: onlyAt }),
+      ...(holds.own_reminders ? { own_reminders: true } : {}),
+      ...(remind === null ? {} : { remind_on: remind }),
     });
   }
 }

@@ -92,5 +92,11 @@
   "Which vouchers were issued and never used?": "Quels bons ont été émis et jamais utilisés ?",
   "How much is still left on gift cards?": "Combien reste-t-il sur les cartes cadeaux ?",
   "Which offer was used most this month?": "Quelle offre a été la plus utilisée ce mois-ci ?",
-  "Which codes reach their last day this month?": "Quels codes arrivent à leur dernier jour ce mois-ci ?"
+  "Which codes reach their last day this month?": "Quels codes arrivent à leur dernier jour ce mois-ci ?",
+  "Mail when a pack is running low": "E-mail quand un forfait touche à sa fin",
+  "Sent at this many uses left": "Envoyé quand il reste ce nombre d’utilisations",
+  "Mail before a pack ends": "E-mail avant la fin d’un forfait",
+  "Sent this many days before the end": "Envoyé ce nombre de jours avant la fin",
+  "Pack running low": "Forfait bientôt épuisé",
+  "Pack about to end": "Forfait bientôt terminé"
 }

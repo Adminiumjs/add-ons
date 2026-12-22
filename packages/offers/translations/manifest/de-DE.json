@@ -92,5 +92,11 @@
   "Which vouchers were issued and never used?": "Welche Gutscheine wurden ausgestellt und nie eingelöst?",
   "How much is still left on gift cards?": "Wie viel Guthaben ist noch auf den Geschenkkarten?",
   "Which offer was used most this month?": "Welches Angebot wurde diesen Monat am häufigsten genutzt?",
-  "Which codes reach their last day this month?": "Welche Codes laufen diesen Monat ab?"
+  "Which codes reach their last day this month?": "Welche Codes laufen diesen Monat ab?",
+  "Mail when a pack is running low": "E-Mail, wenn ein Paket zur Neige geht",
+  "Sent at this many uses left": "Gesendet bei so vielen verbleibenden Nutzungen",
+  "Mail before a pack ends": "E-Mail, bevor ein Paket abläuft",
+  "Sent this many days before the end": "So viele Tage vor dem Ende gesendet",
+  "Pack running low": "Paket geht zur Neige",
+  "Pack about to end": "Paket läuft bald ab"
 }

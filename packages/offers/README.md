@@ -271,15 +271,25 @@ rewrites the English file from the screens' own source.
 
 ## Mail, print and the balance door
 
-Five emails: a gift card, credit, a voucher with a name on it, a reminder
-before a card's last day, and a word to a card's recipient when the shop
-cancels it with its sale. A card dated for a day is sent that morning. A card
+Seven emails: a gift card, credit, a voucher with a name on it, a reminder
+before a card's last day, a word to a card's recipient when the shop
+cancels it with its sale, and two about a pack (below). A card dated for a day is sent that morning. A card
 sold online is told to be typed at checkout; one sold at a till, shown at the
 counter. A card
 and a voucher are drawn by `dist/documents.js` (`document-render@1`), on a
 page or on receipt paper, with the code in fours and as a QR picture; printed
 cards of a batch, ten to a sheet of A4. The code is in the print and is kept
 nowhere else.
+
+**Two mails about a pack**, to whoever holds it, each off until you switch it
+on in Settings: that it is running low (at two uses left, or your own number),
+and the day it ends (14 days before, or your own number). Each goes once a
+pack. Neither goes for a pack that is used up, cancelled or past its last day,
+for one nobody's address is on, or for a membership's own pack. A pack sold
+before you switched them on is told of from its next use. A pack that lasts no
+longer than the notice you set is not told of. Both can be reworded under
+E-mail templates, like every other mail. An app that sends such mails itself
+maps `own_reminders` to yes where it sells the pack, and Offers stays silent.
 
 An app that serves customers may show a card's balance: by its code, or by the
 link in the card's mail. Either answers the status, the balance and the last
