@@ -506,6 +506,11 @@ export interface SubscriptionProvider {
    */
   readonly changesAtOnce?: boolean;
   /**
+   * How many whole days before a renewal the service has already made its charge at the latest price it knew. The engine
+   * hands over a moved price that many days ahead. A whole number from 3 to 28; left out (or anything else), 3 days.
+   */
+  readonly priceChangeLeadDays?: number;
+  /**
    * `true` for a provider whose `resume` brings back a pause that has begun by charging a fresh period then (Stripe).
    * Only its members may pause by themselves, since such a pause ends on a day with nobody there to act. Left out, or
    * `false` (PayPal resumes by a new sign-up; a service whose pause is not one to one with a period), staff alone pause.
