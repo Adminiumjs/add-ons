@@ -18,7 +18,7 @@
     "marketing"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.16",
+    "minAdminiumVersion": "0.4.9",
     "requires": []
   },
   "capabilities": [],
@@ -70,7 +70,8 @@
             "enum": [
               "form",
               "survey",
-              "quiz"
+              "quiz",
+              "health"
             ],
             "rules": {
               "enumLabels": {
@@ -104,6 +105,16 @@
                     "ar-EG": "اختبار",
                     "zh-CN": "测验",
                     "zh-TW": "測驗"
+                  },
+                  "health": {
+                    "en-US": "Health questions",
+                    "de-DE": "Gesundheitsfragen",
+                    "fr-FR": "Questions de santé",
+                    "da-DK": "Helbredsspørgsmål",
+                    "cs-CZ": "Otázky na zdraví",
+                    "ar-EG": "أسئلة صحية",
+                    "zh-CN": "健康问题",
+                    "zh-TW": "健康問題"
                   }
                 }
               }
@@ -1217,6 +1228,245 @@
               "ar-EG": "يُحذف إن لم يُرسل قبل",
               "zh-CN": "未提交则删除于",
               "zh-TW": "未提交則刪除於"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "health_answers",
+        "special": {
+          "subject": "person_key"
+        },
+        "unique": [
+          [
+            "app",
+            "person_table",
+            "person_key"
+          ]
+        ],
+        "appGrants": {
+          "actions": [
+            "read"
+          ],
+          "readable": [
+            "id",
+            "asked",
+            "values",
+            "language",
+            "given_at",
+            "confirmed_at"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "id",
+            "role": "pk"
+          },
+          {
+            "ref": "form_id",
+            "type": "fk",
+            "references": "forms",
+            "label": {
+              "en-US": "Form",
+              "de-DE": "Formular",
+              "fr-FR": "Formulaire",
+              "da-DK": "Formular",
+              "cs-CZ": "Formulář",
+              "ar-EG": "النموذج",
+              "zh-CN": "表单",
+              "zh-TW": "表單"
+            }
+          },
+          {
+            "ref": "app",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "App",
+              "de-DE": "App",
+              "fr-FR": "Application",
+              "da-DK": "App",
+              "cs-CZ": "Aplikace",
+              "ar-EG": "التطبيق",
+              "zh-CN": "应用",
+              "zh-TW": "應用"
+            }
+          },
+          {
+            "ref": "person_table",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Table of the person",
+              "de-DE": "Tabelle der Person",
+              "fr-FR": "Table de la personne",
+              "da-DK": "Personens tabel",
+              "cs-CZ": "Tabulka osoby",
+              "ar-EG": "جدول الشخص",
+              "zh-CN": "人员所在表",
+              "zh-TW": "人員所在表"
+            }
+          },
+          {
+            "ref": "person_key",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Person",
+              "de-DE": "Person",
+              "fr-FR": "Personne",
+              "da-DK": "Person",
+              "cs-CZ": "Osoba",
+              "ar-EG": "الشخص",
+              "zh-CN": "人员",
+              "zh-TW": "人員"
+            }
+          },
+          {
+            "ref": "given_by",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "label": {
+              "en-US": "Given by a guardian",
+              "de-DE": "Von einer sorgeberechtigten Person angegeben",
+              "fr-FR": "Donné par un responsable légal",
+              "da-DK": "Givet af en værge",
+              "cs-CZ": "Uvedl zákonný zástupce",
+              "ar-EG": "قدّمها ولي الأمر",
+              "zh-CN": "由监护人提供",
+              "zh-TW": "由監護人提供"
+            }
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 10,
+            "label": {
+              "en-US": "Language",
+              "de-DE": "Sprache",
+              "fr-FR": "Langue",
+              "da-DK": "Sprog",
+              "cs-CZ": "Jazyk",
+              "ar-EG": "اللغة",
+              "zh-CN": "语言",
+              "zh-TW": "語言"
+            }
+          },
+          {
+            "ref": "asked",
+            "type": "json",
+            "label": {
+              "en-US": "Questions as asked",
+              "de-DE": "Fragen, wie gestellt",
+              "fr-FR": "Questions telles que posées",
+              "da-DK": "Spørgsmål, som de blev stillet",
+              "cs-CZ": "Otázky, jak byly položeny",
+              "ar-EG": "الأسئلة كما طُرحت",
+              "zh-CN": "当时的问题",
+              "zh-TW": "當時的問題"
+            }
+          },
+          {
+            "ref": "values",
+            "type": "json",
+            "label": {
+              "en-US": "Answers",
+              "de-DE": "Antworten",
+              "fr-FR": "Réponses",
+              "da-DK": "Svar",
+              "cs-CZ": "Odpovědi",
+              "ar-EG": "الإجابات",
+              "zh-CN": "回答",
+              "zh-TW": "回答"
+            }
+          },
+          {
+            "ref": "consent_wording",
+            "type": "text",
+            "label": {
+              "en-US": "Words agreed to",
+              "de-DE": "Zugestimmter Wortlaut",
+              "fr-FR": "Texte accepté",
+              "da-DK": "Accepteret tekst",
+              "cs-CZ": "Odsouhlasené znění",
+              "ar-EG": "النص المتفق عليه",
+              "zh-CN": "同意的文字",
+              "zh-TW": "同意的文字"
+            }
+          },
+          {
+            "ref": "consent_version",
+            "type": "int",
+            "label": {
+              "en-US": "Version of the words",
+              "de-DE": "Fassung des Wortlauts",
+              "fr-FR": "Version du texte",
+              "da-DK": "Tekstens version",
+              "cs-CZ": "Verze znění",
+              "ar-EG": "إصدار النص",
+              "zh-CN": "文字版本",
+              "zh-TW": "文字版本"
+            }
+          },
+          {
+            "ref": "given_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Given on",
+              "de-DE": "Angegeben am",
+              "fr-FR": "Donné le",
+              "da-DK": "Givet den",
+              "cs-CZ": "Uvedeno dne",
+              "ar-EG": "قُدّمت في",
+              "zh-CN": "提供时间",
+              "zh-TW": "提供時間"
+            }
+          },
+          {
+            "ref": "agreed_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Agreed on",
+              "de-DE": "Zugestimmt am",
+              "fr-FR": "Accord donné le",
+              "da-DK": "Samtykke givet den",
+              "cs-CZ": "Souhlas udělen dne",
+              "ar-EG": "تاريخ الموافقة",
+              "zh-CN": "同意时间",
+              "zh-TW": "同意時間"
+            }
+          },
+          {
+            "ref": "confirmed_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Last confirmed on",
+              "de-DE": "Zuletzt bestätigt am",
+              "fr-FR": "Confirmé pour la dernière fois le",
+              "da-DK": "Sidst bekræftet den",
+              "cs-CZ": "Naposledy potvrzeno dne",
+              "ar-EG": "آخر تأكيد في",
+              "zh-CN": "上次确认时间",
+              "zh-TW": "上次確認時間"
+            }
+          },
+          {
+            "ref": "reminded_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Reminded on",
+              "de-DE": "Erinnert am",
+              "fr-FR": "Rappel envoyé le",
+              "da-DK": "Påmindet den",
+              "cs-CZ": "Připomenuto dne",
+              "ar-EG": "تاريخ التذكير",
+              "zh-CN": "提醒时间",
+              "zh-TW": "提醒時間"
             }
           }
         ]
@@ -2706,7 +2956,8 @@
       "forms": "forms",
       "answers": "answers",
       "invitations": "invitations",
-      "files": "answer_files"
+      "files": "answer_files",
+      "health": "health_answers"
     },
     "reviews": {
       "reviews": "reviews",

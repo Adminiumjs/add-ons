@@ -115,5 +115,12 @@
   "Goes only to people who may be e-mailed for Surveys, with an unsubscribe link.": "只发给同意接收调查邮件的人，并附退订链接。",
   "Use only for mail about work you did for them. People who said no to surveys are still skipped.": "仅用于与您为对方完成的工作相关的邮件。拒绝过调查的人仍会被跳过。",
   "Not yet": "尚未回答",
-  "No survey sent yet": "尚未发送调查"
+  "No survey sent yet": "尚未发送调查",
+  "Given by a guardian": "由监护人提供",
+  "Questions as asked": "当时的问题",
+  "Given on": "提供时间",
+  "Agreed on": "同意时间",
+  "Last confirmed on": "上次确认时间",
+  "Reminded on": "提醒时间",
+  "Health questions": "健康问题"
 }

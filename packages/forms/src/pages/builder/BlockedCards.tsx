@@ -14,6 +14,7 @@
 import type { ReactNode } from 'react';
 
 import { Alert, Link, type AddOnTranslate } from '../shared/host.ts';
+import type { Kind } from '../shared/paths.ts';
 import type { FormsStatus } from './status.ts';
 
 /** The Privacy & public pages screen. */
@@ -37,7 +38,7 @@ function reachWords(t: AddOnTranslate, state: string): { a: string; note: ReactN
   return { a: t('builder.block.unreached', 'Visitors can’t reach this server’s public pages.'), note: <Link to={PRIVACY}>{t('builder.block.privacyLink', 'Privacy & public pages')}</Link> };
 }
 
-export function BlockedCards({ t, status, kind }: { t: AddOnTranslate; status: FormsStatus | null; kind: 'form' | 'survey' | 'quiz' }): ReactNode {
+export function BlockedCards({ t, status, kind }: { t: AddOnTranslate; status: FormsStatus | null; kind: Kind }): ReactNode {
   if (status === null) return null;
   const reach = status.reach.state === 'reachable' ? null : reachWords(t, status.reach.state);
   return (
@@ -56,7 +57,8 @@ export function BlockedCards({ t, status, kind }: { t: AddOnTranslate; status: F
       )}
       {reach === null ? null : <Alert tone="danger" role="alert" title={`${reach.a} ${kind === 'survey' ? t('builder.block.surveyB', 'People can’t open this survey.') : t('builder.block.formB', 'Visitors can’t open this form.')}`} body={reach.note} />}
       {reach === null && status.reach.proxyUnchecked ? <Alert tone="info" role="status" title={t('builder.block.proxyUnchecked', 'If visitors reach this server through a proxy or a load balancer, they will see “not available” until the server is told to trust it. Your host’s guide says how.')} /> : null}
-      {status.mail.blocked === null ? null : (
+      {/* Nothing of a health answer is ever mailed, so no mail waits. */}
+      {status.mail.blocked === null || kind === 'health' ? null : (
         <Alert
           tone="warn"
           role="alert"

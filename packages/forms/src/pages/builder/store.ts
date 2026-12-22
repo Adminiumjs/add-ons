@@ -135,7 +135,7 @@ export function useBuilder(form: FormRow, writer: Writer | null, locale: Lang, s
   const rowText = stable(read);
   let entry = entries.get(form.id);
   if (entry === undefined) {
-    entry = { draft: read, base: rowText, seen: rowText, editing: read.definition.defaultLanguage, selected: null, open: isSection(settings) ? settings : 'becomes', save: 'saved', timer: null, writing: null, writer, name: form.name, users: 0 };
+    entry = { draft: read, base: rowText, seen: rowText, editing: read.definition.defaultLanguage, selected: null, open: isSection(settings) ? settings : form.kind === 'health' ? 'health' : 'becomes', save: 'saved', timer: null, writing: null, writer, name: form.name, users: 0 };
     entries.set(form.id, entry);
   } else if (rowText !== entry.seen) {
     // The row was read again with something new in it: another person's save, taken while nothing here waits.

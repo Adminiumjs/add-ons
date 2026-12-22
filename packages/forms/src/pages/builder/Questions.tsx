@@ -136,6 +136,7 @@ function SectionCard({ t, builder, section, n, mayEdit }: { t: AddOnTranslate; b
 export function Questions({ t, form, settings }: TabProps): ReactNode {
   const { builder, mayEdit, quiz } = useFormBuilder(form, settings);
   const isQuiz = form.kind === 'quiz';
+  const isHealth = form.kind === 'health';
   const opened = openedOf(useSearch({ strict: false }));
   const { status } = useFormsStatus();
   const { tables } = useFormTables();
@@ -165,6 +166,7 @@ export function Questions({ t, form, settings }: TabProps): ReactNode {
     <span className="flex min-w-0 flex-col gap-3">
       <FormHead t={t} builder={builder} mayEdit={mayEdit} />
       {isQuiz ? <KindLine t={t} /> : null}
+      {isHealth ? <span className="text-body-sm text-fg-muted">{t('builder.health.kindLine', 'Kind: Health (special category). Asked inside the app that uses them; the forms page never serves them.')}</span> : null}
       {isQuiz && quiz.locked ? <LockNote t={t} form={form} draft={builder.draft} quiz={quiz} opened={opened} /> : null}
       {d.questions.length === 0 ? <EmptyState compact title={t('builder.empty', 'No questions yet')} body={mayEdit ? t('builder.emptyBody', 'Pick a kind under “Add a question” to add the first one.') : undefined} /> : null}
       {items.map((item) =>

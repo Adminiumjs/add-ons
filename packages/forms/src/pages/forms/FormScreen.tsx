@@ -16,7 +16,8 @@ import { HeaderActions } from '../builder/HeaderActions.tsx';
 import { Questions } from '../builder/Questions.tsx';
 import { EmptyState, Link, Stack, Tabs, TabsContent, TabsList, TabsTrigger, useAccess, useFormSummary, useLocaleTag, useNavigate, useRecords, useSearch, type AddOnTranslate } from '../shared/host.ts';
 import { PageFrame } from '../shared/PageFrame.tsx';
-import { formAt, listAt, pathKeyOf, type FormTab, type Kind, type QuizTab, type SurveyTab } from '../shared/paths.ts';
+import { HealthAnswers } from '../health/HealthAnswers.tsx';
+import { byKey, formAt, listAt, pathKeyOf, type FormTab, type HealthTab, type Kind, type QuizTab, type SurveyTab } from '../shared/paths.ts';
 import { QuizAnswers } from '../quiz/QuizAnswers.tsx';
 import { OpenedBanner } from '../quiz/QuizNotes.tsx';
 import { openedOf, openedSearch } from '../quiz/opened.ts';
@@ -30,9 +31,9 @@ import { Results } from '../surveys/Results.tsx';
 export interface FormScreenProps {
   t: AddOnTranslate;
   kind: Kind;
-  /** A form's or survey's slug; a quiz's key. */
+  /** A form's or survey's slug; a quiz's or health questions' key. */
   slug: string;
-  tab: FormTab | SurveyTab | QuizTab;
+  tab: FormTab | SurveyTab | QuizTab | HealthTab;
   answer: string | null;
   settings: string | null;
 }
@@ -55,9 +56,9 @@ export function NotFound({ t, kind }: { t: AddOnTranslate; kind: Kind }): ReactN
   return (
     <PageFrame t={t} title={t('list.title', 'Forms')} backTo={listAt(kind)} testId="forms-missing">
       <EmptyState
-        title={kind === 'survey' ? t('shared.missing.survey', 'This survey is not here') : kind === 'quiz' ? t('shared.missing.quiz', 'This quiz is not here') : t('shared.missing.form', 'This form is not here')}
+        title={kind === 'survey' ? t('shared.missing.survey', 'This survey is not here') : kind === 'quiz' ? t('shared.missing.quiz', 'This quiz is not here') : kind === 'health' ? t('shared.missing.health', 'These health questions are not here') : t('shared.missing.form', 'This form is not here')}
         body={kind === 'quiz' ? t('shared.missing.quizBody', 'It may have been deleted, or it belongs to a course you do not teach.') : t('shared.missing.body', 'It may have been deleted, or the link is not quite right.')}
-        actions={<Link to={listAt(kind)}>{kind === 'survey' ? t('shared.missing.backSurveys', 'Back to surveys') : kind === 'quiz' ? t('shared.missing.backQuizzes', 'Back to quizzes') : t('shared.missing.backForms', 'Back to forms')}</Link>}
+        actions={<Link to={listAt(kind)}>{kind === 'survey' ? t('shared.missing.backSurveys', 'Back to surveys') : kind === 'quiz' ? t('shared.missing.backQuizzes', 'Back to quizzes') : kind === 'health' ? t('shared.missing.backHealth', 'Back to health questions') : t('shared.missing.backForms', 'Back to forms')}</Link>}
       />
     </PageFrame>
   );
@@ -70,14 +71,14 @@ export function FormScreen({ t, kind, slug, tab, answer, settings }: FormScreenP
   // A quiz opened from an app's lesson keeps the way back on every tab (CR-FORMS-3).
   const search = useSearch({ strict: false });
   const opened = kind === 'quiz' ? openedOf(search) : null;
-  // A quiz is opened by its key, any other form by its slug.
-  const read = useRecords('forms', { filter: [{ column: kind === 'quiz' ? 'id' : 'slug', op: 'eq', value: slug }], pageSize: 1, enabled: access.ready && access.canRead('forms') });
+  // A quiz and health questions are opened by their key, any other form by its slug.
+  const read = useRecords('forms', { filter: [{ column: byKey(kind) ? 'id' : 'slug', op: 'eq', value: slug }], pageSize: 1, enabled: access.ready && access.canRead('forms') });
   const row = read.rows[0];
   const found = row === undefined ? null : formRowOf(row);
-  // An address of a quiz opens only a quiz, and a form's address never a quiz.
-  const form = found === null || (kind === 'quiz') !== (found.kind === 'quiz') ? null : found;
-  // A draft has never taken an answer: nothing is counted for it. Adminium counts no quiz.
-  const { summary } = useFormSummary(form !== null && form.state !== 'draft' && form.kind !== 'quiz' ? form.id : null);
+  // An address by key opens only its own kind, and a form's address neither of them.
+  const form = found === null || ((byKey(kind) || byKey(found.kind)) && kind !== found.kind) ? null : found;
+  // A draft has never taken an answer: nothing is counted for it. Adminium counts no quiz, and writes each look at how many health answers there are down: asked for on that tab alone.
+  const { summary } = useFormSummary(form !== null && form.state !== 'draft' && form.kind !== 'quiz' && (form.kind !== 'health' || tab === 'answers') ? form.id : null);
 
   if (access.ready && access.canRead('forms') && !read.loading && read.error === null && form === null) return <NotFound t={t} kind={kind} />;
   if (form === null) {
@@ -86,8 +87,8 @@ export function FormScreen({ t, kind, slug, tab, answer, settings }: FormScreenP
 
   // A link that names a form as a survey, or the other way round, opens the row as what it is.
   const as = form.kind;
-  const tabs: readonly { value: FormTab | SurveyTab | QuizTab; label: string; n: number | null }[] =
-    as === 'quiz'
+  const tabs: readonly { value: FormTab | SurveyTab | QuizTab | HealthTab; label: string; n: number | null }[] =
+    byKey(as)
       ? [
           { value: 'questions', label: t('shared.tab.questions', 'Questions'), n: glanceOf(form.definition).questions },
           { value: 'answers', label: t('shared.tab.answers', 'Answers'), n: null },
@@ -109,7 +110,7 @@ export function FormScreen({ t, kind, slug, tab, answer, settings }: FormScreenP
   const body: Record<string, () => ReactNode> = {
     questions: () => <Questions {...props} />,
     share: () => <Share {...props} />,
-    answers: () => (as === 'quiz' ? <QuizAnswers {...props} /> : <Answers {...props} />),
+    answers: () => (as === 'quiz' ? <QuizAnswers {...props} /> : as === 'health' ? <HealthAnswers {...props} /> : <Answers {...props} />),
     results: () => <Results {...props} />,
     invitations: () => <Invitations {...props} />,
   };
