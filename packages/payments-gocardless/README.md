@@ -75,7 +75,7 @@ on under the ways to pay.
 - **A price change** is taken from the next debit that has not been made yet,
   for a price with the same period, ten times at most. Adminium tells
   GoCardless of a change two weeks ahead, so that a debit is not made at the
-  old price meanwhile (from Adminium 0.4.12; three days before that).
+  old price meanwhile.
 - **A failed debit** is not tried again by itself unless your GoCardless
   account does that. You can retry it in GoCardless; Adminium hears of it.
 - **A new bank account is a new sign-up.** GoCardless has no page for a member
