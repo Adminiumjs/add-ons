@@ -38,6 +38,8 @@ export const OUTPUT = {
     'offers-look-up': 'dist/pages/look-up.js',
     'offers-issue': 'dist/pages/issue.js',
     'offers-rules': 'dist/pages/rules.js',
+    'offers-points': 'dist/pages/points.js',
+    'offers-members': 'dist/pages/members.js',
   },
 } as const;
 

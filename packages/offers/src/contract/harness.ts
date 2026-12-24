@@ -273,14 +273,17 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
       for (const one of servers) await one.clock(moment);
       for (const caller of [root, second]) await caller.signIn(PERSON.email, PERSON.password);
     },
-    /** A person with one of the add-on's roles, signed in. */
-    hire: async (role: string): Promise<Caller> => {
+    /** A person with one role, or several, signed in. */
+    hire: async (...names: string[]): Promise<Caller> => {
       const { roles } = ok(await root.send<{ roles: { id: string; name: string }[] }>('GET', '/api/v1/roles'));
-      const found = roles.find((one) => one.name === role);
-      if (found === undefined) throw new Error(`no role ${role} among ${roles.map((one) => one.name).join(', ')}`);
+      const found = names.map((name) => {
+        const role = roles.find((one) => one.name === name);
+        if (role === undefined) throw new Error(`no role ${name} among ${roles.map((one) => one.name).join(', ')}`);
+        return role.id;
+      });
       const email = `${randomUUID().slice(0, 8)}@day-guests.dev`;
       const password = `${randomUUID()}Aa1!`;
-      const { invite } = ok(await root.send<{ invite: { token: string } }>('POST', '/api/v1/users', { email, name: `${role} person`, roleIds: [found.id] }));
+      const { invite } = ok(await root.send<{ invite: { token: string } }>('POST', '/api/v1/users', { email, name: `${names[0]!} person`, roleIds: found }));
       ok(await new Caller(first.base).send('POST', '/api/v1/auth/password/reset', { token: invite.token, newPassword: password }));
       const caller = new Caller(first.base);
       await caller.signIn(email, password);

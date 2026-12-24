@@ -53,6 +53,8 @@ const day = (value: unknown): string | null => textOf(value)?.slice(0, 10) ?? nu
 
 /** The one spelling an email address is kept in. */
 const addressOf = (value: unknown): string | null => textOf(value)?.trim().toLowerCase() || null;
+/** A mobile number as it is kept: six to fifteen digits, with a plus in front or not. */
+const MOBILE = /^\+?\d{6,15}$/;
 /** The one spelling a mobile number is kept in: its digits, with a plus in front where it has one (or two noughts). */
 export function mobileOf(value: unknown): string | null {
   const text = textOf(value)?.trim() ?? '';
@@ -464,7 +466,7 @@ export function join(input: PostingInput, answer: Answer): void {
       continue;
     }
     // The number is looked up as it came: one written another way would be a second member.
-    if (mobile !== null && mobile !== textOf(inputs['mobile'])) {
+    if (mobile !== null && (mobile !== textOf(inputs['mobile']) || !MOBILE.test(mobile))) {
       answer.refuse(line.line, 'not-valid');
       continue;
     }
@@ -653,6 +655,8 @@ export function closing(input: PostingInput, answer: Answer): void {
     const points = wholeOf(line.inputs['points']) ?? 0;
     const reason = textOf(line.inputs['reason']);
     if (points === 0 || Math.abs(points) > POINTS_MAX || reason === null) return answer.refuse(line.line, 'not-valid');
+    // By hand nobody is put below nothing: only a refund may do that, for points it gave.
+    if (points < 0 && member.balance + points < 0) return answer.refuse(line.line, 'empty', String(Math.max(0, member.balance)));
     if (points > 0) member.give(from, points, () => member.lotOf(input.today), { kind: 'adjust', reason }, false);
     else member.take(from, -points, [], () => member.lotOf(input.today), { kind: 'adjust', reason }, false);
     return;

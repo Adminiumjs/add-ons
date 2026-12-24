@@ -7,7 +7,7 @@ import { gather, render, SECTIONS, TARGET } from '../../scripts/page-strings.mjs
 import * as strings from './strings/index.ts';
 
 /** Every language's sections, put back together by tag for the checks below. */
-const BY_SECTION: Record<string, strings.InEveryLanguage> = { shared: strings.SHARED, refusal: strings.REFUSAL, discounts: strings.DISCOUNTS, lookup: strings.LOOKUP, issue: strings.ISSUE, rules: strings.RULES };
+const BY_SECTION: Record<string, strings.InEveryLanguage> = { shared: strings.SHARED, refusal: strings.REFUSAL, discounts: strings.DISCOUNTS, lookup: strings.LOOKUP, issue: strings.ISSUE, rules: strings.RULES, points: strings.POINTS, members: strings.MEMBERS };
 const LOCALES: Record<string, Record<string, Record<string, string>>> = Object.fromEntries(strings.LOCALE_TAGS.map((tag) => [tag, Object.fromEntries(Object.entries(BY_SECTION).map(([section, all]) => [section, { ...(all[tag] ?? {}) }]))]));
 
 const PAGES = new URL('.', import.meta.url).pathname;
@@ -111,7 +111,7 @@ describe("the screens' words in eight languages", () => {
     // are the same in both — a word the languages share ("Code", "Status"), or a pattern with no words in it.
     for (const [tag, words] of others) {
       const same = (SECTIONS as string[]).flatMap((section) => Object.entries(english[section] ?? {}).filter(([key, sentence]) => words[section]?.[key] === sentence));
-      expect(same.length, `${tag}: ${same.map(([key]) => key).join(' ')}`).toBeLessThanOrEqual(16);
+      expect(same.length, `${tag}: ${same.map(([key]) => key).join(' ')}`).toBeLessThanOrEqual(24);
       for (const [key, sentence] of same) expect(sentence.replace(/\{[^}]*\}/g, '').replace(/[^A-Za-z]/g, '').length, `${tag} · ${key} is still English: ${sentence}`).toBeLessThanOrEqual(8);
     }
   });

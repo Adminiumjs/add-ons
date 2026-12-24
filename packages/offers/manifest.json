@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.14",
+    "minAdminiumVersion": "0.4.15",
     "requires": []
   },
   "capabilities": [],
@@ -4573,6 +4573,7 @@
         "table:@points_levels:create",
         "table:@points_levels:update",
         "table:@points_members:read",
+        "table:@points_members:read_pii",
         "table:@points_lots:read",
         "table:@points_entries:read",
         "table:@points_actions:read",
@@ -4862,6 +4863,7 @@
         "table:@points_rewards:read",
         "table:@points_levels:read",
         "table:@points_members:read",
+        "table:@points_members:read_pii",
         "table:@points_lots:read",
         "table:@points_entries:read",
         "table:@points_actions:read",
@@ -5143,6 +5145,7 @@
         "table:@points_rewards:read",
         "table:@points_levels:read",
         "table:@points_members:read",
+        "table:@points_members:read_pii",
         "table:@points_lots:read",
         "table:@points_entries:read",
         "page:@offers-overview:view",
@@ -6450,7 +6453,7 @@
                   "zh-CN": "会员仍可使用",
                   "zh-TW": "會員仍可使用"
                 },
-                "iconName": "star",
+                "iconName": "award",
                 "href": "/add-ons/offers/offers-members",
                 "binding": {
                   "kind": "table-query",
@@ -12512,7 +12515,7 @@
           "zh-CN": "积分",
           "zh-TW": "點數"
         },
-        "icon": "star",
+        "icon": "award",
         "client": "dist/pages/points.js",
         "nav": {
           "group": "offers",
