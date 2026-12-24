@@ -1,7 +1,7 @@
 /** WHAT STANDS AGAINST A WEEK, AGAINST ONE SHIFT FOR ONE PERSON, AND WHAT CHANGED SINCE A WEEK WENT OUT. Worked out from what the screen has read; nothing here asks or saves. */
 import { warningsOf, workedMinutes, type PlannedShift, type Warning } from '../../rules/index.ts';
 import { addDays, dayAt } from '../../shared/time.ts';
-import { numbersFor, todayAt, type Member, type Note, type PlaceWeek, type Sent, type SetUp, type Shift, type WeekData } from './model.ts';
+import { numbersFor, todayAt, type Member, type Note, type PlaceWeek, type Sent, type SetUp, type Shift, type WeekData } from './data.ts';
 
 export const memberOf = (setUp: SetUp, memberId: string | null): Member | undefined => (memberId === null ? undefined : setUp.members.find((one) => one.id === memberId));
 

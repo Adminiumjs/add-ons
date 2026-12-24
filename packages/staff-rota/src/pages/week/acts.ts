@@ -11,7 +11,7 @@
 import { addDays, dayAt, dayNumber } from '../../shared/time.ts';
 import type { DataRow, DataValue } from '../shared/host.ts';
 import { CHANGE_SIGN, isChange, memberOf, signatureOf } from './check.ts';
-import { keptText, shiftIn, weekIn, type Known, type Note, type Place, type Sent, type SetUp, type Shift, type Week } from './model.ts';
+import { keptText, shiftIn, weekIn, type Known, type Note, type Place, type Sent, type SetUp, type Shift, type Week } from './data.ts';
 import { Refusal, refusalOf, type Ports, type Values } from './ports.ts';
 import { onDay } from './when.ts';
 
@@ -201,14 +201,21 @@ export async function copyWeek(ports: Ports, setUp: SetUp, place: Place, from: s
   }
 }
 
+/** The weeks a copy can be made of, the newest first: what the place had in the two months before. */
+export async function weeksBefore(ports: Ports, placeId: string, weekOf: string): Promise<readonly string[]> {
+  const rows = await ports.list('weeks', [{ column: 'place_id', op: 'eq', value: key(placeId) }, { column: 'week_of', op: 'lt', value: weekOf }, { column: 'week_of', op: 'gte', value: addDays(weekOf, -63) }]);
+  return rows.map((row) => weekIn(row).weekOf).sort().reverse();
+}
+
 /** Takes a copy back, as long as it is as it was made. */
 export async function emptyWeek(ports: Ports, week: Week, shiftIds: readonly string[], onStep?: (done: number) => void): Promise<void> {
   const now = await weekRow(ports, week.placeId, week.weekOf);
   if (now === null) return;
   if (now.id !== week.id || now.state !== 'draft') throw new Meanwhile('published', now);
+  if (shiftIds.length === 0) return;
+  for (const note of await ports.list('shift_notes', [{ column: 'shift_id', op: 'in', value: shiftIds.map(key) as never }])) await ports.remove('shift_notes', String(note['id']));
   let done = 0;
   for (const id of shiftIds) {
-    for (const note of await ports.list('shift_notes', [{ column: 'shift_id', op: 'eq', value: key(id) }])) await ports.remove('shift_notes', String(note['id']));
     await ports.remove('shifts', id);
     onStep?.((done += 1));
   }

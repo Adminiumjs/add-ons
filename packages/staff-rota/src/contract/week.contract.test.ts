@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { candidatesFor, CHANGE_SIGN, differencesIn, gapsIn, isKnown, warningsIn } from '../pages/week/check.ts';
 import { addShift, changeShift, copyWeek, emptyWeek, Meanwhile, noteOf, passWarnings, publishWeek, saveNote, takeAway, type Draft, type Tell } from '../pages/week/acts.ts';
-import { loadSetUp, loadWeek, type PlaceWeek, type SetUp, type Shift, type WeekData } from '../pages/week/model.ts';
+import { loadSetUp, loadWeek, type PlaceWeek, type SetUp, type Shift, type WeekData } from '../pages/week/data.ts';
 import { Refusal, type Changed, type Ports } from '../pages/week/ports.ts';
 import { clockAt, spanOf } from '../pages/week/when.ts';
 import { crewOf, type Crew } from './crew.ts';
