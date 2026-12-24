@@ -1,7 +1,8 @@
 /**
  * WHICH ROWS A POSTING MAKES.
  *
- * One ledger, `value`, and its actions: a use of an offer, a card paying,
+ * Two ledgers. `points` has a file of its own (`points.ts`). The other is
+ * `value`, and its actions: a use of an offer, a card paying,
  * money back to a card, value put on one (and the card a sale makes), a card
  * a sale loaded cancelled with the sale, a manager's hand, a card closed, a
  * voucher used or sold or made, an old card brought in, a batch of printed
@@ -20,14 +21,24 @@ import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 import { activate, cardAction, close, issue, makeBatch, move, recall, refund, spend, unissue } from './cards.ts';
 import { groupMember } from './groups.ts';
 import { Answer, reverseCardRows } from './ledger.ts';
+import { closing, earn, giveBack, join, merge, swap } from './points.ts';
 import { make, recallPack, redeem, sell, sellPack, voucherAction } from './uses.ts';
 
 /** What a row that takes back another is called, by the action whose row it takes back. */
 const TAKEN_BACK: Readonly<Record<string, string>> = { spend: 'refund', refund: 'adjust', issue: 'adjust', recall: 'adjust', 'card-action': 'adjust', void: 'adjust', expire: 'adjust', move: 'adjust', 'make-cards': 'adjust', activate: 'adjust' };
 
+/** The actions of the ledger for points, each by its name. */
+const POINTS: Readonly<Record<string, (input: PostingInput, answer: Answer) => void>> = { 'points-earn': earn, 'points-return': giveBack, 'points-join': join, 'points-swap': swap, 'points-close': closing, 'points-merge': merge };
+
 export function rows(input: PostingInput): PostingOutput {
   const answer = new Answer();
   const action = input.action;
+  if (input.ledger === 'points') {
+    const act = POINTS[action];
+    if (act === undefined) throw new Error(`an action this ledger does not have: ${action}`);
+    act(input, answer);
+    return answer.out(input.phase);
+  }
   if (action === 'redeem') redeem(input, answer);
   else if (action === 'sell') sell(input, answer);
   else if (action === 'sell-pack') sellPack(input, answer);

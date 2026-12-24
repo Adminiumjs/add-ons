@@ -126,6 +126,8 @@ function reopen(input: PostingInput, answer: Answer, line: string, voucher: Row,
   const hard = yes(voucher['ends_hard']);
   const longer = lastDay !== null && (late || (calledOff && !hard && again !== null && lastDay.slice(0, 10) < again));
   if (status === 'voided' || (status === 'issued' && !longer)) return;
+  // Swapped for points by a member who left and still owed some: the use comes back, the reward does not.
+  if (yes(voucher['points_owing'])) return answer.update('vouchers', line, voucher['id'] ?? null, { status: 'voided' });
   if (late && hard) return;
   const remind = longer ? remindDay(input, voucher, again, today) : null;
   answer.update('vouchers', line, voucher['id'] ?? null, { ...(status === 'issued' ? {} : { status: 'issued' }), ...(longer ? { expires_on: again } : {}), ...(remind === null ? {} : { remind_on: remind }) });

@@ -98,5 +98,14 @@
   "Mail before a pack ends": "E-mail avant la fin d’un forfait",
   "Sent this many days before the end": "Envoyé ce nombre de jours avant la fin",
   "Pack running low": "Forfait bientôt épuisé",
-  "Pack about to end": "Forfait bientôt terminé"
+  "Pack about to end": "Forfait bientôt terminé",
+  "Points out there": "Points en circulation",
+  "with members who can still use them": "chez des membres qui peuvent encore les utiliser",
+  "Rewards not used yet": "Récompenses pas encore utilisées",
+  "vouchers swapped for points": "bons échangés contre des points",
+  "Points: welcome": "Points : bienvenue",
+  "Points: about to end": "Points : bientôt expirés",
+  "Points: used at the till": "Points : utilisés en caisse",
+  "Points": "Points",
+  "Members": "Membres"
 }

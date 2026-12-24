@@ -98,5 +98,14 @@
   "Mail before a pack ends": "E-mail před koncem platnosti balíčku",
   "Sent this many days before the end": "Odešle se tolik dní před koncem",
   "Pack running low": "V balíčku zbývá málo vstupů",
-  "Pack about to end": "Balíček před koncem platnosti"
+  "Pack about to end": "Balíček před koncem platnosti",
+  "Points out there": "Body v oběhu",
+  "with members who can still use them": "u členů, kteří je ještě mohou uplatnit",
+  "Rewards not used yet": "Dosud nevyužité odměny",
+  "vouchers swapped for points": "poukazy vyměněné za body",
+  "Points: welcome": "Body: vítejte",
+  "Points: about to end": "Body: brzy skončí",
+  "Points: used at the till": "Body: použité u pokladny",
+  "Points": "Body",
+  "Members": "Členové"
 }

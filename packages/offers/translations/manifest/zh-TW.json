@@ -98,5 +98,14 @@
   "Mail before a pack ends": "次數包到期前寄送郵件",
   "Sent this many days before the end": "到期前多少天寄送",
   "Pack running low": "次數包即將用完",
-  "Pack about to end": "次數包即將到期"
+  "Pack about to end": "次數包即將到期",
+  "Points out there": "未使用的點數",
+  "with members who can still use them": "會員仍可使用",
+  "Rewards not used yet": "尚未使用的獎勵",
+  "vouchers swapped for points": "用點數兌換的兌換券",
+  "Points: welcome": "點數：歡迎",
+  "Points: about to end": "點數：即將到期",
+  "Points: used at the till": "點數：在收銀台使用",
+  "Points": "點數",
+  "Members": "會員"
 }
