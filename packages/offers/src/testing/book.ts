@@ -22,7 +22,7 @@ interface Column {
   default?: Value;
   nullable?: boolean;
   unique?: boolean;
-  rules?: { rollup?: { from: string; via: string; sum?: string; count?: boolean }; copy?: { via: string; from: string } };
+  rules?: { rollup?: { from: string; via: string; sum?: string; count?: boolean; where?: { column: string; eq: Value } }; copy?: { via: string; from: string } };
 }
 type Writes = Record<string, { insert?: string[]; update?: { set: string[] } }>;
 
@@ -37,6 +37,7 @@ export class Book {
   settings: Record<string, Value> = { points_state: 'on', points_by: 'money', points_each: '1', points_from: '0', points_months: 36, points_months_before: null, points_months_since: null, points_warn_days: 30, points_terms_version: '1', points_programme: 1 };
   /** What each source row wrote, as its receipts hand it back. */
   private readonly receipts = new Map<string, Record<string, BookRow[]>>();
+  private readonly standing = new Set<string>();
   private next = 100;
   private readonly rowsOf: (input: PostingInput) => PostingOutput;
   constructor(rowsOf: (input: PostingInput) => PostingOutput) {
@@ -64,14 +65,14 @@ export class Book {
     return row;
   }
   /** Columns Adminium fills itself on every row of theirs. */
-  private readonly filled = new Set(['code', 'at', 'member_key', 'receipt_id']);
+  private readonly filled = new Set(['code', 'at', 'member_key', 'receipt_id', 'address_key', 'email_key']);
   private settle(): void {
     for (const [ref, table] of tables) {
       for (const column of table.columns) {
         const { rollup, copy } = column.rules ?? {};
         for (const row of this.rows.get(ref) ?? []) {
           if (rollup !== undefined) {
-            const mine = this.all(rollup.from).filter((child) => String(child[rollup.via]) === String(row.id));
+            const mine = this.all(rollup.from).filter((child) => String(child[rollup.via]) === String(row.id) && (rollup.where === undefined || child[rollup.where.column] === rollup.where.eq));
             row[column.ref] = rollup.count === true ? mine.length : mine.reduce((total, child) => total + Number(child[rollup.sum!] ?? 0), 0);
           }
           if (copy !== undefined && row[copy.via] != null && copy.via === 'points_member_id') row[column.ref] = this.one('points_members', row[copy.via]!)[copy.from] ?? null;
@@ -105,6 +106,9 @@ export class Book {
       if (reads[read.as]!.length > 1000) throw new Error(`too many rows in ${read.as}`);
     }
     const key = `${action}|${source.table}|${source.row}`;
+    // A row posts once: only what gives a round back makes room for the next one.
+    if (phase === 'post' && this.standing.has(key)) return { rows: [] };
+    if (phase === 'reverse' && !this.standing.has(key)) return { rows: [] };
     const input = {
       contract: 'posting-rows@1',
       ledger: 'points',
@@ -142,11 +146,16 @@ export class Book {
         if (row.label !== undefined) labels.set(row.label, made.id);
         (wrote[row.table] ??= []).push(made);
       } else {
+        // As Adminium holds an answer to it: only a row this call was shown is changed.
+        const shown = [...spec.reads.filter((read) => read.table === row.table).flatMap((read) => reads[read.as] ?? []), ...((input.written as Record<string, BookRow[]>)[row.table] ?? [])];
+        if (!shown.some((one) => String(one.id) === String(row.key['id']))) throw new Error(`${action} changes a row of ${row.table} it was not shown`);
         Object.assign(this.one(row.table, row.key['id'] as Value), values);
         this.settle();
       }
     }
     this.receipts.set(key, wrote);
+    if (phase === 'post') this.standing.add(key);
+    else this.standing.delete(key);
     this.check();
     return answer;
   }
@@ -159,6 +168,7 @@ export class Book {
     for (const member of this.all('points_members')) {
       const lots = this.all('points_lots').filter((lot) => lot['member_id'] === member.id).reduce((total, lot) => total + Number(lot['points_left']), 0);
       if (lots !== Number(member['balance'])) throw new Error(`a balance of ${String(member['balance'])} over months of ${String(lots)}`);
+      if (Number(member['balance']) > 2_000_000_000 || Number(member['ever']) > 2_000_000_000) throw new Error('more than a column holds');
       if (Number(member['ever']) < 0) throw new Error('less than nothing ever earned');
     }
   }

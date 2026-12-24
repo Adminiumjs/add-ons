@@ -53,7 +53,7 @@ describe('the outbox', () => {
     expect(m.outbox.table).toBe('messages');
     for (const column of Object.values(m.outbox.columns)) expect(columnsOf('messages')).toContain(column);
     for (const never of ['body', 'subject', 'html', 'text', 'code']) expect(columnsOf('messages')).not.toContain(never);
-    expect(m.outbox.links).toEqual({ card: 'card_id', voucher: 'voucher_id', member: 'member_id', lot: 'lot_id' });
+    expect(m.outbox.links).toEqual({ card: 'card_id', voucher: 'voucher_id', member: 'member_id', lot: 'lot_id', lot_member: 'lot_member_id', reward_member: 'reward_member_id' });
   });
 
   it('has thirteen kinds from ten templates, and every kind the log can hold is one of them', () => {
@@ -138,12 +138,10 @@ describe('the outbox', () => {
 describe('the three mails about points', () => {
   const of = (kind: string): Producer[] => m.outbox.producers.filter((one) => one.kind === kind);
 
-  it('a member is welcomed once: on joining, or when an address is written to one who had only a mobile', () => {
-    const [joined, known] = of('points_welcome');
-    const reached = [{ column: 'email', isNull: false }, { column: 'state', eq: 'active' }];
-    expect(joined!.onCreate).toEqual({ table: 'points_members', where: reached });
-    expect(known!.onChange).toEqual({ table: 'points_members', columns: ['email'], changed: true, where: reached });
-    for (const one of [joined!, known!]) expect(one.repeat).toBeUndefined();
+  it('a member is welcomed once, on joining: two members made one are no new member', () => {
+    const [joined, ...more] = of('points_welcome');
+    expect(joined!.onCreate).toEqual({ table: 'points_members', where: [{ column: 'email', isNull: false }, { column: 'state', eq: 'active' }] });
+    expect([joined!.repeat, more]).toEqual([undefined, []]);
   });
 
   it('the notice goes on the day the lot says, and not for points that are spent, taken back or lost by then', () => {

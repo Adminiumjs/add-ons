@@ -14,15 +14,18 @@ const reasons = (answer: { refusals?: { reason: string }[] }): string[] => (answ
 const sent = (values: Record<string, string | number | boolean | null>) => book.add('points_actions', { ...values, by: 'Dana' });
 const join = (values: Record<string, string>, origin: 'staff' | 'public' = 'staff') => {
   const row = sent({ kind: 'join', ...values });
-  return book.post('points-join', { table: 'offers:points_actions', row: String(row.id) }, [{ inputs: { ...values, asked: row.id, by: origin === 'staff' ? 'Dana' : null } }], { origin });
+  const source = { table: 'offers:points_actions', row: String(row.id) };
+  const answer = book.post('points-join', source, [{ inputs: { ...values, by: origin === 'staff' ? 'Dana' : null } }], { origin });
+  if ((answer.refusals ?? []).length === 0) book.post('points-wipe', source, [{ inputs: { asked: row.id } }], { origin });
+  return answer;
 };
 const swap = (reward: number, values: Record<string, string | number> = {}, member = guest, origin: 'staff' | 'public' = 'staff') => {
   const row = sent({ kind: 'swap', reward_id: reward });
-  return book.post('points-swap', { table: 'offers:points_actions', row: String(row.id) }, [{ inputs: { asked: row.id, kind: 'swap', member, reward, proof: '042', ...values } }], { origin });
+  return book.post('points-swap', { table: 'offers:points_actions', row: String(row.id) }, [{ inputs: { kind: 'swap', member, reward, proof: '042', ...values } }], { origin });
 };
 const undo = (voucher: number, member = guest) => {
   const row = sent({ kind: 'undo', voucher_id: voucher });
-  return book.post('points-swap', { table: 'offers:points_actions', row: String(row.id) }, [{ inputs: { asked: row.id, kind: 'undo', member, voucher } }]);
+  return book.post('points-swap', { table: 'offers:points_actions', row: String(row.id) }, [{ inputs: { kind: 'undo', member, voucher } }]);
 };
 const leave = (member = guest) => book.post('points-close', { table: 'offers:points_actions', row: String((count += 1)) }, [{ inputs: { kind: 'leave', member } }]);
 const byHand = (points: number, reason: string | null = 'A spilled coffee') => book.post('points-close', { table: 'offers:points_adjustments', row: String((count += 1)) }, [{ inputs: { kind: 'adjust', member: guest, points, reason } }]);
@@ -106,7 +109,10 @@ describe('an order, a swap, a refund and the next order', () => {
   });
 
   it('earns on what is kept where money went back before the end', () => {
+    // Points were off that day: the money went back all the same.
+    book.settings['points_state'] = 'off';
     refund('1', '1', '30.00', '100.00');
+    book.settings['points_state'] = 'on';
     finish('1', '100.00');
     expect(balance()).toBe(70);
     refund('2', '1', '70.00', '100.00');
@@ -185,7 +191,7 @@ describe('earning', () => {
   });
   it('shows more than five orders in a day', () => {
     for (let n = 1; n <= 6; n += 1) finish(String(n), '1.00');
-    expect(book.one('points_members', guest)).toMatchObject({ day_orders: 6, many_on: '2026-12-01', many_orders: 6 });
+    expect(book.one('points_members', guest)).toMatchObject({ day_orders: '2026-12-01:6', many_on: '2026-12-01', many_orders: 6 });
   });
 });
 
@@ -240,12 +246,15 @@ describe('joining', () => {
     join({ mobile: '+4915550000042' });
     expect(book.all('points_members')).toHaveLength(1);
   });
-  it('adds an address to somebody known by a number, and never gives one away', () => {
+  it('puts no address on somebody known by a number: an address opens the account', () => {
     join({ mobile: '+4915550000077' });
-    join({ mobile: '+4915550000077', email: 'luis@day-guests.dev' });
-    expect(book.all('points_members')[1]).toMatchObject({ email: 'luis@day-guests.dev', mobile: '+4915550000077' });
-    expect(reasons(join({ mobile: '+4915550000077', email: 'other@day-guests.dev' }))).toEqual(['not-allowed']);
+    expect(reasons(join({ mobile: '+4915550000077', email: 'luis@day-guests.dev' }))).toEqual(['not-allowed']);
     expect(reasons(join({ mobile: '+4915550000077', email: 'aisha@day-guests.dev' }))).toEqual(['not-allowed']);
+    expect(book.all('points_members')[1]).toMatchObject({ email: null, mobile: '+4915550000077' });
+    // The guest joins by the address, and a manager joins the two.
+    join({ email: 'luis@day-guests.dev' });
+    merge(book.all('points_members')[2]!.id, book.all('points_members')[1]!.id);
+    expect(book.all('points_members')[2]).toMatchObject({ email: 'luis@day-guests.dev', mobile: '+4915550000077' });
   });
   it('believes no number typed online, and needs an address or a number', () => {
     join({ email: 'eve@day-guests.dev', mobile: '+4915550000042' }, 'public');
@@ -322,17 +331,67 @@ describe('the end of a month’s points', () => {
     expect(balance()).toBe(10);
     endMonths('2030-01-01');
     expect(balance()).toBe(0);
-    refund('1', '1', '60.00', '60.00');
-    expect(balance()).toBe(-60);
   });
-  it('gives an undone reward thirty days more', () => {
+  it('is no debt: a refund takes back what is there or was used, and not what ended', () => {
+    finish('1', '60.00');
+    finish('2', '100.00');
+    swap(coffee);
+    use(0);
+    endMonths('2030-01-01');
+    expect(balance()).toBe(0);
+    // 110 of the 160 ended with nobody having used them: this order's 60 among them.
+    refund('1', '1', '60.00', '60.00');
+    expect([balance(), book.one('points_members', guest)['ever']]).toEqual([0, 100]);
+    // Of the second order's 100 the other 50 ended, and 50 bought a coffee.
+    refund('2', '2', '40.00', '100.00');
+    expect(balance()).toBe(0);
+    refund('3', '2', '60.00', '100.00');
+    expect([balance(), book.one('points_members', guest)['ever']]).toEqual([-50, 0]);
+    // Never sent after all: what was taken is back, and what had ended has ended still.
+    refund('3', '2', '60.00', '100.00', '100.00', 'reverse');
+    expect([balance(), book.one('points_members', guest)['ever']]).toEqual([0, 60]);
+  });
+  it('is no debt either when the finish of an old order is undone', () => {
+    finish('1', '60.00');
+    endMonths('2030-01-01');
+    finish('1', '60.00', {}, 'reverse');
+    expect([balance(), book.one('points_members', guest)['ever']]).toEqual([0, 0]);
+  });
+  it('gives an undone reward thirty days more, and those end too', () => {
     finish('1', '60.00');
     book.today = '2029-12-20';
     swap(coffee);
-    endMonths('2030-01-01');
+    endMonths('2030-01-05');
     undo(vouchers()[0]!.id);
-    expect(book.all('points_lots')[0]).toMatchObject({ state: 'open', ends_on: '2030-01-31', points_left: 50 });
-    endMonths('2030-02-01');
+    expect(book.all('points_lots').map((lot) => [lot['month'], lot['state'], lot['ends_on'], lot['points_left']])).toEqual([['2026-12', 'ended', '2029-12-31', 0], ['2030-01-05', 'open', '2030-02-04', 50]]);
+    // Swapped again from those days, and undone again after them.
+    book.today = '2030-01-20';
+    swap(coffee);
+    endMonths('2030-02-10');
+    undo(vouchers()[1]!.id);
+    expect(balance()).toBe(50);
+    endMonths('2030-03-13');
+    expect(balance()).toBe(0);
+    expect(reasons(swap(coffee))).toEqual(['empty']);
+  });
+  it('remembers sixty months for one reward', () => {
+    for (let month = 0; month < 60; month += 1) {
+      book.today = `${String(2027 + Math.floor(month / 12))}-${String(1 + (month % 12)).padStart(2, '0')}-10`;
+      book.settings['points_months'] = 0;
+      finish(String(month), '5.00');
+    }
+    swap(off);
+    expect([balance(), String(vouchers()[0]!['points_lots']).split(',')]).toEqual([50, expect.objectContaining({ length: 50 })]);
+    undo(vouchers()[0]!.id);
+    expect(balance()).toBe(300);
+  });
+  it('says for a month that was ended by hand what every month says, once', () => {
+    finish('1', '60.00');
+    Object.assign(book.all('points_lots')[0]!, { ends_on: '2026-12-02' });
+    endMonths('2026-12-04');
+    finish('2', '30.00');
+    expect(book.all('points_lots').map((lot) => [lot['month'], lot['state'], lot['ends_on'], lot['points_left']])).toEqual([['2026-12', 'ended', '2026-12-02', 0], ['2026-12-04', 'open', '2029-12-31', 30]]);
+    endMonths('2030-01-01');
     expect(balance()).toBe(0);
   });
 });
@@ -376,6 +435,36 @@ describe('points by hand', () => {
   });
 });
 
+describe('more points than a member can have', () => {
+  it('stops at a figure every database holds, and no sale with it', () => {
+    for (const order of ['1', '2', '3']) {
+      const answer = finish(order, '900000000.00');
+      expect([reasons(answer), answer.notes]).toEqual([[], order === '3' ? [{ line: '', note: 'to-check' }] : undefined]);
+    }
+    expect(balance()).toBe(2_000_000_000);
+    finish('4', '5000.00');
+    expect(balance()).toBe(2_000_000_000);
+    // What the last order did not get, a refund of it does not give.
+    refund('1', '4', '10.00', '5000.00');
+    expect(balance()).toBe(2_000_000_000);
+    byHand(-1000);
+    refund('2', '4', '10.00', '5000.00');
+    expect(balance()).toBe(1_999_999_000);
+    // A person who types is told.
+    expect(reasons(byHand(2000))).toEqual(['over-limit']);
+    join({ email: 'ay@day-guests.dev' });
+    finish('5', '5000.00', { member: book.all('points_members')[1]!.id });
+    expect(reasons(merge(guest, book.all('points_members')[1]!.id))).toEqual(['over-limit']);
+  });
+  it('takes no such figure from an older program', () => {
+    expect(reasons(join({ email: 'ay@day-guests.dev', kept: '1500000000' }))).toEqual(['over-limit']);
+    expect(reasons(join({ email: 'ay@day-guests.dev', ever: '1500000000' }))).toEqual(['over-limit']);
+  });
+});
+
+/** Two members made one: the second goes into the first. */
+const merge = (member: number, other: number) => book.post('points-merge', { table: 'offers:points_actions', row: String((count += 1)) }, [{ inputs: { member, other } }]);
+
 describe('two members who are one person', () => {
   it('has every point, month, reward and order of both, once', () => {
     finish('1', '60.00');
@@ -389,13 +478,91 @@ describe('two members who are one person', () => {
     merged(guest, second);
     expect([balance(), balance(second)]).toEqual([160, 0]);
     expect(book.one('points_members', guest)).toMatchObject({ ever: 210, email: 'aisha@day-guests.dev' });
-    expect(book.one('points_members', second)).toMatchObject({ state: 'left', email: null });
+    expect(book.one('points_members', second)).toMatchObject({ state: 'left', name: null, email: 'ay@day-guests.dev', merged_into: guest });
+    // The reward that moved is the one's who stays.
+    expect(vouchers()[0]).toMatchObject({ points_member_id: guest, holder_email: 'aisha@day-guests.dev', holder_name: 'Aisha' });
     refund('1', '2', '80.00', '80.00');
     expect(balance()).toBe(80);
     undo(vouchers()[0]!.id);
     expect(balance()).toBe(130);
     expect(reasons(merged(guest, second))).toEqual(['void']);
     expect(reasons(merged(guest, guest))).toEqual(['not-allowed']);
+  });
+  it('is found by what was dropped: an order still open, the address, the number', () => {
+    join({ email: 'ay@day-guests.dev', mobile: '+4915550000077' });
+    const second = book.all('points_members')[1]!.id;
+    merge(guest, second);
+    const address = { member: null, email: 'ay@day-guests.dev' };
+    finish('1', '80.00', { member: second });
+    expect([balance(), book.one('points_members', guest)['day_orders']]).toEqual([80, null]);
+    finish('2', '20.00', address);
+    expect([balance(), balance(second)]).toEqual([100, 0]);
+    refund('1', '2', '20.00', '20.00');
+    finish('1', '80.00', { member: second }, 'reverse');
+    expect(balance()).toBe(0);
+    finish('3', '60.00', address);
+    // Swapped online by the old address, the reward is good for whoever showed that address.
+    book.post('points-swap', { table: 'offers:points_actions', row: 'online' }, [{ inputs: { kind: 'swap', email: 'ay@day-guests.dev', reward: coffee } }], { origin: 'public' });
+    expect([balance(), vouchers()[0]!['holder_email']]).toEqual([10, 'ay@day-guests.dev']);
+    // Joining again by either makes nobody new.
+    join({ email: 'ay@day-guests.dev' }, 'public');
+    join({ mobile: '+4915550000077' });
+    expect(book.all('points_members')).toHaveLength(2);
+    // Whoever others stand for has to stay.
+    join({ email: 'third@day-guests.dev' });
+    const third = book.all('points_members')[2]!.id;
+    expect(reasons(merge(third, guest))).toEqual(['not-allowed']);
+    merge(guest, third);
+    finish('4', '30.00', { member: third });
+    expect(balance()).toBe(40);
+    // And when they leave, nothing of any of the three is kept.
+    leave();
+    for (const row of book.all('points_members')) expect([row['email'], row['mobile'], row['name'], row['address_too']]).toEqual([null, null, null, null]);
+  });
+  it('takes over an address, and leaves a sign of it behind', () => {
+    join({ mobile: '+4915550000088', name: 'Aisha' });
+    const till = book.all('points_members')[1]!.id;
+    merge(till, guest);
+    expect(book.one('points_members', till)).toMatchObject({ email: 'aisha@day-guests.dev', address_too: 'aisha@day-guests.dev', mobile: '+4915550000088' });
+    expect(book.one('points_members', guest)).toMatchObject({ email: null, address_too: 'aisha@day-guests.dev', mobile: '+4915550000042' });
+  });
+  it('makes a new account of an address whose member was forgotten since', () => {
+    join({ email: 'ay@day-guests.dev' });
+    const second = book.all('points_members')[1]!.id;
+    merge(guest, second);
+    // As Adminium empties the row of somebody who asked for it.
+    Object.assign(book.one('points_members', guest), { email: null, name: null, mobile: null, address_too: null, forgotten: true });
+    finish('1', '60.00', { member: guest });
+    expect(balance()).toBe(0);
+    join({ email: 'ay@day-guests.dev' });
+    expect(book.one('points_members', second)).toMatchObject({ state: 'active', merged_into: null, email: 'ay@day-guests.dev' });
+    finish('2', '60.00', { member: null, email: 'ay@day-guests.dev' });
+    expect(balance(second)).toBe(60);
+  });
+  it('keeps two lots of one month apart where one of them has ended', () => {
+    finish('1', '60.00');
+    join({ email: 'ay@day-guests.dev' });
+    const second = book.all('points_members')[1]!.id;
+    finish('2', '80.00', { member: second });
+    Object.assign(book.all('points_lots')[0]!, { ends_on: '2026-12-10' });
+    endMonths('2026-12-15');
+    merge(guest, second);
+    expect(balance()).toBe(80);
+    endMonths('2030-01-01');
+    expect(balance()).toBe(0);
+  });
+  it('moves two hundred and fifty visits and a hundred rewards at once, and says when it is too much', () => {
+    join({ email: 'ay@day-guests.dev' });
+    const second = book.all('points_members')[1]!.id;
+    for (let n = 0; n < 250; n += 1) finish(String(n), '20.00', { member: second });
+    for (let n = 0; n < 100; n += 1) swap(coffee, { proof: 'ay@day-guests.dev' }, second);
+    expect(reasons(merge(guest, second))).toEqual([]);
+    expect(balance()).toBe(0);
+    join({ email: 'often@day-guests.dev' });
+    const third = book.all('points_members')[2]!.id;
+    for (let n = 0; n < 480; n += 1) finish(`x${String(n)}`, '1.00', { member: third });
+    expect(reasons(merge(guest, third))).toEqual(['over-limit']);
+    expect(balance(third)).toBe(480);
   });
 });
 

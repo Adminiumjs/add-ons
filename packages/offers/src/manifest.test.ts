@@ -178,9 +178,9 @@ describe('the tables', () => {
   });
 
   it('bound every text column, so each can be indexed on every database', () => {
-    // The terms of the points program are a page of text: nothing looks one up by them.
+    // The terms of the points program are a page of text, and the months a reward's points came from are as many as there are: nothing looks one up by them.
     const unbound = tables.flatMap((table) => table.columns.filter((one) => one.type === 'text' && one.maxLength === undefined).map((one) => `${table.ref}.${one.ref}`));
-    expect(unbound).toEqual(['settings.points_terms']);
+    expect(unbound).toEqual(['settings.points_terms', 'vouchers.points_lots']);
     for (const table of tables) {
       for (const column of table.columns.filter((one) => one.type === 'text' && !unbound.includes(`${table.ref}.${one.ref}`))) expect(column.maxLength, `${table.ref}.${column.ref}`).toBeGreaterThan(0);
     }
@@ -189,8 +189,9 @@ describe('the tables', () => {
   it('no unique set names a column that may be empty', () => {
     const sets = tables.flatMap((table) => (table.unique ?? []).map((set) => ({ table: table.ref, set })));
     expect(sets.map((one) => `${one.table}: ${one.set.join(', ')}`).sort()).toEqual(['group_members: group_id, email', 'offer_breaks: offer_id, from_qty', 'offer_targets: offer_id, kind, source_table, source_row', 'points_lots: member_id, month', 'points_members: old_table, old_row']);
+    // Somebody in a group who asked to be forgotten leaves a row with no address.
     // Most members come from no older table: a set with an empty column in it holds nobody apart, on all three databases.
-    for (const { table, set } of sets.filter((one) => one.table !== 'points_members')) for (const ref of set) expect(columnOf(table, ref).nullable, `${table}.${ref}`).not.toBe(true);
+    for (const { table, set } of sets.filter((one) => one.table !== 'points_members')) for (const ref of set) if (`${table}.${ref}` !== 'group_members.email') expect(columnOf(table, ref).nullable, `${table}.${ref}`).not.toBe(true);
     // A column that is unique by itself may be empty only where a row may have none: a credit has no code, a card that was
     // never moved no old key, a card nobody opened by link no token. A discount code and a name are never empty.
     const alone = tables.flatMap((table) => table.columns.filter((column) => column.unique === true).map((column) => `${table.ref}.${column.ref}${column.nullable === true ? ' (may be empty)' : ''}`));
@@ -342,10 +343,10 @@ describe('the limits', () => {
     ]);
     expect(tableOf('applied').indexes).toEqual([['source_table', 'source_row']]);
     expect(tableOf('vouchers').indexes).toEqual([['sale_table', 'sale_row'], ['points_member_id'], ['points_reward_id']]);
-    expect(tableOf('messages').indexes).toEqual([['card_id'], ['voucher_id'], ['member_id'], ['lot_id']]);
+    expect(tableOf('messages').indexes).toEqual([['card_id'], ['voucher_id'], ['member_id'], ['lot_id'], ['lot_member_id'], ['reward_member_id']]);
     expect(tableOf('points_entries').indexes).toEqual([['source_table', 'source_row'], ['member_id', 'at'], ['lot_id'], ['voucher_id']]);
     expect(tableOf('points_lots').indexes).toEqual([['state', 'ends_on']]);
-    expect(tableOf('points_members').indexes).toEqual([['state', 'last_at']]);
+    expect(tableOf('points_members').indexes).toEqual([['state', 'last_at'], ['merged_into']]);
   });
 });
 
@@ -652,6 +653,7 @@ describe('the ledger', () => {
       'points_actions points-leave → points-close',
       'points_actions points-merge → points-merge',
       'points_actions points-swap → points-swap',
+      'points_actions points-wipe → points-wipe',
       'points_adjustments points-adjust → points-close',
       'points_lots points-end → points-close',
       'voucher_actions voucher-action → voucher-action via voucher_id',
@@ -784,7 +786,7 @@ describe('the ledger of points', () => {
 
   it('is six actions with receipts of the same book, and no save waits for it to be told no', () => {
     expect(points).toMatchObject({ id: 'points', receipts: 'postings' });
-    expect(Object.keys(points.actions)).toEqual(['points-earn', 'points-return', 'points-join', 'points-swap', 'points-close', 'points-merge']);
+    expect(Object.keys(points.actions)).toEqual(['points-earn', 'points-return', 'points-join', 'points-swap', 'points-close', 'points-merge', 'points-wipe']);
     for (const [name, action] of Object.entries(points.actions)) {
       expect(action.reads.length, name).toBeLessThanOrEqual(6);
       for (const ref of action.writes ?? []) expect(Object.keys(points.writes), `${name} → ${ref}`).toContain(ref);
@@ -793,7 +795,7 @@ describe('the ledger of points', () => {
   });
 
   it('every act on somebody\'s points locks the member first: two at once are one after the other', () => {
-    for (const [name, action] of Object.entries(points.actions)) expect(action.locks[0], name).toMatchObject({ table: 'points_members', column: 'id' });
+    for (const [name, action] of Object.entries(points.actions)) expect(action.locks[0], name).toMatchObject({ table: 'points_members', column: name === 'points-wipe' ? 'member_id' : 'id' });
   });
 
   it('writes no balance: what a member, a lot and a level have is counted from the rows', () => {

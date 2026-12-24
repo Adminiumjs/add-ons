@@ -7,7 +7,7 @@ import MembersPage from './index.tsx';
 import { searched } from './List.tsx';
 import { isMobile, mobileOf } from './words.tsx';
 
-const DANA = { id: 2, name: 'Dana Whitfield', email: 'dana@daybreak.example', mobile: '0209120132', state: 'active', balance: 1083, ever: 1583, level_id: 2, language: 'en-US', joined_at: '2026-08-02T07:55:00Z', joined_in: 'pos', joined_by: 'Sam Rivera', terms_version: '2026-01-01', last_at: '2026-11-11T08:05:00Z', last_app: 'pos', many_on: null, many_orders: null };
+const DANA = { id: 2, name: 'Dana Whitfield', email: 'dana@daybreak.example', mobile: '0209120132', state: 'active', forgotten: false, balance: 1083, ever: 1583, level_id: 2, language: 'en-US', joined_at: '2026-08-02T07:55:00Z', joined_in: 'pos', joined_by: 'Sam Rivera', terms_version: '2026-01-01', last_at: '2026-11-11T08:05:00Z', last_app: 'pos', many_on: null, many_orders: null };
 const LUIS = { ...DANA, id: 3, name: 'Luis Romano', email: null, mobile: '0209120781', balance: 432, ever: 432, level_id: 1, last_at: '2026-10-07T09:14:00Z' };
 const KWAME = { ...DANA, id: 6, name: 'Kwame Boateng', email: 'kwame@daybreak.example', mobile: null, balance: -20, ever: 0, level_id: 1, last_at: '2026-10-25T09:14:00Z' };
 const GONE = { ...DANA, id: 9, name: null, email: null, mobile: null, state: 'left', balance: 0 };
@@ -123,7 +123,7 @@ describe('taking a guest in', () => {
     fireEvent.click(within(dialog).getByRole('checkbox'));
     fireEvent.change(within(dialog).getByLabelText(/^Email/), { target: { value: 'dana@daybreak.example' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'They said yes' }));
-    expect(await within(dialog).findByText(/belong to two members/)).toBeTruthy();
+    expect(await within(dialog).findByText(/not with this email/)).toBeTruthy();
   });
 
   it('is not offered while the program is off', async () => {
@@ -191,8 +191,30 @@ describe('one member', () => {
     await waitFor(() => expect(made('points_actions')).toEqual([{ kind: 'merge', member_id: 2, other_id: 3 }]));
   });
 
-  it('says plainly that whoever left is not here', async () => {
+  it('whoever others stand for cannot go into somebody else', async () => {
+    seed('points_members', [DANA, { ...LUIS, merged_into: 3 }]);
+    show(2);
+    fireEvent.click(await screen.findByRole('button', { name: 'Join two members' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Goes into it'), { target: { value: 'a' } });
+    fireEvent.click(await within(dialog).findByRole('radio', { name: /Luis Romano/ }));
+    expect(dialog.textContent).toContain('Open it and join from there.');
+    expect((within(dialog).getByRole('button', { name: 'Join them' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('says plainly that whoever left or was forgotten is not here', async () => {
+    seed('points_members', [GONE, { ...KWAME, name: null, email: null, forgotten: true }]);
     show(9);
     expect(await screen.findByText('Nobody is here any more')).toBeTruthy();
+    cleanup();
+    show(6);
+    expect(await screen.findByText('Nobody is here any more')).toBeTruthy();
+  });
+
+  it('leads from the one who was joined to the one who stays', async () => {
+    seed('points_members', [DANA, { ...GONE, merged_into: 2 }]);
+    show(9);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open that member' }));
+    await waitFor(() => expect(world.navigated.at(-1)).toMatchObject({ to: expect.stringMatching(/offers-members\/2$/) }));
   });
 });

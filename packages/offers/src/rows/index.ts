@@ -21,14 +21,14 @@ import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 import { activate, cardAction, close, issue, makeBatch, move, recall, refund, spend, unissue } from './cards.ts';
 import { groupMember } from './groups.ts';
 import { Answer, reverseCardRows } from './ledger.ts';
-import { closing, earn, giveBack, join, merge, swap } from './points.ts';
+import { closing, earn, giveBack, join, merge, swap, wipe } from './points.ts';
 import { make, recallPack, redeem, sell, sellPack, voucherAction } from './uses.ts';
 
 /** What a row that takes back another is called, by the action whose row it takes back. */
 const TAKEN_BACK: Readonly<Record<string, string>> = { spend: 'refund', refund: 'adjust', issue: 'adjust', recall: 'adjust', 'card-action': 'adjust', void: 'adjust', expire: 'adjust', move: 'adjust', 'make-cards': 'adjust', activate: 'adjust' };
 
 /** The actions of the ledger for points, each by its name. */
-const POINTS: Readonly<Record<string, (input: PostingInput, answer: Answer) => void>> = { 'points-earn': earn, 'points-return': giveBack, 'points-join': join, 'points-swap': swap, 'points-close': closing, 'points-merge': merge };
+const POINTS: Readonly<Record<string, (input: PostingInput, answer: Answer) => void>> = { 'points-earn': earn, 'points-return': giveBack, 'points-join': join, 'points-swap': swap, 'points-close': closing, 'points-merge': merge, 'points-wipe': wipe };
 
 export function rows(input: PostingInput): PostingOutput {
   const answer = new Answer();

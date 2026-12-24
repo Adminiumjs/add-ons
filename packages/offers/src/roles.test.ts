@@ -267,7 +267,8 @@ describe('the manager', () => {
         for (const ref of scope.update?.set ?? []) {
           // A state is moved by a person where a move lists them, and a voucher's last day is the manager's to change.
           // Why a card was cancelled goes with that move, whoever makes it: a manager by hand, or a sale undone.
-          if (ref === 'status' || (table === 'vouchers' && ref === 'expires_on') || (table === 'gift_cards' && ref === 'void_reason')) continue;
+          // Whose voucher it is, a manager may change; joining two members changes it for the rewards that move.
+          if (ref === 'status' || (table === 'vouchers' && (ref === 'holder_email' || ref === 'holder_name')) || (table === 'vouchers' && ref === 'expires_on') || (table === 'gift_cards' && ref === 'void_reason')) continue;
           expect(columns(role, table, 'update'), `${role.key} changes ${table}.${ref}`).not.toContain(ref);
           // …nor starts a row with one, but for what a voucher made for a sale line says of itself, and what a person types
           // to join or to be known by: the ledger only wipes that once it has read it.

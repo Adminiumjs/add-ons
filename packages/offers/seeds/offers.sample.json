@@ -54,11 +54,11 @@
       {"@label":"batch:leaflet","name":"Leaflet drop, October","count":200,"worth":"amount","value":"5.000","public_name":"Leaflet drop, October","uses_total":1,"expires_on":{"@day":60}}
     ] },
     { "ref": "points_rewards", "rows": [
-      {"@label":"reward:croissant","name":"Croissant","points":180,"worth":"thing","value":"3.80","what":"item","source_table":"","source_row":"croissant","app":"pos","min_spend":"0.01","valid_days":30,"active":true,"position":1},
-      {"@label":"reward:latte","name":"Latte","points":250,"worth":"thing","value":"4.80","what":"item","source_table":"","source_row":"latte","app":"pos","min_spend":"0.01","valid_days":30,"active":true,"position":2},
-      {"@label":"reward:five","name":"$5.00 off","points":250,"worth":"amount","value":"5.00","source_table":"","source_row":"","min_spend":"0","valid_days":30,"active":true,"position":3},
-      {"@label":"reward:bowl","name":"Breakfast Bowl","points":600,"worth":"thing","value":"12.00","what":"item","source_table":"","source_row":"bowl","app":"pos","min_spend":"0.01","valid_days":30,"active":true,"position":4},
-      {"@label":"reward:cups","name":"Two Stoneware Cups","points":1500,"worth":"thing","value":"24.00","what":"item","source_table":"","source_row":"cups","app":"ecommerce-shop","min_spend":"0.01","valid_days":30,"active":false,"position":5}
+      {"@label":"reward:croissant","name":"Croissant","points":180,"worth":"thing","value":"3.80","what":"item","source_table":"","source_row":"croissant","app":"pos","min_spend":"0","not_alone":true,"valid_days":30,"active":true,"position":1},
+      {"@label":"reward:latte","name":"Latte","points":250,"worth":"thing","value":"4.80","what":"item","source_table":"","source_row":"latte","app":"pos","min_spend":"0","not_alone":true,"valid_days":30,"active":true,"position":2},
+      {"@label":"reward:five","name":"$5.00 off","points":250,"worth":"amount","value":"5.00","source_table":"","source_row":"","min_spend":"0","not_alone":false,"valid_days":30,"active":true,"position":3},
+      {"@label":"reward:bowl","name":"Breakfast Bowl","points":600,"worth":"thing","value":"12.00","what":"item","source_table":"","source_row":"bowl","app":"pos","min_spend":"0","not_alone":true,"valid_days":30,"active":true,"position":4},
+      {"@label":"reward:cups","name":"Two Stoneware Cups","points":1500,"worth":"thing","value":"24.00","what":"item","source_table":"","source_row":"cups","app":"ecommerce-shop","min_spend":"0","not_alone":true,"valid_days":30,"active":false,"position":5}
     ] },
     { "ref": "points_levels", "rows": [
       {"@label":"level:silver","name":"Silver","from_points":0,"position":1},

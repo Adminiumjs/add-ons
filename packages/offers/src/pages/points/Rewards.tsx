@@ -133,7 +133,7 @@ export function RewardDialog({ t, rate, reward, rewards, what, currency, onClose
   const [points, setPoints] = useState<string | null>(reward === null ? null : String(reward.points));
   const [days, setDays] = useState(text(had?.['valid_days'] ?? 30));
   const least = Number(had?.['min_spend'] ?? 0) || 0;
-  const [asks, setAsks] = useState(reward === null ? true : least > 0);
+  const [asks, setAsks] = useState(reward === null ? true : least > 0 || had?.['not_alone'] === true || had?.['not_alone'] === 1);
   const [from, setFrom] = useState(!(least > 0) || reward?.thing === true ? '' : least.toFixed(2));
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<readonly Thing[] | null>(null);
@@ -173,8 +173,7 @@ export function RewardDialog({ t, rate, reward, rewards, what, currency, onClose
     if (Object.keys(bad).length > 0 || saving) return;
     setSaving(true);
     setFailed(null);
-    // A thing "only with something else": whatever else is on the order comes to more than nothing.
-    const minimum = !asks ? '0' : thing ? '0.01' : from === '' ? '0' : from;
+    const minimum = !asks || thing || from === '' ? '0' : from;
     const values: Record<string, DataValue> = {
       name: thing ? (picked?.label ?? '').slice(0, 80) : t('points.reward.amountOff', '{amount} off', { amount: cash(value, locale, currency) }),
       points: Number(costs),
@@ -186,6 +185,8 @@ export function RewardDialog({ t, rate, reward, rewards, what, currency, onClose
       source_row: thing ? (picked?.key ?? '') : '',
       app: thing ? (at?.app ?? (text(had?.['app']) || null)) : null,
       min_spend: minimum,
+      // A thing "only with something else": whatever else is on the order comes to more than nothing.
+      not_alone: thing && asks,
       valid_days: Number(days),
     };
     try {

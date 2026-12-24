@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { AffixInput, Alert, Checkbox, Field, Input, RadioCard, RadioGroup, SegmentedControl, Stack, Textarea, asDataError, useLocaleTag, useRead, useRecords, useWrite, type AddOnTranslate, type DataRow } from '../shared/host.ts';
 import { count, dayOf, today } from '../shared/cash.ts';
+import { MEMBERS_NOW } from '../shared/paths.ts';
 import { HERE, Muted, Rich, Strong } from '../shared/Rich.tsx';
 import { useRole } from '../shared/role.ts';
 import { endOf } from '../points/back.ts';
@@ -159,14 +160,16 @@ export function Join({ t, member, onClose, onSaved }: Common & { member: DataRow
     setTyped(value);
     const filter = searched(value, true);
     if (filter.length === 0) return setFound(null);
-    void read.list('points_members', { filter: [{ column: 'state', op: 'eq', value: 'active' }, ...filter], pageSize: 8 }).then(
+    void read.list('points_members', { filter: [...MEMBERS_NOW, ...filter], pageSize: 8 }).then(
       ({ rows }) => setFound(rows.filter((row) => text(row['id']) !== text(member['id']))),
       () => setFound([]),
     );
   };
+  // Others were joined into that one before, and stand under it: it is the one that has to stay.
+  const stands = other !== null && text(other['merged_into']) !== '' && text(other['merged_into']) === text(other['id']);
   const line = (row: DataRow): string => [nameOf(t, row), numberOf(row), text(row['mobile']), text(row['email'])].filter((part) => part !== '').join(' · ');
   return (
-    <Ask t={t} title={t('members.join', 'Join two members')} yes={t('members.join.yes', 'Join them')} disabled={other === null} saving={doing.saving} failed={doing.failed} onClose={onClose} onYes={() => void doing.run(async () => {
+    <Ask t={t} title={t('members.join', 'Join two members')} yes={t('members.join.yes', 'Join them')} disabled={other === null || stands} saving={doing.saving} failed={doing.failed} onClose={onClose} onYes={() => void doing.run(async () => {
       if (other === null) return;
       await write.create({ kind: 'merge', member_id: member['id'] ?? null, other_id: other['id'] ?? null });
       onSaved();
@@ -183,7 +186,7 @@ export function Join({ t, member, onClose, onSaved }: Common & { member: DataRow
           {found.map((row) => <RadioCard key={text(row['id'])} value={text(row['id'])} title={line(row)} description={t('members.points', '{n} points', { n: count(row['balance'], locale) })} />)}
         </RadioGroup>
       )}
-      {other === null ? null : <Alert tone="warn" title={t('members.join.then', 'Together {n} points under number {number}.', { n: count(Number(member['balance'] ?? 0) + Number(other['balance'] ?? 0), locale), number: numberOf(member) })} body={t('members.join.final', 'Every entry moves with its own end date. This cannot be undone.')} />}
+      {other === null ? null : stands ? <Alert tone="warn" title={t('members.join.first', 'Somebody was joined into this member before, so it has to stay. Open it and join from there.')} /> : <Alert tone="warn" title={t('members.join.then', 'Together {n} points under number {number}.', { n: count(Number(member['balance'] ?? 0) + Number(other['balance'] ?? 0), locale), number: numberOf(member) })} body={t('members.join.final', 'Every entry and every reward moves. Both addresses go on finding the member. This cannot be undone.')} />}
     </Ask>
   );
 }

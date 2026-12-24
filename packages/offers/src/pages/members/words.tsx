@@ -67,7 +67,9 @@ export function saidOf(t: AddOnTranslate, error: DataError): string {
       case 'not-valid':
         return t('members.no.mobile', 'Check the mobile number: digits only, with a plus in front of a country code.');
       case 'not-allowed':
-        return t('members.no.two', 'This email and this mobile belong to two members. A manager can join the two.');
+        return t('members.no.two', 'This mobile is a member’s already, and not with this email. Take the guest in by the email alone; a manager can join the two.');
+      case 'over-limit':
+        return t('members.no.much', 'That is too much at once. A member has at most 2,000,000,000 points, and joining two moves at most 480 entries and rewards.');
       case 'used-up':
         return t('members.no.used', 'This reward is used, or an open order holds it.');
       case 'void':

@@ -124,6 +124,8 @@ export function things(question: Question, standing: Standing, typed: readonly T
 /** The least an order has to come to for a voucher that asks for one; null where it asks for none. */
 export function leastSpend(question: Question, voucher: TypedVoucher): bigint | null {
   const asked = toUnits(voucher.row['min_spend'], question.scale);
+  // "Only with something else": anything more than nothing, in whatever a currency counts by.
+  if (yes(voucher.row['not_alone']) && (asked === null || asked <= 0n)) return 1n;
   return asked === null || asked <= 0n ? null : asked;
 }
 

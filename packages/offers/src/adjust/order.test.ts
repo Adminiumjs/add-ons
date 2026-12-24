@@ -278,7 +278,8 @@ describe('vouchers and packs', () => {
     // A named voucher: staff are told it is somebody's; a guest is told nothing but that it is not valid.
     expect(reasons({ ...ONE_CANDLE, holder_key: 'k-ada' })).toEqual(['needs-customer']);
     expect(reasons({ ...ONE_CANDLE, holder_key: 'k-ada' }, { origin: 'public', guest: true })).toEqual(['unknown']);
-    expect(reasons({ ...ONE_CANDLE, holder_key: 'k-ada' }, {}, { ...NEW_CUSTOMER, key: 'k-ben' })).toEqual(['needs-customer']);
+    // The order names somebody, and it is not them: asking for a customer would be no answer.
+    expect(reasons({ ...ONE_CANDLE, holder_key: 'k-ada' }, {}, { ...NEW_CUSTOMER, key: 'k-ben' })).toEqual(['unknown']);
     expect(reasons({ ...ONE_CANDLE, holder_key: 'k-ada' }, {}, NEW_CUSTOMER)).toEqual([]);
     // Emptied for a holder who asked to be forgotten, then given back: nobody's to take online, and still the desk's to honour.
     expect(reasons({ ...ONE_CANDLE, holder_key: null, holder_forgotten: true }, { origin: 'public', guest: true })).toEqual(['unknown']);

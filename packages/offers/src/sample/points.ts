@@ -84,7 +84,7 @@ export interface PointsSample {
 export function samplePoints(code: (n: number) => string): PointsSample {
   const out: PointsSample = { rewards: [], levels: [], offers: [], groups: [], held: [], members: [], lots: [], vouchers: [], uses: [], applied: [], entries: [] };
   Object.entries(REWARDS).forEach(([key, reward], position) =>
-    out.rewards.push({ '@label': `reward:${key}`, name: reward.name, points: reward.points, worth: reward.worth, value: money(reward.value), ...(reward.worth === 'thing' ? { what: 'item' } : {}), source_table: '', source_row: reward.worth === 'thing' ? key : '', ...(reward.app === null ? {} : { app: reward.app }), min_spend: reward.worth === 'thing' ? '0.01' : '0', valid_days: 30, active: reward.active, position: position + 1 }),
+    out.rewards.push({ '@label': `reward:${key}`, name: reward.name, points: reward.points, worth: reward.worth, value: money(reward.value), ...(reward.worth === 'thing' ? { what: 'item' } : {}), source_table: '', source_row: reward.worth === 'thing' ? key : '', ...(reward.app === null ? {} : { app: reward.app }), min_spend: '0', not_alone: reward.worth === 'thing', valid_days: 30, active: reward.active, position: position + 1 }),
   );
   LEVELS.forEach((level, position) => out.levels.push({ '@label': `level:${level.key}`, name: level.name, from_points: level.from, ...(level.group === null ? {} : { group_id: ref(`group:${level.group}`) }), position: position + 1 }));
   out.groups.push({ '@label': 'group:friends', name: 'Friends of the house' });

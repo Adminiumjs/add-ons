@@ -82,7 +82,7 @@ describe('the Overview', () => {
   });
 
   it('the two tiles of points count what stands now: whoever is below nothing owes no points to anybody', () => {
-    expect(said(item('points-out').config.binding)).toBe('points_members · sum(balance) · state eq "active" and balance gt 0');
+    expect(said(item('points-out').config.binding)).toBe('points_members · sum(balance) · state eq "active" and forgotten eq false and balance gt 0');
     expect(said(item('points-swapped').config.binding)).toBe('vouchers · count · points_member_id not_null and status eq "issued"');
     for (const id of ['points-out', 'points-swapped']) expect(item(id).config.binding.window, id).toBeUndefined();
   });

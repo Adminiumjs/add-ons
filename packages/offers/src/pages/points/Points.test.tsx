@@ -10,8 +10,8 @@ import PointsPage from './index.tsx';
 let sums: Record<string, number> = {};
 let postings: { table: string; tableLabel: string; owner: string | null; action: string; enabled: boolean; state: string }[] = [];
 const SETTINGS = { id: 1, points_state: 'on', points_by: 'money', points_each: '1.00', points_from: '0.00', points_months: 36, points_months_before: null, points_months_since: null, points_warn_days: 30, points_terms: 'Our terms.', points_terms_version: '2026-09-01', points_since: '2026-09-01' };
-const LATTE = { id: 1, name: 'Latte', points: 250, worth: 'thing', value: '4.80', what: 'item', source_table: 'pos:items', source_row: '7', app: 'pos', min_spend: '0.01', valid_days: 30, active: true, position: 1, swapped: 1 };
-const FIVE = { id: 2, name: '$5.00 off', points: 250, worth: 'amount', value: '5.00', what: null, source_table: '', source_row: '', app: null, min_spend: '0.00', valid_days: 30, active: true, position: 2, swapped: 2 };
+const LATTE = { id: 1, name: 'Latte', points: 250, worth: 'thing', value: '4.80', what: 'item', source_table: 'pos:items', source_row: '7', app: 'pos', min_spend: '0.00', not_alone: true, valid_days: 30, active: true, position: 1, swapped: 1 };
+const FIVE = { id: 2, name: '$5.00 off', points: 250, worth: 'amount', value: '5.00', what: null, source_table: '', source_row: '', app: null, min_spend: '0.00', not_alone: false, valid_days: 30, active: true, position: 2, swapped: 2 };
 let menu: { id: number; name: string; price: string }[] = [];
 
 beforeEach(() => {
@@ -153,7 +153,7 @@ describe('the rewards', () => {
     fireEvent.click(await within(dialog).findByText(/Croissant/));
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saves('create', 'points_rewards')).toHaveLength(1));
-    expect(saves('create', 'points_rewards')[0]).toMatchObject({ name: 'Croissant', worth: 'thing', value: '3.80', what: 'item', source_table: 'pos:items', source_row: '8', app: 'pos', min_spend: '0.01' });
+    expect(saves('create', 'points_rewards')[0]).toMatchObject({ name: 'Croissant', worth: 'thing', value: '3.80', what: 'item', source_table: 'pos:items', source_row: '8', app: 'pos', min_spend: '0', not_alone: true });
   });
 
   it('a thing that left the menu is told of, and counts in no figure', async () => {
@@ -175,7 +175,7 @@ describe('the rewards', () => {
 describe('the levels', () => {
   beforeEach(() => {
     seed('points_levels', [{ id: 1, name: 'Silver', from_points: 0, group_id: null, position: 1, members: 6 }, { id: 2, name: 'Gold', from_points: 1000, group_id: null, position: 2, members: 1 }, { id: 3, name: 'Old', from_points: null, group_id: null, position: 3, members: 0 }]);
-    seed('points_members', [{ id: 2, name: 'Dana Whitfield', state: 'active', level_id: 2, ever: 1583, balance: 1083 }]);
+    seed('points_members', [{ id: 2, name: 'Dana Whitfield', state: 'active', forgotten: false, level_id: 2, ever: 1583, balance: 1083 }]);
   });
 
   it('each says from what to what; one that was removed is not shown', async () => {

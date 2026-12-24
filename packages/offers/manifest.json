@@ -349,7 +349,8 @@
               "validation": {
                 "format": "email"
               }
-            }
+            },
+            "nullable": true
           },
           {
             "ref": "member_key",
@@ -378,12 +379,42 @@
             }
           },
           {
+            "ref": "stays",
+            "type": "enum",
+            "enum": [
+              "no",
+              "yes"
+            ],
+            "default": "no"
+          },
+          {
+            "ref": "forgotten",
+            "type": "bool",
+            "default": false
+          },
+          {
             "ref": "receipt_id",
             "type": "fk",
             "references": "postings",
             "nullable": true
           }
-        ]
+        ],
+        "holders": {
+          "live": {
+            "status": "stays",
+            "open": [
+              "yes"
+            ],
+            "left": "held"
+          },
+          "people": [
+            {
+              "email": "email",
+              "key": "member_key",
+              "forgotten": "forgotten"
+            }
+          ]
+        }
       },
       {
         "ref": "reasons",
@@ -1789,6 +1820,11 @@
             }
           },
           {
+            "ref": "not_alone",
+            "type": "bool",
+            "nullable": true
+          },
+          {
             "ref": "points_member_id",
             "type": "fk",
             "references": "points_members",
@@ -1808,7 +1844,6 @@
           {
             "ref": "points_lots",
             "type": "text",
-            "maxLength": 600,
             "nullable": true
           },
           {
@@ -1836,6 +1871,27 @@
                 "follow": true
               }
             }
+          },
+          {
+            "ref": "uses_kept",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "points_member_id"
+                  },
+                  {
+                    "coalesce": [
+                      "uses_left",
+                      "uses_total"
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
           }
         ],
         "indexes": [
@@ -1856,7 +1912,7 @@
             "open": [
               "issued"
             ],
-            "left": "uses_left",
+            "left": "uses_kept",
             "until": "expires_on"
           },
           "people": [
@@ -3344,6 +3400,12 @@
           ],
           [
             "lot_id"
+          ],
+          [
+            "lot_member_id"
+          ],
+          [
+            "reward_member_id"
           ]
         ],
         "columns": [
@@ -3448,6 +3510,32 @@
             "type": "fk",
             "references": "points_lots",
             "nullable": true
+          },
+          {
+            "ref": "lot_member_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "lot_id",
+                "from": "member_id",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "reward_member_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "voucher_id",
+                "from": "points_member_id",
+                "mode": "default"
+              }
+            }
           }
         ]
       },
@@ -3551,6 +3639,11 @@
                 "min": 0
               }
             }
+          },
+          {
+            "ref": "not_alone",
+            "type": "bool",
+            "default": false
           },
           {
             "ref": "valid_days",
@@ -3662,8 +3755,34 @@
           [
             "state",
             "last_at"
+          ],
+          [
+            "merged_into"
           ]
         ],
+        "holders": {
+          "live": {
+            "status": "stays",
+            "open": [
+              "yes"
+            ],
+            "left": "balance"
+          },
+          "people": [
+            {
+              "email": "email",
+              "name": "name",
+              "key": "member_key",
+              "forgotten": "forgotten"
+            },
+            {
+              "email": "address_too",
+              "name": "mobile",
+              "key": "address_key",
+              "forgotten": "forgotten"
+            }
+          ]
+        },
         "columns": [
           {
             "ref": "id",
@@ -3707,6 +3826,27 @@
             }
           },
           {
+            "ref": "address_too",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "normalize": "email"
+            }
+          },
+          {
+            "ref": "address_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "rules": {
+              "customerKey": {
+                "of": "address_too"
+              }
+            }
+          },
+          {
             "ref": "name",
             "type": "text",
             "maxLength": 80,
@@ -3720,6 +3860,12 @@
             "ref": "language",
             "type": "text",
             "maxLength": 12,
+            "nullable": true
+          },
+          {
+            "ref": "merged_into",
+            "type": "fk",
+            "references": "points_members",
             "nullable": true
           },
           {
@@ -3834,13 +3980,9 @@
             "nullable": true
           },
           {
-            "ref": "day_on",
-            "type": "date",
-            "nullable": true
-          },
-          {
             "ref": "day_orders",
-            "type": "int",
+            "type": "text",
+            "maxLength": 20,
             "nullable": true
           },
           {
@@ -3852,6 +3994,20 @@
             "ref": "many_orders",
             "type": "int",
             "nullable": true
+          },
+          {
+            "ref": "stays",
+            "type": "enum",
+            "enum": [
+              "no",
+              "yes"
+            ],
+            "default": "no"
+          },
+          {
+            "ref": "forgotten",
+            "type": "bool",
+            "default": false
           },
           {
             "ref": "receipt_id",
@@ -3875,6 +4031,22 @@
             "month"
           ]
         ],
+        "holders": {
+          "live": {
+            "status": "stays",
+            "open": [
+              "yes"
+            ],
+            "left": "points_left"
+          },
+          "people": [
+            {
+              "email": "email",
+              "key": "email_key",
+              "forgotten": "forgotten"
+            }
+          ]
+        },
         "states": {
           "column": "state",
           "initial": "open",
@@ -3945,7 +4117,7 @@
           {
             "ref": "month",
             "type": "text",
-            "maxLength": 7
+            "maxLength": 14
           },
           {
             "ref": "email",
@@ -3959,6 +4131,17 @@
                 "from": "email",
                 "mode": "always",
                 "follow": true
+              }
+            }
+          },
+          {
+            "ref": "email_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "rules": {
+              "customerKey": {
+                "of": "email"
               }
             }
           },
@@ -3987,6 +4170,22 @@
             "nullable": true
           },
           {
+            "ref": "ended",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "points_entries",
+                "via": "lot_id",
+                "sum": "points",
+                "where": {
+                  "column": "kind",
+                  "eq": "end"
+                }
+              }
+            }
+          },
+          {
             "ref": "points_left",
             "type": "int",
             "nullable": true,
@@ -4006,6 +4205,20 @@
               "ended"
             ],
             "default": "open"
+          },
+          {
+            "ref": "stays",
+            "type": "enum",
+            "enum": [
+              "no",
+              "yes"
+            ],
+            "default": "no"
+          },
+          {
+            "ref": "forgotten",
+            "type": "bool",
+            "default": false
           },
           {
             "ref": "receipt_id",
@@ -4183,7 +4396,6 @@
               }
             },
             "map": {
-              "asked": "id",
               "email": "email",
               "mobile": "mobile",
               "name": "name",
@@ -4212,7 +4424,6 @@
               }
             },
             "map": {
-              "asked": "id",
               "kind": "kind",
               "member": "member_id",
               "email": "email",
@@ -4240,7 +4451,6 @@
               }
             },
             "map": {
-              "asked": "id",
               "kind": {
                 "value": "leave"
               },
@@ -4268,6 +4478,22 @@
             "map": {
               "member": "member_id",
               "other": "other_id"
+            }
+          },
+          {
+            "id": "points-wipe",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-wipe"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "asked": "id"
             }
           }
         ],
@@ -4796,6 +5022,7 @@
             "source_row",
             "app",
             "min_spend",
+            "not_alone",
             "valid_days",
             "active",
             "position"
@@ -4810,6 +5037,7 @@
             "source_row",
             "app",
             "min_spend",
+            "not_alone",
             "valid_days",
             "active",
             "position"
@@ -4965,12 +5193,14 @@
             "remind_on",
             "own_reminders",
             "min_spend",
+            "not_alone",
             "points_member_id",
             "points_reward_id",
             "points_spent",
             "points_lots",
             "points_owing",
-            "points_below"
+            "points_below",
+            "uses_kept"
           ],
           "creatable": [
             "worth",
@@ -5059,6 +5289,8 @@
             "name",
             "language",
             "state",
+            "merged_into",
+            "forgotten",
             "joined_at",
             "joined_in",
             "joined_by",
@@ -5081,6 +5313,7 @@
             "ends_on",
             "remind_on",
             "points_left",
+            "ended",
             "state"
           ]
         },
@@ -5237,12 +5470,14 @@
             "remind_on",
             "own_reminders",
             "min_spend",
+            "not_alone",
             "points_member_id",
             "points_reward_id",
             "points_spent",
             "points_lots",
             "points_owing",
-            "points_below"
+            "points_below",
+            "uses_kept"
           ]
         },
         "card_ledger": {
@@ -5294,7 +5529,9 @@
             "card_id",
             "voucher_id",
             "member_id",
-            "lot_id"
+            "lot_id",
+            "lot_member_id",
+            "reward_member_id"
           ]
         },
         "group_members": {
@@ -5321,6 +5558,8 @@
             "name",
             "language",
             "state",
+            "merged_into",
+            "forgotten",
             "joined_at",
             "joined_in",
             "joined_by",
@@ -5343,6 +5582,7 @@
             "ends_on",
             "remind_on",
             "points_left",
+            "ended",
             "state"
           ]
         },
@@ -6494,6 +6734,11 @@
                       "column": "state",
                       "op": "eq",
                       "value": "active"
+                    },
+                    {
+                      "column": "forgotten",
+                      "op": "eq",
+                      "value": false
                     },
                     {
                       "column": "balance",
@@ -7959,7 +8204,9 @@
       "card": "card_id",
       "voucher": "voucher_id",
       "member": "member_id",
-      "lot": "lot_id"
+      "lot": "lot_id",
+      "lot_member": "lot_member_id",
+      "reward_member": "reward_member_id"
     },
     "recipient": {
       "via": "card_id",
@@ -8337,32 +8584,6 @@
         "link": "member_id",
         "onCreate": {
           "table": "points_members",
-          "where": [
-            {
-              "column": "email",
-              "isNull": false
-            },
-            {
-              "column": "state",
-              "eq": "active"
-            }
-          ]
-        },
-        "recipient": {
-          "column": "email",
-          "name": "name",
-          "language": "language"
-        }
-      },
-      {
-        "kind": "points_welcome",
-        "link": "member_id",
-        "onChange": {
-          "table": "points_members",
-          "columns": [
-            "email"
-          ],
-          "changed": true,
           "where": [
             {
               "column": "email",
@@ -13705,6 +13926,7 @@
           "points_members": {
             "insert": [
               "email",
+              "address_too",
               "mobile",
               "name",
               "language",
@@ -13738,10 +13960,11 @@
                 "group_id",
                 "last_at",
                 "last_app",
-                "day_on",
                 "day_orders",
                 "many_on",
-                "many_orders"
+                "many_orders",
+                "merged_into",
+                "address_too"
               ]
             }
           },
@@ -13758,6 +13981,7 @@
               ],
               "set": [
                 "member_id",
+                "month",
                 "ends_on",
                 "state"
               ]
@@ -13807,6 +14031,7 @@
               "language",
               "quiet",
               "min_spend",
+              "not_alone",
               "points_member_id",
               "points_reward_id",
               "points_spent",
@@ -13818,7 +14043,9 @@
               ],
               "set": [
                 "status",
-                "points_member_id"
+                "points_member_id",
+                "holder_email",
+                "holder_name"
               ]
             }
           },
@@ -13900,7 +14127,7 @@
                     "column": "id",
                     "from": [
                       "input.member",
-                      "named.id",
+                      "named.merged_into",
                       "mine.member_id"
                     ]
                   }
@@ -13912,7 +14139,11 @@
                 "by": [
                   {
                     "column": "member_id",
-                    "from": "member.id"
+                    "from": [
+                      "member.id",
+                      "named.id",
+                      "member.merged_into"
+                    ]
                   }
                 ]
               },
@@ -13932,15 +14163,28 @@
                 "by": [
                   {
                     "column": "email",
-                    "from": "member.email"
+                    "from": [
+                      "member.email",
+                      "named.email"
+                    ]
                   }
                 ]
               }
             ],
             "locks": [
               {
+                "read": "named",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
                 "read": "member",
                 "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "member",
+                "column": "merged_into",
                 "table": "points_members"
               },
               {
@@ -14068,7 +14312,6 @@
           },
           "points-join": {
             "inputs": {
-              "asked": "link?",
               "email": "text?",
               "mobile": "text?",
               "name": "text?",
@@ -14104,6 +14347,19 @@
                 ]
               },
               {
+                "as": "stays",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "by_email.merged_into",
+                      "by_mobile.merged_into"
+                    ]
+                  }
+                ]
+              },
+              {
                 "as": "lots",
                 "table": "points_lots",
                 "by": [
@@ -14111,7 +14367,8 @@
                     "column": "member_id",
                     "from": [
                       "by_email.id",
-                      "by_mobile.id"
+                      "by_mobile.id",
+                      "stays.id"
                     ]
                   }
                 ]
@@ -14134,18 +14391,9 @@
                     "column": "email",
                     "from": [
                       "input.email",
-                      "by_mobile.email"
+                      "by_mobile.email",
+                      "stays.email"
                     ]
-                  }
-                ]
-              },
-              {
-                "as": "asked",
-                "table": "points_actions",
-                "by": [
-                  {
-                    "column": "id",
-                    "from": "input.asked"
                   }
                 ]
               }
@@ -14162,6 +14410,11 @@
                 "table": "points_members"
               },
               {
+                "read": "stays",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
                 "read": "levels",
                 "column": "group_id",
                 "table": "groups"
@@ -14171,13 +14424,11 @@
               "points_members",
               "points_lots",
               "points_entries",
-              "group_members",
-              "points_actions"
+              "group_members"
             ]
           },
           "points-swap": {
             "inputs": {
-              "asked": "link?",
               "kind": "text",
               "member": "link?",
               "email": "text?",
@@ -14209,7 +14460,8 @@
                     "column": "id",
                     "from": [
                       "input.member",
-                      "named.id"
+                      "named.id",
+                      "named.merged_into"
                     ]
                   }
                 ]
@@ -14222,7 +14474,8 @@
                     "column": "member_id",
                     "from": [
                       "input.member",
-                      "named.id"
+                      "named.id",
+                      "named.merged_into"
                     ]
                   }
                 ]
@@ -14246,16 +14499,6 @@
                     "from": "input.voucher"
                   }
                 ]
-              },
-              {
-                "as": "asked",
-                "table": "points_actions",
-                "by": [
-                  {
-                    "column": "id",
-                    "from": "input.asked"
-                  }
-                ]
               }
             ],
             "locks": [
@@ -14274,13 +14517,11 @@
               "points_members",
               "points_lots",
               "points_entries",
-              "vouchers",
-              "points_actions"
+              "vouchers"
             ]
           },
           "points-close": {
             "inputs": {
-              "asked": "link?",
               "kind": "text",
               "member": "link?",
               "email": "text?",
@@ -14310,7 +14551,8 @@
                     "column": "id",
                     "from": [
                       "input.member",
-                      "named.id"
+                      "named.id",
+                      "named.merged_into"
                     ]
                   }
                 ]
@@ -14323,7 +14565,8 @@
                     "column": "member_id",
                     "from": [
                       "input.member",
-                      "named.id"
+                      "named.id",
+                      "named.merged_into"
                     ]
                   }
                 ]
@@ -14336,7 +14579,8 @@
                     "column": "points_member_id",
                     "from": [
                       "input.member",
-                      "named.id"
+                      "named.id",
+                      "named.merged_into"
                     ]
                   }
                 ],
@@ -14358,12 +14602,12 @@
                 ]
               },
               {
-                "as": "asked",
-                "table": "points_actions",
+                "as": "others",
+                "table": "points_members",
                 "by": [
                   {
-                    "column": "id",
-                    "from": "input.asked"
+                    "column": "merged_into",
+                    "from": "member.id"
                   }
                 ]
               }
@@ -14390,8 +14634,7 @@
               "points_lots",
               "points_entries",
               "vouchers",
-              "group_members",
-              "points_actions"
+              "group_members"
             ]
           },
           "points-merge": {
@@ -14498,6 +14741,36 @@
               "points_entries",
               "vouchers",
               "group_members"
+            ]
+          },
+          "points-wipe": {
+            "inputs": {
+              "asked": "link?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "asked",
+                "table": "points_actions",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.asked"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "asked",
+                "column": "member_id",
+                "table": "points_members"
+              }
+            ],
+            "writes": [
+              "points_actions"
             ]
           }
         }

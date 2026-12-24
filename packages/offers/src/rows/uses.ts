@@ -24,6 +24,8 @@ function unusable(voucher: Row, today: string, units: number): 'void' | 'expired
   if (status === 'voided') return 'void';
   const lastDay = textOf(voucher['expires_on']);
   if (status === 'expired' || (lastDay !== null && lastDay < today)) return 'expired';
+  // Swapped for points by somebody who asked to be forgotten since: it went with them.
+  if (yes(voucher['holder_forgotten']) && textOf(voucher['points_member_id']) !== null && textOf(voucher['holder_email']) === null) return 'void';
   // Not sold yet; or swapped for points that went back since: it is good again once the next order has filled them.
   if (yes(voucher['awaiting_sale']) || yes(voucher['points_below'])) return 'inactive';
   // Sold, and not good before a day that is still to come.

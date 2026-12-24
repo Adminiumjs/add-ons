@@ -9,7 +9,7 @@ import { Alert, Button, EmptyState, Stack, Tabs, TabsContent, TabsList, TabsTrig
 import { count, dayOf, today } from '../shared/cash.ts';
 import { useFigures } from '../shared/figures.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
-import { POINTS } from '../shared/paths.ts';
+import { MEMBERS_NOW, POINTS } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
 import { useRole } from '../shared/role.ts';
 import { nextMonth, type Rate } from './back.ts';
@@ -42,9 +42,9 @@ export function Points({ t }: { t: AddOnTranslate }): ReactNode {
   const [said, say] = useSaid();
   const lots = useRecords('points_lots', { filter: [{ column: 'state', op: 'eq', value: 'open' }, { column: 'points_left', op: 'gt', value: 0 }], sort: [{ column: 'ends_on', direction: 'desc' }], pageSize: 1, columns: ['id', 'ends_on'] });
   const { figures, refetch } = useFigures({
-    members: { table: 'points_members', where: [{ column: 'state', op: 'eq', value: 'active' }] },
-    out: { table: 'points_members', sum: 'balance', where: [{ column: 'balance', op: 'gt', value: 0 }] },
-    open: { table: 'points_members', sum: 'balance', where: [{ column: 'balance', op: 'lt', value: 0 }] },
+    members: { table: 'points_members', where: MEMBERS_NOW },
+    out: { table: 'points_members', sum: 'balance', where: [...MEMBERS_NOW, { column: 'balance', op: 'gt', value: 0 }] },
+    open: { table: 'points_members', sum: 'balance', where: [...MEMBERS_NOW, { column: 'balance', op: 'lt', value: 0 }] },
     brought: { table: 'points_entries', sum: 'points', where: [{ column: 'kind', op: 'eq', value: 'bring' }] },
     earned: { table: 'points_entries', sum: 'points', where: [{ column: 'kind', op: 'eq', value: 'earn' }] },
     returned: { table: 'points_entries', sum: 'points', where: [{ column: 'kind', op: 'eq', value: 'return' }] },

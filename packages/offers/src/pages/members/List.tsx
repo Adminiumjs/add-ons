@@ -9,7 +9,7 @@ import { appNamed } from '../shared/apps.ts';
 import { count, dayOf, momentOf, today } from '../shared/cash.ts';
 import { useFigures } from '../shared/figures.ts';
 import { PageFrame } from '../shared/PageFrame.tsx';
-import { MEMBERS } from '../shared/paths.ts';
+import { MEMBERS, MEMBERS_NOW } from '../shared/paths.ts';
 import { Muted, Strong } from '../shared/Rich.tsx';
 import { useRole } from '../shared/role.ts';
 import { levelTone } from '../points/Levels.tsx';
@@ -48,14 +48,14 @@ export function List({ t }: { t: AddOnTranslate }): ReactNode {
   const unused = useRecords('vouchers', { filter: [{ column: 'points_member_id', op: 'notEmpty' }, { column: 'status', op: 'eq', value: 'issued' }], sort: [{ column: 'id', direction: 'desc' }], pageSize: 199, columns: ['id', 'points_member_id'] });
   const holders = [...new Set(unused.rows.map((row) => row['points_member_id'] ?? null))];
   const { figures, refetch } = useFigures({
-    members: { table: 'points_members', where: [{ column: 'state', op: 'eq', value: 'active' }] },
-    out: { table: 'points_members', sum: 'balance', where: [{ column: 'balance', op: 'gt', value: 0 }] },
-    many: { table: 'points_members', where: [{ column: 'state', op: 'eq', value: 'active' }, { column: 'many_on', op: 'gte', value: since }] },
-    below: { table: 'points_members', where: [{ column: 'state', op: 'eq', value: 'active' }, { column: 'balance', op: 'lt', value: 0 }] },
-    mobile: { table: 'points_members', where: [{ column: 'state', op: 'eq', value: 'active' }, { column: 'email', op: 'is_null' }] },
+    members: { table: 'points_members', where: MEMBERS_NOW },
+    out: { table: 'points_members', sum: 'balance', where: [...MEMBERS_NOW, { column: 'balance', op: 'gt', value: 0 }] },
+    many: { table: 'points_members', where: [...MEMBERS_NOW, { column: 'many_on', op: 'gte', value: since }] },
+    below: { table: 'points_members', where: [...MEMBERS_NOW, { column: 'balance', op: 'lt', value: 0 }] },
+    mobile: { table: 'points_members', where: [...MEMBERS_NOW, { column: 'email', op: 'is_null' }] },
   });
   const extra: DataFilter[] = only === 'many' ? [{ column: 'many_on', op: 'gte', value: since }] : only === 'below' ? [{ column: 'balance', op: 'lt', value: 0 }] : only === 'mobile' ? [{ column: 'email', op: 'empty' }] : only === 'reward' ? [{ column: 'id', op: 'in', value: holders }] : [];
-  const members = useRecords('points_members', { filter: [{ column: 'state', op: 'eq', value: 'active' }, ...extra, ...searched(looked, addresses)], sort: [{ column: 'last_at', direction: 'desc' }, { column: 'id', direction: 'desc' }], page, pageSize: SIZE, enabled: role.ready && !(only === 'reward' && holders.length === 0) });
+  const members = useRecords('points_members', { filter: [...MEMBERS_NOW, ...extra, ...searched(looked, addresses)], sort: [{ column: 'last_at', direction: 'desc' }, { column: 'id', direction: 'desc' }], page, pageSize: SIZE, enabled: role.ready && !(only === 'reward' && holders.length === 0) });
   const levels = useRecords('points_levels', { sort: [{ column: 'from_points', direction: 'asc' }], pageSize: 100, columns: ['id', 'name', 'from_points'] });
   const standing = levels.rows.filter((level) => text(level['from_points']) !== '');
   const total = figures?.members ?? null;

@@ -38,10 +38,18 @@ export function One({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
   const row = member.row;
   const back = MEMBERS;
 
-  if (row === null || row['state'] === 'left') {
+  const into = text(row?.['merged_into']);
+  if (row !== null && into !== '' && into !== text(row['id'])) {
     return (
       <PageFrame t={t} title={t('members.title', 'Members')} backTo={back} loading={member.loading} error={member.error} onRetry={member.refetch} testId="offers-member">
-        <EmptyState title={t('members.gone', 'Nobody is here any more')} body={t('members.goneBody', 'This member left. Name, mobile and email are deleted.')} actions={<Button variant="secondary" onClick={() => void navigate({ to: back })}>{t('members.all', 'All members')}</Button>} />
+        <EmptyState title={t('members.joined', 'Joined into another member')} body={t('members.joinedBody', 'Points, rewards and orders are with the member who stays.')} actions={<Button variant="secondary" onClick={() => void navigate({ to: `${back}/${into}` })}>{t('members.joinedOpen', 'Open that member')}</Button>} />
+      </PageFrame>
+    );
+  }
+  if (row === null || row['state'] === 'left' || row['forgotten'] === true || row['forgotten'] === 1) {
+    return (
+      <PageFrame t={t} title={t('members.title', 'Members')} backTo={back} loading={member.loading} error={member.error} onRetry={member.refetch} testId="offers-member">
+        <EmptyState title={t('members.gone', 'Nobody is here any more')} body={t('members.goneBody', 'This member left, or asked to be forgotten. Name, mobile and email are deleted.')} actions={<Button variant="secondary" onClick={() => void navigate({ to: back })}>{t('members.all', 'All members')}</Button>} />
       </PageFrame>
     );
   }

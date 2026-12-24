@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 
 import { AffixInput, Alert, Button, Card, Dialog, DialogBody, DialogFooter, DialogHeader, Divider, EmptyState, Field, Grid, IconButton, Input, Select, Stack, Tag, asDataError, lucideByName, useLocaleTag, useRecords, useWrite, type AddOnTranslate, type DataRow, type DataValue } from '../shared/host.ts';
 import { count } from '../shared/cash.ts';
+import { MEMBERS_NOW } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
 import { Before, Yielding, Muted, Strong } from '../shared/Rich.tsx';
 import { text } from './read.ts';
@@ -117,7 +118,7 @@ function LevelDialog({ t, level, levels, groups, onClose, onSaved }: { t: AddOnT
   const raised = level !== null && /^\d+$/.test(from) && Number(from) > least;
   const others = levels.filter((one) => text(one['id']) !== text(level?.['id']));
   /** Who has this level and would not reach it any more. */
-  const falling = useRecords('points_members', { filter: [{ column: 'level_id', op: 'eq', value: level?.['id'] ?? null }, { column: 'state', op: 'eq', value: 'active' }, { column: 'ever', op: 'lt', value: raised ? Number(from) : 0 }], sort: [{ column: 'ever', direction: 'desc' }], pageSize: 100, columns: ['id', 'name', 'ever'], enabled: raised });
+  const falling = useRecords('points_members', { filter: [{ column: 'level_id', op: 'eq', value: level?.['id'] ?? null }, ...MEMBERS_NOW, { column: 'ever', op: 'lt', value: raised ? Number(from) : 0 }], sort: [{ column: 'ever', direction: 'desc' }], pageSize: 100, columns: ['id', 'name', 'ever'], enabled: raised });
   const below = [...others].filter((one) => Number(one['from_points']) < (raised ? Number(from) : least)).sort((a, b) => Number(b['from_points']) - Number(a['from_points']))[0];
 
   const put = async (kind: 'save' | 'remove', values: Record<string, DataValue>): Promise<void> => {
