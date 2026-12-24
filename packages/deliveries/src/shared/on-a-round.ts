@@ -30,7 +30,7 @@ export function putOn(round: RoundNow, position: number, now: string): Save[] {
 
 /** Off its round and back among the stops that wait; `more` goes with it (the day it comes again). */
 export function takeOff(stop: StopNow, more: Save = {}): Save[] {
-  return [...(stop.state === 'to_plan' ? [] : [{ state: 'to_plan' }]), { ...OFF, ...more }];
+  return [...(stop.state === 'waiting' ? [] : [{ state: 'waiting' }]), { ...OFF, ...more }];
 }
 
 /** To another round: off the one, on the other. */

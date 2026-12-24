@@ -47,10 +47,10 @@ describe.each(ENGINES)('what the tables stand on, on %s', (engine) => {
     for (const label of ['Vegetable box', 'Milk']) await b.world.make('counter_order_lines', { order_id: order['id'], label, qty: 2 });
     await b.world.set('counter_orders', order['id'], { status: 'packed' });
     const [stop] = (await b.world.rows(T('stops'))).filter((row) => row['reference'] === '1042');
-    expect(stop, await b.world.why()).toMatchObject({ name: 'Anna Berger', line1: 'Lindenweg 4', country: 'DE', state: 'to_plan' });
+    expect(stop, await b.world.why()).toMatchObject({ name: 'Anna Berger', line1: 'Lindenweg 4', country: 'DE', state: 'waiting' });
     const items = (await b.world.rows(T('stop_items'))).filter((row) => row['stop_id'] === stop!['id']);
     expect(items.map((row) => row['name']).sort()).toEqual(['Milk', 'Vegetable box']);
-    await heard(b, order, 'its stop', (row) => row['delivery_state'] === 'to_plan' && Number(row['delivery_stage']) === 1);
+    await heard(b, order, 'its stop', (row) => row['delivery_state'] === 'waiting' && Number(row['delivery_stage']) === 1);
   });
 
   it('tells each order when its round is let out, when it leaves and what came of it; and the driver reads nothing once it is closed', async () => {

@@ -17,7 +17,7 @@ import type { PostingInput, PostingLine, PostingOutput } from '@adminium/add-on-
 import { amount, type Book, day, isYes, letters, type Read, safely, same, type Values, words } from './book.ts';
 import { LENGTHS } from './lengths.ts';
 
-const OPEN = ['to_plan', 'planned', 'on_way', 'failed'];
+const OPEN = ['waiting', 'planned', 'on_way', 'failed'];
 const isOpen = (stop: Read): boolean => OPEN.includes(String(stop['state'])) && !isYes(stop['recalled']);
 
 /** The order's stop that counts: the last it was given. */
@@ -38,7 +38,7 @@ function handOver(book: Book, line: PostingLine, worked: boolean): void {
     source_table: book.input.source.table,
     source_row: book.input.source.row,
     turn: worked ? Number(theStop(book)?.['turn'] ?? 0) + 1 : book.read('stops').length + 1,
-    state: 'to_plan',
+    state: 'waiting',
     needs_look: !worked,
   });
 }
@@ -48,7 +48,7 @@ function callBack(book: Book, line: PostingLine): void {
   for (const stop of book.read('stops').filter((row) => mine.some((id) => same(id, row['id'])))) {
     const state = String(stop['state']);
     if (!OPEN.includes(state) || isYes(stop['recalled'])) continue;
-    if (state !== 'to_plan' && isOut(book, stop)) book.update(line, 'stops', stop, { recalled: true, changed_at: book.input.now });
+    if (state !== 'waiting' && isOut(book, stop)) book.update(line, 'stops', stop, { recalled: true, changed_at: book.input.now });
     else book.update(line, 'stops', stop, { state: 'withdrawn' });
   }
 }

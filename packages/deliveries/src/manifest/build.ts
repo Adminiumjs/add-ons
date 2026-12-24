@@ -33,7 +33,7 @@ export const worked = (ref: string, label: string, formula: unknown, more: Doc =
   return { ref, type: 'int', nullable: true, label: en(label), ...rest, rules: { formula, ...rules } };
 };
 /** Yes (1) or no (0), worked out. */
-export const yes = (ref: string, label: string, condition: Doc, more: Doc = {}): Doc => worked(ref, label, { if: [condition, 1, 0] }, { yesNo: true, ...more });
+export const yes = (ref: string, label: string, condition: Doc, more: Doc = {}): Doc => worked(ref, label, { if: [condition, 1, 0] }, more);
 export const stamped = (set: unknown, on: unknown, more: Doc = {}): Doc => ({ nullable: true, rules: { stamp: { set, on, ...more } } });
 export const becomes = (column: string, ...values: string[]): Doc => ({ column, values });
 export const eq = (column: string, value: string | number | boolean): Doc => ({ eq: [column, value] });

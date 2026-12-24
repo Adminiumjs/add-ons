@@ -19,7 +19,7 @@ export const STOP_KEPT_DAYS = 400;
 /** A stop nobody delivered and nobody took out is let go so long after its day. */
 export const LYING_DAYS = 60;
 
-export const STOP_STATES = { to_plan: 'Not on a round yet', planned: 'On a round', on_way: 'On its way', delivered: 'Delivered', failed: 'Not delivered', withdrawn: 'Taken back', cancelled: 'Cancelled' };
+export const STOP_STATES = { waiting: 'Not on a round yet', planned: 'On a round', on_way: 'On its way', delivered: 'Delivered', failed: 'Not delivered', withdrawn: 'Taken back', cancelled: 'Cancelled' };
 export const RUN_STATES_COPIED = { planning: 'Being put together', ready: 'Ready', out: 'On the road', done: 'Back', closed: 'Closed', dropped: 'Dropped' };
 
 const office = ['planner'];
@@ -46,16 +46,16 @@ export const stops: Doc = {
   appGrants: { actions: ['read'], readable: ['id', 'reference', 'state', 'window_from', 'window_to', 'ended_at'] },
   states: {
     column: 'state',
-    initial: 'to_plan',
+    initial: 'waiting',
     moves: {
-      to_plan: [
+      waiting: [
         { to: 'planned', roles: office, requires: { where: [{ column: 'run_id', isNull: false }, { column: 'run_state', in: [...inTheYard, 'out'] }] } },
         byLedger('withdrawn'),
         { to: 'cancelled', roles: office },
         { to: 'delivered', roles: office, ...handed },
       ],
       planned: [
-        { to: 'to_plan', roles: office, ...where('run_state', [...inTheYard, ...ended]) },
+        { to: 'waiting', roles: office, ...where('run_state', [...inTheYard, ...ended]) },
         { to: 'on_way', ...where('run_state', ['out']) },
         { to: 'delivered', ...handed },
         { to: 'failed', ...tried },
@@ -65,18 +65,18 @@ export const stops: Doc = {
       on_way: [
         { to: 'delivered', ...handed },
         { to: 'failed', ...tried },
-        { to: 'to_plan', roles: office, ...where('run_state', ended) },
+        { to: 'waiting', roles: office, ...where('run_state', ended) },
         byLedger('withdrawn'),
         { to: 'cancelled', roles: office, ...where('run_state', ended) },
       ],
-      failed: [{ to: 'delivered', ...handed }, { to: 'to_plan', roles: office }, byLedger('withdrawn'), { to: 'cancelled', roles: office }],
+      failed: [{ to: 'delivered', ...handed }, { to: 'waiting', roles: office }, byLedger('withdrawn'), { to: 'cancelled', roles: office }],
       // The wrong stop was tapped: the office says so with a try of its own.
       delivered: [{ to: 'failed', roles: office, ...tried }],
       withdrawn: [{ to: 'delivered', roles: office, ...handed }],
       cancelled: [{ to: 'delivered', roles: office, ...handed }],
     },
     timed: [
-      { from: 'to_plan', to: 'cancelled', at: { ...lyingDay('wanted_day'), or: [lying('created_at')] } },
+      { from: 'waiting', to: 'cancelled', at: { ...lyingDay('wanted_day'), or: [lying('created_at')] } },
       { from: 'planned', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
       { from: 'on_way', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
       { from: 'failed', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
@@ -131,11 +131,11 @@ export const stops: Doc = {
     moment('left_news_at', 'Customer to hear that it left', empty),
     moment('on_way_said_at', 'On its way, as the phone says', empty),
     moment('on_way_at', 'On its way', stamped('now', becomes('state', 'on_way'))),
-    worked('on_way_fresh', 'Heard within the hour', isLate('on_way_said_at', 'on_way_at', 60, 0, 1), { yesNo: true }),
+    worked('on_way_fresh', 'Heard within the hour', isLate('on_way_said_at', 'on_way_at', 60, 0, 1)),
     bool('pin_wrong', 'The place on the map is wrong', false),
     text('pin_note', 'What the driver says about the place', 300, personal()),
     // What became of it.
-    choice('state', 'State', STOP_STATES, { default: 'to_plan' }),
+    choice('state', 'State', STOP_STATES, { default: 'waiting' }),
     moment('ended_at', 'Ended', empty),
     text('outcome', 'How it ended', 120, empty),
     day('again_on', 'Comes again on', empty),
@@ -155,7 +155,7 @@ export const stops: Doc = {
       ],
     }),
     // What a driver may know of the customer's mail address: whether there is one.
-    worked('has_mail', 'Hears by mail', { if: [{ isNull: 'email' }, 0, 1] }, { yesNo: true, rules: { personal: true } }),
+    worked('has_mail', 'Hears by mail', { if: [{ isNull: 'email' }, 0, 1] }, { rules: { personal: true } }),
     createdAt,
   ],
 };
@@ -184,7 +184,7 @@ export const stopItems: Doc = {
     amount('damaged', 'Damaged', { nullable: true, rules: { validation: { min: 0 } } }),
     text('item_note', 'Note', 300, empty),
     choice('stop_state', 'State of the stop', STOP_STATES, { nullable: true, rules: { copy: { via: 'stop_id', from: 'state', mode: 'always', follow: true } } }),
-    yes('stop_lives', 'Its stop is still open', oneOf('stop_state', 'to_plan', 'planned', 'on_way', 'failed')),
+    yes('stop_lives', 'Its stop is still open', oneOf('stop_state', 'waiting', 'planned', 'on_way', 'failed')),
     createdAt,
   ],
 };

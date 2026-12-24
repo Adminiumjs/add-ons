@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+
+import { comesOff, moveTo, putOn, takeOff } from './on-a-round.ts';
+
+const NOW = '2027-03-04T09:20:00.000Z';
+describe('putting a stop on a round, and taking it off', () => {
+  it('is one save while the round is put together, and tells the customer where it was let out already', () => {
+    expect(putOn({ id: 3, state: 'planning' }, 4, NOW)).toEqual([{ run_id: 3, position: 4, state: 'planned' }]);
+    expect(putOn({ id: 3, state: 'ready' }, 4, NOW)).toEqual([{ run_id: 3, position: 4, state: 'planned', released_at: NOW }]);
+  });
+  it('is two saves on a round that is running: the round first, then the state', () => {
+    expect(putOn({ id: 3, state: 'out' }, 4, NOW)).toEqual([{ run_id: 3, position: 4 }, { state: 'planned', released_at: NOW, loaded_at: NOW, left_news_at: NOW }]);
+  });
+  it('takes the state back before the round, and leaves nothing of the round behind', () => {
+    const [first, second] = takeOff({ state: 'planned' }, { wanted_day: '2027-03-05' });
+    expect(first).toEqual({ state: 'waiting' });
+    expect(second).toEqual({ run_id: null, position: null, released_at: null, loaded_at: null, left_news_at: null, on_way_said_at: null, wanted_day: '2027-03-05' });
+    expect(takeOff({ state: 'waiting' })).toHaveLength(1);
+    expect(moveTo({ state: 'planned' }, { id: 4, state: 'out' }, 1, NOW)).toHaveLength(4);
+  });
+  it('never takes one the van is out with, unless it could not be delivered', () => {
+    expect([comesOff('planned', 'ready'), comesOff('planned', 'out'), comesOff('on_way', 'out'), comesOff('on_way', 'closed'), comesOff('failed', 'out'), comesOff('delivered', 'done')]).toEqual([true, false, false, true, true, false]);
+  });
+});

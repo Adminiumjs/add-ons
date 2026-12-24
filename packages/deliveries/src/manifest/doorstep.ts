@@ -20,8 +20,8 @@ const by = (): Doc[] => [
 const said = (): Doc[] => [
   moment('said_at', 'When, as the phone says'),
   moment('received_at', 'Heard', stamped('now', 'create')),
-  worked('late', 'Heard late', isLate('said_at', 'received_at', 5, 1, 0), { yesNo: true }),
-  worked('ahead', 'The phone’s clock was ahead', isLate('received_at', 'said_at', 5, 1, 0), { yesNo: true }),
+  worked('late', 'Heard late', isLate('said_at', 'received_at', 5, 1, 0)),
+  worked('ahead', 'The phone’s clock was ahead', isLate('received_at', 'said_at', 5, 1, 0)),
 ];
 /**
  * The first word on a stop in a round counts once; a second row says which one
@@ -60,7 +60,7 @@ export const handovers: Doc = {
     // The large first answer on the phone: the person the stop names took it, so no name is written twice.
     bool('by_customer', 'The customer took it', false),
     text('to_name', 'Who took it', 120, personal({ requiredWhen: { column: 'needs_name', in: [1] } })),
-    worked('needs_name', 'Needs a name', { if: [{ or: [{ eq: ['kind', 'neighbour'] }, { and: [{ eq: ['kind', 'door'] }, { eq: ['by_customer', false] }] }] }, 1, 0] }, { yesNo: true }),
+    worked('needs_name', 'Needs a name', { if: [{ or: [{ eq: ['kind', 'neighbour'] }, { and: [{ eq: ['kind', 'door'] }, { eq: ['by_customer', false] }] }] }, 1, 0] }),
     text('left_where', 'Left where', 200, personal({ requiredWhen: { column: 'kind', in: ['left'] } })),
     text('note', 'Note', 500, personal()),
     bool('by_office', 'Entered by the office', false),
@@ -109,7 +109,7 @@ export const proofs: Doc = {
     pk,
     fk('handover_id', 'Handover', 'handovers', { nullable: true, rules: { requiredWhen: { column: 'of_handover', in: [1] } } }),
     fk('try_id', 'Try', 'tries', empty),
-    worked('of_handover', 'Belongs to a handover', { if: [{ isNull: 'try_id' }, 1, 0] }, { yesNo: true }),
+    worked('of_handover', 'Belongs to a handover', { if: [{ isNull: 'try_id' }, 1, 0] }),
     choice('kind', 'What it is', { signature: 'Signature', photo: 'Photo' }),
     text('file', 'File', 64, { nullable: true, rules: { personal: true, ...picture(5) } }),
     moment('said_at', 'When, as the phone says'),

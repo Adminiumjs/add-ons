@@ -9,7 +9,7 @@ export const statusPages: Doc[] = [
     steps: {
       column: 'state',
       path: [
-        { in: ['to_plan'], label: en('Being prepared') },
+        { in: ['waiting'], label: en('Being prepared') },
         { in: ['planned'], label: en('Has a day'), at: 'released_at' },
         { in: ['on_way'], label: en('On its way to you'), at: 'on_way_at' },
         { in: ['delivered'], label: en('Delivered'), at: 'ended_at' },

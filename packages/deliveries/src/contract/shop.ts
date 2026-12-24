@@ -1,7 +1,9 @@
 /**
  * The app of the contract: a shop that posts as real shops do. An order goes
  * to packed or shipped and has a stop; its address may be corrected while it
- * is packed or on the road; its lines are frozen while the stop stands; from
+ * is packed or on the road; its lines are frozen while the stop stands. A line
+ * asks no `only`: a copy that follows its order cannot be read by a rule, and
+ * the line of an order without a stop writes nothing and is not frozen. From
  * shipped on the order is locked but for what it hears.
  */
 import { type Bundle, pack } from './pack.ts';
@@ -60,7 +62,7 @@ export function shopBundle(version = '1.0.0'): Bundle {
             text('note', 900),
             { ref: 'open', type: 'decimal', scale: 2, ...nullable },
             { ref: 'van_receipt', type: 'int', nullable: true },
-            { ref: 'delivery_state', type: 'enum', enum: ['to_plan', 'planned', 'on_way', 'delivered', 'failed', 'withdrawn', 'cancelled'], ...nullable },
+            { ref: 'delivery_state', type: 'enum', enum: ['waiting', 'planned', 'on_way', 'delivered', 'failed', 'withdrawn', 'cancelled'], ...nullable },
             { ref: 'delivery_stage', type: 'int', ...nullable },
             { ref: 'delivered_at', type: 'timestamptz', ...nullable },
             text('delivery_note', 120),
@@ -72,8 +74,8 @@ export function shopBundle(version = '1.0.0'): Bundle {
         },
         {
           ref: 'order_lines',
-          postings: [{ id: 'van-line', needs: 'own-van', via: 'order_id', only: { column: 'by_van', eq: true }, into: { addOn: 'deliveries', ledger: 'stops', action: 'line' }, post: { on: at }, reverse: { on: back }, map: { name: 'label', quantity: 'qty' } }],
-          columns: [pk, { ref: 'order_id', type: 'fk', references: 'orders' }, { ref: 'by_van', type: 'bool', nullable: true, rules: { copy: { via: 'order_id', from: 'by_van', mode: 'always', follow: true } } }, text('label', 300), { ref: 'qty', type: 'int', default: 1 }],
+          postings: [{ id: 'van-line', needs: 'own-van', via: 'order_id', into: { addOn: 'deliveries', ledger: 'stops', action: 'line' }, post: { on: at }, reverse: { on: back }, map: { name: 'label', quantity: 'qty' } }],
+          columns: [pk, { ref: 'order_id', type: 'fk', references: 'orders' }, text('label', 300), { ref: 'qty', type: 'int', default: 1 }],
         },
       ],
     },

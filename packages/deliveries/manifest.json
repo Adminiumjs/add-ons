@@ -437,7 +437,6 @@
             "label": {
               "en-US": "Must not drive"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -1253,7 +1252,6 @@
             "label": {
               "en-US": "Heard within the hour"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -1371,7 +1369,6 @@
             "label": {
               "en-US": "May be ended"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -1471,9 +1468,9 @@
         },
         "states": {
           "column": "state",
-          "initial": "to_plan",
+          "initial": "waiting",
           "moves": {
-            "to_plan": [
+            "waiting": [
               {
                 "to": "planned",
                 "roles": [
@@ -1520,7 +1517,7 @@
             ],
             "planned": [
               {
-                "to": "to_plan",
+                "to": "waiting",
                 "roles": [
                   "planner"
                 ],
@@ -1609,7 +1606,7 @@
                 }
               },
               {
-                "to": "to_plan",
+                "to": "waiting",
                 "roles": [
                   "planner"
                 ],
@@ -1657,7 +1654,7 @@
                 }
               },
               {
-                "to": "to_plan",
+                "to": "waiting",
                 "roles": [
                   "planner"
                 ]
@@ -1715,7 +1712,7 @@
           },
           "timed": [
             {
-              "from": "to_plan",
+              "from": "waiting",
               "to": "cancelled",
               "at": {
                 "column": "wanted_day",
@@ -1795,7 +1792,7 @@
             "handovers": {
               "via": "stop_id",
               "createIn": [
-                "to_plan",
+                "waiting",
                 "planned",
                 "on_way",
                 "delivered",
@@ -2244,7 +2241,6 @@
             "label": {
               "en-US": "Heard within the hour"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -2294,7 +2290,7 @@
             "ref": "state",
             "type": "enum",
             "enum": [
-              "to_plan",
+              "waiting",
               "planned",
               "on_way",
               "delivered",
@@ -2305,11 +2301,11 @@
             "label": {
               "en-US": "State"
             },
-            "default": "to_plan",
+            "default": "waiting",
             "rules": {
               "enumLabels": {
                 "labels": {
-                  "to_plan": {
+                  "waiting": {
                     "en-US": "Not on a round yet"
                   },
                   "planned": {
@@ -2402,7 +2398,6 @@
             "label": {
               "en-US": "Counts for its round"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -2447,7 +2442,6 @@
             "label": {
               "en-US": "Still open"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -2490,7 +2484,6 @@
             "label": {
               "en-US": "On the driver’s phone"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -2561,7 +2554,6 @@
             "label": {
               "en-US": "Stays on its round"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -2724,7 +2716,6 @@
             "label": {
               "en-US": "Hears by mail"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -2894,7 +2885,7 @@
             "ref": "stop_state",
             "type": "enum",
             "enum": [
-              "to_plan",
+              "waiting",
               "planned",
               "on_way",
               "delivered",
@@ -2909,7 +2900,7 @@
             "rules": {
               "enumLabels": {
                 "labels": {
-                  "to_plan": {
+                  "waiting": {
                     "en-US": "Not on a round yet"
                   },
                   "planned": {
@@ -2947,7 +2938,6 @@
             "label": {
               "en-US": "Its stop is still open"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -2956,7 +2946,7 @@
                       {
                         "eq": [
                           "stop_state",
-                          "to_plan"
+                          "waiting"
                         ]
                       },
                       {
@@ -3212,7 +3202,6 @@
             "label": {
               "en-US": "Needs a name"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -3347,7 +3336,6 @@
             "label": {
               "en-US": "Heard late"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -3380,7 +3368,6 @@
             "label": {
               "en-US": "The phone’s clock was ahead"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -3668,7 +3655,6 @@
             "label": {
               "en-US": "Heard late"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -3701,7 +3687,6 @@
             "label": {
               "en-US": "The phone’s clock was ahead"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -3889,7 +3874,6 @@
             "label": {
               "en-US": "Belongs to a handover"
             },
-            "yesNo": true,
             "rules": {
               "formula": {
                 "if": [
@@ -5719,7 +5703,7 @@
         "path": [
           {
             "in": [
-              "to_plan"
+              "waiting"
             ],
             "label": {
               "en-US": "Being prepared"
