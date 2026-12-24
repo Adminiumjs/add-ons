@@ -41,7 +41,7 @@ export interface PopsProps {
   onCopy: (at: PlaceWeek, week: string) => void;
   onAdd: (at: PlaceWeek, draft: Draft, days: readonly string[]) => void;
   onOther: (at: PlaceWeek, start: Draft) => void;
-  onOpen: (at: PlaceWeek, shiftId: string) => void;
+  onOpen: (at: PlaceWeek, shiftId: string, ask?: boolean) => void;
   onMove: (at: PlaceWeek, shift: Shift, target: Target, day: string) => void;
   onRemove: (at: PlaceWeek, shift: Shift) => void;
   onLift: (shift: Shift) => void;
@@ -235,7 +235,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
           <button type="button" className="srw-pick" onClick={() => onNext({ kind: 'add', placeId: at.place.id, target: { memberId: shift.memberId }, day: shift.day, anchor: one.anchor })}>
             <Icon name="plus" size={15} /> <b className="grow">{t('week.another', 'Another shift that day')}</b>
           </button>
-          <button type="button" className="srw-pick" disabled={busy} onClick={() => (shift.state === 'draft' ? onRemove(at, shift) : onOpen(at, shift.id))}>
+          <button type="button" className="srw-pick" disabled={busy} onClick={() => (shift.state === 'draft' ? onRemove(at, shift) : onOpen(at, shift.id, true))}>
             <Icon name="trash-2" size={15} /> <b className="grow">{shift.state === 'draft' ? t('week.takeAway', 'Take it away') : t('week.cancel.ask', 'Cancel the shift …')}</b>
           </button>
         </>

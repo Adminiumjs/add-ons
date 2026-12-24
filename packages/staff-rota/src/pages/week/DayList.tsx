@@ -19,7 +19,7 @@ export function DayStrip({ t, say, now, list, day, onDay }: { t: DayListProps['t
     <div className="srw-strip" role="group" aria-label={t('week.strip', 'Days of the week')}>
       {daysOf(head.at.weekOf).map((one) => {
         const gap = list.some(({ at }) => gapsIn(at).some((shift) => shift.day === one));
-        const warned = list.some(({ at, warnings }) => warnings.some((warning) => !isKnown(at, warning) && at.shifts.some((shift) => shift.day === one && warning.shiftIds.includes(shift.id))));
+        const warned = list.some(({ at, warnings }) => at.shifts.some((shift) => shift.day === one && shownOn(warnings.filter((warning) => !isKnown(at, warning)), shift).length > 0));
         const said = [say.long(one), gap ? t('week.strip.gap', 'something is missing') : '', warned ? t('week.strip.warned', 'with a warning') : ''].filter((word) => word !== '').join(', ');
         return (
           <button key={one} type="button" aria-pressed={one === day} aria-label={said} className={one === todayAt(head.at.place, now) ? 'today' : ''} onClick={() => onDay(one)}>

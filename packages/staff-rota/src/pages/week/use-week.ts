@@ -50,6 +50,8 @@ export interface WeekRead {
   /** Reads again; settles when the screen shows it. */
   reload: () => Promise<void>;
   retry: () => void;
+  /** While this screen saves it follows nothing: every save would have three lists read again, and it reads for itself once it is done. */
+  hold: (on: boolean) => void;
 }
 
 /** What two reads of the same weeks must agree in. */
@@ -65,6 +67,12 @@ export function useWeek(ports: Ports, userId: string | null, pick: (setUp: SetUp
   const latest = useRef({ pick, setUp });
   latest.current = { pick, setUp };
   const count = useRef(0);
+  const held = useRef(false);
+  const [quiet, setQuiet] = useState(false);
+  const hold = useCallback((on: boolean): void => {
+    held.current = on;
+    setQuiet(on);
+  }, []);
 
   // Somebody coming back after a while finds new people, jobs and numbers.
   useEffect(() => {
@@ -113,26 +121,29 @@ export function useWeek(ports: Ports, userId: string | null, pick: (setUp: SetUp
   const starts = useMemo(() => [...new Set((shown?.weeks ?? []).map((one) => one.weekOf))], [shown]);
   follow('shifts', { enabled: shown !== null });
   follow('weeks', { enabled: shown !== null });
-  const weeksNow = useRecords('weeks', { filter: [{ column: 'place_id', op: 'in', value: placeIds }, { column: 'week_of', op: 'in', value: starts }], pageSize: 50, enabled: shown !== null });
-  const shiftsNow = useRecords('shifts', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], sort: [{ column: 'id', direction: 'asc' }], pageSize: 199, enabled: weekIds.length > 0 });
-  const more = useRecords('shifts', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], sort: [{ column: 'id', direction: 'asc' }], page: 2, pageSize: 199, enabled: weekIds.length > 0 && shiftsNow.hasMore });
+  const weeksNow = useRecords('weeks', { filter: [{ column: 'place_id', op: 'in', value: placeIds }, { column: 'week_of', op: 'in', value: starts }], pageSize: 50, enabled: shown !== null && !quiet });
+  const shiftsNow = useRecords('shifts', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], sort: [{ column: 'id', direction: 'asc' }], pageSize: 199, enabled: weekIds.length > 0 && !quiet });
+  const more = useRecords('shifts', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], sort: [{ column: 'id', direction: 'asc' }], page: 2, pageSize: 199, enabled: weekIds.length > 0 && !quiet && shiftsNow.hasMore });
   const seen = useMemo(() => {
-    if (shown === null || weeksNow.loading || shiftsNow.loading || more.loading || weeksNow.error !== null || shiftsNow.error !== null) return null;
+    if (shown === null || quiet || weeksNow.loading || shiftsNow.loading || more.loading || weeksNow.error !== null || shiftsNow.error !== null) return null;
     const weeks = (weeksNow.rows as readonly DataRow[]).map(weekIn).filter((week) => shown.weeks.some((one) => one.place.id === week.placeId && one.weekOf === week.weekOf));
     const rows = weekIds.length === 0 ? [] : [...(shiftsNow.rows as readonly DataRow[]), ...(shiftsNow.hasMore ? (more.rows as readonly DataRow[]) : [])];
     return markOf(weeks, rows.map((row) => shiftIn(row, () => 'UTC')));
-  }, [shown, weekIds, weeksNow.rows, weeksNow.loading, weeksNow.error, shiftsNow.rows, shiftsNow.hasMore, shiftsNow.loading, shiftsNow.error, more.rows, more.loading]);
-  // Read again for what the followed rows say and the screen does not; once for each thing they say.
+  }, [shown, quiet, weekIds, weeksNow.rows, weeksNow.loading, weeksNow.error, shiftsNow.rows, shiftsNow.hasMore, shiftsNow.loading, shiftsNow.error, more.rows, more.loading]);
+  // Read again for what the followed rows say and the screen does not: once they have come to rest, and never while this screen is saving.
   const asked = useRef('');
   useEffect(() => {
-    if (shown === null || seen === null || seen === asked.current) return;
-    const mine = markOf(shown.weeks.flatMap((one) => (one.week === null ? [] : [one.week])), shown.weeks.flatMap((one) => one.shifts).slice(0, 398));
-    if (mine === seen) return;
-    asked.current = seen;
-    void reload();
+    if (shown === null || seen === null || seen === asked.current || held.current) return;
+    if (markOf(shown.weeks.flatMap((one) => (one.week === null ? [] : [one.week])), shown.weeks.flatMap((one) => one.shifts).slice(0, 398)) === seen) return;
+    const timer = setTimeout(() => {
+      if (held.current) return;
+      asked.current = seen;
+      void reload();
+    }, 500);
+    return () => clearTimeout(timer);
   }, [seen, shown, reload]);
 
-  return { setUp, data: shown, error, reload, retry: useCallback(() => (setError(null), setTurn((now) => now + 1)), []) };
+  return { setUp, data: shown, error, reload, hold, retry: useCallback(() => (setError(null), setTurn((now) => now + 1)), []) };
 }
 
 /** The days beside a week, for a way from one to the next. */

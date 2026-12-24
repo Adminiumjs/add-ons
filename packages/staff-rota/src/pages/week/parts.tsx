@@ -189,7 +189,9 @@ export function Warnings({ t, say, setUp, judged, locked, onKnow, onGo }: Warnin
   const jobName = (id: string): string => setUp.jobs.find((job) => job.id === id)?.name ?? '';
   return judged.flatMap(({ at, warnings }) =>
     warnings.map((warning) => {
-      const title = warningTitle(t, say, setUp, warning);
+      const whose = warningTitle(t, say, setUp, warning);
+      // Of two places at once, one that is about nobody in particular says which.
+      const title = warning.personId === null && judged.length > 1 ? t('week.warning.place', '{place}: {title}', { place: at.place.name, title: whose }) : whose;
       const known = whoKnows(t, setUp, at, warning);
       return (
         <div key={`${at.place.id} ${warning.key}`} className={`srw-warn ${warning.level === 'red' ? 'red' : ''}`} data-part="warning" data-rule={warning.rule}>

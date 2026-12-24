@@ -1,32 +1,44 @@
 /** The ports over the dashboard's own data kit. */
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { asDataError, listAll, useRead, useTreeWrite, useWrite } from '../shared/host.ts';
 import { Refusal, type Ports } from './ports.ts';
 
-/** Whatever the kit throws, as a refusal with Adminium's code. */
-const said = async <T>(act: Promise<T>): Promise<T> =>
-  act.catch((caught: unknown) => {
-    throw new Refusal(asDataError(caught));
-  });
+/**
+ * Whatever the kit throws, as a refusal with Adminium's code. Too many
+ * requests in a minute are waited out a little: nobody who takes sixty shifts
+ * back should be left with half of them.
+ */
+async function said<T>(act: () => Promise<T>, tries = 3): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await act();
+    } catch (caught) {
+      const error = asDataError(caught);
+      if (error.code !== 'RATE_LIMITED' || attempt >= tries) throw new Refusal(error);
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+    }
+  }
+}
 
+/** The same ports on every draw: the kit hands new objects while it saves, and a screen that keyed its reading on those would read without end. */
 export function usePorts(): Ports {
   const read = useRead();
-  const weeks = useWrite('weeks');
-  const shifts = useWrite('shifts');
-  const notes = useWrite('shift_notes');
+  const at = { weeks: useWrite('weeks'), shifts: useWrite('shifts'), shift_notes: useWrite('shift_notes') };
   const tree = useTreeWrite('weeks');
+  const latest = useRef({ at, tree });
+  latest.current = { at, tree };
   return useMemo<Ports>(() => {
-    const at = { weeks, shifts, shift_notes: notes };
+    const now = () => latest.current;
     return {
-      list: (table, filter = []) => said(listAll(read, table, { filter, sort: [{ column: 'id', direction: 'asc' }] })),
-      get: (table, key) => said(read.get(table, key)),
-      create: async (table, values) => (await said(at[table].create(values))).row,
-      createWeek: async (values, rows) => (await said(tree.create({ values, children: { shifts: rows.map((one) => ({ values: one })) } }))).row,
-      update: async (table, key, values) => (await said(at[table].update(key, values))).row,
+      list: (table, filter = []) => said(() => listAll(read, table, { filter, sort: [{ column: 'id', direction: 'asc' }] })),
+      get: (table, key) => said(() => read.get(table, key)),
+      create: async (table, values) => (await said(() => now().at[table].create(values))).row,
+      createWeek: async (values, rows) => (await said(() => now().tree.create({ values, children: { shifts: rows.map((one) => ({ values: one })) } }))).row,
+      update: async (table, key, values) => (await said(() => now().at[table].update(key, values))).row,
       changeEach: async (table, keys, values, from) =>
-        (await said(at[table].updateEach(keys, values, { from }))).map((one) => (one.ok ? { key: String(one.key), ok: true } : { key: String(one.key), ok: false, ...('error' in one ? { error: one.error } : {}) })),
-      remove: (table, key) => said(at[table].remove(key)),
+        (await said(() => now().at[table].updateEach(keys, values, { from }))).map((one) => (one.ok ? { key: String(one.key), ok: true } : { key: String(one.key), ok: false, ...('error' in one ? { error: one.error } : {}) })),
+      remove: (table, key) => said(() => now().at[table].remove(key), 16),
     };
-  }, [read, weeks, shifts, notes, tree]);
+  }, [read]);
 }

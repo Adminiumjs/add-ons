@@ -57,8 +57,9 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
   }, [ports, weekId]);
 
   const pick = useCallback((setUp: SetUp) => setUp.places.filter((place) => place.id === where?.placeId), [where?.placeId]);
-  const { setUp, data, error, reload, retry } = useWeek(ports, signed?.userId ?? null, pick, where?.weekOf ?? null, where?.placeId ?? '');
-  const { busy, trouble, clear, run } = useBusy(t, setUp, reload);
+  const read = useWeek(ports, signed?.userId ?? null, pick, where?.weekOf ?? null, where?.placeId ?? '');
+  const { setUp, data, error, retry } = read;
+  const { busy, trouble, clear, run } = useBusy(t, read);
   const at = data?.weeks[0];
   const warnings = useMemo(() => (setUp === null || data === null || at === undefined ? [] : warningsIn({ setUp, data, at, now })), [setUp, data, at, now]);
 
@@ -137,7 +138,7 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
         <div className={`srw-two ${width < 760 ? 'one' : ''}`}>
           <section className="srw-card" aria-label={t('week.publish.people', 'People')}>
             <h3 className="srw-pad" style={{ margin: 0 }}>
-              {!out ? t('week.publish.new', 'New: the whole week') : t('week.publish.some', '{count} of {of} have changes since it was published', { count: changed.length, of: people.length + changed.filter((member) => shiftsOf(member.id).length === 0).length })}
+              {!out ? t('week.publish.new', 'New: the whole week') : changed.length === 0 ? t('week.publish.unchanged', 'No changes since it was published') : t('week.publish.some', '{count} of {of} have changes since it was published', { count: changed.length, of: people.length + changed.filter((member) => shiftsOf(member.id).length === 0).length })}
             </h3>
             <ul className="srw-people">
               {(out ? changed : people).map((member) => (
@@ -230,7 +231,7 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
             )}
             {paperOnly.length === 0 ? null : (
               <Banner tone="info" icon="printer" title={t('week.publish.paperOnly', '{count, plural, one {# person has no account.} other {# people have no account.}}', { count: paperOnly.length })}>
-                {t('week.publish.printFor', '{count, plural, one {Print the week for {names}.} other {Print the weeks for {names}.}}', { count: paperOnly.length, names: say.list(paperOnly.map((member) => member.name)) })}
+                {t('week.publish.printFor', '{count, plural, one {Print the week for {names}} other {Print the weeks for {names}}}', { count: paperOnly.length, names: say.list(paperOnly.map((member) => member.name)) })}
                 <div style={{ marginTop: 8 }}>
                   <button type="button" className="srw-btn low" onClick={() => setPaper({ people: paperOnly.map((member) => member.id) })}>
                     <Icon name="printer" size={15} /> {t('week.publish.print', '{count, plural, one {Print # week} other {Print # weeks}}', { count: paperOnly.length })}

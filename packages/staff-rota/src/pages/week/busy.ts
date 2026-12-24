@@ -6,6 +6,7 @@ import { refusal } from '../shared/refusal.ts';
 import { Meanwhile } from './acts.ts';
 import type { SetUp } from './data.ts';
 import { refusalOf } from './ports.ts';
+import type { WeekRead } from './use-week.ts';
 
 export interface Trouble {
   title: string;
@@ -27,7 +28,7 @@ export function troubleOf(t: AddOnTranslate, setUp: SetUp | null, caught: unknow
   }
 }
 
-export function useBusy(t: AddOnTranslate, setUp: SetUp | null, reload: () => Promise<void>): { busy: boolean; trouble: Trouble | null; clear: () => void; run: (act: () => Promise<void>) => Promise<boolean> } {
+export function useBusy(t: AddOnTranslate, { setUp, reload, hold }: Pick<WeekRead, 'setUp' | 'reload' | 'hold'>): { busy: boolean; trouble: Trouble | null; clear: () => void; run: (act: () => Promise<void>) => Promise<boolean> } {
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const line = useRef<Promise<unknown>>(Promise.resolve());
@@ -36,6 +37,7 @@ export function useBusy(t: AddOnTranslate, setUp: SetUp | null, reload: () => Pr
   const run = useCallback((act: () => Promise<void>): Promise<boolean> => {
     // Two quick taps are two saves, one after the other: the second one sees what the first one did.
     const mine = line.current.then(async () => {
+      hold(true);
       setBusy(true);
       setTrouble(null);
       try {
@@ -47,11 +49,12 @@ export function useBusy(t: AddOnTranslate, setUp: SetUp | null, reload: () => Pr
         await latest.current.reload();
         return false;
       } finally {
+        hold(false);
         setBusy(false);
       }
     });
     line.current = mine;
     return mine;
-  }, []);
+  }, [hold]);
   return { busy, trouble, clear: useCallback(() => setTrouble(null), []), run };
 }

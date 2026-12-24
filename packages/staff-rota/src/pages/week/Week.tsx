@@ -58,7 +58,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const [found, setFound] = useState<{ day: string; place: string } | 'gone' | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [popped, setPopped] = useState<Popped | null>(null);
-  const [panel, setPanel] = useState<{ placeId: string; shiftId: string | null; start: Draft | null } | null>(null);
+  const [panel, setPanel] = useState<{ placeId: string; shiftId: string | null; start: Draft | null; ask?: boolean } | null>(null);
   const [moving, setMoving] = useState<Shift | null>(null);
   const [told, setTold] = useState<Told | null>(null);
   const [lineOpen, setLineOpen] = useState(false);
@@ -66,7 +66,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const [paper, setPaper] = useState<{ people?: readonly string[] } | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const side = useRef<HTMLDivElement>(null);
-  const closer = useRef<() => void>(() => undefined);
+  const closer = useRef<() => boolean>(() => true);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
@@ -103,8 +103,9 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
     },
     [placeAsked],
   );
-  const { setUp, data, error, reload, retry } = useWeek(ports, signed?.userId ?? null, pick, day, placeAsked ?? '');
-  const { busy, trouble, clear, run } = useBusy(t, setUp, reload);
+  const read = useWeek(ports, signed?.userId ?? null, pick, day, placeAsked ?? '');
+  const { setUp, data, error, retry } = read;
+  const { busy, trouble, clear, run } = useBusy(t, read);
 
   const judged = useMemo((): readonly Judgement[] => (setUp === null || data === null ? [] : data.weeks.map((at) => ({ at, warnings: warningsIn({ setUp, data, at, now }) }))), [setUp, data, now]);
   const jobName = (id: string): string => setUp?.jobs.find((job) => job.id === id)?.name ?? '';
@@ -145,10 +146,12 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
     clear();
     if (id !== null && id !== undefined) document.querySelector<HTMLElement>(`[data-shift="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   };
-  const openShift = (at: PlaceWeek, id: string): void => {
+  const openShift = (at: PlaceWeek, id: string, ask = false): void => {
     setPopped(null);
+    // Another shift is open with a change nobody saved: it asks first.
+    if (panel !== null && panel.shiftId !== id && !closer.current()) return;
     setTold(null);
-    setPanel({ placeId: at.place.id, shiftId: id, start: null });
+    setPanel({ placeId: at.place.id, shiftId: id, start: null, ask });
   };
   const notTold = (): void => setTold({ tone: 'warn', icon: 'triangle-alert', title: t('week.untold.title', 'Saved, but the message could not be written.'), body: t('week.untold.body', 'Tell the person yourself.') });
   /** The first thing a change brings, said beside it. */
@@ -235,7 +238,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
         tone: copied.left.length > 0 ? 'warn' : 'pos',
         icon: copied.left.length > 0 ? 'triangle-alert' : 'copy',
         title: what,
-        body: copied.left.length === 0 ? '' : t('week.copied.left', 'Open now, because they do not work here any more: {names}.', { names: say.list(copied.left) }),
+        body: copied.left.length === 0 ? '' : t('week.copied.left', 'Open now, because they do not work here any more: {names}', { names: say.list(copied.left) }),
         undo: () => {
           setTold(null);
           setProgress(t('week.emptying', 'Taking it back …'));
@@ -273,7 +276,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const panelShown = panel !== null && opened !== undefined && !over(opened.at) && (openedShift !== null ? openedShift.state !== 'cancelled' : panel.start !== null);
   const panelNode = panelShown && data !== null && (
     <ShiftPanel
-      key={panel.shiftId ?? 'new'}
+      key={`${panel.shiftId ?? 'new'} ${String(panel.ask ?? false)}`}
       t={t}
       say={say}
       setUp={setUp}
@@ -311,6 +314,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
       onPrint={(memberId) => setPaper({ people: [memberId] })}
       onClose={closePanel}
       closer={closer}
+      ask={panel.ask ?? false}
     />
   );
   const trouble_ = trouble === null ? null : (
@@ -352,6 +356,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
       onAdd={(at, draft, days) => void add(at, draft, days)}
       onOther={(at, start) => {
         setPopped(null);
+        if (panel !== null && !closer.current()) return;
         setTold(null);
         setPanel({ placeId: at.place.id, shiftId: null, start });
       }}
@@ -377,7 +382,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
         <div>
           <b>{t('week.empty.title', 'Nothing planned yet.')}</b>
         </div>
-        <p>{t('week.empty.body', 'Copy last week, or start with the first shift: click a cell.')}</p>
+        <p>{phone ? t('week.empty.phone', 'Copy last week, or start with the first shift: choose a day and a person.') : t('week.empty.body', 'Copy last week, or start with the first shift: click a cell.')}</p>
         <button type="button" className="srw-btn main" disabled={busy} onClick={() => copy(at, addDays(at.weekOf, -7))}>
           <Icon name="copy" /> {progress ?? t('week.copy', 'Copy last week')}
         </button>

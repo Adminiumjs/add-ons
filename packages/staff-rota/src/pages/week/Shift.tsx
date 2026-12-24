@@ -37,8 +37,10 @@ export interface PanelProps {
   onKnow: (warning: Warning) => void;
   onPrint: (memberId: string) => void;
   onClose: () => void;
-  /** What Esc and a click beside a panel do: this shift's own way out, which asks about a change that is not saved. */
-  closer: { current: () => void };
+  /** What Esc and a click beside a panel do: this shift's own way out, which asks once about a change that is not saved. False: it stays. */
+  closer: { current: () => boolean };
+  /** Opened to call it off: the question stands there already. */
+  ask: boolean;
 }
 
 /** What stands against one person, in a few words. */
@@ -66,7 +68,7 @@ function Note({ label, icon, placeholder, value, onSave }: { label: string; icon
   );
 }
 
-export function ShiftPanel({ t, say, setUp, data, at, now, shift, start, warnings, unseen, busy, onAdd, onChange, onOffer, onTakeAway, onNote, onKnow, onPrint, onClose, closer }: PanelProps): ReactNode {
+export function ShiftPanel({ t, say, setUp, data, at, now, shift, start, warnings, unseen, busy, onAdd, onChange, onOffer, onTakeAway, onNote, onKnow, onPrint, onClose, closer, ask }: PanelProps): ReactNode {
   const zone = at.place.zone;
   const out = at.week !== null && at.week.state !== 'draft';
   const together = shift === null || out;
@@ -77,7 +79,7 @@ export function ShiftPanel({ t, say, setUp, data, at, now, shift, start, warning
   const [jobId, setJobId] = useState(stored.jobId);
   const [memberId, setMemberId] = useState(stored.memberId);
   const [all, setAll] = useState(stored.memberId === null);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(ask);
   const [leaving, setLeaving] = useState(false);
   const [before, setBefore] = useState<{ member: string | null } | null>(null);
   const [tried, setTried] = useState(false);
@@ -123,9 +125,13 @@ export function ShiftPanel({ t, say, setUp, data, at, now, shift, start, warning
     if (draft === null) return;
     void (shift === null ? onAdd(draft) : save(edit));
   };
-  const close = (): void => {
-    if (shift !== null && together && (differs || draft === null)) return setLeaving(true);
+  const close = (): boolean => {
+    if (shift !== null && together && (differs || draft === null) && !leaving) {
+      setLeaving(true);
+      return false;
+    }
     onClose();
+    return true;
   };
   closer.current = close;
 
@@ -152,14 +158,15 @@ export function ShiftPanel({ t, say, setUp, data, at, now, shift, start, warning
     const against = againstText(t, setUp, one);
     const index = setUp.members.filter((other) => other.placeId === at.place.id).findIndex((other) => other.id === one.member.id);
     const is = hm(one.minutes);
-    const hours = one.agreed === null ? (on && !together ? is : t('week.pick.hours', 'would be {is}', { is })) : on && !together ? t('week.pick.has', '{is} of {agreed} agreed', { is, agreed: hm(one.agreed) }) : t('week.pick.would', 'would be {is} of {agreed} agreed', { is, agreed: hm(one.agreed) });
+    const has = on && (!together || !differs) && shift !== null;
+    const hours = one.agreed === null ? (has ? is : t('week.pick.hours', 'would be {is}', { is })) : has ? t('week.pick.has', '{is} of {agreed} agreed', { is, agreed: hm(one.agreed) }) : t('week.pick.would', 'would be {is} of {agreed} agreed', { is, agreed: hm(one.agreed) });
     return (
       <button key={one.member.id} type="button" className={`srw-pick ${on ? 'on' : ''}`} aria-pressed={on} disabled={busy} onClick={() => (on ? setAll(true) : choose(one.member.id))}>
         <Face name={one.member.name} index={index} />
         <span className="grow">
           <b>{one.member.name}</b>
           <span className="srw-sub" style={{ display: 'block' }}>
-            {against === '' || (on && !together) ? (
+            {against === '' || has ? (
               hours
             ) : (
               <>
