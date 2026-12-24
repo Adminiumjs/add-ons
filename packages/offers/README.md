@@ -16,6 +16,8 @@ Nothing is fetched from anywhere and no account is needed.
 - **Gift cards and store credit**, with every row that put value on one or
   took it off. A card never goes below nothing.
 - **What was applied** to each order line, as it read at that moment.
+- **Points**, if you switch them on: members, what their orders earned them, the
+  rewards they swap points for, levels, and the month each point ends in.
 
 ## How your tables use it
 
@@ -235,6 +237,49 @@ offer limited to that group is a member price.
   it or takes it away. Staff take anyone out by deleting their row.
 - A group's `members` counts only those in it now.
 
+## Points
+
+Off until a manager writes the terms members say yes to and switches it on. An
+order gives points by its money or by itself (a stamp card). Points are swapped
+for a reward: money off, or a thing. A reward is an ordinary voucher in the
+member's name, so everything that takes a voucher takes it. Points end with a
+month, 36 months after they were earned unless you set another figure, and a
+mail goes a month before.
+
+**An app takes part with postings on its own rows**, into the ledger `points`:
+
+- `points-earn`, from the order. **Post** when it is finished, **reverse** when
+  that is undone. `base` is what counts (goods after discounts), `member` a link
+  to `points_members` or `email` the address. The column behind `email` needs
+  `normalize: "email"`: an address is compared as it is stored. Nobody becomes a
+  member by an order.
+- `points-return`, from the refund row, with `order`, `amount`, `order_base` and
+  `order_total` (what the order came to, without gift cards sold on it).
+- `points-join`, `points-swap` (`kind`: `swap` or `undo`) and `points-close`
+  (`kind`: `leave`), from a row of the app's own where a guest asks for it. A swap
+  by a member's link needs `proof`: their address, or the last three digits of
+  their mobile. An app's role reads `points_members` and `points_rewards` through
+  its grants and never writes `points_actions`, which is for this add-on's own
+  screens. `points-join` also takes over a balance from before (`kept`, `ever`).
+
+**What a refund does.** The points of an order are always the rate on what is
+still paid of it. Where they are spent already, rewards nobody used are undone,
+the newest first. What is still missing leaves the member below nothing: the
+next orders fill it, and nobody is asked for money. While a member is below
+nothing, a reward they still hold rests (`vouchers.points_below`) and works
+again once the points are there.
+
+**A refund made at the payment provider**, and not in Adminium, makes no row, so
+its points stay until a manager takes them back by hand. By hand nobody is put
+below nothing.
+
+**Leaving** ends all points and takes the name, the address and the mobile off
+the member and off what they asked for. Rewards they have already stay theirs,
+unless they leave below nothing.
+
+A level is reached by the points ever earned, less what refunds took back, and
+can put its members in a group: that makes it a member price (above).
+
 ## What a signed-in customer holds
 
 Two reads on the app's key, for a verified session: the packs and vouchers held
@@ -265,20 +310,24 @@ as text, so the same input always gives the same answer.
 
 ## The screens
 
-An Overview and twelve lists come from the manifest. Four screens are code,
+An Overview and twelve lists come from the manifest. Six screens are code,
 each its own file under `dist/pages/`: **Discounts** (make one and try it on
 a sample order), **Issue** (a card, a voucher, a batch of codes or of printed
 cards, and a printed card activated when it is sold), **Look up** (scan or
 type a code, or an email address for credit) and **Offer rules** (say which of
-your own tables takes discounts, takes a card, sells one). Their words are in
+your own tables takes discounts, takes a card, sells one),
+**Points** (how they are earned, rewards, levels, terms) and **Members** (find
+one, take one in, swap, undo, join two that are one person). Their words are in
 `src/pages/strings/`, in eight languages; `node scripts/page-strings.mjs`
 rewrites the English file from the screens' own source.
 
 ## Mail, print and the balance door
 
-Seven emails: a gift card, credit, a voucher with a name on it, a reminder
+Ten emails: a gift card, credit, a voucher with a name on it, a reminder
 before a card's last day, a word to a card's recipient when the shop
-cancels it with its sale, and two about a pack (below). A card dated for a day is sent that morning. A card
+cancels it with its sale, two about a pack (below), and three about points: the
+welcome with the terms, points that end in a month, and a reward taken at the
+counter. A card dated for a day is sent that morning. A card
 sold online is told to be typed at checkout; one sold at a till, shown at the
 counter. A card
 and a voucher are drawn by `dist/documents.js` (`document-render@1`), on a

@@ -68,7 +68,8 @@ export class Caller {
       }
       const error = (parsed as { error?: { code?: string; details?: Row } } | null)?.error;
       const again = response.status === 429 || (response.status === 409 && error?.code === 'WRITE_CONFLICT');
-      if (again && attempt < tries) {
+      // Too many requests in a minute: waited out, as long as that minute lasts.
+      if (again && attempt < (response.status === 429 ? 25 : tries)) {
         await new Promise((resolve) => setTimeout(resolve, response.status === 429 ? 3000 : 150 + Math.random() * 200));
         continue;
       }
