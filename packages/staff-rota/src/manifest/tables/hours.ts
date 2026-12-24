@@ -45,7 +45,8 @@ const taps: Doc = {
     moment('received_at', 'Received at', { ...empty, rules: { stamp: { set: 'now', on: 'create', strict: true } } }),
     bool('late', 'Sent later', false),
     one('doubt', 'The time does not fit', { 'before-seen': 'Before the tablet was last heard', ahead: 'Ahead of the time', clock: 'The clock of the tablet was changed' }, empty),
-    one('via', 'By', { tablet: 'Tablet', phone: 'Phone' }, { default: 'phone' }),
+    // Always said, never assumed: a tap from a phone is the person's own, whatever other roles somebody has. A lead writes a correction, which says who and why.
+    one('via', 'By', { tablet: 'Tablet', phone: 'Phone', lead: 'Lead' }, { rules: { changes: [{ to: ['phone'], by: 'member_id.user_id' }] } }),
     text('device', 'Tablet', 80, empty),
     int('code_round', 'Start code', empty),
     account('by_id', 'Sent by', { stamp: { set: 'user-id', on: 'create', strict: true } }),
@@ -165,14 +166,16 @@ const corrections: Doc = {
     one('what', 'What', { times: 'Other times', 'no-break': 'There was no break', 'not-work': 'This was not work' }, { default: 'times' }),
     date('day', 'Day'),
     moment('in_at', 'In', { ...empty, rules: { requiredWhen: { column: 'what', in: ['times'] } } }),
-    moment('out_at', 'Out', { ...empty, rules: { requiredWhen: { column: 'what', in: ['times'] }, notBefore: { column: 'in_at', strict: true } } }),
+    moment('out_at', 'Out', { ...empty, rules: { requiredWhen: { column: 'what', in: ['times'] }, notBefore: { column: 'in_at' } } }),
     breakMinutes,
     text('reason', 'Reason', 300, { rules: { normalize: 'trim', validation: { minLength: 3 } } }),
     one('state', 'State', { asked: 'Asked', applied: 'Applied', refused: 'Refused', withdrawn: 'Withdrawn' }, {
       default: 'asked',
       // Nobody says yes, or no, to their own: a rule of the column, so it holds whatever roles somebody has.
-      rules: { changes: [{ to: ['applied', 'refused'], from: ['asked'], notBy: ['member_id.user_id'] }] },
+      // `account_then` too: taking an account off the person for a minute does not make the row somebody else's.
+      rules: { changes: [{ to: ['applied', 'refused'], from: ['asked'], notBy: ['member_id.user_id', 'account_then'] }] },
     }),
+    account('account_then', 'Account at the time', taken('member_id', 'user_id')),
     account('asked_by', 'Asked by', { stamp: { set: 'user-id', on: 'create', strict: true } }),
     account('decided_by', 'Decided by', stamped('user-id', 'state', ['applied', 'refused', 'withdrawn'])),
     moment('decided_at', 'Decided at', { ...empty, rules: stamped('now', 'state', ['applied', 'refused', 'withdrawn']) }),
@@ -189,7 +192,7 @@ const sheets: Doc = {
   unique: [['member_id', 'from_day']],
   indexes: [['state', 'from_day']],
   // Said on the sheet itself, as on the membership (never a listing of its own): its stays are reached through it, and a way is two links long at most.
-  belongs: [{ column: 'user_id' }, { via: 'place_id' }],
+  belongs: [{ column: 'user_id', identity: true }, { via: 'place_id' }],
   states: {
     column: 'state',
     initial: 'open',
@@ -211,7 +214,8 @@ const sheets: Doc = {
     int('minutes', 'Minutes', { ...empty, rules: { rollup: { from: 'stints', via: 'sheet_id', sum: 'minutes' } } }),
     int('questions', 'Questions', { ...empty, rules: { rollup: { from: 'stints', via: 'sheet_id', count: true, where: { column: 'state', eq: 'asks' } } } }),
     int('running', 'At work now', { ...empty, rules: { rollup: { from: 'stints', via: 'sheet_id', count: true, where: { column: 'state', eq: 'running' } } } }),
-    one('state', 'State', { open: 'Open', approved: 'Approved', changed: 'Changed since' }, { default: 'open', rules: { changes: [{ to: ['approved'], from: ['open', 'changed'], notBy: ['member_id.user_id'] }] } }),
+    one('state', 'State', { open: 'Open', approved: 'Approved', changed: 'Changed since' }, { default: 'open', rules: { changes: [{ to: ['approved'], from: ['open', 'changed'], notBy: ['member_id.user_id', 'account_then'] }] } }),
+    account('account_then', 'Account at the time', taken('person_id', 'user_id')),
     account('approved_by', 'Approved by', stamped('user-id', 'state', ['approved'])),
     moment('approved_at', 'Approved at', { ...empty, rules: stamped('now', 'state', ['approved']) }),
     receiptOf('hour_receipts'),

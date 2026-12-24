@@ -12,7 +12,13 @@ const people: Doc = {
   labelPlural: words('People'),
   keyField: 'short_name',
   unique: [['source_table', 'source_row']],
-  belongs: [{ column: 'user_id' }, { through: { table: 'members', link: 'person_id', via: 'place_id', while: { column: 'active', in: [true] } } }],
+  /*
+   * Read through the memberships alone: the person's own, and those of the
+   * places they share. `user_id` is not named here on purpose. When an account
+   * is closed, Adminium offers to hand over the rows such a column makes
+   * somebody's; a successor must never become the person, hours and all.
+   */
+  belongs: [{ through: { table: 'members', link: 'person_id', user: 'user_id' } }, { through: { table: 'members', link: 'person_id', via: 'place_id', while: { column: 'active', in: [true] } } }],
   columns: [
     pk,
     // Shown on a tablet at the counter: no link and no address fits in it.
@@ -37,7 +43,7 @@ const members: Doc = {
   labelPlural: words('Memberships'),
   keyField: 'short_name',
   unique: [['place_id', 'person_id']],
-  belongs: [{ column: 'user_id' }, { via: 'place_id' }],
+  belongs: [{ column: 'user_id', identity: true }, { via: 'place_id' }],
   // The most an app's own roles may be given: who is in, by a short name.
   appGrants: { actions: ['read'], readable: ['id', 'short_name', 'clock_state'] },
   columns: [
@@ -72,10 +78,11 @@ const personPrivate: Doc = {
   label: words('Personal details'),
   labelPlural: words('Personal details'),
   keyField: 'full_name',
-  belongs: [{ via: 'person_id' }],
+  belongs: [{ column: 'user_id', identity: true }],
   columns: [
     pk,
     fk('person_id', 'Person', 'people', { unique: true }),
+    account('user_id', 'Account', follows('person_id', 'user_id')),
     text('full_name', 'Full name', 120, { rules: { personal: true } }),
     text('email', 'Email', 254, { ...empty, rules: { ...personal, normalize: 'email', validation: { format: 'email' } } }),
     date('started_on', 'Started on', empty),

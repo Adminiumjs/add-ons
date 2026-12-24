@@ -79,6 +79,21 @@ export class Caller {
       return { status: response.status, body: parsed as T, code: error?.code, details: error?.details ?? {} };
     }
   }
+  /** Every live frame of a channel, as this person's browser hears it, until `stop`. */
+  async listen(channel: string): Promise<{ frames: string[]; answer: string; stop(): void }> {
+    const socket = new WebSocket(`${this.base.replace('http', 'ws')}/ws`, { headers: { cookie: this.cookie, origin: this.base } } as never);
+    const frames: string[] = [];
+    let answer = '';
+    socket.addEventListener('message', (event) => {
+      const said = String(event.data);
+      if (answer === '' && said.includes(channel)) answer = said;
+      else frames.push(said);
+    });
+    await until(async () => (socket.readyState === 1 ? true : undefined), 'a live connection', 10_000);
+    socket.send(JSON.stringify({ op: 'subscribe', channel }));
+    await until(async () => (answer === '' ? undefined : true), 'an answer to a subscription', 10_000);
+    return { frames, answer, stop: () => socket.close() };
+  }
   async signIn(email = this.email, password = this.password): Promise<void> {
     [this.email, this.password] = [email, password];
     ok(await this.send('POST', '/api/v1/auth/login', { email, password }));
@@ -262,6 +277,8 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
     /** The other server of the same business; the same one again where the database is a file. */
     second,
     at,
+    /** A table's full name, as an export or a live channel asks for it. */
+    idOf: (table: string): string => ids[`${prefix}${table}`]!,
     rows,
     save,
     change,

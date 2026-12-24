@@ -62,9 +62,9 @@ const shifts: Doc = {
     text('job_name', 'Job name', 60, { ...empty, rules: follows('job_id', 'name') }),
     date('day', 'Day'),
     moment('starts_at', 'Starts'),
-    moment('ends_at', 'Ends', { rules: { notBefore: { column: 'starts_at', strict: true } } }),
+    moment('ends_at', 'Ends', { rules: { notBefore: { column: 'starts_at' } } }),
     int('break_minutes', 'Break, minutes', { default: 0, rules: { validation: { min: 0, max: 240 } } }),
-    int('planned_minutes', 'Minutes', { ...empty, rules: { formula: { round: { sub: [{ mul: [{ hoursBetween: ['starts_at', 'ends_at'] }, 60] }, 'break_minutes'] } } } }),
+    int('planned_minutes', 'Minutes', { ...empty, rules: { formula: { round: { sub: [{ mul: [{ hoursBetween: ['starts_at', 'ends_at'] }, 60] }, 'break_minutes'] } }, validation: { min: 0 } } }),
     one('state', 'State', { draft: 'Draft', open: 'Open', assigned: 'Given', cancelled: 'Cancelled' }, { default: 'draft' }),
     bool('changed_since', 'Changed since published', false),
     moment('seen_at', 'Change seen at', { ...empty, rules: { rollup: { from: 'shift_notes', via: 'shift_id', latest: { of: 'created_at', by: 'created_at' }, where: { column: 'what', eq: 'seen' } } } }),
@@ -74,8 +74,9 @@ const shifts: Doc = {
 
 /**
  * A note has one reader, so it is no column of the shift: what is for the
- * lead is never read by staff. The person of a note is always the person of
- * its shift. "Seen" is a note too: staff may add one and change no shift.
+ * lead is never read by staff. A note does not move on with the
+ * shift to its next person. "Seen" is a note too: staff may add one and
+ * change no shift.
  */
 const shiftNotes: Doc = {
   ref: 'shift_notes',
@@ -85,14 +86,18 @@ const shiftNotes: Doc = {
   columns: [
     pk,
     fk('shift_id', 'Shift', 'shifts'),
-    fk('member_id', 'Membership', 'members', { ...empty, rules: follows('shift_id', 'member_id') }),
+    // Whose note it is: the writer's own membership, or the person a lead writes to. Empty on a shift nobody has.
+    fk('member_id', 'Membership', 'members', empty),
+    fk('has_shift', 'Has the shift', 'members', { ...empty, hidden: true, rules: taken('shift_id', 'member_id') }),
     one('for_whom', 'For', { lead: 'The lead', person: 'The person' }, { default: 'lead' }),
-    one('what', 'What', { note: 'Note', seen: 'Seen' }, { default: 'note' }),
+    // Only the person of the shift can say they have seen it.
+    one('what', 'What', { note: 'Note', seen: 'Seen' }, { default: 'note', rules: { changes: [{ to: ['seen'], by: 'has_shift.user_id' }] } }),
     text('text', 'Text', 500, empty),
     { ...madeAt, nullable: true },
   ],
 };
 
+const FITS = { column: 'fits', eq: 1 };
 const requests: Doc = {
   ref: 'requests',
   label: words('Request'),
@@ -105,13 +110,13 @@ const requests: Doc = {
     moves: {
       // A swap needs the other person first. Taking an open shift, or giving one away, goes straight to the lead.
       asked: [
-        { to: 'agreed', requires: { where: [{ column: 'kind', eq: 'swap' }] } },
-        { to: 'approved', roles: ['planner', 'lead'], requires: { where: [{ column: 'kind', in: ['take', 'drop'] }] } },
+        { to: 'agreed', requires: { where: [{ column: 'kind', eq: 'swap' }, FITS] } },
+        { to: 'approved', roles: ['planner', 'lead'], requires: { where: [{ column: 'kind', in: ['take', 'drop'] }, FITS] } },
         'refused',
         'withdrawn',
         'over',
       ],
-      agreed: [{ to: 'approved', roles: ['planner', 'lead'] }, 'refused', 'withdrawn', 'over'],
+      agreed: [{ to: 'approved', roles: ['planner', 'lead'], requires: { where: [FITS] } }, 'refused', 'withdrawn', 'over'],
       approved: [],
       refused: [],
       withdrawn: [],
@@ -127,10 +132,14 @@ const requests: Doc = {
     pk,
     one('kind', 'Kind', { take: 'Take an open shift', drop: 'Give a shift away', swap: 'Swap' }),
     fk('shift_id', 'Shift', 'shifts', { rules: { linkable: { where: [{ column: 'state', in: ['open', 'assigned'] }] } } }),
-    fk('other_shift_id', 'Other shift', 'shifts', { ...empty, rules: { requiredWhen: { column: 'kind', in: ['swap'] }, linkable: { where: [{ column: 'state', eq: 'assigned' }], same: [{ column: 'member_id', as: 'to_member' }] } } }),
+    fk('other_shift_id', 'Other shift', 'shifts', { ...empty, rules: { requiredWhen: { column: 'kind', in: ['swap'] }, linkable: { where: [{ column: 'state', eq: 'assigned' }] } } }),
     // Only the person themselves asks, whatever roles they hold.
     fk('from_member', 'From', 'members', { rules: { changes: [{ by: 'from_member.user_id' }] } }),
-    fk('to_member', 'To', 'members', { ...empty, rules: { requiredWhen: { column: 'kind', in: ['swap'] } } }),
+    // Whoever has the other shift: nobody names a colleague's membership, which they do not read.
+    fk('to_member', 'To', 'members', { ...empty, rules: taken('other_shift_id', 'member_id') }),
+    fk('gives_member', 'Has the shift', 'members', { ...empty, hidden: true, rules: taken('shift_id', 'member_id') }),
+    // Yes for an open shift, or for one's own: nobody gives away a colleague's.
+    int('fits', 'Theirs to ask', { ...empty, hidden: true, rules: { formula: { if: [{ eq: ['kind', 'take'] }, { if: [{ isNull: 'gives_member' }, 1, 0] }, { if: [{ same: ['gives_member', 'from_member'] }, 1, 0] }] } } }),
     one('state', 'State', { asked: 'Asked', agreed: 'Agreed', approved: 'Approved', refused: 'Refused', withdrawn: 'Withdrawn', over: 'Over' }, {
       default: 'asked',
       rules: {

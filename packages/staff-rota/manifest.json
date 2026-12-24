@@ -813,7 +813,11 @@
         ],
         "belongs": [
           {
-            "column": "user_id"
+            "through": {
+              "table": "members",
+              "link": "person_id",
+              "user": "user_id"
+            }
           },
           {
             "through": {
@@ -935,7 +939,8 @@
         ],
         "belongs": [
           {
-            "column": "user_id"
+            "column": "user_id",
+            "identity": true
           },
           {
             "via": "place_id"
@@ -1207,7 +1212,8 @@
         "keyField": "full_name",
         "belongs": [
           {
-            "via": "person_id"
+            "column": "user_id",
+            "identity": true
           }
         ],
         "columns": [
@@ -1224,6 +1230,25 @@
               "en-US": "Person"
             },
             "unique": true
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "person_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
           },
           {
             "ref": "full_name",
@@ -2156,8 +2181,7 @@
             },
             "rules": {
               "notBefore": {
-                "column": "starts_at",
-                "strict": true
+                "column": "starts_at"
               }
             }
           },
@@ -2200,6 +2224,9 @@
                     "break_minutes"
                   ]
                 }
+              },
+              "validation": {
+                "min": 0
               }
             }
           },
@@ -2319,14 +2346,22 @@
             "label": {
               "en-US": "Membership"
             },
+            "nullable": true
+          },
+          {
+            "ref": "has_shift",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Has the shift"
+            },
             "nullable": true,
+            "hidden": true,
             "rules": {
               "copy": {
                 "via": "shift_id",
                 "from": "member_id",
-                "mode": "always",
-                "follow": true,
-                "clearsWithLink": true
+                "mode": "always"
               }
             }
           },
@@ -2366,6 +2401,14 @@
             },
             "default": "note",
             "rules": {
+              "changes": [
+                {
+                  "to": [
+                    "seen"
+                  ],
+                  "by": "has_shift.user_id"
+                }
+              ],
               "enumLabels": {
                 "labels": {
                   "note": {
@@ -2438,6 +2481,10 @@
                     {
                       "column": "kind",
                       "eq": "swap"
+                    },
+                    {
+                      "column": "fits",
+                      "eq": 1
                     }
                   ]
                 }
@@ -2456,6 +2503,10 @@
                         "take",
                         "drop"
                       ]
+                    },
+                    {
+                      "column": "fits",
+                      "eq": 1
                     }
                   ]
                 }
@@ -2470,7 +2521,15 @@
                 "roles": [
                   "planner",
                   "lead"
-                ]
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "fits",
+                      "eq": 1
+                    }
+                  ]
+                }
               },
               "refused",
               "withdrawn",
@@ -2581,12 +2640,6 @@
                     "column": "state",
                     "eq": "assigned"
                   }
-                ],
-                "same": [
-                  {
-                    "column": "member_id",
-                    "as": "to_member"
-                  }
                 ]
               }
             }
@@ -2615,10 +2668,68 @@
             },
             "nullable": true,
             "rules": {
-              "requiredWhen": {
-                "column": "kind",
-                "in": [
-                  "swap"
+              "copy": {
+                "via": "other_shift_id",
+                "from": "member_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "gives_member",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Has the shift"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "shift_id",
+                "from": "member_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "fits",
+            "type": "int",
+            "label": {
+              "en-US": "Theirs to ask"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "take"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "isNull": "gives_member"
+                      },
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "same": [
+                          "gives_member",
+                          "from_member"
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  }
                 ]
               }
             }
@@ -3052,13 +3163,21 @@
             "type": "enum",
             "enum": [
               "tablet",
-              "phone"
+              "phone",
+              "lead"
             ],
             "label": {
               "en-US": "By"
             },
-            "default": "phone",
             "rules": {
+              "changes": [
+                {
+                  "to": [
+                    "phone"
+                  ],
+                  "by": "member_id.user_id"
+                }
+              ],
               "enumLabels": {
                 "labels": {
                   "tablet": {
@@ -3066,6 +3185,9 @@
                   },
                   "phone": {
                     "en-US": "Phone"
+                  },
+                  "lead": {
+                    "en-US": "Lead"
                   }
                 }
               }
@@ -3864,8 +3986,7 @@
                 ]
               },
               "notBefore": {
-                "column": "in_at",
-                "strict": true
+                "column": "in_at"
               }
             }
           },
@@ -3921,7 +4042,8 @@
                     "asked"
                   ],
                   "notBy": [
-                    "member_id.user_id"
+                    "member_id.user_id",
+                    "account_then"
                   ]
                 }
               ],
@@ -3940,6 +4062,23 @@
                     "en-US": "Withdrawn"
                   }
                 }
+              }
+            }
+          },
+          {
+            "ref": "account_then",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account at the time"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "member_id",
+                "from": "user_id",
+                "mode": "always"
               }
             }
           },
@@ -4062,7 +4201,8 @@
         ],
         "belongs": [
           {
-            "column": "user_id"
+            "column": "user_id",
+            "identity": true
           },
           {
             "via": "place_id"
@@ -4277,7 +4417,8 @@
                     "changed"
                   ],
                   "notBy": [
-                    "member_id.user_id"
+                    "member_id.user_id",
+                    "account_then"
                   ]
                 }
               ],
@@ -4293,6 +4434,23 @@
                     "en-US": "Changed since"
                   }
                 }
+              }
+            }
+          },
+          {
+            "ref": "account_then",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account at the time"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "person_id",
+                "from": "user_id",
+                "mode": "always"
               }
             }
           },
@@ -5743,7 +5901,6 @@
           "rows": {
             "read": {
               "reach": "own",
-              "via": "person_id",
               "by": "user_id"
             }
           }
@@ -5853,6 +6010,7 @@
           },
           "creatable": [
             "shift_id",
+            "member_id",
             "for_whom",
             "what",
             "text"
@@ -5895,7 +6053,6 @@
             "shift_id",
             "other_shift_id",
             "from_member",
-            "to_member",
             "note",
             "client_key"
           ],
@@ -5921,6 +6078,7 @@
           },
           "creatable": [
             "member_id",
+            "via",
             "kind",
             "said_at",
             "said_on",
@@ -5928,7 +6086,12 @@
             "break_said",
             "late",
             "client_key"
-          ]
+          ],
+          "creatableValues": {
+            "via": [
+              "phone"
+            ]
+          }
         },
         "stints": {
           "rows": {
