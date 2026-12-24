@@ -80,6 +80,8 @@ export interface WeekToCheck {
   /** The days asked about. Left out: every day there is a shift on. */
   from?: string;
   to?: string;
+  /** The shifts asked about, where others are known too (another place's): those count for a sum or a rest, and are not warned of by themselves. */
+  about?: (shift: PlannedShift) => boolean;
   /** Hours really worked, and not a week to come. */
   worked?: boolean;
   away?: readonly Absence[];
@@ -170,7 +172,8 @@ const WHOLE_WEEK: readonly Rule[] = ['week', 'weekDays'];
 
 export function warningsOf(week: WeekToCheck): readonly Warning[] {
   const out: Warning[] = [];
-  const asked = (day: string): boolean => (week.from === undefined || day >= week.from) && (week.to === undefined || day <= week.to);
+  const within = (day: string): boolean => (week.from === undefined || day >= week.from) && (week.to === undefined || day <= week.to);
+  const asked = (shift: PlannedShift): boolean => within(shift.day) && (week.about === undefined || week.about(shift));
   const add = (rule: Rule, personId: string | null, shifts: readonly PlannedShift[], values: Warning['values'] = {}): void => {
     const days = shifts.map((shift) => shift.day).sort();
     const shiftIds = shifts.map((shift) => shift.id);
@@ -183,7 +186,7 @@ export function warningsOf(week: WeekToCheck): readonly Warning[] {
 
   for (const [personId, all] of people) {
     const shifts = [...all].sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt);
-    const mine = shifts.filter((shift) => asked(shift.day));
+    const mine = shifts.filter(asked);
     if (mine.length === 0) continue;
 
     if (week.worked !== true) {
@@ -203,13 +206,13 @@ export function warningsOf(week: WeekToCheck): readonly Warning[] {
 
     // Two at once: the pair, whichever began first.
     shifts.forEach((shift, i) => {
-      for (const other of shifts.slice(i + 1)) if (overlap(shift, other) && (asked(shift.day) || asked(other.day))) add('twice', personId, [shift, other]);
+      for (const other of shifts.slice(i + 1)) if (overlap(shift, other) && (asked(shift) || asked(other))) add('twice', personId, [shift, other]);
     });
 
     const days = new Map<string, PlannedShift[]>();
     for (const shift of shifts) days.set(shift.day, [...(days.get(shift.day) ?? []), shift]);
     for (const [day, list] of days) {
-      if (!asked(day)) continue;
+      if (!list.some(asked)) continue;
       const numbers = week.numbersOf(personId, day);
       const minutes = list.reduce((sum, shift) => sum + workedMinutes(shift), 0);
       const young = numbers.between !== null;
@@ -225,13 +228,13 @@ export function warningsOf(week: WeekToCheck): readonly Warning[] {
       if (had < wanted) add('break', personId, list, { is: had, set: wanted, after: minutes > numbers.break2After * 60 ? numbers.break2After * 60 : numbers.break1After * 60 });
       if (week.worked === true) {
         for (const shift of list) {
-          if (shift.breaks === undefined) continue;
+          if (shift.breaks === undefined || !asked(shift)) continue;
           const unbroken = longestUnbroken(shift, numbers);
           if (unbroken > numbers.longestWithoutBreak * 60 + numbers.askAfter) add('unbroken', personId, [shift], { is: unbroken, set: numbers.longestWithoutBreak * 60 });
         }
       }
       if (numbers.between !== null) {
-        for (const shift of list) {
+        for (const shift of list.filter(asked)) {
           const starts = clockAt(shift.zone, shift.startsAt);
           const ends = clockAt(shift.zone, shift.endsAt);
           if (starts < numbers.between.from) add('youngFrom', personId, [shift], { is: starts, set: numbers.between.from });
@@ -243,7 +246,7 @@ export function warningsOf(week: WeekToCheck): readonly Warning[] {
     // Rest is what lies between two days of work: between two shifts of one day it is a break.
     let before: PlannedShift | undefined;
     for (const shift of shifts) {
-      if (before !== undefined && before.day !== shift.day && shift.startsAt >= before.endsAt && (asked(shift.day) || asked(before.day))) {
+      if (before !== undefined && before.day !== shift.day && shift.startsAt >= before.endsAt && (asked(shift) || asked(before))) {
         const rest = minutesBetween(before.endsAt, shift.startsAt);
         const set = week.numbersOf(personId, shift.day).restHours * 60;
         if (rest < set) add('rest', personId, [before, shift], { is: rest, set });
@@ -253,15 +256,16 @@ export function warningsOf(week: WeekToCheck): readonly Warning[] {
 
     const first = week.numbersOf(personId, mine[0]!.day);
     if (week.from !== undefined && week.to !== undefined) {
-      const minutes = mine.reduce((sum, shift) => sum + workedMinutes(shift), 0);
-      if (minutes > first.weekHours * 60) add('week', personId, mine, { is: minutes, set: first.weekHours * 60 });
-      const count = new Set(mine.map((shift) => shift.day)).size;
-      if (count > first.weekDays) add('weekDays', personId, mine, { is: count, set: first.weekDays });
+      const whole = shifts.filter((shift) => within(shift.day));
+      const minutes = whole.reduce((sum, shift) => sum + workedMinutes(shift), 0);
+      if (minutes > first.weekHours * 60) add('week', personId, whole, { is: minutes, set: first.weekHours * 60 });
+      const count = new Set(whole.map((shift) => shift.day)).size;
+      if (count > first.weekDays) add('weekDays', personId, whole, { is: count, set: first.weekDays });
       if (week.sundays === true) {
         for (let day = addDays(week.from, -6); day <= week.to; day = addDays(day, 1)) {
           if (weekday(day) !== 6 || !days.has(day)) continue;
           const after = Array.from({ length: 6 }, (_, i) => days.get(addDays(day, i + 1)));
-          if (after.every((list) => list !== undefined) && after.some((list) => asked(list![0]!.day))) add('sunday', personId, [days.get(day)![0]!, after[5]![0]!]);
+          if (after.every((list) => list !== undefined) && after.some((list) => list!.some(asked))) add('sunday', personId, [days.get(day)![0]!, after[5]![0]!]);
         }
       }
     }
@@ -271,7 +275,7 @@ export function warningsOf(week: WeekToCheck): readonly Warning[] {
   if (week.notice !== undefined && week.notice.days > 0) {
     const { days: set, toldOn } = week.notice;
     const late = week.shifts.flatMap((shift) => {
-      const told = shift.personId === null || !asked(shift.day) ? null : toldOn(shift);
+      const told = shift.personId === null || !asked(shift) ? null : toldOn(shift);
       return told === null || fullDaysBetween(told, shift.day) >= set ? [] : [{ shift, days: fullDaysBetween(told, shift.day) }];
     });
     if (week.notice.each === true) for (const { shift, days } of late) add('late', shift.personId, [shift], { is: days, set });
