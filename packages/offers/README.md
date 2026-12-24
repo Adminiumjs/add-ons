@@ -252,7 +252,9 @@ mail goes a month before.
   that is undone. `base` is what counts (goods after discounts), `member` a link
   to `points_members` or `email` the address. The column behind `email` needs
   `normalize: "email"`: an address is compared as it is stored. Nobody becomes a
-  member by an order.
+  member by an order. **`base` must stand still once the order is finished**: a
+  column a posting reads cannot change while the posting stands. Never give it a
+  figure that a later refund lowers; the refund has a posting of its own:
 - `points-return`, from the refund row, with `order`, `amount`, `order_base` and
   `order_total` (what the order came to, without gift cards sold on it).
 - `points-join`, `points-swap` (`kind`: `swap` or `undo`) and `points-close`
@@ -269,6 +271,13 @@ next orders fill it, and nobody is asked for money. While a member is below
 nothing, a reward they still hold rests (`vouchers.points_below`) and works
 again once the points are there.
 
+Points that had already ended unused are gone, and a refund does not ask for
+them. A refund also never gives points.
+
+**No sale fails because of points.** A member has at most 2,000,000,000 points.
+An order that would give more gives what fits, and is finished like any other.
+By hand, or by joining two members, more than that is refused.
+
 **A refund made at the payment provider**, and not in Adminium, makes no row, so
 its points stay until a manager takes them back by hand. By hand nobody is put
 below nothing.
@@ -276,6 +285,25 @@ below nothing.
 **Leaving** ends all points and takes the name, the address and the mobile off
 the member and off what they asked for. Rewards they have already stay theirs,
 unless they leave below nothing.
+
+**Two members who are one person** are joined by a manager. Points, months and
+rewards nobody used yet move to the one who stays. The other row stays as a sign:
+its `state` is `left`, `merged_into` names the one who stays, and it keeps its
+address, so orders still open and orders under the old address give their points
+to the one who stays. An app that finds a member by an address follows
+`merged_into`. A member others were joined into always has to be the one who
+stays.
+
+**Somebody asks to be erased.** Erasing an address on Adminium's privacy page
+takes the name, the address and the mobile off the member with that address, off
+their months, their groups, their rewards from points and the mails that wait.
+The sums stay and are nobody's. The address of somebody who was joined into
+another member is erased by itself. Three things to know:
+
+- A member known by a mobile alone has no address to erase by: let them leave.
+- The privacy page's search does not list these rows yet; open the member on the
+  Members page to tell them what is kept.
+- What an app keeps of its own about joining or swapping is that app's to declare.
 
 A level is reached by the points ever earned, less what refunds took back, and
 can put its members in a group: that makes it a member price (above).
