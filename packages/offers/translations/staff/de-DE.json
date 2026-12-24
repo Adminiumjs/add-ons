@@ -648,7 +648,7 @@
   "points.counts.shop": "Zählt, wenn das Paket rausgeht. Versand zählt nicht.",
   "points.earn.by": "Punkte gibt es",
   "points.earn.byMoney": "Nach Betrag",
-  "points.earn.byOrder": "Pro Bestellung",
+  "points.earn.byOrder": "Je Bestellung",
   "points.earn.each": "Punkte je {one}",
   "points.earn.eachOrder": "Punkte je Bestellung",
   "points.earn.from": "Punkte ab Bestellwert",

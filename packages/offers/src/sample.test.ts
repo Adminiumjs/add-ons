@@ -41,7 +41,7 @@ describe('the sample file', () => {
   });
 
   it('holds these rows, and settings only where there are none yet', () => {
-    expect(Object.fromEntries(file.tables.map((table) => [table.ref, table.rows.length]))).toEqual({ settings: 1, groups: 4, group_members: 8, reasons: 4, ceilings: 2, offers: 8, offer_targets: 2, codes: 3, voucher_batches: 1, points_rewards: 5, points_levels: 3, points_members: 8, points_lots: 18, vouchers: 210, voucher_actions: 9, gift_cards: 12, card_ledger: 21, redemptions: 174, applied: 263, points_entries: 38 });
+    expect(Object.fromEntries(file.tables.map((table) => [table.ref, table.rows.length]))).toEqual({ settings: 1, groups: 4, group_members: 8, reasons: 4, ceilings: 2, offers: 8, offer_targets: 2, codes: 3, voucher_batches: 1, points_rewards: 5, points_levels: 3, points_members: 8, points_lots: 19, vouchers: 210, voucher_actions: 9, gift_cards: 12, card_ledger: 21, redemptions: 174, applied: 263, points_entries: 38 });
     expect(file.tables.filter((table) => table.onlyIfEmpty === true).map((table) => table.ref)).toEqual(['settings']);
     // No receipt, no hand action on a card and no mail is made up: a sample's history sends nothing and undoes nothing.
     for (const never of ['postings', 'card_actions', 'points_actions', 'points_adjustments', 'messages', 'batch_chunks', 'offer_breaks']) expect(file.tables.map((table) => table.ref)).not.toContain(never);

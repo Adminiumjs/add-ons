@@ -30,7 +30,8 @@ function walk(dir: string): string[] {
 
 const read = (file: string) => readFileSync(file, 'utf8');
 const ALL = walk(SRC).filter((file) => /\.(ts|tsx)$/.test(file));
-const SHIPPED = ALL.filter((file) => !file.includes('.test.') && !file.includes(`${'testing'}/`));
+/** Neither a test's own helper nor the runs against a real server is built into anything. */
+const SHIPPED = ALL.filter((file) => !file.includes('.test.') && !file.includes(`${'testing'}/`) && !file.includes('/contract/'));
 /** The files whose code is compiled into the file that decides: its entry, and the folders it is built from. */
 const DECIDING = ['adjust/', 'rows/'];
 const SERVER = SHIPPED.filter((file) => ['server.ts', 'units.ts'].includes(relative(SRC, file)) || DECIDING.some((folder) => relative(SRC, file).startsWith(folder)));
