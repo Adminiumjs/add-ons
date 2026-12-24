@@ -1,0 +1,161 @@
+/**
+ * WHO WORKS WHERE. A person is one row; a MEMBERSHIP is one person at one
+ * place, and everything that is theirs hangs on that row: what they are at
+ * one place says nothing about another.
+ */
+import { account, bool, clockTime, date, empty, fk, follows, int, madeAt, moment, one, personal, pk, receiptOf, text, words, type Doc } from '../words.ts';
+
+/** Seen by the colleagues of the person's places: a short name and a colour, nothing else. */
+const people: Doc = {
+  ref: 'people',
+  label: words('Person'),
+  labelPlural: words('People'),
+  keyField: 'short_name',
+  unique: [['source_table', 'source_row']],
+  belongs: [{ column: 'user_id' }, { through: { table: 'members', link: 'person_id', via: 'place_id', while: { column: 'active', in: [true] } } }],
+  columns: [
+    pk,
+    // Shown on a tablet at the counter: no link and no address fits in it.
+    text('short_name', 'Short name', 60, { rules: { personal: true, plainText: { digits: 2, max: 60 } } }),
+    text('colour', 'Colour', 24, empty),
+    { ...account('user_id', 'Account'), unique: true },
+    text('source_table', 'Kept in', 96, { ...empty, rules: { tableRef: true } }),
+    text('source_row', 'Kept as', 64, empty),
+    bool('active', 'Works here', true),
+    madeAt,
+  ],
+};
+
+/**
+ * What stands here beside the name is for the tablet at the door and for the
+ * lead. Colleagues never read this table: they see each other's short names
+ * in `people` and each other's shifts, and that is all.
+ */
+const members: Doc = {
+  ref: 'members',
+  label: words('Membership'),
+  labelPlural: words('Memberships'),
+  keyField: 'short_name',
+  unique: [['place_id', 'person_id']],
+  belongs: [{ column: 'user_id' }, { via: 'place_id' }],
+  // The most an app's own roles may be given: who is in, by a short name.
+  appGrants: { actions: ['read'], readable: ['id', 'short_name', 'clock_state'] },
+  columns: [
+    pk,
+    fk('place_id', 'Place', 'places'),
+    fk('person_id', 'Person', 'people'),
+    text('short_name', 'Short name', 60, { ...empty, rules: { personal: true, ...follows('person_id', 'short_name') } }),
+    text('colour', 'Colour', 24, { ...empty, rules: follows('person_id', 'colour') }),
+    account('user_id', 'Account', follows('person_id', 'user_id')),
+    text('time_zone', 'Time zone', 64, { ...empty, rules: follows('place_id', 'time_zone') }),
+    int('staff_no', 'Staff number', { ...empty, rules: { validation: { min: 1, max: 999999 } } }),
+    bool('lead', 'Leads this place', false),
+    bool('active', 'Works here', true),
+    // A tap is kept even while its hours cannot be worked out: they are worked out later. Never switched off by a person.
+    bool('taps_kept', 'Taps are always kept', true, { hidden: true }),
+    // What the ledger writes for the door: the same at every place of the person, but for the hours of the week.
+    one('clock_state', 'Clock', { out: 'Out', in: 'In', break: 'On a break' }, { default: 'out' }),
+    moment('since', 'Since', empty),
+    moment('ask_at', 'Ask from', empty),
+    moment('break_due_at', 'Break due at', empty),
+    date('week_of', 'Week counted', empty),
+    int('week_minutes', 'Minutes this week', empty),
+    date('changed_day', 'Day a lead changed', empty),
+    int('changed_minutes', 'Minutes that day', empty),
+    text('changed_why', 'Why it was changed', 200, empty),
+    madeAt,
+  ],
+};
+
+const personPrivate: Doc = {
+  ref: 'person_private',
+  label: words('Personal details'),
+  labelPlural: words('Personal details'),
+  keyField: 'full_name',
+  belongs: [{ via: 'person_id' }],
+  columns: [
+    pk,
+    fk('person_id', 'Person', 'people', { unique: true }),
+    text('full_name', 'Full name', 120, { rules: { personal: true } }),
+    text('email', 'Email', 254, { ...empty, rules: { ...personal, normalize: 'email', validation: { format: 'email' } } }),
+    date('started_on', 'Started on', empty),
+    date('left_on', 'Left on', empty),
+    text('note', 'Note', 500, { ...empty, rules: personal }),
+  ],
+};
+
+const memberPrivate: Doc = {
+  ref: 'member_private',
+  label: words('Details at a place'),
+  labelPlural: words('Details at a place'),
+  belongs: [{ via: 'member_id' }],
+  columns: [
+    pk,
+    fk('member_id', 'Membership', 'members', { unique: true }),
+    text('phone', 'Phone', 40, { ...empty, rules: personal }),
+    text('personnel_no', 'Number for payroll', 40, { ...empty, rules: personal }),
+    { ref: 'hours_week', type: 'decimal', scale: 2, nullable: true, label: words('Agreed hours a week'), rules: { validation: { min: 0, max: 168 } } },
+    // The day somebody turns 18, and no birth date: it is all a warning needs.
+    date('under_18_until', 'Under 18 until', { ...empty, rules: personal }),
+  ],
+};
+
+/** Who can do what, at a place: the colleagues of the place see it, because a shift shows its job anyway. */
+const memberJobs: Doc = {
+  ref: 'member_jobs',
+  label: words('Trained for'),
+  labelPlural: words('Trained for'),
+  unique: [['member_id', 'job_id']],
+  belongs: [{ via: 'member_id' }],
+  columns: [pk, fk('member_id', 'Membership', 'members'), fk('job_id', 'Job', 'jobs')],
+};
+
+const availability: Doc = {
+  ref: 'availability',
+  label: words('Availability'),
+  labelPlural: words('Availability'),
+  belongs: [{ via: 'member_id' }],
+  columns: [
+    pk,
+    fk('member_id', 'Membership', 'members'),
+    one('kind', 'Can or cannot', { can: 'Can work', cannot: 'Cannot work' }),
+    one('weekday', 'Every', { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }, empty),
+    date('day', 'On the day', empty),
+    clockTime('from_time', 'From', empty),
+    clockTime('to_time', 'To', empty),
+    date('until', 'Until', empty),
+    madeAt,
+  ],
+};
+
+/**
+ * ONLY THAT SOMEBODY IS AWAY, AND WHEN. Why is not kept here, not asked for
+ * and not told: no kind, no reason, no state of the request. A row without a
+ * membership is an absence of somebody nobody here is linked to yet; it is
+ * listed until somebody says who it is.
+ */
+const away: Doc = {
+  ref: 'away',
+  label: words('Away'),
+  labelPlural: words('Away'),
+  indexes: [['member_id', 'last_day']],
+  belongs: [{ via: 'member_id' }],
+  states: { column: 'state', initial: 'active', moves: { active: ['withdrawn'], withdrawn: [] } },
+  columns: [
+    pk,
+    fk('member_id', 'Membership', 'members', empty),
+    date('first_day', 'First day'),
+    date('last_day', 'Last day', { rules: { notBefore: { column: 'first_day' } } }),
+    one('first_part', 'First day is', { full: 'The whole day', am: 'The morning', pm: 'The afternoon' }, { default: 'full' }),
+    one('last_part', 'Last day is', { full: 'The whole day', am: 'The morning', pm: 'The afternoon' }, { default: 'full' }),
+    one('state', 'State', { active: 'Away', withdrawn: 'Taken back' }, { default: 'active' }),
+    bool('by_hand', 'Entered here', true),
+    text('person_table', 'Kept in', 96, { ...empty, rules: { tableRef: true } }),
+    text('person_row', 'Kept as', 64, empty),
+    text('who', 'Name given', 120, { ...empty, rules: personal }),
+    receiptOf('day_receipts'),
+    madeAt,
+  ],
+};
+
+export const PEOPLE: readonly Doc[] = [people, members, personPrivate, memberPrivate, memberJobs, availability, away];

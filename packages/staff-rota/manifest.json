@@ -1,0 +1,6710 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "staff-rota",
+  "name": "Staff rota and time clock",
+  "version": "1.0.57",
+  "publisher": {
+    "id": "adminium",
+    "name": "Adminium",
+    "url": "https://adminium.dev"
+  },
+  "license": "MIT",
+  "description": {
+    "key": "addon.staff-rota.description",
+    "fallback": "Shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead approves before they go to payroll."
+  },
+  "categories": [
+    "data"
+  ],
+  "compatibility": {
+    "minAdminiumVersion": "0.4.15",
+    "requires": []
+  },
+  "capabilities": [],
+  "requiredSchema": {
+    "prefixed": true,
+    "tables": [
+      {
+        "ref": "settings",
+        "label": {
+          "en-US": "Rota settings"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "business_name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name of the business"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "preset",
+            "type": "enum",
+            "enum": [
+              "de",
+              "uk",
+              "own"
+            ],
+            "label": {
+              "en-US": "Numbers taken from"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "de": {
+                    "en-US": "Germany"
+                  },
+                  "uk": {
+                    "en-US": "United Kingdom"
+                  },
+                  "own": {
+                    "en-US": "Our own"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "day_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 8,
+            "label": {
+              "en-US": "Hours a day"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "day_hours_most",
+            "type": "decimal",
+            "scale": 2,
+            "default": 10,
+            "label": {
+              "en-US": "Hours a day at most"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "week_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 48,
+            "label": {
+              "en-US": "Hours a week"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 168
+              }
+            }
+          },
+          {
+            "ref": "rest_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 11,
+            "label": {
+              "en-US": "Hours of rest between two shifts"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "break_1_after",
+            "type": "decimal",
+            "scale": 2,
+            "default": 6,
+            "label": {
+              "en-US": "First break after hours"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "break_1_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "First break, minutes"
+            },
+            "default": 30,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 240
+              }
+            }
+          },
+          {
+            "ref": "break_2_after",
+            "type": "decimal",
+            "scale": 2,
+            "default": 9,
+            "label": {
+              "en-US": "Longer break after hours"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "break_2_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Longer break, minutes"
+            },
+            "default": 45,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 240
+              }
+            }
+          },
+          {
+            "ref": "break_piece",
+            "type": "int",
+            "label": {
+              "en-US": "Shortest piece that counts as a break, minutes"
+            },
+            "default": 15,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 60
+              }
+            }
+          },
+          {
+            "ref": "break_ask_after",
+            "type": "int",
+            "label": {
+              "en-US": "Ask about a missing break only from this many minutes over"
+            },
+            "default": 5,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 60
+              }
+            }
+          },
+          {
+            "ref": "longest_without_break",
+            "type": "decimal",
+            "scale": 2,
+            "default": 6,
+            "label": {
+              "en-US": "Longest time without a break, hours"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "y_day_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 8,
+            "label": {
+              "en-US": "Under 18: hours a day"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "y_day_with_breaks",
+            "type": "decimal",
+            "scale": 2,
+            "default": 10,
+            "label": {
+              "en-US": "Under 18: hours a day with breaks"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "y_week_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 40,
+            "label": {
+              "en-US": "Under 18: hours a week"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 168
+              }
+            }
+          },
+          {
+            "ref": "y_week_days",
+            "type": "int",
+            "label": {
+              "en-US": "Under 18: days a week"
+            },
+            "default": 5,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 7
+              }
+            }
+          },
+          {
+            "ref": "y_rest_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 12,
+            "label": {
+              "en-US": "Under 18: hours of rest between two shifts"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "y_break_1_after",
+            "type": "decimal",
+            "scale": 2,
+            "default": 4.5,
+            "label": {
+              "en-US": "Under 18: first break after hours"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "y_break_1_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Under 18: first break, minutes"
+            },
+            "default": 30,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 240
+              }
+            }
+          },
+          {
+            "ref": "y_break_2_after",
+            "type": "decimal",
+            "scale": 2,
+            "default": 6,
+            "label": {
+              "en-US": "Under 18: longer break after hours"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "y_break_2_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Under 18: longer break, minutes"
+            },
+            "default": 60,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 240
+              }
+            }
+          },
+          {
+            "ref": "y_longest_without_break",
+            "type": "decimal",
+            "scale": 2,
+            "default": 4.5,
+            "label": {
+              "en-US": "Under 18: longest time without a break, hours"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "y_from",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "Under 18: not before"
+            },
+            "default": "06:00"
+          },
+          {
+            "ref": "y_to",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "Under 18: not after"
+            },
+            "default": "20:00"
+          },
+          {
+            "ref": "notice_days",
+            "type": "int",
+            "label": {
+              "en-US": "Days of notice for a changed shift"
+            },
+            "default": 4,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 60
+              }
+            }
+          },
+          {
+            "ref": "numbers_checked_on",
+            "type": "date",
+            "label": {
+              "en-US": "Numbers looked at on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "numbers_checked_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Numbers looked at by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "numbers_checked_on",
+                  "filled": true
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "forgot_after_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 2,
+            "label": {
+              "en-US": "Ask about a missing clock-out this many hours after the shift"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "forgot_most_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 12,
+            "label": {
+              "en-US": "Ask about a missing clock-out this many hours after the start, without a shift"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "late_out_hours",
+            "type": "decimal",
+            "scale": 2,
+            "default": 16,
+            "label": {
+              "en-US": "A clock-out belongs to a start at most this many hours before"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 24
+              }
+            }
+          },
+          {
+            "ref": "tablet",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Clock in on a shared tablet"
+            }
+          },
+          {
+            "ref": "digits",
+            "type": "int",
+            "label": {
+              "en-US": "Digits of a PIN"
+            },
+            "default": 4,
+            "rules": {
+              "validation": {
+                "min": 4,
+                "max": 6
+              }
+            }
+          },
+          {
+            "ref": "tablet_names",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "The tablet shows the names"
+            }
+          },
+          {
+            "ref": "who_is_in",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "The tablet shows who is in"
+            }
+          },
+          {
+            "ref": "keep_years",
+            "type": "int",
+            "label": {
+              "en-US": "Keep hours for years"
+            },
+            "default": 2,
+            "rules": {
+              "validation": {
+                "min": 2,
+                "max": 30
+              }
+            }
+          },
+          {
+            "ref": "texts_on",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Send text messages"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "places",
+        "label": {
+          "en-US": "Place"
+        },
+        "labelPlural": {
+          "en-US": "Places"
+        },
+        "keyField": "name",
+        "belongs": [
+          {
+            "through": {
+              "table": "members",
+              "link": "place_id",
+              "user": "user_id",
+              "while": {
+                "column": "active",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "time_zone",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Time zone"
+            },
+            "default": "Europe/Berlin"
+          },
+          {
+            "ref": "week_starts",
+            "type": "enum",
+            "enum": [
+              "mon",
+              "sun",
+              "sat"
+            ],
+            "label": {
+              "en-US": "The week starts on"
+            },
+            "default": "mon",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "mon": {
+                    "en-US": "Monday"
+                  },
+                  "sun": {
+                    "en-US": "Sunday"
+                  },
+                  "sat": {
+                    "en-US": "Saturday"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "phone",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Phone"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "In use"
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "jobs",
+        "label": {
+          "en-US": "Job"
+        },
+        "labelPlural": {
+          "en-US": "Jobs"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "colour",
+            "type": "text",
+            "maxLength": 24,
+            "label": {
+              "en-US": "Colour"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "position",
+            "type": "int",
+            "label": {
+              "en-US": "Order"
+            },
+            "default": 0
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "In use"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "shift_templates",
+        "label": {
+          "en-US": "Shift template"
+        },
+        "labelPlural": {
+          "en-US": "Shift templates"
+        },
+        "keyField": "name",
+        "belongs": [
+          {
+            "via": "place_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "job_id",
+            "type": "fk",
+            "references": "jobs",
+            "label": {
+              "en-US": "Job"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "starts",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "Starts"
+            }
+          },
+          {
+            "ref": "ends",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "Ends"
+            }
+          },
+          {
+            "ref": "break_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Break, minutes"
+            },
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 240
+              }
+            }
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "In use"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "people",
+        "label": {
+          "en-US": "Person"
+        },
+        "labelPlural": {
+          "en-US": "People"
+        },
+        "keyField": "short_name",
+        "unique": [
+          [
+            "source_table",
+            "source_row"
+          ]
+        ],
+        "belongs": [
+          {
+            "column": "user_id"
+          },
+          {
+            "through": {
+              "table": "members",
+              "link": "person_id",
+              "via": "place_id",
+              "while": {
+                "column": "active",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "short_name",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Short name"
+            },
+            "rules": {
+              "personal": true,
+              "plainText": {
+                "digits": 2,
+                "max": 60
+              }
+            }
+          },
+          {
+            "ref": "colour",
+            "type": "text",
+            "maxLength": 24,
+            "label": {
+              "en-US": "Colour"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account"
+            },
+            "rules": {
+              "staff": true
+            },
+            "unique": true
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Kept in"
+            },
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Kept as"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Works here"
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "members",
+        "label": {
+          "en-US": "Membership"
+        },
+        "labelPlural": {
+          "en-US": "Memberships"
+        },
+        "keyField": "short_name",
+        "unique": [
+          [
+            "place_id",
+            "person_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "column": "user_id"
+          },
+          {
+            "via": "place_id"
+          }
+        ],
+        "appGrants": {
+          "actions": [
+            "read"
+          ],
+          "readable": [
+            "id",
+            "short_name",
+            "clock_state"
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "short_name",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Short name"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "copy": {
+                "via": "person_id",
+                "from": "short_name",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "colour",
+            "type": "text",
+            "maxLength": 24,
+            "label": {
+              "en-US": "Colour"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "person_id",
+                "from": "colour",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "person_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "time_zone",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Time zone"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "place_id",
+                "from": "time_zone",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "staff_no",
+            "type": "int",
+            "label": {
+              "en-US": "Staff number"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 999999
+              }
+            }
+          },
+          {
+            "ref": "lead",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Leads this place"
+            }
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Works here"
+            }
+          },
+          {
+            "ref": "taps_kept",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Taps are always kept"
+            },
+            "hidden": true
+          },
+          {
+            "ref": "clock_state",
+            "type": "enum",
+            "enum": [
+              "out",
+              "in",
+              "break"
+            ],
+            "label": {
+              "en-US": "Clock"
+            },
+            "default": "out",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "out": {
+                    "en-US": "Out"
+                  },
+                  "in": {
+                    "en-US": "In"
+                  },
+                  "break": {
+                    "en-US": "On a break"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "since",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Since"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "ask_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Ask from"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "break_due_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Break due at"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "week_of",
+            "type": "date",
+            "label": {
+              "en-US": "Week counted"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "week_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes this week"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "changed_day",
+            "type": "date",
+            "label": {
+              "en-US": "Day a lead changed"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "changed_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes that day"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "changed_why",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Why it was changed"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "person_private",
+        "label": {
+          "en-US": "Personal details"
+        },
+        "labelPlural": {
+          "en-US": "Personal details"
+        },
+        "keyField": "full_name",
+        "belongs": [
+          {
+            "via": "person_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "unique": true
+          },
+          {
+            "ref": "full_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Full name"
+            },
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "email",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "Email"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "normalize": "email",
+              "validation": {
+                "format": "email"
+              }
+            }
+          },
+          {
+            "ref": "started_on",
+            "type": "date",
+            "label": {
+              "en-US": "Started on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "left_on",
+            "type": "date",
+            "label": {
+              "en-US": "Left on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Note"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          }
+        ]
+      },
+      {
+        "ref": "member_private",
+        "label": {
+          "en-US": "Details at a place"
+        },
+        "labelPlural": {
+          "en-US": "Details at a place"
+        },
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            },
+            "unique": true
+          },
+          {
+            "ref": "phone",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Phone"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "personnel_no",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Number for payroll"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "hours_week",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "label": {
+              "en-US": "Agreed hours a week"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 168
+              }
+            }
+          },
+          {
+            "ref": "under_18_until",
+            "type": "date",
+            "label": {
+              "en-US": "Under 18 until"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          }
+        ]
+      },
+      {
+        "ref": "member_jobs",
+        "label": {
+          "en-US": "Trained for"
+        },
+        "labelPlural": {
+          "en-US": "Trained for"
+        },
+        "unique": [
+          [
+            "member_id",
+            "job_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            }
+          },
+          {
+            "ref": "job_id",
+            "type": "fk",
+            "references": "jobs",
+            "label": {
+              "en-US": "Job"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "availability",
+        "label": {
+          "en-US": "Availability"
+        },
+        "labelPlural": {
+          "en-US": "Availability"
+        },
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "can",
+              "cannot"
+            ],
+            "label": {
+              "en-US": "Can or cannot"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "can": {
+                    "en-US": "Can work"
+                  },
+                  "cannot": {
+                    "en-US": "Cannot work"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "weekday",
+            "type": "enum",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "label": {
+              "en-US": "Every"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "mon": {
+                    "en-US": "Monday"
+                  },
+                  "tue": {
+                    "en-US": "Tuesday"
+                  },
+                  "wed": {
+                    "en-US": "Wednesday"
+                  },
+                  "thu": {
+                    "en-US": "Thursday"
+                  },
+                  "fri": {
+                    "en-US": "Friday"
+                  },
+                  "sat": {
+                    "en-US": "Saturday"
+                  },
+                  "sun": {
+                    "en-US": "Sunday"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "On the day"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "from_time",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "From"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "to_time",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "To"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "until",
+            "type": "date",
+            "label": {
+              "en-US": "Until"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "away",
+        "label": {
+          "en-US": "Away"
+        },
+        "labelPlural": {
+          "en-US": "Away"
+        },
+        "indexes": [
+          [
+            "member_id",
+            "last_day"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "active",
+          "moves": {
+            "active": [
+              "withdrawn"
+            ],
+            "withdrawn": []
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "first_day",
+            "type": "date",
+            "label": {
+              "en-US": "First day"
+            }
+          },
+          {
+            "ref": "last_day",
+            "type": "date",
+            "label": {
+              "en-US": "Last day"
+            },
+            "rules": {
+              "notBefore": {
+                "column": "first_day"
+              }
+            }
+          },
+          {
+            "ref": "first_part",
+            "type": "enum",
+            "enum": [
+              "full",
+              "am",
+              "pm"
+            ],
+            "label": {
+              "en-US": "First day is"
+            },
+            "default": "full",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "full": {
+                    "en-US": "The whole day"
+                  },
+                  "am": {
+                    "en-US": "The morning"
+                  },
+                  "pm": {
+                    "en-US": "The afternoon"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "last_part",
+            "type": "enum",
+            "enum": [
+              "full",
+              "am",
+              "pm"
+            ],
+            "label": {
+              "en-US": "Last day is"
+            },
+            "default": "full",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "full": {
+                    "en-US": "The whole day"
+                  },
+                  "am": {
+                    "en-US": "The morning"
+                  },
+                  "pm": {
+                    "en-US": "The afternoon"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "active",
+              "withdrawn"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "active",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "active": {
+                    "en-US": "Away"
+                  },
+                  "withdrawn": {
+                    "en-US": "Taken back"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "by_hand",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Entered here"
+            }
+          },
+          {
+            "ref": "person_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Kept in"
+            },
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "person_row",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Kept as"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "who",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name given"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "day_receipts",
+            "label": {
+              "en-US": "Receipt"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "weeks",
+        "label": {
+          "en-US": "Week"
+        },
+        "labelPlural": {
+          "en-US": "Weeks"
+        },
+        "keyField": "week_of",
+        "unique": [
+          [
+            "place_id",
+            "week_of"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "place_id"
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "draft",
+          "moves": {
+            "draft": [
+              {
+                "to": "published",
+                "roles": [
+                  "planner",
+                  "lead"
+                ]
+              }
+            ],
+            "published": [
+              {
+                "to": "past",
+                "roles": [
+                  "planner"
+                ]
+              }
+            ],
+            "past": []
+          },
+          "timed": [
+            {
+              "from": "published",
+              "to": "past",
+              "at": {
+                "column": "week_of",
+                "time": "00:00",
+                "plus": {
+                  "days": 21
+                }
+              }
+            }
+          ],
+          "noDelete": {
+            "when": [
+              "published",
+              "past"
+            ]
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            }
+          },
+          {
+            "ref": "week_of",
+            "type": "date",
+            "label": {
+              "en-US": "Week from"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "draft",
+              "published",
+              "past"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "draft",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "draft": {
+                    "en-US": "Draft"
+                  },
+                  "published": {
+                    "en-US": "Published"
+                  },
+                  "past": {
+                    "en-US": "Past"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "published_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Published at"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "published"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "published_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Published by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "published"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "version",
+            "type": "int",
+            "label": {
+              "en-US": "Version"
+            },
+            "default": 1
+          },
+          {
+            "ref": "warnings_known",
+            "type": "json",
+            "nullable": true,
+            "label": {
+              "en-US": "Warnings known"
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "shifts",
+        "label": {
+          "en-US": "Shift"
+        },
+        "labelPlural": {
+          "en-US": "Shifts"
+        },
+        "keyField": "day",
+        "indexes": [
+          [
+            "member_id",
+            "day"
+          ],
+          [
+            "week_id",
+            "member_id"
+          ],
+          [
+            "place_id",
+            "starts_at"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "place_id"
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "draft",
+          "starts": [
+            "open",
+            "assigned"
+          ],
+          "moves": {
+            "draft": [
+              "open",
+              "assigned"
+            ],
+            "open": [
+              "assigned",
+              "cancelled"
+            ],
+            "assigned": [
+              "open",
+              "cancelled"
+            ],
+            "cancelled": []
+          },
+          "noDelete": {
+            "when": [
+              "open",
+              "assigned",
+              "cancelled"
+            ]
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "week_id",
+            "type": "fk",
+            "references": "weeks",
+            "label": {
+              "en-US": "Week"
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "week_id",
+                "from": "place_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "week_state",
+            "type": "enum",
+            "enum": [
+              "draft",
+              "published",
+              "past"
+            ],
+            "label": {
+              "en-US": "State of the week"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "week_id",
+                "from": "state",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "draft": {
+                    "en-US": "Draft"
+                  },
+                  "published": {
+                    "en-US": "Published"
+                  },
+                  "past": {
+                    "en-US": "Past"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            },
+            "nullable": true,
+            "rules": {
+              "linkable": {
+                "same": [
+                  {
+                    "column": "place_id",
+                    "as": "place_id"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "member_id",
+                "from": "person_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "job_id",
+            "type": "fk",
+            "references": "jobs",
+            "label": {
+              "en-US": "Job"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "job_name",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Job name"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "job_id",
+                "from": "name",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "starts_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Starts"
+            }
+          },
+          {
+            "ref": "ends_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Ends"
+            },
+            "rules": {
+              "notBefore": {
+                "column": "starts_at",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "break_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Break, minutes"
+            },
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 240
+              }
+            }
+          },
+          {
+            "ref": "planned_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes"
+            },
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "round": {
+                  "sub": [
+                    {
+                      "mul": [
+                        {
+                          "hoursBetween": [
+                            "starts_at",
+                            "ends_at"
+                          ]
+                        },
+                        60
+                      ]
+                    },
+                    "break_minutes"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "draft",
+              "open",
+              "assigned",
+              "cancelled"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "draft",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "draft": {
+                    "en-US": "Draft"
+                  },
+                  "open": {
+                    "en-US": "Open"
+                  },
+                  "assigned": {
+                    "en-US": "Given"
+                  },
+                  "cancelled": {
+                    "en-US": "Cancelled"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "changed_since",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Changed since published"
+            }
+          },
+          {
+            "ref": "seen_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Change seen at"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "shift_notes",
+                "via": "shift_id",
+                "latest": {
+                  "of": "created_at",
+                  "by": "created_at"
+                },
+                "where": {
+                  "column": "what",
+                  "eq": "seen"
+                }
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "shift_notes",
+        "label": {
+          "en-US": "Note"
+        },
+        "labelPlural": {
+          "en-US": "Notes"
+        },
+        "belongs": [
+          {
+            "via": "member_id"
+          },
+          {
+            "via": "shift_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "shift_id",
+            "type": "fk",
+            "references": "shifts",
+            "label": {
+              "en-US": "Shift"
+            }
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "shift_id",
+                "from": "member_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "for_whom",
+            "type": "enum",
+            "enum": [
+              "lead",
+              "person"
+            ],
+            "label": {
+              "en-US": "For"
+            },
+            "default": "lead",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "lead": {
+                    "en-US": "The lead"
+                  },
+                  "person": {
+                    "en-US": "The person"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "what",
+            "type": "enum",
+            "enum": [
+              "note",
+              "seen"
+            ],
+            "label": {
+              "en-US": "What"
+            },
+            "default": "note",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "note": {
+                    "en-US": "Note"
+                  },
+                  "seen": {
+                    "en-US": "Seen"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "text",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Text"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "requests",
+        "label": {
+          "en-US": "Request"
+        },
+        "labelPlural": {
+          "en-US": "Requests"
+        },
+        "indexes": [
+          [
+            "state",
+            "shift_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "from_member"
+          },
+          {
+            "via": "to_member"
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "asked",
+          "moves": {
+            "asked": [
+              {
+                "to": "agreed",
+                "requires": {
+                  "where": [
+                    {
+                      "column": "kind",
+                      "eq": "swap"
+                    }
+                  ]
+                }
+              },
+              {
+                "to": "approved",
+                "roles": [
+                  "planner",
+                  "lead"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "kind",
+                      "in": [
+                        "take",
+                        "drop"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "refused",
+              "withdrawn",
+              "over"
+            ],
+            "agreed": [
+              {
+                "to": "approved",
+                "roles": [
+                  "planner",
+                  "lead"
+                ]
+              },
+              "refused",
+              "withdrawn",
+              "over"
+            ],
+            "approved": [],
+            "refused": [],
+            "withdrawn": [],
+            "over": []
+          },
+          "timed": [
+            {
+              "from": "asked",
+              "to": "over",
+              "at": {
+                "column": "begins_at"
+              }
+            },
+            {
+              "from": "agreed",
+              "to": "over",
+              "at": {
+                "column": "begins_at"
+              }
+            }
+          ],
+          "lock": {
+            "when": [
+              "approved",
+              "refused",
+              "withdrawn",
+              "over"
+            ]
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "take",
+              "drop",
+              "swap"
+            ],
+            "label": {
+              "en-US": "Kind"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "take": {
+                    "en-US": "Take an open shift"
+                  },
+                  "drop": {
+                    "en-US": "Give a shift away"
+                  },
+                  "swap": {
+                    "en-US": "Swap"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "shift_id",
+            "type": "fk",
+            "references": "shifts",
+            "label": {
+              "en-US": "Shift"
+            },
+            "rules": {
+              "linkable": {
+                "where": [
+                  {
+                    "column": "state",
+                    "in": [
+                      "open",
+                      "assigned"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "other_shift_id",
+            "type": "fk",
+            "references": "shifts",
+            "label": {
+              "en-US": "Other shift"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "kind",
+                "in": [
+                  "swap"
+                ]
+              },
+              "linkable": {
+                "where": [
+                  {
+                    "column": "state",
+                    "eq": "assigned"
+                  }
+                ],
+                "same": [
+                  {
+                    "column": "member_id",
+                    "as": "to_member"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "from_member",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "From"
+            },
+            "rules": {
+              "changes": [
+                {
+                  "by": "from_member.user_id"
+                }
+              ]
+            }
+          },
+          {
+            "ref": "to_member",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "To"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "kind",
+                "in": [
+                  "swap"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "asked",
+              "agreed",
+              "approved",
+              "refused",
+              "withdrawn",
+              "over"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "asked",
+            "rules": {
+              "changes": [
+                {
+                  "to": [
+                    "agreed"
+                  ],
+                  "by": "to_member.user_id"
+                },
+                {
+                  "to": [
+                    "approved"
+                  ],
+                  "notBy": [
+                    "from_member.user_id",
+                    "to_member.user_id"
+                  ]
+                },
+                {
+                  "to": [
+                    "refused"
+                  ],
+                  "notBy": [
+                    "from_member.user_id"
+                  ]
+                },
+                {
+                  "to": [
+                    "withdrawn"
+                  ],
+                  "by": "from_member.user_id"
+                }
+              ],
+              "enumLabels": {
+                "labels": {
+                  "asked": {
+                    "en-US": "Asked"
+                  },
+                  "agreed": {
+                    "en-US": "Agreed"
+                  },
+                  "approved": {
+                    "en-US": "Approved"
+                  },
+                  "refused": {
+                    "en-US": "Refused"
+                  },
+                  "withdrawn": {
+                    "en-US": "Withdrawn"
+                  },
+                  "over": {
+                    "en-US": "Over"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "begins_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Shift begins"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "shift_id",
+                "from": "starts_at",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Note"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "asked_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Asked by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "agreed_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Agreed by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "agreed"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "answered_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Answered by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "approved",
+                    "refused"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "answered_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Answered at"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "approved",
+                    "refused"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "refused_why",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Why not"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Sent as"
+            },
+            "nullable": true,
+            "unique": true,
+            "hidden": true,
+            "rules": {
+              "retryKey": true
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "taps",
+        "label": {
+          "en-US": "Tap"
+        },
+        "labelPlural": {
+          "en-US": "Taps"
+        },
+        "indexes": [
+          [
+            "person_id",
+            "said_on"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "postings": [
+          {
+            "id": "worked-out",
+            "into": {
+              "addOn": "staff-rota",
+              "ledger": "hours",
+              "action": "tap"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "member": "member_id",
+              "person": "person_id",
+              "kind": "kind",
+              "on": "said_on",
+              "before": "said_prev",
+              "after": "said_next"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "member_id",
+                "from": "person_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "in",
+              "break",
+              "back",
+              "out"
+            ],
+            "label": {
+              "en-US": "What"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "in": {
+                    "en-US": "In"
+                  },
+                  "break": {
+                    "en-US": "Break"
+                  },
+                  "back": {
+                    "en-US": "Back"
+                  },
+                  "out": {
+                    "en-US": "Out"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "said_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Tapped at"
+            }
+          },
+          {
+            "ref": "said_on",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "said_prev",
+            "type": "date",
+            "label": {
+              "en-US": "Day before"
+            }
+          },
+          {
+            "ref": "said_next",
+            "type": "date",
+            "label": {
+              "en-US": "Day after"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "said_on",
+                    "days": 1
+                  }
+                },
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "break_said",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Said they had their break"
+            }
+          },
+          {
+            "ref": "received_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Received at"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "late",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Sent later"
+            }
+          },
+          {
+            "ref": "doubt",
+            "type": "enum",
+            "enum": [
+              "before-seen",
+              "ahead",
+              "clock"
+            ],
+            "label": {
+              "en-US": "The time does not fit"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "before-seen": {
+                    "en-US": "Before the tablet was last heard"
+                  },
+                  "ahead": {
+                    "en-US": "Ahead of the time"
+                  },
+                  "clock": {
+                    "en-US": "The clock of the tablet was changed"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "via",
+            "type": "enum",
+            "enum": [
+              "tablet",
+              "phone"
+            ],
+            "label": {
+              "en-US": "By"
+            },
+            "default": "phone",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "tablet": {
+                    "en-US": "Tablet"
+                  },
+                  "phone": {
+                    "en-US": "Phone"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "device",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Tablet"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "code_round",
+            "type": "int",
+            "label": {
+              "en-US": "Start code"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "by_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Sent by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Sent as"
+            },
+            "nullable": true,
+            "unique": true,
+            "hidden": true,
+            "rules": {
+              "retryKey": true
+            }
+          }
+        ]
+      },
+      {
+        "ref": "stints",
+        "label": {
+          "en-US": "Stay at work"
+        },
+        "labelPlural": {
+          "en-US": "Stays at work"
+        },
+        "indexes": [
+          [
+            "person_id",
+            "began_on"
+          ],
+          [
+            "member_id",
+            "day"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "member_id"
+          },
+          {
+            "via": "sheet_id"
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "running",
+          "starts": [
+            "done",
+            "asks",
+            "void"
+          ],
+          "moves": {
+            "running": [
+              {
+                "to": "done",
+                "planned": true
+              },
+              "asks",
+              {
+                "to": "void",
+                "planned": true
+              }
+            ],
+            "done": [
+              {
+                "to": "running",
+                "planned": true
+              },
+              {
+                "to": "asks",
+                "planned": true
+              },
+              {
+                "to": "void",
+                "planned": true
+              }
+            ],
+            "asks": [
+              {
+                "to": "done",
+                "planned": true
+              },
+              {
+                "to": "running",
+                "planned": true
+              },
+              {
+                "to": "void",
+                "planned": true
+              }
+            ],
+            "void": [
+              {
+                "to": "running",
+                "planned": true
+              },
+              {
+                "to": "done",
+                "planned": true
+              },
+              {
+                "to": "asks",
+                "planned": true
+              }
+            ]
+          },
+          "timed": [
+            {
+              "from": "running",
+              "to": "asks",
+              "at": {
+                "column": "ask_at"
+              },
+              "set": {
+                "question": "no-out"
+              }
+            }
+          ],
+          "noDelete": {
+            "when": [
+              "running",
+              "done",
+              "asks",
+              "void"
+            ]
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "sheet_id",
+            "type": "fk",
+            "references": "sheets",
+            "label": {
+              "en-US": "Hours of the week"
+            }
+          },
+          {
+            "ref": "shift_id",
+            "type": "fk",
+            "references": "shifts",
+            "label": {
+              "en-US": "Shift"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "tap_id",
+            "type": "fk",
+            "references": "taps",
+            "label": {
+              "en-US": "First tap"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "began_on",
+            "type": "date",
+            "label": {
+              "en-US": "Began on"
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "in_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "In"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "out_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Out"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "break_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Break, minutes"
+            },
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 1440
+              }
+            }
+          },
+          {
+            "ref": "break_since",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "On a break since"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes"
+            },
+            "default": 0
+          },
+          {
+            "ref": "no_break_seen",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "No break recorded"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "running",
+              "done",
+              "asks",
+              "void"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "running",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "running": {
+                    "en-US": "At work"
+                  },
+                  "done": {
+                    "en-US": "Done"
+                  },
+                  "asks": {
+                    "en-US": "Question"
+                  },
+                  "void": {
+                    "en-US": "Not work"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "question",
+            "type": "enum",
+            "enum": [
+              "no-out",
+              "no-in",
+              "time"
+            ],
+            "label": {
+              "en-US": "Question"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "no-out": {
+                    "en-US": "No clock-out"
+                  },
+                  "no-in": {
+                    "en-US": "No clock-in"
+                  },
+                  "time": {
+                    "en-US": "The time does not fit"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "ask_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Ask from"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "version",
+            "type": "int",
+            "label": {
+              "en-US": "Version"
+            },
+            "default": 0
+          },
+          {
+            "ref": "corrected",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Corrected"
+            }
+          },
+          {
+            "ref": "tap_since",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "A tap came later"
+            }
+          },
+          {
+            "ref": "unsure",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "The time does not fit"
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "hour_receipts",
+            "label": {
+              "en-US": "Receipt"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "stint_versions",
+        "label": {
+          "en-US": "Version"
+        },
+        "labelPlural": {
+          "en-US": "Versions"
+        },
+        "unique": [
+          [
+            "stint_id",
+            "version"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            }
+          },
+          {
+            "ref": "stint_id",
+            "type": "fk",
+            "references": "stints",
+            "label": {
+              "en-US": "Stay at work"
+            }
+          },
+          {
+            "ref": "version",
+            "type": "int",
+            "label": {
+              "en-US": "Version"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "running",
+              "done",
+              "asks",
+              "void"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "running": {
+                    "en-US": "At work"
+                  },
+                  "done": {
+                    "en-US": "Done"
+                  },
+                  "asks": {
+                    "en-US": "Question"
+                  },
+                  "void": {
+                    "en-US": "Not work"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "in_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "In"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "out_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Out"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "break_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Break, minutes"
+            },
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 1440
+              }
+            }
+          },
+          {
+            "ref": "minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes"
+            },
+            "default": 0
+          },
+          {
+            "ref": "source",
+            "type": "enum",
+            "enum": [
+              "taps",
+              "correction"
+            ],
+            "label": {
+              "en-US": "From"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "taps": {
+                    "en-US": "Taps"
+                  },
+                  "correction": {
+                    "en-US": "A correction"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "correction_id",
+            "type": "fk",
+            "references": "corrections",
+            "label": {
+              "en-US": "Correction"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "hour_receipts",
+            "label": {
+              "en-US": "Receipt"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "corrections",
+        "label": {
+          "en-US": "Correction"
+        },
+        "labelPlural": {
+          "en-US": "Corrections"
+        },
+        "indexes": [
+          [
+            "state",
+            "member_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "asked",
+          "moves": {
+            "asked": [
+              {
+                "to": "applied",
+                "roles": [
+                  "planner",
+                  "lead"
+                ]
+              },
+              {
+                "to": "refused",
+                "roles": [
+                  "planner",
+                  "lead"
+                ]
+              },
+              {
+                "to": "withdrawn",
+                "roles": [
+                  "planner",
+                  "lead"
+                ]
+              }
+            ],
+            "applied": [],
+            "refused": [],
+            "withdrawn": []
+          },
+          "lock": {
+            "when": [
+              "applied",
+              "refused",
+              "withdrawn"
+            ]
+          },
+          "noDelete": {
+            "when": [
+              "asked",
+              "applied",
+              "refused",
+              "withdrawn"
+            ]
+          }
+        },
+        "postings": [
+          {
+            "id": "applied",
+            "into": {
+              "addOn": "staff-rota",
+              "ledger": "hours",
+              "action": "correct"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "applied"
+                ]
+              }
+            },
+            "map": {
+              "member": "member_id",
+              "person": "person_id",
+              "stint": "stint_id",
+              "what": "what",
+              "day": "day",
+              "came": "in_at",
+              "left": "out_at",
+              "pause": "break_minutes",
+              "why": "reason"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "member_id",
+                "from": "person_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "stint_id",
+            "type": "fk",
+            "references": "stints",
+            "label": {
+              "en-US": "Stay at work"
+            },
+            "nullable": true,
+            "rules": {
+              "linkable": {
+                "same": [
+                  {
+                    "column": "member_id",
+                    "as": "member_id"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "what",
+            "type": "enum",
+            "enum": [
+              "times",
+              "no-break",
+              "not-work"
+            ],
+            "label": {
+              "en-US": "What"
+            },
+            "default": "times",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "times": {
+                    "en-US": "Other times"
+                  },
+                  "no-break": {
+                    "en-US": "There was no break"
+                  },
+                  "not-work": {
+                    "en-US": "This was not work"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "in_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "In"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "what",
+                "in": [
+                  "times"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "out_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Out"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "what",
+                "in": [
+                  "times"
+                ]
+              },
+              "notBefore": {
+                "column": "in_at",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "break_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Break, minutes"
+            },
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 1440
+              }
+            }
+          },
+          {
+            "ref": "reason",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Reason"
+            },
+            "rules": {
+              "normalize": "trim",
+              "validation": {
+                "minLength": 3
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "asked",
+              "applied",
+              "refused",
+              "withdrawn"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "asked",
+            "rules": {
+              "changes": [
+                {
+                  "to": [
+                    "applied",
+                    "refused"
+                  ],
+                  "from": [
+                    "asked"
+                  ],
+                  "notBy": [
+                    "member_id.user_id"
+                  ]
+                }
+              ],
+              "enumLabels": {
+                "labels": {
+                  "asked": {
+                    "en-US": "Asked"
+                  },
+                  "applied": {
+                    "en-US": "Applied"
+                  },
+                  "refused": {
+                    "en-US": "Refused"
+                  },
+                  "withdrawn": {
+                    "en-US": "Withdrawn"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "asked_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Asked by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "decided_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Decided by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "applied",
+                    "refused",
+                    "withdrawn"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "decided_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Decided at"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "applied",
+                    "refused",
+                    "withdrawn"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "refused_why",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Why not"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "state",
+                "in": [
+                  "refused"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "sheets",
+        "label": {
+          "en-US": "Hours of a week"
+        },
+        "labelPlural": {
+          "en-US": "Hours of the weeks"
+        },
+        "unique": [
+          [
+            "member_id",
+            "from_day"
+          ]
+        ],
+        "indexes": [
+          [
+            "state",
+            "from_day"
+          ]
+        ],
+        "belongs": [
+          {
+            "column": "user_id"
+          },
+          {
+            "via": "place_id"
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "open",
+          "moves": {
+            "open": [
+              {
+                "to": "approved",
+                "roles": [
+                  "planner",
+                  "lead"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "questions",
+                      "eq": 0
+                    },
+                    {
+                      "column": "running",
+                      "eq": 0
+                    }
+                  ]
+                }
+              }
+            ],
+            "approved": [
+              {
+                "to": "changed",
+                "planned": true
+              }
+            ],
+            "changed": [
+              {
+                "to": "approved",
+                "roles": [
+                  "planner",
+                  "lead"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "questions",
+                      "eq": 0
+                    },
+                    {
+                      "column": "running",
+                      "eq": 0
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "noDelete": {
+            "when": [
+              "approved",
+              "changed"
+            ]
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "member_id",
+                "from": "place_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "person_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "from_day",
+            "type": "date",
+            "label": {
+              "en-US": "From"
+            }
+          },
+          {
+            "ref": "to_day",
+            "type": "date",
+            "label": {
+              "en-US": "To"
+            }
+          },
+          {
+            "ref": "minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stints",
+                "via": "sheet_id",
+                "sum": "minutes"
+              }
+            }
+          },
+          {
+            "ref": "questions",
+            "type": "int",
+            "label": {
+              "en-US": "Questions"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stints",
+                "via": "sheet_id",
+                "count": true,
+                "where": {
+                  "column": "state",
+                  "eq": "asks"
+                }
+              }
+            }
+          },
+          {
+            "ref": "running",
+            "type": "int",
+            "label": {
+              "en-US": "At work now"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stints",
+                "via": "sheet_id",
+                "count": true,
+                "where": {
+                  "column": "state",
+                  "eq": "running"
+                }
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "open",
+              "approved",
+              "changed"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "open",
+            "rules": {
+              "changes": [
+                {
+                  "to": [
+                    "approved"
+                  ],
+                  "from": [
+                    "open",
+                    "changed"
+                  ],
+                  "notBy": [
+                    "member_id.user_id"
+                  ]
+                }
+              ],
+              "enumLabels": {
+                "labels": {
+                  "open": {
+                    "en-US": "Open"
+                  },
+                  "approved": {
+                    "en-US": "Approved"
+                  },
+                  "changed": {
+                    "en-US": "Changed since"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "approved_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Approved by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "approved"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "approved_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Approved at"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "approved"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "hour_receipts",
+            "label": {
+              "en-US": "Receipt"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "exports",
+        "label": {
+          "en-US": "Pay file"
+        },
+        "labelPlural": {
+          "en-US": "Pay files"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "from_day",
+            "type": "date",
+            "label": {
+              "en-US": "From"
+            }
+          },
+          {
+            "ref": "to_day",
+            "type": "date",
+            "label": {
+              "en-US": "To"
+            },
+            "rules": {
+              "notBefore": {
+                "column": "from_day"
+              }
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "file",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "File"
+            },
+            "nullable": true,
+            "rules": {
+              "file": {
+                "accept": [
+                  "csv"
+                ],
+                "maxBytes": 10485760
+              }
+            }
+          },
+          {
+            "ref": "people",
+            "type": "int",
+            "label": {
+              "en-US": "People"
+            },
+            "default": 0
+          },
+          {
+            "ref": "minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes"
+            },
+            "default": 0
+          },
+          {
+            "ref": "left_out",
+            "type": "int",
+            "label": {
+              "en-US": "Days left out"
+            },
+            "default": 0
+          },
+          {
+            "ref": "replaces_id",
+            "type": "fk",
+            "references": "exports",
+            "label": {
+              "en-US": "Replaces"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "by_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Made by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "export_lines",
+        "label": {
+          "en-US": "Line of a pay file"
+        },
+        "labelPlural": {
+          "en-US": "Lines of a pay file"
+        },
+        "indexes": [
+          [
+            "stint_id",
+            "version"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "export_id",
+            "type": "fk",
+            "references": "exports",
+            "label": {
+              "en-US": "Pay file"
+            }
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            }
+          },
+          {
+            "ref": "stint_id",
+            "type": "fk",
+            "references": "stints",
+            "label": {
+              "en-US": "Stay at work"
+            }
+          },
+          {
+            "ref": "version",
+            "type": "int",
+            "label": {
+              "en-US": "Version"
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "in_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "In"
+            }
+          },
+          {
+            "ref": "out_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Out"
+            }
+          },
+          {
+            "ref": "break_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Break, minutes"
+            },
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 1440
+              }
+            }
+          },
+          {
+            "ref": "minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes"
+            },
+            "default": 0
+          }
+        ]
+      },
+      {
+        "ref": "messages",
+        "label": {
+          "en-US": "Message"
+        },
+        "labelPlural": {
+          "en-US": "Messages"
+        },
+        "indexes": [
+          [
+            "person_id"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Kind"
+            }
+          },
+          {
+            "ref": "status",
+            "type": "enum",
+            "enum": [
+              "queued",
+              "sent",
+              "failed",
+              "skipped"
+            ],
+            "label": {
+              "en-US": "Status"
+            },
+            "default": "queued",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "queued": {
+                    "en-US": "Waiting"
+                  },
+                  "sent": {
+                    "en-US": "Sent"
+                  },
+                  "failed": {
+                    "en-US": "Failed"
+                  },
+                  "skipped": {
+                    "en-US": "Not sent"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "to_address",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "To"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 12,
+            "label": {
+              "en-US": "Language"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "due",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Due"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "sent_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Sent at"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "error",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Error"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "skip_reason",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Why not sent"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "repeat_key",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Once for"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "week_id",
+            "type": "fk",
+            "references": "weeks",
+            "label": {
+              "en-US": "Week"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "shift_id",
+            "type": "fk",
+            "references": "shifts",
+            "label": {
+              "en-US": "Shift"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "request_id",
+            "type": "fk",
+            "references": "requests",
+            "label": {
+              "en-US": "Request"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "correction_id",
+            "type": "fk",
+            "references": "corrections",
+            "label": {
+              "en-US": "Correction"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "stint_id",
+            "type": "fk",
+            "references": "stints",
+            "label": {
+              "en-US": "Stay at work"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "day_receipts",
+        "label": {
+          "en-US": "Receipt of an absence"
+        },
+        "labelPlural": {
+          "en-US": "Receipts of absences"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Source table"
+            },
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Source row"
+            }
+          },
+          {
+            "ref": "source_line",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Source line"
+            }
+          },
+          {
+            "ref": "line_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Line table"
+            },
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "ledger",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Ledger"
+            }
+          },
+          {
+            "ref": "action",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Action"
+            }
+          },
+          {
+            "ref": "posting",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Rule"
+            }
+          },
+          {
+            "ref": "phase",
+            "type": "enum",
+            "enum": [
+              "reserve",
+              "post",
+              "reverse"
+            ],
+            "label": {
+              "en-US": "Phase"
+            }
+          },
+          {
+            "ref": "round",
+            "type": "int",
+            "label": {
+              "en-US": "Round"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "planned",
+              "unplanned"
+            ],
+            "label": {
+              "en-US": "State"
+            }
+          },
+          {
+            "ref": "rows",
+            "type": "int",
+            "label": {
+              "en-US": "Rows"
+            }
+          },
+          {
+            "ref": "add_on_version",
+            "type": "text",
+            "maxLength": 32,
+            "label": {
+              "en-US": "Version"
+            }
+          },
+          {
+            "ref": "origin",
+            "type": "enum",
+            "enum": [
+              "staff",
+              "public",
+              "system"
+            ],
+            "label": {
+              "en-US": "Origin"
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "By"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "At"
+            }
+          },
+          {
+            "ref": "held_until",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Held until"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "hour_receipts",
+        "label": {
+          "en-US": "Receipt of hours"
+        },
+        "labelPlural": {
+          "en-US": "Receipts of hours"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Source table"
+            },
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Source row"
+            }
+          },
+          {
+            "ref": "source_line",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Source line"
+            }
+          },
+          {
+            "ref": "line_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Line table"
+            },
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "ledger",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Ledger"
+            }
+          },
+          {
+            "ref": "action",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Action"
+            }
+          },
+          {
+            "ref": "posting",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Rule"
+            }
+          },
+          {
+            "ref": "phase",
+            "type": "enum",
+            "enum": [
+              "reserve",
+              "post",
+              "reverse"
+            ],
+            "label": {
+              "en-US": "Phase"
+            }
+          },
+          {
+            "ref": "round",
+            "type": "int",
+            "label": {
+              "en-US": "Round"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "planned",
+              "unplanned"
+            ],
+            "label": {
+              "en-US": "State"
+            }
+          },
+          {
+            "ref": "rows",
+            "type": "int",
+            "label": {
+              "en-US": "Rows"
+            }
+          },
+          {
+            "ref": "add_on_version",
+            "type": "text",
+            "maxLength": 32,
+            "label": {
+              "en-US": "Version"
+            }
+          },
+          {
+            "ref": "origin",
+            "type": "enum",
+            "enum": [
+              "staff",
+              "public",
+              "system"
+            ],
+            "label": {
+              "en-US": "Origin"
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "By"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "At"
+            }
+          },
+          {
+            "ref": "held_until",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Held until"
+            },
+            "nullable": true
+          }
+        ]
+      }
+    ]
+  },
+  "roles": [
+    {
+      "key": "planner",
+      "name": "Rota planner",
+      "permissions": [
+        "table:@settings:read",
+        "table:@settings:update",
+        "table:@places:read",
+        "table:@places:create",
+        "table:@places:update",
+        "table:@places:delete",
+        "table:@jobs:read",
+        "table:@jobs:create",
+        "table:@jobs:update",
+        "table:@jobs:delete",
+        "table:@shift_templates:read",
+        "table:@shift_templates:create",
+        "table:@shift_templates:update",
+        "table:@shift_templates:delete",
+        "table:@people:read",
+        "table:@people:read_pii",
+        "table:@people:create",
+        "table:@people:update",
+        "table:@members:read",
+        "table:@members:read_pii",
+        "table:@members:create",
+        "table:@members:update",
+        "table:@person_private:read",
+        "table:@person_private:read_pii",
+        "table:@person_private:create",
+        "table:@person_private:update",
+        "table:@member_private:read",
+        "table:@member_private:read_pii",
+        "table:@member_private:create",
+        "table:@member_private:update",
+        "table:@member_jobs:read",
+        "table:@member_jobs:create",
+        "table:@member_jobs:update",
+        "table:@member_jobs:delete",
+        "table:@availability:read",
+        "table:@availability:create",
+        "table:@availability:update",
+        "table:@availability:delete",
+        "table:@away:read",
+        "table:@away:read_pii",
+        "table:@away:create",
+        "table:@away:update",
+        "table:@weeks:read",
+        "table:@weeks:create",
+        "table:@weeks:update",
+        "table:@weeks:delete",
+        "table:@shifts:read",
+        "table:@shifts:create",
+        "table:@shifts:update",
+        "table:@shifts:delete",
+        "table:@shift_notes:read",
+        "table:@shift_notes:create",
+        "table:@shift_notes:update",
+        "table:@shift_notes:delete",
+        "table:@requests:read",
+        "table:@requests:create",
+        "table:@requests:update",
+        "table:@taps:read",
+        "table:@stints:read",
+        "table:@stint_versions:read",
+        "table:@corrections:read",
+        "table:@corrections:create",
+        "table:@corrections:update",
+        "table:@sheets:read",
+        "table:@sheets:update",
+        "table:@exports:read",
+        "table:@exports:create",
+        "table:@exports:update",
+        "table:@export_lines:read",
+        "table:@export_lines:create",
+        "table:@messages:read",
+        "table:@day_receipts:read",
+        "table:@hour_receipts:read",
+        "page:@staff-rota-week:view",
+        "page:@staff-rota-requests:view",
+        "page:@staff-rota-clear-up:view",
+        "page:@staff-rota-hours:view",
+        "page:@staff-rota-pay-file:view",
+        "page:@staff-rota-people:view",
+        "page:@staff-rota-tablets:view",
+        "page:@staff-rota-settings:view",
+        "page:@staff-rota-old-hours:view",
+        "page:@staff-rota-places:view",
+        "page:@staff-rota-jobs:view",
+        "page:@staff-rota-shift-templates:view"
+      ],
+      "limits": {
+        "members": {
+          "creatable": [
+            "place_id",
+            "person_id",
+            "staff_no",
+            "lead",
+            "active"
+          ],
+          "writable": [
+            "staff_no",
+            "lead",
+            "active"
+          ]
+        },
+        "away": {
+          "creatable": [
+            "member_id",
+            "first_day",
+            "last_day",
+            "first_part",
+            "last_part"
+          ],
+          "writable": [
+            "member_id",
+            "state"
+          ]
+        },
+        "requests": {
+          "writable": [
+            "state",
+            "refused_why"
+          ],
+          "writableValues": {
+            "state": [
+              "approved",
+              "refused",
+              "withdrawn"
+            ]
+          }
+        },
+        "corrections": {
+          "writable": [
+            "state",
+            "refused_why"
+          ]
+        },
+        "sheets": {
+          "writable": [
+            "state"
+          ],
+          "writableValues": {
+            "state": [
+              "approved"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "lead",
+      "name": "Place lead",
+      "permissions": [
+        "table:@settings:read",
+        "table:@places:read",
+        "table:@jobs:read",
+        "table:@shift_templates:read",
+        "table:@shift_templates:create",
+        "table:@shift_templates:update",
+        "table:@shift_templates:delete",
+        "table:@people:read",
+        "table:@people:read_pii",
+        "table:@members:read",
+        "table:@members:read_pii",
+        "table:@member_private:read",
+        "table:@member_private:read_pii",
+        "table:@member_jobs:read",
+        "table:@availability:read",
+        "table:@away:read",
+        "table:@weeks:read",
+        "table:@weeks:create",
+        "table:@weeks:update",
+        "table:@weeks:delete",
+        "table:@shifts:read",
+        "table:@shifts:create",
+        "table:@shifts:update",
+        "table:@shifts:delete",
+        "table:@shift_notes:read",
+        "table:@shift_notes:create",
+        "table:@shift_notes:update",
+        "table:@shift_notes:delete",
+        "table:@requests:read",
+        "table:@requests:update",
+        "table:@taps:read",
+        "table:@stints:read",
+        "table:@stint_versions:read",
+        "table:@corrections:read",
+        "table:@corrections:create",
+        "table:@corrections:update",
+        "table:@sheets:read",
+        "table:@sheets:update",
+        "page:@staff-rota-week:view",
+        "page:@staff-rota-requests:view",
+        "page:@staff-rota-clear-up:view",
+        "page:@staff-rota-hours:view",
+        "page:@staff-rota-tablets:view"
+      ],
+      "limits": {
+        "places": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "shift_templates": {
+          "rows": {
+            "read": [
+              {
+                "reach": "own",
+                "listedWhile": {
+                  "table": "members",
+                  "column": "lead",
+                  "in": [
+                    true
+                  ]
+                }
+              },
+              {
+                "reach": "all",
+                "while": {
+                  "column": "active",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ],
+            "update": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "delete": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "people": {
+          "readable": [
+            "short_name",
+            "colour",
+            "active"
+          ],
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "members": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "member_private": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "member_jobs": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "availability": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "away": {
+          "readable": [
+            "member_id",
+            "first_day",
+            "last_day",
+            "first_part",
+            "last_part",
+            "state",
+            "by_hand",
+            "created_at"
+          ],
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "weeks": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "delete": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "shifts": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "delete": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "shift_notes": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "delete": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "requests": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          },
+          "writable": [
+            "state",
+            "refused_why"
+          ],
+          "writableValues": {
+            "state": [
+              "approved",
+              "refused"
+            ]
+          }
+        },
+        "taps": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "stints": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "stint_versions": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "corrections": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              },
+              "notBy": "member_id.user_id"
+            }
+          },
+          "writable": [
+            "state",
+            "refused_why"
+          ]
+        },
+        "sheets": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              },
+              "notBy": "member_id.user_id"
+            }
+          },
+          "writable": [
+            "state"
+          ],
+          "writableValues": {
+            "state": [
+              "approved"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "staff",
+      "name": "Member of staff",
+      "permissions": [
+        "table:@places:read",
+        "table:@jobs:read",
+        "table:@people:read",
+        "table:@people:read_pii",
+        "table:@members:read",
+        "table:@members:read_pii",
+        "table:@person_private:read",
+        "table:@person_private:read_pii",
+        "table:@member_private:read",
+        "table:@member_private:read_pii",
+        "table:@member_jobs:read",
+        "table:@availability:read",
+        "table:@availability:create",
+        "table:@availability:update",
+        "table:@availability:delete",
+        "table:@away:read",
+        "table:@weeks:read",
+        "table:@shifts:read",
+        "table:@shift_notes:read",
+        "table:@shift_notes:create",
+        "table:@requests:read",
+        "table:@requests:create",
+        "table:@requests:update",
+        "table:@taps:read",
+        "table:@taps:create",
+        "table:@stints:read",
+        "table:@stint_versions:read",
+        "table:@corrections:read",
+        "table:@corrections:create",
+        "table:@sheets:read",
+        "page:@staff-rota-me:view"
+      ],
+      "limits": {
+        "places": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "people": {
+          "readable": [
+            "short_name",
+            "colour",
+            "active"
+          ],
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "members": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "by": "user_id"
+            }
+          }
+        },
+        "person_private": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "person_id",
+              "by": "user_id"
+            }
+          }
+        },
+        "member_private": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
+          }
+        },
+        "member_jobs": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "availability": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            },
+            "update": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            },
+            "delete": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
+          }
+        },
+        "away": {
+          "readable": [
+            "member_id",
+            "first_day",
+            "last_day",
+            "first_part",
+            "last_part",
+            "state",
+            "by_hand",
+            "created_at"
+          ],
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
+          }
+        },
+        "weeks": {
+          "readable": [
+            "place_id",
+            "week_of",
+            "state",
+            "published_at",
+            "version"
+          ],
+          "rows": {
+            "read": {
+              "reach": "own",
+              "while": {
+                "column": "state",
+                "in": [
+                  "published",
+                  "past"
+                ]
+              }
+            }
+          }
+        },
+        "shifts": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "while": {
+                "column": "week_state",
+                "in": [
+                  "published",
+                  "past"
+                ]
+              }
+            }
+          }
+        },
+        "shift_notes": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id",
+              "while": {
+                "column": "for_whom",
+                "in": [
+                  "person"
+                ]
+              }
+            }
+          },
+          "creatable": [
+            "shift_id",
+            "for_whom",
+            "what",
+            "text"
+          ],
+          "creatableValues": {
+            "for_whom": [
+              "lead"
+            ]
+          }
+        },
+        "requests": {
+          "rows": {
+            "read": [
+              {
+                "reach": "own",
+                "via": "from_member",
+                "by": "user_id"
+              },
+              {
+                "reach": "own",
+                "via": "to_member",
+                "by": "user_id"
+              }
+            ],
+            "update": [
+              {
+                "reach": "own",
+                "via": "from_member",
+                "by": "user_id"
+              },
+              {
+                "reach": "own",
+                "via": "to_member",
+                "by": "user_id"
+              }
+            ]
+          },
+          "creatable": [
+            "kind",
+            "shift_id",
+            "other_shift_id",
+            "from_member",
+            "to_member",
+            "note",
+            "client_key"
+          ],
+          "writable": [
+            "state",
+            "refused_why"
+          ],
+          "writableValues": {
+            "state": [
+              "agreed",
+              "refused",
+              "withdrawn"
+            ]
+          }
+        },
+        "taps": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
+          },
+          "creatable": [
+            "member_id",
+            "kind",
+            "said_at",
+            "said_on",
+            "said_prev",
+            "break_said",
+            "late",
+            "client_key"
+          ]
+        },
+        "stints": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
+          }
+        },
+        "stint_versions": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
+          }
+        },
+        "corrections": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
+          },
+          "creatable": [
+            "member_id",
+            "stint_id",
+            "what",
+            "day",
+            "in_at",
+            "out_at",
+            "break_minutes",
+            "reason"
+          ]
+        },
+        "sheets": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "by": "user_id"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "payroll",
+      "name": "Payroll",
+      "permissions": [
+        "table:@places:read",
+        "table:@people:read",
+        "table:@people:read_pii",
+        "table:@members:read",
+        "table:@members:read_pii",
+        "table:@person_private:read",
+        "table:@person_private:read_pii",
+        "table:@member_private:read",
+        "table:@member_private:read_pii",
+        "table:@stints:read",
+        "table:@stint_versions:read",
+        "table:@corrections:read",
+        "table:@sheets:read",
+        "table:@exports:read",
+        "table:@exports:create",
+        "table:@exports:update",
+        "table:@export_lines:read",
+        "table:@export_lines:create",
+        "page:@staff-rota-pay-file:view"
+      ],
+      "limits": {
+        "people": {
+          "readable": [
+            "short_name",
+            "colour",
+            "active"
+          ]
+        },
+        "members": {
+          "readable": [
+            "place_id",
+            "person_id",
+            "short_name",
+            "active"
+          ]
+        },
+        "sheets": {
+          "rows": {
+            "read": {
+              "reach": "all",
+              "while": {
+                "column": "state",
+                "in": [
+                  "approved",
+                  "changed"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "navGroups": [
+    {
+      "key": "staff-rota",
+      "label": {
+        "en-US": "Staff rota"
+      },
+      "order": 42
+    }
+  ],
+  "pages": [
+    {
+      "ref": "staff-rota-places",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.staff-rota.page.places",
+        "fallback": "Places"
+      },
+      "titles": {
+        "en-US": "Places"
+      },
+      "nav": {
+        "group": "manifest:staff-rota",
+        "icon": "store",
+        "order": 85
+      },
+      "bindings": {
+        "rows": "places"
+      }
+    },
+    {
+      "ref": "staff-rota-jobs",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.staff-rota.page.jobs",
+        "fallback": "Jobs"
+      },
+      "titles": {
+        "en-US": "Jobs"
+      },
+      "nav": {
+        "group": "manifest:staff-rota",
+        "icon": "tag",
+        "order": 86
+      },
+      "bindings": {
+        "rows": "jobs"
+      }
+    },
+    {
+      "ref": "staff-rota-shift-templates",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.staff-rota.page.shift-templates",
+        "fallback": "Shift templates"
+      },
+      "titles": {
+        "en-US": "Shift templates"
+      },
+      "nav": {
+        "group": "manifest:staff-rota",
+        "icon": "copy",
+        "order": 87
+      },
+      "bindings": {
+        "rows": "shift_templates"
+      }
+    }
+  ],
+  "addOn": {
+    "attaches": [
+      {
+        "app": "*"
+      }
+    ],
+    "connect": {
+      "kind": "none"
+    },
+    "settingsTable": "settings",
+    "hostApi": 2,
+    "ledgers": [
+      {
+        "id": "hours",
+        "receipts": "hour_receipts",
+        "refusal": "value",
+        "writes": {
+          "sheets": {
+            "insert": [
+              "member_id",
+              "person_id",
+              "from_day",
+              "to_day"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "state"
+              ]
+            }
+          },
+          "stints": {
+            "insert": [
+              "member_id",
+              "person_id",
+              "tap_id",
+              "began_on",
+              "sheet_id",
+              "shift_id",
+              "day",
+              "in_at",
+              "out_at",
+              "break_minutes",
+              "break_since",
+              "minutes",
+              "no_break_seen",
+              "state",
+              "question",
+              "ask_at",
+              "version",
+              "corrected",
+              "tap_since",
+              "unsure"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "sheet_id",
+                "shift_id",
+                "day",
+                "in_at",
+                "out_at",
+                "break_minutes",
+                "break_since",
+                "minutes",
+                "no_break_seen",
+                "state",
+                "question",
+                "ask_at",
+                "version",
+                "corrected",
+                "tap_since",
+                "unsure"
+              ]
+            }
+          },
+          "stint_versions": {
+            "insert": [
+              "member_id",
+              "stint_id",
+              "version",
+              "state",
+              "day",
+              "in_at",
+              "out_at",
+              "break_minutes",
+              "minutes",
+              "source",
+              "correction_id"
+            ]
+          },
+          "members": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "clock_state",
+                "since",
+                "ask_at",
+                "break_due_at",
+                "week_of",
+                "week_minutes",
+                "changed_day",
+                "changed_minutes",
+                "changed_why"
+              ]
+            }
+          }
+        },
+        "actions": {
+          "tap": {
+            "inputs": {
+              "member": "link",
+              "person": "link?",
+              "kind": "text",
+              "on": "date?",
+              "before": "date?",
+              "after": "date?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "members",
+                "table": "members",
+                "by": [
+                  {
+                    "column": "person_id",
+                    "from": "input.person"
+                  }
+                ]
+              },
+              {
+                "as": "details",
+                "table": "member_private",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": "members.id"
+                  }
+                ]
+              },
+              {
+                "as": "stints",
+                "table": "stints",
+                "by": [
+                  {
+                    "column": "person_id",
+                    "from": "input.person"
+                  },
+                  {
+                    "column": "began_on",
+                    "from": [
+                      "input.before",
+                      "input.on",
+                      "input.after"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "taps",
+                "table": "taps",
+                "by": [
+                  {
+                    "column": "person_id",
+                    "from": "input.person"
+                  },
+                  {
+                    "column": "said_on",
+                    "from": [
+                      "input.before",
+                      "input.on",
+                      "input.after"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "shifts",
+                "table": "shifts",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": "members.id"
+                  },
+                  {
+                    "column": "day",
+                    "from": [
+                      "input.before",
+                      "input.on",
+                      "input.after"
+                    ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "state",
+                    "eq": "assigned"
+                  }
+                ]
+              },
+              {
+                "as": "sheets",
+                "table": "sheets",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": [
+                      "input.member",
+                      "stints.member_id"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "members",
+                "column": "person_id",
+                "table": "people"
+              }
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "members",
+                "column": "taps_kept"
+              }
+            }
+          },
+          "correct": {
+            "inputs": {
+              "member": "link",
+              "person": "link?",
+              "stint": "link?",
+              "what": "text",
+              "day": "date?",
+              "came": "text?",
+              "left": "text?",
+              "pause": "number?",
+              "why": "text"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "members",
+                "table": "members",
+                "by": [
+                  {
+                    "column": "person_id",
+                    "from": "input.person"
+                  }
+                ]
+              },
+              {
+                "as": "details",
+                "table": "member_private",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": "members.id"
+                  }
+                ]
+              },
+              {
+                "as": "stints",
+                "table": "stints",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.stint"
+                  }
+                ]
+              },
+              {
+                "as": "corrections",
+                "table": "corrections",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
+                "as": "shifts",
+                "table": "shifts",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": "input.member"
+                  },
+                  {
+                    "column": "day",
+                    "from": "input.day"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "state",
+                    "eq": "assigned"
+                  }
+                ]
+              },
+              {
+                "as": "sheets",
+                "table": "sheets",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": "input.member"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "members",
+                "column": "person_id",
+                "table": "people"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "days",
+        "receipts": "day_receipts",
+        "refusal": "value",
+        "writes": {
+          "away": {
+            "insert": [
+              "member_id",
+              "first_day",
+              "last_day",
+              "first_part",
+              "last_part",
+              "by_hand",
+              "person_table",
+              "person_row",
+              "who"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "state"
+              ]
+            }
+          }
+        },
+        "actions": {
+          "away": {
+            "inputs": {
+              "employee": "rowRef",
+              "who": "text?",
+              "first_day": "date?",
+              "last_day": "date?",
+              "first_part": "text?",
+              "last_part": "text?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "people",
+                "table": "people",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "input.employee.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "input.employee.row"
+                  }
+                ]
+              },
+              {
+                "as": "members",
+                "table": "members",
+                "by": [
+                  {
+                    "column": "person_id",
+                    "from": "people.id"
+                  }
+                ]
+              },
+              {
+                "as": "mine",
+                "table": "away",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "people",
+                "column": "id",
+                "table": "people"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "provides": [
+      {
+        "contract": "posting-rows",
+        "version": 1,
+        "server": "dist/server.js"
+      }
+    ],
+    "navGroups": [
+      {
+        "key": "staff-rota",
+        "label": {
+          "key": "addon.staff-rota.nav.group",
+          "fallback": "Staff rota"
+        },
+        "labels": {
+          "en-US": "Staff rota"
+        },
+        "order": 42
+      }
+    ],
+    "pages": [
+      {
+        "ref": "staff-rota-me",
+        "title": {
+          "key": "addon.staff-rota.page.me",
+          "fallback": "My shifts"
+        },
+        "titles": {
+          "en-US": "My shifts"
+        },
+        "icon": "smartphone",
+        "client": "dist/pages/me.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 5
+        },
+        "detail": true
+      },
+      {
+        "ref": "staff-rota-week",
+        "title": {
+          "key": "addon.staff-rota.page.week",
+          "fallback": "Week"
+        },
+        "titles": {
+          "en-US": "Week"
+        },
+        "icon": "calendar-days",
+        "client": "dist/pages/week.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 10
+        },
+        "detail": true
+      },
+      {
+        "ref": "staff-rota-requests",
+        "title": {
+          "key": "addon.staff-rota.page.requests",
+          "fallback": "Requests"
+        },
+        "titles": {
+          "en-US": "Requests"
+        },
+        "icon": "inbox",
+        "client": "dist/pages/requests.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 20
+        }
+      },
+      {
+        "ref": "staff-rota-clear-up",
+        "title": {
+          "key": "addon.staff-rota.page.clear-up",
+          "fallback": "To clear up"
+        },
+        "titles": {
+          "en-US": "To clear up"
+        },
+        "icon": "circle-help",
+        "client": "dist/pages/clear-up.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 30
+        }
+      },
+      {
+        "ref": "staff-rota-hours",
+        "title": {
+          "key": "addon.staff-rota.page.hours",
+          "fallback": "Hours"
+        },
+        "titles": {
+          "en-US": "Hours"
+        },
+        "icon": "clock",
+        "client": "dist/pages/hours.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 40
+        },
+        "detail": true
+      },
+      {
+        "ref": "staff-rota-pay-file",
+        "title": {
+          "key": "addon.staff-rota.page.pay-file",
+          "fallback": "Pay file"
+        },
+        "titles": {
+          "en-US": "Pay file"
+        },
+        "icon": "file-spreadsheet",
+        "client": "dist/pages/pay-file.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 50
+        }
+      },
+      {
+        "ref": "staff-rota-people",
+        "title": {
+          "key": "addon.staff-rota.page.people",
+          "fallback": "People"
+        },
+        "titles": {
+          "en-US": "People"
+        },
+        "icon": "users",
+        "client": "dist/pages/people.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 60
+        },
+        "detail": true
+      },
+      {
+        "ref": "staff-rota-tablets",
+        "title": {
+          "key": "addon.staff-rota.page.tablets",
+          "fallback": "Tablets and start codes"
+        },
+        "titles": {
+          "en-US": "Tablets and start codes"
+        },
+        "icon": "tablet-smartphone",
+        "client": "dist/pages/tablets.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 70
+        }
+      },
+      {
+        "ref": "staff-rota-settings",
+        "title": {
+          "key": "addon.staff-rota.page.settings",
+          "fallback": "Rota settings"
+        },
+        "titles": {
+          "en-US": "Rota settings"
+        },
+        "icon": "settings",
+        "client": "dist/pages/settings.js",
+        "nav": {
+          "group": "staff-rota",
+          "order": 80
+        },
+        "detail": true
+      },
+      {
+        "ref": "staff-rota-old-hours",
+        "title": {
+          "key": "addon.staff-rota.page.old-hours",
+          "fallback": "Old hours"
+        },
+        "titles": {
+          "en-US": "Old hours"
+        },
+        "icon": "archive",
+        "client": "dist/pages/old-hours.js"
+      }
+    ]
+  }
+}

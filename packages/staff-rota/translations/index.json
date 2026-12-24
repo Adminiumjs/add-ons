@@ -1,0 +1,16 @@
+{
+  "format": "adminium-translations/1",
+  "english": "en-US",
+  "languages": [
+    "en-US"
+  ],
+  "partial": [],
+  "parts": [
+    "staff",
+    "manifest"
+  ],
+  "plural": "icu",
+  "locked": [],
+  "sensitive": [],
+  "accessibleNames": []
+}
