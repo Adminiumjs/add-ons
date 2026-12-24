@@ -12,7 +12,7 @@
   "license": "MIT",
   "description": {
     "key": "addon.staff-rota.description",
-    "fallback": "Shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead approves before they go to payroll."
+    "fallback": "Shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead signs off before they go to payroll."
   },
   "categories": [
     "data"
@@ -6281,6 +6281,16 @@
       "bindings": {
         "rows": "shift_templates"
       }
+    }
+  ],
+  "seeds": [
+    {
+      "table": "settings",
+      "rows": [
+        {
+          "texts_on": false
+        }
+      ]
     }
   ],
   "addOn": {

@@ -27,7 +27,7 @@ export function buildManifest(version: string): Doc {
     version,
     publisher: { id: 'adminium', name: 'Adminium', url: 'https://adminium.dev' },
     license: 'MIT',
-    description: message('description', 'Shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead approves before they go to payroll.'),
+    description: message('description', 'Shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead signs off before they go to payroll.'),
     categories: ['data'],
     compatibility: { minAdminiumVersion: FLOOR, requires: [] },
     capabilities: [],
@@ -35,6 +35,8 @@ export function buildManifest(version: string): Doc {
     roles: ROLES,
     navGroups: NAV_GROUPS,
     pages: LISTS,
+    // One row of numbers from the first day: the planner looks at them and changes them, nobody has to make them.
+    seeds: [{ table: 'settings', rows: [{ texts_on: false }] }],
     ...(OUTBOX === null ? {} : { outbox: OUTBOX }),
     ...(EMAIL_TEMPLATES.length === 0 ? {} : { emailTemplates: EMAIL_TEMPLATES }),
     addOn: {

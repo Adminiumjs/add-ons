@@ -4,7 +4,7 @@
   "private": true,
   "heldBack": "Not finished: its screens are empty and the shared tablet waits for a newer Adminium. Take this line and \"private\" out when it is released.",
   "type": "module",
-  "description": "Staff rota and time clock — shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead approves before they go to payroll.",
+  "description": "Staff rota and time clock — shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead signs off before they go to payroll.",
   "license": "MIT",
   "repository": {
     "type": "git",

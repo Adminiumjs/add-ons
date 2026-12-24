@@ -29,7 +29,7 @@ Nothing is fetched from anywhere and no account is needed.
   short name and a shift.
 - **A place lead** reads and approves for the places they lead, and nobody
   else's.
-- **A rota planner** reaches every place.
+- **Whoever sets up the rota** reaches every place.
 - **Payroll** reads what was approved.
 
 Nobody approves their own hours and nobody applies their own correction,

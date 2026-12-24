@@ -9,9 +9,8 @@ export interface PayLine {
   breakMinutes: number;
   minutes: number;
 }
-export type Kind = 'csv' | 'datev' | 'xlsx';
 
-/** One cell of a comma file. A cell a spreadsheet would run as a formula is text instead. */
+/** One cell of the file. A cell a spreadsheet would run as a formula is text instead. */
 export function cell(value: string | number): string {
   const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
   return /[";\n\r,]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
