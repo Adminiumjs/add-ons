@@ -1,8 +1,8 @@
 /**
  * DELETED IN TIME. Every way a stop can end, with lines, hand-overs, tries,
  * pictures and messages, and rounds that were never driven; then the days go
- * by and nothing of anybody is left. Mails on the way are looked at too: each
- * once, and the page behind its link says nothing of whose delivery it is.
+ * by and nothing of anybody is left. The mails are looked at too: each once,
+ * and none with an address of a street in it.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -36,7 +36,7 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     const run = await office.make('runs', { day: dayOf(NOW), vehicle_id: (await van(b))['id'], driver_id: b.aliId, starts_at: iso(NOW), ends_at: iso(NOW + 4 * HOUR) });
     const stops: Record<string, Row> = {};
     for (const [at, name] of ['delivered', 'failed', 'never', 'corrected'].entries()) {
-      stops[name] = await typed(b, name, { email: `${name}@example.com`, window_from: iso(NOW + HOUR), window_to: iso(NOW + 3 * HOUR) });
+      stops[name] = await typed(b, name, { email: `${name}@day-guests.dev`, window_from: iso(NOW + HOUR), window_to: iso(NOW + 3 * HOUR) });
       await office.make('stop_items', { stop_id: stops[name]!['id'], name: 'Box' });
       await put(b, stops[name]!, run, at + 1);
     }
@@ -85,11 +85,11 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     expect(await wanted('failed')).toEqual(['left', 'missed', 'planned']);
     expect(await wanted('never')).toEqual(['left', 'planned']);
     expect(await wanted('corrected')).toEqual(['done', 'left', 'missed', 'planned']);
-    await until(async () => ((await b.world.mails()).filter((mail) => mail.to.includes('never@example.com')).length >= 2 ? true : undefined), 'the mails', 120_000).catch(async (error: unknown) => {
+    await until(async () => ((await b.world.mails()).filter((mail) => mail.to.includes('never@day-guests.dev')).length >= 2 ? true : undefined), 'the mails', 120_000).catch(async (error: unknown) => {
       const rows = (await b.world.rows(T('messages'))).map((row) => [row['kind'], row['status'], row['to_email'], row['due'], row['error'], row['skip_reason']]);
       throw new Error(`${String(error)}; written: ${JSON.stringify(rows)}; sent: ${JSON.stringify((await b.world.mails()).map((one) => [one.to, one.subject]))}`);
     });
-    const mail = (await b.world.mails()).find((one) => one.to.includes('never@example.com'))!;
+    const mail = (await b.world.mails()).find((one) => one.to.includes('never@day-guests.dev'))!;
     expect(mail.subject).toContain('never');
     expect(mail.html).not.toContain('Lindenweg');
     expect(putOn({ id: 1, state: 'ready' }, 1, iso(NOW))).toHaveLength(1);
