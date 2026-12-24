@@ -22,7 +22,7 @@ import type { PostingInput, PostingLine } from '@adminium/add-on-contracts';
 
 import { toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
-import { letGo, takeIn } from './groups.ts';
+import { letGo, takeIn, unname } from './groups.ts';
 import { Answer, read, same, textOf, wholeOf, written, yes, type Row, type Scalar } from './ledger.ts';
 import { usesLeft } from './uses.ts';
 
@@ -687,8 +687,8 @@ export function swap(input: PostingInput, answer: Answer): void {
   }
   const state = stateOf(input);
   if (state !== 'on' && state !== 'ending') return answer.refuse(line.line, 'inactive');
-  // Named by a number said aloud, a member has to show it is them. Whoever proved the address online has.
-  if (input.origin !== 'public' && textOf(line.inputs['member']) !== null && !proves(row, line.inputs['proof'])) return answer.refuse(line.line, 'not-allowed');
+  // Named by a number said aloud, a member has to show it is them, by what is known of whoever was joined into them as well. Whoever proved the address online has.
+  if (input.origin !== 'public' && textOf(line.inputs['member']) !== null && ![row, ...read(input, 'others')].some((one) => proves(one, line.inputs['proof']))) return answer.refuse(line.line, 'not-allowed');
   const reward = read(input, 'reward').find((one) => same(one['id'], line.inputs['reward']));
   const price = whole(reward?.['points']);
   if (reward === undefined || !yes(reward['active']) || price < 1) return answer.refuse(line.line, 'not-valid');
@@ -774,6 +774,7 @@ export function closing(input: PostingInput, answer: Answer): void {
   if (owing) voidUnused(answer, line.line, read(input, 'vouchers'), member);
   for (const lot of member.lots) if (lot.left !== 0) member.entry(from, { kind: 'leave', points: -lot.left, lot });
   if (textOf(row['group_id']) !== null) letGo(answer, line.line, read(input, 'people'), row['group_id'], addressOf(row['email']));
+  unname(answer, line.line, read(input, 'people'), addressOf(row['email']));
   // The rows joined into this member keep an address or a number of theirs too.
   for (const one of read(input, 'others')) if (!same(one['id'], row['id'])) answer.update('points_members', line.line, one['id'] ?? null, { email: null, mobile: null, address_too: null, merged_into: null });
   member.put({ ...GONE(input.now), ...(owing ? { left_owing: true } : {}) });
@@ -846,11 +847,13 @@ export function merge(input: PostingInput, answer: Answer): void {
   member.balance += other.balance;
   const later = (column: string): Scalar => ((textOf(goes[column]) ?? '') > (textOf(stays[column]) ?? '') ? (goes[column] ?? null) : (stays[column] ?? null));
   const newer = later('last_at') !== (stays['last_at'] ?? null);
+  const level = member.level(read(input, 'levels'), people.filter((one) => addressOf(one['email']) !== null), email);
+  if (addressOf(goes['email']) !== email) unname(answer, line.line, people, addressOf(goes['email']));
   member.put({
     ...Object.fromEntries((['email', 'mobile', 'name', 'language'] as const).flatMap((column) => (textOf(stays[column]) === null && textOf(goes[column]) !== null ? [[column, goes[column] ?? null]] : []))),
     ...(textOf(stays['old_row']) === null && textOf(goes['old_row']) !== null ? { old_table: goes['old_table'] ?? null, old_row: goes['old_row'] ?? null, old_number: goes['old_number'] ?? null } : {}),
     ...(newer ? { last_at: goes['last_at'] ?? null, last_app: goes['last_app'] ?? null } : {}),
-    ...member.level(read(input, 'levels'), people.filter((one) => addressOf(one['email']) !== null), email),
+    ...level,
     address_too: email,
     // Its own name: others stand for it.
     merged_into: stays['id'] ?? null,

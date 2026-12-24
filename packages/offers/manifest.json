@@ -8602,6 +8602,36 @@
         }
       },
       {
+        "kind": "points_welcome",
+        "link": "member_id",
+        "onChange": {
+          "table": "points_members",
+          "columns": [
+            "email"
+          ],
+          "changed": true,
+          "where": [
+            {
+              "column": "email",
+              "isNull": false
+            },
+            {
+              "column": "state",
+              "eq": "active"
+            },
+            {
+              "column": "merged_into",
+              "isNull": true
+            }
+          ]
+        },
+        "recipient": {
+          "column": "email",
+          "name": "name",
+          "language": "language"
+        }
+      },
+      {
         "kind": "points_ending",
         "link": "lot_id",
         "onCreate": {
@@ -14062,7 +14092,8 @@
               ],
               "set": [
                 "active",
-                "held"
+                "held",
+                "email"
               ]
             }
           },
@@ -14497,6 +14528,16 @@
                   {
                     "column": "id",
                     "from": "input.voucher"
+                  }
+                ]
+              },
+              {
+                "as": "others",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "merged_into",
+                    "from": "member.id"
                   }
                 ]
               }

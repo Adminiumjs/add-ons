@@ -10,8 +10,8 @@ const fk = (ref: string, references: string, more: Doc = {}): Doc => ({ ref, typ
 const link = (ref: string, table: string, rules: Doc = {}): Doc => ({ ref, type: 'int', nullable: true, rules: { addOnLink: { addOn: 'offers', table }, ...rules } });
 const nullable = { nullable: true };
 
-/** `points: false` is the shop as it was before Offers had points. */
-export function shopBundle(points: boolean, version = '1.0.0'): Bundle {
+/** `points: false` is the shop as it was before Offers had points. `change` makes one table of it another shop's. */
+export function shopBundle(points: boolean, version = '1.0.0', change?: (table: (ref: string) => any) => void): Bundle {
   const manifest = {
     kind: 'app',
     manifestVersion: 1,
@@ -140,6 +140,7 @@ export function shopBundle(points: boolean, version = '1.0.0'): Bundle {
         }
       : {}),
   };
+  change?.((ref) => manifest.requiredSchema.tables.find((one) => one.ref === ref));
   return pack('counter', version, {
     'package.json': JSON.stringify({ name: '@adminiumjs/app-counter', version }),
     'manifest.json': JSON.stringify(manifest),

@@ -126,11 +126,10 @@ describe.skipIf(REPO === '').each(ENGINES)('the people of points on %s', (engine
     const [voucher] = (await w.rows('offers_vouchers')).filter((row) => row['points_member_id'] === four['id']);
     expect(used.html.replace(/[\s-]/g, '')).not.toContain(String(voucher!['code']));
     ok(await act({ kind: 'join', mobile: '+4915550000009', name: 'Luis' }));
-    // An address told later is welcomed then, once.
-    ok(await act({ kind: 'join', mobile: '+4915550000009', email: 'luis@day-guests.dev' }));
-    await mail('luis@day-guests.dev', /36 months/, 'the later welcome');
-    expect((await members()).filter((row) => row['mobile'] === '+4915550000009')).toHaveLength(1);
-    expect((await w.mails()).filter((one) => one.to.some((to) => to.includes('luis@')))).toHaveLength(1);
+    // An address told later is not put on a number anybody could say aloud.
+    refused(await act({ kind: 'join', mobile: '+4915550000009', email: 'luis@day-guests.dev' }));
+    expect((await members()).filter((row) => row['mobile'] === '+4915550000009')).toEqual([expect.objectContaining({ email: null })]);
+    expect((await w.mails()).filter((one) => one.to.some((to) => to.includes('luis@')))).toEqual([]);
   });
 
   it('a cashier of the app’s own serves members with the app’s own rows, and writes nothing of Offers', async () => {

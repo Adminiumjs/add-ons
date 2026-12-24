@@ -39,6 +39,7 @@ describe.skipIf(REPO === '' || BEFORE === '').each(ENGINES)('the update on %s', 
     desk = await w.hire('Offers desk', 'Editor');
     const group = await w.make('offers_groups', { name: 'Regulars' });
     await w.make('offers_group_members', { group_id: group['id'], email: 'dana@day-guests.dev' });
+    await w.make('offers_group_members', { group_id: group['id'], email: 'mina@day-guests.dev' });
     const offer = await w.make('offers_offers', { name: 'Autumn', public_name: { 'en-US': 'Autumn' }, gives: 'amount', value: '4.00', trigger: 'code', applies_to: 'order' });
     await w.set('offers_offers', offer['id'], { status: 'active' });
     at['code'] = await w.make('offers_codes', { offer_id: offer['id'], code: 'AUTUMN', max_uses: 3 });
@@ -85,6 +86,13 @@ describe.skipIf(REPO === '' || BEFORE === '').each(ENGINES)('the update on %s', 
     expect((await w.rows('offers_settings'))[0]).toMatchObject({ points_state: 'off' });
     for (const row of await w.rows('offers_vouchers')) expect([Number(row['min_spend'] ?? 0), row['points_member_id']]).toEqual([0, null]);
     for (const table of ['members', 'lots', 'entries', 'actions', 'rewards', 'levels']) expect(await w.rows(`offers_points_${table}`), table).toEqual([]);
+  });
+
+  it('a voucher somebody bought keeps its holder while uses are left, and a group keeps nothing of somebody erased', async () => {
+    for (const row of await w.rows('offers_vouchers')) expect(Number(row['uses_kept']), String(row['public_name'])).toBe(Number(row['uses_left']));
+    for (const address of ['luis@day-guests.dev', 'mina@day-guests.dev']) ok(await w.root.send('POST', '/api/v1/privacy/erase', { address, confirm: address }));
+    expect(await w.row('offers_vouchers', at['pack']!['id'])).toMatchObject({ status: 'issued', holder_email: 'luis@day-guests.dev' });
+    expect((await w.rows('offers_group_members')).map((row) => row['email'])).toEqual(['dana@day-guests.dev', null]);
   });
 
   it('goes on with the open order: paid and cancelled, its voucher is given back once', async () => {

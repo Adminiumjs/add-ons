@@ -139,9 +139,12 @@ describe('the three mails about points', () => {
   const of = (kind: string): Producer[] => m.outbox.producers.filter((one) => one.kind === kind);
 
   it('a member is welcomed once, on joining: two members made one are no new member', () => {
-    const [joined, ...more] = of('points_welcome');
-    expect(joined!.onCreate).toEqual({ table: 'points_members', where: [{ column: 'email', isNull: false }, { column: 'state', eq: 'active' }] });
-    expect([joined!.repeat, more]).toEqual([undefined, []]);
+    const [joined, given] = of('points_welcome');
+    const reached = [{ column: 'email', isNull: false }, { column: 'state', eq: 'active' }];
+    expect(joined!.onCreate).toEqual({ table: 'points_members', where: reached });
+    // An address comes to a member's row only from somebody joined into them, who was welcomed at it: the row names itself then.
+    expect(given!.onChange).toEqual({ table: 'points_members', columns: ['email'], changed: true, where: [...reached, { column: 'merged_into', isNull: true }] });
+    for (const one of [joined!, given!]) expect(one.repeat).toBeUndefined();
   });
 
   it('the notice goes on the day the lot says, and not for points that are spent, taken back or lost by then', () => {

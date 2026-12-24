@@ -79,3 +79,11 @@ export function letGo(answer: Answer, line: string, people: readonly Row[], grou
   if (row === undefined || held === null || held === 0) return;
   answer.also('group_members', line, row['id'] ?? null, held === 1 ? { active: false, held: 0 } : { held: held - 1 });
 }
+
+/** Somebody goes: what a level or a membership once put in a group and nothing holds there any more keeps no address of theirs. */
+export function unname(answer: Answer, line: string, people: readonly Row[], address: string | null): void {
+  for (const one of people) {
+    const row = address === null || addressOf(one['email']) !== address ? undefined : standing(answer, people, one['group_id'], address);
+    if (row !== undefined && !yes(row['active']) && holds(row) === 0 && wholeOf(row['held']) !== null) answer.also('group_members', line, row['id'] ?? null, { email: null });
+  }
+}
