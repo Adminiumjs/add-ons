@@ -147,7 +147,10 @@ describe('the three mails about points', () => {
   });
 
   it('the notice goes on the day the lot says, and not for points that are spent, taken back or lost by then', () => {
-    const [ending] = of('points_ending');
+    const [ending, changed] = of('points_ending');
+    // Said of a row changed too: a ledger's new row is told of only where changes of its table are heard.
+    expect(changed!.onChange).toEqual({ table: 'points_lots', columns: ['remind_on'], changed: true, where: { column: 'remind_on', isNull: false } });
+    expect([changed!.due, changed!.dropWhen]).toEqual([ending!.due, ending!.dropWhen]);
     expect(ending!.onCreate).toEqual({ table: 'points_lots', where: { column: 'remind_on', isNull: false } });
     expect(ending!.due).toEqual({ date: 'remind_on', days: 0, at: '09:00' });
     expect(ending!.dropWhen).toEqual([{ column: 'state', in: ['ended'], reason: 'no-longer-needed' }, { column: 'points_left', lte: 0, reason: 'no-longer-needed' }]);

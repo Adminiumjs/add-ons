@@ -83,8 +83,9 @@ export function typedOf(input: AdjustInput, offers: Offer[]): { vouchers: TypedV
         ? 'void'
         : status === 'expired' || (lastDay !== null && lastDay < input.today)
           ? 'expired'
-          : yes(row['awaiting_sale'])
-            ? 'inactive'
+          : yes(row['awaiting_sale']) || (yes(row['points_below']) && own(id) < 1)
+            ? // Not sold yet; or swapped for points that went back since, and in no order that had it before.
+              'inactive'
             : (wholeOf(row['uses_left']) ?? wholeOf(row['uses_total']) ?? 1) + own(id) < 1
               ? 'used-up'
               : holder !== null && input.customer?.key !== holder

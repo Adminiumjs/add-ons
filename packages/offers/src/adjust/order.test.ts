@@ -293,6 +293,35 @@ describe('vouchers and packs', () => {
     expect(typed({ ...ONE_CANDLE, uses_left: 0 }).refused).toEqual([{ typed: 'VC-X', reason: 'used-up' }]);
   });
 
+  it('a voucher worth an amount asks for a least spend of the goods as they stand when its turn comes', () => {
+    const five = (least: string | null) => voucher(9, '5.00 off', { worth: 'amount', value: '5.00', min_spend: least });
+    // Two candles are $36.00.
+    const with_ = (least: string | null, more: Partial<Asked> = {}) => answer({ lines: [line('1', 'CNDL-FIG', 2)], codes: [typedVoucher('VC-F', five(least))], offers: [], ...more });
+    for (const least of [null, '0.00', '35.99', '36.00']) expect([off(with_(least)), with_(least).refused], String(least)).toEqual(['5.00', []]);
+    expect(with_('36.01').refused).toEqual([{ typed: 'VC-F', reason: 'needs-minimum', params: { amount: '36.01' } }]);
+    expect(off(with_('36.01'))).toBe('0.00');
+    // Half off by an offer leaves $18.00: the voucher that asks for twenty is refused, the offer stays.
+    const half = with_('20.00', { offers: [offer(1, { value: '50' })] });
+    expect([off(half), half.refused.map((one) => one.reason)]).toEqual(['18.00', ['needs-minimum']]);
+    // Two of them: the second is judged on what the first left.
+    const two = answer({ lines: [line('1', 'CNDL-FIG', 2)], codes: [typedVoucher('VC-A', five('35.00')), typedVoucher('VC-B', { ...five('35.00'), id: 10 })], offers: [] });
+    expect([off(two), two.refused.map((one) => one.typed)]).toEqual(['5.00', ['VC-B']]);
+  });
+
+  it('a voucher for a thing that asks for something else paid for is refused on an order of nothing else', () => {
+    const candle = (id: number): Row => voucher(id, 'One candle', { worth: 'thing', what: 'item', source_table: 'shop:items', source_row: 'CNDL-FIG', min_spend: '0.01' });
+    const alone = answer({ lines: [line('1', 'CNDL-FIG')], codes: [typedVoucher('VC-1', candle(1))], offers: [] });
+    expect([off(alone), alone.refused]).toEqual(['0.00', [{ typed: 'VC-1', reason: 'needs-minimum', params: { amount: '0.01' } }]]);
+    const with_ = answer({ lines: [line('1', 'CNDL-FIG'), line('2', 'CARD-GRT')], codes: [typedVoucher('VC-1', candle(1))], offers: [] });
+    expect([off(with_), with_.refused]).toEqual(['18.00', []]);
+    // Two candles by two vouchers: neither pays for the other, so one of them is refused, and its candle is paid for.
+    const both = answer({ lines: [line('1', 'CNDL-FIG', 2)], codes: [typedVoucher('VC-1', candle(1)), typedVoucher('VC-2', candle(2))], offers: [] });
+    expect([off(both), both.refused.map((one) => one.typed)]).toEqual(['18.00', ['VC-2']]);
+    // What an offer takes to nothing is not paid for either.
+    const given = answer({ lines: [line('1', 'CNDL-FIG'), line('2', 'CARD-GRT')], codes: [typedVoucher('VC-1', candle(1))], offers: [offer(1, { gives: 'amount', value: '100.00' })] });
+    expect(given.refused.map((one) => one.typed)).toEqual(['VC-1']);
+  });
+
   it('a voucher for a thing covers as many units as it says, the dearest first', () => {
     expect(off(typed({ ...ONE_CANDLE, units: 2 }))).toBe('36.00');
     expect(off(typed({ ...ONE_CANDLE, units: 5 }))).toBe('36.00');

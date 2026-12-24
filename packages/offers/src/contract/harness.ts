@@ -268,6 +268,13 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
       ok(await root.send('POST', `/api/v1/add-ons/${bundle.key}/update`, { to: bundle.version, planChecksum: plan['checksum'], publicAccess: true, roleTables: true, publicWider: true }));
       await readTables();
     },
+    /** The app taken to another version, with what its new rules need of the add-on. */
+    updateApp: async (bundle: Bundle): Promise<void> => {
+      await upload('apps', bundle);
+      const { plan: next } = ok(await root.send<{ plan: { checksum: string } }>('POST', '/api/v1/apps/plan', { key: bundle.key, version: bundle.version, connectionId: connection }));
+      ok(await root.send('POST', `/api/v1/apps/${bundle.key}/update`, { planChecksum: next.checksum, publicAccess: true, roleTables: true }));
+      await readTables();
+    },
     mails: async (): Promise<{ to: string[]; subject: string; html: string; text: string }[]> => (await fetch(`http://127.0.0.1:${String(port + 2)}`)).json() as never,
     clock: async (moment: number): Promise<void> => {
       for (const one of servers) await one.clock(moment);

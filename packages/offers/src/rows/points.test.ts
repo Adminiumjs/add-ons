@@ -149,6 +149,22 @@ describe('earning', () => {
     finish('1', '60.00');
     expect(balance()).toBe(60);
   });
+  it('lets a reward rest while its points went back with an undone finish, and wakes it with the next order', () => {
+    finish('1', '60.00');
+    swap(coffee);
+    finish('1', '60.00', {}, 'reverse');
+    expect([balance(), vouchers()[0]!['status'], vouchers()[0]!['points_below']]).toEqual([-50, 'issued', true]);
+    finish('2', '49.00');
+    expect([balance(), vouchers()[0]!['points_below']]).toEqual([-1, true]);
+    finish('3', '10.00');
+    expect([balance(), vouchers()[0]!['points_below']]).toEqual([9, false]);
+  });
+  it('takes nobody below nothing by hand, and says what is there', () => {
+    finish('1', '30.00');
+    expect(byHand(-31).refusals).toMatchObject([{ reason: 'empty' }]);
+    expect(byHand(-30).refusals ?? []).toEqual([]);
+    expect(balance()).toBe(0);
+  });
   it('puts points on again when a refund was not sent', () => {
     finish('1', '60.00');
     refund('1', '1', '30.00', '60.00');
@@ -403,12 +419,13 @@ describe('whatever is done, in any order', () => {
       coffee = book.add('points_rewards', { name: 'Coffee', points: 50, worth: 'thing', what: 'item' }).id;
       const orders = new Map<string, { goods: number; back: number; done: boolean }>();
       let refunds = 0;
+      let undone = 0;
       for (let step = 0; step < 60; step += 1) {
         const order = String(1 + roll(6));
         const at = orders.get(order) ?? { goods: 1000 + roll(9000), back: 0, done: false };
         orders.set(order, at);
         const goods = (at.goods / 100).toFixed(2);
-        const what = roll(7);
+        const what = roll(8);
         if (what === 0 && !at.done) {
           finish(order, goods);
           at.done = true;
@@ -422,13 +439,21 @@ describe('whatever is done, in any order', () => {
           const one = vouchers()[roll(vouchers().length)]!;
           if (one['status'] === 'issued') Object.assign(one, { status: 'used', uses_left: 0 });
         } else if (what === 5) endMonths(`${String(2027 + Math.floor(step / 12))}-0${String(1 + roll(9))}-01` > book.today ? `${String(2027 + Math.floor(step / 12))}-0${String(1 + roll(9))}-01` : book.today);
+        else if (what === 6 && at.done) {
+          // Finished by mistake: a round is given back with what it wrote itself.
+          finish(order, goods, {}, 'reverse');
+          at.done = false;
+          undone += 1;
+        }
         // Every point there is comes from money that was kept, less what rewards cost and what ended.
         const kept = [...orders.values()].filter((one) => one.done).reduce((total, one) => total + Math.floor((one.goods - one.back) / 100), 0);
         const live = vouchers().filter((one) => one['status'] !== 'voided').length * 50;
         const ended = book.all('points_entries').filter((one) => one['kind'] === 'end').reduce((total, one) => total - Number(one['points']), 0);
         expect(balance(), `seed ${String(seed)}, step ${String(step)}`).toBe(kept - live - ended);
-        if (balance() < 0) expect(vouchers().filter((one) => one['status'] === 'issued' && String(one['expires_on']) >= book.today), `seed ${String(seed)}, step ${String(step)}`).toEqual([]);
+        // Below nothing no reward can be used: each is undone, or rests until the points are there again.
+        for (const one of vouchers()) expect(Boolean(one['points_below']), `seed ${String(seed)}, step ${String(step)}`).toBe(balance() < 0);
       }
+      if (seed === 1) expect(undone).toBeGreaterThan(0);
     }
   });
 });

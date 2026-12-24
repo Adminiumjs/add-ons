@@ -1823,6 +1823,19 @@
                 "follow": true
               }
             }
+          },
+          {
+            "ref": "points_below",
+            "type": "bool",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "points_member_id",
+                "from": "below",
+                "mode": "always",
+                "follow": true
+              }
+            }
           }
         ],
         "indexes": [
@@ -3748,6 +3761,11 @@
             "default": false
           },
           {
+            "ref": "below",
+            "type": "bool",
+            "default": false
+          },
+          {
             "ref": "old_table",
             "type": "text",
             "maxLength": 96,
@@ -4951,7 +4969,8 @@
             "points_reward_id",
             "points_spent",
             "points_lots",
-            "points_owing"
+            "points_owing",
+            "points_below"
           ],
           "creatable": [
             "worth",
@@ -5222,7 +5241,8 @@
             "points_reward_id",
             "points_spent",
             "points_lots",
-            "points_owing"
+            "points_owing",
+            "points_below"
           ]
         },
         "card_ledger": {
@@ -8365,6 +8385,44 @@
         "link": "lot_id",
         "onCreate": {
           "table": "points_lots",
+          "where": {
+            "column": "remind_on",
+            "isNull": false
+          }
+        },
+        "due": {
+          "date": "remind_on",
+          "days": 0,
+          "at": "09:00"
+        },
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "ended"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "points_left",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "recipient": {
+          "column": "email",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "points_ending",
+        "link": "lot_id",
+        "onChange": {
+          "table": "points_lots",
+          "columns": [
+            "remind_on"
+          ],
+          "changed": true,
           "where": {
             "column": "remind_on",
             "isNull": false
@@ -12380,7 +12438,8 @@
             "holder_name",
             "sold",
             "awaiting_sale",
-            "batch_id"
+            "batch_id",
+            "points_below"
           ],
           "rows": {
             "table": "redemptions",
@@ -13671,6 +13730,7 @@
                 "state",
                 "left_at",
                 "left_owing",
+                "below",
                 "old_table",
                 "old_row",
                 "old_number",
@@ -14211,6 +14271,7 @@
               }
             ],
             "writes": [
+              "points_members",
               "points_lots",
               "points_entries",
               "vouchers",

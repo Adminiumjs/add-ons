@@ -283,7 +283,9 @@ class Member {
   /** Writes what changed on the member's row; nothing where nothing did. */
   save(): void {
     if (typeof this.id === 'object' && this.id !== null) return;
-    const changed = Object.fromEntries(Object.entries(this.set).filter(([column, value]) => String(this.row[column] ?? '') !== String(value ?? '')));
+    // Below nothing, a reward not used yet rests: each of the member's vouchers follows this mark, whatever took the points.
+    this.set['below'] = this.balance < 0;
+    const changed = Object.fromEntries(Object.entries(this.set).filter(([column, value]) => (typeof value === 'boolean' ? yes(this.row[column]) !== value : String(this.row[column] ?? '') !== String(value ?? ''))));
     if (Object.keys(changed).length > 0) this.answer.update('points_members', this.line, this.id, changed);
   }
 }
@@ -580,6 +582,7 @@ export function swap(input: PostingInput, answer: Answer): void {
     if (reason !== null) return answer.refuse(line.line, reason);
     from.label ??= textOf(voucher['public_name'])?.slice(0, LABEL_MAX) ?? null;
     member.undo(from, voucher);
+    member.save();
     return forget(answer, line.line, asked);
   }
   const state = stateOf(input);
@@ -659,6 +662,7 @@ export function closing(input: PostingInput, answer: Answer): void {
     if (points < 0 && member.balance + points < 0) return answer.refuse(line.line, 'empty', String(Math.max(0, member.balance)));
     if (points > 0) member.give(from, points, () => member.lotOf(input.today), { kind: 'adjust', reason }, false);
     else member.take(from, -points, [], () => member.lotOf(input.today), { kind: 'adjust', reason }, false);
+    member.save();
     return;
   }
   if (kind !== 'leave') throw new Error(`an end of points of an unknown kind: ${String(kind)}`);
@@ -721,6 +725,7 @@ export function merge(input: PostingInput, answer: Answer): void {
   other.save();
   const email = addressOf(stays['email']) ?? addressOf(goes['email']);
   member.ever += other.ever;
+  member.balance += other.balance;
   const later = (column: string): Scalar => ((textOf(goes[column]) ?? '') > (textOf(stays[column]) ?? '') ? (goes[column] ?? null) : (stays[column] ?? null));
   const newer = later('last_at') !== (stays['last_at'] ?? null);
   member.put({

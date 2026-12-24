@@ -86,6 +86,11 @@ export function shopBundle(points: boolean, version = '1.0.0'): Bundle {
         },
         { ref: 'order_codes', columns: [pk, fk('order_id', 'orders'), text('typed', 64, nullable), link('code_id', 'codes'), link('voucher_id', 'vouchers'), { ref: 'removed_at', type: 'timestamptz', nullable: true }] },
         {
+          ref: 'payments',
+          postings: [{ id: 'card', into: { addOn: 'offers', ledger: 'value', action: 'spend' }, via: 'order_id', post: { on: { create: true } }, map: { card: 'card_id', due: { parent: 'total' }, ask: 'ask', amount: 'amount', balance_after: 'balance_after' } }],
+          columns: [pk, fk('order_id', 'orders'), link('card_id', 'gift_cards'), money('ask', nullable), money('amount', nullable), money('balance_after', nullable)],
+        },
+        {
           ref: 'refunds',
           ...(points
             ? {
@@ -103,8 +108,37 @@ export function shopBundle(points: boolean, version = '1.0.0'): Bundle {
             : {}),
           columns: [pk, fk('order_id', 'orders'), money('amount', { default: 0 }), { ref: 'state', type: 'enum', enum: ['sent', 'not-sent'], default: 'sent' }],
         },
+        // What a guest asks for at this counter: the app's own row, so its own cashier may write it, and Offers does the rest.
+        ...(points
+          ? [
+              {
+                ref: 'asks',
+                postings: [
+                  { id: 'join', into: { addOn: 'offers', ledger: 'points', action: 'points-join' }, only: { column: 'kind', eq: 'join' }, post: { on: { create: true } }, map: { email: 'email', name: 'name', app: { value: 'counter' }, by: 'by' } },
+                  { id: 'swap', into: { addOn: 'offers', ledger: 'points', action: 'points-swap' }, only: { column: 'kind', in: ['swap', 'undo'] }, post: { on: { create: true } }, map: { kind: 'kind', member: 'member_id', proof: 'proof', reward: 'reward_id', voucher: 'voucher_id', app: { value: 'counter' } } },
+                  { id: 'leave', into: { addOn: 'offers', ledger: 'points', action: 'points-close' }, only: { column: 'kind', eq: 'leave' }, post: { on: { create: true } }, map: { kind: { value: 'leave' }, member: 'member_id', app: { value: 'counter' } } },
+                ],
+                columns: [pk, { ref: 'kind', type: 'enum', enum: ['join', 'swap', 'undo', 'leave'] }, link('member_id', 'points_members'), link('reward_id', 'points_rewards'), link('voucher_id', 'vouchers'), text('email', 200, { nullable: true, rules: { normalize: 'email' } }), text('name', 80, nullable), text('proof', 200, nullable), text('by', 120, nullable)],
+              },
+            ]
+          : []),
       ],
     },
+    ...(points
+      ? {
+          roles: [
+            {
+              key: 'cashier',
+              name: 'Cashier',
+              permissions: ['table:@asks:read', 'table:@asks:create'],
+              tables: [
+                { addOn: 'offers', table: 'points_members', actions: ['read', 'read_pii'], limit: { readable: ['id', 'name', 'state', 'balance', 'level_id'] } },
+                { addOn: 'offers', table: 'points_rewards', actions: ['read'] },
+              ],
+            },
+          ],
+        }
+      : {}),
   };
   return pack('counter', version, {
     'package.json': JSON.stringify({ name: '@adminiumjs/app-counter', version }),

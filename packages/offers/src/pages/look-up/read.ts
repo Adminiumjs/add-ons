@@ -11,8 +11,8 @@
 import type { DataRow, LookUpAnswer } from '../shared/host.ts';
 
 export type CardPill = 'inactive' | 'active' | 'void' | 'expired';
-export type VoucherPill = 'issued' | 'used' | 'used-up' | 'expired' | 'voided' | 'not-sold' | 'not-yet';
-export type Why = 'inactive' | 'void' | 'expired' | 'empty' | 'used' | 'used-up' | 'not-sold' | 'not-yet' | 'switched-off' | null;
+export type VoucherPill = 'issued' | 'used' | 'used-up' | 'expired' | 'voided' | 'not-sold' | 'resting' | 'not-yet';
+export type Why = 'inactive' | 'void' | 'expired' | 'empty' | 'used' | 'used-up' | 'not-sold' | 'resting' | 'not-yet' | 'switched-off' | null;
 
 interface Base {
   table: string;
@@ -104,7 +104,7 @@ function voucher(answer: LookUpAnswer, today: string): ShownVoucher {
   const waiting = yes(row['awaiting_sale']);
   const first = day(row['usable_from']);
   const from = first !== null && first > today ? first : null;
-  let pill: VoucherPill = status === 'voided' ? 'voided' : status === 'expired' || past ? 'expired' : status === 'used' || (left !== null && left < 1) ? (pack ? 'used-up' : 'used') : waiting ? 'not-sold' : from !== null ? 'not-yet' : 'issued';
+  let pill: VoucherPill = status === 'voided' ? 'voided' : status === 'expired' || past ? 'expired' : status === 'used' || (left !== null && left < 1) ? (pack ? 'used-up' : 'used') : waiting ? 'not-sold' : yes(row['points_below']) ? 'resting' : from !== null ? 'not-yet' : 'issued';
   if (pack && pill === 'used') pill = 'used-up';
   const why: Why = pill === 'issued' ? null : pill === 'voided' ? 'void' : pill;
   return {

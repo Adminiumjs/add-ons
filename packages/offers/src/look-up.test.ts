@@ -70,7 +70,7 @@ describe('the look-up', () => {
         rows: 'redemptions by voucher_id: at, state, amount, uses, source_label',
       },
       voucher: {
-        show: ['code_last4', 'worth', 'value', 'what', 'units', 'public_name', 'status', 'expires_on', 'holder_name', 'sold', 'awaiting_sale', 'batch_id'],
+        show: ['code_last4', 'worth', 'value', 'what', 'units', 'public_name', 'status', 'expires_on', 'holder_name', 'sold', 'awaiting_sale', 'batch_id', 'points_below'],
         rows: 'redemptions by voucher_id: at, state, amount, uses, source_label',
       },
       code: { show: ['offer_id', 'active', 'valid_until', 'max_uses', 'uses'], rows: null },
