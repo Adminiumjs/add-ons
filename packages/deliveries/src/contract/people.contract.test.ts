@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { takeOff } from '../shared/on-a-round.ts';
-import { type Caller, ENGINES, ok, type Row } from './harness.ts';
+import { type Caller, ENGINES, ok, type Reply, type Row } from './harness.ts';
 import { type Business, handedOver, iso, NOW, open, put, T, typed, van, yes } from './world.ts';
 
 const AT = { day: '2027-03-04', starts_at: iso(NOW), ends_at: iso(NOW + 4 * 3_600_000) };
@@ -122,15 +122,19 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     const [one, two, three] = mine.stops;
     await ali.set('stops', one!['id'], { state: 'on_way', on_way_said_at: iso(NOW), pin_wrong: true, pin_note: 'Behind the barn' });
     // The phone sends the same act twice: it is the same row.
-    const act = { ...handedOver(one!, NOW), client_key: 'phone-1-act-1' };
-    const [first, again] = [await b.world.save(T('handovers'), act, undefined, b.ali), await b.world.save(T('handovers'), act, undefined, b.ali)];
+    const send = (values: Row, clientKey: string): Promise<Reply<{ data: Row }>> => b.world.once(T('handovers'), values, clientKey, b.ali);
+    const [first, again] = [await send(handedOver(one!, NOW), 'phone-1-round-1-stop-1-act-1'), await send(handedOver(one!, NOW), 'phone-1-round-1-stop-1-act-1')];
     expect([first.status < 300, again.status < 300], JSON.stringify(again.body)).toEqual([true, true]);
     expect((again.body as { data: Row }).data['id']).toBe((first.body as { data: Row }).data['id']);
     expect((await ali.rows('handovers')).filter((row) => row['stop_id'] === one!['id'])).toHaveLength(1);
     // A second phone says something else of the same stop: refused, unless it says what it corrects.
     expect(await ali.tryMake('handovers', { stop_id: one!['id'], kind: 'left', left_where: 'Porch', said_at: iso(NOW) })).not.toBe('ok');
     const made = (first.body as { data: Row }).data;
-    const second = await ali.make('handovers', { stop_id: one!['id'], kind: 'left', left_where: 'Porch', said_at: iso(NOW), replaces_id: made['id'] });
+    // A correction, sent twice, is one correction.
+    const right = { stop_id: one!['id'], kind: 'left', left_where: 'Porch', said_at: iso(NOW), replaces_id: made['id'] };
+    const second = ok(await send(right, 'phone-1-round-1-stop-1-act-2'), 200, 201).data;
+    expect(ok(await send(right, 'phone-1-round-1-stop-1-act-2'), 200, 201).data['id']).toBe(second['id']);
+    expect((await ali.rows('handovers')).filter((row) => row['stop_id'] === one!['id'])).toHaveLength(2);
     expect(await ali.row('stops', one!['id'])).toMatchObject({ state: 'delivered', outcome: 'left' });
     // A name where somebody else took it, a place where it was left.
     for (const values of [{ kind: 'neighbour' }, { kind: 'door' }, { kind: 'left' }]) expect(await ali.tryMake('handovers', { stop_id: two!['id'], said_at: iso(NOW), ...values }), JSON.stringify(values)).not.toBe('ok');

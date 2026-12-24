@@ -28,7 +28,6 @@ export const READER_READS_OF_A_STOP = ['reference', 'town', 'state', 'stage', 'w
 
 /** The same rows to read and to change. */
 const both = (reach: Doc): Doc => ({ read: reach, update: reach });
-const said = ['said_at', 'client_key'];
 
 export const roles: Doc[] = [
   {
@@ -96,22 +95,22 @@ export const roles: Doc[] = [
       handovers: {
         rows: { read: { reach: 'own', via: 'run_id', by: 'driver_id' } },
         readable: ['stop_id', 'run_id', 'kind', 'by_customer', 'to_name', 'left_where', 'note', 'replaces_id', 'said_at', 'received_at', 'by_name'],
-        creatable: ['stop_id', 'kind', 'by_customer', 'to_name', 'left_where', 'note', 'replaces_id', ...said],
+        creatable: ['stop_id', 'kind', 'by_customer', 'to_name', 'left_where', 'note', 'replaces_id', 'said_at'],
       },
       tries: {
         rows: { read: { reach: 'own', via: 'run_id', by: 'driver_id' } },
         readable: ['stop_id', 'run_id', 'reason_id', 'note', 'replaces_id', 'said_at', 'received_at', 'by_name'],
-        creatable: ['stop_id', 'reason_id', 'note', 'replaces_id', ...said],
+        creatable: ['stop_id', 'reason_id', 'note', 'replaces_id', 'said_at'],
       },
       proofs: {
         rows: { read: { reach: 'own' } },
         readable: ['handover_id', 'try_id', 'kind', 'file', 'said_at', 'received_at'],
-        creatable: ['handover_id', 'try_id', 'kind', 'file', ...said],
+        creatable: ['handover_id', 'try_id', 'kind', 'file', 'said_at'],
       },
       late_acts: {
         rows: { read: { reach: 'own', by: 'by_id' } },
         readable: ['stop_ref', 'run_ref', 'kind', 'said_at', 'why', 'state', 'received_at'],
-        creatable: ['stop_ref', 'run_ref', 'kind', 'words', 'why', ...said],
+        creatable: ['stop_ref', 'run_ref', 'kind', 'words', 'why', 'said_at'],
       },
     },
   },

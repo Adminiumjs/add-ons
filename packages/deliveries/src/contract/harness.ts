@@ -246,6 +246,8 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
   };
   const save = (table: string, values: Row, children?: Record<string, Row[]>, caller: Caller = root): Promise<Reply<{ data: Row }>> =>
     caller.send('POST', at(table), { values, ...(children === undefined ? {} : { children: Object.fromEntries(Object.entries(children).map(([key, list]) => [key, list.map((one) => ({ values: one }))])) }) });
+  /** A save a phone may have to send again: under the same key it answers the row the first one made. */
+  const once = (table: string, values: Row, clientKey: string, caller: Caller): Promise<Reply<{ data: Row }>> => caller.send('POST', at(table), { values, clientKey });
   const change = (table: string, id: unknown, values: Row, caller: Caller = root): Promise<Reply<{ data: Row }>> => caller.send('PATCH', `${at(table)}/${String(id)}`, { values });
   return {
     engine,
@@ -255,6 +257,7 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
     second,
     rows,
     save,
+    once,
     change,
     readTables,
     tables: () => Object.keys(ids),

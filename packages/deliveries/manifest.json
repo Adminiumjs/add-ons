@@ -5025,8 +5025,7 @@
             "left_where",
             "note",
             "replaces_id",
-            "said_at",
-            "client_key"
+            "said_at"
           ]
         },
         "tries": {
@@ -5052,8 +5051,7 @@
             "reason_id",
             "note",
             "replaces_id",
-            "said_at",
-            "client_key"
+            "said_at"
           ]
         },
         "proofs": {
@@ -5075,8 +5073,7 @@
             "try_id",
             "kind",
             "file",
-            "said_at",
-            "client_key"
+            "said_at"
           ]
         },
         "late_acts": {
@@ -5101,8 +5098,7 @@
             "kind",
             "words",
             "why",
-            "said_at",
-            "client_key"
+            "said_at"
           ]
         }
       }

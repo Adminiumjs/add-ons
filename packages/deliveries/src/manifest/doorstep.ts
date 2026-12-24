@@ -40,6 +40,7 @@ const keptFrom = (): Doc[] => [
   // Now, or the stop's end where that is earlier. Not worked out from `received_at`: a moment is found before the row's other stamps are written, and an empty one would keep the row for good.
   moment('kept_from', 'Kept from', stamped({ addMinutes: { minutes: 0, notAfter: { column: 'stop_closed_at' } } }, 'create')),
 ];
+/** Sent beside the values as `clientKey` (22 to 64 letters, digits, - or _), never as a column: the server keeps a hash of it and answers the first row again. */
 const key: Doc = { ref: 'client_key', type: 'text', maxLength: 64, nullable: true, unique: true, label: en('Sent once'), rules: { retryKey: true } };
 const ofTheRound: Doc[] = [{ via: 'run_id' }];
 const runCopied = fk('run_id', 'Round', 'runs', { nullable: true, rules: { copy: { via: 'stop_id', from: 'run_id', mode: 'always' } } });
