@@ -37,7 +37,8 @@ const ONCE = ['stop_id', 'run_id', 'first'];
 /** Counted from the stop's own end where the row came later (a correction made weeks after), so that it never outlives its stop. */
 const keptFrom = (): Doc[] => [
   moment('stop_closed_at', 'The stop had ended', { nullable: true, rules: { copy: { via: 'stop_id', from: 'closes_at', mode: 'always' } } }),
-  moment('kept_from', 'Kept from', stamped({ moment: { column: 'stop_closed_at', or: [{ column: 'received_at' }] } }, { column: 'received_at', filled: true })),
+  // Now, or the stop's end where that is earlier. Not worked out from `received_at`: a moment is found before the row's other stamps are written, and an empty one would keep the row for good.
+  moment('kept_from', 'Kept from', stamped({ addMinutes: { minutes: 0, notAfter: { column: 'stop_closed_at' } } }, 'create')),
 ];
 const key: Doc = { ref: 'client_key', type: 'text', maxLength: 64, nullable: true, unique: true, label: en('Sent once'), rules: { retryKey: true } };
 const ofTheRound: Doc[] = [{ via: 'run_id' }];

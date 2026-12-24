@@ -3463,19 +3463,14 @@
             "rules": {
               "stamp": {
                 "set": {
-                  "moment": {
-                    "column": "stop_closed_at",
-                    "or": [
-                      {
-                        "column": "received_at"
-                      }
-                    ]
+                  "addMinutes": {
+                    "minutes": 0,
+                    "notAfter": {
+                      "column": "stop_closed_at"
+                    }
                   }
                 },
-                "on": {
-                  "column": "received_at",
-                  "filled": true
-                }
+                "on": "create"
               }
             }
           },
@@ -3782,19 +3777,14 @@
             "rules": {
               "stamp": {
                 "set": {
-                  "moment": {
-                    "column": "stop_closed_at",
-                    "or": [
-                      {
-                        "column": "received_at"
-                      }
-                    ]
+                  "addMinutes": {
+                    "minutes": 0,
+                    "notAfter": {
+                      "column": "stop_closed_at"
+                    }
                   }
                 },
-                "on": {
-                  "column": "received_at",
-                  "filled": true
-                }
+                "on": "create"
               }
             }
           },

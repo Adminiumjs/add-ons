@@ -71,6 +71,13 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     await put(b, await typed(b, 'idle', { email: null }), idle);
     await office.set('runs', idle['id'], { state: 'ready' });
 
+    // The day a row is counted from is there from the start: one without it would stay for good.
+    for (const [ref, column] of [['stop_items', 'created_at'], ['handovers', 'kept_from'], ['tries', 'kept_from'], ['proofs', 'received_at'], ['late_acts', 'received_at'], ['messages', 'created_at'], ['addresses', 'last_used_at'], ['runs', 'ends_at']] as const) {
+      const rows = await b.world.rows(T(ref));
+      expect(rows.length, ref).toBeGreaterThan(0);
+      expect(rows.filter((row) => row[column] === null), `${ref}.${column}`).toEqual([]);
+    }
+
     // What is due goes within the minute; the clock is moved past whatever holds a mail back for a moment.
     const wanted = (name: string): Promise<string[]> => b.world.rows(T('messages')).then((rows) => rows.filter((row) => row['stop_id'] === stops[name]!['id']).map((row) => String(row['kind'])).sort());
     await until(async () => ((await wanted('corrected')).length >= 4 ? true : undefined), 'the messages', 20_000).catch(() => undefined);
@@ -78,7 +85,10 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     expect(await wanted('failed')).toEqual(['left', 'missed', 'planned']);
     expect(await wanted('never')).toEqual(['left', 'planned']);
     expect(await wanted('corrected')).toEqual(['done', 'left', 'missed', 'planned']);
-    await until(async () => ((await b.world.mails()).filter((mail) => mail.to.includes('never@example.com')).length >= 2 ? true : undefined), 'the mails', 120_000);
+    await until(async () => ((await b.world.mails()).filter((mail) => mail.to.includes('never@example.com')).length >= 2 ? true : undefined), 'the mails', 120_000).catch(async (error: unknown) => {
+      const rows = (await b.world.rows(T('messages'))).map((row) => [row['kind'], row['status'], row['to_email'], row['due'], row['error'], row['skip_reason']]);
+      throw new Error(`${String(error)}; written: ${JSON.stringify(rows)}; sent: ${JSON.stringify((await b.world.mails()).map((one) => [one.to, one.subject]))}`);
+    });
     const mail = (await b.world.mails()).find((one) => one.to.includes('never@example.com'))!;
     expect(mail.subject).toContain('never');
     expect(mail.html).not.toContain('Lindenweg');

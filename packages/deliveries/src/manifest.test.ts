@@ -88,6 +88,13 @@ describe('what is deleted, and when', () => {
     // Drivers and the sender's own reply address are the business's own, and go when it takes them out.
     for (const { ref } of tables.filter((one) => personal(one.ref).length > 0)) expect([...Object.keys(kept), 'drivers', 'settings'], ref).toContain(ref);
   });
+  it('counts from a day that is written as the row is, never from one another stamp brings', () => {
+    for (const { ref, columns, expire } of tables.filter((one) => one.expire !== undefined && one.ref !== 'stops')) {
+      const after = columns.find((one) => one.ref === expire!.after)!;
+      const stamp = after.rules?.['stamp'] as { on: unknown } | undefined;
+      expect(stamp?.on === 'create' || after.default === 'now' || after.nullable !== true, `${ref}.${after.ref}`).toBe(true);
+    }
+  });
   it('lets a row go before the row it points at', () => {
     const days = (ref: string): number => table(ref).expire?.days ?? Infinity;
     for (const { ref, columns, expire } of tables) {
