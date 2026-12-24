@@ -2242,9 +2242,33 @@
                     "break_minutes"
                   ]
                 }
-              },
-              "validation": {
-                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "backwards",
+            "type": "int",
+            "label": {
+              "en-US": "Ends before it begins"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "max": [
+                  0,
+                  {
+                    "mul": [
+                      {
+                        "coalesce": [
+                          "planned_minutes",
+                          -1
+                        ]
+                      },
+                      -10000000000
+                    ]
+                  }
+                ]
               }
             }
           },

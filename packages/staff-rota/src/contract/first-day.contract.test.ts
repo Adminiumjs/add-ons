@@ -39,7 +39,11 @@ describe.each(ENGINES)('the first day: %s', (engine) => {
     const week = ok(await world.save('weeks', { place_id: crew.places.A['id'], week_of: '2026-12-21' }, undefined, crew.pia)).data;
     const values = { week_id: week['id'], place_id: crew.places.A['id'], member_id: crew.id('mia@A'), day: '2026-12-22', starts_at: '2026-12-22T16:00:00.000Z' };
     for (const ends of ['2026-12-22T08:00:00.000Z', '2026-12-21T17:00:00.000Z']) expect((await world.save('shifts', { ...values, ends_at: ends }, undefined, crew.pia)).status, ends).toBe(422);
+    expect((await world.save('shifts', { ...values, ends_at: '2026-12-22T17:00:00.000Z', break_minutes: 90 }, undefined, crew.pia)).status, 'all break').toBe(422);
     expect((await world.save('shifts', { ...values, ends_at: '2026-12-22T20:00:00.000Z' }, undefined, crew.pia)).status).toBe(201);
+    const [shift] = await world.rows('shifts');
+    expect((await world.change('shifts', shift!['id'], { ends_at: '2026-12-22T09:00:00.000Z' }, crew.pia)).status, 'changed').toBe(422);
+    expect(Number((await world.row('shifts', shift!['id']))['planned_minutes'])).toBe(240);
   });
 
   it('an account that ends hands nobody its hours: they stay the person’s', async () => {

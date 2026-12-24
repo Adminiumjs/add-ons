@@ -89,6 +89,8 @@ describe.each(ENGINES)('while the code cannot be asked: %s', (engine) => {
     // A correction waits instead: nobody is told a yes that did nothing.
     await expect(stage.correct(jon.A, { day: '2026-12-08', in: wall('2026-12-08 09:00'), out: wall('2026-12-08 12:00') })).rejects.toThrow();
     await world.update(packAddOn(PACKAGE, '1.0.58'));
+    // Some while later: the taps have waited.
+    await world.clock(START + 127 * 60_000);
     expect(await stage.catchUp()).toMatchObject({ planned: 4, refused: [], left: 0 });
     if (engine === 'sqlite') {
       // A moment comes with no zone there, and a tap that waited does not tell it: no hours from a guess. The next tap makes them.

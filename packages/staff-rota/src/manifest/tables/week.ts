@@ -64,7 +64,9 @@ const shifts: Doc = {
     moment('starts_at', 'Starts'),
     moment('ends_at', 'Ends', { rules: { notBefore: { column: 'starts_at' } } }),
     int('break_minutes', 'Break, minutes', { default: 0, rules: { validation: { min: 0, max: 240 } } }),
-    int('planned_minutes', 'Minutes', { ...empty, rules: { formula: { round: { sub: [{ mul: [{ hoursBetween: ['starts_at', 'ends_at'] }, 60] }, 'break_minutes'] } }, validation: { min: 0 } } }),
+    int('planned_minutes', 'Minutes', { ...empty, rules: { formula: { round: { sub: [{ mul: [{ hoursBetween: ['starts_at', 'ends_at'] }, 60] }, 'break_minutes'] } } } }),
+    // A bound compares days, not times, so a shift that ends before it begins, or is all break, is refused here: the number it would give fits no column, and Adminium names the times.
+    int('backwards', 'Ends before it begins', { ...empty, hidden: true, rules: { formula: { max: [0, { mul: [{ coalesce: ['planned_minutes', -1] }, -10000000000] }] } } }),
     one('state', 'State', { draft: 'Draft', open: 'Open', assigned: 'Given', cancelled: 'Cancelled' }, { default: 'draft' }),
     bool('changed_since', 'Changed since published', false),
     moment('seen_at', 'Change seen at', { ...empty, rules: { rollup: { from: 'shift_notes', via: 'shift_id', latest: { of: 'created_at', by: 'created_at' }, where: { column: 'what', eq: 'seen' } } } }),
