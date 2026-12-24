@@ -73,6 +73,7 @@ including the ones that name no company.
 | Customiser | `packages/customiser` | `CZ` | *(none)* | — |
 | Earnings | `packages/earnings` | `ERN` | *(none)* | — |
 | Media | `packages/media` | `MED` | *(none)* | — |
+| Staff rota and time clock | `packages/staff-rota` | `ROT` | *(none)* | — |
 | Card payments | `packages/payments-stripe` | `CP` | **Stripe**, **Link**; ways to pay it names: **PayPal**, **Apple Pay**, **Google Pay**, **Klarna**; card schemes: **Visa**, **Mastercard**, **American Express**, **Interac** | Stripe, Inc.; PayPal, Inc.; Apple Inc.; Google LLC; Klarna Bank AB; Visa Inc.; Mastercard International Incorporated; American Express Company; Interac Corp. |
 | Wallet payments | `packages/payments-paypal` | `WP` | **PayPal** | PayPal, Inc. |
 | Bank debit payments | `packages/payments-gocardless` | `BD` | **GoCardless** | GoCardless Ltd |
@@ -1244,3 +1245,29 @@ of this section, and it is empty. The package's `sources.test.ts` checks that
 list, that the manifest declares no connection, and that no source file names
 an address; `dist.test.ts` reads every built byte for the words that may not
 ship.
+
+---
+
+# Staff rota and time clock — references no third-party trademarks
+
+## Why an add-on of shifts and hours references no mark
+
+"Rota", "shift" and "time clock" are ordinary words for when people work.
+**Every shift, tap and hour here is the operator's own row**, written by them,
+by their staff or by Adminium for them, and kept in their own database.
+
+- **No payroll product.** The file for payroll is a file of rows the operator
+  downloads; it is sent to nobody.
+- **No clock maker.** The shared tablet is a page of Adminium on any tablet.
+
+## Affiliation
+
+The add-on is not affiliated with, endorsed by or sponsored by any company,
+because it deals with none: it connects to nothing, holds no credential, names
+no service and reaches no address.
+
+## How the claim is kept true
+
+`COMPANY_MARKS` in `packages/staff-rota/src/add-on-facts.ts` is empty, and the
+package's `sources.test.ts` holds its files to that. A file format that carries
+a company's name is a reason to come back to this section first.

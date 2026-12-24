@@ -118,6 +118,8 @@ describe('release shape: discovery', () => {
       'shipping-dhl',
       // The second carrier: a real one, on the shop's own account, with no demo.
       'shipping-shippo',
+      // The hours of people at work: held back until its screens are there (below).
+      'staff-rota',
     ].sort());
   });
 
@@ -141,7 +143,7 @@ describe('release shape: discovery', () => {
 describe('release shape: what a release leaves out', () => {
   it('names every add-on held back, with why, and no other', () => {
     const held = found.flatMap((addOn) => (heldBack(addOn.pkg) === null ? [] : [addOn.name]));
-    expect(held).toEqual([]);
+    expect(held).toEqual(['staff-rota']);
   });
 
   it('refuses one held back without a reason, or not private', () => {
