@@ -6,7 +6,7 @@
  */
 import type { PlannedRow, PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
-import { dayIn } from '../shared/time.ts';
+import { dayIn, momentOf } from '../shared/time.ts';
 import { membersOf } from './read.ts';
 
 const PARTS = ['full', 'am', 'pm'];
@@ -17,7 +17,7 @@ export function away(input: PostingInput): PostingOutput {
     return { rows };
   }
   const out: PostingOutput = { rows: [], refusals: [] };
-  const members = membersOf(input).filter((member) => member.active);
+  const members = membersOf(input, momentOf).filter((member) => member.active);
   const people = input.reads['people'] ?? [];
   for (const line of input.lines) {
     const employee = line.inputs['employee'] as { table?: string; row?: string } | null;

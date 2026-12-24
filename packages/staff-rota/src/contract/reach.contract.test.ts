@@ -177,7 +177,7 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
         refused(await world.save('sheets', { member_id: crew.id('jon@A'), person_id: crew.people.jon['id'], from_day: '2026-11-02', to_day: '2026-11-08' }, undefined, caller));
       }
       // What the door shows about somebody is the ledger's to write, not a planner's.
-      refused(await world.change('members', crew.id('jon@A'), { clock_state: 'in' }, crew.pia));
+      refused(await world.change('members', crew.id('jon@A'), { clock_state: 'break' }, crew.pia));
     });
   });
 
@@ -187,6 +187,12 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
       refused(await world.change('sheets', rowOf['sheets']!['mia@B']!['id'], { state: 'approved' }, crew.lena));
       refused(await world.change('sheets', rowOf['sheets']!['jon@A']!['id'], { state: 'approved' }, crew.jon));
       refused(await world.change('sheets', rowOf['sheets']!['jon@A']!['id'], { state: 'approved' }, crew.kai));
+      // A week with an open question cannot be approved; Lena answers it first.
+      refused(await world.change('sheets', rowOf['sheets']!['mia@A']!['id'], { state: 'approved' }, crew.lena));
+      for (const stint of (await world.rows('stints', crew.lena)).filter((one) => one['state'] === 'asks' && String(one['member_id']) === String(crew.id('mia@A')))) {
+        const answer = ok(await world.save('corrections', { member_id: crew.id('mia@A'), stint_id: stint['id'], what: 'not-work', day: DAY, reason: 'Pressed by mistake' }, undefined, crew.lena)).data;
+        ok(await world.change('corrections', answer['id'], { state: 'applied' }, crew.lena));
+      }
       ok(await world.change('sheets', rowOf['sheets']!['mia@A']!['id'], { state: 'approved' }, crew.lena));
       expect(crew.whose(await world.rows('sheets', crew.pat))).toEqual(['mia@A']);
     });

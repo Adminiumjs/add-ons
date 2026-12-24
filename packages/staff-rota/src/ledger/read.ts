@@ -1,7 +1,7 @@
 /** THE ROWS THE LEDGER WAS HANDED, read once into the shapes the rest works with. What cannot be read is left out, never guessed. */
 import type { PostingInput } from '@adminium/add-on-contracts';
 
-import { dayAt, dayIn, momentOf, MINUTE, offsetAt, type WeekStart } from '../shared/time.ts';
+import { dayAt, dayIn, MINUTE, momentOf, offsetAt, saysZone, type WeekStart } from '../shared/time.ts';
 
 export type Id = string | number;
 export type Raw = Readonly<Record<string, unknown>>;
@@ -81,18 +81,51 @@ const whole = (value: unknown): number => {
 };
 const all = <T>(rows: readonly Raw[] | undefined, read: (row: Raw) => T | null): T[] => (rows ?? []).map(read).filter((row): row is T => row !== null) as T[];
 
-export const membersOf = (input: PostingInput): Member[] =>
+/**
+ * MOMENTS AS THE ROWS HOLD THEM. PostgreSQL and MySQL hand over instants.
+ * SQLite hands over the hands of the server's own clock and does not say in
+ * which zone, and nothing here can ask. But the row this is about was stamped
+ * in this very save, and `input.now` is an instant: the two side by side say
+ * how far that clock is from UTC now. When the place's zone is as far, it is
+ * taken for the server's, so that a moment before the clocks changed is read
+ * right too; else the clock is taken as one that never changes.
+ *
+ * A row that waited to be worked out was stamped long ago and says nothing:
+ * then the answer is null, and nobody's hours are worked out from a guess.
+ */
+export type Moment = (value: unknown) => number | null;
+const QUARTER = 15 * MINUTE;
+export function momentsOf(input: PostingInput): Moment | null {
+  const own = [...(input.reads['taps'] ?? []).map((row) => [row, row['received_at']] as const), ...(input.reads['corrections'] ?? []).map((row) => [row, row['decided_at']] as const)].find(([row]) => same(row['id'], input.source.row))?.[1];
+  if (typeof own !== 'string' || saysZone(own)) return momentOf;
+  const [stamp, now] = [momentOf(own), momentOf(input.now)];
+  if (stamp === null || now === null) return null;
+  const ahead = Math.round((stamp - now) / QUARTER) * QUARTER;
+  // A person's own save is never one that waited; one the system makes may be, so it has to fit to the seconds.
+  const near = (input.origin === 'staff' ? 60 : 3) * 1000;
+  if (Math.abs(ahead) > 14 * 60 * MINUTE || Math.abs(stamp - now - ahead) > near) return null;
+  const zone = (offsetAt(input.zone, now) ?? NaN) * MINUTE === ahead ? input.zone : null;
+  return (value) => {
+    const at = momentOf(value);
+    if (at === null || typeof value !== 'string' || saysZone(value)) return at;
+    if (zone === null) return at - ahead;
+    const guess = at - offsetAt(zone, at - ahead)! * MINUTE;
+    return at - offsetAt(zone, guess)! * MINUTE;
+  };
+}
+
+export const membersOf = (input: PostingInput, moment: Moment): Member[] =>
   all(input.reads['members'], (row) => {
     const [key, placeId, personId] = [id(row['id']), id(row['place_id']), id(row['person_id'])];
     if (key === null || placeId === null || personId === null) return null;
     const zone = typeof row['time_zone'] === 'string' && offsetAt(row['time_zone'], 0) !== null ? row['time_zone'] : offsetAt(input.zone, 0) !== null ? input.zone : 'UTC';
     const weekStarts = row['week_starts'] === 'sat' || row['week_starts'] === 'sun' ? row['week_starts'] : 'mon';
-    return { id: key, placeId, personId, zone, weekStarts, active: yes(row['active']), clockState: String(row['clock_state'] ?? 'out'), since: momentOf(row['since']), weekOf: dayIn(row['week_of']), weekMinutes: whole(row['week_minutes']), changedDay: dayIn(row['changed_day']) };
+    return { id: key, placeId, personId, zone, weekStarts, active: yes(row['active']), clockState: String(row['clock_state'] ?? 'out'), since: moment(row['since']), weekOf: dayIn(row['week_of']), weekMinutes: whole(row['week_minutes']), changedDay: dayIn(row['changed_day']) };
   });
 
-export const shiftsOf = (input: PostingInput): Shift[] =>
+export const shiftsOf = (input: PostingInput, moment: Moment): Shift[] =>
   all(input.reads['shifts'], (row) => {
-    const [key, memberId, day, starts, ends] = [id(row['id']), id(row['member_id']), dayIn(row['day']), momentOf(row['starts_at']), momentOf(row['ends_at'])];
+    const [key, memberId, day, starts, ends] = [id(row['id']), id(row['member_id']), dayIn(row['day']), moment(row['starts_at']), moment(row['ends_at'])];
     return key === null || memberId === null || day === null || starts === null || ends === null ? null : { id: key, memberId, day, starts, ends };
   });
 
@@ -102,7 +135,7 @@ export const sheetsOf = (input: PostingInput): Sheet[] =>
     return key === null || memberId === null || from === null || to === null ? null : { id: key, memberId, from, to, state: String(row['state'] ?? 'open'), minutes: whole(row['minutes']) };
   });
 
-export const stintsOf = (input: PostingInput): Stint[] =>
+export const stintsOf = (input: PostingInput, moment: Moment): Stint[] =>
   all(input.reads['stints'], (row) => {
     const [key, memberId, personId, sheetId, day] = [id(row['id']), id(row['member_id']), id(row['person_id']), id(row['sheet_id']), dayIn(row['day'])];
     if (key === null || memberId === null || personId === null || sheetId === null || day === null) return null;
@@ -114,10 +147,10 @@ export const stintsOf = (input: PostingInput): Stint[] =>
       shiftId: id(row['shift_id']),
       tapId: id(row['tap_id']),
       day,
-      inAt: momentOf(row['in_at']),
-      outAt: momentOf(row['out_at']),
+      inAt: moment(row['in_at']),
+      outAt: moment(row['out_at']),
       breakMinutes: whole(row['break_minutes']),
-      breakSince: momentOf(row['break_since']),
+      breakSince: moment(row['break_since']),
       minutes: whole(row['minutes']),
       state: String(row['state'] ?? 'running'),
       version: whole(row['version']),
@@ -126,7 +159,7 @@ export const stintsOf = (input: PostingInput): Stint[] =>
       beganOn: dayIn(row['began_on']),
       noBreakSeen: yes(row['no_break_seen']),
       question: typeof row['question'] === 'string' && row['question'] !== '' ? row['question'] : null,
-      askAt: momentOf(row['ask_at']),
+      askAt: moment(row['ask_at']),
       unsure: yes(row['unsure']),
     };
   });
@@ -140,11 +173,11 @@ const OFF = 5 * MINUTE;
  * off; one that sends later counts by its own, unless that says it is later
  * than it is.
  */
-export function counted(row: Raw): { at: number; unsure: boolean } | null {
-  const said = momentOf(row['said_at']);
+export function counted(row: Raw, moment: Moment): { at: number; unsure: boolean } | null {
+  const said = moment(row['said_at']);
   if (said === null) return null;
   if (row['doubt'] !== null && row['doubt'] !== undefined && row['doubt'] !== '') return { at: said, unsure: true };
-  const received = momentOf(row['received_at']);
+  const received = moment(row['received_at']);
   if (row['via'] !== 'phone' || received === null) return { at: said, unsure: false };
   if (said - received > OFF) return { at: received, unsure: true };
   if (!yes(row['late']) && received - said > OFF) return { at: received, unsure: false };
@@ -154,14 +187,14 @@ export function counted(row: Raw): { at: number; unsure: boolean } | null {
 const KINDS: readonly string[] = ['in', 'break', 'back', 'out'];
 
 /** The person's taps in the order they were made, whenever they arrived. */
-export function tapsOf(input: PostingInput, members: readonly Member[]): Tap[] {
+export function tapsOf(input: PostingInput, members: readonly Member[], moment: Moment): Tap[] {
   return all(input.reads['taps'], (row): Tap | null => {
     const [key, memberId] = [id(row['id']), id(row['member_id'])];
-    const time = counted(row);
+    const time = counted(row, moment);
     const member = members.find((one) => same(one.id, memberId));
     if (key === null || memberId === null || time === null || member === undefined || !KINDS.includes(String(row['kind']))) return null;
     const day = dayAt(member.zone, time.at)!;
-    const said = momentOf(row['said_at'])!;
+    const said = moment(row['said_at'])!;
     return { id: key, memberId, kind: row['kind'] as Kind, at: time.at, day, breakSaid: yes(row['break_said']), unsure: time.unsure || dayAt(member.zone, said) !== dayIn(row['said_on']) };
   }).sort((a, b) => a.at - b.at || Number(a.id) - Number(b.id));
 }

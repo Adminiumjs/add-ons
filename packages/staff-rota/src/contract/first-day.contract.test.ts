@@ -36,7 +36,8 @@ describe.each(ENGINES)('the first day: %s', (engine) => {
   });
 
   it('a shift that ends before it begins is refused, on the same day too', async () => {
-    const values = { place_id: crew.places.A['id'], member_id: crew.id('mia@A'), day: '2026-12-22', starts_at: '2026-12-22T16:00:00.000Z' };
+    const week = ok(await world.save('weeks', { place_id: crew.places.A['id'], week_of: '2026-12-21' }, undefined, crew.pia)).data;
+    const values = { week_id: week['id'], place_id: crew.places.A['id'], member_id: crew.id('mia@A'), day: '2026-12-22', starts_at: '2026-12-22T16:00:00.000Z' };
     for (const ends of ['2026-12-22T08:00:00.000Z', '2026-12-21T17:00:00.000Z']) expect((await world.save('shifts', { ...values, ends_at: ends }, undefined, crew.pia)).status, ends).toBe(422);
     expect((await world.save('shifts', { ...values, ends_at: '2026-12-22T20:00:00.000Z' }, undefined, crew.pia)).status).toBe(201);
   });

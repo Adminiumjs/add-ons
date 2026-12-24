@@ -58,6 +58,9 @@ export function momentOf(value: unknown): number | null {
   return dayNumber(`${y}-${m}-${d}`) * DAY_MS + Number(hh) * HOUR + (Number(mm) - off) * MINUTE + Number(ss) * 1000 + Number(part.slice(0, 3).padEnd(3, '0'));
 }
 
+/** Whether a moment says how far from UTC it is. One that does not is on some clock nobody named. */
+export const saysZone = (value: string): boolean => /(Z|[+-]\d{2}(:?\d{2})?)$/i.test(value.trim().slice(10));
+
 export function isoOf(at: number): string {
   const day = Math.floor(at / DAY_MS);
   const rest = at - day * DAY_MS;

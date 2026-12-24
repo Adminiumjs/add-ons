@@ -94,6 +94,10 @@ export class Caller {
     await until(async () => (answer === '' ? undefined : true), 'an answer to a subscription', 10_000);
     return { frames, answer, stop: () => socket.close() };
   }
+  /** Signed in still, or again: a clock that moved may have ended the session. */
+  async stay(): Promise<void> {
+    if ((await this.send('GET', '/api/v1/bootstrap')).status !== 200) await this.signIn();
+  }
   async signIn(email = this.email, password = this.password): Promise<void> {
     [this.email, this.password] = [email, password];
     ok(await this.send('POST', '/api/v1/auth/login', { email, password }));
@@ -176,7 +180,15 @@ async function serve(env: Record<string, string>): Promise<{ base: string; clock
 export type World = Awaited<ReturnType<typeof open>>;
 
 /** One business: its database, its server (two of them where the test is about two at once) and this add-on. */
-type Options = { engine: Engine; file: number; now: number; addOn?: Bundle; twoServers?: boolean };
+type Options = {
+  engine: Engine;
+  file: number;
+  now: number;
+  addOn?: Bundle;
+  twoServers?: boolean;
+  /** The zone of the server's own clock: a container's is UTC, a computer's is where it stands. */
+  clock?: string;
+};
 
 export async function openWorld(options: Options) {
   const started: { stop(): Promise<void> }[] = [];
@@ -218,6 +230,7 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
     CONTRACT_EMAIL: PERSON.email,
     CONTRACT_PASSWORD: PERSON.password,
     CONTRACT_NOW: String(now),
+    TZ: options.clock ?? 'UTC',
   });
   const first = await serve(env(port, true));
   const servers = [first];
@@ -299,7 +312,7 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
     mails: async (): Promise<{ to: string[]; subject: string; html: string; text: string }[]> => (await fetch(`http://127.0.0.1:${String(port + 2)}`)).json() as never,
     clock: async (moment: number): Promise<void> => {
       for (const one of servers) await one.clock(moment);
-      for (const caller of signedIn) await caller.signIn();
+      for (const caller of signedIn) await caller.stay();
     },
     /** A person with one role, or several, signed in. */
     hire: async (...names: string[]): Promise<Caller> => {

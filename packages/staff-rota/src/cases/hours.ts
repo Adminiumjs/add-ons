@@ -5,6 +5,8 @@ import { day, instant, live, said, wall, yes, type Person, type Row, type Stage 
 
 export interface Case {
   name: string;
+  /** It needs every minute of the night told apart: a database that keeps a clock with no zone cannot, unless that clock is UTC. */
+  twice?: true;
   play: (stage: Stage) => Promise<void>;
 }
 
@@ -75,6 +77,7 @@ export const HOURS_CASES: readonly Case[] = [
   },
   {
     name: 'the hour that is there twice is an hour',
+    twice: true,
     play: async (stage) => {
       const mia = await alone(stage, 'Mia H6');
       await stage.tap(mia.A, 'in', '2027-10-31T00:30:00.000Z');

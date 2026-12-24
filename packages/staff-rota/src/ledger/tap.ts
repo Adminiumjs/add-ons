@@ -10,7 +10,7 @@ import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { breakCounted, clockNumbers, workNumbers } from '../shared/numbers.ts';
 import { addDays, dayAt, dayBegins, dayIn, HOUR, isoOf, MINUTE, momentOf, toMinute, weekOf } from '../shared/time.ts';
-import { membersOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, type Member, type Stint, type Tap } from './read.ts';
+import { membersOf, momentsOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, type Member, type Stint, type Tap } from './read.ts';
 import { apart, replay, type Setting, type Stay } from './replay.ts';
 import { stands, Writing, type Times } from './write.ts';
 
@@ -62,13 +62,15 @@ function sayAtTheDoor(writing: Writing, tap: Tap, stays: readonly Stay[], moved:
 
 export function tap(input: PostingInput): PostingOutput {
   const line = input.lines[0]!;
-  const members = membersOf(input);
-  const taps = tapsOf(input, members);
+  const moment = momentsOf(input);
+  if (moment === null) return { rows: [] };
+  const members = membersOf(input, moment);
+  const taps = tapsOf(input, members, moment);
   const fresh = taps.find((one) => same(one.id, input.source.row));
   if (fresh === undefined) return { rows: [] };
   const at = (memberId: Tap['memberId']): Member => members.find((member) => same(member.id, memberId))!;
-  const about: Setting = { members, shifts: shiftsOf(input), settings: input.settings, under18: under18By(input), now: momentOf(input.now) ?? fresh.at };
-  const stored = stintsOf(input);
+  const about: Setting = { members, shifts: shiftsOf(input, moment), settings: input.settings, under18: under18By(input), now: momentOf(input.now) ?? fresh.at };
+  const stored = stintsOf(input, moment);
   const writing = new Writing(line.line, sheetsOf(input));
 
   const said = dayIn(line.inputs['on']);

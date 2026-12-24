@@ -37,7 +37,15 @@ export interface Little extends Stage {
   post(ledger: string, action: string, posting: string, phase: 'post' | 'reverse', source: { table: string; row: string }, inputs: PostingInput['lines'][number]['inputs'], round?: number): { rows: number; refused: string | null };
 }
 
-export function littleStage(built: PostingRowsProvider): Little {
+/** A moment on the hands of a clock somewhere, with no word about where: as SQLite hands it over. */
+function onTheClockOf(zone: string, value: unknown): unknown {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T.*Z$/.test(value)) return value;
+  const part = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(value)).map((one) => [one.type, one.value]));
+  return `${part['year']!}-${part['month']!}-${part['day']!} ${part['hour']!}:${part['minute']!}:${part['second']!}`;
+}
+
+/** `clock`: the zone of a server whose database keeps moments on its own clock. */
+export function littleStage(built: PostingRowsProvider, clock?: string): Little {
   const rows: Record<string, Row[]> = Object.fromEntries(TABLES.map((one) => [String(one['ref']), []]));
   const widest: Record<string, number> = {};
   let now = Date.parse('2026-12-01T08:00:00Z');
@@ -90,7 +98,8 @@ export function littleStage(built: PostingRowsProvider): Little {
         widest[read.as] = Math.max(widest[read.as] ?? 0, reads[read.as]!.length);
         expect(reads[read.as]!.length, `the read ${read.as}`).toBeLessThanOrEqual(1000);
       }
-      const input: PostingInput = { contract: 'posting-rows@1', ledger: ledgerId, action: actionId, posting, phase, mode: 'save', origin: 'staff', now: new Date(now).toISOString(), today: berlinDay(new Date(now).toISOString()), zone: 'Europe/Berlin', currency: 'EUR', source, lines: [{ line: '', lineTable: '', inputs, multipliers: {}, round }], reads: reads as never, settings: (rows['settings']![0] ?? {}) as never, written: {}, version: '1.0.0' };
+      const told = (row: Row): Row => Object.fromEntries(Object.entries(row).map(([name, value]) => [name, onTheClockOf(clock!, value)]));
+      const input: PostingInput = { contract: 'posting-rows@1', ledger: ledgerId, action: actionId, posting, phase, mode: 'save', origin: 'staff', now: new Date(now).toISOString(), today: berlinDay(new Date(now).toISOString()), zone: 'Europe/Berlin', currency: 'EUR', source, lines: [{ line: '', lineTable: '', inputs: (clock === undefined ? inputs : told(inputs as Row)) as never, multipliers: {}, round }], reads: (clock === undefined ? reads : Object.fromEntries(Object.entries(reads).map(([as, found]) => [as, found.map(told)]))) as never, settings: (rows['settings']![0] ?? {}) as never, written: {}, version: '1.0.0' };
       const answer = (little.provider ?? built).rows(input);
       expect(postingOutputSchema.safeParse(answer).success, JSON.stringify(answer).slice(0, 800)).toBe(true);
       expect(rowsOutsideWrites(answer, ledger.writes)).toEqual([]);
@@ -152,7 +161,7 @@ export function littleStage(built: PostingRowsProvider): Little {
       return row['id'];
     },
     correct: async (member, ask: Correction) => {
-      const row = insert('corrections', { member_id: member, stint_id: ask.stint ?? null, what: ask.what ?? 'times', day: ask.day, in_at: ask.in ?? null, out_at: ask.out ?? null, break_minutes: ask.pause ?? 0, reason: ask.reason ?? 'Because', state: 'applied' });
+      const row = insert('corrections', { member_id: member, stint_id: ask.stint ?? null, what: ask.what ?? 'times', day: ask.day, in_at: ask.in ?? null, out_at: ask.out ?? null, break_minutes: ask.pause ?? 0, reason: ask.reason ?? 'Because', state: 'applied', decided_at: new Date(now).toISOString() });
       const said = little.post('hours', 'correct', 'applied', 'post', { table: 'corrections', row: String(row['id']) }, { member: member as number, person: row['person_id'] as number, stint: (ask.stint ?? null) as number, what: row['what'] as string, day: ask.day, came: ask.in ?? null, left: ask.out ?? null, pause: ask.pause ?? 0, why: row['reason'] as string });
       if (said.refused !== null) throw new Error(`refused: ${said.refused}`);
       return row['id'];

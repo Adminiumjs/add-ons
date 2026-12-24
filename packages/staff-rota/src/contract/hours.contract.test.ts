@@ -56,6 +56,21 @@ describe.each(ENGINES)('how taps become hours: %s', (engine) => {
   });
 });
 
+describe.each(ENGINES.filter((engine) => engine !== 'postgres'))('on a server whose own clock is in Berlin: %s', (engine) => {
+  let world: World;
+  let stage: Awaited<ReturnType<typeof realStage>>;
+  beforeAll(async () => {
+    world = await openWorld({ engine, file: 5, now: START, clock: 'Europe/Berlin' });
+    stage = await realStage(world, 'Europe/Berlin');
+  });
+  afterAll(async () => world?.close());
+
+  it.each(HOURS_CASES.filter((one) => one.twice !== true).map((one) => [one.name, one] as const))('%s', async (_name, one) => one.play(stage));
+
+  // Adminium keeps a moment here on its server's clock, which says half past two twice that night.
+  it.fails.each(HOURS_CASES.filter((one) => one.twice === true).map((one) => [one.name, one] as const))('%s', async (_name, one) => one.play(stage));
+});
+
 describe.each(ENGINES)('while the code cannot be asked: %s', (engine) => {
   let world: World;
   afterAll(async () => world?.close());
@@ -75,6 +90,11 @@ describe.each(ENGINES)('while the code cannot be asked: %s', (engine) => {
     await expect(stage.correct(jon.A, { day: '2026-12-08', in: wall('2026-12-08 09:00'), out: wall('2026-12-08 12:00') })).rejects.toThrow();
     await world.update(packAddOn(PACKAGE, '1.0.58'));
     expect(await stage.catchUp()).toMatchObject({ planned: 4, refused: [], left: 0 });
+    if (engine === 'sqlite') {
+      // A moment comes with no zone there, and a tap that waited does not tell it: no hours from a guess. The next tap makes them.
+      expect(await stage.stints(jon.A)).toEqual([]);
+      await stage.tap(jon.A, 'out', wall('2027-03-28 06:01'));
+    }
     expect(live(await stage.stints(jon.A)).map((stint) => said(stint['minutes']))).toEqual(['6:30']);
   });
 });
