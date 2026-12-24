@@ -1,0 +1,48 @@
+/**
+ * PUTTING A STOP ON A ROUND, AND TAKING IT OFF: the one place that knows which
+ * saves that is. Every screen of the office goes through here.
+ *
+ * A stop never changes hands while the van is out with it, and Adminium holds
+ * that on the row as it was and as it would be. So the round and the state are
+ * written apart where the round is running: first the round while the stop is
+ * still nobody's, then the state. Each entry is one save, in order; when one
+ * is refused the rest is not made, and what stands is a stop the next try can
+ * go on from.
+ */
+export type Save = Readonly<Record<string, string | number | boolean | null>>;
+export interface StopNow {
+  state: string;
+}
+export interface RoundNow {
+  id: number | string;
+  state: string;
+}
+
+/** Everything a stop has only while it is on a round. */
+const OFF: Save = { run_id: null, position: null, released_at: null, loaded_at: null, left_news_at: null, on_way_said_at: null };
+
+/** `now` is an ISO moment; a round already let out, or already gone, has told its customers, so this one is told now. */
+export function putOn(round: RoundNow, position: number, now: string): Save[] {
+  const place = { run_id: round.id, position };
+  if (round.state === 'out') return [place, { state: 'planned', released_at: now, loaded_at: now, left_news_at: now }];
+  return [{ ...place, state: 'planned', ...(round.state === 'ready' ? { released_at: now } : {}) }];
+}
+
+/** Off its round and back among the stops that wait; `more` goes with it (the day it comes again). */
+export function takeOff(stop: StopNow, more: Save = {}): Save[] {
+  return [...(stop.state === 'to_plan' ? [] : [{ state: 'to_plan' }]), { ...OFF, ...more }];
+}
+
+/** To another round: off the one, on the other. */
+export function moveTo(stop: StopNow, round: RoundNow, position: number, now: string): Save[] {
+  return [...takeOff(stop), ...putOn(round, position, now)];
+}
+
+/** Rounds a stop can be put on. */
+export const TAKES_STOPS = ['planning', 'ready', 'out'] as const;
+/** Whether the office may take a stop off its round now: not while the van is out with it, unless it could not be delivered. */
+export function comesOff(state: string, roundState: string | null): boolean {
+  if (state === 'failed') return true;
+  if (state === 'planned') return roundState !== 'out';
+  return state === 'on_way' && roundState !== 'out';
+}

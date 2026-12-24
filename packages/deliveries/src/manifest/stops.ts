@@ -1,0 +1,190 @@
+/**
+ * A stop: one address, on one day, with what is handed over there.
+ *
+ * WHO WRITES WHAT. The office writes the stop. An app's order writes it
+ * through the ledger. The driver writes three things of it (on the way, the
+ * pin is wrong, and why) and nothing else: what became of a stop is a row of
+ * its own, a hand-over or a try, and that row moves the stop.
+ *
+ * WHILE THE VAN IS OUT NO STOP IS TAKEN OFF IT. A phone with no signal cannot
+ * hear it, and its "delivered" an hour later must still land. So putting a
+ * stop on a round is one save while that round still stands in the yard, and
+ * taking one off is two: back to "to plan" first, which waits for the round,
+ * then the round out of the row (`src/shared/on-a-round.ts` makes them).
+ */
+import { all, amount, any, becomes, bool, choice, createdAt, day, empty, en, eq, fk, int, isLate, moment, money, oneOf, personal, pk, stamped, text, worked, yes, type Doc } from './build.ts';
+import { STAGE } from '../shared/stages.ts';
+
+export const STOP_KEPT_DAYS = 400;
+/** A stop nobody delivered and nobody took out is let go so long after its day. */
+export const LYING_DAYS = 60;
+
+export const STOP_STATES = { to_plan: 'Not on a round yet', planned: 'On a round', on_way: 'On its way', delivered: 'Delivered', failed: 'Not delivered', withdrawn: 'Taken back', cancelled: 'Cancelled' };
+export const RUN_STATES_COPIED = { planning: 'Being put together', ready: 'Ready', out: 'On the road', done: 'Back', closed: 'Closed', dropped: 'Dropped' };
+
+const office = ['planner'];
+const inTheYard = ['planning', 'ready'];
+const ended = ['done', 'closed'];
+const handed = { requires: { children: { handovers: 1 } } };
+const tried = { requires: { children: { tries: 1 } } };
+const byLedger = (to: string): Doc => ({ to, planned: true });
+const where = (column: string, values: string[]): Doc => ({ requires: { where: [{ column, in: values }] } });
+const lying = (column: string): Doc => ({ column, plus: { days: LYING_DAYS } });
+const lyingDay = (column: string): Doc => ({ column, time: '23:59', plus: { days: LYING_DAYS } });
+
+export const stops: Doc = {
+  ref: 'stops',
+  label: en('Stop'),
+  labelPlural: en('Stops'),
+  keyField: 'reference',
+  // An order called back and handed over again is a second stop, not the first one woken: `turn` counts them.
+  unique: [['source_table', 'source_row', 'turn']],
+  indexes: [['run_id', 'position'], ['state', 'wanted_day'], ['address_key']],
+  belongs: [{ via: 'run_id' }],
+  expire: { after: 'closes_at', days: STOP_KEPT_DAYS },
+  // Another version of the app may ask for more; it is given no more than this, and never who or where.
+  appGrants: { actions: ['read'], readable: ['id', 'reference', 'state', 'window_from', 'window_to', 'ended_at'] },
+  states: {
+    column: 'state',
+    initial: 'to_plan',
+    moves: {
+      to_plan: [
+        { to: 'planned', roles: office, requires: { where: [{ column: 'run_id', isNull: false }, { column: 'run_state', in: [...inTheYard, 'out'] }] } },
+        byLedger('withdrawn'),
+        { to: 'cancelled', roles: office },
+        { to: 'delivered', roles: office, ...handed },
+      ],
+      planned: [
+        { to: 'to_plan', roles: office, ...where('run_state', [...inTheYard, ...ended]) },
+        { to: 'on_way', ...where('run_state', ['out']) },
+        { to: 'delivered', ...handed },
+        { to: 'failed', ...tried },
+        byLedger('withdrawn'),
+        { to: 'cancelled', roles: office, ...where('run_state', [...inTheYard, ...ended]) },
+      ],
+      on_way: [
+        { to: 'delivered', ...handed },
+        { to: 'failed', ...tried },
+        { to: 'to_plan', roles: office, ...where('run_state', ended) },
+        byLedger('withdrawn'),
+        { to: 'cancelled', roles: office, ...where('run_state', ended) },
+      ],
+      failed: [{ to: 'delivered', ...handed }, { to: 'to_plan', roles: office }, byLedger('withdrawn'), { to: 'cancelled', roles: office }],
+      // The wrong stop was tapped: the office says so with a try of its own.
+      delivered: [{ to: 'failed', roles: office, ...tried }],
+      withdrawn: [{ to: 'delivered', roles: office, ...handed }],
+      cancelled: [{ to: 'delivered', roles: office, ...handed }],
+    },
+    timed: [
+      { from: 'to_plan', to: 'cancelled', at: { ...lyingDay('wanted_day'), or: [lying('created_at')] } },
+      { from: 'planned', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
+      { from: 'on_way', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
+      { from: 'failed', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
+    ],
+    children: {
+      handovers: { via: 'stop_id', createIn: Object.keys(STOP_STATES), moveOnCreate: 'delivered' },
+      tries: { via: 'stop_id', createIn: ['planned', 'on_way', 'failed', 'delivered'], moveOnCreate: 'failed' },
+    },
+  },
+  columns: [
+    pk,
+    // Who.
+    text('name', 'Name', 120, personal()),
+    text('phone', 'Phone', 40, personal()),
+    text('email', 'Email', 254, personal({ normalize: 'email' })),
+    text('language', 'Language', 12, empty),
+    // Where.
+    text('line1', 'Street and number', 200, personal()),
+    text('line2', 'Address line 2', 200, personal()),
+    text('postcode', 'Postcode', 20, personal()),
+    text('town', 'Town', 120, empty),
+    text('country', 'Country', 2, empty),
+    { ref: 'place', type: 'json', label: en('Place on the map'), ...personal({ place: true }) },
+    text('address_key', 'Address in short', 160, personal({ formula: { join: ['postcode', 'line1'] }, normalize: 'code' })),
+    // What.
+    text('reference', 'Reference', 80),
+    text('note', 'Note for the driver', 500, personal()),
+    money('amount_open', 'Open amount', empty),
+    text('currency', 'Currency', 3, empty),
+    int('package_count', 'Packages', empty),
+    // When.
+    day('wanted_day', 'Wanted on', empty),
+    moment('window_from', 'Window from', empty),
+    moment('window_to', 'Window to', empty),
+    // Where from: empty for a stop typed or brought in by hand.
+    text('source_table', 'Comes from', 96, { nullable: true, rules: { tableRef: true } }),
+    text('source_row', 'Row it comes from', 64, empty),
+    fk('receipt_id', 'Posting', 'stop_receipts', empty),
+    int('turn', 'Time it was handed over', { default: 1 }),
+    moment('changed_at', 'Changed while the van was out', empty),
+    bool('recalled', 'Do not deliver, bring it back', false),
+    bool('needs_look', 'Could not be worked out', false),
+    // On a round.
+    fk('run_id', 'Round', 'runs', { nullable: true, rules: { requiredWhen: { column: 'state', in: ['planned', 'on_way'] }, changes: [{ while: { column: 'held', in: [0] } }] } }),
+    int('position', 'Place in the round', empty),
+    choice('run_state', 'State of the round', RUN_STATES_COPIED, { nullable: true, rules: { copy: { via: 'run_id', from: 'state', mode: 'always', follow: true, clearsWithLink: true } } }),
+    day('run_day', 'Day of the round', { nullable: true, rules: { copy: { via: 'run_id', from: 'day', mode: 'always', follow: true, clearsWithLink: true } } }),
+    // Written for each stop when its round is let out and when it leaves: what the customer's messages wait for.
+    moment('released_at', 'Its round was released', empty),
+    moment('loaded_at', 'Left with the van', empty),
+    // The same moment, written only while it is still news: a start heard an hour late is no message to anybody.
+    moment('left_news_at', 'Customer to hear that it left', empty),
+    moment('on_way_said_at', 'On its way, as the phone says', empty),
+    moment('on_way_at', 'On its way', stamped('now', becomes('state', 'on_way'))),
+    worked('on_way_fresh', 'Heard within the hour', isLate('on_way_said_at', 'on_way_at', 60, 0, 1), { yesNo: true }),
+    bool('pin_wrong', 'The place on the map is wrong', false),
+    text('pin_note', 'What the driver says about the place', 300, personal()),
+    // What became of it.
+    choice('state', 'State', STOP_STATES, { default: 'to_plan' }),
+    moment('ended_at', 'Ended', empty),
+    text('outcome', 'How it ended', 120, empty),
+    day('again_on', 'Comes again on', empty),
+    int('tries_count', 'Tries', { nullable: true, rules: { rollup: { from: 'tries', via: 'stop_id', count: true } } }),
+    moment('closes_at', 'Kept from', stamped('now', becomes('state', 'delivered', 'withdrawn', 'cancelled'))),
+    // Worked out.
+    yes('on_round', 'Counts for its round', oneOf('state', 'planned', 'on_way', 'delivered', 'failed')),
+    // One called back is not waited for: the driver brings it along and may end the round.
+    yes('is_open', 'Still open', all(oneOf('state', 'planned', 'on_way'), eq('recalled', false))),
+    yes('on_phone', 'On the driver’s phone', all(oneOf('run_state', 'ready', 'out', 'done'), oneOf('state', 'planned', 'on_way', 'delivered', 'failed'))),
+    yes('held', 'Stays on its round', any(oneOf('state', 'on_way', 'delivered', 'failed'), all(eq('state', 'planned'), eq('run_state', 'out')))),
+    worked('stage', 'How far it is', {
+      if: [
+        any(oneOf('state', 'withdrawn', 'cancelled'), all(eq('recalled', true), { neq: ['state', 'delivered'] })),
+        STAGE.stopped,
+        { if: [eq('state', 'delivered'), STAGE.delivered, { if: [eq('state', 'failed'), STAGE.failed, { if: [eq('state', 'on_way'), STAGE.onWay, { if: [eq('state', 'planned'), { if: [{ isNull: 'loaded_at' }, STAGE.planned, STAGE.onVan] }, STAGE.planned] }] }] }] },
+      ],
+    }),
+    // What a driver may know of the customer's mail address: whether there is one.
+    worked('has_mail', 'Hears by mail', { if: [{ isNull: 'email' }, 0, 1] }, { yesNo: true, rules: { personal: true } }),
+    createdAt,
+  ],
+};
+
+/** What is handed over at a stop. Written with the stop; the driver changes nothing of it but what is short or damaged. */
+export const stopItems: Doc = {
+  ref: 'stop_items',
+  label: en('Thing to deliver'),
+  labelPlural: en('Things to deliver'),
+  keyField: 'name',
+  indexes: [['stop_id']],
+  belongs: [{ via: 'stop_id' }],
+  // A row another row points at is never let go, so the lines go a day before their stop. Kept while the stop is still open, however old.
+  expire: { after: 'created_at', days: STOP_KEPT_DAYS - 1, unless: { column: 'stop_lives', equals: 1 } },
+  columns: [
+    pk,
+    fk('stop_id', 'Stop', 'stops'),
+    text('name', 'Name', 200),
+    amount('quantity', 'Quantity', { default: 1 }),
+    text('unit', 'Unit', 40, empty),
+    text('source_table', 'Comes from', 96, { nullable: true, rules: { tableRef: true } }),
+    text('source_line', 'Line it comes from', 64, empty),
+    fk('receipt_id', 'Posting', 'stop_receipts', empty),
+    bool('gone', 'Taken back', false),
+    amount('short', 'Missing', { nullable: true, rules: { validation: { min: 0 } } }),
+    amount('damaged', 'Damaged', { nullable: true, rules: { validation: { min: 0 } } }),
+    text('item_note', 'Note', 300, empty),
+    choice('stop_state', 'State of the stop', STOP_STATES, { nullable: true, rules: { copy: { via: 'stop_id', from: 'state', mode: 'always', follow: true } } }),
+    yes('stop_lives', 'Its stop is still open', oneOf('stop_state', 'to_plan', 'planned', 'on_way', 'failed')),
+    createdAt,
+  ],
+};

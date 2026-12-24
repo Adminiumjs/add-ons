@@ -1,0 +1,6414 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "deliveries",
+  "name": "Deliveries",
+  "version": "1.0.57",
+  "publisher": {
+    "id": "adminium",
+    "name": "Adminium",
+    "url": "https://adminium.dev"
+  },
+  "license": "MIT",
+  "description": {
+    "key": "addon.deliveries.description",
+    "fallback": "Rounds for your own vans: stops put together at a desk, handed over with a phone, and the customer told when."
+  },
+  "categories": [
+    "delivery"
+  ],
+  "compatibility": {
+    "minAdminiumVersion": "0.4.15",
+    "requires": []
+  },
+  "capabilities": [],
+  "requiredSchema": {
+    "prefixed": true,
+    "tables": [
+      {
+        "ref": "settings",
+        "label": {
+          "en-US": "Delivery settings"
+        },
+        "labelPlural": {
+          "en-US": "Delivery settings"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "business_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Business name"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "phone",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Phone customers and drivers can call"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "reply_to",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "Replies go to"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "normalize": "email"
+            }
+          },
+          {
+            "ref": "proof_door",
+            "type": "enum",
+            "enum": [
+              "name",
+              "signature",
+              "none"
+            ],
+            "label": {
+              "en-US": "Handed over at the door"
+            },
+            "default": "name",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "name": {
+                    "en-US": "Ask for the name"
+                  },
+                  "signature": {
+                    "en-US": "Ask for a signature"
+                  },
+                  "none": {
+                    "en-US": "Ask for nothing"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "proof_left",
+            "type": "enum",
+            "enum": [
+              "photo",
+              "note"
+            ],
+            "label": {
+              "en-US": "Left somewhere"
+            },
+            "default": "photo",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "photo": {
+                    "en-US": "Ask for a photo"
+                  },
+                  "note": {
+                    "en-US": "Ask for a note"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "window_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Length of a delivery window in minutes"
+            },
+            "default": 120,
+            "rules": {
+              "validation": {
+                "min": 15,
+                "max": 720
+              }
+            }
+          },
+          {
+            "ref": "next_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes before arrival a customer is told"
+            },
+            "default": 15,
+            "rules": {
+              "validation": {
+                "min": 5,
+                "max": 120
+              }
+            }
+          },
+          {
+            "ref": "tell_planned",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Tell customers the day and the window"
+            }
+          },
+          {
+            "ref": "tell_left",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Tell customers the van has left"
+            }
+          },
+          {
+            "ref": "tell_next",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Tell customers the driver is on the way"
+            }
+          },
+          {
+            "ref": "tell_done",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Tell customers it was delivered"
+            }
+          },
+          {
+            "ref": "tell_missed",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Tell customers it could not be delivered"
+            }
+          },
+          {
+            "ref": "texts_on",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Send texts too"
+            }
+          },
+          {
+            "ref": "show_ahead",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Show customers how many stops come before theirs"
+            }
+          },
+          {
+            "ref": "amount_shown",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Show drivers the open amount"
+            }
+          },
+          {
+            "ref": "take_later",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Let orders through when a delivery cannot be made at once"
+            }
+          },
+          {
+            "ref": "own_phone_note",
+            "type": "bool",
+            "nullable": true,
+            "label": {
+              "en-US": "Drivers use their own phones"
+            }
+          },
+          {
+            "ref": "setup_done",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Set up"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "depots",
+        "label": {
+          "en-US": "Depot"
+        },
+        "labelPlural": {
+          "en-US": "Depots"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "line1",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Street and number"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "postcode",
+            "type": "text",
+            "maxLength": 20,
+            "label": {
+              "en-US": "Postcode"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "town",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Town"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "country",
+            "type": "text",
+            "maxLength": 2,
+            "label": {
+              "en-US": "Country"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "place",
+            "type": "json",
+            "nullable": true,
+            "label": {
+              "en-US": "Place on the map"
+            },
+            "rules": {
+              "place": true
+            }
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "In use"
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "vehicles",
+        "label": {
+          "en-US": "Vehicle"
+        },
+        "labelPlural": {
+          "en-US": "Vehicles"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "plate",
+            "type": "text",
+            "maxLength": 20,
+            "label": {
+              "en-US": "Number plate"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "over_2_8t",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Heavier than 2.8 t"
+            }
+          },
+          {
+            "ref": "max_stops",
+            "type": "int",
+            "label": {
+              "en-US": "Most stops in a round"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 500
+              }
+            }
+          },
+          {
+            "ref": "inspection_due",
+            "type": "date",
+            "label": {
+              "en-US": "Inspection due"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "service_due",
+            "type": "date",
+            "label": {
+              "en-US": "Service due"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "depot_id",
+            "type": "fk",
+            "references": "depots",
+            "label": {
+              "en-US": "Depot"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "In use"
+            }
+          },
+          {
+            "ref": "bars",
+            "type": "int",
+            "label": {
+              "en-US": "Faults it must not drive with"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "vehicle_faults",
+                "via": "vehicle_id",
+                "sum": "bars"
+              }
+            }
+          },
+          {
+            "ref": "has_bar",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Must not drive"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "coalesce": [
+                          "bars",
+                          0
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "vehicle_faults",
+        "label": {
+          "en-US": "Fault"
+        },
+        "labelPlural": {
+          "en-US": "Faults"
+        },
+        "keyField": "text",
+        "indexes": [
+          [
+            "vehicle_id",
+            "state"
+          ]
+        ],
+        "states": {
+          "column": "state",
+          "initial": "open",
+          "moves": {
+            "open": [
+              {
+                "to": "fixed",
+                "roles": [
+                  "planner"
+                ]
+              }
+            ],
+            "fixed": [
+              {
+                "to": "open",
+                "roles": [
+                  "planner"
+                ]
+              }
+            ]
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "vehicle_id",
+            "type": "fk",
+            "references": "vehicles",
+            "label": {
+              "en-US": "Vehicle"
+            }
+          },
+          {
+            "ref": "text",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "What is wrong"
+            }
+          },
+          {
+            "ref": "photo",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Photo"
+            },
+            "nullable": true,
+            "rules": {
+              "file": {
+                "accept": [
+                  "png",
+                  "jpeg"
+                ],
+                "maxBytes": 10485760
+              }
+            }
+          },
+          {
+            "ref": "stops_use",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "The van must not drive"
+            }
+          },
+          {
+            "ref": "bars",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Keeps the van here"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "state",
+                          "open"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "stops_use",
+                          true
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "open",
+              "fixed"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "open",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "open": {
+                    "en-US": "Open"
+                  },
+                  "fixed": {
+                    "en-US": "Fixed"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "raised_by",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Reported by"
+            },
+            "nullable": true,
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "raised_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Reported by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "fixed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Fixed"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "fixed"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "fixed_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Answered by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "fixed"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "fixed_note",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Answer from the office"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "drivers",
+        "label": {
+          "en-US": "Driver"
+        },
+        "labelPlural": {
+          "en-US": "Drivers"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Signs in as"
+            },
+            "nullable": true,
+            "unique": true,
+            "rules": {
+              "staff": true
+            }
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "phone",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Phone"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Drives now"
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "runs",
+        "label": {
+          "en-US": "Round"
+        },
+        "labelPlural": {
+          "en-US": "Rounds"
+        },
+        "keyField": "name",
+        "indexes": [
+          [
+            "day",
+            "state"
+          ],
+          [
+            "driver_id",
+            "state"
+          ]
+        ],
+        "belongs": [
+          {
+            "column": "driver_id",
+            "set": "anyone"
+          }
+        ],
+        "occupies": {
+          "resource": [
+            "vehicle_id",
+            "driver_id"
+          ],
+          "start": "starts_at",
+          "end": "ends_at",
+          "countWhere": {
+            "column": "state",
+            "values": [
+              "planning",
+              "ready",
+              "out"
+            ]
+          }
+        },
+        "expire": {
+          "after": "ends_at",
+          "days": 410
+        },
+        "postings": [
+          {
+            "id": "let-out",
+            "into": {
+              "addOn": "deliveries",
+              "ledger": "rounds",
+              "action": "round"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "ready"
+                ]
+              }
+            },
+            "reverse": {
+              "on": {
+                "to": [
+                  "planning"
+                ],
+                "from": [
+                  "ready"
+                ]
+              }
+            },
+            "map": {
+              "what": {
+                "value": "released"
+              }
+            }
+          },
+          {
+            "id": "left",
+            "into": {
+              "addOn": "deliveries",
+              "ledger": "rounds",
+              "action": "round"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "out"
+                ]
+              }
+            },
+            "map": {
+              "what": {
+                "value": "left"
+              }
+            }
+          },
+          {
+            "id": "over",
+            "into": {
+              "addOn": "deliveries",
+              "ledger": "rounds",
+              "action": "round"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "closed"
+                ]
+              }
+            },
+            "map": {
+              "what": {
+                "value": "over"
+              }
+            }
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "planning",
+          "moves": {
+            "planning": [
+              {
+                "to": "ready",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "driver_id",
+                      "isNull": false
+                    },
+                    {
+                      "column": "vehicle_id",
+                      "isNull": false
+                    },
+                    {
+                      "column": "stops_all",
+                      "gte": 1
+                    }
+                  ],
+                  "linked": [
+                    {
+                      "via": "vehicle_id",
+                      "where": [
+                        {
+                          "column": "active",
+                          "eq": true
+                        },
+                        {
+                          "column": "has_bar",
+                          "eq": 0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "to": "dropped",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "stops_all",
+                      "eq": 0
+                    }
+                  ]
+                }
+              }
+            ],
+            "ready": [
+              {
+                "to": "planning",
+                "roles": [
+                  "planner"
+                ]
+              },
+              {
+                "to": "out",
+                "requires": {
+                  "where": [
+                    {
+                      "column": "driver_id",
+                      "isNull": false
+                    },
+                    {
+                      "column": "vehicle_id",
+                      "isNull": false
+                    },
+                    {
+                      "column": "stops_all",
+                      "gte": 1
+                    }
+                  ],
+                  "linked": [
+                    {
+                      "via": "vehicle_id",
+                      "where": [
+                        {
+                          "column": "active",
+                          "eq": true
+                        },
+                        {
+                          "column": "has_bar",
+                          "eq": 0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "closed"
+            ],
+            "out": [
+              {
+                "to": "done",
+                "requires": {
+                  "where": [
+                    {
+                      "column": "may_end",
+                      "eq": 1
+                    }
+                  ]
+                }
+              },
+              "closed"
+            ],
+            "done": [
+              "closed"
+            ]
+          },
+          "timed": [
+            {
+              "from": "done",
+              "to": "closed",
+              "at": {
+                "column": "back_at",
+                "plus": {
+                  "hours": 12
+                }
+              },
+              "set": {
+                "driver_id": null
+              }
+            },
+            {
+              "from": "ready",
+              "to": "closed",
+              "at": {
+                "column": "ends_at",
+                "plus": {
+                  "hours": 36
+                }
+              },
+              "set": {
+                "driver_id": null
+              }
+            },
+            {
+              "from": "out",
+              "to": "closed",
+              "at": {
+                "column": "ends_at",
+                "plus": {
+                  "hours": 36
+                }
+              },
+              "set": {
+                "driver_id": null
+              }
+            }
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "vehicle_id",
+            "type": "fk",
+            "references": "vehicles",
+            "label": {
+              "en-US": "Vehicle"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "driver_id",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Driver"
+            },
+            "nullable": true,
+            "rules": {
+              "staff": true
+            }
+          },
+          {
+            "ref": "drove_id",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Who drove"
+            },
+            "nullable": true,
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": {
+                  "copy": "driver_id"
+                },
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "ready",
+                    "out",
+                    "done"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "depot_id",
+            "type": "fk",
+            "references": "depots",
+            "label": {
+              "en-US": "Depot"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "starts_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Starts"
+            }
+          },
+          {
+            "ref": "ends_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Back by"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "planning",
+              "ready",
+              "out",
+              "done",
+              "closed",
+              "dropped"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "planning",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "planning": {
+                    "en-US": "Being put together"
+                  },
+                  "ready": {
+                    "en-US": "Ready"
+                  },
+                  "out": {
+                    "en-US": "On the road"
+                  },
+                  "done": {
+                    "en-US": "Back"
+                  },
+                  "closed": {
+                    "en-US": "Closed"
+                  },
+                  "dropped": {
+                    "en-US": "Dropped"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Note for the driver"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "released_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Released"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "ready"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "left_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Left"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "out"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "back_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Came back"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "done"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "left_said_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Left, as the phone says"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "left_fresh",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Heard within the hour"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "mul": [
+                          {
+                            "hoursBetween": [
+                              "left_said_at",
+                              "left_at"
+                            ]
+                          },
+                          60
+                        ]
+                      },
+                      60
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "back_said_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Came back, as the phone says"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "stops_all",
+            "type": "int",
+            "label": {
+              "en-US": "Stops"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stops",
+                "via": "run_id",
+                "sum": "on_round"
+              }
+            }
+          },
+          {
+            "ref": "stops_open",
+            "type": "int",
+            "label": {
+              "en-US": "Still open"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stops",
+                "via": "run_id",
+                "sum": "is_open"
+              }
+            }
+          },
+          {
+            "ref": "stops_done",
+            "type": "int",
+            "label": {
+              "en-US": "Delivered"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stops",
+                "via": "run_id",
+                "count": true,
+                "where": {
+                  "column": "state",
+                  "eq": "delivered"
+                }
+              }
+            }
+          },
+          {
+            "ref": "stops_failed",
+            "type": "int",
+            "label": {
+              "en-US": "Not delivered"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stops",
+                "via": "run_id",
+                "count": true,
+                "where": {
+                  "column": "state",
+                  "eq": "failed"
+                }
+              }
+            }
+          },
+          {
+            "ref": "end_reason",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Ended before every stop was answered for, because"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "may_end",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "May be ended"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "coalesce": [
+                          "stops_open",
+                          0
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "isNull": "end_reason"
+                      },
+                      0,
+                      1
+                    ]
+                  },
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "route",
+            "type": "json",
+            "nullable": true,
+            "label": {
+              "en-US": "Way, as last worked out"
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "stops",
+        "label": {
+          "en-US": "Stop"
+        },
+        "labelPlural": {
+          "en-US": "Stops"
+        },
+        "keyField": "reference",
+        "unique": [
+          [
+            "source_table",
+            "source_row",
+            "turn"
+          ]
+        ],
+        "indexes": [
+          [
+            "run_id",
+            "position"
+          ],
+          [
+            "state",
+            "wanted_day"
+          ],
+          [
+            "address_key"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "run_id"
+          }
+        ],
+        "expire": {
+          "after": "closes_at",
+          "days": 400
+        },
+        "appGrants": {
+          "actions": [
+            "read"
+          ],
+          "readable": [
+            "id",
+            "reference",
+            "state",
+            "window_from",
+            "window_to",
+            "ended_at"
+          ]
+        },
+        "states": {
+          "column": "state",
+          "initial": "to_plan",
+          "moves": {
+            "to_plan": [
+              {
+                "to": "planned",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "run_id",
+                      "isNull": false
+                    },
+                    {
+                      "column": "run_state",
+                      "in": [
+                        "planning",
+                        "ready",
+                        "out"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "to": "withdrawn",
+                "planned": true
+              },
+              {
+                "to": "cancelled",
+                "roles": [
+                  "planner"
+                ]
+              },
+              {
+                "to": "delivered",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "children": {
+                    "handovers": 1
+                  }
+                }
+              }
+            ],
+            "planned": [
+              {
+                "to": "to_plan",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "run_state",
+                      "in": [
+                        "planning",
+                        "ready",
+                        "done",
+                        "closed"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "to": "on_way",
+                "requires": {
+                  "where": [
+                    {
+                      "column": "run_state",
+                      "in": [
+                        "out"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "to": "delivered",
+                "requires": {
+                  "children": {
+                    "handovers": 1
+                  }
+                }
+              },
+              {
+                "to": "failed",
+                "requires": {
+                  "children": {
+                    "tries": 1
+                  }
+                }
+              },
+              {
+                "to": "withdrawn",
+                "planned": true
+              },
+              {
+                "to": "cancelled",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "run_state",
+                      "in": [
+                        "planning",
+                        "ready",
+                        "done",
+                        "closed"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "on_way": [
+              {
+                "to": "delivered",
+                "requires": {
+                  "children": {
+                    "handovers": 1
+                  }
+                }
+              },
+              {
+                "to": "failed",
+                "requires": {
+                  "children": {
+                    "tries": 1
+                  }
+                }
+              },
+              {
+                "to": "to_plan",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "run_state",
+                      "in": [
+                        "done",
+                        "closed"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "to": "withdrawn",
+                "planned": true
+              },
+              {
+                "to": "cancelled",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "run_state",
+                      "in": [
+                        "done",
+                        "closed"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "failed": [
+              {
+                "to": "delivered",
+                "requires": {
+                  "children": {
+                    "handovers": 1
+                  }
+                }
+              },
+              {
+                "to": "to_plan",
+                "roles": [
+                  "planner"
+                ]
+              },
+              {
+                "to": "withdrawn",
+                "planned": true
+              },
+              {
+                "to": "cancelled",
+                "roles": [
+                  "planner"
+                ]
+              }
+            ],
+            "delivered": [
+              {
+                "to": "failed",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "children": {
+                    "tries": 1
+                  }
+                }
+              }
+            ],
+            "withdrawn": [
+              {
+                "to": "delivered",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "children": {
+                    "handovers": 1
+                  }
+                }
+              }
+            ],
+            "cancelled": [
+              {
+                "to": "delivered",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "children": {
+                    "handovers": 1
+                  }
+                }
+              }
+            ]
+          },
+          "timed": [
+            {
+              "from": "to_plan",
+              "to": "cancelled",
+              "at": {
+                "column": "wanted_day",
+                "time": "23:59",
+                "plus": {
+                  "days": 60
+                },
+                "or": [
+                  {
+                    "column": "created_at",
+                    "plus": {
+                      "days": 60
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "from": "planned",
+              "to": "cancelled",
+              "at": {
+                "column": "run_day",
+                "time": "23:59",
+                "plus": {
+                  "days": 60
+                },
+                "or": [
+                  {
+                    "column": "created_at",
+                    "plus": {
+                      "days": 60
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "from": "on_way",
+              "to": "cancelled",
+              "at": {
+                "column": "run_day",
+                "time": "23:59",
+                "plus": {
+                  "days": 60
+                },
+                "or": [
+                  {
+                    "column": "created_at",
+                    "plus": {
+                      "days": 60
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "from": "failed",
+              "to": "cancelled",
+              "at": {
+                "column": "run_day",
+                "time": "23:59",
+                "plus": {
+                  "days": 60
+                },
+                "or": [
+                  {
+                    "column": "created_at",
+                    "plus": {
+                      "days": 60
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "children": {
+            "handovers": {
+              "via": "stop_id",
+              "createIn": [
+                "to_plan",
+                "planned",
+                "on_way",
+                "delivered",
+                "failed",
+                "withdrawn",
+                "cancelled"
+              ],
+              "moveOnCreate": "delivered"
+            },
+            "tries": {
+              "via": "stop_id",
+              "createIn": [
+                "planned",
+                "on_way",
+                "failed",
+                "delivered"
+              ],
+              "moveOnCreate": "failed"
+            }
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "phone",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Phone"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "email",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "Email"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "normalize": "email"
+            }
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 12,
+            "label": {
+              "en-US": "Language"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "line1",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Street and number"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "line2",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Address line 2"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "postcode",
+            "type": "text",
+            "maxLength": 20,
+            "label": {
+              "en-US": "Postcode"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "town",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Town"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "country",
+            "type": "text",
+            "maxLength": 2,
+            "label": {
+              "en-US": "Country"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "place",
+            "type": "json",
+            "label": {
+              "en-US": "Place on the map"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "place": true
+            }
+          },
+          {
+            "ref": "address_key",
+            "type": "text",
+            "maxLength": 160,
+            "label": {
+              "en-US": "Address in short"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "formula": {
+                "join": [
+                  "postcode",
+                  "line1"
+                ]
+              },
+              "normalize": "code"
+            }
+          },
+          {
+            "ref": "reference",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Reference"
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Note for the driver"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "amount_open",
+            "type": "money",
+            "scale": "currency",
+            "label": {
+              "en-US": "Open amount"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "currency",
+            "type": "text",
+            "maxLength": 3,
+            "label": {
+              "en-US": "Currency"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "package_count",
+            "type": "int",
+            "label": {
+              "en-US": "Packages"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "wanted_day",
+            "type": "date",
+            "label": {
+              "en-US": "Wanted on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "window_from",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Window from"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "window_to",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Window to"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Comes from"
+            },
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Row it comes from"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "stop_receipts",
+            "label": {
+              "en-US": "Posting"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "turn",
+            "type": "int",
+            "label": {
+              "en-US": "Time it was handed over"
+            },
+            "default": 1
+          },
+          {
+            "ref": "changed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Changed while the van was out"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "recalled",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Do not deliver, bring it back"
+            }
+          },
+          {
+            "ref": "needs_look",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Could not be worked out"
+            }
+          },
+          {
+            "ref": "run_id",
+            "type": "fk",
+            "references": "runs",
+            "label": {
+              "en-US": "Round"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "state",
+                "in": [
+                  "planned",
+                  "on_way"
+                ]
+              },
+              "changes": [
+                {
+                  "while": {
+                    "column": "held",
+                    "in": [
+                      0
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "ref": "position",
+            "type": "int",
+            "label": {
+              "en-US": "Place in the round"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "run_state",
+            "type": "enum",
+            "enum": [
+              "planning",
+              "ready",
+              "out",
+              "done",
+              "closed",
+              "dropped"
+            ],
+            "label": {
+              "en-US": "State of the round"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "planning": {
+                    "en-US": "Being put together"
+                  },
+                  "ready": {
+                    "en-US": "Ready"
+                  },
+                  "out": {
+                    "en-US": "On the road"
+                  },
+                  "done": {
+                    "en-US": "Back"
+                  },
+                  "closed": {
+                    "en-US": "Closed"
+                  },
+                  "dropped": {
+                    "en-US": "Dropped"
+                  }
+                }
+              },
+              "copy": {
+                "via": "run_id",
+                "from": "state",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "run_day",
+            "type": "date",
+            "label": {
+              "en-US": "Day of the round"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "run_id",
+                "from": "day",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "released_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Its round was released"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "loaded_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Left with the van"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "left_news_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Customer to hear that it left"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "on_way_said_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "On its way, as the phone says"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "on_way_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "On its way"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "on_way"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "on_way_fresh",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Heard within the hour"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "mul": [
+                          {
+                            "hoursBetween": [
+                              "on_way_said_at",
+                              "on_way_at"
+                            ]
+                          },
+                          60
+                        ]
+                      },
+                      60
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "pin_wrong",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "The place on the map is wrong"
+            }
+          },
+          {
+            "ref": "pin_note",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "What the driver says about the place"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "to_plan",
+              "planned",
+              "on_way",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "to_plan",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "to_plan": {
+                    "en-US": "Not on a round yet"
+                  },
+                  "planned": {
+                    "en-US": "On a round"
+                  },
+                  "on_way": {
+                    "en-US": "On its way"
+                  },
+                  "delivered": {
+                    "en-US": "Delivered"
+                  },
+                  "failed": {
+                    "en-US": "Not delivered"
+                  },
+                  "withdrawn": {
+                    "en-US": "Taken back"
+                  },
+                  "cancelled": {
+                    "en-US": "Cancelled"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "ended_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Ended"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "outcome",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "How it ended"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "again_on",
+            "type": "date",
+            "label": {
+              "en-US": "Comes again on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "tries_count",
+            "type": "int",
+            "label": {
+              "en-US": "Tries"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "tries",
+                "via": "stop_id",
+                "count": true
+              }
+            }
+          },
+          {
+            "ref": "closes_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "delivered",
+                    "withdrawn",
+                    "cancelled"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "on_round",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Counts for its round"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "state",
+                          "planned"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "state",
+                          "on_way"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "state",
+                          "delivered"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "state",
+                          "failed"
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_open",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Still open"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "state",
+                              "planned"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
+                              "on_way"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "recalled",
+                          false
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "on_phone",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "On the driver’s phone"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "run_state",
+                              "ready"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "run_state",
+                              "out"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "run_state",
+                              "done"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "state",
+                              "planned"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
+                              "on_way"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
+                              "delivered"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
+                              "failed"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "held",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Stays on its round"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "state",
+                              "on_way"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
+                              "delivered"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
+                              "failed"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "state",
+                              "planned"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "run_state",
+                              "out"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "stage",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "How far it is"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "state",
+                              "withdrawn"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
+                              "cancelled"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "recalled",
+                              true
+                            ]
+                          },
+                          {
+                            "neq": [
+                              "state",
+                              "delivered"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "state",
+                          "delivered"
+                        ]
+                      },
+                      4,
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "state",
+                              "failed"
+                            ]
+                          },
+                          5,
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "state",
+                                  "on_way"
+                                ]
+                              },
+                              3,
+                              {
+                                "if": [
+                                  {
+                                    "eq": [
+                                      "state",
+                                      "planned"
+                                    ]
+                                  },
+                                  {
+                                    "if": [
+                                      {
+                                        "isNull": "loaded_at"
+                                      },
+                                      1,
+                                      2
+                                    ]
+                                  },
+                                  1
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "has_mail",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Hears by mail"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "email"
+                  },
+                  0,
+                  1
+                ]
+              },
+              "personal": true
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "stop_items",
+        "label": {
+          "en-US": "Thing to deliver"
+        },
+        "labelPlural": {
+          "en-US": "Things to deliver"
+        },
+        "keyField": "name",
+        "indexes": [
+          [
+            "stop_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "stop_id"
+          }
+        ],
+        "expire": {
+          "after": "created_at",
+          "days": 399,
+          "unless": {
+            "column": "stop_lives",
+            "equals": 1
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "stop_id",
+            "type": "fk",
+            "references": "stops",
+            "label": {
+              "en-US": "Stop"
+            }
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "quantity",
+            "type": "decimal",
+            "scale": 3,
+            "label": {
+              "en-US": "Quantity"
+            },
+            "default": 1
+          },
+          {
+            "ref": "unit",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Unit"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Comes from"
+            },
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_line",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Line it comes from"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "stop_receipts",
+            "label": {
+              "en-US": "Posting"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "gone",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Taken back"
+            }
+          },
+          {
+            "ref": "short",
+            "type": "decimal",
+            "scale": 3,
+            "label": {
+              "en-US": "Missing"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "damaged",
+            "type": "decimal",
+            "scale": 3,
+            "label": {
+              "en-US": "Damaged"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "item_note",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Note"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "stop_state",
+            "type": "enum",
+            "enum": [
+              "to_plan",
+              "planned",
+              "on_way",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "label": {
+              "en-US": "State of the stop"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "to_plan": {
+                    "en-US": "Not on a round yet"
+                  },
+                  "planned": {
+                    "en-US": "On a round"
+                  },
+                  "on_way": {
+                    "en-US": "On its way"
+                  },
+                  "delivered": {
+                    "en-US": "Delivered"
+                  },
+                  "failed": {
+                    "en-US": "Not delivered"
+                  },
+                  "withdrawn": {
+                    "en-US": "Taken back"
+                  },
+                  "cancelled": {
+                    "en-US": "Cancelled"
+                  }
+                }
+              },
+              "copy": {
+                "via": "stop_id",
+                "from": "state",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "stop_lives",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Its stop is still open"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "stop_state",
+                          "to_plan"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "stop_state",
+                          "planned"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "stop_state",
+                          "on_way"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "stop_state",
+                          "failed"
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "fail_reasons",
+        "label": {
+          "en-US": "Reason"
+        },
+        "labelPlural": {
+          "en-US": "Reasons"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "code",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Short name"
+            },
+            "nullable": true,
+            "unique": true
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Reason"
+            }
+          },
+          {
+            "ref": "names",
+            "type": "json",
+            "nullable": true,
+            "label": {
+              "en-US": "Reason in other languages"
+            }
+          },
+          {
+            "ref": "again",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Worth another try"
+            }
+          },
+          {
+            "ref": "needs_photo",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Ask for a photo"
+            }
+          },
+          {
+            "ref": "position",
+            "type": "int",
+            "label": {
+              "en-US": "Order in lists"
+            },
+            "default": 100
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "In use"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "handovers",
+        "label": {
+          "en-US": "Handover"
+        },
+        "labelPlural": {
+          "en-US": "Handovers"
+        },
+        "unique": [
+          [
+            "stop_id",
+            "run_id",
+            "first"
+          ]
+        ],
+        "indexes": [
+          [
+            "run_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "run_id"
+          }
+        ],
+        "expire": {
+          "after": "kept_from",
+          "days": 399
+        },
+        "postings": [
+          {
+            "id": "ended",
+            "into": {
+              "addOn": "deliveries",
+              "ledger": "rounds",
+              "action": "end"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "stop": "stop_id",
+              "how": "kind"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "stop_id",
+            "type": "fk",
+            "references": "stops",
+            "label": {
+              "en-US": "Stop"
+            }
+          },
+          {
+            "ref": "run_id",
+            "type": "fk",
+            "references": "runs",
+            "label": {
+              "en-US": "Round"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stop_id",
+                "from": "run_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "door",
+              "neighbour",
+              "left",
+              "counter"
+            ],
+            "label": {
+              "en-US": "How"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "door": {
+                    "en-US": "At the door"
+                  },
+                  "neighbour": {
+                    "en-US": "To a neighbour"
+                  },
+                  "left": {
+                    "en-US": "Left somewhere"
+                  },
+                  "counter": {
+                    "en-US": "At the counter"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "by_customer",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "The customer took it"
+            }
+          },
+          {
+            "ref": "to_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Who took it"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "requiredWhen": {
+                "column": "needs_name",
+                "in": [
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "needs_name",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Needs a name"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "kind",
+                          "neighbour"
+                        ]
+                      },
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "kind",
+                              "door"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "by_customer",
+                              false
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "left_where",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Left where"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "requiredWhen": {
+                "column": "kind",
+                "in": [
+                  "left"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Note"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "by_office",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Entered by the office"
+            }
+          },
+          {
+            "ref": "replaces_id",
+            "type": "fk",
+            "references": "handovers",
+            "label": {
+              "en-US": "Corrects"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "first",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "The first word on it"
+            },
+            "rules": {
+              "formula": {
+                "div": [
+                  1,
+                  {
+                    "if": [
+                      {
+                        "isNull": "replaces_id"
+                      },
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "said_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When, as the phone says"
+            }
+          },
+          {
+            "ref": "received_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Heard"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "late",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Heard late"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "mul": [
+                          {
+                            "hoursBetween": [
+                              "said_at",
+                              "received_at"
+                            ]
+                          },
+                          60
+                        ]
+                      },
+                      5
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "ahead",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "The phone’s clock was ahead"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "mul": [
+                          {
+                            "hoursBetween": [
+                              "received_at",
+                              "said_at"
+                            ]
+                          },
+                          60
+                        ]
+                      },
+                      5
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "by_id",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Entered by"
+            },
+            "nullable": true,
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "by_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Entered by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "unique": true,
+            "label": {
+              "en-US": "Sent once"
+            },
+            "rules": {
+              "retryKey": true
+            }
+          },
+          {
+            "ref": "stop_closed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "The stop had ended"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stop_id",
+                "from": "closes_at",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "kept_from",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "moment": {
+                    "column": "stop_closed_at",
+                    "or": [
+                      {
+                        "column": "received_at"
+                      }
+                    ]
+                  }
+                },
+                "on": {
+                  "column": "received_at",
+                  "filled": true
+                }
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "tries",
+        "label": {
+          "en-US": "Try"
+        },
+        "labelPlural": {
+          "en-US": "Tries"
+        },
+        "unique": [
+          [
+            "stop_id",
+            "run_id",
+            "first"
+          ]
+        ],
+        "indexes": [
+          [
+            "run_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "run_id"
+          }
+        ],
+        "expire": {
+          "after": "kept_from",
+          "days": 399
+        },
+        "postings": [
+          {
+            "id": "ended",
+            "into": {
+              "addOn": "deliveries",
+              "ledger": "rounds",
+              "action": "end"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "stop": "stop_id",
+              "reason": "reason_id"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "stop_id",
+            "type": "fk",
+            "references": "stops",
+            "label": {
+              "en-US": "Stop"
+            }
+          },
+          {
+            "ref": "run_id",
+            "type": "fk",
+            "references": "runs",
+            "label": {
+              "en-US": "Round"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stop_id",
+                "from": "run_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "reason_id",
+            "type": "fk",
+            "references": "fail_reasons",
+            "label": {
+              "en-US": "Reason"
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Note"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "by_office",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Entered by the office"
+            }
+          },
+          {
+            "ref": "replaces_id",
+            "type": "fk",
+            "references": "tries",
+            "label": {
+              "en-US": "Corrects"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "first",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "The first word on it"
+            },
+            "rules": {
+              "formula": {
+                "div": [
+                  1,
+                  {
+                    "if": [
+                      {
+                        "isNull": "replaces_id"
+                      },
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "said_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When, as the phone says"
+            }
+          },
+          {
+            "ref": "received_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Heard"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "late",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Heard late"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "mul": [
+                          {
+                            "hoursBetween": [
+                              "said_at",
+                              "received_at"
+                            ]
+                          },
+                          60
+                        ]
+                      },
+                      5
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "ahead",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "The phone’s clock was ahead"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "mul": [
+                          {
+                            "hoursBetween": [
+                              "received_at",
+                              "said_at"
+                            ]
+                          },
+                          60
+                        ]
+                      },
+                      5
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "by_id",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Entered by"
+            },
+            "nullable": true,
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "by_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Entered by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "unique": true,
+            "label": {
+              "en-US": "Sent once"
+            },
+            "rules": {
+              "retryKey": true
+            }
+          },
+          {
+            "ref": "stop_closed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "The stop had ended"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stop_id",
+                "from": "closes_at",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "kept_from",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "moment": {
+                    "column": "stop_closed_at",
+                    "or": [
+                      {
+                        "column": "received_at"
+                      }
+                    ]
+                  }
+                },
+                "on": {
+                  "column": "received_at",
+                  "filled": true
+                }
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "proofs",
+        "label": {
+          "en-US": "Proof"
+        },
+        "labelPlural": {
+          "en-US": "Proofs"
+        },
+        "indexes": [
+          [
+            "handover_id"
+          ],
+          [
+            "try_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "handover_id"
+          },
+          {
+            "via": "try_id"
+          }
+        ],
+        "expire": {
+          "after": "received_at",
+          "days": 90
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "handover_id",
+            "type": "fk",
+            "references": "handovers",
+            "label": {
+              "en-US": "Handover"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "of_handover",
+                "in": [
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "try_id",
+            "type": "fk",
+            "references": "tries",
+            "label": {
+              "en-US": "Try"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "of_handover",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Belongs to a handover"
+            },
+            "yesNo": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "try_id"
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "signature",
+              "photo"
+            ],
+            "label": {
+              "en-US": "What it is"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "signature": {
+                    "en-US": "Signature"
+                  },
+                  "photo": {
+                    "en-US": "Photo"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "file",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "File"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "file": {
+                "accept": [
+                  "png",
+                  "jpeg"
+                ],
+                "maxBytes": 5242880
+              }
+            }
+          },
+          {
+            "ref": "said_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When, as the phone says"
+            }
+          },
+          {
+            "ref": "received_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Heard"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "unique": true,
+            "label": {
+              "en-US": "Sent once"
+            },
+            "rules": {
+              "retryKey": true
+            }
+          }
+        ]
+      },
+      {
+        "ref": "late_acts",
+        "label": {
+          "en-US": "Late message from a phone"
+        },
+        "labelPlural": {
+          "en-US": "Late messages from phones"
+        },
+        "indexes": [
+          [
+            "by_id"
+          ],
+          [
+            "state"
+          ]
+        ],
+        "belongs": [
+          {
+            "column": "by_id"
+          }
+        ],
+        "expire": {
+          "after": "received_at",
+          "days": 90
+        },
+        "states": {
+          "column": "state",
+          "initial": "open",
+          "moves": {
+            "open": [
+              {
+                "to": "settled",
+                "roles": [
+                  "planner"
+                ]
+              }
+            ],
+            "settled": [
+              {
+                "to": "open",
+                "roles": [
+                  "planner"
+                ]
+              }
+            ]
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "stop_id",
+            "type": "fk",
+            "references": "stops",
+            "label": {
+              "en-US": "Stop"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "run_id",
+            "type": "fk",
+            "references": "runs",
+            "label": {
+              "en-US": "Round"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "handover",
+              "try",
+              "start",
+              "finish"
+            ],
+            "label": {
+              "en-US": "What the driver did"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "handover": {
+                    "en-US": "Handed over"
+                  },
+                  "try": {
+                    "en-US": "Could not deliver"
+                  },
+                  "start": {
+                    "en-US": "Started the round"
+                  },
+                  "finish": {
+                    "en-US": "Finished the round"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "said_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When, as the phone says"
+            }
+          },
+          {
+            "ref": "words",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "What was entered"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "why",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Why it was not taken"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "open",
+              "settled"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "open",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "open": {
+                    "en-US": "Open"
+                  },
+                  "settled": {
+                    "en-US": "Settled"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "received_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Heard"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "by_id",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Entered by"
+            },
+            "nullable": true,
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "by_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Entered by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "settled_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Settled by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "settled"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "unique": true,
+            "label": {
+              "en-US": "Sent once"
+            },
+            "rules": {
+              "retryKey": true
+            }
+          }
+        ]
+      },
+      {
+        "ref": "addresses",
+        "label": {
+          "en-US": "Address"
+        },
+        "labelPlural": {
+          "en-US": "Addresses"
+        },
+        "expire": {
+          "after": "last_used_at",
+          "days": 730
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "address_key",
+            "type": "text",
+            "maxLength": 160,
+            "unique": true,
+            "label": {
+              "en-US": "Address in short"
+            },
+            "rules": {
+              "personal": true,
+              "normalize": "code"
+            }
+          },
+          {
+            "ref": "place",
+            "type": "json",
+            "label": {
+              "en-US": "Place on the map"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "place": true
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Note for the driver"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "set_by",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Set by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "columns": [
+                    "place",
+                    "note"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "last_used_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Last used"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "messages",
+        "label": {
+          "en-US": "Message"
+        },
+        "labelPlural": {
+          "en-US": "Messages"
+        },
+        "indexes": [
+          [
+            "stop_id"
+          ],
+          [
+            "run_id"
+          ]
+        ],
+        "expire": {
+          "after": "created_at",
+          "days": 90
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "planned",
+              "left",
+              "next",
+              "done",
+              "missed",
+              "new_day"
+            ],
+            "label": {
+              "en-US": "What it says"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "planned": {
+                    "en-US": "Day and window"
+                  },
+                  "left": {
+                    "en-US": "The van has left"
+                  },
+                  "next": {
+                    "en-US": "On its way to you"
+                  },
+                  "done": {
+                    "en-US": "Delivered"
+                  },
+                  "missed": {
+                    "en-US": "Not delivered"
+                  },
+                  "new_day": {
+                    "en-US": "A new day"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "status",
+            "type": "enum",
+            "enum": [
+              "queued",
+              "sent",
+              "failed",
+              "skipped"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "queued",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "queued": {
+                    "en-US": "Waiting"
+                  },
+                  "sent": {
+                    "en-US": "Sent"
+                  },
+                  "failed": {
+                    "en-US": "Failed"
+                  },
+                  "skipped": {
+                    "en-US": "Not sent"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "stop_id",
+            "type": "fk",
+            "references": "stops",
+            "label": {
+              "en-US": "Stop"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "run_id",
+            "type": "fk",
+            "references": "runs",
+            "label": {
+              "en-US": "Round"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "to_email",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "To"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "to_phone",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "To, by text"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 12,
+            "label": {
+              "en-US": "Language"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "due",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Goes at"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "sent_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Sent"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "error",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "What went wrong"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "skip_reason",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Why it was not sent"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "repeat_key",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Sent once"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "stop_receipts",
+        "label": {
+          "en-US": "Posting"
+        },
+        "labelPlural": {
+          "en-US": "Postings"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Table"
+            },
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Row"
+            }
+          },
+          {
+            "ref": "source_line",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Line"
+            }
+          },
+          {
+            "ref": "line_table",
+            "type": "text",
+            "maxLength": 96,
+            "label": {
+              "en-US": "Line’s table"
+            },
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "ledger",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Ledger"
+            }
+          },
+          {
+            "ref": "action",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Action"
+            }
+          },
+          {
+            "ref": "posting",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Rule"
+            }
+          },
+          {
+            "ref": "phase",
+            "type": "enum",
+            "enum": [
+              "reserve",
+              "post",
+              "reverse"
+            ],
+            "label": {
+              "en-US": "Step"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "reserve": {
+                    "en-US": "Held"
+                  },
+                  "post": {
+                    "en-US": "Handed over"
+                  },
+                  "reverse": {
+                    "en-US": "Taken back"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "round",
+            "type": "int",
+            "label": {
+              "en-US": "Time"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "planned",
+              "unplanned"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "planned": {
+                    "en-US": "Done"
+                  },
+                  "unplanned": {
+                    "en-US": "Sent later"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "rows",
+            "type": "int",
+            "label": {
+              "en-US": "Rows"
+            }
+          },
+          {
+            "ref": "add_on_version",
+            "type": "text",
+            "maxLength": 32,
+            "label": {
+              "en-US": "Version"
+            }
+          },
+          {
+            "ref": "origin",
+            "type": "enum",
+            "enum": [
+              "staff",
+              "public",
+              "system"
+            ],
+            "label": {
+              "en-US": "Where from"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "staff": {
+                    "en-US": "Staff"
+                  },
+                  "public": {
+                    "en-US": "Customer"
+                  },
+                  "system": {
+                    "en-US": "Adminium"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "By"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When"
+            }
+          },
+          {
+            "ref": "held_until",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Held until"
+            },
+            "nullable": true
+          }
+        ]
+      }
+    ]
+  },
+  "roles": [
+    {
+      "key": "planner",
+      "name": "Delivery planner",
+      "names": {
+        "en-US": "Delivery planner"
+      },
+      "permissions": [
+        "table:@settings:read",
+        "table:@settings:read_pii",
+        "table:@settings:update",
+        "table:@depots:read",
+        "table:@depots:create",
+        "table:@depots:update",
+        "table:@depots:delete",
+        "table:@depots:export",
+        "table:@depots:import",
+        "table:@vehicles:read",
+        "table:@vehicles:create",
+        "table:@vehicles:update",
+        "table:@vehicles:delete",
+        "table:@vehicles:export",
+        "table:@vehicles:import",
+        "table:@vehicle_faults:read",
+        "table:@vehicle_faults:create",
+        "table:@vehicle_faults:update",
+        "table:@vehicle_faults:delete",
+        "table:@vehicle_faults:export",
+        "table:@vehicle_faults:import",
+        "table:@drivers:read",
+        "table:@drivers:create",
+        "table:@drivers:update",
+        "table:@drivers:delete",
+        "table:@drivers:export",
+        "table:@drivers:import",
+        "table:@drivers:read_pii",
+        "table:@fail_reasons:read",
+        "table:@fail_reasons:create",
+        "table:@fail_reasons:update",
+        "table:@fail_reasons:delete",
+        "table:@fail_reasons:export",
+        "table:@fail_reasons:import",
+        "table:@runs:read",
+        "table:@runs:create",
+        "table:@runs:update",
+        "table:@runs:delete",
+        "table:@runs:export",
+        "table:@runs:import",
+        "table:@stops:read",
+        "table:@stops:create",
+        "table:@stops:update",
+        "table:@stops:delete",
+        "table:@stops:export",
+        "table:@stops:import",
+        "table:@stops:read_pii",
+        "table:@stop_items:read",
+        "table:@stop_items:create",
+        "table:@stop_items:update",
+        "table:@stop_items:delete",
+        "table:@stop_items:export",
+        "table:@stop_items:import",
+        "table:@handovers:read",
+        "table:@handovers:read_pii",
+        "table:@handovers:create",
+        "table:@handovers:export",
+        "table:@tries:read",
+        "table:@tries:read_pii",
+        "table:@tries:create",
+        "table:@tries:export",
+        "table:@proofs:read",
+        "table:@proofs:read_pii",
+        "table:@proofs:create",
+        "table:@proofs:delete",
+        "table:@late_acts:read",
+        "table:@late_acts:read_pii",
+        "table:@late_acts:update",
+        "table:@addresses:read",
+        "table:@addresses:read_pii",
+        "table:@addresses:create",
+        "table:@addresses:update",
+        "table:@addresses:delete",
+        "table:@messages:read",
+        "table:@messages:read_pii",
+        "table:@stop_receipts:read",
+        "page:@deliveries-day:view",
+        "page:@deliveries-round:view",
+        "page:@deliveries-stop:view",
+        "page:@deliveries-not-finished:view",
+        "page:@deliveries-vans:view",
+        "page:@deliveries-setup:view",
+        "page:@deliveries-my-round:view"
+      ]
+    },
+    {
+      "key": "driver",
+      "name": "Driver",
+      "names": {
+        "en-US": "Driver"
+      },
+      "permissions": [
+        "table:@settings:read",
+        "table:@fail_reasons:read",
+        "table:@vehicles:read",
+        "table:@vehicle_faults:read",
+        "table:@vehicle_faults:create",
+        "table:@runs:read",
+        "table:@runs:update",
+        "table:@stops:read",
+        "table:@stops:read_pii",
+        "table:@stops:update",
+        "table:@stop_items:read",
+        "table:@stop_items:update",
+        "table:@handovers:read",
+        "table:@handovers:read_pii",
+        "table:@handovers:create",
+        "table:@tries:read",
+        "table:@tries:read_pii",
+        "table:@tries:create",
+        "table:@proofs:read",
+        "table:@proofs:read_pii",
+        "table:@proofs:create",
+        "table:@late_acts:read",
+        "table:@late_acts:create",
+        "page:@deliveries-my-round:view"
+      ],
+      "limits": {
+        "settings": {
+          "readable": [
+            "business_name",
+            "phone",
+            "proof_door",
+            "proof_left",
+            "amount_shown"
+          ]
+        },
+        "fail_reasons": {
+          "readable": [
+            "code",
+            "name",
+            "names",
+            "again",
+            "needs_photo",
+            "position",
+            "active"
+          ]
+        },
+        "vehicles": {
+          "readable": [
+            "name",
+            "plate",
+            "has_bar",
+            "active"
+          ]
+        },
+        "vehicle_faults": {
+          "readable": [
+            "vehicle_id",
+            "text",
+            "photo",
+            "stops_use",
+            "state",
+            "raised_name",
+            "fixed_at",
+            "fixed_name",
+            "fixed_note",
+            "created_at"
+          ],
+          "creatable": [
+            "vehicle_id",
+            "text",
+            "photo",
+            "stops_use"
+          ]
+        },
+        "runs": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "by": "driver_id",
+              "while": {
+                "column": "state",
+                "in": [
+                  "ready",
+                  "out",
+                  "done"
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "by": "driver_id",
+              "while": {
+                "column": "state",
+                "in": [
+                  "ready",
+                  "out",
+                  "done"
+                ]
+              }
+            }
+          },
+          "readable": [
+            "day",
+            "name",
+            "vehicle_id",
+            "driver_id",
+            "starts_at",
+            "ends_at",
+            "state",
+            "note",
+            "released_at",
+            "left_at",
+            "back_at",
+            "left_said_at",
+            "back_said_at",
+            "stops_all",
+            "stops_open",
+            "stops_done",
+            "stops_failed",
+            "may_end"
+          ],
+          "writable": [
+            "state",
+            "left_said_at",
+            "back_said_at"
+          ]
+        },
+        "stops": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "run_id",
+              "by": "driver_id",
+              "while": {
+                "column": "on_phone",
+                "in": [
+                  1
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "via": "run_id",
+              "by": "driver_id",
+              "while": {
+                "column": "on_phone",
+                "in": [
+                  1
+                ]
+              }
+            }
+          },
+          "readable": [
+            "name",
+            "phone",
+            "line1",
+            "line2",
+            "postcode",
+            "town",
+            "country",
+            "place",
+            "reference",
+            "note",
+            "amount_open",
+            "currency",
+            "package_count",
+            "window_from",
+            "window_to",
+            "changed_at",
+            "recalled",
+            "run_id",
+            "position",
+            "run_state",
+            "run_day",
+            "on_way_said_at",
+            "on_way_at",
+            "pin_wrong",
+            "pin_note",
+            "state",
+            "ended_at",
+            "outcome",
+            "is_open",
+            "on_phone",
+            "stage",
+            "has_mail"
+          ],
+          "writable": [
+            "state",
+            "on_way_said_at",
+            "pin_wrong",
+            "pin_note"
+          ]
+        },
+        "stop_items": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            },
+            "update": {
+              "reach": "own"
+            }
+          },
+          "readable": [
+            "stop_id",
+            "name",
+            "quantity",
+            "unit",
+            "gone",
+            "short",
+            "damaged",
+            "item_note"
+          ],
+          "writable": [
+            "short",
+            "damaged",
+            "item_note"
+          ]
+        },
+        "handovers": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "run_id",
+              "by": "driver_id"
+            }
+          },
+          "readable": [
+            "stop_id",
+            "run_id",
+            "kind",
+            "by_customer",
+            "to_name",
+            "left_where",
+            "note",
+            "replaces_id",
+            "said_at",
+            "received_at",
+            "by_name"
+          ],
+          "creatable": [
+            "stop_id",
+            "kind",
+            "by_customer",
+            "to_name",
+            "left_where",
+            "note",
+            "replaces_id",
+            "said_at",
+            "client_key"
+          ]
+        },
+        "tries": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "run_id",
+              "by": "driver_id"
+            }
+          },
+          "readable": [
+            "stop_id",
+            "run_id",
+            "reason_id",
+            "note",
+            "replaces_id",
+            "said_at",
+            "received_at",
+            "by_name"
+          ],
+          "creatable": [
+            "stop_id",
+            "reason_id",
+            "note",
+            "replaces_id",
+            "said_at",
+            "client_key"
+          ]
+        },
+        "proofs": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          },
+          "readable": [
+            "handover_id",
+            "try_id",
+            "kind",
+            "file",
+            "said_at",
+            "received_at"
+          ],
+          "creatable": [
+            "handover_id",
+            "try_id",
+            "kind",
+            "file",
+            "said_at",
+            "client_key"
+          ]
+        },
+        "late_acts": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "by": "by_id"
+            }
+          },
+          "readable": [
+            "stop_id",
+            "run_id",
+            "kind",
+            "said_at",
+            "why",
+            "state",
+            "received_at"
+          ],
+          "creatable": [
+            "stop_id",
+            "run_id",
+            "kind",
+            "words",
+            "why",
+            "said_at",
+            "client_key"
+          ]
+        }
+      }
+    },
+    {
+      "key": "reader",
+      "name": "Delivery reader",
+      "names": {
+        "en-US": "Delivery reader"
+      },
+      "permissions": [
+        "table:@stops:read",
+        "page:@deliveries-where:view"
+      ],
+      "limits": {
+        "stops": {
+          "readable": [
+            "reference",
+            "town",
+            "state",
+            "stage",
+            "window_from",
+            "window_to",
+            "run_day",
+            "again_on",
+            "ended_at",
+            "outcome",
+            "source_table",
+            "source_row"
+          ]
+        }
+      }
+    }
+  ],
+  "seeds": [
+    {
+      "table": "settings",
+      "rows": [
+        {
+          "id": 1
+        }
+      ]
+    },
+    {
+      "table": "fail_reasons",
+      "rows": [
+        {
+          "code": "nobody_there",
+          "name": "Nobody there",
+          "names": {
+            "en-US": "Nobody there",
+            "de-DE": "Niemand da",
+            "fr-FR": "Personne sur place",
+            "cs-CZ": "Nikdo nebyl doma",
+            "da-DK": "Ingen hjemme",
+            "zh-CN": "无人在家",
+            "zh-TW": "無人在家",
+            "ar-EG": "لا يوجد أحد"
+          },
+          "again": true,
+          "needs_photo": false,
+          "position": 10
+        },
+        {
+          "code": "wrong_address",
+          "name": "Address is wrong",
+          "names": {
+            "en-US": "Address is wrong",
+            "de-DE": "Adresse stimmt nicht",
+            "fr-FR": "Adresse incorrecte",
+            "cs-CZ": "Adresa není správná",
+            "da-DK": "Adressen er forkert",
+            "zh-CN": "地址有误",
+            "zh-TW": "地址有誤",
+            "ar-EG": "العنوان غير صحيح"
+          },
+          "again": true,
+          "needs_photo": false,
+          "position": 20
+        },
+        {
+          "code": "refused",
+          "name": "Not accepted",
+          "names": {
+            "en-US": "Not accepted",
+            "de-DE": "Annahme verweigert",
+            "fr-FR": "Refusé",
+            "cs-CZ": "Zásilka nepřijata",
+            "da-DK": "Ikke modtaget",
+            "zh-CN": "拒收",
+            "zh-TW": "拒收",
+            "ar-EG": "رُفض الاستلام"
+          },
+          "again": false,
+          "needs_photo": false,
+          "position": 30
+        },
+        {
+          "code": "damaged",
+          "name": "Damaged",
+          "names": {
+            "en-US": "Damaged",
+            "de-DE": "Beschädigt",
+            "fr-FR": "Endommagé",
+            "cs-CZ": "Poškozeno",
+            "da-DK": "Beskadiget",
+            "zh-CN": "已损坏",
+            "zh-TW": "已損壞",
+            "ar-EG": "تالف"
+          },
+          "again": false,
+          "needs_photo": true,
+          "position": 40
+        },
+        {
+          "code": "no_access",
+          "name": "Could not get in",
+          "names": {
+            "en-US": "Could not get in",
+            "de-DE": "Kein Zugang",
+            "fr-FR": "Accès impossible",
+            "cs-CZ": "Nebylo možné vstoupit",
+            "da-DK": "Kunne ikke komme ind",
+            "zh-CN": "无法进入",
+            "zh-TW": "無法進入",
+            "ar-EG": "تعذّر الدخول"
+          },
+          "again": true,
+          "needs_photo": false,
+          "position": 50
+        },
+        {
+          "code": "out_of_time",
+          "name": "Could not reach in time",
+          "names": {
+            "en-US": "Could not reach in time",
+            "de-DE": "Nicht rechtzeitig erreicht",
+            "fr-FR": "Pas arrivé à temps",
+            "cs-CZ": "Nestihli jsme to včas",
+            "da-DK": "Nåede ikke frem i tide",
+            "zh-CN": "未能及时送达",
+            "zh-TW": "未能及時送達",
+            "ar-EG": "لم نصل في الوقت المناسب"
+          },
+          "again": true,
+          "needs_photo": false,
+          "position": 60
+        },
+        {
+          "code": "called_back",
+          "name": "Taken back by the business",
+          "names": {
+            "en-US": "Taken back by the business",
+            "de-DE": "Vom Betrieb zurückgeholt",
+            "fr-FR": "Repris par l’entreprise",
+            "cs-CZ": "Vzato zpět prodejcem",
+            "da-DK": "Taget tilbage af butikken",
+            "zh-CN": "商家已收回",
+            "zh-TW": "商家已收回",
+            "ar-EG": "استردّته الشركة"
+          },
+          "again": false,
+          "needs_photo": false,
+          "position": 70
+        }
+      ]
+    }
+  ],
+  "outbox": {
+    "table": "messages",
+    "columns": {
+      "kind": "kind",
+      "status": "status",
+      "to": "to_email",
+      "language": "language",
+      "due": "due",
+      "sentAt": "sent_at",
+      "error": "error",
+      "skipReason": "skip_reason",
+      "repeatKey": "repeat_key"
+    },
+    "links": {
+      "stop": "stop_id",
+      "run": "run_id"
+    },
+    "recipient": {
+      "via": "stop_id",
+      "table": "stops",
+      "email": "email",
+      "name": "name",
+      "language": {
+        "column": "language"
+      }
+    },
+    "settings": {
+      "table": "settings",
+      "name": "business_name",
+      "phone": "phone",
+      "replyTo": "reply_to"
+    },
+    "kinds": {
+      "planned": "deliveries-planned",
+      "left": "deliveries-left",
+      "next": "deliveries-next",
+      "done": "deliveries-done",
+      "missed": "deliveries-missed",
+      "new_day": "deliveries-new-day"
+    },
+    "classes": {
+      "planned": "service",
+      "left": "service",
+      "next": "service",
+      "done": "service",
+      "missed": "service",
+      "new_day": "service"
+    },
+    "statusLinks": [
+      {
+        "kind": "planned",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
+      },
+      {
+        "kind": "left",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
+      },
+      {
+        "kind": "next",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
+      },
+      {
+        "kind": "missed",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
+      },
+      {
+        "kind": "new_day",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
+      }
+    ],
+    "producers": [
+      {
+        "kind": "planned",
+        "repeat": true,
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "tell_planned"
+          }
+        },
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "columns": [
+            "released_at"
+          ],
+          "changed": true,
+          "where": {
+            "column": "released_at",
+            "isNull": false
+          }
+        }
+      },
+      {
+        "kind": "left",
+        "repeat": true,
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "tell_left"
+          }
+        },
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "columns": [
+            "left_news_at"
+          ],
+          "changed": true,
+          "where": {
+            "column": "left_news_at",
+            "isNull": false
+          }
+        }
+      },
+      {
+        "kind": "next",
+        "repeat": true,
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "tell_next"
+          }
+        },
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "column": "state",
+          "to": "on_way",
+          "where": {
+            "column": "on_way_fresh",
+            "eq": 1
+          }
+        }
+      },
+      {
+        "kind": "done",
+        "repeat": true,
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "tell_done"
+          }
+        },
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "column": "state",
+          "to": "delivered"
+        }
+      },
+      {
+        "kind": "missed",
+        "repeat": true,
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "tell_missed"
+          }
+        },
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "column": "state",
+          "to": "failed"
+        }
+      },
+      {
+        "kind": "new_day",
+        "repeat": true,
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "tell_missed"
+          }
+        },
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "columns": [
+            "again_on"
+          ],
+          "changed": true,
+          "where": {
+            "column": "again_on",
+            "isNull": false
+          }
+        }
+      }
+    ]
+  },
+  "emailTemplates": [
+    {
+      "key": "deliveries-planned",
+      "name": {
+        "en-US": "Delivery: day and window"
+      },
+      "vars": [
+        "stop.reference",
+        "stop.run_day",
+        "stop.window_from",
+        "stop.window_to",
+        "status_link"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your delivery {{stop.reference}} comes on {{stop.run_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "We deliver on {{stop.run_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Between {{stop.window_from}} and {{stop.window_to}}.",
+                "onlyWith": "stop.window_from"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-left",
+      "name": {
+        "en-US": "Delivery: the van has left"
+      },
+      "vars": [
+        "stop.reference",
+        "stop.window_from",
+        "stop.window_to",
+        "status_link"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your delivery {{stop.reference}} is on the van",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Your delivery is on the van"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Between {{stop.window_from}} and {{stop.window_to}}.",
+                "onlyWith": "stop.window_from"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-next",
+      "name": {
+        "en-US": "Delivery: on its way"
+      },
+      "vars": [
+        "stop.reference",
+        "status_link"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your delivery {{stop.reference}} is on its way to you",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "The driver is on the way to you"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-done",
+      "name": {
+        "en-US": "Delivery: delivered"
+      },
+      "vars": [
+        "stop.reference"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your delivery {{stop.reference}} has arrived",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Your delivery has arrived"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-missed",
+      "name": {
+        "en-US": "Delivery: not delivered"
+      },
+      "vars": [
+        "stop.reference",
+        "status_link"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "We could not deliver {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "We could not deliver today"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "We will tell you when we come again."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-new-day",
+      "name": {
+        "en-US": "Delivery: a new day"
+      },
+      "vars": [
+        "stop.reference",
+        "stop.again_on",
+        "status_link"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your delivery {{stop.reference}} comes on {{stop.again_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "We come again on {{stop.again_on}}"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    }
+  ],
+  "statusPages": [
+    {
+      "id": "stop",
+      "table": "stops",
+      "title": {
+        "en-US": "Your delivery"
+      },
+      "steps": {
+        "column": "state",
+        "path": [
+          {
+            "in": [
+              "to_plan"
+            ],
+            "label": {
+              "en-US": "Being prepared"
+            }
+          },
+          {
+            "in": [
+              "planned"
+            ],
+            "label": {
+              "en-US": "Has a day"
+            },
+            "at": "released_at"
+          },
+          {
+            "in": [
+              "on_way"
+            ],
+            "label": {
+              "en-US": "On its way to you"
+            },
+            "at": "on_way_at"
+          },
+          {
+            "in": [
+              "delivered"
+            ],
+            "label": {
+              "en-US": "Delivered"
+            },
+            "at": "ended_at"
+          }
+        ],
+        "stopped": [
+          {
+            "in": [
+              "failed"
+            ],
+            "label": {
+              "en-US": "Not delivered"
+            },
+            "at": "ended_at"
+          },
+          {
+            "in": [
+              "withdrawn",
+              "cancelled"
+            ],
+            "label": {
+              "en-US": "Will not be delivered"
+            }
+          }
+        ]
+      },
+      "show": [
+        {
+          "column": "reference",
+          "label": {
+            "en-US": "Number"
+          }
+        },
+        {
+          "column": "run_day",
+          "label": {
+            "en-US": "Day"
+          }
+        },
+        {
+          "column": "window_from",
+          "to": "window_to",
+          "label": {
+            "en-US": "Between"
+          }
+        },
+        {
+          "column": "again_on",
+          "label": {
+            "en-US": "Comes again on"
+          }
+        }
+      ],
+      "language": "language",
+      "until": {
+        "after": "closes_at",
+        "days": 14
+      }
+    }
+  ],
+  "addOn": {
+    "attaches": [
+      {
+        "app": "*"
+      }
+    ],
+    "connect": {
+      "kind": "none"
+    },
+    "settingsTable": "settings",
+    "provides": [
+      {
+        "contract": "posting-rows",
+        "version": 1,
+        "server": "dist/server.js"
+      }
+    ],
+    "hostApi": 2,
+    "navGroups": [
+      {
+        "key": "deliveries",
+        "label": {
+          "key": "addon.deliveries.nav.deliveries",
+          "fallback": "Deliveries"
+        },
+        "labels": {
+          "en-US": "Deliveries"
+        },
+        "order": 45
+      }
+    ],
+    "pages": [
+      {
+        "ref": "deliveries-day",
+        "title": {
+          "key": "addon.deliveries.page.day",
+          "fallback": "Delivery day"
+        },
+        "titles": {
+          "en-US": "Delivery day"
+        },
+        "icon": "calendar-days",
+        "client": "dist/pages/day.js",
+        "nav": {
+          "group": "deliveries",
+          "order": 10
+        }
+      },
+      {
+        "ref": "deliveries-round",
+        "title": {
+          "key": "addon.deliveries.page.round",
+          "fallback": "Round"
+        },
+        "titles": {
+          "en-US": "Round"
+        },
+        "icon": "route",
+        "client": "dist/pages/round.js",
+        "detail": true
+      },
+      {
+        "ref": "deliveries-stop",
+        "title": {
+          "key": "addon.deliveries.page.stop",
+          "fallback": "Stop"
+        },
+        "titles": {
+          "en-US": "Stop"
+        },
+        "icon": "map-pin",
+        "client": "dist/pages/stop.js",
+        "detail": true
+      },
+      {
+        "ref": "deliveries-not-finished",
+        "title": {
+          "key": "addon.deliveries.page.notFinished",
+          "fallback": "Not finished"
+        },
+        "titles": {
+          "en-US": "Not finished"
+        },
+        "icon": "circle-alert",
+        "client": "dist/pages/not-finished.js",
+        "nav": {
+          "group": "deliveries",
+          "order": 20
+        }
+      },
+      {
+        "ref": "deliveries-vans",
+        "title": {
+          "key": "addon.deliveries.page.vans",
+          "fallback": "Vans"
+        },
+        "titles": {
+          "en-US": "Vans"
+        },
+        "icon": "truck",
+        "client": "dist/pages/vans.js",
+        "nav": {
+          "group": "deliveries",
+          "order": 30
+        },
+        "detail": true
+      },
+      {
+        "ref": "deliveries-my-round",
+        "title": {
+          "key": "addon.deliveries.page.myRound",
+          "fallback": "My round"
+        },
+        "titles": {
+          "en-US": "My round"
+        },
+        "icon": "navigation",
+        "client": "dist/pages/my-round.js",
+        "nav": {
+          "group": "deliveries",
+          "order": 40
+        },
+        "detail": true
+      },
+      {
+        "ref": "deliveries-where",
+        "title": {
+          "key": "addon.deliveries.page.where",
+          "fallback": "Where is it"
+        },
+        "titles": {
+          "en-US": "Where is it"
+        },
+        "icon": "search",
+        "client": "dist/pages/where.js",
+        "nav": {
+          "group": "deliveries",
+          "order": 50
+        }
+      },
+      {
+        "ref": "deliveries-setup",
+        "title": {
+          "key": "addon.deliveries.page.setup",
+          "fallback": "Deliveries setup"
+        },
+        "titles": {
+          "en-US": "Deliveries setup"
+        },
+        "icon": "settings",
+        "client": "dist/pages/setup.js",
+        "nav": {
+          "group": "deliveries",
+          "order": 60
+        }
+      }
+    ],
+    "ledgers": [
+      {
+        "id": "stops",
+        "receipts": "stop_receipts",
+        "refusal": "value",
+        "writes": {
+          "stops": {
+            "insert": [
+              "reference",
+              "language",
+              "currency",
+              "package_count",
+              "source_table",
+              "source_row",
+              "turn",
+              "state",
+              "needs_look"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "name",
+                "phone",
+                "email",
+                "line1",
+                "line2",
+                "postcode",
+                "town",
+                "country",
+                "note",
+                "amount_open",
+                "wanted_day",
+                "window_from",
+                "window_to",
+                "place",
+                "state",
+                "changed_at",
+                "recalled",
+                "needs_look"
+              ]
+            }
+          },
+          "stop_items": {
+            "insert": [
+              "stop_id",
+              "name",
+              "quantity",
+              "unit",
+              "item_note",
+              "source_table",
+              "source_line"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "name",
+                "quantity",
+                "unit",
+                "item_note",
+                "gone"
+              ]
+            }
+          }
+        },
+        "actions": {
+          "stop": {
+            "inputs": {
+              "reference": "text",
+              "language": "text?",
+              "currency": "text?",
+              "package_count": "number?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "set",
+                "table": "settings",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "setting.id"
+                  }
+                ]
+              },
+              {
+                "as": "stops",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "source.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "source.row"
+                  }
+                ],
+                "limit": 100
+              },
+              {
+                "as": "runs",
+                "table": "runs",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "stops.run_id"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "set",
+                "column": "id",
+                "table": "settings"
+              }
+            ],
+            "writes": [
+              "stops"
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "set",
+                "column": "take_later"
+              }
+            },
+            "tells": {
+              "table": "stops",
+              "columns": [
+                "state",
+                "ended_at",
+                "outcome",
+                "stage",
+                "window_from",
+                "window_to",
+                "run_day",
+                "again_on"
+              ]
+            }
+          },
+          "address": {
+            "inputs": {
+              "name": "text?",
+              "line1": "text?",
+              "line2": "text?",
+              "postcode": "text?",
+              "town": "text?",
+              "country": "text?",
+              "phone": "text?",
+              "email": "text?",
+              "note": "text?",
+              "amount_open": "decimal?",
+              "wanted_day": "date?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "set",
+                "table": "settings",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "setting.id"
+                  }
+                ]
+              },
+              {
+                "as": "stops",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "source.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "source.row"
+                  }
+                ],
+                "limit": 100
+              },
+              {
+                "as": "runs",
+                "table": "runs",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "stops.run_id"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "set",
+                "column": "id",
+                "table": "settings"
+              }
+            ],
+            "writes": [
+              "stops"
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "set",
+                "column": "take_later"
+              }
+            }
+          },
+          "line": {
+            "inputs": {
+              "name": "text",
+              "quantity": "decimal?",
+              "unit": "text?",
+              "note": "text?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "set",
+                "table": "settings",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "setting.id"
+                  }
+                ]
+              },
+              {
+                "as": "stops",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "source.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "source.row"
+                  }
+                ],
+                "limit": 100
+              },
+              {
+                "as": "items",
+                "table": "stop_items",
+                "by": [
+                  {
+                    "column": "stop_id",
+                    "from": "stops.id"
+                  }
+                ],
+                "limit": 1000
+              }
+            ],
+            "locks": [
+              {
+                "read": "set",
+                "column": "id",
+                "table": "settings"
+              }
+            ],
+            "writes": [
+              "stop_items"
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "set",
+                "column": "take_later"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "rounds",
+        "receipts": "stop_receipts",
+        "refusal": "value",
+        "writes": {
+          "stops": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "released_at",
+                "loaded_at",
+                "left_news_at",
+                "ended_at",
+                "outcome",
+                "state"
+              ]
+            }
+          }
+        },
+        "actions": {
+          "round": {
+            "inputs": {
+              "what": "text"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "run",
+                "table": "runs",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
+                "as": "stops",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "run_id",
+                    "from": "run.id"
+                  }
+                ],
+                "limit": 500
+              }
+            ],
+            "locks": [
+              {
+                "read": "run",
+                "column": "id",
+                "table": "runs"
+              }
+            ]
+          },
+          "end": {
+            "inputs": {
+              "stop": "link",
+              "how": "text?",
+              "reason": "link?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "stop",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.stop"
+                  }
+                ]
+              },
+              {
+                "as": "handover",
+                "table": "handovers",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
+                "as": "attempt",
+                "table": "tries",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
+                "as": "reason",
+                "table": "fail_reasons",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.reason"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "stop",
+                "column": "id",
+                "table": "stops"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "recordTabs": [
+      {
+        "id": "van",
+        "label": {
+          "key": "addon.deliveries.tab.van",
+          "fallback": "Delivery"
+        },
+        "labels": {
+          "en-US": "Delivery"
+        },
+        "table": "stops",
+        "match": {
+          "table": "source_table",
+          "row": "source_row"
+        },
+        "on": "linked",
+        "columns": [
+          "reference",
+          "state",
+          "run_day",
+          "window_from",
+          "window_to",
+          "ended_at",
+          "outcome",
+          "again_on"
+        ],
+        "empty": {
+          "key": "addon.deliveries.tab.vanEmpty",
+          "fallback": "Nothing of this goes out with your own van."
+        },
+        "empties": {
+          "en-US": "Nothing of this goes out with your own van."
+        }
+      }
+    ]
+  }
+}

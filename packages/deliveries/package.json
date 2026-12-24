@@ -1,0 +1,37 @@
+{
+  "name": "@adminium/add-on-deliveries",
+  "version": "1.0.57",
+  "private": true,
+  "heldBack": "Not finished: its screens are being built.",
+  "type": "module",
+  "description": "Deliveries — rounds for your own vans: stops put together at a desk, handed over with a phone, and the customer told when.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adminiumjs/add-ons.git",
+    "directory": "packages/deliveries"
+  },
+  "homepage": "https://adminium.dev/marketplace",
+  "bugs": "https://github.com/Adminiumjs/add-ons/issues",
+  "files": [
+    "dist",
+    "translations",
+    "manifest.json",
+    "TRADEMARKS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/manifest.mjs && node ../../scripts/words/sync.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.3.43",
+    "@adminium/add-on-host": "*",
+    "@adminiumjs/manifest": "0.4.15"
+  }
+}

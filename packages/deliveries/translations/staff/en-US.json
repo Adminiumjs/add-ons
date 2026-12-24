@@ -1,0 +1,16 @@
+{
+  "shared.failed.title": "This could not be loaded",
+  "shared.loading": "Loading",
+  "shared.notYet": "This page is not here yet",
+  "shared.refused.body": "Ask whoever puts the rounds together if you need it.",
+  "shared.refused.title": "You do not have permission to open this",
+  "shared.retry": "Retry",
+  "day.title": "Delivery day",
+  "round.title": "Round",
+  "stop.title": "Stop",
+  "notFinished.title": "Not finished",
+  "where.title": "Where is it",
+  "vans.title": "Vans",
+  "setup.title": "Deliveries setup",
+  "myRound.title": "My round"
+}
