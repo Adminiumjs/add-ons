@@ -96,19 +96,29 @@ export function littleStage(built: PostingRowsProvider): Little {
       expect(rowsOutsideWrites(answer, ledger.writes)).toEqual([]);
       if ((answer.refusals ?? []).length > 0) return { rows: 0, refused: answer.refusals![0]!.reason };
       const labels = new Map<string, unknown>();
-      /** A row may only be named that a read showed, or that this answer made: Adminium takes no other. */
-      const shown = (ref: string, id: unknown): void => expect(Object.entries(reads).some(([as, found]) => ledger.actions[actionId]!.reads.find((one) => one.as === as)!.table === ref && found.some((row) => String(row['id']) === String(id))), `${ref} ${String(id)} was shown`).toBe(true);
+      const seen = Object.entries(reads).flatMap(([as, found]) => found.map((row) => ({ ref: ledger.actions[actionId]!.reads.find((one) => one.as === as)!.table, row })));
+      /** A row may only be named that a read showed, itself or by a link of a row it showed. */
+      const linked = (ref: string, values: Row): void => {
+        for (const column of columns(ref).filter((one) => one['type'] === 'fk')) {
+          const value = values[String(column['ref'])] ?? null;
+          if (value === null || typeof value === 'object') continue;
+          const target = String(column['references']);
+          const known = seen.some((one) => (one.ref === target && String(one.row['id']) === String(value)) || columns(one.ref).some((link) => link['type'] === 'fk' && link['references'] === target && String(one.row[String(link['ref'])]) === String(value)));
+          expect(known, `${ref}.${String(column['ref'])} names ${target} ${String(value)}, which was shown`).toBe(true);
+        }
+      };
       for (const row of answer.rows) {
         if (row.op === 'insert') {
           const values = Object.fromEntries(Object.entries(row.values).map(([column, value]) => [column, typeof value === 'object' && value !== null ? labels.get(value['@row']) : value]));
-          for (const column of columns(row.table)) if (column['type'] === 'fk' && typeof row.values[String(column['ref'])] !== 'object' && (values[String(column['ref'])] ?? null) !== null && column['ref'] !== 'person_id') shown(String(column['references']), values[String(column['ref'])]);
+          linked(row.table, row.values);
           const states = table(row.table)['states'] as { initial: string; starts?: string[] } | undefined;
           if (states !== undefined && values['state'] !== undefined) expect([states.initial, ...(states.starts ?? [])]).toContain(values['state']);
           const made = insert(row.table, { ...values, ...(columns(row.table).some((one) => one['ref'] === 'receipt_id') ? { receipt_id: 1 } : {}) });
           for (const set of (table(row.table)['unique'] as string[][] | undefined) ?? []) expect(rows[row.table]!.filter((one) => set.every((column) => one[column] !== null && String(one[column]) === String(made[column]))).length, `one ${row.table} for ${set.join(', ')}`).toBeLessThanOrEqual(1);
           if (row.label !== undefined) labels.set(row.label, made['id']);
         } else {
-          shown(row.table, row.key['id']);
+          linked(row.table, row.set);
+          expect(seen.some((one) => one.ref === row.table && String(one.row['id']) === String(row.key['id'])), `${row.table} ${String(row.key['id'])} was shown`).toBe(true);
           const found = rows[row.table]!.find((one) => String(one['id']) === String(row.key['id']))!;
           if (row.set['state'] !== undefined) move(row.table, found, row.set['state']);
           Object.assign(found, row.set);

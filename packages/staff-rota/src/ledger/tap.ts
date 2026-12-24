@@ -8,8 +8,8 @@
  */
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
-import { breakCounted, workNumbers } from '../shared/numbers.ts';
-import { addDays, dayAt, dayIn, HOUR, isoOf, MINUTE, momentOf, toMinute, weekOf } from '../shared/time.ts';
+import { breakCounted, clockNumbers, workNumbers } from '../shared/numbers.ts';
+import { addDays, dayAt, dayBegins, dayIn, HOUR, isoOf, MINUTE, momentOf, toMinute, weekOf } from '../shared/time.ts';
 import { membersOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, type Member, type Stint, type Tap } from './read.ts';
 import { apart, replay, type Setting, type Stay } from './replay.ts';
 import { stands, Writing, type Times } from './write.ts';
@@ -34,10 +34,10 @@ function breakDue(stay: Stay, about: Setting): number | null {
 }
 
 /** What the tablet says when the person comes back: the same at every place they work at, but for the hours of the week. */
-function sayAtTheDoor(writing: Writing, tap: Tap, stays: readonly Stay[], members: readonly Member[], about: Setting): void {
+function sayAtTheDoor(writing: Writing, tap: Tap, stays: readonly Stay[], moved: (stay: Stay) => boolean, members: readonly Member[], about: Setting): void {
   const newest = stays.reduce<Stay | null>((last, stay) => (last === null || stay.last >= last.last ? stay : last), null);
-  // A tap from days ago says nothing about now: the clock is moved only by a press as new as the newest it knows.
-  const current = newest !== null && members.every((member) => member.since === null || newest.last >= member.since);
+  // A tap from days ago says nothing about now: only one that changes the newest stay moves the clock, and only if nothing newer is known.
+  const current = newest !== null && moved(newest) && members.every((member) => member.since === null || newest.last >= member.since);
   const open = newest !== null && newest.outAt === null;
   for (const member of members) {
     const set: Record<string, string | number | null> = {};
@@ -81,10 +81,13 @@ export function tap(input: PostingInput): PostingOutput {
   }
 
   const days = taps.filter(inside);
-  const before = replay(days.filter((one) => !same(one.id, fresh.id)), fresh.id, about);
-  const after = replay(days, fresh.id, about);
-  const was = new Map(before.map((stay) => [String(stay.key), stay]));
   const live = (stint: Stint): boolean => stint.state !== 'void';
+  const late = clockNumbers(input.settings).lateOutHours * HOUR;
+  /** So long after these days begin that no stay from before them can still be going on; or a question that is there already. */
+  const asks = (one: Tap): boolean => same(one.id, fresh.id) || one.at - late >= dayBegins(at(one.memberId).zone, first) || stored.some((stint) => live(stint) && same(stint.tapId, one.id));
+  const before = replay(days.filter((one) => !same(one.id, fresh.id)), asks, about);
+  const after = replay(days, asks, about);
+  const was = new Map(before.map((stay) => [String(stay.key), stay]));
   const done = new Set<string>();
   /** Somebody's own words about the same hours. */
   const answered = (stay: Stay): Stint | undefined => {
@@ -129,6 +132,10 @@ export function tap(input: PostingInput): PostingOutput {
       }
     }
   }
-  sayAtTheDoor(writing, fresh, after, members, about);
+  const moved = (stay: Stay): boolean => {
+    const old = was.get(String(stay.key));
+    return old === undefined || print(old) !== print(stay);
+  };
+  sayAtTheDoor(writing, fresh, after, moved, members, about);
   return writing.answer();
 }

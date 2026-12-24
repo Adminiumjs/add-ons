@@ -69,11 +69,10 @@ export function lengthOf(inAt: number, outAt: number, pieces: readonly number[],
 }
 
 /**
- * `fresh` is the tap this is about. A press without a beginning is a question
- * only when it is that one: an older one at the edge of these days belongs to
- * a stay that began before them.
+ * `asks` says whether a press without a beginning is a question. One early in
+ * these days is not: its stay may have begun before them.
  */
-export function replay(taps: readonly Tap[], fresh: Id, about: Setting): Stay[] {
+export function replay(taps: readonly Tap[], asks: (tap: Tap) => boolean, about: Setting): Stay[] {
   const clock = clockNumbers(about.settings);
   const stays: Stay[] = [];
   let open: Stay | null = null;
@@ -137,7 +136,7 @@ export function replay(taps: readonly Tap[], fresh: Id, about: Setting): Stay[] 
       take(ended, tap);
       continue;
     }
-    if (stays.length === 0 && !same(tap.id, fresh)) continue;
+    if (!asks(tap)) continue;
     // It ends nothing that is known, so it is a question of its own.
     if (open !== null) superseded.add(open);
     const asked = begin(tap, null);

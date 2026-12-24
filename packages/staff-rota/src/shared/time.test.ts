@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain script, as `npm run zones` runs it
 import { offsetBy } from '../../scripts/zones.mjs';
 import { breakWanted, numberIn, workNumbers } from './numbers.ts';
-import { addDays, dayAt, dayIn, dayNumber, dayOf, isoOf, momentOf, monthEnd, monthStart, offsetAt, weekday, weekOf } from './time.ts';
+import { addDays, dayAt, dayBegins, dayIn, dayNumber, dayOf, isoOf, momentOf, monthEnd, monthStart, offsetAt, weekday, weekOf } from './time.ts';
 import { ZONES } from './zones.ts';
 
 describe('days', () => {
@@ -50,6 +50,7 @@ describe('time zones', () => {
       expect([offsetAt(zone, momentOf(at)! - 60_000), offsetAt(zone, momentOf(at)!)]).toEqual([before, after]);
     }
     expect([offsetAt('Mars/Olympus', 0), offsetAt('', 0), dayAt('Mars/Olympus', 0)]).toEqual([null, null, null]);
+    expect(['2027-03-28', '2027-03-29', '2027-10-31', '2027-11-01'].map((day) => isoOf(dayBegins('Europe/Berlin', day)).slice(0, 16))).toEqual(['2027-03-27T23:00', '2027-03-28T22:00', '2027-10-30T22:00', '2027-10-31T23:00']);
     expect(dayAt('Pacific/Auckland', momentOf('2026-12-31T11:00:00Z')!)).toBe('2027-01-01');
   });
 });

@@ -88,6 +88,13 @@ export function dayAt(zone: string, at: number): string | null {
   return offset === null ? null : dayOf(Math.floor((at + offset * MINUTE) / DAY_MS));
 }
 
+/** The moment a day begins at a place (UTC's for a zone nobody knows). */
+export function dayBegins(zone: string, day: string): number {
+  const midnight = dayNumber(day) * DAY_MS;
+  const guess = midnight - (offsetAt(zone, midnight) ?? 0) * MINUTE;
+  return midnight - (offsetAt(zone, guess) ?? 0) * MINUTE;
+}
+
 /** A moment to its whole minute, as every screen shows it: what is shown adds up to what is counted. */
 export const toMinute = (at: number): number => Math.floor(at / MINUTE) * MINUTE;
 export const minutesBetween = (from: number, to: number): number => Math.round((toMinute(to) - toMinute(from)) / MINUTE);

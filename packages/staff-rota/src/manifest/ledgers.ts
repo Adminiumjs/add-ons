@@ -38,7 +38,7 @@ const hours: Doc = {
         { as: 'stints', table: 'stints', by: [{ column: 'person_id', from: 'input.person' }, day('began_on')] },
         { as: 'taps', table: 'taps', by: [{ column: 'person_id', from: 'input.person' }, day('said_on')] },
         { as: 'shifts', table: 'shifts', by: [{ column: 'member_id', from: 'members.id' }, day('day')], where: [{ column: 'state', eq: 'assigned' }] },
-        { as: 'sheets', table: 'sheets', by: [{ column: 'member_id', from: ['input.member', 'stints.member_id'] }] },
+        { as: 'sheets', table: 'sheets', by: [{ column: 'member_id', from: ['input.member', 'stints.member_id', 'taps.member_id'] }] },
       ],
       locks: [PERSON_LOCK],
       // A tap is never refused: while this code cannot answer it is kept, and its hours are worked out later.

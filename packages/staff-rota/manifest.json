@@ -6511,7 +6511,8 @@
                     "column": "member_id",
                     "from": [
                       "input.member",
-                      "stints.member_id"
+                      "stints.member_id",
+                      "taps.member_id"
                     ]
                   }
                 ]
