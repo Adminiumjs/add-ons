@@ -48,9 +48,9 @@ export const runs: Doc = {
       done: ['closed'],
     },
     timed: [
-      { from: 'done', to: 'closed', at: { column: 'back_at', plus: { hours: CLOSED_AFTER_HOURS } }, set: { driver_id: null } },
-      { from: 'ready', to: 'closed', at: forgotten, set: { driver_id: null } },
-      { from: 'out', to: 'closed', at: forgotten, set: { driver_id: null } },
+      { from: 'done', to: 'closed', at: { column: 'back_at', plus: { hours: CLOSED_AFTER_HOURS } } },
+      { from: 'ready', to: 'closed', at: forgotten },
+      { from: 'out', to: 'closed', at: forgotten },
     ],
   },
   columns: [
@@ -58,7 +58,9 @@ export const runs: Doc = {
     day('day', 'Day'),
     text('name', 'Name', 80, empty),
     fk('vehicle_id', 'Vehicle', 'vehicles', empty),
-    text('driver_id', 'Driver', 36, { nullable: true, rules: { staff: true } }),
+    // Emptied as the round closes, whoever closes it: whatever hangs on the round is read through this name, and there is nothing left to read without it.
+    text('driver_id', 'Driver', 36, { nullable: true, rules: { staff: true, stamp: { set: { copy: 'nobody' }, on: becomes('state', 'closed', 'dropped') } } }),
+    text('nobody', 'Nobody (stays empty)', 36, empty),
     text('drove_id', 'Who drove', 36, { nullable: true, rules: { staff: true, stamp: { set: { copy: 'driver_id' }, on: { column: 'state', values: ['ready', 'out', 'done'] } } } }),
     fk('depot_id', 'Depot', 'depots', empty),
     moment('starts_at', 'Starts'),

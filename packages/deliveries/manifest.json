@@ -1008,9 +1008,6 @@
                 "plus": {
                   "hours": 12
                 }
-              },
-              "set": {
-                "driver_id": null
               }
             },
             {
@@ -1021,9 +1018,6 @@
                 "plus": {
                   "hours": 36
                 }
-              },
-              "set": {
-                "driver_id": null
               }
             },
             {
@@ -1034,9 +1028,6 @@
                 "plus": {
                   "hours": 36
                 }
-              },
-              "set": {
-                "driver_id": null
               }
             }
           ]
@@ -1081,8 +1072,29 @@
             },
             "nullable": true,
             "rules": {
-              "staff": true
+              "staff": true,
+              "stamp": {
+                "set": {
+                  "copy": "nobody"
+                },
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "closed",
+                    "dropped"
+                  ]
+                }
+              }
             }
+          },
+          {
+            "ref": "nobody",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Nobody (stays empty)"
+            },
+            "nullable": true
           },
           {
             "ref": "drove_id",

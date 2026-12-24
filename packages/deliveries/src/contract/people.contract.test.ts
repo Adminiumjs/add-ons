@@ -226,6 +226,8 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     await office.set('runs', mine.run['id'], { state: 'closed' });
     for (const ref of ['runs', 'stops', 'stop_items', 'handovers', 'tries', 'proofs']) expect(await b.as(b.ali).rows(ref), ref).toEqual([]);
     expect((await b.ali.send('GET', picture)).status).toBe(404);
+    // Who drove it stays, for the office.
+    expect(await office.row('runs', mine.run['id'])).toMatchObject({ driver_id: null, drove_id: b.aliId });
     const found = await b.ali.send('GET', '/api/v1/search?q=Berger');
     expect(JSON.stringify(found.body)).not.toContain('Berger","');
     expect((await b.planner.send('GET', picture)).status).toBe(200);
