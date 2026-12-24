@@ -471,8 +471,9 @@ export function giveBack(input: PostingInput, answer: Answer): void {
     const worthNow = worth(order.earned - order.back, order.rate, order.per) - order.points;
     const entry = { kind: 'return', base: change, rate: order.rate, per: order.per };
     if (reverse) {
-      // The refund was not sent: what it took is put on again, and what had ended before it has ended still.
-      let rest = Math.min(Math.max(0, worthNow), tookPoints(input));
+      // The refund was not sent: the order has the points of what is kept of it again, whichever of two refunds took the
+      // last one, and what had ended before it has ended still.
+      let rest = Math.max(0, worthNow);
       let said = false;
       for (const row of written(input, 'points_entries').filter((one) => textOf(one['kind']) === 'end' && whole(one['points']) > 0)) {
         const lot = who.lots.find((one) => same(one.id, row['lot_id']));
@@ -505,9 +506,6 @@ export function giveBack(input: PostingInput, answer: Answer): void {
 
 /** The money a round of refunds took off an order: what is put on again when the provider would not send it. */
 const tookOff = (input: PostingInput): bigint => -written(input, 'points_entries').filter((row) => textOf(row['kind']) === 'return').reduce((total, row) => total + (money(row['base']) ?? 0n), 0n);
-
-/** The points it took off with it. */
-const tookPoints = (input: PostingInput): number => -written(input, 'points_entries').filter((row) => textOf(row['kind']) === 'return').reduce((total, row) => total + whole(row['points']), 0);
 
 /** The part of an order's goods a refund gives back. */
 function shareOf(line: PostingLine): bigint {

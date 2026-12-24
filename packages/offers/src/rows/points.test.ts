@@ -171,6 +171,16 @@ describe('earning', () => {
     expect(byHand(-30).refusals ?? []).toEqual([]);
     expect(balance()).toBe(0);
   });
+  it('two refunds that were not sent leave the points of the whole order, in whichever order they come back', () => {
+    finish('1', '100.00');
+    refund('1', '1', '0.50', '100.00');
+    refund('2', '1', '0.50', '100.00');
+    expect(balance()).toBe(99);
+    refund('1', '1', '0.50', '100.00', '100.00', 'reverse');
+    refund('2', '1', '0.50', '100.00', '100.00', 'reverse');
+    expect(balance()).toBe(100);
+  });
+
   it('puts points on again when a refund was not sent', () => {
     finish('1', '60.00');
     refund('1', '1', '30.00', '60.00');
@@ -585,6 +595,7 @@ describe('whatever is done, in any order', () => {
       guest = book.all('points_members')[0]!.id;
       coffee = book.add('points_rewards', { name: 'Coffee', points: 50, worth: 'thing', what: 'item' }).id;
       const orders = new Map<string, { goods: number; back: number; done: boolean }>();
+      const sent: { id: string; order: string; part: number }[] = [];
       let refunds = 0;
       let undone = 0;
       for (let step = 0; step < 60; step += 1) {
@@ -600,6 +611,7 @@ describe('whatever is done, in any order', () => {
           const part = Math.min(at.goods - at.back, 1 + roll(at.goods));
           refund(String((refunds += 1)), order, (part / 100).toFixed(2), goods);
           at.back += part;
+          sent.push({ id: String(refunds), order, part });
         } else if (what === 2) swap(coffee);
         else if (what === 3 && vouchers().length > 0) undo(vouchers()[roll(vouchers().length)]!.id);
         else if (what === 4 && vouchers().length > 0) {
@@ -611,6 +623,12 @@ describe('whatever is done, in any order', () => {
           finish(order, goods, {}, 'reverse');
           at.done = false;
           undone += 1;
+        } else if (what === 7 && sent.length > 0) {
+          // The provider would not send one of the refunds, whichever.
+          const [one] = sent.splice(roll(sent.length), 1);
+          const whose = orders.get(one!.order)!;
+          refund(one!.id, one!.order, (one!.part / 100).toFixed(2), (whose.goods / 100).toFixed(2), (whose.goods / 100).toFixed(2), 'reverse');
+          whose.back -= one!.part;
         }
         // Every point there is comes from money that was kept, less what rewards cost and what ended.
         const kept = [...orders.values()].filter((one) => one.done).reduce((total, one) => total + Math.floor((one.goods - one.back) / 100), 0);
