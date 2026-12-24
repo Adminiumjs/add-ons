@@ -16,7 +16,7 @@ const DETAILS: Doc = { as: 'details', table: 'member_private', by: [{ column: 'm
 const PERSON_LOCK: Doc = { read: 'members', column: 'person_id', table: 'people' };
 
 /** What a stay's times are written as: the same columns when it is made and when it changes. */
-const TIMES = ['sheet_id', 'shift_id', 'day', 'in_at', 'out_at', 'break_minutes', 'break_since', 'minutes', 'no_break_seen', 'state', 'question', 'ask_at', 'version', 'corrected', 'tap_since', 'unsure'];
+const TIMES = ['sheet_id', 'tap_id', 'shift_id', 'began_on', 'day', 'in_at', 'out_at', 'break_minutes', 'break_since', 'minutes', 'no_break_seen', 'state', 'question', 'ask_at', 'version', 'corrected', 'tap_since', 'unsure'];
 
 const hours: Doc = {
   id: 'hours',
@@ -24,7 +24,7 @@ const hours: Doc = {
   refusal: 'value',
   writes: {
     sheets: { insert: ['member_id', 'person_id', 'from_day', 'to_day'], update: { by: ['id'], set: ['state'] } },
-    stints: { insert: ['member_id', 'person_id', 'tap_id', 'began_on', ...TIMES], update: { by: ['id'], set: TIMES } },
+    stints: { insert: ['member_id', 'person_id', ...TIMES], update: { by: ['id'], set: TIMES } },
     stint_versions: { insert: ['member_id', 'stint_id', 'version', 'state', 'day', 'in_at', 'out_at', 'break_minutes', 'minutes', 'source', 'correction_id'] },
     members: { update: { by: ['id'], set: ['clock_state', 'since', 'ask_at', 'break_due_at', 'week_of', 'week_minutes', 'changed_day', 'changed_minutes', 'changed_why'] } },
   },

@@ -1053,6 +1053,24 @@
             }
           },
           {
+            "ref": "week_starts",
+            "type": "text",
+            "maxLength": 3,
+            "label": {
+              "en-US": "The week starts on"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "place_id",
+                "from": "week_starts",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
             "ref": "staff_no",
             "type": "int",
             "label": {
@@ -6302,10 +6320,10 @@
             "insert": [
               "member_id",
               "person_id",
-              "tap_id",
-              "began_on",
               "sheet_id",
+              "tap_id",
               "shift_id",
+              "began_on",
               "day",
               "in_at",
               "out_at",
@@ -6327,7 +6345,9 @@
               ],
               "set": [
                 "sheet_id",
+                "tap_id",
                 "shift_id",
+                "began_on",
                 "day",
                 "in_at",
                 "out_at",

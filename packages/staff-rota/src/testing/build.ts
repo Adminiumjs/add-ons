@@ -51,3 +51,8 @@ export function buildForReal(): void {
     stdio: 'pipe',
   });
 }
+
+/** Only the file that decides, for the suites that run nothing else: the screens take a while. */
+export function buildServer(): void {
+  execFileSync(process.execPath, [VITE_CLI, 'build'], { cwd: ROOT, env: { ...process.env, NODE_ENV: 'production', SERVER_ONLY: '1' }, stdio: 'pipe' });
+}

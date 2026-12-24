@@ -4,7 +4,7 @@
  */
 import hoursWords from '../../../translations/staff/hours.section';
 import meWords from '../../../translations/staff/me.section';
-import planWords from '../../../translations/staff/plan.section';
+import weekWords from '../../../translations/staff/week.section';
 import refusalWords from '../../../translations/staff/refusal.section';
 import requestsWords from '../../../translations/staff/requests.section';
 import setupWords from '../../../translations/staff/setup.section';
@@ -17,7 +17,7 @@ export type InEveryLanguage = Readonly<Record<string, Words>>;
 
 export const SHARED: InEveryLanguage = sharedWords;
 export const REFUSAL: InEveryLanguage = refusalWords;
-export const PLAN: InEveryLanguage = planWords;
+export const WEEK: InEveryLanguage = weekWords;
 export const REQUESTS: InEveryLanguage = requestsWords;
 export const HOURS: InEveryLanguage = hoursWords;
 export const SETUP: InEveryLanguage = setupWords;

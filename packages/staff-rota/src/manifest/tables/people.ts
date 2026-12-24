@@ -54,6 +54,7 @@ const members: Doc = {
     text('colour', 'Colour', 24, { ...empty, rules: follows('person_id', 'colour') }),
     account('user_id', 'Account', follows('person_id', 'user_id')),
     text('time_zone', 'Time zone', 64, { ...empty, rules: follows('place_id', 'time_zone') }),
+    text('week_starts', 'The week starts on', 3, { ...empty, rules: follows('place_id', 'week_starts') }),
     int('staff_no', 'Staff number', { ...empty, rules: { validation: { min: 1, max: 999999 } } }),
     bool('lead', 'Leads this place', false),
     bool('active', 'Works here', true),

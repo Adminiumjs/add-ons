@@ -5,5 +5,5 @@ import type { AddOnTranslate } from '../shared/host.ts';
 import { NotYet } from '../shared/NotYet.tsx';
 
 export function Publish({ t }: { t: AddOnTranslate }): ReactNode {
-  return <NotYet t={t} title={t('plan.publish.title', 'Publish')} screen="publish" />;
+  return <NotYet t={t} title={t('week.publish.title', 'Publish')} screen="publish" />;
 }

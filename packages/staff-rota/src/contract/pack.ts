@@ -43,8 +43,8 @@ export function pack(key: string, version: string, files: Readonly<Record<string
   return { key, version, buffer, integrity: `sha512-${createHash('sha512').update(buffer).digest('base64')}` };
 }
 
-/** An add-on's folder as its release packs it; `version` packs it as another one. */
-export function packAddOn(dir: string, version?: string): Bundle {
+/** An add-on's folder as its release packs it; `version` packs it as another one, and `other` holds files said in place of its own. */
+export function packAddOn(dir: string, version?: string, other: Readonly<Record<string, string>> = {}): Bundle {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<string, unknown> & { name: string; version: string };
   const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as { key: string; version: string };
   const read = (path: string): unknown => (existsSync(join(dir, path)) ? JSON.parse(readFileSync(join(dir, path), 'utf8')) : undefined);
@@ -59,6 +59,7 @@ export function packAddOn(dir: string, version?: string): Bundle {
   (filesFor(manifest, { read }) as string[]).forEach(add);
   const shipped = { ...pkg, name: pkg.name.replace(/^@adminium\//, '@adminiumjs/'), version: as };
   for (const own of ['devDependencies', 'scripts', 'private', 'heldBack']) delete (shipped as Record<string, unknown>)[own];
+  Object.assign(files, other);
   files['package.json'] = JSON.stringify(shipped);
   files['manifest.json'] = JSON.stringify({ ...manifest, version: as });
   return pack(manifest.key, as, files);

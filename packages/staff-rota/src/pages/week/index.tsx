@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 
 import { wordsFor } from '../shared/messages.ts';
 import { useWhere } from '../shared/where.ts';
-import { PLAN, REFUSAL, SHARED } from '../strings/index.ts';
+import { WEEK, REFUSAL, SHARED } from '../strings/index.ts';
 import { Publish } from './Publish.tsx';
 import { Shift } from './Shift.tsx';
 import { Week } from './Week.tsx';
 
-const t = wordsFor(PLAN, REFUSAL, SHARED);
+const t = wordsFor(WEEK, REFUSAL, SHARED);
 
 export default function PlanPage(): ReactNode {
   const [view] = useWhere();

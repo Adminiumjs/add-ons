@@ -39,7 +39,7 @@ export const OUTPUT = {
 /** Where each screen's `index.tsx` stands, under `src/pages/`. */
 const FOLDERS: Readonly<Record<keyof typeof OUTPUT.pages, string>> = {
   'staff-rota-me': 'me',
-  'staff-rota-week': 'plan',
+  'staff-rota-week': 'week',
   'staff-rota-requests': 'requests',
   'staff-rota-clear-up': 'hours/clear-up',
   'staff-rota-hours': 'hours/weeks',
@@ -99,8 +99,10 @@ function screens(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [screens(), wordSections()],
+  // A suite that only runs the file that decides builds only that one, and leaves the screens where they are.
+  plugins: [...(process.env['SERVER_ONLY'] === undefined ? [screens()] : []), wordSections()],
   build: {
+    emptyOutDir: process.env['SERVER_ONLY'] === undefined,
     lib: { entry: 'src/server.ts', formats: ['cjs'], fileName: () => 'server.js' },
     rollupOptions: { external: [], output: { exports: 'default' } },
     target: 'es2022',
