@@ -107,7 +107,12 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
   });
 
   it('has nothing left of anybody in the end', async () => {
-    for (const day of [402, 404, 500, 502, 504]) await night(NOW + day * DAY, (rows) => (day < 500 ? (rows['stops'] ?? 0) < 8 : day < 504 ? (rows['stop_items'] ?? 0) === 0 : rows['stops'] === undefined && rows['runs'] === undefined), `day ${String(day)}`);
+    const gone = (...refs: string[]) => (rows: Record<string, number>) => refs.every((ref) => rows[ref] === undefined);
+    // A row another still points at waits a night: what hangs on a stop, then the stop, then its round.
+    await night(NOW + 402 * DAY, (rows) => (rows['stops'] ?? 0) < 8, 'the first stops to go');
+    await night(NOW + 502 * DAY, gone('stop_items', 'handovers', 'tries'), 'what hangs on the stops to go');
+    await night(NOW + 504 * DAY, gone('stops'), 'the stops to go');
+    await night(NOW + 506 * DAY, gone('runs'), 'the rounds to go');
     await night(NOW + 740 * DAY, (rows) => Object.keys(rows).length === 0, 'everything to go');
   });
 });
