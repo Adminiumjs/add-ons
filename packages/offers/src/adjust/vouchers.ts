@@ -17,7 +17,7 @@
 import type { AdjustInput } from '@adminium/add-on-contracts';
 
 import { placesOf } from '../places.ts';
-import { percentOf, toUnits } from '../units.ts';
+import { fromUnits, percentOf, toUnits } from '../units.ts';
 import { goodsLeft, keyOf, runsOf, take, takeUnits, takeUses, textOf, wholeOf, yes, type Line, type Question, type Refused, type Row, type Run, type Source, type Standing, type TypedVoucher } from './standing.ts';
 import { voucherName } from './names.ts';
 import { split } from './split.ts';
@@ -121,15 +121,51 @@ export function things(question: Question, standing: Standing, typed: readonly T
   return refused;
 }
 
-/** A voucher worth an amount or a percent, in the order typed, on everything the goods have left. */
-export function values(question: Question, standing: Standing, vouchers: readonly TypedVoucher[]): void {
+/** The least an order has to come to for a voucher that asks for one; null where it asks for none. */
+export function leastSpend(question: Question, voucher: TypedVoucher): bigint | null {
+  const asked = toUnits(voucher.row['min_spend'], question.scale);
+  return asked === null || asked <= 0n ? null : asked;
+}
+
+/** The refusal of a voucher whose least spend is not reached, with the amount it asks for. */
+export const underLeast = (question: Question, voucher: TypedVoucher, asked: bigint): Refused => ({ typed: voucher.typed, reason: 'needs-minimum', params: { amount: fromUnits(asked, question.scale) } });
+
+/**
+ * A voucher for a thing that asks for something else to be paid for, on an
+ * order where nothing else is: the last such voucher typed, with what it asks
+ * for. Judged at the very end, on what the goods come to once every reduction
+ * is off them, the thing itself among them. A coffee alone is no order.
+ */
+export function shortOf(question: Question, standing: Standing, vouchers: readonly TypedVoucher[]): { voucher: TypedVoucher; asked: bigint } | null {
+  const left = goodsLeft(question, standing);
+  for (const voucher of [...vouchers].reverse()) {
+    if (textOf(voucher.row['worth']) !== 'thing' || !standing.taken.some((one) => one.source.voucher === voucher.id)) continue;
+    const asked = leastSpend(question, voucher);
+    if (asked !== null && left < asked) return { voucher, asked };
+  }
+  return null;
+}
+
+/**
+ * A voucher worth an amount or a percent, in the order typed, on everything
+ * the goods have left. One that asks for a least spend is judged on the goods
+ * as they stand when its turn comes, before it takes anything itself.
+ */
+export function values(question: Question, standing: Standing, vouchers: readonly TypedVoucher[]): Refused[] {
+  const refused: Refused[] = [];
   for (const voucher of vouchers) {
     const worth = textOf(voucher.row['worth']);
     if (worth !== 'amount' && worth !== 'percent') continue;
+    const asked = leastSpend(question, voucher);
+    if (asked !== null && goodsLeft(question, standing) < asked) {
+      refused.push(underLeast(question, voucher, asked));
+      continue;
+    }
     const goods = question.lines.filter((line) => line.goods);
     const left = goods.map((line) => standing.left[line.at]!);
     const total = worth === 'percent' ? percentOf(goodsLeft(question, standing), voucher.row['value']) : (toUnits(voucher.row['value'], question.scale) ?? 0n);
     const shares = split(total, left);
     take(standing, sourceOf(voucher), new Map(goods.map((line, at) => [line.at, shares[at]!])));
   }
+  return refused;
 }
