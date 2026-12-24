@@ -124,7 +124,8 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     setupFiles: ['src/pages/testing/host.tsx'],
-    exclude: ['**/node_modules/**'],
+    // The contract needs a built Adminium and databases: `vitest.contract.ts`.
+    exclude: ['**/node_modules/**', 'src/contract/**'],
     testTimeout: 120_000,
     fileParallelism: false,
   },
