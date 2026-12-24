@@ -223,7 +223,9 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     const office = b.as(b.planner);
     const picture = `/api/v1/files/${String((await office.rows('proofs'))[0]!['file'])}/content`;
     expect((await b.ali.send('GET', picture)).status).toBe(200);
-    await office.set('runs', mine.run['id'], { state: 'closed' });
+    expect(await office.trySet('runs', mine.run['id'], { state: 'closed' })).not.toBe('ok');
+    expect(await b.as(b.ali).trySet('runs', mine.run['id'], { state: 'closed' })).not.toBe('ok');
+    await office.set('runs', mine.run['id'], { state: 'closed', driver_id: null });
     for (const ref of ['runs', 'stops', 'stop_items', 'handovers', 'tries', 'proofs']) expect(await b.as(b.ali).rows(ref), ref).toEqual([]);
     expect((await b.ali.send('GET', picture)).status).toBe(404);
     // Who drove it stays, for the office.

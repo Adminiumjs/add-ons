@@ -22,6 +22,9 @@ const mayLeave = {
   linked: [{ via: 'vehicle_id', where: [{ column: 'active', eq: true }, { column: 'has_bar', eq: 0 }] }],
 };
 
+/** Whatever hangs on a round is read through its driver's name, whatever state the round is in: it closes only as the name is taken out, by hand or by itself. */
+const closing: Doc = { to: 'closed', roles: ['planner'], requires: { where: [{ column: 'driver_id', isNull: true }] } };
+
 export const runs: Doc = {
   ref: 'runs',
   label: en('Round'),
@@ -42,15 +45,15 @@ export const runs: Doc = {
     initial: 'planning',
     moves: {
       planning: [{ to: 'ready', roles: ['planner'], requires: mayLeave }, { to: 'dropped', roles: ['planner'], requires: { where: [{ column: 'stops_all', eq: 0 }] } }],
-      ready: [{ to: 'planning', roles: ['planner'] }, { to: 'out', requires: mayLeave }, 'closed'],
+      ready: [{ to: 'planning', roles: ['planner'] }, { to: 'out', requires: mayLeave }, closing],
       // Everything answered for, or the planner with a reason.
-      out: [{ to: 'done', requires: { where: [{ column: 'may_end', eq: 1 }] } }, 'closed'],
-      done: ['closed'],
+      out: [{ to: 'done', requires: { where: [{ column: 'may_end', eq: 1 }] } }, closing],
+      done: [closing],
     },
     timed: [
-      { from: 'done', to: 'closed', at: { column: 'back_at', plus: { hours: CLOSED_AFTER_HOURS } } },
-      { from: 'ready', to: 'closed', at: forgotten },
-      { from: 'out', to: 'closed', at: forgotten },
+      { from: 'done', to: 'closed', at: { column: 'back_at', plus: { hours: CLOSED_AFTER_HOURS } }, set: { driver_id: null } },
+      { from: 'ready', to: 'closed', at: forgotten, set: { driver_id: null } },
+      { from: 'out', to: 'closed', at: forgotten, set: { driver_id: null } },
     ],
   },
   columns: [
@@ -58,9 +61,7 @@ export const runs: Doc = {
     day('day', 'Day'),
     text('name', 'Name', 80, empty),
     fk('vehicle_id', 'Vehicle', 'vehicles', empty),
-    // Emptied as the round closes, whoever closes it: whatever hangs on the round is read through this name, and there is nothing left to read without it.
-    text('driver_id', 'Driver', 36, { nullable: true, rules: { staff: true, stamp: { set: { copy: 'nobody' }, on: becomes('state', 'closed', 'dropped') } } }),
-    text('nobody', 'Nobody (stays empty)', 36, empty),
+    text('driver_id', 'Driver', 36, { nullable: true, rules: { staff: true } }),
     text('drove_id', 'Who drove', 36, { nullable: true, rules: { staff: true, stamp: { set: { copy: 'driver_id' }, on: { column: 'state', values: ['ready', 'out', 'done'] } } } }),
     fk('depot_id', 'Depot', 'depots', empty),
     moment('starts_at', 'Starts'),

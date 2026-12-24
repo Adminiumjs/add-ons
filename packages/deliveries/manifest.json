@@ -979,7 +979,20 @@
                   ]
                 }
               },
-              "closed"
+              {
+                "to": "closed",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "driver_id",
+                      "isNull": true
+                    }
+                  ]
+                }
+              }
             ],
             "out": [
               {
@@ -993,10 +1006,36 @@
                   ]
                 }
               },
-              "closed"
+              {
+                "to": "closed",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "driver_id",
+                      "isNull": true
+                    }
+                  ]
+                }
+              }
             ],
             "done": [
-              "closed"
+              {
+                "to": "closed",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "where": [
+                    {
+                      "column": "driver_id",
+                      "isNull": true
+                    }
+                  ]
+                }
+              }
             ]
           },
           "timed": [
@@ -1008,6 +1047,9 @@
                 "plus": {
                   "hours": 12
                 }
+              },
+              "set": {
+                "driver_id": null
               }
             },
             {
@@ -1018,6 +1060,9 @@
                 "plus": {
                   "hours": 36
                 }
+              },
+              "set": {
+                "driver_id": null
               }
             },
             {
@@ -1028,6 +1073,9 @@
                 "plus": {
                   "hours": 36
                 }
+              },
+              "set": {
+                "driver_id": null
               }
             }
           ]
@@ -1072,29 +1120,8 @@
             },
             "nullable": true,
             "rules": {
-              "staff": true,
-              "stamp": {
-                "set": {
-                  "copy": "nobody"
-                },
-                "on": {
-                  "column": "state",
-                  "values": [
-                    "closed",
-                    "dropped"
-                  ]
-                }
-              }
+              "staff": true
             }
-          },
-          {
-            "ref": "nobody",
-            "type": "text",
-            "maxLength": 36,
-            "label": {
-              "en-US": "Nobody (stays empty)"
-            },
-            "nullable": true
           },
           {
             "ref": "drove_id",

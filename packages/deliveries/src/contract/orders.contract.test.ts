@@ -31,7 +31,7 @@ describe.each(ENGINES)('an order and its stop, on %s', (engine) => {
   const home = async (run: Row, values: Row = {}): Promise<void> => {
     await b.as(b.planner).set('runs', run['id'], { state: 'done', ...values });
     // The driver is there again for the next one.
-    await b.as(b.planner).set('runs', run['id'], { state: 'closed' });
+    await b.as(b.planner).set('runs', run['id'], { state: 'closed', driver_id: null });
   };
 
   it('takes what an app says as far as it fits, and never stops its save', async () => {
@@ -117,7 +117,7 @@ describe.each(ENGINES)('an order and its stop, on %s', (engine) => {
     await b.as(b.ali).set('runs', run['id'], { state: 'done' });
     expect(await b.world.row(T('stops'), first!['id'])).toMatchObject({ state: 'delivered' });
     expect(await b.world.row(T('stops'), second!['id'])).toMatchObject({ state: 'withdrawn' });
-    await b.as(b.planner).set('runs', run['id'], { state: 'closed' });
+    await b.as(b.planner).set('runs', run['id'], { state: 'closed', driver_id: null });
   });
 
   it('makes one stop each of twenty orders packed at once on two servers, and one of an order packed twenty times', async () => {
