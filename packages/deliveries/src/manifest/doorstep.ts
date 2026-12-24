@@ -7,7 +7,7 @@
  * heard it at. Everything is let go by the server's: a phone whose clock is
  * years ahead would otherwise keep a picture of somebody's door for years.
  */
-import { bool, choice, createdAt, empty, en, fk, isLate, moment, personal, picture, pk, stamped, becomes, text, worked, type Doc } from './build.ts';
+import { bool, choice, createdAt, empty, en, fk, int, isLate, moment, personal, picture, pk, stamped, becomes, text, worked, type Doc } from './build.ts';
 import { STOP_KEPT_DAYS } from './stops.ts';
 
 export const PROOF_KEPT_DAYS = 90;
@@ -122,14 +122,15 @@ export const lateActs: Doc = {
   ref: 'late_acts',
   label: en('Late message from a phone'),
   labelPlural: en('Late messages from phones'),
-  indexes: [['by_id'], ['state']],
+  indexes: [['by_id'], ['state'], ['stop_ref']],
   belongs: [{ column: 'by_id' }],
   expire: { after: 'received_at', days: LATE_ACT_KEPT_DAYS },
   states: { column: 'state', initial: 'open', moves: { open: [{ to: 'settled', roles: ['planner'] }], settled: [{ to: 'open', roles: ['planner'] }] } },
   columns: [
     pk,
-    fk('stop_id', 'Stop', 'stops', empty),
-    fk('run_id', 'Round', 'runs', empty),
+    // Numbers, not links: this is written exactly when the stop is no longer the driver's, and a link names only what its writer reaches.
+    int('stop_ref', 'Number of the stop', empty),
+    int('run_ref', 'Number of the round', empty),
     choice('kind', 'What the driver did', { handover: 'Handed over', try: 'Could not deliver', start: 'Started the round', finish: 'Finished the round' }),
     moment('said_at', 'When, as the phone says'),
     text('words', 'What was entered', 500, personal()),

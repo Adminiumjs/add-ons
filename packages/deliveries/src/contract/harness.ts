@@ -28,6 +28,8 @@ export const ENGINES = (['sqlite', 'postgres', 'mysql'] as const).filter((engine
 /** Each database's servers take ten ports of their own; a test file adds its own hundred. */
 export const portOf = (engine: Engine, file: number): number => Number(process.env['CONTRACT_PORT'] ?? 48100) + file * 100 + { sqlite: 0, postgres: 10, mysql: 20 }[engine];
 
+/** The smallest picture there is: one point. */
+const DOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const PERSON = { email: 'contract@day-guests.dev', password: `${randomUUID()}Aa1!` };
 
 export interface Reply<T = Row> {
@@ -275,6 +277,11 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
       ok(await root.send('POST', `/api/v1/apps/${bundle.key}/update`, { planChecksum: next.checksum, publicAccess: true, roleTables: true }));
       await readTables();
     },
+    /** The app's switch for this add-on. */
+    switchAddOn: async (enabled: boolean): Promise<void> => void ok(await root.send('PATCH', '/api/v1/add-ons/deliveries', { enabled, attachedTo: options.app.key })),
+    /** A picture put up for a column, by whoever takes it; its id is what the row then names. */
+    picture: async (table: string, column: string, caller: Caller): Promise<Reply<{ data: Row }>> =>
+      caller.send('POST', `/api/v1/files?filename=door.png&connectionId=${connection}&table=${encodeURIComponent(ids[table]!)}&column=${column}`, DOT),
     mails: async (): Promise<{ to: string[]; subject: string; html: string; text: string }[]> => (await fetch(`http://127.0.0.1:${String(port + 2)}`)).json() as never,
     clock: async (moment: number): Promise<void> => {
       for (const one of servers) await one.clock(moment);

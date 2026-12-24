@@ -110,8 +110,8 @@ export const roles: Doc[] = [
       },
       late_acts: {
         rows: { read: { reach: 'own', by: 'by_id' } },
-        readable: ['stop_id', 'run_id', 'kind', 'said_at', 'why', 'state', 'received_at'],
-        creatable: ['stop_id', 'run_id', 'kind', 'words', 'why', ...said],
+        readable: ['stop_ref', 'run_ref', 'kind', 'said_at', 'why', 'state', 'received_at'],
+        creatable: ['stop_ref', 'run_ref', 'kind', 'words', 'why', ...said],
       },
     },
   },

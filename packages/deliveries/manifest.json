@@ -869,6 +869,7 @@
             "post": {
               "on": {
                 "to": [
+                  "done",
                   "closed"
                 ]
               }
@@ -3978,6 +3979,9 @@
           ],
           [
             "state"
+          ],
+          [
+            "stop_ref"
           ]
         ],
         "belongs": [
@@ -4018,20 +4022,18 @@
             "role": "pk"
           },
           {
-            "ref": "stop_id",
-            "type": "fk",
-            "references": "stops",
+            "ref": "stop_ref",
+            "type": "int",
             "label": {
-              "en-US": "Stop"
+              "en-US": "Number of the stop"
             },
             "nullable": true
           },
           {
-            "ref": "run_id",
-            "type": "fk",
-            "references": "runs",
+            "ref": "run_ref",
+            "type": "int",
             "label": {
-              "en-US": "Round"
+              "en-US": "Number of the round"
             },
             "nullable": true
           },
@@ -5095,8 +5097,8 @@
             }
           },
           "readable": [
-            "stop_id",
-            "run_id",
+            "stop_ref",
+            "run_ref",
             "kind",
             "said_at",
             "why",
@@ -5104,8 +5106,8 @@
             "received_at"
           ],
           "creatable": [
-            "stop_id",
-            "run_id",
+            "stop_ref",
+            "run_ref",
             "kind",
             "words",
             "why",

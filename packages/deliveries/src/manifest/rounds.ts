@@ -35,7 +35,7 @@ export const runs: Doc = {
   postings: [
     { id: 'let-out', into: { addOn: 'deliveries', ledger: 'rounds', action: 'round' }, post: { on: { to: ['ready'] } }, reverse: { on: { to: ['planning'], from: ['ready'] } }, map: { what: { value: 'released' } } },
     { id: 'left', into: { addOn: 'deliveries', ledger: 'rounds', action: 'round' }, post: { on: { to: ['out'] } }, map: { what: { value: 'left' } } },
-    { id: 'over', into: { addOn: 'deliveries', ledger: 'rounds', action: 'round' }, post: { on: { to: ['closed'] } }, map: { what: { value: 'over' } } },
+    { id: 'over', into: { addOn: 'deliveries', ledger: 'rounds', action: 'round' }, post: { on: { to: ['done', 'closed'] } }, map: { what: { value: 'over' } } },
   ],
   states: {
     column: 'state',

@@ -9,7 +9,7 @@
  * WHILE THE VAN IS OUT NO STOP IS TAKEN OFF IT. A phone with no signal cannot
  * hear it, and its "delivered" an hour later must still land. So putting a
  * stop on a round is one save while that round still stands in the yard, and
- * taking one off is two: back to "to plan" first, which waits for the round,
+ * taking one off is two: back to waiting first, which waits for the round,
  * then the round out of the row (`src/shared/on-a-round.ts` makes them).
  */
 import { all, amount, any, becomes, bool, choice, createdAt, day, empty, en, eq, fk, int, isLate, moment, money, oneOf, personal, pk, stamped, text, worked, yes, type Doc } from './build.ts';
