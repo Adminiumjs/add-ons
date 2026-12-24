@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { takeOff } from '../shared/on-a-round.ts';
-import { ENGINES, ok, type Row } from './harness.ts';
+import { type Caller, ENGINES, ok, type Row } from './harness.ts';
 import { type Business, handedOver, iso, NOW, open, put, T, typed, van, yes } from './world.ts';
 
 const AT = { day: '2027-03-04', starts_at: iso(NOW), ends_at: iso(NOW + 4 * 3_600_000) };
@@ -124,7 +124,8 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     // The phone sends the same act twice: it is the same row.
     const act = { ...handedOver(one!, NOW), client_key: 'phone-1-act-1' };
     const [first, again] = [await b.world.save(T('handovers'), act, undefined, b.ali), await b.world.save(T('handovers'), act, undefined, b.ali)];
-    expect([first.status < 300, again.status < 300 ? (again.body as { data: Row }).data['id'] : 'same']).toEqual([true, again.status < 300 ? (first.body as { data: Row }).data['id'] : 'same']);
+    expect([first.status < 300, again.status < 300], JSON.stringify(again.body)).toEqual([true, true]);
+    expect((again.body as { data: Row }).data['id']).toBe((first.body as { data: Row }).data['id']);
     expect((await ali.rows('handovers')).filter((row) => row['stop_id'] === one!['id'])).toHaveLength(1);
     // A second phone says something else of the same stop: refused, unless it says what it corrects.
     expect(await ali.tryMake('handovers', { stop_id: one!['id'], kind: 'left', left_where: 'Porch', said_at: iso(NOW) })).not.toBe('ok');
@@ -214,11 +215,31 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     expect(Number((await office.row('stops', again!['id']))['tries_count'])).toBe(2);
   });
 
+  it('leaves a driver nothing once the round is closed, the pictures they took included', async () => {
+    const office = b.as(b.planner);
+    const picture = `/api/v1/files/${String((await office.rows('proofs'))[0]!['file'])}/content`;
+    expect((await b.ali.send('GET', picture)).status).toBe(200);
+    await office.set('runs', mine.run['id'], { state: 'closed' });
+    for (const ref of ['runs', 'stops', 'stop_items', 'handovers', 'tries', 'proofs']) expect(await b.as(b.ali).rows(ref), ref).toEqual([]);
+    expect((await b.ali.send('GET', picture)).status).toBe(404);
+    const found = await b.ali.send('GET', '/api/v1/search?q=Berger');
+    expect(JSON.stringify(found.body)).not.toContain('Berger","');
+    expect((await b.planner.send('GET', picture)).status).toBe(200);
+  });
+
   it('tells whoever is asked at the counter where it is, and not whose', async () => {
     const reader = b.as(b.reader);
     const [stop] = (await reader.rows('stops')).filter((row) => row['reference'] === 'A1');
     expect(stop).toMatchObject({ state: 'delivered', town: 'Mühldorf' });
     for (const column of ['name', 'phone', 'email', 'line1', 'line2', 'postcode', 'place', 'note', 'run_id', 'address_key', 'has_mail', 'pin_note']) expect(stop, column).not.toHaveProperty(column);
+    // Asking by what is not shown tells nothing either.
+    const stops = encodeURIComponent(await idOf('stops'));
+    for (const asked of ['q=Berger', 'q=Lindenweg']) expect((await b.reader.send<{ data?: Row[] }>('GET', `/api/v1/data/${b.world.connection}/${stops}?${asked}`)).body.data ?? [], asked).toEqual([]);
+    const by = (query: string, who: Caller): Promise<{ status: number }> => who.send('GET', `/api/v1/data/${b.world.connection}/${stops}?${query}`);
+    const where = (column: string, value: string): string => `where=${encodeURIComponent(JSON.stringify({ column, op: 'eq', value }))}`;
+    expect((await by(where('town', 'Mühldorf'), b.reader)).status).toBe(200);
+    for (const query of [where('name', 'Anna Berger'), 'order=name.asc']) expect((await by(query, b.reader)).status, query).toBeGreaterThan(399);
+    expect((await by(where('email', 'anna@example.com'), b.ali)).status).toBeGreaterThan(399);
     for (const ref of ['runs', 'handovers', 'tries', 'proofs', 'addresses', 'settings', 'stop_items']) expect(await reader.tryRows(ref), ref).toBe('403');
     expect(await reader.trySet('stops', stop!['id'], { state: 'cancelled' })).not.toBe('ok');
   });
