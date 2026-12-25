@@ -1,12 +1,20 @@
-/** The vans, what is due on them and what is wrong with them. Not built yet: this stub holds its address, its words' section and its place. */
+/** The vans, what is due on them and what is wrong with them; behind each, its faults. */
 import type { ReactNode } from 'react';
 
 import { wordsFor } from '../../shared/messages.ts';
-import { NotYet } from '../../shared/NotYet.tsx';
-import { VANS, SHARED } from '../../strings/index.ts';
+import { SHARED, VANS } from '../../strings/index.ts';
+import { Gate } from '../common/Gate.tsx';
+import { useWhere } from '../common/where.ts';
+import { OneVanPage } from './Van.tsx';
+import { VansPage } from './Vans.tsx';
 
 const t = wordsFor(SHARED, VANS);
 
-export default function VansPage(): ReactNode {
-  return <NotYet t={t} title={t('vans.title', 'Vans')} />;
+export default function Page(): ReactNode {
+  const [id] = useWhere();
+  return (
+    <Gate t={t} title={t('vans.title', 'Vans')} testId="deliveries-vans">
+      {() => (id === undefined ? <VansPage t={t} /> : <OneVanPage key={id} t={t} id={id} />)}
+    </Gate>
+  );
 }

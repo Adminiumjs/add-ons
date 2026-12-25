@@ -57,8 +57,8 @@ describe('the manifest', () => {
     expect(manifest.addOn.provides).toEqual([{ contract: 'posting-rows', version: 1, server: SERVER }]);
     expect([SERVER, ...manifest.addOn.pages.map((page) => page.client)].sort()).toEqual([...BUILT_FILES].sort());
   });
-  it('has seventeen tables, each text of them bounded', () => {
-    expect(tables).toHaveLength(17);
+  it('has twenty tables, each text of them bounded', () => {
+    expect(tables).toHaveLength(20);
     for (const { ref, columns } of tables) for (const column of columns.filter((one) => one.type === 'text')) expect(column.maxLength, `${ref}.${column.ref}`).toBeGreaterThan(0);
   });
   it('says no word that is still waited for', () => {
@@ -139,9 +139,10 @@ describe('who sees what', () => {
   });
   it('lets the office change nothing of a stop that its order says, nor what a removal leaves', () => {
     const { writable, creatable } = role('planner').limits!['stops']!;
-    expect(creatable).toEqual(writable);
+    // The line of a list a stop was made from is written with it, and never after.
+    expect(creatable).toEqual([...writable!, 'import_key']);
     const decided = (column: Column): boolean => column.ref === 'id' || ['stamp', 'formula', 'copy', 'rollup'].some((rule) => column.rules?.[rule] !== undefined);
-    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'created_at', 'emptied', 'receipt_id', 'source_row', 'source_table', 'turn']);
+    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'created_at', 'emptied', 'import_key', 'receipt_id', 'source_row', 'source_table', 'turn']);
   });
   it('gives an app no address, whatever it asks for', () => {
     const grants = tables.filter((one) => (one as { appGrants?: unknown }).appGrants !== undefined) as (Table & { appGrants: { actions: string[]; readable: string[] } })[];

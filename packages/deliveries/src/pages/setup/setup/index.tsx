@@ -1,12 +1,20 @@
-/** The business, its vans and drivers, what is asked for at the door, and the messages. Not built yet: this stub holds its address, its words' section and its place. */
+/** The set-up, one step after the other and later the place where all of it is changed; and the way in for a list of orders or addresses. */
 import type { ReactNode } from 'react';
 
 import { wordsFor } from '../../shared/messages.ts';
-import { NotYet } from '../../shared/NotYet.tsx';
 import { SETUP, SHARED } from '../../strings/index.ts';
+import { Gate } from '../../vans/common/Gate.tsx';
+import { useWhere } from '../../vans/common/where.ts';
+import { ImportPage } from './Import.tsx';
+import { SetupPage } from './Setup.tsx';
 
 const t = wordsFor(SHARED, SETUP);
 
-export default function SetupPage(): ReactNode {
-  return <NotYet t={t} title={t('setup.title', 'Deliveries setup')} />;
+export default function Page(): ReactNode {
+  const [step] = useWhere();
+  return (
+    <Gate t={t} title={t('setup.title', 'Set-up')} testId="deliveries-setup">
+      {() => (step === 'import' ? <ImportPage t={t} /> : <SetupPage t={t} asked={step ?? null} />)}
+    </Gate>
+  );
 }

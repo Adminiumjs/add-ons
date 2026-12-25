@@ -131,6 +131,8 @@ export const stops: Doc = {
     text('source_row', 'Row it comes from', 64, empty),
     fk('receipt_id', 'Posting', 'stop_receipts', empty),
     int('turn', 'Time it was handed over', { default: 1 }),
+    // A line of a list brought in, by its number, door and day: two people who bring the same list make each stop once.
+    text('import_key', 'Line of a list', 255, { ...personal(), unique: true }),
     moment('changed_at', 'Changed while the van was out', empty),
     bool('recalled', 'Do not deliver, bring it back', false),
     bool('needs_look', 'Could not be worked out', false),
@@ -197,6 +199,8 @@ export const stopItems: Doc = {
     text('unit', 'Unit', 40, empty),
     text('source_table', 'Comes from', 96, { nullable: true, rules: { tableRef: true } }),
     text('source_line', 'Line it comes from', 64, empty),
+    // The stop and the place in its line of a list brought in: made once, whoever brings it.
+    text('import_key', 'Line of a list', 40, { nullable: true, unique: true }),
     fk('receipt_id', 'Posting', 'stop_receipts', empty),
     bool('gone', 'Taken back', false),
     amount('short', 'Missing', { nullable: true, rules: { validation: { min: 0 } } }),

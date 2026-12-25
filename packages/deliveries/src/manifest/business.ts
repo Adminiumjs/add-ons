@@ -26,6 +26,10 @@ export const settings: Doc = {
     // Asked once when the add-on is set up: work on a private phone needs an agreement.
     { ref: 'own_phone_note', type: 'bool', nullable: true, label: en('Drivers use their own phones') },
     bool('setup_done', 'Set up', false),
+    // Where somebody stopped, so that another day, or another person, goes on from there.
+    int('setup_step', 'Step of the set-up', { nullable: true, rules: { validation: { min: 1, max: 9 } } }),
+    // 1 for Monday to 7 for Sunday.
+    text('open_days', 'Days with deliveries', 7, { default: '123456' }),
   ],
 };
 
@@ -106,8 +110,38 @@ export const drivers: Doc = {
     text('name', 'Name', 120),
     text('phone', 'Phone', 40, personal()),
     bool('active', 'Drives now', true),
+    // 1 for Monday to 7 for Sunday; empty for any day.
+    text('days', 'Usually drives on', 7, empty),
+    day('away_from', 'Ill or away from', empty),
+    day('away_to', 'Ill or away until', empty),
     createdAt,
   ],
+};
+
+/** Fixed windows a customer is told. A shop with none has one laid around the time the van is expected. */
+export const windows: Doc = {
+  ref: 'windows',
+  label: en('Time window'),
+  labelPlural: en('Time windows'),
+  keyField: 'starts',
+  columns: [pk, text('starts', 'From', 5), text('ends', 'To', 5)],
+};
+
+export const closedDays: Doc = {
+  ref: 'closed_days',
+  label: en('Closed day'),
+  labelPlural: en('Closed days'),
+  keyField: 'day',
+  columns: [pk, day('day', 'Day', { unique: true }), text('name', 'Why', 120, empty)],
+};
+
+/** Where a shop drives, by postcode: "37170, 3718*, 37190-37199". A shop with none drives everywhere. */
+export const areas: Doc = {
+  ref: 'areas',
+  label: en('Area'),
+  labelPlural: en('Areas'),
+  keyField: 'name',
+  columns: [pk, text('name', 'Name', 80), text('postcodes', 'Postcodes', 500), text('days', 'Driven to on', 7, empty), bool('active', 'In use', true)],
 };
 
 export const failReasons: Doc = {

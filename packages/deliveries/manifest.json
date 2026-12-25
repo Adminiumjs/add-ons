@@ -237,6 +237,29 @@
             "label": {
               "en-US": "Set up"
             }
+          },
+          {
+            "ref": "setup_step",
+            "type": "int",
+            "label": {
+              "en-US": "Step of the set-up"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 9
+              }
+            }
+          },
+          {
+            "ref": "open_days",
+            "type": "text",
+            "maxLength": 7,
+            "label": {
+              "en-US": "Days with deliveries"
+            },
+            "default": "123456"
           }
         ]
       },
@@ -767,11 +790,153 @@
             }
           },
           {
+            "ref": "days",
+            "type": "text",
+            "maxLength": 7,
+            "label": {
+              "en-US": "Usually drives on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "away_from",
+            "type": "date",
+            "label": {
+              "en-US": "Ill or away from"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "away_to",
+            "type": "date",
+            "label": {
+              "en-US": "Ill or away until"
+            },
+            "nullable": true
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "default": "now",
             "label": {
               "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "windows",
+        "label": {
+          "en-US": "Time window"
+        },
+        "labelPlural": {
+          "en-US": "Time windows"
+        },
+        "keyField": "starts",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "starts",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "From"
+            }
+          },
+          {
+            "ref": "ends",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "To"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "closed_days",
+        "label": {
+          "en-US": "Closed day"
+        },
+        "labelPlural": {
+          "en-US": "Closed days"
+        },
+        "keyField": "day",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            },
+            "unique": true
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Why"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "areas",
+        "label": {
+          "en-US": "Area"
+        },
+        "labelPlural": {
+          "en-US": "Areas"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "postcodes",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Postcodes"
+            }
+          },
+          {
+            "ref": "days",
+            "type": "text",
+            "maxLength": 7,
+            "label": {
+              "en-US": "Driven to on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "In use"
             }
           }
         ]
@@ -2264,6 +2429,19 @@
             "default": 1
           },
           {
+            "ref": "import_key",
+            "type": "text",
+            "maxLength": 255,
+            "label": {
+              "en-US": "Line of a list"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            },
+            "unique": true
+          },
+          {
             "ref": "changed_at",
             "type": "timestamptz",
             "label": {
@@ -3109,6 +3287,16 @@
               "en-US": "Line it comes from"
             },
             "nullable": true
+          },
+          {
+            "ref": "import_key",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Line of a list"
+            },
+            "nullable": true,
+            "unique": true
           },
           {
             "ref": "receipt_id",
@@ -5441,6 +5629,7 @@
         "table:@depots:delete",
         "table:@depots:export",
         "table:@depots:import",
+        "table:@depots:read_pii",
         "table:@vehicles:read",
         "table:@vehicles:create",
         "table:@vehicles:update",
@@ -5460,6 +5649,24 @@
         "table:@drivers:export",
         "table:@drivers:import",
         "table:@drivers:read_pii",
+        "table:@windows:read",
+        "table:@windows:create",
+        "table:@windows:update",
+        "table:@windows:delete",
+        "table:@windows:export",
+        "table:@windows:import",
+        "table:@closed_days:read",
+        "table:@closed_days:create",
+        "table:@closed_days:update",
+        "table:@closed_days:delete",
+        "table:@closed_days:export",
+        "table:@closed_days:import",
+        "table:@areas:read",
+        "table:@areas:create",
+        "table:@areas:update",
+        "table:@areas:delete",
+        "table:@areas:export",
+        "table:@areas:import",
         "table:@fail_reasons:read",
         "table:@fail_reasons:create",
         "table:@fail_reasons:update",
@@ -5592,7 +5799,8 @@
             "state",
             "ended_at",
             "outcome",
-            "again_on"
+            "again_on",
+            "import_key"
           ]
         }
       }
@@ -7271,6 +7479,7 @@
                 "note",
                 "pin_note",
                 "address_given",
+                "import_key",
                 "emptied"
               ]
             }

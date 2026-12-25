@@ -42,10 +42,13 @@ export const roles: Doc[] = [
     names: en('Delivery planner'),
     permissions: [
       ...all('settings', 'read', 'read_pii', 'update'),
-      ...all('depots', ...ALL),
+      ...all('depots', ...ALL, 'read_pii'),
       ...all('vehicles', ...ALL),
       ...all('vehicle_faults', ...ALL),
       ...all('drivers', ...ALL, 'read_pii'),
+      ...all('windows', ...ALL),
+      ...all('closed_days', ...ALL),
+      ...all('areas', ...ALL),
       ...all('fail_reasons', ...ALL),
       ...all('runs', ...ALL),
       ...all('stops', ...ALL, 'read_pii'),
@@ -60,7 +63,7 @@ export const roles: Doc[] = [
       ...all('stop_receipts', 'read'),
       ...pages('deliveries-day', 'deliveries-round', 'deliveries-stop', 'deliveries-not-finished', 'deliveries-vans', 'deliveries-setup', 'deliveries-my-round', 'deliveries-where'),
     ],
-    limits: { stops: { writable: [...PLANNER_WRITES_OF_A_STOP], creatable: [...PLANNER_WRITES_OF_A_STOP] } },
+    limits: { stops: { writable: [...PLANNER_WRITES_OF_A_STOP], creatable: [...PLANNER_WRITES_OF_A_STOP, 'import_key'] } },
   },
   {
     key: 'driver',

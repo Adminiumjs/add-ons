@@ -12,7 +12,7 @@ import { ledgers, stopReceipts } from '../ledger/manifest.ts';
 import { emailTemplates, messages, outbox } from '../messages/table.ts';
 import { statusPages } from '../status/page.ts';
 import type { Doc } from './build.ts';
-import { depots, drivers, failReasons, settings, vehicleFaults, vehicles } from './business.ts';
+import { areas, closedDays, depots, drivers, failReasons, settings, vehicleFaults, vehicles, windows } from './business.ts';
 import { addresses, handovers, lateActs, proofs, removals, tries } from './doorstep.ts';
 import { navGroups, pages, recordTabs } from './pages.ts';
 import { roles } from './roles.ts';
@@ -22,7 +22,7 @@ import { stopItems, stops } from './stops.ts';
 
 /** The oldest Adminium this runs on. */
 export const NEEDS = '0.4.15';
-export const TABLES: readonly Doc[] = [settings, depots, vehicles, vehicleFaults, drivers, runs, stops, stopItems, failReasons, handovers, tries, proofs, lateActs, addresses, messages, removals, stopReceipts];
+export const TABLES: readonly Doc[] = [settings, depots, vehicles, vehicleFaults, drivers, windows, closedDays, areas, runs, stops, stopItems, failReasons, handovers, tries, proofs, lateActs, addresses, messages, removals, stopReceipts];
 
 export function manifest(version: string): Doc {
   return {
