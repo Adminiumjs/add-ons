@@ -136,7 +136,7 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
             </button>
           );
           const yes = (one: Item, to: string | null, text: string): void =>
-            void run(card, one, true, () => (one.standing === 'unfinished' ? finish : approve)(ports, { request: one.request, shift: one.shift, other: one.other, to }), text);
+            void run(card, one, true, () => (one.standing === 'unfinished' ? finish : approve)(ports, { request: one.request, shift: one.shift, other: one.other, giveTo: to }), text);
           const changed = t('requests.done', 'Both are told. The week is changed.');
 
           return (

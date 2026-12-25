@@ -78,24 +78,25 @@ export interface Yes {
   request: Request;
   shift: Shift;
   other: Shift | null;
-  to?: string | null;
+  /** Who gets a shift that was given away. */
+  giveTo?: string | null;
 }
 
 /** Yes: to the request, and to the week. Answers whether everybody could be told. */
-export async function approve(ports: RequestPorts, { request, shift, other, to = null }: Yes): Promise<{ told: boolean }> {
-  if (request.kind === 'drop' && to === null) throw new Gone('nobody');
+export async function approve(ports: RequestPorts, { request, shift, other, giveTo = null }: Yes): Promise<{ told: boolean }> {
+  if (request.kind === 'drop' && giveTo === null) throw new Gone('nobody');
   // Looked at once more before anything is said: a yes to a shift that somebody else has by now helps nobody.
   const [now, otherNow] = await Promise.all([read(ports, shift.id, shift.zone), other === null ? null : read(ports, other.id, other.zone)]);
   if (now === null || !holds(request, now, otherNow)) throw new Gone('moved');
   if (signatureOf([now, ...(otherNow === null ? [] : [otherNow])]) !== signatureOf([shift, ...(other === null ? [] : [other])])) throw new Meanwhile('shift');
   await say(ports, request, { state: 'approved' });
-  return finish(ports, { request, shift, other, to });
+  return finish(ports, { request, shift, other, giveTo });
 }
 
 /** The week after a yes. Pressed again after it was cut short it goes on where it stopped. */
-export async function finish(ports: RequestPorts, { request, shift, other, to = null }: Yes): Promise<{ told: boolean }> {
+export async function finish(ports: RequestPorts, { request, shift, other, giveTo = null }: Yes): Promise<{ told: boolean }> {
   let told = true;
-  for (const [one, member] of movesOf(request, shift, other, to)) told = (await give(ports, one, member)) && told;
+  for (const [one, member] of movesOf(request, shift, other, giveTo)) told = (await give(ports, one, member)) && told;
   if (request.kind === 'take') await sayNoToTheRest(ports, request);
   return { told };
 }

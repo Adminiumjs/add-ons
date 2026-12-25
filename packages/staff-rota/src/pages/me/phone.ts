@@ -8,65 +8,16 @@
  * cellar and goes on to another page still has it sent when the line is back.
  */
 import dataKit from '@adminium/add-on-contracts/runtime/data';
-import type { QueueSaved, QueueSessionResult } from '@adminium/add-on-contracts/runtime';
+import type { QueueSessionResult } from '@adminium/add-on-contracts/runtime';
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 
-import { asDataError, listAll, useRead, useWrite, type DataRow, type DataValue } from '../shared/host.ts';
+import { asDataError, listAll, useRead, useWrite, type DataValue } from '../shared/host.ts';
 import { Refusal } from '../week/ports.ts';
-import { LATE } from './clock.ts';
-import { openQueue, phoneStore, type Queue, type QueueLine, type QueueSession } from './kept/offline.ts';
+import { openQueue, phoneStore, type Queue, type QueueLine } from './kept/offline.ts';
 import { newKey, NoAnswer, type MePorts, type Values } from './ports.ts';
-
-type Plain = (table: string, values: Values) => Promise<DataRow>;
+import { sessionFor, unheard, type Plain } from './session.ts';
 
 const useQueueSession = (dataKit as unknown as { useQueueSession: () => QueueSessionResult }).useQueueSession;
-
-/** No answer, or an answer that says nothing about the save. */
-const unheard = (caught: unknown): boolean => caught instanceof TypeError || caught instanceof NoAnswer || (typeof caught === 'object' && caught !== null && Number((caught as { status?: unknown }).status) >= 500);
-const same = (a: unknown, b: unknown): boolean => {
-  if (a === b || ((a === null || a === undefined || a === '') && (b === null || b === undefined || b === ''))) return true;
-  const [x, y] = [a, b].map((one) => (typeof one === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:/.test(one) ? Date.parse(one.includes('Z') || /[+-]\d{2}:?\d{2}$/.test(one) ? one : `${one.replace(' ', 'T')}Z`) : one));
-  return String(x) === String(y);
-};
-
-/**
- * The host's session, with two things a rota needs. A press says when it is
- * sent whether it comes late: only the phone knows. And a table that keeps no
- * key of what was sent is looked through first, so the same words sent twice
- * are still said once.
- */
-export function sessionFor(host: QueueSessionResult, plain: () => Plain): QueueSession {
-  return {
-    connectionId: host.connectionId,
-    now: host.now,
-    update: host.update,
-    act: host.act,
-    get: host.get,
-    list: host.list,
-    call: host.call,
-    create: async (table, values, key): Promise<QueueSaved> => {
-      if (table === 'taps') return host.create(table, { ...values, late: host.now().getTime() - Date.parse(String(values['said_at'])) > LATE }, key);
-      if (table === 'requests') return host.create(table, values, key);
-      const by = table === 'corrections' ? 'day' : 'member_id';
-      let rows: readonly DataRow[] = [];
-      try {
-        rows = (await host.list(table, { where: { column: by, op: 'eq', value: values[by] }, limit: 200 })).rows as readonly DataRow[];
-      } catch {
-        // Whether it is there already cannot be known now, so it is not sent now.
-        return { state: 'unknown' };
-      }
-      const had = rows.find((row) => (row['state'] === undefined || row['state'] === 'asked') && Object.entries(values).every(([column, value]) => same(row[column], value)));
-      if (had !== undefined) return { state: 'saved', row: had };
-      try {
-        return { state: 'saved', row: await plain()(table, values as Values) };
-      } catch (caught) {
-        if (unheard(caught)) return { state: 'unknown' };
-        const status = Number((caught as { status?: unknown } | null)?.status);
-        return { state: 'refused', error: { status: Number.isFinite(status) ? status : 400, ...asDataError(caught) } };
-      }
-    },
-  };
-}
 
 const open = new Map<string, { queue: Queue; plain: { current: Plain } }>();
 
@@ -78,7 +29,7 @@ function queueFor(host: QueueSessionResult, plain: Plain): Queue {
   }
   const store = phoneStore(host.storeName);
   const latest = { current: plain };
-  const queue = openQueue({ session: sessionFor(host, () => latest.current), store });
+  const queue = openQueue({ session: sessionFor(host, () => latest.current, asDataError), store });
   open.set(host.storeName, { queue, plain: latest });
   const stop = queue.watch();
   // Signed out in another tab: what was kept is gone, and the next person or the next sign-in begins anew.
