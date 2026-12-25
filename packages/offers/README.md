@@ -260,7 +260,11 @@ mail goes a month before.
 - `points-join`, `points-swap` (`kind`: `swap` or `undo`) and `points-close`
   (`kind`: `leave`), from a row of the app's own where a guest asks for it. A swap
   by a member's link needs `proof`: their address, or the last three digits of
-  their mobile. An app's role reads `points_members` and `points_rewards` through
+  their mobile. Adminium counts the wrong ones: after ten for one member in a day,
+  or twenty by one person in an hour, a swap is refused with `too-many-tries` and
+  `retryAfterSeconds`, so an app needs words for that. A right one costs nothing.
+  Whoever reads the member's details anyway is asked for no proof, and lets the
+  others try again from the member's page. An app's role reads `points_members` and `points_rewards` through
   its grants and never writes `points_actions`, which is for this add-on's own
   screens. `points-join` also takes over a balance from before (`kept`, `ever`).
 
@@ -294,19 +298,34 @@ to the one who stays. An app that finds a member by an address follows
 `merged_into`. A member others were joined into always has to be the one who
 stays.
 
-**Somebody asks to be erased.** Erasing an address on Adminium's privacy page
-takes the name, the address and the mobile off the member with that address, off
+**Somebody asks to be erased.** Erasing an address, or a mobile, on Adminium's privacy page
+takes the name, the address and the mobile off the member it belongs to, off
 their months, their groups, their rewards from points and the mails that wait.
 The sums stay and are nobody's. The address of somebody who was joined into
 another member is erased by itself. Three things to know:
 
-- A member known by a mobile alone has no address to erase by: let them leave.
-- The privacy page's search does not list these rows yet; open the member on the
-  Members page to tell them what is kept.
+- A member known by a mobile alone is found, handed their data and erased by it.
+- Two people joined into one member have a row each, and each is told of their own
+  only.
 - What an app keeps of its own about joining or swapping is that app's to declare.
 
 A level is reached by the points ever earned, less what refunds took back, and
 can put its members in a group: that makes it a member price (above).
+
+**A member's own page.** An app that signs its customers in by mail can show them
+their points and let them act for themselves, on its own key and with nothing to
+build in the app's tables. The owner of the shop is asked before that opens.
+
+- `points_actions` takes `kind` (`join`, `swap`, `undo`, `leave`), `reward_id` for
+  a swap, `voucher_id` for an undo, `name` and `language` for joining, and
+  `client_key`, which is asked for: make one for each press and send it again when
+  no answer came, and the press counts once. Adminium writes the proved address
+  itself, so there is no `proof` here. Twenty a day for one person.
+- `points_members`, `points_lots` and `points_entries` answer with the person's own
+  balance, months and history. `points_rewards` (those on offer) and
+  `points_levels` answer anybody. Show a reward whose `app` is empty or yours.
+- Somebody who was joined into another member goes on acting by the address they
+  prove; the balance is read under the address of the one who stays.
 
 ## What a signed-in customer holds
 
@@ -314,11 +333,15 @@ Two reads on the app's key, for a verified session: the packs and vouchers held
 in the address it proved, and the gift cards sent to it. Each shows a name, what
 is left, the last day and the code's last four characters, and never a code. A
 pack also names the line it was sold on (`sale_table`, `sale_row`), so an app
-can show it beside its own purchase, and `uses_left` is empty until its first
+can show it beside its own purchase, `points_spent` says that a voucher came from
+points and can be undone, and `uses_left` is empty until its first
 use: read `uses_total` then. A card dated for a later day is neither listed nor spent online before that day.
 
 To spend one, the page sends `held:<id>` where a code goes. Adminium finds a
 voucher only if it has a holder, and Offers then holds it to the proved customer.
+Staff who read the voucher may also name one from points that has no holder,
+because its member gave a mobile and no address; any other voucher without a
+holder is found by its code alone.
 It finds a card only if the host's `lookup` names `held: "recipient_email"` and
 that column holds the address the session proved. Anybody else is answered as
 for a code nobody knows.
