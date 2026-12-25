@@ -87,7 +87,7 @@ export function LongTitle({ title }: { title: string }): ReactNode {
     const heads = [...document.querySelectorAll('h1')];
     let there = true;
     const look = (): void => {
-      if (there) setCut([...document.querySelectorAll('h1')].some((head) => head.textContent === title && head.scrollWidth > head.clientWidth + 1));
+      if (there) setCut([...document.querySelectorAll('h1')].some((head) => head.textContent === title && head.scrollWidth > head.clientWidth));
     };
     look();
     // The bar takes the title after this page has drawn; its letters may arrive later still; and a phone can be turned.
