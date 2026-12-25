@@ -13,9 +13,9 @@ import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { asDataError, useWrite, type DataValue } from '../shared/host.ts';
 import { besideStore, openDrafts, type Drafts } from './draft.ts';
-import { openQueue, phoneStore, type NewLine, type Queue, type QueueLine, type QueueSession, type QueueStore } from './kept/offline.ts';
-import { metaOf } from './round.ts';
-import { afterRefused, pictureSession, sessionFor, type Plain } from './session.ts';
+import { phoneStore, type NewLine, type Queue, type QueueLine, type QueueSession } from './kept/offline.ts';
+import { type Lists, openLists, waits, written } from './lists.ts';
+import { sessionFor, type Plain } from './session.ts';
 
 /** The host's session with the name of the store; not in the contract's types this package is built with. */
 interface QueueSessionResult extends QueueSession {
@@ -24,31 +24,6 @@ interface QueueSessionResult extends QueueSession {
 const queueSession = (dataKit as unknown as { useQueueSession?: () => QueueSessionResult }).useQueueSession;
 /** An Adminium older than the waiting list has none, and this page is nothing without it. */
 export const canKeep = queueSession !== undefined;
-
-const waits = (line: QueueLine): boolean => line.state === 'waiting' || line.state === 'sending';
-
-export interface Lists {
-  acts: Queue;
-  pictures: Queue;
-  /** Stops both; nothing kept is lost. */
-  stop: () => void;
-}
-/** Both lists over one session. Apart from the screens, so that the same two run in the tests on a real server. */
-export function openLists(session: QueueSession, stores: { acts: QueueStore; pictures: QueueStore }, online: () => boolean = () => typeof navigator === 'undefined' || navigator.onLine !== false): Lists {
-  const acts = openQueue({ session, store: stores.acts, online, afterRefused });
-  const pictures = openQueue({ session: pictureSession(session, acts.lines), store: stores.pictures, online: () => online() && !acts.lines().some(waits) });
-  let busy = false;
-  const stop = acts.subscribe(() => {
-    const lines = acts.lines();
-    // A picture of something that was not taken shows nobody anything.
-    const refused = new Set(lines.filter((line) => line.state === 'refused').map((line) => line.id));
-    for (const picture of pictures.lines()) if (picture.state === 'waiting' && refused.has(metaOf(picture).act ?? '')) void pictures.remove(picture.id);
-    const now = lines.some(waits);
-    if (busy && !now) void pictures.send();
-    busy = now;
-  });
-  return { acts, pictures, stop };
-}
 
 interface Kept extends Lists {
   drafts: Drafts;
@@ -101,23 +76,6 @@ export interface Phone {
   sayWithPicture: (line: NewLine) => Promise<QueueLine>;
   hold: (table: 'proofs' | 'vehicle_faults', column: 'file' | 'photo', blob: Blob) => Promise<string>;
   tryNow: () => void;
-}
-
-/** A line as soon as the phone has it for good; the list itself answers only when it was sent. It leaves "waiting" once it is written. */
-export async function written(queue: Queue, line: NewLine): Promise<QueueLine> {
-  await queue.ready;
-  const before = new Set(queue.lines().map((one) => one.id));
-  return new Promise<QueueLine>((resolve, reject) => {
-    let stop: () => void = () => undefined;
-    const look = (): void => {
-      const found = queue.lines().find((one) => !before.has(one.id) && one.op === line.op);
-      if (found === undefined || found.state === 'waiting') return;
-      stop();
-      resolve(found);
-    };
-    stop = queue.subscribe(look);
-    queue.add(line).then(({ line: added }) => (stop(), resolve(added)), reject);
-  });
 }
 
 export function usePhone(): Phone {

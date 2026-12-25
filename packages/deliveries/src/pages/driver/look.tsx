@@ -43,7 +43,7 @@ const CSS = `
 .drv-btn.h{min-height:72px;font-size:1.3125rem}
 .drv-btn.hh{min-height:92px;font-size:1.3125rem}
 .drv-btn.t{min-height:78px;font-size:1.0625rem;padding-inline:9px}
-.drv-btn.q{border-color:transparent;background:none;font-weight:600;font-size:1.0625rem;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;text-decoration-color:var(--fg-subtle)}
+.drv-btn.q{padding-inline:0;border-color:transparent;background:none;font-weight:600;font-size:1.0625rem;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;text-decoration-color:var(--fg-subtle)}
 .drv-btn.s{padding-inline:8px}
 .drv-btn[aria-disabled=true]{background:var(--surface-3);border-color:var(--border-strong);color:var(--fg-muted);box-shadow:none;cursor:default;filter:none}
 .drv-btn[aria-pressed=true]{border:2.5px solid var(--accent);background:var(--accent-soft)}

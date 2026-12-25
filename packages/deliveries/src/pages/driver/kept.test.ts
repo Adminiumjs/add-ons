@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import * as acts from './acts.ts';
 import { memoryStore, type NewLine, type QueueLine, type QueueStore } from './kept/offline.ts';
-import { type Lists, openLists, written } from './phone.ts';
+import { type Lists, openLists, written } from './lists.ts';
 import { BY_MISTAKE, comesBack, isOpen, metaOf, NOT_AFTER_ALL, NOT_TAKEN, type Round, type Rows, roundsOf, type Stop, stopsOf, sums } from './round.ts';
 import { sessionFor, WHY } from './session.ts';
 import { type Line, SmallAdminium } from './testing/small-adminium.ts';
