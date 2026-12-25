@@ -2,6 +2,7 @@
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { away } from './away.ts';
+import { busy } from './busy.ts';
 import { correct } from './correct.ts';
 import { tap } from './tap.ts';
 
@@ -24,5 +25,6 @@ export function rows(input: PostingInput): PostingOutput {
   if (input.ledger === 'hours' && input.action === 'tap') return safely(() => tap(input));
   if (input.ledger === 'hours' && input.action === 'correct') return correct(input);
   if (input.ledger === 'days' && input.action === 'away') return away(input);
+  if (input.ledger === 'days' && input.action === 'busy') return busy(input);
   throw new Error(`no such action: ${input.ledger}.${input.action}`);
 }

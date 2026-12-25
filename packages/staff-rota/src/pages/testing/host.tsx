@@ -52,7 +52,7 @@ export class Refused extends Error {
 }
 
 export interface Call {
-  kind: 'create' | 'update' | 'remove' | 'updateEach' | 'createEach' | 'tree' | 'move' | 'list' | 'get' | 'look-up' | 'document' | 'export' | 'download' | 'api';
+  kind: 'create' | 'update' | 'remove' | 'updateEach' | 'createEach' | 'tree' | 'dryRun' | 'move' | 'list' | 'get' | 'look-up' | 'document' | 'export' | 'download' | 'api';
   table: string;
   key?: string;
   values?: unknown;
@@ -73,6 +73,8 @@ export const world = {
   decide: ((_table: string, row: Row): Row => row) as (table: string, row: Row) => Row,
   /** Answers a row-by-row change; absent, every row is changed. */
   updateEach: null as null | ((table: string, keys: readonly string[], values: Values, options: { from?: string } | undefined) => Each[] | Promise<Each[]>),
+  /** Answers a save that is only tried; absent, nothing is said of it. */
+  dryRun: null as null | ((table: string, tree: Tree) => Record<string, unknown>),
   /** Answers a move; absent, the state is set. */
   move: null as null | ((table: string, key: string, to: string, values: Values | undefined) => void),
   /** Answers a save before it is made: throw a `Refused` to refuse it. */
@@ -111,6 +113,7 @@ export function resetWorld(): void {
   world.decide = (_table, row) => row;
   world.updateEach = null;
   world.move = null;
+  world.dryRun = null;
   world.before = null;
   world.lookUp = null;
   world.api = null;
@@ -132,7 +135,9 @@ export function seed(table: string, rows: readonly Row[]): void {
 }
 
 const loose = (value: unknown): string => (value === true ? '1' : value === false ? '0' : value === null || value === undefined ? '' : String(value));
-const numberOf = (value: unknown): number => Number(value);
+/** In order, as the database has them: days and moments by their text, numbers by their size. */
+const order = (held: unknown, asked: unknown): number => (typeof asked === 'string' && /^\d{4}-\d{2}-\d{2}/.test(asked) ? loose(held).localeCompare(asked, 'en') : Number(held) - Number(asked));
+const holds = (value: unknown): boolean => value !== null && value !== undefined && value !== '';
 
 function meets(row: Row, filter: Filter): boolean {
   const held = row[filter.column];
@@ -144,13 +149,13 @@ function meets(row: Row, filter: Filter): boolean {
     case 'in':
       return (filter.value as unknown[]).map(loose).includes(loose(held));
     case 'gt':
-      return numberOf(held) > numberOf(filter.value);
+      return holds(held) && order(held, filter.value) > 0;
     case 'gte':
-      return numberOf(held) >= numberOf(filter.value);
+      return holds(held) && order(held, filter.value) >= 0;
     case 'lt':
-      return numberOf(held) < numberOf(filter.value);
+      return holds(held) && order(held, filter.value) < 0;
     case 'lte':
-      return numberOf(held) <= numberOf(filter.value);
+      return holds(held) && order(held, filter.value) <= 0;
     case 'contains':
       return loose(held).toLowerCase().includes(loose(filter.value).toLowerCase());
     case 'empty':
@@ -255,7 +260,7 @@ function writes(table: string) {
               const row = find(table, key);
               if (row === undefined) return { key, ok: false, error: { code: 'NOT_FOUND', message: '' } };
               // A row that is no longer in the state it was seen in is refused, never moved twice.
-              if (options?.from !== undefined && row['status'] !== options.from) return { key, ok: false, error: { code: 'STATE_MOVE_REFUSED', message: '' } };
+              if (options?.from !== undefined && row['state'] !== options.from) return { key, ok: false, error: { code: 'STATE_MOVE_REFUSED', message: '' } };
               Object.assign(row, world.decide(table, { ...row, ...values }));
               return { key, ok: true, row: shown(table, row) };
             });
@@ -279,7 +284,7 @@ interface Tree {
 }
 
 /** The column a child table points at its parent with, as the manifest names it. */
-const VIA: Record<string, string> = { shifts: 'week_id', shift_notes: 'shift_id' };
+const VIA: Record<string, string> = { shifts: 'week_id', shift_notes: 'shift_id', busy_lines: 'ask_id' };
 
 function treeWrites(table: string) {
   return {
@@ -296,7 +301,10 @@ function treeWrites(table: string) {
       const once = world.once?.(table, parent);
       return { row: shown(table, parent), ...(once === undefined ? {} : { once }) };
     },
-    dryRun: async () => ({}),
+    dryRun: async (tree: Tree) => {
+      world.calls.push({ kind: 'dryRun', table, values: tree });
+      return world.dryRun?.(table, tree) ?? {};
+    },
     saving: false,
     error: null,
   };
@@ -310,7 +318,7 @@ function useStateMove(table: string) {
     const row = find(table, key);
     if (row === undefined) throw new Refused('NOT_FOUND');
     if (world.move !== null) world.move(table, String(key), to, values);
-    else Object.assign(row, world.decide(table, { ...row, ...(values ?? {}), status: to }));
+    else Object.assign(row, world.decide(table, { ...row, ...(values ?? {}), state: to }));
     changed();
     return { row: shown(table, row) };
   };

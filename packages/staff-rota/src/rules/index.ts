@@ -34,7 +34,7 @@ export interface PlannedShift {
   breaks?: readonly (readonly [number, number])[];
 }
 
-export const RULES = ['twice', 'away', 'left', 'cannot', 'untrained', 'day', 'dayMost', 'dayWithBreaks', 'rest', 'break', 'unbroken', 'youngFrom', 'youngUntil', 'week', 'weekDays', 'sunday', 'late'] as const;
+export const RULES = ['twice', 'busy', 'away', 'left', 'cannot', 'untrained', 'day', 'dayMost', 'dayWithBreaks', 'rest', 'break', 'unbroken', 'youngFrom', 'youngUntil', 'week', 'weekDays', 'sunday', 'late'] as const;
 export type Rule = (typeof RULES)[number];
 
 export interface Warning {
@@ -86,6 +86,8 @@ export interface WeekToCheck {
   worked?: boolean;
   away?: readonly Absence[];
   cannot?: readonly CannotWork[];
+  /** Whether the person of a shift has another one then that is not among these: all that is known of it is that it is there. */
+  busy?: (shift: PlannedShift) => boolean;
   /** Whether somebody can do a job; left out, nobody is asked. */
   trained?: (shift: PlannedShift) => boolean;
   /** The day somebody stops working here, or `''` for somebody who does no longer. */
@@ -166,7 +168,7 @@ function longestUnbroken(shift: PlannedShift, numbers: WorkNumbers): number {
   return Math.max(longest, minutesBetween(from, shift.endsAt));
 }
 
-const HARD: readonly Rule[] = ['dayMost', 'twice'];
+const HARD: readonly Rule[] = ['dayMost', 'twice', 'busy'];
 /** About a sum over the week: the same sum made of other shifts is the same warning. */
 const WHOLE_WEEK: readonly Rule[] = ['week', 'weekDays'];
 
@@ -208,6 +210,8 @@ export function warningsOf(week: WeekToCheck): readonly Warning[] {
     shifts.forEach((shift, i) => {
       for (const other of shifts.slice(i + 1)) if (overlap(shift, other) && (asked(shift) || asked(other))) add('twice', personId, [shift, other]);
     });
+    // One that is not to be read here: said without where, and only where the pair above does not say it already.
+    if (week.busy !== undefined) for (const shift of mine) if (week.busy(shift) && !shifts.some((other) => other !== shift && overlap(shift, other))) add('busy', personId, [shift]);
 
     const days = new Map<string, PlannedShift[]>();
     for (const shift of shifts) days.set(shift.day, [...(days.get(shift.day) ?? []), shift]);

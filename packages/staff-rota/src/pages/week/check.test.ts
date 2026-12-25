@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { candidatesFor, CHANGE_SIGN, differencesIn, warningsIn } from './check.ts';
-import { keptIn, keptText, type Member, type Note, type PlaceWeek, type Sent, type SetUp, type Shift, type WeekData } from './data.ts';
+import { candidatesFor, differencesIn, warningsIn } from './check.ts';
+import type { AddOnTranslate } from '../shared/host.ts';
+import { keptIn, type ChangeKind, type Member, type Note, type PlaceWeek, type Sent, type SetUp, type Shift, type WeekData } from './data.ts';
+import { changeText, sayIn } from './say.ts';
 import { spanOf } from './when.ts';
 
 const ZONE = 'Europe/Berlin';
@@ -16,10 +18,10 @@ const setUp: SetUp = {
   templates: [],
   members: [member('1', 'Ali'), member('2', 'Mia', { jobs: ['2'] }), member('3', 'Tom', { leftOn: '2027-06-15' }), member('4', 'Viktor', { userId: null })],
 };
-const shift = (id: string, who: string | null, day: string, from: string, to: string, more: Partial<Shift> = {}): Shift => ({ id, weekId: '1', placeId: '1', zone: ZONE, memberId: who, personId: who, jobId: '1', jobName: 'Counter', day, ...spanOf(ZONE, day, from, to), breakMinutes: 30, state: 'assigned', minutes: 0, seenAt: null, ...more });
+const shift = (id: string, who: string | null, day: string, from: string, to: string, more: Partial<Shift> = {}): Shift => ({ id, weekId: '1', placeId: '1', zone: ZONE, memberId: who, personId: who, jobId: '1', jobName: 'Counter', day, ...spanOf(ZONE, day, from, to), breakMinutes: 30, state: 'assigned', minutes: 0, ...more });
 const sentOf = (one: Shift): Sent => ({ id: one.id, member: one.memberId!, from: one.startsAt, to: one.endsAt, job: one.jobId, pause: one.breakMinutes });
 const weekWith = (shifts: readonly Shift[], sent: readonly Sent[] | null = null): PlaceWeek => ({ place, weekOf: '2027-06-14', week: { id: '1', placeId: '1', weekOf: '2027-06-14', state: sent === null ? 'draft' : 'published', publishedAt: null, publishedBy: null, known: [], sent }, shifts });
-const dataWith = (at: PlaceWeek, more: Partial<WeekData> = {}): WeekData => ({ weeks: [at], around: [], away: [], cannot: [], notes: [], ...more });
+const dataWith = (at: PlaceWeek, more: Partial<WeekData> = {}): WeekData => ({ weeks: [at], around: [], away: [], cannot: [], notes: [], elsewhere: new Set(), ...more });
 
 describe('who could take a gap', () => {
   it('those without a word against them first, then with a warning, then those who cannot, each with the reason', () => {
@@ -37,14 +39,31 @@ describe('who could take a gap', () => {
   });
 });
 
+describe('busy at a place that is not to be read', () => {
+  const mine = shift('1', '1', '2027-06-17', '10:00', '16:00', { state: 'draft' });
+  const rules = (at: PlaceWeek, more: Partial<WeekData>) => warningsIn({ setUp, data: dataWith(at, more), at, now: NOW }).filter((one) => one.rule === 'twice' || one.rule === 'busy').map((one) => [one.rule, one.level]);
+  it('is a warning by itself, and none where the other shift is there to be read', () => {
+    const at = weekWith([mine]);
+    expect(rules(at, { elsewhere: new Set(['1']) })).toEqual([['busy', 'red']]);
+    expect(rules(at, { elsewhere: new Set(['1']), around: [shift('5', '1', '2027-06-17', '15:00', '20:00', { placeId: '2', weekId: '7' })] })).toEqual([['twice', 'red']]);
+    expect(rules(at, {})).toEqual([]);
+  });
+  it('puts somebody among those who cannot, and leaves the others where they are', () => {
+    const gap = shift('9', null, '2027-06-17', '10:00', '16:00', { state: 'draft' });
+    const at = weekWith([gap]);
+    const found = candidatesFor({ setUp, data: dataWith(at), at, now: NOW }, gap, new Set(['1'])).map((one) => [one.member.name, one.group, one.warnings.map((warning) => warning.rule)]);
+    expect(found).toEqual([['Viktor', 'open', []], ['Mia', 'warned', ['untrained']], ['Ali', 'cannot', ['busy']], ['Tom', 'cannot', ['left']]]);
+  });
+});
+
 describe('what changed since a week went out', () => {
   const monday = shift('1', '1', '2027-06-14', '10:00', '16:00');
   const friday = shift('2', '4', '2027-06-18', '10:00', '16:00');
   const later = { ...monday, ...spanOf(ZONE, '2027-06-14', '11:00', '17:00') };
-  const note = (at: number): Note => ({ id: '1', shiftId: '1', memberId: '1', forWhom: 'person', what: 'note', text: `${CHANGE_SIGN}later`, at });
+  const note = (what: 'changed' | 'seen', at: number, memberId = '1'): Note => ({ id: `${what}${String(at)}`, shiftId: '1', memberId, forWhom: 'person', what, text: '', at, change: null, was: null });
   const seenAfter = (seenAt: number | null, told: number) => {
-    const at = weekWith([{ ...later, seenAt }, friday], [sentOf(monday), sentOf(friday)]);
-    return differencesIn(setUp, dataWith(at, { notes: [note(told)] }), at).map((one) => [one.memberId, one.seen]);
+    const at = weekWith([later, friday], [sentOf(monday), sentOf(friday)]);
+    return differencesIn(setUp, dataWith(at, { notes: [note('changed', told), note('seen', 90, '4'), ...(seenAt === null ? [] : [note('seen', seenAt)])] }), at).map((one) => [one.memberId, one.seen]);
   };
   it('nothing, where nothing did, and nothing before it was out', () => {
     const [out, draft] = [weekWith([monday, friday], [sentOf(monday), sentOf(friday)]), weekWith([later])];
@@ -56,7 +75,7 @@ describe('what changed since a week went out', () => {
   });
   it('a shift given to somebody else is a change for both; of somebody without an account nobody knows', () => {
     const at = weekWith([{ ...monday, memberId: '4', personId: '4' }], [sentOf(monday)]);
-    expect(differencesIn(setUp, dataWith(at), at).map((one) => [one.memberId, one.after === null, one.seen])).toEqual([['1', true, null], ['4', false, null]]);
+    expect(differencesIn(setUp, dataWith(at), at).map((one) => [one.memberId, one.after === null, one.seen])).toEqual([['1', true, false], ['4', false, null]]);
   });
 });
 
@@ -69,9 +88,25 @@ describe('warnings', () => {
     expect(rules(off)).toEqual([]);
     expect(rules(out)).toContain('dayMost');
   });
-  it('what was passed and what went out are kept in one text, and a text nobody can read is nothing', () => {
+  it('what was passed and what went out are read from their own columns, and what nobody can read is nothing', () => {
     const kept = { known: [{ key: 'rest:1', by: 'u9', at: '2027-06-10T10:00:00Z' }], sent: [sentOf(shift('1', '1', '2027-06-14', '10:00', '16:00'))] };
-    expect(keptIn(keptText(kept))).toEqual(kept);
-    expect([keptIn(null), keptIn('{'), keptIn('[]')]).toEqual(Array.from({ length: 3 }, () => ({ known: [], sent: null })));
+    expect(keptIn({ known: JSON.stringify(kept.known), published_as: JSON.stringify(kept.sent) })).toEqual(kept);
+    expect([keptIn(undefined), keptIn({ known: '{', published_as: null }), keptIn({ known: '{}', published_as: '1' })]).toEqual(Array.from({ length: 3 }, () => ({ known: [], sent: null })));
+  });
+});
+
+describe('a change in words', () => {
+  const t = ((_key: string, english: string, values: Record<string, string> = {}) => english.replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '')) as AddOnTranslate;
+  const [was, now] = [{ day: '2027-06-14', ...spanOf(ZONE, '2027-06-14', '10:00', '16:00'), breakMinutes: 0, jobName: 'Counter' }, { day: '2027-06-14', ...spanOf(ZONE, '2027-06-14', '11:00', '16:00'), jobName: null }];
+  const said = (locale: string, change: ChangeKind, before: typeof was | null, after: typeof now | null) => changeText(t, sayIn(t, locale), ZONE, { change, was: before }, after);
+  it('is written for whoever reads it, from what the shift was and is', () => {
+    expect(said('en-GB', 'changed', was, now)).toBe('Your shift has changed: Mon 14 Jun, 11:00–16:00. It was: Mon 14 Jun, 10:00–16:00, Counter');
+    expect(said('fr-FR', 'changed', was, now)).toContain('lun. 14 juin, 11:00–16:00');
+    expect(said('en-GB', 'given', null, now)).toBe('You have a new shift: Mon 14 Jun, 11:00–16:00');
+  });
+  it('of a shift that is not theirs any more it says what it was, whoever has it now', () => {
+    expect(said('en-GB', 'taken', was, now)).toBe('You do not have this shift any more: Mon 14 Jun, 10:00–16:00, Counter');
+    expect(said('en-GB', 'cancelled', was, null)).toBe('This shift is cancelled: Mon 14 Jun, 10:00–16:00, Counter');
+    expect(said('en-GB', 'given', null, null)).toBe('You do not have this shift any more.');
   });
 });

@@ -1,15 +1,11 @@
 /** The week a screen shows, read again whenever somebody changes it: on this tablet, on the other one, or in a phone's request. */
-import liveKit from '@adminium/add-on-contracts/runtime/data';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { api, useAccess, useRecords, type DataError, type DataRow } from '../shared/host.ts';
+import { api, useAccess, useLiveTable, useRecords, type DataError, type DataRow } from '../shared/host.ts';
 import { signatureOf } from './check.ts';
 import { loadSetUp, loadWeek, shiftIn, weekIn, type Place, type SetUp, type WeekData } from './data.ts';
 import { refusalOf, type Ports } from './ports.ts';
 import { addDays } from '../../shared/time.ts';
-
-/** Not there on an older dashboard, nor in a test: the screen is then read again when somebody comes back to it. */
-const follow = (liveKit as unknown as { useLiveTable?: (table: string, options?: { enabled?: boolean }) => unknown }).useLiveTable ?? ((): undefined => undefined);
 
 export interface Signed {
   userId: string;
@@ -55,7 +51,7 @@ export interface WeekRead {
 }
 
 /** What two reads of the same weeks must agree in. */
-const markOf = (weeks: readonly { id: string; state: string; known: unknown; sent: unknown }[], shifts: Parameters<typeof signatureOf>[0]): string => `${weeks.map((week) => `${week.id}:${week.state}:${JSON.stringify(week.known)}`).sort().join(' ')}|${signatureOf(shifts)}|${shifts.map((shift) => `${shift.id}:${String(shift.seenAt)}`).sort().join(' ')}`;
+const markOf = (weeks: readonly { id: string; state: string; known: unknown; sent: unknown }[], shifts: Parameters<typeof signatureOf>[0]): string => `${weeks.map((week) => `${week.id}:${week.state}:${JSON.stringify(week.known)}`).sort().join(' ')}|${signatureOf(shifts)}`;
 
 export function useWeek(ports: Ports, userId: string | null, pick: (setUp: SetUp) => readonly Place[], day: string | null, pickKey: string): WeekRead {
   const access = useAccess();
@@ -119,17 +115,17 @@ export function useWeek(ports: Ports, userId: string | null, pick: (setUp: SetUp
   const weekIds = useMemo(() => (shown?.weeks ?? []).flatMap((one) => (one.week === null ? [] : [Number(one.week.id)])), [shown]);
   const placeIds = useMemo(() => (shown?.weeks ?? []).map((one) => Number(one.place.id)), [shown]);
   const starts = useMemo(() => [...new Set((shown?.weeks ?? []).map((one) => one.weekOf))], [shown]);
-  follow('shifts', { enabled: shown !== null });
-  follow('weeks', { enabled: shown !== null });
+  for (const table of ['shifts', 'weeks', 'week_private', 'shift_notes']) useLiveTable(table, { enabled: shown !== null });
   const weeksNow = useRecords('weeks', { filter: [{ column: 'place_id', op: 'in', value: placeIds }, { column: 'week_of', op: 'in', value: starts }], pageSize: 50, enabled: shown !== null && !quiet });
+  const keptNow = useRecords('week_private', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], pageSize: 50, enabled: weekIds.length > 0 && !quiet });
   const shiftsNow = useRecords('shifts', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], sort: [{ column: 'id', direction: 'asc' }], pageSize: 199, enabled: weekIds.length > 0 && !quiet });
   const more = useRecords('shifts', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], sort: [{ column: 'id', direction: 'asc' }], page: 2, pageSize: 199, enabled: weekIds.length > 0 && !quiet && shiftsNow.hasMore });
   const seen = useMemo(() => {
-    if (shown === null || quiet || weeksNow.loading || shiftsNow.loading || more.loading || weeksNow.error !== null || shiftsNow.error !== null) return null;
-    const weeks = (weeksNow.rows as readonly DataRow[]).map(weekIn).filter((week) => shown.weeks.some((one) => one.place.id === week.placeId && one.weekOf === week.weekOf));
+    if (shown === null || quiet || weeksNow.loading || keptNow.loading || shiftsNow.loading || more.loading || weeksNow.error !== null || keptNow.error !== null || shiftsNow.error !== null) return null;
+    const weeks = (weeksNow.rows as readonly DataRow[]).map((row) => weekIn(row, (keptNow.rows as readonly DataRow[]).find((kept) => String(kept['week_id']) === String(row['id'])))).filter((week) => shown.weeks.some((one) => one.place.id === week.placeId && one.weekOf === week.weekOf));
     const rows = weekIds.length === 0 ? [] : [...(shiftsNow.rows as readonly DataRow[]), ...(shiftsNow.hasMore ? (more.rows as readonly DataRow[]) : [])];
     return markOf(weeks, rows.map((row) => shiftIn(row, () => 'UTC')));
-  }, [shown, quiet, weekIds, weeksNow.rows, weeksNow.loading, weeksNow.error, shiftsNow.rows, shiftsNow.hasMore, shiftsNow.loading, shiftsNow.error, more.rows, more.loading]);
+  }, [shown, quiet, weekIds, weeksNow.rows, weeksNow.loading, weeksNow.error, keptNow.rows, keptNow.loading, keptNow.error, shiftsNow.rows, shiftsNow.hasMore, shiftsNow.loading, shiftsNow.error, more.rows, more.loading]);
   // Read again for what the followed rows say and the screen does not: once they have come to rest, and never while this screen is saving.
   const asked = useRef('');
   useEffect(() => {
@@ -142,6 +138,17 @@ export function useWeek(ports: Ports, userId: string | null, pick: (setUp: SetUp
     }, 500);
     return () => clearTimeout(timer);
   }, [seen, shown, reload]);
+
+  // Somebody says they have seen a change: the newest such note is another one than a moment ago.
+  const newest = useRecords('shift_notes', { filter: [{ column: 'what', op: 'eq', value: 'seen' }], sort: [{ column: 'id', direction: 'desc' }], pageSize: 1, enabled: weekIds.length > 0 && !quiet });
+  const newestId = newest.loading || newest.error !== null || weekIds.length === 0 || quiet ? null : String((newest.rows as readonly DataRow[])[0]?.['id'] ?? 'none');
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    if (newestId === null || newestId === last.current) return;
+    const first = last.current === null;
+    last.current = newestId;
+    if (!first) void reload();
+  }, [newestId, reload]);
 
   return { setUp, data: shown, error, reload, hold, retry: useCallback(() => (setError(null), setTurn((now) => now + 1)), []) };
 }

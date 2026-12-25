@@ -5,14 +5,14 @@ import { numbersFor, todayAt, type Member, type Note, type PlaceWeek, type Sent,
 
 export const memberOf = (setUp: SetUp, memberId: string | null): Member | undefined => (memberId === null ? undefined : setUp.members.find((one) => one.id === memberId));
 
-/**
- * A note Adminium's staff did not type: what changed of somebody's shift
- * after the week went out. It begins with this sign, so it is told apart from
- * what a lead wrote to the person.
- */
-export const CHANGE_SIGN = '↻ ';
-export const isChange = (note: Note): boolean => note.forWhom === 'person' && note.what === 'note' && note.text.startsWith(CHANGE_SIGN);
-const lastChange = (notes: readonly Note[], shift: Shift): Note | undefined => notes.filter((note) => note.shiftId === shift.id && note.memberId === shift.memberId && isChange(note)).sort((a, b) => b.at - a.at)[0];
+/** The newest note of a kind somebody has on a shift. */
+const newest = (notes: readonly Note[], what: 'changed' | 'seen', shiftId: string, memberId: string | null): Note | undefined => notes.filter((note) => note.shiftId === shiftId && note.memberId === memberId && note.what === what).sort((a, b) => b.at - a.at)[0];
+/** Whether somebody has read the last change of a shift that was theirs: null where nobody can know, for somebody without an account. */
+function hasSeen(setUp: SetUp, notes: readonly Note[], shiftId: string, memberId: string): boolean | null {
+  const told = newest(notes, 'changed', shiftId, memberId);
+  if ((memberOf(setUp, memberId)?.userId ?? null) === null) return null;
+  return told !== undefined && (newest(notes, 'seen', shiftId, memberId)?.at ?? -1) >= told.at;
+}
 
 const standing = (shift: Shift): boolean => shift.state !== 'cancelled';
 
@@ -23,7 +23,7 @@ interface Judged {
   now: number;
 }
 
-function judge({ setUp, data, at, now }: Judged, shifts: readonly Shift[], around: readonly Shift[], notes = data.notes): readonly Warning[] {
+function judge({ setUp, data, at, now }: Judged, shifts: readonly Shift[], around: readonly Shift[], busy: (shift: PlannedShift) => boolean = (shift) => data.elsewhere.has(shift.id)): readonly Warning[] {
   const own = new Set(shifts.map((shift) => shift.id));
   const today = todayAt(at.place, now);
   const out = at.week !== null && at.week.state !== 'draft';
@@ -36,6 +36,7 @@ function judge({ setUp, data, at, now }: Judged, shifts: readonly Shift[], aroun
     numbersOf: numbersFor(setUp),
     away: data.away,
     cannot: data.cannot,
+    busy,
     trained: (shift) => {
       const jobs = memberOf(setUp, shift.memberId)?.jobs ?? [];
       return jobs.length === 0 || jobs.includes(shift.jobId ?? '');
@@ -52,7 +53,7 @@ function judge({ setUp, data, at, now }: Judged, shifts: readonly Shift[], aroun
       toldOn: (shift) => {
         if (shift.day < today) return null;
         if (!out) return today;
-        const change = lastChange(notes, shift as Shift);
+        const change = newest(data.notes, 'changed', shift.id, shift.memberId);
         return change === undefined || (!sent.has(shift.id) && change.at === 0) ? null : dayAt(at.place.zone, change.at);
       },
     },
@@ -81,7 +82,8 @@ export interface Candidate {
   agreed: number | null;
 }
 
-export function candidatesFor(judged: Judged, shift: Shift): readonly Candidate[] {
+/** `busyThen`: the members with a shift then at a place this person may not read. */
+export function candidatesFor(judged: Judged, shift: Shift, busyThen: ReadonlySet<string> = new Set()): readonly Candidate[] {
   const { setUp, data, at } = judged;
   const all = others(data, at);
   const order = { open: 0, warned: 1, cannot: 2 };
@@ -93,10 +95,10 @@ export function candidatesFor(judged: Judged, shift: Shift): readonly Candidate[
       const theirs: Shift = { ...shift, memberId: member.id, personId: member.personId };
       const before = new Set(judge(judged, here, there).map((one) => one.key));
       // What is told too late is told too late to anybody: it says nothing about whom to take.
-      const warnings = judge(judged, [...here, theirs], there).filter((one) => !before.has(one.key) && one.rule !== 'late');
+      const warnings = judge(judged, [...here, theirs], there, (one) => (one.id === shift.id ? busyThen.has(member.id) : data.elsewhere.has(one.id))).filter((one) => !before.has(one.key) && one.rule !== 'late');
       const clash = [...here, ...there].find((one) => one.startsAt < shift.endsAt && shift.startsAt < one.endsAt) ?? null;
       const agreed = setUp.members.filter((one) => one.personId === member.personId && one.active && one.agreed !== null);
-      const group = clash !== null || warnings.some((one) => one.rule === 'away' || one.rule === 'cannot' || one.rule === 'left') ? 'cannot' : warnings.length > 0 ? 'warned' : 'open';
+      const group = clash !== null || warnings.some((one) => one.rule === 'busy' || one.rule === 'away' || one.rule === 'cannot' || one.rule === 'left') ? 'cannot' : warnings.length > 0 ? 'warned' : 'open';
       const inWeek = [...here, ...there].filter((one) => one.day >= at.weekOf && one.day <= addDays(at.weekOf, 6));
       return { member, group, warnings, clash, minutes: inWeek.reduce((sum, one) => sum + workedMinutes(one), 0) + workedMinutes(theirs), agreed: agreed.length === 0 ? null : agreed.reduce((sum, one) => sum + one.agreed!, 0) };
     })
@@ -109,7 +111,7 @@ export interface Difference {
   shiftId: string;
   before: Sent | null;
   after: Shift | null;
-  /** Whether the person has opened it: null where nobody can know, for somebody without an account or a shift that is no longer theirs. */
+  /** Whether the person has opened it: null where nobody can know, for somebody without an account. */
   seen: boolean | null;
 }
 
@@ -121,15 +123,13 @@ export function differencesIn(setUp: SetUp, data: WeekData, at: PlaceWeek): read
   const out: Difference[] = [];
   for (const before of sent) {
     const now = at.shifts.find((shift) => shift.id === before.id);
-    if (now === undefined || !standing(now) || now.memberId !== before.member) out.push({ memberId: before.member, shiftId: before.id, before, after: null, seen: null });
+    if (now === undefined || !standing(now) || now.memberId !== before.member) out.push({ memberId: before.member, shiftId: before.id, before, after: null, seen: hasSeen(setUp, data.notes, before.id, before.member) });
   }
   for (const shift of at.shifts) {
     if (shift.memberId === null || !standing(shift)) continue;
     const before = sent.find((one) => one.id === shift.id && one.member === shift.memberId) ?? null;
     if (before !== null && same(before, shift)) continue;
-    const told = lastChange(data.notes, shift);
-    const account = memberOf(setUp, shift.memberId)?.userId ?? null;
-    out.push({ memberId: shift.memberId, shiftId: shift.id, before, after: shift, seen: account === null ? null : shift.seenAt !== null && (told === undefined || shift.seenAt >= told.at) });
+    out.push({ memberId: shift.memberId, shiftId: shift.id, before, after: shift, seen: hasSeen(setUp, data.notes, shift.id, shift.memberId) });
   }
   const when = (one: Difference): number => one.after?.startsAt ?? one.before?.from ?? 0;
   return out.sort((a, b) => when(a) - when(b));

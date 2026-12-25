@@ -5,10 +5,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { candidatesFor, CHANGE_SIGN, differencesIn, gapsIn, isKnown, warningsIn } from '../pages/week/check.ts';
-import { addShift, changeShift, copyWeek, emptyWeek, Meanwhile, noteOf, passWarnings, publishWeek, saveNote, takeAway, type Draft, type Tell } from '../pages/week/acts.ts';
-import { loadSetUp, loadWeek, type PlaceWeek, type SetUp, type Shift, type WeekData } from '../pages/week/data.ts';
-import { Refusal, type Changed, type Ports } from '../pages/week/ports.ts';
+import { candidatesFor, differencesIn, gapsIn, isKnown, warningsIn } from '../pages/week/check.ts';
+import { addShift, changeShift, copyWeek, emptyWeek, Meanwhile, noteOf, passWarnings, publishWeek, saveNote, takeAway, type Draft } from '../pages/week/acts.ts';
+import { loadSetUp, loadWeek, noteIn, type PlaceWeek, type SetUp, type Shift, type WeekData } from '../pages/week/data.ts';
+import { busyThen } from '../pages/week/elsewhere.ts';
+import { busyIn, Refusal, type Changed, type Ports } from '../pages/week/ports.ts';
 import { clockAt, spanOf } from '../pages/week/when.ts';
 import { crewOf, type Crew } from './crew.ts';
 import { ENGINES, openWorld, type Caller, type Reply, type Row, type World } from './harness.ts';
@@ -25,7 +26,10 @@ function portsOf(world: World, caller: Caller): Ports {
     throw new Refusal({ code: reply.code ?? String(reply.status), message: JSON.stringify(reply.body).slice(0, 600), details: reply.details });
   };
   const OPS: Record<string, string> = { empty: 'is_null', notEmpty: 'not_null' };
-  let relation: string | undefined;
+  const linkOf = async (from: string, to: string): Promise<string> => {
+    const { model } = read(await caller.send<{ model: { relations: { id: string; from: { tableId: string }; to: { tableId: string } }[] } }>('GET', `/api/v1/connections/${world.connection}/schema`));
+    return model.relations.find((one) => one.from.tableId === world.idOf(from) && one.to.tableId === world.idOf(to))!.id;
+  };
   return {
     list: async (table, filter = []) => {
       const where = filter.map(({ column, op, value }) => ({ column, op: OPS[op] ?? op, ...(value === undefined ? {} : { value }) }));
@@ -42,8 +46,7 @@ function portsOf(world: World, caller: Caller): Ports {
     },
     create: async (table, values) => read(await caller.send<{ data: Row }>('POST', world.at(table), { values })).data as never,
     createWeek: async (values, shifts) => {
-      const { model } = read(await caller.send<{ model: { relations: { id: string; from: { tableId: string }; to: { tableId: string } }[] } }>('GET', `/api/v1/connections/${world.connection}/schema`));
-      relation = model.relations.find((one) => one.from.tableId === world.idOf('shifts') && one.to.tableId === world.idOf('weeks'))!.id;
+      const relation = await linkOf('shifts', 'weeks');
       return read(await caller.send<{ data: Row }>('POST', world.at('weeks'), { values, children: { [relation]: shifts.map((one) => ({ values: one })) } })).data as never;
     },
     update: async (table, key, values) => read(await caller.send<{ data: Row }>('PATCH', `${world.at(table)}/${key}`, { values })).data as never,
@@ -55,13 +58,10 @@ function portsOf(world: World, caller: Caller): Ports {
       });
     },
     remove: async (table, key) => void read(await caller.send('DELETE', `${world.at(table)}/${key}?confirm=true`)),
+    busy: async (placeId, lines) => busyIn(read(await caller.send('POST', `${world.at('busy_asks')}/dry-run`, { values: { place_id: placeId }, children: { [await linkOf('busy_lines', 'busy_asks')]: lines.map((one) => ({ values: one })) } }))),
   };
 }
 
-const tell: Tell = ({ before, after }) => {
-  const said = (one: Draft | null): string => (one === null ? 'no shift' : `${one.day} ${clockAt(ZONE, one.startsAt)}-${clockAt(ZONE, one.endsAt)}`);
-  return `${said(before)} > ${said(after)}`;
-};
 const refused = async (act: Promise<unknown>): Promise<string> => act.then(() => 'done', (caught: unknown) => (caught instanceof Meanwhile ? `meanwhile ${caught.what}` : caught instanceof Refusal ? caught.said.code : String(caught)));
 
 describe.each(ENGINES)('the week: %s', (engine) => {
@@ -98,17 +98,17 @@ describe.each(ENGINES)('the week: %s', (engine) => {
 
   it('two people begin the same week at once: one week, both shifts', async () => {
     const [a, b] = await Promise.all([
-      addShift(ports.pia, own.pia.places.find((one) => one.name === 'Mill Lane')!, THIS, null, draft(member('mia@A'), '2027-03-16', '10:00', '16:00'), tell),
-      addShift(ports.lena, own.lena.places[0]!, THIS, null, draft(member('jon@A'), '2027-03-16', '14:00', '20:00'), tell),
+      addShift(ports.pia, own.pia.places.find((one) => one.name === 'Mill Lane')!, THIS, null, draft(member('mia@A'), '2027-03-16', '10:00', '16:00')),
+      addShift(ports.lena, own.lena.places[0]!, THIS, null, draft(member('jon@A'), '2027-03-16', '14:00', '20:00')),
     ]);
     expect(a.shift.weekId).toBe(b.shift.weekId);
     const { at } = await look('lena', '2027-03-18');
     expect(at.shifts.map((shift) => [shift.memberId, shift.state, shift.minutes])).toEqual([[member('mia@A'), 'draft', 360], [member('jon@A'), 'draft', 360]]);
     // A night, for the copy over the change of the clocks; one for somebody who will have left; and a gap.
     const place = own.lena.places[0]!;
-    await addShift(ports.lena, place, THIS, at.week, draft(member('jon@A'), '2027-03-20', '22:00', '06:00', { breakMinutes: 30 }), tell);
-    await addShift(ports.lena, place, THIS, at.week, draft(member('olga@A'), '2027-03-17', '08:00', '14:00'), tell);
-    await addShift(ports.lena, place, THIS, at.week, draft(null, '2027-03-18', '08:00', '14:00'), tell);
+    await addShift(ports.lena, place, THIS, at.week, draft(member('jon@A'), '2027-03-20', '22:00', '06:00', { breakMinutes: 30 }));
+    await addShift(ports.lena, place, THIS, at.week, draft(member('olga@A'), '2027-03-17', '08:00', '14:00'));
+    await addShift(ports.lena, place, THIS, at.week, draft(null, '2027-03-18', '08:00', '14:00'));
   });
 
   it('of a week that is not out staff read nothing', async () => {
@@ -146,10 +146,10 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     // While somebody else has planned in it, it is not taken back.
     const theirs = await look('pia', AFTER);
     const gap = gapsIn(theirs.at)[0]!;
-    await changeShift(ports.pia, theirs.at.week!, gap, { memberId: member('lena@A') }, tell);
+    await changeShift(ports.pia, theirs.at.week!, gap, { memberId: member('lena@A') });
     expect(await refused(emptyWeek(ports.lena, place, copied!))).toBe('meanwhile week');
     expect((await look('lena', AFTER)).at.shifts.length).toBe(5);
-    await changeShift(ports.pia, theirs.at.week!, { ...gap, memberId: member('lena@A') }, { memberId: null }, tell);
+    await changeShift(ports.pia, theirs.at.week!, { ...gap, memberId: member('lena@A') }, { memberId: null });
     await emptyWeek(ports.lena, place, copied!);
     const empty = (await look('lena', AFTER)).at;
     expect([empty.shifts.length, empty.week?.state]).toEqual([0, 'draft']);
@@ -161,12 +161,12 @@ describe.each(ENGINES)('the week: %s', (engine) => {
   it('whoever was slower is told, and nothing is written over', async () => {
     const [mine, theirs] = [await look('lena', NEXT), await look('pia', NEXT)];
     const [here, there] = [mine.at.shifts[0]!, theirs.at.shifts[0]!];
-    await changeShift(ports.pia, theirs.at.week!, there, { memberId: member('lena@A') }, tell);
-    expect(await refused(changeShift(ports.lena, mine.at.week!, here, { memberId: member('jon@A') }, tell))).toBe('meanwhile shift');
-    expect(await refused(takeAway(ports.lena, mine.at.week!, here, tell))).toBe('meanwhile shift');
+    await changeShift(ports.pia, theirs.at.week!, there, { memberId: member('lena@A') });
+    expect(await refused(changeShift(ports.lena, mine.at.week!, here, { memberId: member('jon@A') }))).toBe('meanwhile shift');
+    expect(await refused(takeAway(ports.lena, mine.at.week!, here))).toBe('meanwhile shift');
     const after = (await look('lena', NEXT)).at.shifts[0]!;
     expect(after.memberId).toBe(member('lena@A'));
-    await changeShift(ports.lena, mine.at.week!, after, { memberId: member('mia@A') }, tell);
+    await changeShift(ports.lena, mine.at.week!, after, { memberId: member('mia@A') });
   });
 
   it('a lead changes nothing at a place they do not lead, and staff change nothing at all', async () => {
@@ -174,22 +174,31 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     const shift = at.shifts[0]!;
     const place = own.lena.places[0]!;
     for (const name of ['kai', 'mia'] as const) {
-      expect(await refused(changeShift(ports[name], at.week!, shift, { memberId: null }, tell)), name).not.toBe('done');
+      expect(await refused(changeShift(ports[name], at.week!, shift, { memberId: null })), name).not.toBe('done');
       expect(await refused(ports[name].update('shifts', shift.id, { member_id: null })), name).not.toBe('done');
       expect(await refused(ports[name].remove('shifts', shift.id)), name).not.toBe('done');
-      expect(await refused(ports[name].update('weeks', at.week!.id, { warnings_known: '{}' })), name).not.toBe('done');
+      expect(await refused(passWarnings(ports[name], at.week!, ['mine'], crew[name].id, NOW)), name).not.toBe('done');
       expect(await refused(publishWeek(ports[name], { place, week: at.week!, shifts: at.shifts, offer: true })), name).not.toBe('done');
       expect(await refused(copyWeek(ports[name], own.lena, place, NEXT, '2027-04-05', null).then((copied) => (copied === null ? Promise.reject(new Error('nothing to copy')) : copied))), name).not.toBe('done');
     }
     expect((await look('lena', NEXT)).at.shifts[0]!.memberId).toBe(shift.memberId);
   });
 
-  it('two places: the planner is warned of both at once, the lead of one is not told', async () => {
+  it('two places: the planner reads both shifts, the lead of one is told that the person is busy and no more', async () => {
     const harbour = own.pia.places.find((one) => one.name === 'Harbour')!;
-    await addShift(ports.kai, harbour, NEXT, null, draft(member('mia@B'), '2027-03-23', '12:00', '18:00'), tell);
+    await addShift(ports.kai, harbour, NEXT, null, draft(member('mia@B'), '2027-03-23', '12:00', '18:00'));
     const rules = async (who: 'pia' | 'lena') => warningsIn(await look(who, NEXT)).map((one) => one.rule);
     expect(await rules('pia')).toContain('twice');
-    expect(await rules('lena')).not.toContain('twice');
+    expect(await rules('pia')).not.toContain('busy');
+    const lena = await look('lena', NEXT);
+    const [busy, ...more] = warningsIn(lena).filter((one) => ['twice', 'busy'].includes(one.rule));
+    expect([busy, more.length]).toMatchObject([{ rule: 'busy', level: 'red', values: {} }, 0]);
+    expect(lena.data.around.filter((shift) => shift.placeId !== lena.at.place.id)).toEqual([]);
+    // Asked again a moment later the answer is still there; asked about another time it is another one.
+    const ask = async (from: string, to: string): Promise<readonly boolean[]> => busyThen(ports.lena, lena.at.place.id, [{ memberId: member('mia@A'), day: '2027-03-23', ...spanOf(ZONE, '2027-03-23', from, to) }]);
+    expect([await ask('17:00', '19:00'), await ask('18:00', '20:00'), await ask('17:00', '19:00')]).toEqual([[true], [false], [true]]);
+    const group = (then: ReadonlySet<string>): string | undefined => candidatesFor(lena, { ...gapsIn(lena.at)[0]!, day: '2027-03-23', ...spanOf(ZONE, '2027-03-23', '17:00', '19:00') }, then).find((one) => one.member.name === 'Mia K.')?.group;
+    expect([group(new Set()), group(new Set([member('mia@A')]))]).toEqual(['open', 'cannot']);
     const pia = await look('pia', NEXT);
     const gap = gapsIn(pia.at)[0]!;
     const groups = Object.fromEntries(candidatesFor(pia, { ...gap, ...spanOf(ZONE, '2027-03-23', '16:30', '19:00'), day: '2027-03-23' }).map((one) => [one.member.name, one.group]));
@@ -230,7 +239,7 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     const seen = await look('lena', NEXT);
     const place = own.lena.places[0]!;
     const shift = seen.at.shifts.find((one) => one.day === '2027-03-25')!;
-    await changeShift(ports.pia, seen.at.week!, shift, { memberId: member('kai@A') }, tell);
+    await changeShift(ports.pia, seen.at.week!, shift, { memberId: member('kai@A') });
     expect(await refused(publishWeek(ports.lena, { place, week: seen.at.week!, shifts: seen.at.shifts, offer: true }))).toBe('meanwhile week');
     // The line goes dead after the shifts and before the week: staff still see nothing.
     const cut: Ports = { ...ports.lena, changeEach: (table, ...rest) => (table === 'weeks' ? Promise.reject(new Refusal({ code: 'CLIENT_ERROR', message: 'gone' })) : ports.lena.changeEach(table, ...rest)) };
@@ -251,49 +260,57 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     expect(at.week!.known.length).toBe(2);
     // Everybody at the place reads it now, with names and without what was known.
     const read = await ports.jon.list('weeks');
-    expect(read.map((one) => Object.keys(one).sort())).toEqual([['id', 'place_id', 'published_at', 'state', 'version', 'week_of']]);
+    expect(read.map((one) => Object.keys(one).sort())).toEqual([['id', 'place_id', 'published_at', 'state', 'week_of']]);
     expect((await ports.jon.list('shifts')).length).toBe(5);
+    expect(await refused(ports.jon.list('week_private'))).toBe('FORBIDDEN');
   });
 
   it('a change after that reaches the person it is about, and tells no colleague', async () => {
     const before = await look('lena', NEXT);
     expect(differencesIn(before.setUp, before.data, before.at)).toEqual([]);
     const theirs = before.at.shifts.find((one) => one.memberId === member('mia@A'))!;
-    await changeShift(ports.lena, before.at.week!, theirs, spanOf(ZONE, '2027-03-23', '11:00', '16:00'), tell);
+    await changeShift(ports.lena, before.at.week!, theirs, spanOf(ZONE, '2027-03-23', '11:00', '16:00'));
     const jons = before.at.shifts.find((one) => one.day === '2027-03-27')!;
-    await changeShift(ports.lena, before.at.week!, jons, { memberId: member('kai@A') }, tell);
-    const changes = async (ports_: Ports) => (await ports_.list('shift_notes')).map((one) => String(one['text'])).filter((one) => one.startsWith(CHANGE_SIGN));
-    expect(await changes(ports.mia)).toEqual([`${CHANGE_SIGN}2027-03-23 10:00-16:00 > 2027-03-23 11:00-16:00`]);
-    expect(await changes(ports.jon)).toEqual([`${CHANGE_SIGN}2027-03-27 22:00-06:00 > no shift`]);
-    expect(await changes(ports.kai)).toEqual([`${CHANGE_SIGN}no shift > 2027-03-27 22:00-06:00`]);
+    await changeShift(ports.lena, before.at.week!, jons, { memberId: member('kai@A') });
+    const jonsRows = await ports.jon.list('shifts');
+    const changes = async (ports_: Ports) => (await ports_.list('shift_notes')).map(noteIn).filter((one) => one.what === 'changed').map((one) => [one.change, one.was === null ? null : `${one.was.day} ${clockAt(ZONE, one.was.startsAt)}-${clockAt(ZONE, one.was.endsAt)} ${String(one.was.jobName)}`]);
+    expect(await changes(ports.mia)).toEqual([['changed', '2027-03-23 10:00-16:00 Bar']]);
+    expect(await changes(ports.jon)).toEqual([['taken', '2027-03-27 22:00-06:00 Bar']]);
+    expect(await changes(ports.kai)).toEqual([['given', null]]);
     // What a colleague reads of a changed shift says no more than of one that never changed.
-    const colleague = (await ports.jon.list('shifts')).find((one) => String(one['id']) === theirs.id)!;
-    expect([colleague['changed_since'], colleague['seen_at'] ?? null]).toEqual([false, null]);
+    const [colleague, other] = [theirs.id, before.at.shifts.at(-2)!.id].map((id) => Object.keys(jonsRows.find((one) => String(one['id']) === id)!));
+    expect(colleague).toEqual(other);
     const after = await look('lena', NEXT);
     const listed = () => differencesIn(after.setUp, after.data, after.at).map((one) => [one.memberId, one.before !== null, one.after !== null, one.seen]);
-    expect(listed()).toEqual([[member('mia@A'), true, true, false], [member('jon@A'), true, false, null], [member('kai@A'), false, true, false]]);
+    expect(listed()).toEqual([[member('mia@A'), true, true, false], [member('jon@A'), true, false, false], [member('kai@A'), false, true, false]]);
     await ports.mia.create('shift_notes', { shift_id: Number(theirs.id), member_id: Number(member('mia@A')), for_whom: 'lead', what: 'seen' });
     const seen = await look('lena', NEXT);
     expect(differencesIn(seen.setUp, seen.data, seen.at)[0]).toMatchObject({ memberId: member('mia@A'), seen: true });
+    // Of a shift that is somebody else's now, its former person says it too.
+    await ports.jon.create('shift_notes', { shift_id: Number(jons.id), member_id: Number(member('jon@A')), for_whom: 'lead', what: 'seen' });
+    const both = await look('lena', NEXT);
+    expect(differencesIn(both.setUp, both.data, both.at).map((one) => one.seen)).toEqual([true, true, false]);
   });
 
   it('called off stays in the week and can be passed on no more; the person is told', async () => {
     const { at } = await look('lena', NEXT);
     const shift = at.shifts.find((one) => one.memberId === member('mia@A'))!;
-    expect(await takeAway(ports.lena, at.week!, shift, tell)).toEqual({ told: true });
+    expect(await takeAway(ports.lena, at.week!, shift)).toEqual({ told: true });
     const after = (await look('lena', NEXT)).at.shifts.find((one) => one.id === shift.id)!;
     expect([after.state, after.memberId]).toEqual(['cancelled', member('mia@A')]);
-    expect((await ports.mia.list('shift_notes')).map((one) => one['text'])).toContain(`${CHANGE_SIGN}2027-03-23 11:00-16:00 > no shift`);
+    expect((await ports.mia.list('shift_notes')).map(noteIn).filter((one) => one.change === 'cancelled').map((one) => clockAt(ZONE, one.was!.startsAt))).toEqual(['11:00']);
+    expect((await ports.jon.list('shifts')).some((one) => String(one['id']) === shift.id)).toBe(false);
+    expect((await ports.mia.list('shifts')).some((one) => String(one['id']) === shift.id)).toBe(true);
     expect(await refused(ports.lena.remove('shifts', shift.id))).not.toBe('done');
   });
 
   it('a new shift in a week that is out is given at once, and one nobody has is open', async () => {
     const { at } = await look('lena', NEXT);
     const place = own.lena.places[0]!;
-    const given = await addShift(ports.lena, place, NEXT, at.week, draft(member('jon@A'), '2027-03-26', '08:00', '12:00'), tell);
-    const open = await addShift(ports.lena, place, NEXT, at.week, draft(null, '2027-03-26', '12:00', '16:00'), tell);
+    const given = await addShift(ports.lena, place, NEXT, at.week, draft(member('jon@A'), '2027-03-26', '08:00', '12:00'));
+    const open = await addShift(ports.lena, place, NEXT, at.week, draft(null, '2027-03-26', '12:00', '16:00'));
     expect([given.shift.state, given.told, open.shift.state]).toEqual(['assigned', true, 'open']);
-    const opened = await changeShift(ports.lena, at.week!, given.shift, { memberId: null }, tell);
+    const opened = await changeShift(ports.lena, at.week!, given.shift, { memberId: null });
     expect([opened.shift.state, opened.shift.memberId]).toEqual(['open', null]);
     // Late: three full days are not between Thursday evening's note and Friday a week later, four are.
     const rules = warningsIn(await look('lena', NEXT)).filter((one) => one.rule === 'late');
@@ -304,7 +321,7 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     const { at } = await look('lena', NEXT);
     const stale = { ...at.week!, state: 'draft' as const };
     const shift = at.shifts.find((one) => one.state === 'assigned') as Shift;
-    expect(await refused(changeShift(ports.lena, stale, { ...shift, state: 'draft' }, { memberId: null }, tell))).toBe('meanwhile published');
-    expect(await refused(addShift(ports.lena, own.lena.places[0]!, NEXT, stale, draft(null, '2027-03-26', '08:00', '12:00'), tell))).toBe('meanwhile published');
+    expect(await refused(changeShift(ports.lena, stale, { ...shift, state: 'draft' }, { memberId: null }))).toBe('meanwhile published');
+    expect(await refused(addShift(ports.lena, own.lena.places[0]!, NEXT, stale, draft(null, '2027-03-26', '08:00', '12:00')))).toBe('meanwhile published');
   });
 });

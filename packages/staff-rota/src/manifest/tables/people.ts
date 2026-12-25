@@ -28,6 +28,8 @@ const people: Doc = {
     text('source_table', 'Kept in', 96, { ...empty, rules: { tableRef: true } }),
     text('source_row', 'Kept as', 64, empty),
     bool('active', 'Works here', true),
+    // The planner's to read: a lead reads it of the people at their place, in `members`.
+    date('left_on', 'Last day at work', empty),
     madeAt,
   ],
 };
@@ -58,6 +60,8 @@ const members: Doc = {
     int('staff_no', 'Staff number', { ...empty, rules: { validation: { min: 1, max: 999999 } } }),
     bool('lead', 'Leads this place', false),
     bool('active', 'Works here', true),
+    // Without it a lead gives shifts to somebody who has left by then.
+    date('left_on', 'Last day at work', { ...empty, rules: follows('person_id', 'left_on') }),
     // A tap is kept even while its hours cannot be worked out: they are worked out later. Never switched off by a person.
     bool('taps_kept', 'Taps are always kept', true, { hidden: true }),
     // What the ledger writes for the door: the same at every place of the person, but for the hours of the week.
@@ -87,7 +91,6 @@ const personPrivate: Doc = {
     text('full_name', 'Full name', 120, { rules: { personal: true } }),
     text('email', 'Email', 254, { ...empty, rules: { ...personal, normalize: 'email', validation: { format: 'email' } } }),
     date('started_on', 'Started on', empty),
-    date('left_on', 'Left on', empty),
     text('note', 'Note', 500, { ...empty, rules: personal }),
   ],
 };

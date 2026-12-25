@@ -8,6 +8,7 @@ import { workNumbers, type Values as SettingValues } from '../../shared/numbers.
 import { addDays, dayAt, dayIn, momentOf, weekOf, type WeekStart } from '../../shared/time.ts';
 import type { Absence, CannotWork, PlannedShift } from '../../rules/index.ts';
 import type { DataFilter, DataRow } from '../shared/host.ts';
+import { shiftsElsewhere } from './elsewhere.ts';
 import type { Ports } from './ports.ts';
 
 export interface Place {
@@ -46,7 +47,7 @@ export interface Member {
   under18Until: string | null;
   /** The jobs somebody is trained for; none at all means nobody wrote it down, and nothing is said. */
   jobs: readonly string[];
-  /** The last day at work, for those who may read it. */
+  /** The last day at work. */
   leftOn: string | null;
 }
 export type ShiftState = 'draft' | 'open' | 'assigned' | 'cancelled';
@@ -58,7 +59,6 @@ export interface Shift extends PlannedShift {
   state: ShiftState;
   /** Without its break, as Adminium counts it. */
   minutes: number;
-  seenAt: number | null;
 }
 export type WeekState = 'draft' | 'published' | 'past';
 /** A warning somebody passed with "I know". */
@@ -87,20 +87,33 @@ export interface Week {
   /** Null before the week was published. */
   sent: readonly Sent[] | null;
 }
+/** What became of somebody's shift after the week went out: given to them, other than before, not theirs any more, or cancelled. */
+export type ChangeKind = 'given' | 'changed' | 'taken' | 'cancelled';
+/** A shift as it was before a change. What it is now stands in the shift itself. */
+export interface Was {
+  day: string;
+  startsAt: number;
+  endsAt: number;
+  breakMinutes: number;
+  jobName: string | null;
+}
 export interface Note {
   id: string;
   shiftId: string;
   memberId: string | null;
   forWhom: 'lead' | 'person';
-  what: 'note' | 'seen';
+  what: 'note' | 'changed' | 'seen';
   text: string;
   at: number;
+  /** Of a `changed` one only. */
+  change: ChangeKind | null;
+  was: Was | null;
 }
 
 /** Who is looking: only what the screens decide by. Rights are Adminium's to judge. */
 export interface Reader {
   userId: string;
-  /** Reaches every place, and may read when somebody leaves. */
+  /** Reaches every place. */
   planner: boolean;
 }
 
@@ -130,6 +143,8 @@ export interface WeekData {
   away: readonly (Absence & { memberId: string })[];
   cannot: readonly CannotWork[];
   notes: readonly Note[];
+  /** The shifts of these weeks whose person has another one then at a place this person may not read. */
+  elsewhere: ReadonlySet<string>;
 }
 
 const id = (value: unknown): string | null => (value === null || value === undefined || value === '' ? null : String(value));
@@ -158,44 +173,59 @@ export function shiftIn(row: DataRow, zoneOf: (placeId: string) => string): Shif
     breakMinutes: number(row['break_minutes']),
     minutes: number(row['planned_minutes']),
     state: (['draft', 'open', 'assigned', 'cancelled'] as const).find((one) => one === row['state']) ?? 'draft',
-    seenAt: momentOf(row['seen_at']),
   };
 }
 
-/** What is kept beside a week: who knows of which warning, and the week as it went out. */
+/** What is kept beside a week (`week_private`): who knows of which warning, and the week as it went out. Whoever reads the week does not read this. */
 export interface Kept {
   known: readonly Known[];
   sent: readonly Sent[] | null;
 }
-export function keptIn(value: unknown): Kept {
-  let read: unknown = value;
-  if (typeof value === 'string') {
-    try {
-      read = JSON.parse(value);
-    } catch {
-      read = null;
+export function keptIn(row: DataRow | undefined): Kept {
+  const rows = (value: unknown): Record<string, unknown>[] | null => {
+    let read: unknown = value;
+    if (typeof value === 'string') {
+      try {
+        read = JSON.parse(value);
+      } catch {
+        read = null;
+      }
     }
-  }
-  const kept = typeof read === 'object' && read !== null ? (read as { known?: unknown; sent?: unknown }) : {};
-  const rows = (list: unknown): Record<string, unknown>[] => (Array.isArray(list) ? list.filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null) : []);
+    return Array.isArray(read) ? read.filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null) : null;
+  };
   return {
-    known: rows(kept.known).map((one) => ({ key: words(one['key']), by: words(one['by']), at: words(one['at']) })),
-    sent: Array.isArray(kept.sent) ? rows(kept.sent).map((one) => ({ id: words(one['id']), member: words(one['member']), from: number(one['from']), to: number(one['to']), job: id(one['job']), pause: number(one['pause']) })) : null,
+    known: (rows(row?.['known']) ?? []).map((one) => ({ key: words(one['key']), by: words(one['by']), at: words(one['at']) })),
+    sent: rows(row?.['published_as'])?.map((one) => ({ id: words(one['id']), member: words(one['member']), from: number(one['from']), to: number(one['to']), job: id(one['job']), pause: number(one['pause']) })) ?? null,
   };
 }
-export const keptText = (kept: Kept): string => JSON.stringify(kept);
 
-export const weekIn = (row: DataRow): Week => ({
+/** A week with what is kept beside it, where that was read too. A week that is not out was sent to nobody, whatever a publishing that was cut short left behind. */
+export const weekIn = (row: DataRow, kept?: DataRow): Week => ({
   id: String(row['id']),
   placeId: String(row['place_id']),
   weekOf: dayIn(row['week_of']) ?? '',
   state: (['draft', 'published', 'past'] as const).find((one) => one === row['state']) ?? 'draft',
   publishedAt: momentOf(row['published_at']),
   publishedBy: id(row['published_by']),
-  ...keptIn(row['warnings_known']),
+  known: keptIn(kept).known,
+  sent: row['state'] === 'published' || row['state'] === 'past' ? keptIn(kept).sent : null,
 });
 
-const noteIn = (row: DataRow): Note => ({ id: String(row['id']), shiftId: String(row['shift_id']), memberId: id(row['member_id']), forWhom: row['for_whom'] === 'person' ? 'person' : 'lead', what: row['what'] === 'seen' ? 'seen' : 'note', text: words(row['text']), at: momentOf(row['created_at']) ?? 0 });
+export function noteIn(row: DataRow): Note {
+  const what = row['what'] === 'seen' || row['what'] === 'changed' ? row['what'] : 'note';
+  const [day, startsAt, endsAt] = [dayIn(row['was_day']), momentOf(row['was_starts']), momentOf(row['was_ends'])];
+  return {
+    id: String(row['id']),
+    shiftId: String(row['shift_id']),
+    memberId: id(row['member_id']),
+    forWhom: row['for_whom'] === 'person' ? 'person' : 'lead',
+    what,
+    text: words(row['text']),
+    at: momentOf(row['created_at']) ?? 0,
+    change: what !== 'changed' ? null : ((['given', 'changed', 'taken', 'cancelled'] as const).find((one) => one === row['change']) ?? 'changed'),
+    was: what !== 'changed' || day === null || startsAt === null || endsAt === null ? null : { day, startsAt, endsAt, breakMinutes: number(row['was_break']), jobName: id(row['was_job']) },
+  };
+}
 
 const inside = (column: string, ids: readonly string[]): DataFilter => ({ column, op: 'in', value: ids });
 
@@ -210,7 +240,7 @@ export async function loadSetUp(ports: Ports, reader: Reader): Promise<SetUp> {
   const [settings, jobs, templates] = await Promise.all([ports.list('settings'), ports.list('jobs'), ports.list('shift_templates', [{ column: 'active', op: 'eq', value: true }])]);
   const here = members.filter((row) => mine.some((place) => place.id === String(row['place_id'])));
   const ids = here.map((row) => String(row['id']));
-  const [details, trained, persons] = ids.length === 0 ? [[], [], []] : await Promise.all([ports.list('member_private', [inside('member_id', ids)]), ports.list('member_jobs', [inside('member_id', ids)]), reader.planner ? ports.list('person_private', [{ column: 'left_on', op: 'notEmpty' }]) : Promise.resolve([])]);
+  const [details, trained] = ids.length === 0 ? [[], []] : await Promise.all([ports.list('member_private', [inside('member_id', ids)]), ports.list('member_jobs', [inside('member_id', ids)])]);
   return {
     reader,
     settings: settings[0] ?? {},
@@ -232,7 +262,7 @@ export async function loadSetUp(ports: Ports, reader: Reader): Promise<SetUp> {
           agreed: agreed === null ? null : Math.round(Number(agreed) * 60),
           under18Until: dayIn(own?.['under_18_until']),
           jobs: trained.filter((one) => String(one['member_id']) === String(row['id'])).map((one) => String(one['job_id'])),
-          leftOn: dayIn(persons.find((one) => String(one['person_id']) === String(row['person_id']))?.['left_on']),
+          leftOn: dayIn(row['left_on']),
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
@@ -241,7 +271,7 @@ export async function loadSetUp(ports: Ports, reader: Reader): Promise<SetUp> {
 
 /** The week around a day at some places. `day` is any day of it: two places may begin their weeks on different days. */
 export async function loadWeek(ports: Ports, setUp: SetUp, places: readonly Place[], day: string): Promise<WeekData> {
-  if (places.length === 0) return { weeks: [], around: [], away: [], cannot: [], notes: [] };
+  if (places.length === 0) return { weeks: [], around: [], away: [], cannot: [], notes: [], elsewhere: new Set() };
   const starts = places.map((place) => ({ place, weekOf: weekOf(day, place.starts) }));
   const first = starts.map((one) => one.weekOf).sort()[0]!;
   const last = addDays(starts.map((one) => one.weekOf).sort().at(-1)!, 6);
@@ -262,13 +292,19 @@ export async function loadWeek(ports: Ports, setUp: SetUp, places: readonly Plac
   const zoneOf = (placeId: string): string => setUp.places.find((place) => place.id === placeId)?.zone ?? places[0]!.zone;
   const seen = new Set<string>();
   const shifts = [...shiftRows, ...otherRows].map((row) => shiftIn(row, zoneOf)).filter((shift) => !seen.has(shift.id) && seen.add(shift.id) !== undefined);
+  const keptRows = weekRows.length === 0 ? [] : await ports.list('week_private', [inside('week_id', weekRows.map((row) => String(row['id'])))]);
   const weeks = starts.map(({ place, weekOf: from }): PlaceWeek => {
-    const row = weekRows.map(weekIn).find((week) => week.placeId === place.id && week.weekOf === from) ?? null;
+    const row = weekRows.map((one) => weekIn(one, keptRows.find((kept) => String(kept['week_id']) === String(one['id'])))).find((week) => week.placeId === place.id && week.weekOf === from) ?? null;
     return { place, weekOf: from, week: row, shifts: row === null ? [] : shifts.filter((shift) => shift.weekId === row.id).sort((a, b) => a.startsAt - b.startsAt || Number(a.id) - Number(b.id)) };
   });
   const own = new Set(weeks.flatMap((one) => one.shifts.map((shift) => shift.id)));
   const numbers = [...own].map(Number);
-  const notes = numbers.length === 0 ? [] : (await ports.list('shift_notes', [{ column: 'shift_id', op: 'gte', value: Math.min(...numbers) }, { column: 'shift_id', op: 'lte', value: Math.max(...numbers) }])).map(noteIn).filter((note) => own.has(note.shiftId));
+  const [noteRows, elsewhere] = await Promise.all([
+    numbers.length === 0 ? none : ports.list('shift_notes', [{ column: 'shift_id', op: 'gte', value: Math.min(...numbers) }, { column: 'shift_id', op: 'lte', value: Math.max(...numbers) }]),
+    // A planner reads every place, and sees for themselves.
+    setUp.reader.planner ? new Set<string>() : shiftsElsewhere(ports, weeks),
+  ]);
+  const notes = noteRows.map(noteIn).filter((note) => own.has(note.shiftId));
   const personOf = (memberId: unknown): string => members.find((one) => one.id === String(memberId))?.personId ?? '';
   const part = (value: unknown): 'full' | 'am' | 'pm' => (value === 'am' || value === 'pm' ? value : 'full');
   const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -281,6 +317,7 @@ export async function loadWeek(ports: Ports, setUp: SetUp, places: readonly Plac
       return { personId: personOf(row['member_id']), ...(on !== null ? { day: on } : { weekday: every }), ...(from === null ? {} : { from }), ...(to === null ? {} : { to }), ...(until === null ? {} : { until }) };
     }),
     notes,
+    elsewhere,
   };
 }
 

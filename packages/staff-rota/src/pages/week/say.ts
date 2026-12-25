@@ -2,8 +2,7 @@
 import type { Warning } from '../../rules/index.ts';
 import { addDays, dayNumber } from '../../shared/time.ts';
 import type { AddOnTranslate } from '../shared/host.ts';
-import type { Draft } from './acts.ts';
-import type { SetUp } from './data.ts';
+import type { Note, SetUp } from './data.ts';
 import { clockAt, hm } from './when.ts';
 
 export interface Say {
@@ -53,6 +52,8 @@ export function warningText(t: AddOnTranslate, warning: Warning, jobName: (jobId
       return t('week.rule.away', '{count, plural, one {Away. A shift is planned} other {Away. # shifts are planned}}', { count });
     case 'twice':
       return t('week.rule.twice', 'Two shifts at the same time');
+    case 'busy':
+      return t('week.rule.busy', 'Already busy at this time');
     case 'left':
       return t('week.rule.left', '{count, plural, one {Does not work here by then. A shift is planned} other {Does not work here by then. # shifts are planned}}', { count });
     case 'cannot':
@@ -96,13 +97,19 @@ export function warningTitle(t: AddOnTranslate, say: Say, setUp: SetUp, warning:
 
 export const span = (shift: { zone: string; startsAt: number; endsAt: number }): string => `${clockAt(shift.zone, shift.startsAt)}–${clockAt(shift.zone, shift.endsAt)}`;
 
-/** One shift, as the message about it says it. */
-export const shiftText = (say: Say, jobName: (jobId: string) => string, zone: string, draft: Draft): string => `${say.day(draft.day)}, ${span({ zone, ...draft })}${draft.jobId === null ? '' : `, ${jobName(draft.jobId)}`}`;
+/** A shift as somebody reads it in a sentence: the day, the times and the job. */
+export const shiftText = (say: Say, zone: string, shift: { day: string; startsAt: number; endsAt: number; jobName: string | null }): string => `${say.day(shift.day)}, ${span({ zone, ...shift })}${shift.jobName === null ? '' : `, ${shift.jobName}`}`;
 
-/** What the person of a shift reads when it changes after the week went out. */
-export function changeText(t: AddOnTranslate, say: Say, jobName: (jobId: string) => string, zone: string, before: Draft | null, after: Draft | null): string {
-  const said = (draft: Draft): string => shiftText(say, jobName, zone, draft);
-  if (after === null) return before === null ? '' : t('week.told.gone', 'You do not have this shift any more: {before}', { before: said(before) });
-  if (before === null) return t('week.told.new', 'You have a new shift: {after}', { after: said(after) });
-  return t('week.told.changed', 'Your shift has changed: {after}. It was: {before}', { after: said(after), before: said(before) });
+/**
+ * What became of a shift, as its person reads it, in their own language: from
+ * the note and the shift as it is now. `now` is left out where they do not
+ * read the shift any more.
+ */
+export function changeText(t: AddOnTranslate, say: Say, zone: string, note: Pick<Note, 'change' | 'was'>, now: { day: string; startsAt: number; endsAt: number; jobName: string | null } | null): string {
+  const [before, after] = [note.was === null ? null : shiftText(say, zone, note.was), now === null ? null : shiftText(say, zone, now)];
+  if (note.change === 'cancelled' && before !== null) return t('week.told.cancelled', 'This shift is cancelled: {before}', { before });
+  if ((note.change === 'taken' || after === null) && before !== null) return t('week.told.gone', 'You do not have this shift any more: {before}', { before });
+  if (after === null) return t('week.told.none', 'You do not have this shift any more.');
+  if (note.change === 'given' || before === null) return t('week.told.new', 'You have a new shift: {after}', { after });
+  return t('week.told.changed', 'Your shift has changed: {after}. It was: {before}', { after, before });
 }

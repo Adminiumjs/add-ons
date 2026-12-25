@@ -1,7 +1,8 @@
 /**
  * TWO LEDGERS. `hours`: a tap, or a correction a lead said yes to, becomes
  * stays at work, their versions, the hours of the week and what the tablet
- * says. `away`: another app says somebody is away, and nothing about why.
+ * says. `days`: another app says somebody is away, and nothing about why; and
+ * a lead asks whether somebody is busy elsewhere, and hears yes or nothing.
  *
  * Every read is short: the two days a tap can belong to and the day after,
  * for one person. The person is locked, so a tap on the tablet, a tap on the
@@ -76,6 +77,17 @@ const days: Doc = {
         { as: 'mine', table: 'away', by: [{ column: 'receipt_id', from: 'receipt.id' }] },
       ],
       locks: [{ read: 'people', column: 'id', table: 'people' }],
+    },
+    // Asked before a shift is given: only ever tried, never saved, and answered with yes or nothing.
+    busy: {
+      inputs: { ask: 'link', person: 'link?', before: 'date?', on: 'date?', after: 'date?' },
+      phases: ['post'],
+      reads: [
+        { as: 'lines', table: 'busy_lines', by: [{ column: 'ask_id', from: 'input.ask' }] },
+        { as: 'shifts', table: 'shifts', by: [{ column: 'person_id', from: 'input.person' }, day('day')], where: [{ column: 'state', in: ['draft', 'assigned'] }] },
+      ],
+      locks: [{ read: 'lines', column: 'person_id', table: 'people' }],
+      writes: ['away'],
     },
   },
 };

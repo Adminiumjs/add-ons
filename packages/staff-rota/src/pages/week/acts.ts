@@ -10,8 +10,8 @@
  */
 import { addDays, dayAt, dayNumber } from '../../shared/time.ts';
 import type { DataRow, DataValue } from '../shared/host.ts';
-import { CHANGE_SIGN, isChange, memberOf, signatureOf } from './check.ts';
-import { keptText, shiftIn, weekIn, type Known, type Note, type Place, type Sent, type SetUp, type Shift, type Week } from './data.ts';
+import { memberOf, signatureOf } from './check.ts';
+import { keptIn, shiftIn, weekIn, type ChangeKind, type Known, type Note, type Place, type Sent, type SetUp, type Shift, type Week } from './data.ts';
 import { Refusal, refusalOf, type Ports, type Values } from './ports.ts';
 import { onDay } from './when.ts';
 
@@ -39,9 +39,6 @@ export interface Draft {
   breakMinutes: number;
 }
 export type Edit = Partial<Draft>;
-
-/** The words of a change, for the person it is told to; written by the screen, in the planner's language. */
-export type Tell = (change: { before: Draft | null; after: Draft | null }) => string;
 
 const iso = (at: number): string => new Date(at).toISOString();
 const key = (id: string | null): DataValue => (id === null ? null : /^\d+$/.test(id) ? Number(id) : id);
@@ -81,13 +78,14 @@ async function theWeek(ports: Ports, place: Place, weekOf: string, seen: Week | 
   return week;
 }
 
-/** What somebody is told of a change to a week that is out. A note that cannot be saved does not take the change back. */
-async function tellThem(ports: Ports, shiftId: string, tell: Tell, before: Draft | null, after: Draft | null): Promise<boolean> {
-  const notes: { memberId: string; text: string }[] = [];
-  if (before?.memberId != null && before.memberId !== after?.memberId) notes.push({ memberId: before.memberId, text: tell({ before, after: null }) });
-  if (after?.memberId != null) notes.push({ memberId: after.memberId, text: tell({ before: before?.memberId === after.memberId ? before : null, after }) });
+/** What somebody is told of a change to a week that is out: what the shift was, and never in words, so that each reads it in their own language. A note that cannot be saved does not take the change back. */
+async function tellThem(ports: Ports, shiftId: string, before: Shift | null, after: Draft | null): Promise<boolean> {
+  const was = (shift: Shift): Values => ({ was_day: shift.day, was_starts: iso(shift.startsAt), was_ends: iso(shift.endsAt), was_job: shift.jobName, was_break: shift.breakMinutes });
+  const notes: { memberId: string; change: ChangeKind; values: Values }[] = [];
+  if (before !== null && before.memberId !== null && before.memberId !== after?.memberId) notes.push({ memberId: before.memberId, change: after === null ? 'cancelled' : 'taken', values: was(before) });
+  if (after !== null && after.memberId !== null) notes.push(before?.memberId === after.memberId ? { memberId: after.memberId, change: 'changed', values: was(before) } : { memberId: after.memberId, change: 'given', values: {} });
   try {
-    for (const note of notes) await ports.create('shift_notes', { shift_id: key(shiftId), member_id: key(note.memberId), for_whom: 'person', text: `${CHANGE_SIGN}${note.text}`.slice(0, 500) });
+    for (const note of notes) await ports.create('shift_notes', { shift_id: key(shiftId), member_id: key(note.memberId), for_whom: 'person', what: 'changed', change: note.change, ...note.values });
     return true;
   } catch {
     return false;
@@ -100,12 +98,12 @@ export interface Saved {
   told: boolean;
 }
 
-export async function addShift(ports: Ports, place: Place, weekOf: string, seen: Week | null, draft: Draft, tell: Tell): Promise<Saved> {
+export async function addShift(ports: Ports, place: Place, weekOf: string, seen: Week | null, draft: Draft): Promise<Saved> {
   const week = await theWeek(ports, place, weekOf, seen);
   const out = week.state !== 'draft';
   const values: Values = { week_id: key(week.id), place_id: key(place.id), ...valuesOf(draft), ...(out ? { state: draft.memberId === null ? 'open' : 'assigned' } : {}) };
   const shift = fresh(await ports.create('shifts', values), place.zone);
-  return { shift, told: out ? await tellThem(ports, shift.id, tell, null, draft) : true };
+  return { shift, told: out ? await tellThem(ports, shift.id, null, draft) : true };
 }
 
 /** The shift as it is now; stops when it is no longer as it was seen. */
@@ -124,7 +122,7 @@ async function one(ports: Ports, table: 'shifts' | 'weeks', id: string, values: 
   throw new Refusal(result?.error ?? { code: 'CLIENT_ERROR', message: '' });
 }
 
-export async function changeShift(ports: Ports, week: Week, seen: Shift, edit: Edit, tell: Tell, notes: readonly Note[] = []): Promise<Saved> {
+export async function changeShift(ports: Ports, week: Week, seen: Shift, edit: Edit, notes: readonly Note[] = []): Promise<Saved> {
   await asSeen(ports, seen, week);
   const before = draftOf(seen);
   const after: Draft = { ...before, ...edit };
@@ -137,7 +135,7 @@ export async function changeShift(ports: Ports, week: Week, seen: Shift, edit: E
     for (const note of notes) if (note.shiftId === seen.id && note.forWhom === 'person' && note.memberId === null) await ports.update('shift_notes', note.id, { member_id: key(after.memberId) }).catch(() => undefined);
   }
   const row = await ports.get('shifts', seen.id);
-  return { shift: row === null ? { ...seen, ...after } : fresh(row, seen.zone), told: out ? await tellThem(ports, seen.id, tell, before, after) : true };
+  return { shift: row === null ? { ...seen, ...after } : fresh(row, seen.zone), told: out ? await tellThem(ports, seen.id, seen, after) : true };
 }
 
 /** A gap in a week that is out, shown to those who can ask for it. */
@@ -147,7 +145,7 @@ export async function offerShift(ports: Ports, week: Week, seen: Shift): Promise
 }
 
 /** Out of a week nobody has seen a shift goes for good; out of one that is out it stays, called off, and its person is told. */
-export async function takeAway(ports: Ports, week: Week, seen: Shift, tell: Tell): Promise<{ told: boolean }> {
+export async function takeAway(ports: Ports, week: Week, seen: Shift): Promise<{ told: boolean }> {
   await asSeen(ports, seen, week);
   if (seen.state === 'draft') {
     for (const note of await ports.list('shift_notes', [{ column: 'shift_id', op: 'eq', value: key(seen.id) }])) await ports.remove('shift_notes', String(note['id']));
@@ -156,7 +154,7 @@ export async function takeAway(ports: Ports, week: Week, seen: Shift, tell: Tell
   }
   // Nobody has seen it, though it can no longer be removed: a week whose publishing was cut short.
   await one(ports, 'shifts', seen.id, { state: 'cancelled' }, seen.state);
-  return { told: week.state === 'draft' ? true : await tellThem(ports, seen.id, tell, draftOf(seen), null) };
+  return { told: week.state === 'draft' ? true : await tellThem(ports, seen.id, seen, null) };
 }
 
 export interface Copied {
@@ -180,8 +178,11 @@ export async function copyWeek(ports: Ports, setUp: SetUp, place: Place, from: s
   if (target !== null) {
     if (target.state !== 'draft') throw new Meanwhile('published', target);
     if (seen === null) throw new Meanwhile('week');
-    // An empty week makes room for the copy. One that has a shift by now cannot be removed, and stays.
+    // An empty week makes room for the copy. One that has a shift by now stays, with what is kept beside it.
+    if ((await shiftsOf(ports, target, place)).length > 0) throw new Meanwhile('week');
     try {
+      const kept = await keptRow(ports, target.id);
+      if (kept !== null) await ports.remove('week_private', String(kept['id']));
       await ports.remove('weeks', target.id);
     } catch {
       throw new Meanwhile('week');
@@ -227,13 +228,28 @@ export async function emptyWeek(ports: Ports, place: Place, { week, shifts }: Co
   }
 }
 
+/** The row beside a week, which nobody on the staff reads. */
+const keptRow = async (ports: Ports, weekId: string): Promise<DataRow | null> => (await ports.list('week_private', [{ column: 'week_id', op: 'eq', value: key(weekId) }]))[0] ?? null;
+async function keep(ports: Ports, weekId: string, values: Values): Promise<void> {
+  let had = await keptRow(ports, weekId);
+  if (had === null) {
+    try {
+      return void (await ports.create('week_private', { week_id: key(weekId), ...values }));
+    } catch (caught) {
+      // Two people at once: the row is there by now.
+      if (refusalOf(caught).code !== 'UNIQUE_VIOLATION') throw caught;
+      had = await keptRow(ports, weekId);
+      if (had === null) throw new Meanwhile('gone');
+    }
+  }
+  await ports.update('week_private', String(had['id']), values);
+}
+
 /** "I know": the rule with its numbers, who and when. What somebody else passed meanwhile stays. */
 export async function passWarnings(ports: Ports, week: Week, keys: readonly string[], userId: string, now: number): Promise<readonly Known[]> {
-  const row = await ports.get('weeks', week.id);
-  if (row === null) throw new Meanwhile('gone');
-  const { known, sent } = weekIn(row);
+  const { known } = keptIn((await keptRow(ports, week.id)) ?? undefined);
   const next = [...known, ...keys.filter((one) => !known.some((had) => had.key === one)).map((one) => ({ key: one, by: userId, at: iso(now) }))];
-  await ports.update('weeks', week.id, { warnings_known: keptText({ known: next, sent }) });
+  await keep(ports, week.id, { known: JSON.stringify(next) });
   return next;
 }
 
@@ -282,9 +298,10 @@ export async function publishWeek(ports: Ports, { place, week, shifts, offer, on
   await moveAll(ports, given, 'assigned', step);
   await moveAll(ports, gaps, 'open', step);
   const sent = stored.filter((shift) => shift.memberId !== null && shift.state !== 'cancelled').map((shift): Sent => ({ id: shift.id, member: shift.memberId!, from: shift.startsAt, to: shift.endsAt, job: shift.jobId, pause: shift.breakMinutes }));
+  // Before the week itself: once it is out, every change is measured against this.
+  await keep(ports, week.id, { published_as: JSON.stringify(sent) });
   try {
-    const known = weekIn((await ports.get('weeks', week.id)) ?? {}).known;
-    await one(ports, 'weeks', week.id, { state: 'published', warnings_known: keptText({ known, sent }) }, 'draft');
+    await one(ports, 'weeks', week.id, { state: 'published' }, 'draft');
   } catch (caught) {
     if (caught instanceof Meanwhile) throw new Meanwhile('published', (await weekRow(ports, place.id, week.weekOf)) ?? undefined);
     throw caught;
@@ -302,7 +319,7 @@ export async function saveNote(ports: Ports, shift: Shift, forWhom: Note['forWho
   if (had !== undefined) return void (await ports.update('shift_notes', had.id, { text: words }));
   await ports.create('shift_notes', { shift_id: key(shift.id), member_id: forWhom === 'person' ? key(shift.memberId) : null, for_whom: forWhom, text: words });
 }
-export const noteOf = (notes: readonly Note[], shift: Shift, forWhom: Note['forWhom']): Note | undefined => notes.find((note) => note.shiftId === shift.id && note.forWhom === forWhom && note.what === 'note' && !isChange(note) && (forWhom === 'lead' ? note.memberId === null : note.memberId === shift.memberId));
+export const noteOf = (notes: readonly Note[], shift: Shift, forWhom: Note['forWhom']): Note | undefined => notes.find((note) => note.shiftId === shift.id && note.forWhom === forWhom && note.what === 'note' && (forWhom === 'lead' ? note.memberId === null : note.memberId === shift.memberId));
 /** What staff wrote to the lead about this shift. */
 export const notesFromStaff = (notes: readonly Note[], shift: Shift): readonly Note[] => notes.filter((note) => note.shiftId === shift.id && note.forWhom === 'lead' && note.memberId !== null && note.what === 'note' && note.text !== '');
 

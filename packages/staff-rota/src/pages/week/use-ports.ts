@@ -2,7 +2,7 @@
 import { useMemo, useRef } from 'react';
 
 import { asDataError, listAll, useRead, useTreeWrite, useWrite } from '../shared/host.ts';
-import { Refusal, type Ports } from './ports.ts';
+import { busyIn, Refusal, type Ports } from './ports.ts';
 
 /**
  * Whatever the kit throws, as a refusal with Adminium's code. Too many
@@ -24,10 +24,11 @@ async function said<T>(act: () => Promise<T>, tries = 3): Promise<T> {
 /** The same ports on every draw: the kit hands new objects while it saves, and a screen that keyed its reading on those would read without end. */
 export function usePorts(): Ports {
   const read = useRead();
-  const at = { weeks: useWrite('weeks'), shifts: useWrite('shifts'), shift_notes: useWrite('shift_notes') };
+  const at = { weeks: useWrite('weeks'), week_private: useWrite('week_private'), shifts: useWrite('shifts'), shift_notes: useWrite('shift_notes') };
   const tree = useTreeWrite('weeks');
-  const latest = useRef({ at, tree });
-  latest.current = { at, tree };
+  const asks = useTreeWrite('busy_asks');
+  const latest = useRef({ at, tree, asks });
+  latest.current = { at, tree, asks };
   return useMemo<Ports>(() => {
     const now = () => latest.current;
     return {
@@ -39,6 +40,7 @@ export function usePorts(): Ports {
       changeEach: async (table, keys, values, from) =>
         (await said(() => now().at[table].updateEach(keys, values, { from }))).map((one) => (one.ok ? { key: String(one.key), ok: true } : { key: String(one.key), ok: false, ...('error' in one ? { error: one.error } : {}) })),
       remove: (table, key) => said(() => now().at[table].remove(key), 16),
+      busy: async (placeId, lines) => busyIn(await said(() => now().asks.dryRun({ values: { place_id: placeId }, children: { busy_lines: lines.map((one) => ({ values: one })) } }))),
     };
   }, [read]);
 }

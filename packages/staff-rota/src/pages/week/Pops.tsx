@@ -11,6 +11,7 @@ import type { Ports } from './ports.ts';
 import { jobNameOf, type Target } from './rows.ts';
 import { span, warningText, type Say } from './say.ts';
 import { againstText } from './Shift.tsx';
+import { useBusyThen } from './use-elsewhere.ts';
 import { hm, spanOf } from './when.ts';
 import { shownOn } from './WeekTable.tsx';
 
@@ -51,6 +52,8 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
   const jobName = (id: string): string => setUp.jobs.find((job) => job.id === id)?.name ?? '';
   const [also, setAlso] = useState<readonly string[]>('day' in one ? [one.day] : []);
   const [sources, setSources] = useState<readonly string[] | null>(null);
+  const place = judged.find((other) => 'placeId' in one && other.at.place.id === one.placeId)?.at;
+  const busyThen = useBusyThen(ports, setUp, place, one.kind === 'gap' ? (place?.shifts.find((other) => other.id === one.shiftId) ?? null) : null);
   const copyPlace = one.kind === 'copy' ? one.placeId : null;
   useEffect(() => {
     if (copyPlace === null) return;
@@ -63,7 +66,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
       here = false;
     };
   }, [copyPlace]);
-    const pop = { closeLabel: t('week.close', 'Close'), anchor: one.anchor, narrow: phone, onClose };
+  const pop = { closeLabel: t('week.close', 'Close'), anchor: one.anchor, narrow: phone, onClose };
   if (one.kind === 'publish')
     return (
       <Pop {...pop} title={t('week.publish', 'Publish')}>
@@ -159,7 +162,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
   if (shift === undefined) return null;
   const about = [span(shift), jobNameOf(setUp, shift)].filter((part) => part !== '').join(', ');
   if (one.kind === 'gap' && !over(at)) {
-    const order = candidatesFor({ setUp, data, at, now }, shift);
+    const order = candidatesFor({ setUp, data, at, now }, shift, busyThen);
     return (
       <Pop {...pop} title={`${say.day(shift.day)}, ${span(shift)}`}>
         <p className="srw-sub srw-under">

@@ -133,8 +133,8 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
   });
 
   it('shows payroll what was approved, and no absence, no tap and no request', async () => {
-    expect(await world.rows('sheets', crew.pat)).toEqual([]);
-    for (const table of ['taps', 'away', 'availability', 'requests', 'shift_notes', 'shifts']) refused(await crew.pat.send('GET', world.at(table)));
+    for (const table of ['sheets', 'stints']) expect(await world.rows(table, crew.pat), table).toEqual([]);
+    for (const table of ['taps', 'away', 'availability', 'requests', 'shift_notes', 'shifts', 'members', 'stint_versions', 'corrections']) refused(await crew.pat.send('GET', world.at(table)));
   });
 
   describe('what somebody may write', () => {
@@ -276,11 +276,8 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
       // Seen: a note of their own on their own shift, never on a colleague's.
       ok(await world.save('shift_notes', { shift_id: shiftOfJon['id'], member_id: crew.id('jon@A'), for_whom: 'lead', what: 'seen' }, undefined, crew.jon));
       for (const caller of [crew.mia, crew.lena]) refused(await world.save('shift_notes', { shift_id: shiftOfJon['id'], member_id: crew.id('jon@A'), for_whom: 'lead', what: 'seen' }, undefined, caller));
-      // Nor for a colleague under one's own name, nor a word in somebody else's or in nobody's.
-      refused(await world.save('shift_notes', { shift_id: shiftOfJon['id'], member_id: crew.id('mia@A'), for_whom: 'lead', what: 'seen' }, undefined, crew.mia));
+      // Nor a word in somebody else's name, or in nobody's.
       refused(await world.save('shift_notes', { shift_id: shiftOfJon['id'], for_whom: 'lead', text: 'About Jon' }, undefined, crew.mia));
-      expect((await world.row('shifts', shiftOfMia['id']))['seen_at'] ?? null).toBeNull();
-      expect((await world.row('shifts', shiftOfJon['id']))['seen_at']).toBeTruthy();
       const open = ok(await world.save('shifts', { week_id: shiftOfJon['week_id'], day: '2027-01-02', starts_at: '2027-01-02T13:00:00.000Z', ends_at: '2027-01-02T19:00:00.000Z', state: 'open' }, undefined, crew.lena)).data;
       ok(await world.save('shift_notes', { shift_id: open['id'], for_whom: 'lead', text: 'Needs two' }, undefined, crew.lena));
     });

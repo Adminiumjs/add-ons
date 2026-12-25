@@ -1,5 +1,5 @@
 /** The week as it is meant to be: shifts, notes on them, and what people ask of each other. Staff write no shift by any way. */
-import { account, bool, date, empty, fk, follows, int, madeAt, moment, one, pk, stamped, taken, text, words, type Doc } from '../words.ts';
+import { account, date, empty, fk, follows, int, madeAt, moment, one, pk, quietly, stamped, taken, text, words, type Doc } from '../words.ts';
 
 const weeks: Doc = {
   ref: 'weeks',
@@ -24,19 +24,48 @@ const weeks: Doc = {
     one('state', 'State', { draft: 'Draft', published: 'Published', past: 'Past' }, { default: 'draft' }),
     moment('published_at', 'Published at', { ...empty, rules: stamped('now', 'state', ['published']) }),
     account('published_by', 'Published by', stamped('user-id', 'state', ['published'])),
-    int('version', 'Version', { default: 1 }),
-    // The warnings somebody passed with "I know": the rule, the number, who and when.
-    { ref: 'warnings_known', type: 'json', nullable: true, label: words('Warnings known') },
     madeAt,
   ],
 };
 
+/**
+ * What a planner keeps beside a week: whose warnings somebody passed, and the
+ * week as it went out. A warning names an absence, or that somebody is under
+ * 18, and everybody at the place reads the week: so this is a row of its own,
+ * for the planner and the lead of the place, and never a column of the week.
+ */
+const weekPrivate: Doc = {
+  ref: 'week_private',
+  label: words('Kept beside a week'),
+  labelPlural: words('Kept beside the weeks'),
+  belongs: [{ via: 'week_id' }],
+  columns: [
+    pk,
+    fk('week_id', 'Week', 'weeks', { unique: true }),
+    // The warnings somebody passed with "I know": the rule, the number, who and when.
+    { ref: 'known', type: 'json', nullable: true, label: words('Warnings known') },
+    // The shifts as they were published: what a change is measured against.
+    { ref: 'published_as', type: 'json', nullable: true, label: words('As published') },
+    madeAt,
+  ],
+};
+
+const inState = (state: string, then: unknown, other: unknown): Doc => ({ if: [{ eq: ['state', state] }, then, other] });
+const seenBy = inState('open', 1, inState('assigned', 1, inState('cancelled', 2, 0)));
+/** Who of the staff reads a shift: 1 everybody at the place, 2 its own person, 0 nobody. A limit looks at one column only, so the week and the shift are one number here. */
+const shown = int('shown', 'Shown to', { ...empty, hidden: true, rules: { formula: { if: [{ eq: ['week_state', 'published'] }, seenBy, { if: [{ eq: ['week_state', 'past'] }, seenBy, 0] }] } } });
+
+/**
+ * Colleagues read a shift, so nothing stands here that says it was another
+ * one before, or whether its person has seen that: those are notes
+ * (`shift_notes`), each with one reader.
+ */
 const shifts: Doc = {
   ref: 'shifts',
   label: words('Shift'),
   labelPlural: words('Shifts'),
   keyField: 'day',
-  indexes: [['member_id', 'day'], ['week_id', 'member_id'], ['place_id', 'starts_at']],
+  indexes: [['member_id', 'day'], ['person_id', 'day'], ['week_id', 'member_id'], ['place_id', 'starts_at']],
   belongs: [{ via: 'place_id' }],
   states: {
     column: 'state',
@@ -58,6 +87,7 @@ const shifts: Doc = {
     // Somebody who works at this place: never a membership of another one.
     fk('member_id', 'Membership', 'members', { ...empty, rules: { linkable: { same: [{ column: 'place_id', as: 'place_id' }] } } }),
     fk('person_id', 'Person', 'people', { ...empty, rules: follows('member_id', 'person_id') }),
+    { ...account('user_id', 'Account', follows('person_id', 'user_id')), hidden: true },
     fk('job_id', 'Job', 'jobs', empty),
     text('job_name', 'Job name', 60, { ...empty, rules: follows('job_id', 'name') }),
     date('day', 'Day'),
@@ -68,33 +98,48 @@ const shifts: Doc = {
     // A bound compares days, not times, so a shift that ends before it begins, or is all break, is refused here: the number it would give fits no column, and Adminium names the times.
     int('backwards', 'Ends before it begins', { ...empty, hidden: true, rules: { formula: { max: [0, { mul: [{ coalesce: ['planned_minutes', -1] }, -10000000000] }] } } }),
     one('state', 'State', { draft: 'Draft', open: 'Open', assigned: 'Given', cancelled: 'Cancelled' }, { default: 'draft' }),
-    bool('changed_since', 'Changed since published', false),
-    moment('seen_at', 'Change seen at', { ...empty, rules: { rollup: { from: 'shift_notes', via: 'shift_id', latest: { of: 'created_at', by: 'created_at' }, where: { column: 'what', eq: 'seen' } } } }),
-    madeAt,
-  ],
+    shown,
+  ].map((column) => (column === pk ? column : quietly(column))),
 };
 
 /**
  * A note has one reader, so it is no column of the shift: what is for the
- * lead is never read by staff. A note does not move on with the
- * shift to its next person. "Seen" is a note too: staff may add one and
- * change no shift.
+ * lead is never read by staff. A note does not move on with the shift to its
+ * next person.
+ *
+ * `changed`: what became of somebody's shift after the week went out. It
+ * holds what the shift was, in columns and not in words, so each reader gets
+ * it in their own language; what it is now stands in the shift. `seen`: the
+ * person has read what was changed for them on this shift until then.
+ *
+ * A note belongs to the place of its shift, not to the membership it names:
+ * who leads one place would else read what the lead of another wrote about
+ * them.
  */
 const shiftNotes: Doc = {
   ref: 'shift_notes',
   label: words('Note'),
   labelPlural: words('Notes'),
-  belongs: [{ via: 'member_id' }, { via: 'shift_id' }],
+  indexes: [['shift_id', 'member_id']],
+  belongs: [{ via: 'shift_id' }],
   columns: [
     pk,
     fk('shift_id', 'Shift', 'shifts'),
     // Whose note it is: the writer's own membership, or the person a lead writes to. Empty on a shift nobody has.
     fk('member_id', 'Membership', 'members', empty),
-    fk('has_shift', 'Has the shift', 'members', { ...empty, hidden: true, rules: taken('shift_id', 'member_id') }),
+    fk('person_id', 'Person', 'people', { ...empty, hidden: true, rules: follows('member_id', 'person_id') }),
+    { ...account('user_id', 'Account', follows('person_id', 'user_id')), hidden: true },
     one('for_whom', 'For', { lead: 'The lead', person: 'The person' }, { default: 'lead' }),
-    // Only the person of the shift can say they have seen it.
-    one('what', 'What', { note: 'Note', seen: 'Seen' }, { default: 'note', rules: { changes: [{ to: ['seen'], by: 'has_shift.user_id' }] } }),
+    // Only the person themselves can say they have seen it.
+    one('what', 'What', { note: 'Note', changed: 'Changed', seen: 'Seen' }, { default: 'note', rules: { changes: [{ to: ['seen'], by: 'member_id.user_id' }] } }),
     text('text', 'Text', 500, empty),
+    // Given to them, other times or another job, given to somebody else, or called off.
+    one('change', 'Change', { given: 'Given', changed: 'Other than before', taken: 'Not theirs any more', cancelled: 'Cancelled' }, { ...empty, rules: { requiredWhen: { column: 'what', in: ['changed'] } } }),
+    date('was_day', 'Day before the change', empty),
+    moment('was_starts', 'Start before the change', empty),
+    moment('was_ends', 'End before the change', empty),
+    text('was_job', 'Job before the change', 60, empty),
+    int('was_break', 'Break before the change, minutes', empty),
     { ...madeAt, nullable: true },
   ],
 };
@@ -168,4 +213,48 @@ const requests: Doc = {
   ],
 };
 
-export const WEEK: readonly Doc[] = [weeks, shifts, shiftNotes, requests];
+/**
+ * "IS SOMEBODY ALREADY BUSY THEN?" A lead reads no other place, but has to
+ * know before they give somebody two shifts at once. They ask with these two
+ * tables, always as a try (`dry-run`): the ledger answers for each line
+ * whether the person has a shift at another place at that time, and nothing
+ * else. A save is refused, so neither table ever holds a row.
+ */
+const busyAsks: Doc = {
+  ref: 'busy_asks',
+  label: words('Already busy?'),
+  labelPlural: words('Already busy?'),
+  belongs: [{ via: 'place_id' }],
+  columns: [pk, fk('place_id', 'Place', 'places'), one('about', 'About', { shifts: 'Shifts elsewhere' }, { default: 'shifts' }), madeAt],
+};
+const SAME_PLACE: Doc = { same: [{ column: 'place_id', as: 'place_id' }] };
+const busyLines: Doc = {
+  ref: 'busy_lines',
+  label: words('Busy at that time?'),
+  labelPlural: words('Busy at that time?'),
+  belongs: [{ via: 'ask_id' }],
+  postings: [
+    {
+      id: 'asked',
+      into: { addOn: 'staff-rota', ledger: 'days', action: 'busy' },
+      via: 'ask_id',
+      post: { on: { column: 'about', in: ['shifts'] } },
+      map: { ask: 'ask_id', person: 'person_id', before: 'day_before', on: 'day', after: 'day_after' },
+    },
+  ],
+  columns: [
+    pk,
+    fk('ask_id', 'Asked in', 'busy_asks'),
+    fk('place_id', 'Place', 'places', { ...empty, rules: taken('ask_id', 'place_id') }),
+    // Somebody of the lead's own place: nobody else can be asked about.
+    fk('member_id', 'Membership', 'members', { rules: { linkable: SAME_PLACE } }),
+    fk('person_id', 'Person', 'people', { ...empty, rules: taken('member_id', 'person_id') }),
+    date('day', 'Day'),
+    date('day_before', 'Day before'),
+    date('day_after', 'Day after'),
+    moment('starts_at', 'Starts'),
+    moment('ends_at', 'Ends'),
+  ],
+};
+
+export const WEEK: readonly Doc[] = [weeks, weekPrivate, shifts, shiftNotes, requests, busyAsks, busyLines];

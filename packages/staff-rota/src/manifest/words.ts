@@ -39,6 +39,12 @@ export const clockTime = (ref: string, label: string, more: Doc = {}): Doc => te
 export const follows = (via: string, from: string): Doc => ({ copy: { via, from, mode: 'always', follow: true, clearsWithLink: true } });
 /** A value of the row a link names, as it was when the row was made. */
 export const taken = (via: string, from: string): Doc => ({ copy: { via, from, mode: 'always' } });
+/**
+ * What it was before stands in Adminium's audit log and not in the row's own
+ * history, which everybody reads who reads the row: a colleague reads a shift
+ * as it is, never what it was.
+ */
+export const quietly = (column: Doc): Doc => ({ ...column, rules: { ...((column['rules'] as Doc | undefined) ?? {}), history: 'audit' } });
 /** Who did it, or when: written by Adminium when the state changes, and by nobody else. */
 export const stamped = (set: 'now' | 'user-id', column: string, values: readonly string[]): Doc => ({ stamp: { set, on: { column, values: [...values] }, strict: true } });
 export const personal = { personal: true } as const;

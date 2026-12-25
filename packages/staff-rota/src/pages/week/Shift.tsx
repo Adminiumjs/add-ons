@@ -13,12 +13,15 @@ import { noteOf, notesFromStaff, type Draft, type Edit } from './acts.ts';
 import { candidatesFor, isKnown, type Candidate } from './check.ts';
 import type { PlaceWeek, SetUp, Shift, WeekData } from './data.ts';
 import { Banner, Face, Icon } from './parts.tsx';
+import type { Ports } from './ports.ts';
 import { span, warningText, type Say } from './say.ts';
+import { useBusyThen } from './use-elsewhere.ts';
 import { clockAt, hm, lengthOf, spanOf, timeOf } from './when.ts';
 
 export interface PanelProps {
   t: AddOnTranslate;
   say: Say;
+  ports: Ports;
   setUp: SetUp;
   data: WeekData;
   at: PlaceWeek;
@@ -68,7 +71,7 @@ function Note({ label, icon, placeholder, value, onSave }: { label: string; icon
   );
 }
 
-export function ShiftPanel({ t, say, setUp, data, at, now, shift, start, warnings, unseen, busy, onAdd, onChange, onOffer, onTakeAway, onNote, onKnow, onPrint, onClose, closer, ask }: PanelProps): ReactNode {
+export function ShiftPanel({ t, say, ports, setUp, data, at, now, shift, start, warnings, unseen, busy, onAdd, onChange, onOffer, onTakeAway, onNote, onKnow, onPrint, onClose, closer, ask }: PanelProps): ReactNode {
   const zone = at.place.zone;
   const out = at.week !== null && at.week.state !== 'draft';
   const together = shift === null || out;
@@ -135,8 +138,9 @@ export function ShiftPanel({ t, say, setUp, data, at, now, shift, start, warning
   };
   closer.current = close;
 
-  const asked: Shift = { ...(shift ?? { id: '', weekId: at.week?.id ?? '', placeId: at.place.id, zone, personId: null, jobName: null, state: 'draft' as const, minutes: 0, seenAt: null }), ...(draft ?? { ...stored, endsAt: Math.max(stored.endsAt, stored.startsAt) }) };
-  const candidates = candidatesFor({ setUp, data, at, now }, asked);
+  const asked: Shift = { ...(shift ?? { id: '', weekId: at.week?.id ?? '', placeId: at.place.id, zone, personId: null, jobName: null, state: 'draft' as const, minutes: 0 }), ...(draft ?? { ...stored, endsAt: Math.max(stored.endsAt, stored.startsAt) }) };
+  const busyThen = useBusyThen(ports, setUp, at, asked);
+  const candidates = candidatesFor({ setUp, data, at, now }, asked, busyThen);
   const chosen = candidates.find((one) => one.member.id === memberId);
   const member = setUp.members.find((one) => one.id === memberId);
   const jobName = (id: string | null): string => setUp.jobs.find((job) => job.id === id)?.name ?? '';

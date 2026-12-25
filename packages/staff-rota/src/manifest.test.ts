@@ -81,6 +81,37 @@ describe('who reads the hours of whom', () => {
   });
 });
 
+describe('what a shift and a week give away', () => {
+  const refs = (ref: string): string[] => columns(ref).map((one) => String(one['ref']));
+  const seen = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state'];
+
+  it('nothing on a shift says that it was another one before', () => {
+    expect(refs('shifts').sort()).toEqual(['id', ...seen, 'user_id', 'backwards', 'shown'].sort());
+    // Whoever leads one place reads another as staff: columns add up, so both have the same list.
+    for (const key of ['lead', 'staff']) expect(role(key).limits['shifts']!['readable']).toEqual(seen);
+    for (const one of columns('shifts').slice(1)) expect((one['rules'] as Doc)['history'], String(one['ref'])).toBe('audit');
+  });
+
+  it('nothing on a week says what is wrong with it', () => {
+    expect(refs('weeks')).toEqual(['id', 'place_id', 'week_of', 'state', 'published_at', 'published_by', 'created_at']);
+    expect(ROLES.filter((one) => (one['permissions'] as string[]).some((may) => may.includes('@week_private:'))).map((one) => one['key'])).toEqual(['planner', 'lead']);
+  });
+
+  it('a note belongs to the place of its shift, never to the membership it names', () => {
+    expect(table('shift_notes')['belongs']).toEqual([{ via: 'shift_id' }]);
+    expect((role('staff').limits['shift_notes']!['creatableValues'] as Doc)['what']).toEqual(['note', 'seen']);
+  });
+
+  it('a shift posts into no ledger: a swap would be refused', () => {
+    expect(table('shifts')).not.toHaveProperty('postings');
+  });
+
+  it('payroll reads approved hours, and no table that holds the clock', () => {
+    expect(role('payroll').permissions.filter((one) => /@(members|taps|stint_versions|corrections|shifts|weeks|requests|availability):/.test(one))).toEqual([]);
+    for (const [ref, on] of [['sheets', 'state'], ['stints', 'sheet_state']] as const) expect(rowsOf('payroll', ref, 'read')).toEqual({ reach: 'all', while: { column: on, in: ['approved', 'changed'] } });
+  });
+});
+
 describe('no hour changes without a trace', () => {
   it('no role writes a stay, a version or a receipt, and none changes or deletes a tap', () => {
     for (const { permissions } of ROLES as unknown as { permissions: string[] }[]) {

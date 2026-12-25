@@ -11,7 +11,7 @@ import { addDays, dayBegins, weekOf } from '../../shared/time.ts';
 import { useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../shared/host.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { SHIFT_TEMPLATES, under, WEEK } from '../shared/paths.ts';
-import { addShift, changeShift, copyWeek, draftOf, emptyWeek, noteOf, offerShift, passWarnings, saveNote, takeAway, type Draft, type Edit, type Tell } from './acts.ts';
+import { addShift, changeShift, copyWeek, dayOfMoment, draftOf, emptyWeek, noteOf, offerShift, passWarnings, saveNote, takeAway, type Draft, type Edit } from './acts.ts';
 import { useBusy } from './busy.ts';
 import { candidatesFor, differencesIn, gapsIn, isKnown, memberOf, warningsIn } from './check.ts';
 import { todayAt, type Place, type PlaceWeek, type SetUp, type Shift } from './data.ts';
@@ -21,7 +21,7 @@ import { Paper } from './Paper.tsx';
 import { Pops, type Popped } from './Pops.tsx';
 import { Banner, countGaps, Gaps, gapsWord, Icon, openWarnings, Over, StateChip, useWidth, Warnings, warningsWord, type Judgement } from './parts.tsx';
 import { jobNameOf, type Target } from './rows.ts';
-import { changeText, sayIn, span, warningText } from './say.ts';
+import { sayIn, span, warningText } from './say.ts';
 import { ShiftPanel } from './Shift.tsx';
 import { usePorts } from './use-ports.ts';
 import { beside, useSigned, useWeek } from './use-week.ts';
@@ -135,8 +135,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const wide = width >= 1000;
   const over = (at: PlaceWeek): boolean => at.week?.state === 'past' || (at.week === null && dayBegins(at.place.zone, addDays(at.weekOf, 7)) <= now);
   const judgementOf = (placeId: string): Judgement | undefined => judged.find((one) => one.at.place.id === placeId);
-  const tellFor = (at: PlaceWeek): Tell => ({ before, after }) => changeText(t, say, jobName, at.place.zone, before, after);
-  const unseen = new Set(judged.flatMap(({ at }) => (data === null ? [] : differencesIn(setUp, data, at).filter((one) => one.seen === false).map((one) => one.shiftId))));
+  const unseen = new Set(judged.flatMap(({ at }) => (data === null ? [] : differencesIn(setUp, data, at).filter((one) => one.seen === false && one.after !== null).map((one) => one.shiftId))));
   const show = (search_: { week?: string; place?: string; by?: string }): void => {
     setPopped(null);
     setPanel(null);
@@ -182,7 +181,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
       let toldAll = true;
       for (const on of days) {
         const moved = on === draft.day ? draft : { ...draft, day: on, ...onDay({ zone: at.place.zone, ...draft }, on) };
-        const saved = await addShift(ports, at.place, at.weekOf, week, moved, tellFor(at));
+        const saved = await addShift(ports, at.place, at.weekOf, week, moved);
         week ??= { id: saved.shift.weekId, placeId: at.place.id, weekOf: at.weekOf, state: 'draft', publishedAt: null, publishedBy: null, known: [], sent: null };
         toldAll &&= saved.told;
         last = saved.shift.id;
@@ -197,7 +196,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const change = (at: PlaceWeek, shift: Shift, edit: Edit): Promise<boolean> =>
     run(async () => {
       if (at.week === null) return;
-      const { told: written } = await changeShift(ports, at.week, shift, edit, tellFor(at), data?.notes ?? []);
+      const { told: written } = await changeShift(ports, at.week, shift, edit, data?.notes ?? []);
       if (!written) notTold();
       speak(t('week.said.saved', 'Saved'));
     }).then((done) => (setGoOn(shift.id), done));
@@ -222,7 +221,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
     setPopped(null);
     void run(async () => {
       if (at.week === null) return;
-      const { told: written } = await takeAway(ports, at.week, shift, tellFor(at));
+      const { told: written } = await takeAway(ports, at.week, shift);
       setPanel(null);
       const name = memberOf(setUp, shift.memberId)?.name;
       const what = name === undefined ? t('week.gone.open', 'Taken away: {day}, {span}.', { day: say.day(shift.day), span: span(shift) }) : t('week.gone.name', 'Taken away: {name}, {day}, {span}.', { name, day: say.day(shift.day), span: span(shift) });
@@ -288,6 +287,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const panelNode = panelShown && data !== null && (
     <ShiftPanel
       key={`${panel.shiftId ?? 'new'} ${String(panel.ask ?? false)}`}
+      ports={ports}
       t={t}
       say={say}
       setUp={setUp}
@@ -308,7 +308,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
           setTold({ tone: 'info', icon: 'megaphone', title: t('week.offer.later', 'It stays open, and is offered when you publish.'), body: '' });
         } else
           void run(async () => {
-            if (shift.memberId !== null) await changeShift(ports, opened.at.week!, shift, { memberId: null }, tellFor(opened.at));
+            if (shift.memberId !== null) await changeShift(ports, opened.at.week!, shift, { memberId: null });
             else await offerShift(ports, opened.at.week!, shift);
             setPanel(null);
             setTold({ tone: 'pos', icon: 'megaphone', title: t('week.offer.now', 'It is offered to everybody who can take it.'), body: '' });
@@ -515,14 +515,17 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
         )}
         {progress !== null && judged.some(({ at }) => at.shifts.length > 0) ? <Banner tone="info" icon="loader">{progress}</Banner> : null}
         {states.length === 1 && states[0] === 'past' ? <Banner tone="info" icon="lock">{t('week.past', 'This week is over. It stays as it was; only hours can still be corrected.')}</Banner> : null}
-        {changed.filter(({ one }) => one.seen === false).slice(0, 3).map(({ one }) => {
+        {changed.filter(({ one }) => one.seen === false).slice(0, 3).map(({ at, one }) => {
           const name = memberOf(setUp, one.memberId)?.name ?? '';
-          const zone = places.find((place) => place.id === one.after!.placeId)?.zone ?? places[0]!.zone;
+          const zone = at.place.zone;
+          const before = one.before === null ? null : span({ zone, startsAt: one.before.from, endsAt: one.before.to });
           return (
             <Banner key={`${one.shiftId} ${one.memberId}`} tone="info" icon="eye-off">
-              {one.before === null
-                ? t('week.unseen.new', '{name} has not seen the new shift on {day} yet: {after}.', { name, day: say.day(one.after!.day), after: span(one.after!) })
-                : t('week.unseen.changed', '{name} has not seen the change on {day} yet: {after} instead of {before}.', { name, day: say.day(one.after!.day), after: span(one.after!), before: span({ zone, startsAt: one.before.from, endsAt: one.before.to }) })}
+              {one.after === null
+                ? t('week.unseen.gone', '{name} has not seen yet that this shift is not theirs any more: {day}, {before}.', { name, day: say.day(dayOfMoment(at.place, one.before!.from)), before: before! })
+                : before === null
+                  ? t('week.unseen.new', '{name} has not seen the new shift on {day} yet: {after}.', { name, day: say.day(one.after.day), after: span(one.after) })
+                  : t('week.unseen.changed', '{name} has not seen the change on {day} yet: {after} instead of {before}.', { name, day: say.day(one.after.day), after: span(one.after), before })}
             </Banner>
           );
         })}

@@ -81,6 +81,8 @@ const stints: Doc = {
     fk('member_id', 'Membership', 'members'),
     personRead,
     fk('sheet_id', 'Hours of the week', 'sheets'),
+    // Payroll reads a stay once its week is approved, and not before.
+    one('sheet_state', 'State of the week', { open: 'Open', approved: 'Approved', changed: 'Changed since' }, { ...empty, rules: follows('sheet_id', 'state') }),
     fk('shift_id', 'Shift', 'shifts', empty),
     // The tap it began with; empty when a correction said it.
     fk('tap_id', 'First tap', 'taps', empty),
@@ -251,7 +253,8 @@ const exportLines: Doc = {
   columns: [
     pk,
     fk('export_id', 'Pay file', 'exports'),
-    fk('member_id', 'Membership', 'members'),
+    // From the stay: payroll reads no membership, which holds the clock.
+    fk('member_id', 'Membership', 'members', { ...empty, rules: taken('stint_id', 'member_id') }),
     fk('stint_id', 'Stay at work', 'stints'),
     int('version', 'Version'),
     date('day', 'Day'),

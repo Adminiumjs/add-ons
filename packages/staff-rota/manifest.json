@@ -906,6 +906,14 @@
             }
           },
           {
+            "ref": "left_on",
+            "type": "date",
+            "label": {
+              "en-US": "Last day at work"
+            },
+            "nullable": true
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "nullable": true,
@@ -1098,6 +1106,23 @@
             "default": true,
             "label": {
               "en-US": "Works here"
+            }
+          },
+          {
+            "ref": "left_on",
+            "type": "date",
+            "label": {
+              "en-US": "Last day at work"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "person_id",
+                "from": "left_on",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
             }
           },
           {
@@ -1300,14 +1325,6 @@
             "type": "date",
             "label": {
               "en-US": "Started on"
-            },
-            "nullable": true
-          },
-          {
-            "ref": "left_on",
-            "type": "date",
-            "label": {
-              "en-US": "Left on"
             },
             "nullable": true
           },
@@ -1958,19 +1975,64 @@
             }
           },
           {
-            "ref": "version",
-            "type": "int",
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
             "label": {
-              "en-US": "Version"
+              "en-US": "Made at"
             },
-            "default": 1
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "week_private",
+        "label": {
+          "en-US": "Kept beside a week"
+        },
+        "labelPlural": {
+          "en-US": "Kept beside the weeks"
+        },
+        "belongs": [
+          {
+            "via": "week_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
           },
           {
-            "ref": "warnings_known",
+            "ref": "week_id",
+            "type": "fk",
+            "references": "weeks",
+            "label": {
+              "en-US": "Week"
+            },
+            "unique": true
+          },
+          {
+            "ref": "known",
             "type": "json",
             "nullable": true,
             "label": {
               "en-US": "Warnings known"
+            }
+          },
+          {
+            "ref": "published_as",
+            "type": "json",
+            "nullable": true,
+            "label": {
+              "en-US": "As published"
             }
           },
           {
@@ -2002,6 +2064,10 @@
         "indexes": [
           [
             "member_id",
+            "day"
+          ],
+          [
+            "person_id",
             "day"
           ],
           [
@@ -2060,6 +2126,9 @@
             "references": "weeks",
             "label": {
               "en-US": "Week"
+            },
+            "rules": {
+              "history": "audit"
             }
           },
           {
@@ -2075,7 +2144,8 @@
                 "via": "week_id",
                 "from": "place_id",
                 "mode": "always"
-              }
+              },
+              "history": "audit"
             }
           },
           {
@@ -2110,7 +2180,8 @@
                     "en-US": "Past"
                   }
                 }
-              }
+              },
+              "history": "audit"
             }
           },
           {
@@ -2129,7 +2200,8 @@
                     "as": "place_id"
                   }
                 ]
-              }
+              },
+              "history": "audit"
             }
           },
           {
@@ -2147,8 +2219,30 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
-              }
+              },
+              "history": "audit"
             }
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "person_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "history": "audit"
+            },
+            "hidden": true
           },
           {
             "ref": "job_id",
@@ -2157,7 +2251,10 @@
             "label": {
               "en-US": "Job"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "history": "audit"
+            }
           },
           {
             "ref": "job_name",
@@ -2174,7 +2271,8 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
-              }
+              },
+              "history": "audit"
             }
           },
           {
@@ -2182,6 +2280,9 @@
             "type": "date",
             "label": {
               "en-US": "Day"
+            },
+            "rules": {
+              "history": "audit"
             }
           },
           {
@@ -2189,6 +2290,9 @@
             "type": "timestamptz",
             "label": {
               "en-US": "Starts"
+            },
+            "rules": {
+              "history": "audit"
             }
           },
           {
@@ -2200,7 +2304,8 @@
             "rules": {
               "notBefore": {
                 "column": "starts_at"
-              }
+              },
+              "history": "audit"
             }
           },
           {
@@ -2214,7 +2319,8 @@
               "validation": {
                 "min": 0,
                 "max": 240
-              }
+              },
+              "history": "audit"
             }
           },
           {
@@ -2242,7 +2348,8 @@
                     "break_minutes"
                   ]
                 }
-              }
+              },
+              "history": "audit"
             }
           },
           {
@@ -2269,7 +2376,8 @@
                     ]
                   }
                 ]
-              }
+              },
+              "history": "audit"
             }
           },
           {
@@ -2301,52 +2409,109 @@
                     "en-US": "Cancelled"
                   }
                 }
-              }
+              },
+              "history": "audit"
             }
           },
           {
-            "ref": "changed_since",
-            "type": "bool",
-            "default": false,
+            "ref": "shown",
+            "type": "int",
             "label": {
-              "en-US": "Changed since published"
-            }
-          },
-          {
-            "ref": "seen_at",
-            "type": "timestamptz",
-            "label": {
-              "en-US": "Change seen at"
+              "en-US": "Shown to"
             },
             "nullable": true,
+            "hidden": true,
             "rules": {
-              "rollup": {
-                "from": "shift_notes",
-                "via": "shift_id",
-                "latest": {
-                  "of": "created_at",
-                  "by": "created_at"
-                },
-                "where": {
-                  "column": "what",
-                  "eq": "seen"
-                }
-              }
-            }
-          },
-          {
-            "ref": "created_at",
-            "type": "timestamptz",
-            "nullable": true,
-            "label": {
-              "en-US": "Made at"
-            },
-            "rules": {
-              "stamp": {
-                "set": "now",
-                "on": "create",
-                "strict": true
-              }
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "week_state",
+                      "published"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "state",
+                          "open"
+                        ]
+                      },
+                      1,
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "state",
+                              "assigned"
+                            ]
+                          },
+                          1,
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "state",
+                                  "cancelled"
+                                ]
+                              },
+                              2,
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "week_state",
+                          "past"
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "state",
+                              "open"
+                            ]
+                          },
+                          1,
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "state",
+                                  "assigned"
+                                ]
+                              },
+                              1,
+                              {
+                                "if": [
+                                  {
+                                    "eq": [
+                                      "state",
+                                      "cancelled"
+                                    ]
+                                  },
+                                  2,
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  }
+                ]
+              },
+              "history": "audit"
             }
           }
         ]
@@ -2359,10 +2524,13 @@
         "labelPlural": {
           "en-US": "Notes"
         },
+        "indexes": [
+          [
+            "shift_id",
+            "member_id"
+          ]
+        ],
         "belongs": [
-          {
-            "via": "member_id"
-          },
           {
             "via": "shift_id"
           }
@@ -2391,21 +2559,43 @@
             "nullable": true
           },
           {
-            "ref": "has_shift",
+            "ref": "person_id",
             "type": "fk",
-            "references": "members",
+            "references": "people",
             "label": {
-              "en-US": "Has the shift"
+              "en-US": "Person"
             },
             "nullable": true,
             "hidden": true,
             "rules": {
               "copy": {
-                "via": "shift_id",
-                "from": "member_id",
-                "mode": "always"
+                "via": "member_id",
+                "from": "person_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
               }
             }
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "person_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "for_whom",
@@ -2436,6 +2626,7 @@
             "type": "enum",
             "enum": [
               "note",
+              "changed",
               "seen"
             ],
             "label": {
@@ -2448,13 +2639,16 @@
                   "to": [
                     "seen"
                   ],
-                  "by": "has_shift.user_id"
+                  "by": "member_id.user_id"
                 }
               ],
               "enumLabels": {
                 "labels": {
                   "note": {
                     "en-US": "Note"
+                  },
+                  "changed": {
+                    "en-US": "Changed"
                   },
                   "seen": {
                     "en-US": "Seen"
@@ -2469,6 +2663,85 @@
             "maxLength": 500,
             "label": {
               "en-US": "Text"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "change",
+            "type": "enum",
+            "enum": [
+              "given",
+              "changed",
+              "taken",
+              "cancelled"
+            ],
+            "label": {
+              "en-US": "Change"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "what",
+                "in": [
+                  "changed"
+                ]
+              },
+              "enumLabels": {
+                "labels": {
+                  "given": {
+                    "en-US": "Given"
+                  },
+                  "changed": {
+                    "en-US": "Other than before"
+                  },
+                  "taken": {
+                    "en-US": "Not theirs any more"
+                  },
+                  "cancelled": {
+                    "en-US": "Cancelled"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "was_day",
+            "type": "date",
+            "label": {
+              "en-US": "Day before the change"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "was_starts",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Start before the change"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "was_ends",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "End before the change"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "was_job",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Job before the change"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "was_break",
+            "type": "int",
+            "label": {
+              "en-US": "Break before the change, minutes"
             },
             "nullable": true
           },
@@ -2997,6 +3270,210 @@
         ]
       },
       {
+        "ref": "busy_asks",
+        "label": {
+          "en-US": "Already busy?"
+        },
+        "labelPlural": {
+          "en-US": "Already busy?"
+        },
+        "belongs": [
+          {
+            "via": "place_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            }
+          },
+          {
+            "ref": "about",
+            "type": "enum",
+            "enum": [
+              "shifts"
+            ],
+            "label": {
+              "en-US": "About"
+            },
+            "default": "shifts",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "shifts": {
+                    "en-US": "Shifts elsewhere"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "busy_lines",
+        "label": {
+          "en-US": "Busy at that time?"
+        },
+        "labelPlural": {
+          "en-US": "Busy at that time?"
+        },
+        "belongs": [
+          {
+            "via": "ask_id"
+          }
+        ],
+        "postings": [
+          {
+            "id": "asked",
+            "into": {
+              "addOn": "staff-rota",
+              "ledger": "days",
+              "action": "busy"
+            },
+            "via": "ask_id",
+            "post": {
+              "on": {
+                "column": "about",
+                "in": [
+                  "shifts"
+                ]
+              }
+            },
+            "map": {
+              "ask": "ask_id",
+              "person": "person_id",
+              "before": "day_before",
+              "on": "day",
+              "after": "day_after"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "ask_id",
+            "type": "fk",
+            "references": "busy_asks",
+            "label": {
+              "en-US": "Asked in"
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "ask_id",
+                "from": "place_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            },
+            "rules": {
+              "linkable": {
+                "same": [
+                  {
+                    "column": "place_id",
+                    "as": "place_id"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "member_id",
+                "from": "person_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "day_before",
+            "type": "date",
+            "label": {
+              "en-US": "Day before"
+            }
+          },
+          {
+            "ref": "day_after",
+            "type": "date",
+            "label": {
+              "en-US": "Day after"
+            }
+          },
+          {
+            "ref": "starts_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Starts"
+            }
+          },
+          {
+            "ref": "ends_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Ends"
+            }
+          }
+        ]
+      },
+      {
         "ref": "taps",
         "label": {
           "en-US": "Tap"
@@ -3423,6 +3900,41 @@
             "references": "sheets",
             "label": {
               "en-US": "Hours of the week"
+            }
+          },
+          {
+            "ref": "sheet_state",
+            "type": "enum",
+            "enum": [
+              "open",
+              "approved",
+              "changed"
+            ],
+            "label": {
+              "en-US": "State of the week"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "sheet_id",
+                "from": "state",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "open": {
+                    "en-US": "Open"
+                  },
+                  "approved": {
+                    "en-US": "Approved"
+                  },
+                  "changed": {
+                    "en-US": "Changed since"
+                  }
+                }
+              }
             }
           },
           {
@@ -4724,6 +5236,14 @@
             "references": "members",
             "label": {
               "en-US": "Membership"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stint_id",
+                "from": "member_id",
+                "mode": "always"
+              }
             }
           },
           {
@@ -5334,6 +5854,10 @@
         "table:@weeks:create",
         "table:@weeks:update",
         "table:@weeks:delete",
+        "table:@week_private:read",
+        "table:@week_private:create",
+        "table:@week_private:update",
+        "table:@week_private:delete",
         "table:@shifts:read",
         "table:@shifts:create",
         "table:@shifts:update",
@@ -5342,6 +5866,10 @@
         "table:@shift_notes:create",
         "table:@shift_notes:update",
         "table:@shift_notes:delete",
+        "table:@busy_asks:read",
+        "table:@busy_asks:create",
+        "table:@busy_lines:read",
+        "table:@busy_lines:create",
         "table:@requests:read",
         "table:@requests:create",
         "table:@requests:update",
@@ -5457,6 +5985,10 @@
         "table:@weeks:create",
         "table:@weeks:update",
         "table:@weeks:delete",
+        "table:@week_private:read",
+        "table:@week_private:create",
+        "table:@week_private:update",
+        "table:@week_private:delete",
         "table:@shifts:read",
         "table:@shifts:create",
         "table:@shifts:update",
@@ -5465,6 +5997,10 @@
         "table:@shift_notes:create",
         "table:@shift_notes:update",
         "table:@shift_notes:delete",
+        "table:@busy_asks:read",
+        "table:@busy_asks:create",
+        "table:@busy_lines:read",
+        "table:@busy_lines:create",
         "table:@requests:read",
         "table:@requests:update",
         "table:@taps:read",
@@ -5667,7 +6203,7 @@
             }
           }
         },
-        "shifts": {
+        "week_private": {
           "rows": {
             "read": {
               "reach": "own",
@@ -5690,6 +6226,83 @@
               }
             },
             "delete": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "shifts": {
+          "readable": [
+            "week_id",
+            "place_id",
+            "week_state",
+            "member_id",
+            "person_id",
+            "job_id",
+            "job_name",
+            "day",
+            "starts_at",
+            "ends_at",
+            "break_minutes",
+            "planned_minutes",
+            "state"
+          ],
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "update": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "delete": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "busy_asks": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "busy_lines": {
+          "rows": {
+            "read": {
               "reach": "own",
               "listedWhile": {
                 "table": "members",
@@ -6006,8 +6619,7 @@
             "place_id",
             "week_of",
             "state",
-            "published_at",
-            "version"
+            "published_at"
           ],
           "rows": {
             "read": {
@@ -6023,32 +6635,69 @@
           }
         },
         "shifts": {
+          "readable": [
+            "week_id",
+            "place_id",
+            "week_state",
+            "member_id",
+            "person_id",
+            "job_id",
+            "job_name",
+            "day",
+            "starts_at",
+            "ends_at",
+            "break_minutes",
+            "planned_minutes",
+            "state"
+          ],
           "rows": {
-            "read": {
-              "reach": "own",
-              "while": {
-                "column": "week_state",
-                "in": [
-                  "published",
-                  "past"
-                ]
+            "read": [
+              {
+                "reach": "own",
+                "while": {
+                  "column": "shown",
+                  "in": [
+                    1
+                  ]
+                }
+              },
+              {
+                "reach": "own",
+                "by": "user_id",
+                "while": {
+                  "column": "shown",
+                  "in": [
+                    2
+                  ]
+                }
               }
-            }
+            ]
           }
         },
         "shift_notes": {
           "rows": {
-            "read": {
-              "reach": "own",
-              "via": "member_id",
-              "by": "user_id",
-              "while": {
-                "column": "for_whom",
-                "in": [
-                  "person"
-                ]
+            "read": [
+              {
+                "reach": "own",
+                "by": "user_id",
+                "while": {
+                  "column": "for_whom",
+                  "in": [
+                    "person"
+                  ]
+                }
+              },
+              {
+                "reach": "own",
+                "by": "user_id",
+                "while": {
+                  "column": "what",
+                  "in": [
+                    "seen"
+                  ]
+                }
               }
-            }
+            ]
           },
           "creatable": [
             "shift_id",
@@ -6060,6 +6709,10 @@
           "creatableValues": {
             "for_whom": [
               "lead"
+            ],
+            "what": [
+              "note",
+              "seen"
             ]
           }
         },
@@ -6189,15 +6842,11 @@
         "table:@places:read",
         "table:@people:read",
         "table:@people:read_pii",
-        "table:@members:read",
-        "table:@members:read_pii",
         "table:@person_private:read",
         "table:@person_private:read_pii",
         "table:@member_private:read",
         "table:@member_private:read_pii",
         "table:@stints:read",
-        "table:@stint_versions:read",
-        "table:@corrections:read",
         "table:@sheets:read",
         "table:@exports:read",
         "table:@exports:create",
@@ -6214,20 +6863,26 @@
             "active"
           ]
         },
-        "members": {
-          "readable": [
-            "place_id",
-            "person_id",
-            "short_name",
-            "active"
-          ]
-        },
         "sheets": {
           "rows": {
             "read": {
               "reach": "all",
               "while": {
                 "column": "state",
+                "in": [
+                  "approved",
+                  "changed"
+                ]
+              }
+            }
+          }
+        },
+        "stints": {
+          "rows": {
+            "read": {
+              "reach": "all",
+              "while": {
+                "column": "sheet_state",
                 "in": [
                   "approved",
                   "changed"
@@ -6736,6 +7391,67 @@
                 "column": "id",
                 "table": "people"
               }
+            ]
+          },
+          "busy": {
+            "inputs": {
+              "ask": "link",
+              "person": "link?",
+              "before": "date?",
+              "on": "date?",
+              "after": "date?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "lines",
+                "table": "busy_lines",
+                "by": [
+                  {
+                    "column": "ask_id",
+                    "from": "input.ask"
+                  }
+                ]
+              },
+              {
+                "as": "shifts",
+                "table": "shifts",
+                "by": [
+                  {
+                    "column": "person_id",
+                    "from": "input.person"
+                  },
+                  {
+                    "column": "day",
+                    "from": [
+                      "input.before",
+                      "input.on",
+                      "input.after"
+                    ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "state",
+                    "in": [
+                      "draft",
+                      "assigned"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "lines",
+                "column": "person_id",
+                "table": "people"
+              }
+            ],
+            "writes": [
+              "away"
             ]
           }
         }

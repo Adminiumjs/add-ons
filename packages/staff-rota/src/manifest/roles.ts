@@ -26,6 +26,8 @@ const all = (table: string): string[] => may(table, 'read', 'create', 'update', 
 
 /** What a colleague sees of a person: never an account, never where else they are kept. */
 const COLLEAGUE = ['short_name', 'colour', 'active'];
+/** A shift as everybody at the place reads it: no account, and nothing that says it was another one before. */
+const SHIFT_SEEN = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state'];
 const AWAY_SEEN = ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'state', 'by_hand', 'created_at'];
 /** What a planner sets on a membership; the clock's columns are the ledger's. */
 const MEMBER_SET = ['staff_no', 'lead', 'active'];
@@ -46,8 +48,11 @@ const planner: Doc = {
     ...all('availability'),
     ...may('away', 'read', 'read_pii', 'create', 'update'),
     ...all('weeks'),
+    ...all('week_private'),
     ...all('shifts'),
     ...all('shift_notes'),
+    ...may('busy_asks', 'read', 'create'),
+    ...may('busy_lines', 'read', 'create'),
     ...may('requests', 'read', 'create', 'update'),
     ...may('taps', 'read'),
     ...may('stints', 'read'),
@@ -85,8 +90,11 @@ const lead: Doc = {
     ...may('availability', 'read'),
     ...may('away', 'read'),
     ...may('weeks', 'read', 'create', 'update', 'delete'),
+    ...all('week_private'),
     ...may('shifts', 'read', 'create', 'update', 'delete'),
     ...all('shift_notes'),
+    ...may('busy_asks', 'read', 'create'),
+    ...may('busy_lines', 'read', 'create'),
     ...may('requests', 'read', 'update'),
     ...may('taps', 'read'),
     ...may('stints', 'read'),
@@ -105,7 +113,10 @@ const lead: Doc = {
     availability: { rows: { read: LED } },
     away: { readable: AWAY_SEEN, rows: { read: LED } },
     weeks: { rows: { read: LED, update: LED, delete: LED } },
-    shifts: { rows: { read: LED, update: LED, delete: LED } },
+    week_private: { rows: { read: LED, update: LED, delete: LED } },
+    shifts: { readable: SHIFT_SEEN, rows: { read: LED, update: LED, delete: LED } },
+    busy_asks: { rows: { read: LED } },
+    busy_lines: { rows: { read: LED } },
     shift_notes: { rows: { read: LED, update: LED, delete: LED } },
     requests: { rows: { read: LED, update: LED }, writable: ['state', 'refused_why'], writableValues: { state: ['approved', 'refused'] } },
     taps: { rows: { read: LED } },
@@ -152,9 +163,15 @@ const staff: Doc = {
     member_jobs: { rows: { read: LISTED } },
     availability: { rows: { read: own(), update: own(), delete: own() } },
     away: { readable: AWAY_SEEN, rows: { read: own() } },
-    weeks: { readable: ['place_id', 'week_of', 'state', 'published_at', 'version'], rows: { read: { reach: 'own', while: { column: 'state', in: PUBLISHED } } } },
-    shifts: { rows: { read: { reach: 'own', while: { column: 'week_state', in: PUBLISHED } } } },
-    shift_notes: { rows: { read: { ...own(), while: { column: 'for_whom', in: ['person'] } } }, creatable: ['shift_id', 'member_id', 'for_whom', 'what', 'text'], creatableValues: { for_whom: ['lead'] } },
+    weeks: { readable: ['place_id', 'week_of', 'state', 'published_at'], rows: { read: { reach: 'own', while: { column: 'state', in: PUBLISHED } } } },
+    // Open and given ones of the weeks that are out, and their own that were called off.
+    shifts: { readable: SHIFT_SEEN, rows: { read: [{ reach: 'own', while: { column: 'shown', in: [1] } }, { ...MINE, while: { column: 'shown', in: [2] } }] } },
+    // What was written to them, and what they have said they saw; never what is for leads.
+    shift_notes: {
+      rows: { read: [{ ...MINE, while: { column: 'for_whom', in: ['person'] } }, { ...MINE, while: { column: 'what', in: ['seen'] } }] },
+      creatable: ['shift_id', 'member_id', 'for_whom', 'what', 'text'],
+      creatableValues: { for_whom: ['lead'], what: ['note', 'seen'] },
+    },
     requests: {
       rows: { read: [own('from_member'), own('to_member')], update: [own('from_member'), own('to_member')] },
       creatable: ['kind', 'shift_id', 'other_shift_id', 'from_member', 'note', 'client_key'],
@@ -171,18 +188,20 @@ const staff: Doc = {
 
 const SENT: Doc = { reach: 'all', while: { column: 'state', in: ['approved', 'changed'] } };
 
+/**
+ * The hours of approved weeks, and of no other. No membership: the clock
+ * stands there, and somebody who does the payroll and works here too would
+ * read everybody's, since columns add up. Who and where is on the sheet.
+ */
 const payroll: Doc = {
   key: 'payroll',
   name: 'Payroll',
   permissions: [
     ...may('places', 'read'),
     ...may('people', 'read', 'read_pii'),
-    ...may('members', 'read', 'read_pii'),
     ...may('person_private', 'read', 'read_pii'),
     ...may('member_private', 'read', 'read_pii'),
     ...may('stints', 'read'),
-    ...may('stint_versions', 'read'),
-    ...may('corrections', 'read'),
     ...may('sheets', 'read'),
     ...may('exports', 'read', 'create', 'update'),
     ...may('export_lines', 'read', 'create'),
@@ -190,8 +209,8 @@ const payroll: Doc = {
   ],
   limits: {
     people: { readable: COLLEAGUE },
-    members: { readable: ['place_id', 'person_id', 'short_name', 'active'] },
     sheets: { rows: { read: SENT } },
+    stints: { rows: { read: { reach: 'all', while: { column: 'sheet_state', in: ['approved', 'changed'] } } } },
   },
 };
 

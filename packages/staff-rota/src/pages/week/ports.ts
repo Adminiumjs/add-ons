@@ -6,7 +6,7 @@
 import type { DataError, DataFilter, DataRow, DataValue } from '../shared/host.ts';
 
 export type Values = Readonly<Record<string, DataValue>>;
-export type Table = 'weeks' | 'shifts' | 'shift_notes';
+export type Table = 'weeks' | 'week_private' | 'shifts' | 'shift_notes';
 export interface Changed {
   key: string;
   ok: boolean;
@@ -23,6 +23,8 @@ export interface Ports {
   /** Each row in a save of its own, and only from the state it was seen in. */
   changeEach: (table: Table, keys: readonly string[], values: Values, from: string) => Promise<readonly Changed[]>;
   remove: (table: Table, key: string) => Promise<void>;
+  /** Of these people and times, the places in the list of those who have a shift at another place then. Tried, and never saved. */
+  busy: (placeId: DataValue, lines: readonly Values[]) => Promise<readonly number[]>;
 }
 
 /** A refusal thrown on, with Adminium's code. */
@@ -35,3 +37,10 @@ export class Refusal extends Error {
   }
 }
 export const refusalOf = (caught: unknown): DataError => (caught instanceof Refusal ? caught.said : { code: 'CLIENT_ERROR', message: String(caught) });
+
+/** What Adminium said of a question about who is busy: the marked lines, or a refusal where it could not say. */
+export function busyIn(reply: unknown): readonly number[] {
+  const [said] = (reply as { postings?: readonly { state?: string; notes?: readonly { line?: number }[] }[] } | null)?.postings ?? [];
+  if (said?.state !== 'ok') throw new Refusal({ code: 'CLIENT_ERROR', message: '' });
+  return (said.notes ?? []).flatMap(({ line }) => (line === undefined ? [] : [line]));
+}
