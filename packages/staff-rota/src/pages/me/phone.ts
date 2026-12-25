@@ -48,7 +48,13 @@ export function sessionFor(host: QueueSessionResult, plain: () => Plain): QueueS
       if (table === 'taps') return host.create(table, { ...values, late: host.now().getTime() - Date.parse(String(values['said_at'])) > LATE }, key);
       if (table === 'requests') return host.create(table, values, key);
       const by = table === 'corrections' ? 'day' : 'member_id';
-      const { rows } = await host.list(table, { where: { column: by, op: 'eq', value: values[by] }, limit: 200 });
+      let rows: readonly DataRow[] = [];
+      try {
+        rows = (await host.list(table, { where: { column: by, op: 'eq', value: values[by] }, limit: 200 })).rows as readonly DataRow[];
+      } catch {
+        // Whether it is there already cannot be known now, so it is not sent now.
+        return { state: 'unknown' };
+      }
       const had = rows.find((row) => (row['state'] === undefined || row['state'] === 'asked') && Object.entries(values).every(([column, value]) => same(row[column], value)));
       if (had !== undefined) return { state: 'saved', row: had };
       try {
