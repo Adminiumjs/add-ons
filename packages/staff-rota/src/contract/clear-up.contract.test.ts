@@ -149,7 +149,7 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
 
   it('staff clear up nothing, and payroll reads no tap, no correction, no absence and no open week', async () => {
     expect((await loadSetUp(ports.mia, { userId: crew.mia.id, planner: false })).places).toEqual([]);
-    for (const table of ['members', 'taps', 'corrections', 'stint_versions', 'absences']) expect(await outcome(ports.pat.list(table)), table).toBe('TABLE_FORBIDDEN');
+    for (const table of ['members', 'taps', 'corrections', 'stint_versions', 'away', 'requests']) expect(await outcome(ports.pat.list(table)), table).toBe('TABLE_FORBIDDEN');
     expect([await ports.pat.list('sheets'), await ports.pat.list('stints')]).toEqual([[], []]);
     for (const name of ['mia', 'jon', 'lena', 'kai'] as const) for (const table of ['exports', 'export_lines']) expect(await outcome(ports[name].list(table)), `${name} ${table}`).toBe('TABLE_FORBIDDEN');
   });
