@@ -85,6 +85,15 @@ describe('the sources carry nothing that may not ship', () => {
 });
 
 describe('what stands between the words comes from the language', () => {
+  it('a screen takes its words from its own part and the shared one: another part’s are not in its file, and it would speak English', () => {
+    const OWN: readonly (readonly [string, string])[] = [['office/day/', 'day'], ['office/round/', 'round'], ['office/stop/', 'stop'], ['office/not-finished/', 'notFinished'], ['driver/', 'myRound'], ['setup/', 'setup'], ['shared/', 'shared'], ['office/common/', 'shared']];
+    const found = SCREENS.flatMap((file) => {
+      const at = relative(join(SRC, 'pages'), file);
+      const own = OWN.find(([folder]) => at.startsWith(folder))?.[1];
+      return own === undefined ? [] : [...read(file).matchAll(/\bt\('([A-Za-z]+)\./g)].filter((one) => one[1] !== own && one[1] !== 'shared').map((one) => `${at} ${one[1]!}`);
+    });
+    expect(found).toEqual([]);
+  });
   /** The screens; not their styles, and not the file that writes the marks down once for every language. */
   const SCREENS = SHIPPED.filter((file) => relative(SRC, file).startsWith('pages/') && !file.endsWith('look.tsx') && !file.endsWith('shared/marks.ts'));
   /** Written the same in every language: a place on a map as every map writes it, postcodes as an example, a unit after a number, and what is asked of a browser. */

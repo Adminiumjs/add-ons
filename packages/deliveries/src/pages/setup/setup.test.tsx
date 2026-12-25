@@ -67,6 +67,42 @@ describe('the set-up', () => {
     expect(world.tables['settings']![0]).toMatchObject({ business_name: 'Sollinger Kiste', setup_step: 2 });
   });
 
+  it('asks an older Adminium’s owner once which clock customers read, and says it where Adminium does', async () => {
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    at('business');
+    render(<SetupPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Yes, it is / }));
+    await waitFor(() => expect(world.tables['settings']![0]).toMatchObject({ clock_said: here }));
+    expect(await screen.findByText(/^Your customers read times in: /)).toBeTruthy();
+    cleanup();
+    seed('settings', [SETTINGS]);
+    const kit = answers['/api/v1/add-ons/deliveries/kit'] as object;
+    for (const [zone, words] of [[{ timeZone: here }, /^Your customers read times in: /], [{ timeZone: here, timeZoneGuessed: true }, /^Nobody has set the time zone/], [{ timeZone: 'Pacific/Kiritimati' }, /mails are written by the clock of Kiritimati/]] as const) {
+      answers['/api/v1/add-ons/deliveries/kit'] = { ...kit, ...zone };
+      render(<SetupPage />);
+      expect(await screen.findByText(words)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^Yes, it is / })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('says that mails go out without a link, to whoever may change that', async () => {
+    const lacking = async (locks: object, may = true): Promise<boolean> => {
+      answers['/api/v1/settings/email'] = { data: { publicOrigin: null, locks } };
+      boot = { ...boot, systemActions: may ? ['settings.manage'] : [] };
+      seed('settings', [{ ...SETTINGS, setup_done: true, business_name: 'Kiste', clock_said: Intl.DateTimeFormat().resolvedOptions().timeZone }]);
+      at('ready');
+      render(<SetupPage />);
+      await screen.findByText('Almost ready');
+      const shown = screen.queryByText('Mails go out without a link.') !== null;
+      cleanup();
+      return shown;
+    };
+    expect(await lacking({ publicOrigin: { allowed: true } })).toBe(true);
+    expect(await lacking({ publicOrigin: { allowed: false } })).toBe(false);
+    expect(await lacking({ publicOrigin: { allowed: true } }, false)).toBe(false);
+  });
+
   it('takes a press on “Next” that also left a field, while that field is being saved', async () => {
     let answer = (): void => undefined;
     const wait = new Promise<void>((resolve) => (answer = resolve));

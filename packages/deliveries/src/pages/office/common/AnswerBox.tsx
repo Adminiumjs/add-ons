@@ -24,7 +24,7 @@ export function AnswerBox({ t, say, shop, stop, title, day, at, busy, first = 'c
     { value: 'left', label: t('shared.office.answer.left', 'It was left there') },
     { value: 'counter', label: t('shared.office.counter', 'Collected at the counter') },
     // Of what never left the yard nobody can say that it could not be handed over.
-    ...(stop.state === 'waiting' || stop.state === 'withdrawn' || stop.state === 'cancelled' ? [] : [{ value: 'failed' as const, label: t('shared.office.stop.failed', 'Not delivered') }]),
+    ...((stop.state === 'waiting' && stop.leftRunId === null) || stop.state === 'withdrawn' || stop.state === 'cancelled' ? [] : [{ value: 'failed' as const, label: t('shared.office.stop.failed', 'Not delivered') }]),
   ];
   const wants = kind === 'other' || kind === 'neighbour' || kind === 'left';
   const ready = (!wants || words.trim() !== '') && (kind !== 'failed' || reasonId !== '') && /^\d{2}:\d{2}$/.test(time);

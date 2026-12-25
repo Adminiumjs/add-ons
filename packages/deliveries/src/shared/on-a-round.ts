@@ -15,6 +15,8 @@ export interface StopNow {
   /** Its window, or the one it had: what is kept as it comes off. */
   from: number | null;
   to: number | null;
+  /** The round it is on. */
+  runId?: string | null;
 }
 export interface RoundNow {
   id: number | string;
@@ -38,7 +40,9 @@ export function putOn(round: RoundNow, position: number, now: string): Save[] {
  */
 export function takeOff(stop: StopNow, more: Save = {}): Save[] {
   const window: Save = stop.from === null || stop.to === null ? {} : { window_from: null, window_to: null, kept_from: new Date(stop.from).toISOString(), kept_to: new Date(stop.to).toISOString() };
-  return [...(stop.state === 'waiting' ? [] : [{ state: 'waiting' }]), { ...OFF, ...window, ...more }];
+  // Missed there: that round still counts it.
+  const missed: Save = stop.state === 'failed' && stop.runId != null ? { left_run_id: Number(stop.runId) } : {};
+  return [...(stop.state === 'waiting' ? [] : [{ state: 'waiting' }]), { ...OFF, ...missed, ...window, ...more }];
 }
 
 /** To another round: off the one, on the other, with the window it has there. */

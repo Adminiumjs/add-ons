@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
-import { dotted } from '../../shared/marks.ts';
+import { addressed, dotted } from '../../shared/marks.ts';
 import type { Ports } from '../common/ports.ts';
 import { Btn, Chip, Empty, Icon, Num, Pick, Pop, StopChip } from '../common/parts.tsx';
 import { dayFor, type Round, type Stop } from '../common/rows.ts';
@@ -107,6 +107,8 @@ export function WaitingList(props: WaitingProps): ReactNode {
     if (wanted < day) return t('day.group.before', 'Wanted {day}, not delivered yet ({count})', { day: say.day(wanted), count: say.number(count) });
     return t('day.group.wanted', 'Wanted {day} ({count})', { day: say.day(wanted), count: say.number(count) });
   };
+  // A column nobody has anything in takes its place from the names.
+  const parcels = stops.some((one) => one.parcels !== null);
   const shownTicks = list.filter((one) => ticked.has(one.id)).length;
 
   return (
@@ -142,7 +144,7 @@ export function WaitingList(props: WaitingProps): ReactNode {
           <Pick label={t('day.town', 'Town')} value={town} onPick={setTown} options={[{ value: '', label: t('day.town.all', 'All towns') }, ...towns.map(([name, count]) => ({ value: name, label: t('day.town.count', '{town} ({count})', { town: name, count: say.number(count) }) }))]} />
         </span>
       </div>
-      <div className={`scroll${compact ? ' dvo-compact' : ''}`} onKeyDown={walk}>
+      <div className={`scroll${compact ? ' dvo-compact' : parcels ? '' : ' dvo-bare'}`} onKeyDown={walk}>
         {found === null || found.words !== words || found.stops.length === 0 ? null : (
           <div data-part="elsewhere">
             <div className="dvo-group">
@@ -194,7 +196,7 @@ export function WaitingList(props: WaitingProps): ReactNode {
                     onChange={(event) => tickAll(of.map((one) => one.id), event.target.checked)}
                   />
                   <b className={wanted !== null && wanted < day ? 'dvo-grow dvo-in-warn' : 'dvo-grow'}>{title}</b>
-                  <span className="dvo-mut">{t('day.parcels', 'Parcels')}</span>
+                  {parcels ? <span className="dvo-mut">{t('day.parcels', 'Parcels')}</span> : null}
                   {compact ? null : <span style={{ width: 112 }} />}
                 </div>
                 <ul>
@@ -219,8 +221,8 @@ export function WaitingList(props: WaitingProps): ReactNode {
                               <span className="dvo-cut dvo-own" dir="auto" style={{ display: 'block', fontWeight: 600 }}>
                                 <bdi>{nameOf(t, one)}</bdi>
                               </span>
-                              <span className="dvo-mut dvo-small dvo-cut dvo-own" dir="auto" style={{ display: 'block' }}>
-                                <bdi>{townOf(one)}</bdi>
+                              <span className="dvo-mut dvo-small dvo-cut dvo-own" dir="auto" style={{ display: 'block' }} title={addressed(one.line1, townOf(one))}>
+                                <bdi>{addressed(one.line1, townOf(one))}</bdi>
                               </span>
                             </span>
                           ) : (
@@ -228,21 +230,23 @@ export function WaitingList(props: WaitingProps): ReactNode {
                               <span className="dvo-cut dvo-own" dir="auto" style={{ fontWeight: 600 }}>
                                 <bdi>{nameOf(t, one)}</bdi>
                               </span>
-                              <span className="dvo-mut dvo-cut dvo-own" dir="auto">
-                                <bdi>{townOf(one)}</bdi>
+                              <span className="dvo-mut dvo-cut dvo-own" dir="auto" title={addressed(one.line1, townOf(one))}>
+                                <bdi>{addressed(one.line1, townOf(one))}</bdi>
                               </span>
                             </>
                           )}
                           {compact ? (
                             <span className="dvo-row" style={{ gap: 8 }}>
                               <Mark t={t} stop={one} />
-                              <Num>{one.parcels ?? '–'}</Num>
+                              {parcels ? <Num>{one.parcels ?? '–'}</Num> : null}
                             </span>
                           ) : (
                             <>
-                              <span className="dvo-end">
-                                <Num>{one.parcels ?? '–'}</Num>
-                              </span>
+                              {parcels ? (
+                                <span className="dvo-end">
+                                  <Num>{one.parcels ?? '–'}</Num>
+                                </span>
+                              ) : null}
                               <span>
                                 <Mark t={t} stop={one} />
                               </span>

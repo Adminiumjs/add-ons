@@ -16,11 +16,15 @@
  * stop on a round is one save while that round still stands in the yard, and
  * taking one off is two: back to waiting first, which waits for the round,
  * then the round out of the row (`src/shared/on-a-round.ts` makes them).
+ *
+ * A ROUND THAT IS OVER KEEPS NO STOP NOBODY ANSWERED FOR. They wait again, with
+ * no day, and keep which round left them (`left_run_id`): on no van is where
+ * they are, and customer, counter and order are to read so.
  */
 import { all, amount, any, becomes, bool, choice, createdAt, day, empty, en, eq, fk, int, isLate, moment, money, oneOf, personal, pk, stamped, text, worked, yes, type Doc } from './build.ts';
 import { WHOLE_ADDRESS } from '../shared/address.ts';
 import { HAS_GONE, STAGE } from '../shared/stages.ts';
-import { dayNews, ENDS, NEWS, news, OTHER_END } from '../status/news.ts';
+import { dayNews, ENDS, NEWS, news, offNews, OTHER_END } from '../status/news.ts';
 
 export const STOP_KEPT_DAYS = 400;
 /** A stop nobody delivered and nobody took out is let go so long after its day. */
@@ -32,12 +36,21 @@ export const RUN_STATES_COPIED = { planning: 'Being put together', ready: 'Ready
 const office = ['planner'];
 const ON_A_ROUND = ['planned', 'on_way', 'in_doubt', 'delivered', 'failed'];
 const inTheYard = ['planning', 'ready'];
-const ended = ['done', 'closed'];
 /** Made by the new hand-over or try itself, whoever may add one. By hand only the office makes it: an older hand-over is there to be counted too, and would let a driver answer their own doubt with no word. */
 const delivered: Doc = { to: 'delivered', roles: office, requires: { children: { handovers: 1 } } };
 const failed: Doc = { to: 'failed', roles: office, requires: { children: { tries: 1 } } };
 const byLedger = (to: string): Doc => ({ to, planned: true });
+const partly = all(eq('state', 'delivered'), { lt: ['things_in', 'things_all'] });
 const where = (column: string, values: string[]): Doc => ({ requires: { where: [{ column, in: values }] } });
+/** Asked of what the round is, not of its state: the save that takes the stop off empties that one with the link. */
+const notOut: Doc = { requires: { where: [{ column: 'van_out', eq: 0 }] } };
+/** Nothing, as a text: a join of what is empty. */
+const noText = (column: string): Doc => ({ join: [column, column] });
+const doorKey: Doc = {
+  if: [{ isNull: 'line1' }, noText('line1'), { if: [{ isNull: 'postcode' }, { if: [{ isNull: 'town' }, noText('town'), { join: ['town', ' ', 'line1'] }] }, { join: ['postcode', 'line1'] }] }],
+};
+/** Nothing, as a number. */
+const none: Doc = { div: [0, 0] };
 const lying = (column: string): Doc => ({ column, plus: { days: LYING_DAYS } });
 const lyingDay = (column: string): Doc => ({ column, time: '23:59', plus: { days: LYING_DAYS } });
 
@@ -62,21 +75,22 @@ export const stops: Doc = {
         byLedger('withdrawn'),
         { to: 'cancelled', roles: office },
         delivered,
+        failed,
       ],
       planned: [
-        { to: 'waiting', roles: office, ...where('run_state', [...inTheYard, ...ended]) },
+        { to: 'waiting', roles: office, ...notOut },
         { to: 'on_way', ...where('run_state', ['out']) },
         delivered,
         failed,
         byLedger('withdrawn'),
-        { to: 'cancelled', roles: office, ...where('run_state', [...inTheYard, ...ended]) },
+        { to: 'cancelled', roles: office, ...notOut },
       ],
       on_way: [
         delivered,
         failed,
-        { to: 'waiting', roles: office, ...where('run_state', ended) },
+        { to: 'waiting', roles: office, ...notOut },
         byLedger('withdrawn'),
-        { to: 'cancelled', roles: office, ...where('run_state', ended) },
+        { to: 'cancelled', roles: office, ...notOut },
       ],
       failed: [delivered, { to: 'waiting', roles: office }, byLedger('withdrawn'), { to: 'cancelled', roles: office }],
       // The wrong stop was tapped: the office says so with a try of its own, a driver beside the stop.
@@ -94,7 +108,7 @@ export const stops: Doc = {
     ],
     children: {
       handovers: { via: 'stop_id', createIn: Object.keys(STOP_STATES), moveOnCreate: 'delivered' },
-      tries: { via: 'stop_id', createIn: ['planned', 'on_way', 'failed', 'delivered', 'in_doubt'], moveOnCreate: 'failed' },
+      tries: { via: 'stop_id', createIn: ['waiting', 'planned', 'on_way', 'failed', 'delivered', 'in_doubt'], moveOnCreate: 'failed' },
     },
   },
   columns: [
@@ -111,7 +125,8 @@ export const stops: Doc = {
     text('town', 'Town', 120, empty),
     text('country', 'Country', 2, empty),
     { ref: 'place', type: 'json', label: en('Place on the map'), ...personal({ place: true }) },
-    text('address_key', 'Address in short', 160, personal({ formula: { join: ['postcode', 'line1'] }, normalize: 'code' })),
+    // The same street stands in many towns: without a postcode the town says which, and without either, or without a street, there is no short address and nothing is shared by it.
+    text('address_key', 'Address in short', 160, personal({ formula: doorKey, normalize: 'code' })),
     // An order's address is the order's: the shop is asked, not the office. What the order gave is kept beside what the row says, and a save that makes the two differ is refused.
     text('address_said', 'Whole address', 600, personal({ formula: { join: [...WHOLE_ADDRESS] } })),
     text('address_given', 'Whole address, as the order gave it', 600, personal()),
@@ -143,6 +158,11 @@ export const stops: Doc = {
     // On a round.
     fk('run_id', 'Round', 'runs', { nullable: true, rules: { requiredWhen: { column: 'state', in: ['planned', 'on_way'] }, changes: [{ while: { column: 'held', in: [0] } }] } }),
     int('position', 'Place in the round', empty),
+    // Its round went on or ended without it: one that was missed there and has another day since, or one nobody answered for. Counted there still.
+    fk('left_run_id', 'Round that brought it back', 'runs', empty),
+    // Said afterwards to have been handed over there, it is no miss of that round.
+    yes('left_done', 'Delivered after all, as was said later', all(eq('state', 'delivered'), { isNull: 'run_id' })),
+    worked('left_missed', 'Missed by the round before', { if: [eq('left_done', 1), 0, 1] }),
     // Written by the ledger as the van leaves and at each door, never above eleven: how many of its round come first.
     int('before', 'Stops before this one', empty),
     choice('run_state', 'State of the round', RUN_STATES_COPIED, { nullable: true, rules: { copy: { via: 'run_id', from: 'state', mode: 'always', follow: true, clearsWithLink: true } } }),
@@ -165,7 +185,13 @@ export const stops: Doc = {
     day('told_day', 'Day it was told', stamped({ copy: 'run_day' }, becomes('day_mail', HAS_GONE))),
     moment('told_from', 'Window it was told, from', stamped({ copy: 'window_from' }, becomes('day_mail', HAS_GONE))),
     moment('told_to', 'Window it was told, to', stamped({ copy: 'window_to' }, becomes('day_mail', HAS_GONE))),
+    /**
+     * What its customer was told holds no longer. `said`: they were told that nobody comes. `open`: the round went by
+     * without an answer, so the day they were told is over and nobody has told them anything. Emptied by the next mail with a day.
+     */
+    choice('told_off', 'What was told holds no longer', { said: 'Told that nobody comes', open: 'Its day went by' }, empty),
     worked('day_news', 'Day not told yet', dayNews),
+    worked('off_news', 'Not told yet that nobody comes', offNews),
     // Told the day within the half hour before the van left, or since: that mail has said it.
     worked('left_told', 'The day was told just now', { if: [any({ lt: [{ hoursBetween: ['told_at', 'left_news_at'] }, 0.5] }, { gte: [{ hoursBetween: ['left_news_at', 'told_at'] }, 0] }), 1, 0] }),
     moment('on_way_said_at', 'On its way, as the phone says', empty),
@@ -188,6 +214,14 @@ export const stops: Doc = {
     day('again_on', 'Comes again on', empty),
     // The same for its customer's page, and only until it is on a round again: from then on the day of the round says it.
     day('again_said', 'New day its customer reads', stamped({ addDays: { date: 'again_on', days: 0 } }, { columns: ['again_on'] })),
+    // What was handed over of it: whole things are counted by the piece, half a kilo or 2.5 metres as one thing that is there or not.
+    int('things_all', 'Things to hand over', { nullable: true, rules: { rollup: { from: 'stop_items', via: 'stop_id', sum: 'pieces' } } }),
+    int('things_in', 'Things handed over', { nullable: true, rules: { rollup: { from: 'stop_items', via: 'stop_id', sum: 'pieces_in' } } }),
+    worked('part_in', 'Of it handed over', { if: [partly, 'things_in', none] }),
+    worked('part_all', 'Of so many', { if: [partly, 'things_all', none] }),
+    text('part_said', 'Handed over', 24, { nullable: true, rules: { formula: { join: ['part_in', ' / ', 'part_all'] } } }),
+    bool('rest_settled', 'What lacked is settled', false),
+    yes('rest_open', 'What lacked is not settled', all(partly, eq('rest_settled', false))),
     int('tries_count', 'Tries', { nullable: true, rules: { rollup: { from: 'tries', via: 'stop_id', count: true } } }),
     moment('closes_at', 'Kept from', stamped('now', becomes('state', 'delivered', 'withdrawn', 'cancelled'))),
     // Worked out.
@@ -195,7 +229,8 @@ export const stops: Doc = {
     // One called back is not waited for: the driver brings it along and may end the round.
     yes('is_open', 'Still open', all(oneOf('state', 'planned', 'on_way'), eq('recalled', false))),
     yes('on_phone', 'On the driver’s phone', all(oneOf('run_state', 'ready', 'out', 'done'), oneOf('state', ...ON_A_ROUND))),
-    yes('held', 'Stays on its round', any(oneOf('state', 'on_way', 'in_doubt', 'delivered', 'failed'), all(eq('state', 'planned'), eq('run_state', 'out')))),
+    yes('held', 'Stays on its round', any(oneOf('state', 'in_doubt', 'delivered', 'failed'), all(oneOf('state', 'planned', 'on_way'), eq('run_state', 'out')))),
+    yes('van_out', 'Its van is out', eq('run_state', 'out')),
     worked('stage', 'How far it is', {
       if: [
         any(oneOf('state', 'withdrawn', 'cancelled'), all(eq('recalled', true), { neq: ['state', 'delivered'] })),
@@ -218,6 +253,7 @@ export const stops: Doc = {
   ],
 };
 
+const lacks: Doc = { add: [{ coalesce: ['short', 0] }, { coalesce: ['damaged', 0] }] };
 /** What is handed over at a stop. Written with the stop; the driver changes nothing of it but what is short or damaged. */
 export const stopItems: Doc = {
   ref: 'stop_items',
@@ -246,6 +282,12 @@ export const stopItems: Doc = {
     text('item_note', 'Note', 300, empty),
     choice('stop_state', 'State of the stop', STOP_STATES, { nullable: true, rules: { copy: { via: 'stop_id', from: 'state', mode: 'always', follow: true } } }),
     // Said beside its name on the customer's page: a line taken back is not coming. Nothing divided by nothing is empty.
+    // Whole things count by the piece. What is measured counts as one thing, and lacks as a whole where any of it does.
+    yes('is_whole', 'Counted by the piece', all({ lte: ['quantity', { floor: 'quantity' }] }, { lte: [lacks, { floor: lacks }] })),
+    worked('pieces', 'Counts as', { if: [eq('gone', true), 0, { if: [eq('is_whole', 1), { round: 'quantity' }, 1] }] }),
+    worked('pieces_in', 'Of it handed over', { if: [eq('gone', true), 0, { if: [eq('is_whole', 1), { max: [{ round: { sub: ['quantity', lacks] } }, 0] }, { if: [{ gt: [lacks, 0] }, 0, 1] }] }] }),
+    // On its customer's page, beside how much was ordered, and only where the two differ.
+    amount('came', 'Handed over', { nullable: true, rules: { formula: { if: [all(eq('stop_state', 'delivered'), eq('gone', false), { gt: [lacks, 0] }), { max: [{ sub: ['quantity', lacks] }, 0] }, none] } } }),
     worked('gone_mark', 'Is not coming', { if: [eq('gone', true), 1, { div: [0, 0] }] }),
     text('page_note', 'What its customer reads', 8, { nullable: true, rules: { formula: { join: ['gone_mark', '-gone'] }, options: { values: [{ value: '1-gone', label: en('Not coming') }] } } }),
     yes('stop_lives', 'Its stop is still open', oneOf('stop_state', 'waiting', 'planned', 'on_way', 'in_doubt', 'failed')),

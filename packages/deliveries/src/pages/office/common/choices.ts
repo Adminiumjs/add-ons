@@ -11,7 +11,7 @@ export function choices(t: AddOnTranslate, shop: Shop, round: Round, rounds: rea
     if (!one.active) return t('shared.office.away', 'not driving now');
     if (busy) return t('shared.office.busy', 'on another round');
     const why = offOn(one, round.day);
-    return why === 'away' ? t('shared.office.ill', 'ill or away') : why === 'weekday' ? t('shared.office.offDay', 'not usually on this day') : null;
+    return why === 'away' ? t('shared.office.ill', 'away') : why === 'weekday' ? t('shared.office.offDay', 'not usually on this day') : null;
   };
   return {
     vans: [

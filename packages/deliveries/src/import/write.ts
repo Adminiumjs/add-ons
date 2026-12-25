@@ -37,7 +37,7 @@ export async function knownOf(ports: ImportPorts, rows: readonly Row[]): Promise
     const references = [...new Set(some.filter((row) => !row.unnamed).map((row) => row.reference))];
     const read = [...(await ports.list('stops', [{ column: 'address_key', op: 'in', value: keys }])), ...(references.length === 0 ? [] : await ports.list('stops', [{ column: 'reference', op: 'in', value: references }]))];
     const fresh = read.filter((row) => !found.has(text(row['id'])));
-    for (const row of fresh) found.set(text(row['id']), { id: text(row['id']), reference: text(row['reference']), key: text(row['address_key']), day: row['wanted_day'] === null || row['wanted_day'] === undefined ? null : text(row['wanted_day']).slice(0, 10), ended: ENDED.has(text(row['state'])), things: 0 });
+    for (const row of fresh) found.set(text(row['id']), { id: text(row['id']), reference: text(row['reference']), name: text(row['name']), key: text(row['address_key']), day: row['wanted_day'] === null || row['wanted_day'] === undefined ? null : text(row['wanted_day']).slice(0, 10), ended: ENDED.has(text(row['state'])), things: 0 });
     // Only for a stop this list may have left half written.
     const half = some.filter((row) => row.things.length > 0).flatMap((row) => against(row, [...found.values()]).as ?? []);
     if (half.length > 0) for (const item of await ports.list('stop_items', [{ column: 'stop_id', op: 'in', value: [...new Set(half.map((one) => one.id))] }])) {
@@ -98,7 +98,9 @@ export async function lookUp(ports: ImportPorts, kind: Kind, rows: readonly Row[
 }
 
 const orNull = (value: string): string | null => (value === '' ? null : value);
-export const stopValues = (row: Row, zone: string, currency: string | null): Values => ({
+/** What a line without a number is called by: the list it came in with, by the minute, and its line. No name, for whoever reads the number may not read that. */
+export const listNumber = (row: Pick<Row, 'lines'>, at: number): string => `${Math.floor((at - Date.UTC(2026, 0, 1)) / 60_000).toString(36).toUpperCase()}-${String(row.lines[0] ?? 0)}`;
+export const stopValues = (row: Row, zone: string, currency: string | null, at: number): Values => ({
   name: orNull(row.name),
   phone: orNull(row.phone),
   email: orNull(row.email),
@@ -108,7 +110,7 @@ export const stopValues = (row: Row, zone: string, currency: string | null): Val
   postcode: orNull(row.postcode),
   town: orNull(row.town),
   country: orNull(row.country),
-  reference: row.reference,
+  reference: row.unnamed ? listNumber(row, at) : row.reference,
   import_key: importKey(row),
   note: orNull(row.note),
   amount_open: row.amount,
@@ -158,12 +160,13 @@ export interface Bring {
 }
 /** Writes what is ready. A failed call ends it with what is written so far; the same list brought again goes on from there. */
 export async function bring({ ports, kind, rows, zone, currency, onStep, stopped }: Bring): Promise<Written & { trouble: unknown }> {
+  const at = Date.now();
   const open = rows.filter((row) => row.out === null);
   const so: Written = { made: 0, filled: 0, here: 0, refused: [], left: open.length, byTown: 0 };
   try {
     for (const some of parts(open, AT_ONCE)) {
       if (stopped?.() === true) break;
-      if (kind === 'orders') await someOrders(ports, some, zone, currency, so);
+      if (kind === 'orders') await someOrders(ports, some, zone, currency, so, at);
       else await someAddresses(ports, some, so);
       so.left -= some.length;
       onStep?.({ ...so });
@@ -174,7 +177,7 @@ export async function bring({ ports, kind, rows, zone, currency, onStep, stopped
   return { ...so, trouble: null };
 }
 
-async function someOrders(ports: ImportPorts, rows: readonly Row[], zone: string, currency: string | null, so: Written): Promise<void> {
+async function someOrders(ports: ImportPorts, rows: readonly Row[], zone: string, currency: string | null, so: Written, at: number): Promise<void> {
   const known = await knownOf(ports, rows);
   const fresh: Row[] = [];
   const things: { row: Row; stop: string }[] = [];
@@ -186,7 +189,7 @@ async function someOrders(ports: ImportPorts, rows: readonly Row[], zone: string
       things.push({ row, stop: said.as!.id });
     } else so.here += 1;
   }
-  const made = fresh.length === 0 ? [] : await all(ports, 'stops', fresh.map((row) => stopValues(row, zone, currency)));
+  const made = fresh.length === 0 ? [] : await all(ports, 'stops', fresh.map((row) => stopValues(row, zone, currency, at)));
   made.forEach((one, at) => {
     const row = fresh[at]!;
     // Not made where somebody else brought the same line a moment ago.

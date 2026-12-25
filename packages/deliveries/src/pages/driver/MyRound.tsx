@@ -156,6 +156,7 @@ export function RoundScreen(props: StepProps): ReactNode {
       {seen.gone === 0 ? null : (
         <Say icon="list-minus" title={`${t('myRound.news', 'Your round has changed')}${colon(t)}`}>
           {t('myRound.news.goneMany', '{n, plural, one {# stop was taken off it.} other {# stops were taken off it.}}', { n: seen.gone })}{' '}
+          {before ? null : t('myRound.news.goneGoods', '{n, plural, one {Its parcel is still in the van: bring it back.} other {Their parcels are still in the van: bring them back.}}', { n: seen.gone })}{' '}
           <Press look="q s" onClick={seen.settle}>
             {t('myRound.ok', 'OK')}
           </Press>

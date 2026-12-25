@@ -264,7 +264,7 @@ describe.each(ENGINES)('a morning of the office and three drivers, on %s', (engi
     expect([state, here, last]).toEqual(['delivered', 'delivered', word]);
     expect((await stopNow(failed!.id)).tries).toBe(1);
     await heard(b, orderOf(failed!), 'that it arrived', (row) => row['delivery_state'] === 'delivered');
-    const ends = (await office.list('stops')).filter((row) => row['reference'] !== 'Far away');
+    const ends = (await office.list('stops')).filter((row) => row['name'] !== 'Far away');
     expect(ends).toHaveLength(60);
     expect(ends.filter((row) => row['state'] !== 'delivered').map((row) => String(row['id']))).toEqual([calledOff!.id]);
   });

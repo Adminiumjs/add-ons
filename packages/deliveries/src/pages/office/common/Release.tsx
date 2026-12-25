@@ -11,17 +11,6 @@ import type { Round, Shop, Stop } from './rows.ts';
 import { driverName, firstName, type Say } from './say.ts';
 import type { Line } from './way.ts';
 
-/** Why this round cannot be let out; null when it can. */
-export function whyNot(t: AddOnTranslate, shop: Shop, round: Round, stops: number): string | null {
-  const van = shop.vans.find((one) => one.id === round.vanId);
-  if (stops === 0) return t('shared.office.release.noStop', 'Put a stop on it first.');
-  if (van === undefined) return t('shared.office.release.noVan', 'Choose a van first.');
-  if (van.barred) return t('shared.office.release.barred', 'This van must not drive.');
-  if (!van.active) return t('shared.office.release.vanAway', 'This van is not in use.');
-  if (round.driverId === null) return t('shared.office.release.noDriver', 'Choose a driver first.');
-  return null;
-}
-
 /** The sentence under the button: who hears of it. Nobody is counted who has no mail address. */
 export function tells(t: AddOnTranslate, shop: Shop, round: Round, stops: readonly Stop[]): string {
   const name = driverName(shop, round.driverId);

@@ -10,8 +10,8 @@ import { AnswerBox } from '../common/AnswerBox.tsx';
 import { loadUnfinished } from '../common/load.ts';
 import { Look } from '../common/look.tsx';
 import { Btn, Chip, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Refused, useSize, Waiting } from '../common/parts.tsx';
-import { inDoubt, isOver, roundIn, stopIn, takesBack, type LateAct, type Round, type Stop } from '../common/rows.ts';
-import { driverName, firstName, lateWords, nameOf, outcomeOf, reasonName, useSay, whyWords } from '../common/say.ts';
+import { inDoubt, isOver, lackOf, roundIdOf, roundIn, stopIn, takesBack, type LateAct, type Round, type Stop } from '../common/rows.ts';
+import { driverName, firstName, lackedWords, lateWords, nameOf, partWords, outcomeOf, reasonName, useSay, whyWords } from '../common/say.ts';
 import { addDays, dayAt } from '../common/time.ts';
 import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
@@ -57,11 +57,16 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
 
   const roundOf = (id: string | null): Round | null => (id === null ? null : (data.rounds.get(id) ?? null));
   const rows = [...data.open, ...data.failed];
+  // One a round left behind is on none any more: its day is the day of that round.
+  const dayOf = (stop: Stop): string | null => stop.runDay ?? roundOf(roundIdOf(stop))?.day ?? null;
   // What usually comes again is ticked already; anybody can take the tick away.
   const isTicked = (stop: Stop): boolean => ticks.get(stop.id) ?? (data.open.includes(stop) || reasonOf(stop)?.again === true);
   const ticked = rows.filter(isTicked);
   // What failed today is offered tomorrow, what was left from yesterday still today.
-  const dayAfter = ticked.reduce((latest, one) => (one.runDay !== null && one.runDay >= latest ? addDays(one.runDay, 1) : latest), today);
+  const dayAfter = ticked.reduce((latest, one) => {
+    const was = dayOf(one);
+    return was !== null && was >= latest ? addDays(was, 1) : latest;
+  }, today);
   const handed = data.lates.filter((one) => one.kind === 'handover');
   // A press taken back is answered on its stop, not here one by one.
   const others = data.lates.filter((one) => one.kind !== 'handover' && !(takesBack(one) && data.doubt.some((stop) => stop.id === one.stopId)));
@@ -90,7 +95,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
     });
   const dismiss = (act: LateAct, stop: Stop | null): void =>
     void run(async () => {
-      await acts.dismiss(ports, act, stop);
+      await acts.dismiss(ports, act);
       finish(stop === null || act.kind !== 'handover' ? t('notFinished.seen', 'It is off the list.') : t('notFinished.notCounted', '{name} is not counted as delivered.', { name: nameOf(t, stop) }), {
         undo: () => {
           setDone(null);
@@ -167,7 +172,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
     const stop = act.stopId === null ? null : (data.spoken.get(act.stopId) ?? null);
     const words = lateWords(t, shop, act, stop === null ? '' : nameOf(t, stop), say.locale);
     const more = dotted(...pressedToo(t, act), act.words);
-    const usable = stop !== null && (act.kind === 'handover' ? stop.state !== 'delivered' : act.kind === 'try' && !isOver(stop) && stop.state !== 'waiting' && stop.runId === act.runId && acts.reasonIn(shop, act) !== null);
+    const usable = stop !== null && (act.kind === 'handover' ? stop.state !== 'delivered' : act.kind === 'try' && !isOver(stop) && roundIdOf(stop) === act.runId && acts.reasonIn(shop, act) !== null);
     return (
       <li key={act.id} className="dvo-left no" data-late={act.id}>
         {who(stop, act.runId, act)}
@@ -203,7 +208,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
       </li>
     );
   };
-  const nothing = data.lates.length === 0 && data.doubt.length === 0 && rows.length === 0 && data.back.length === 0;
+  const nothing = data.lates.length === 0 && data.doubt.length === 0 && data.part.length === 0 && rows.length === 0 && data.back.length === 0;
   return (
     <PageFrame {...frame}>
       <div ref={box} className={`dvo dvo-${size}${isTouch() ? ' dvo-touch' : ''}`}>
@@ -329,11 +334,11 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
               {data.open.map((stop) => (
                 <li key={stop.id} className="dvo-left">
                   {tick(stop)}
-                  {who(stop, stop.runId)}
+                  {who(stop, roundIdOf(stop))}
                   <span>
-                    <b>{t('notFinished.noAnswer', 'No answer from the driver')}</b>
+                    <b>{t('shared.office.unanswered', 'No answer from the driver')}</b>
                     <span className="dvo-mut" style={{ display: 'block' }}>
-                      {stop.runDay === null ? '' : say.day(stop.runDay)}
+                      {dayOf(stop) === null ? '' : say.day(dayOf(stop)!)}
                     </span>
                   </span>
                   <span>
@@ -356,7 +361,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                 return (
                   <li key={stop.id} className="dvo-left">
                     {tick(stop)}
-                    {who(stop, stop.runId)}
+                    {who(stop, roundIdOf(stop))}
                     <span>
                       <b>{joined(t, reason === null ? outcomeOf(t, shop, stop, say.locale) : reasonName(shop, reason, say.locale), stop.endedAt === null ? '' : dayAt(say.zone, stop.endedAt) === today ? say.time(stop.endedAt) : say.moment(stop.endedAt))}</b>
                       <span className="dvo-mut" style={{ display: 'block' }}>
@@ -388,6 +393,57 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
               })}
             </ul>
             {footer}
+          </section>
+        )}
+        {data.part.length === 0 ? null : (
+          <section className="dvo-card" data-part="part">
+            {heading(t('notFinished.part', 'Not everything handed over ({count})', { count: say.number(data.part.length) }), t('notFinished.part.body', 'What the customer did not want is back in the shop. What was missing or damaged can be brought on a stop of its own.'))}
+            <ul>
+              {data.part.map(({ stop, items }) => (
+                <li key={stop.id} className="dvo-left no" data-rest={stop.id}>
+                  {who(stop, roundIdOf(stop))}
+                  <span className="dvo-any">
+                    <b>{stop.part === null ? '' : partWords(t, stop.part)}</b>
+                    {items
+                      .filter((item) => !item.gone && lackedWords(t, item) !== '')
+                      .map((item) => (
+                        <span key={item.id} className="dvo-mut" style={{ display: 'block' }}>
+                          {joined(t, item.name, lackedWords(t, item))}
+                        </span>
+                      ))}
+                  </span>
+                  <span>
+                    {items.some((item) => lackOf(item) > 0) ? (
+                      <Btn
+                        look="p"
+                        icon="package"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            await acts.bringRest(ports, stop, items);
+                            finish(t('shared.office.rest.made', 'What lacked is a stop of its own, and waits for a round.'));
+                          })
+                        }
+                      >
+                        {t('shared.office.rest.bring', 'Bring the rest')}
+                      </Btn>
+                    ) : null}
+                    <Btn
+                      icon="check"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await acts.settleRest(ports, stop);
+                          finish(t('shared.office.rest.settled', 'Nothing more is brought.'));
+                        })
+                      }
+                    >
+                      {t('shared.office.rest.none', 'Bring nothing more')}
+                    </Btn>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
         {data.back.length === 0 ? null : (
@@ -422,7 +478,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
             shop={shop}
             stop={asked}
             title={t('notFinished.answer', 'What became of {name}', { name: nameOf(t, asked) })}
-            day={asked.runDay ?? today}
+            day={dayOf(asked) ?? today}
             at={Math.min((inDoubt(asked) ? tookBack(asked)?.saidAt : undefined) ?? asked.from ?? Date.now(), Date.now())}
             busy={busy}
             {...(inDoubt(asked) ? { first: 'failed' as const, reason: tookBack(asked)?.reasonId ?? null } : {})}

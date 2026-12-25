@@ -7,7 +7,8 @@
 import { comesOff, moveTo, putOn, takeOff, type Save } from '../../../shared/on-a-round.ts';
 import type { DataError } from '../../shared/host.ts';
 import { Refusal, refusalOf, type Changed, type Ports, type Values } from './ports.ts';
-import { dayFor, handoverIn, inOrder, itemIn, lastSaid, lateIn, placeOf, rides, roundIn, stopIn, takesBack, tryIn, type LateAct, type Round, type Said, type Shop, type Stop, type Van } from './rows.ts';
+import { dayFor, handoverIn, inOrder, itemIn, lackOf, lastSaid, lateIn, placeOf, rides, roundIn, stopIn, takesBack, tryIn, type Item, type LateAct, type Round, type Said, type Shop, type Stop, type Van } from './rows.ts';
+import { ownNumber } from '../../../shared/forget.ts';
 import { inWindow, offOn, windowFor } from '../../../shared/days.ts';
 import type { Line } from './way.ts';
 import type { LeftAt, NoProof } from '../../../shared/doorstep.ts';
@@ -65,7 +66,7 @@ export function windowOn(stop: Pick<Stop, 'from' | 'to' | 'noWindow'>, day: stri
 }
 
 /** What goes with a stop onto a round of that day. */
-const withDay = (stop: Stop, day: string, zone: string): Values => ({ ...windowOn(stop, day, zone), ...(stop.againOn !== null && stop.againOn !== day ? { again_on: day } : {}) });
+const withDay = (stop: Stop, day: string, zone: string): Values => ({ ...windowOn(stop, day, zone), ...((stop.againOn === null ? stop.leftRunId !== null : stop.againOn !== day) ? { again_on: day } : {}) });
 
 /** The saves one after another. The state a row is in is the condition of each. */
 async function through(ports: Ports, stop: Stop, saves: readonly Save[], first: Values = {}): Promise<void> {
@@ -119,13 +120,13 @@ export async function takeStopsOff(ports: Ports, stops: readonly Stop[], more: (
 }
 export const mayComeOff = (stop: Stop, round: Pick<Round, 'state'> | null): boolean => stop.state !== 'waiting' && comesOff(stop.state, round?.state ?? stop.runState);
 
-/** Another day for stops that wait, or whose van did not get there. A customer who was told the first day is told the new one; else it is only the day they are wanted on. */
+/** Another day for stops that wait, or whose van did not get there. A customer who was told a day is told the new one; else it is only the day they are wanted on. */
 export async function giveDay(ports: Ports, stops: readonly Stop[], day: string, zone: string): Promise<PutResult> {
   const missed: { stop: Stop; error: DataError }[] = [];
   await each(stops, async (stop) => {
     const waits = stop.state === 'waiting';
     // The day is written for its customer too: the same one once more is no change that Adminium would write there by itself.
-    const next: Values = { ...windowOn(waits ? stop : { ...stop, noWindow: true }, day, zone), ...(stop.tries > 0 || stop.againOn !== null || stop.releasedAt !== null ? { again_on: day, again_said: day } : { wanted_day: day }) };
+    const next: Values = { ...windowOn(waits ? stop : { ...stop, noWindow: true }, day, zone), ...(stop.tries > 0 || stop.againOn !== null || stop.leftRunId !== null || stop.toldAt !== null || stop.releasedAt !== null ? { again_on: day, again_said: day } : { wanted_day: day }) };
     try {
       if (waits) await change(ports, 'stops', stop.id, next, 'waiting');
       else await through(ports, stop, takeOff(stop, next));
@@ -173,8 +174,9 @@ export function startOf(day: string, today: string, { zone, now }: When): number
 }
 
 /** The next number of a day. A round is called by it until somebody gives it a name. */
-export const nextNumber = (rounds: readonly Pick<Round, 'day' | 'number'>[], day: string): number => {
-  const there = rounds.filter((one) => one.day === day);
+export const nextNumber = (rounds: readonly Pick<Round, 'id' | 'day' | 'number'>[], day: string): number => {
+  // The rounds of a day and those of today are the same ones on the board of today: each counts once.
+  const there = [...new Map(rounds.filter((one) => one.day === day).map((one) => [one.id, one])).values()];
   return Math.max(there.length, ...there.map((one) => one.number ?? 0)) + 1;
 };
 /** `name` is what somebody typed; empty where nobody did. */
@@ -202,17 +204,18 @@ export interface Window {
   from: number;
   to: number;
 }
-/** A window round the time the driver is there, for a stop nobody gave one. It begins at a full or half hour. */
-export function windowAround(at: number, minutes: number): { from: number; to: number } {
-  const from = Math.floor((at - (minutes / 2) * 60_000) / (30 * 60_000)) * 30 * 60_000;
+/** A window round the time the driver is there, for a stop nobody gave one. It begins at a full or half hour, and not before the van leaves. */
+export function windowAround(at: number, minutes: number, leaves = Number.NEGATIVE_INFINITY): { from: number; to: number } {
+  const half = 30 * 60_000;
+  const from = Math.max(Math.floor((at - (minutes / 2) * 60_000) / half) * half, Math.min(Math.floor(leaves / half) * half, Math.floor(at / half) * half));
   return { from, to: from + minutes * 60_000 };
 }
 
 /** The shop's fixed window a van's time falls into, or the nearest one; round the time where the shop has none. `off`: the van comes outside of it. */
-export function windowAt(shop: Pick<Shop, 'law' | 'settings'>, at: number, zone: string): { from: number; to: number; off: boolean } {
+export function windowAt(shop: Pick<Shop, 'law' | 'settings'>, at: number, zone: string, leaves?: number): { from: number; to: number; off: boolean } {
   const [day, time] = [dayAt(zone, at), timeAt(zone, at)];
   const fixed = windowFor(shop.law, time);
-  if (fixed === null) return { ...windowAround(at, shop.settings.windowMinutes), off: false };
+  if (fixed === null) return { ...windowAround(at, shop.settings.windowMinutes, leaves), off: false };
   return { from: momentIn(zone, day, fixed.from), to: momentIn(zone, day, fixed.to), off: !inWindow(fixed, time) };
 }
 
@@ -221,7 +224,7 @@ export const withoutWindow = (line: Line): readonly Stop[] => line.open.filter((
 export const windowsFor = (shop: Shop, line: Line, zone: string): (Window & { off: boolean })[] =>
   withoutWindow(line).flatMap((stop) => {
     const at = line.way.stops.find((one) => one.id === stop.id)?.at ?? null;
-    return at === null ? [] : [{ id: stop.id, ...windowAt(shop, at, zone) }];
+    return at === null ? [] : [{ id: stop.id, ...windowAt(shop, at, zone, line.leaves) }];
   });
 
 /** Lets a round out: the places are numbered through, stops without a window get theirs, then the round is ready. */
@@ -268,6 +271,8 @@ export interface Typed {
 }
 export const NOTHING_TYPED: Typed = { name: '', line1: '', line2: '', postcode: '', town: '', phone: '', email: '', reference: '', note: '', open: '', parcels: '', day: '', from: '', to: '' };
 
+/** What stands where a number belongs until the stop has one of its own. Never a name: who may read where a stop is may not read whose. */
+const NO_NUMBER = '?';
 const orNull = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 export function typedValues(typed: Typed, zone: string, currency: string | null): Values {
   const windowed = typed.day !== '' && typed.from !== '' && typed.to !== '';
@@ -279,7 +284,7 @@ export function typedValues(typed: Typed, zone: string, currency: string | null)
     town: orNull(typed.town),
     phone: orNull(typed.phone),
     email: orNull(typed.email),
-    reference: orNull(typed.reference) ?? orNull(typed.name) ?? '?',
+    reference: orNull(typed.reference) ?? NO_NUMBER,
     note: orNull(typed.note),
     amount_open: orNull(typed.open),
     ...(typed.open.trim() === '' || currency === null ? {} : { currency }),
@@ -295,7 +300,10 @@ export async function knownPlace(ports: Ports, stop: Stop): Promise<Stop> {
   const now = await ports.get('stops', stop.id);
   return now === null ? stop : stopIn(now);
 }
-export const typeStop = async (ports: Ports, typed: Typed, zone: string, currency: string | null): Promise<Stop> => knownPlace(ports, stopIn(await ports.create('stops', typedValues(typed, zone, currency))));
+export const typeStop = async (ports: Ports, typed: Typed, zone: string, currency: string | null): Promise<Stop> => {
+  const made = await ports.create('stops', typedValues(typed, zone, currency));
+  return knownPlace(ports, stopIn(typed.reference.trim() === '' ? await ports.update('stops', String(made['id']), { reference: ownNumber(made['id']) }) : made));
+};
 
 /**
  * A place for stops that came without one: the pin their door was given
@@ -448,18 +456,53 @@ export async function believe(ports: Ports, shop: Shop, act: LateAct, stop: Stop
   if (now.state !== 'delivered' || instead) await answer(ports, now, said, given, act.saidAt);
   await settle(ports, act);
 }
-/** It was not so: the stop stays as it is, and one its round left open waits again. */
-export async function dismiss(ports: Ports, act: LateAct, stop: Stop | null): Promise<void> {
-  if (stop !== null && (stop.state === 'planned' || stop.state === 'on_way') && (stop.runState === 'done' || stop.runState === 'closed')) await through(ports, stop, takeOff(stop));
-  await settle(ports, act);
-}
+/** It was not so: the stop stays as it is. One its round left behind waits for a new day already. */
+export const dismiss = settle;
 
-/** What says who the customer is goes: the pictures and the mails one by one, all the rest in the one save that says somebody removed it. The delivery itself stays countable. */
+/**
+ * What says who the customer is goes: the pictures and the mails one by one,
+ * all the rest of the stop in the one save that says somebody removed it. The
+ * line of the address book goes too, unless another open stop is at that door:
+ * then it keeps its pin and loses its note. The delivery itself stays countable.
+ */
 export async function forget(ports: Ports, stop: Stop, { proofs, messages }: { proofs: readonly { id: string }[]; messages: readonly { id: string }[] }): Promise<void> {
   await each(proofs, (one) => ports.remove('proofs', one.id));
   await each(messages, (one) => ports.remove('messages', one.id));
+  const [known] = stop.door === '' ? [] : await ports.list('addresses', [{ column: 'address_key', op: 'eq', value: stop.door }]);
+  if (known !== undefined) {
+    const others = await ports.list('stops', [{ column: 'address_key', op: 'eq', value: stop.door }, { column: 'state', op: 'in', value: ['waiting', 'planned', 'on_way', 'in_doubt', 'failed'] }]);
+    if (others.some((one) => String(one['id']) !== stop.id)) await ports.update('addresses', String(known['id']), { note: null });
+    else await ports.remove('addresses', String(known['id']));
+  }
   await ports.create('removals', { stop_id: Number(stop.id) });
 }
+
+/** What lacked at the door on a stop of its own: it waits, and its customer is told its day as they were the first. Two presses, or two planners, make one. */
+export async function bringRest(ports: Ports, stop: Stop, items: readonly Item[]): Promise<Stop> {
+  const once = `rest-${stop.id}`;
+  const lacking = items.filter((one) => lackOf(one) > 0);
+  const find = async (): Promise<Stop | null> => (await ports.list('stops', [{ column: 'import_key', op: 'eq', value: once }])).map(stopIn)[0] ?? null;
+  let made = await find();
+  if (made === null) {
+    try {
+      made = stopIn(await ports.create('stops', { ...sameDoor(stop), import_key: once }));
+    } catch (caught) {
+      if (refusalOf(caught).code !== 'UNIQUE_VIOLATION') throw caught;
+      made = await find();
+      if (made === null) throw caught;
+    }
+  }
+  // Somebody stopped half way: only the things that are not there yet.
+  const there = new Set((await ports.list('stop_items', [{ column: 'stop_id', op: 'eq', value: Number(made.id) }])).map((row) => String(row['import_key'] ?? '')));
+  for (const item of lacking) {
+    const key = `${made.id}|${item.id}`;
+    if (!there.has(key)) await ports.create('stop_items', { stop_id: Number(made.id), import_key: key, name: item.name, quantity: String(lackOf(item)), unit: orNull(item.unit) });
+  }
+  await settleRest(ports, stop);
+  return made;
+}
+/** Nothing more is brought. */
+export const settleRest = (ports: Ports, stop: Stop): Promise<unknown> => ports.update('stops', stop.id, { rest_settled: true });
 
 export interface Copied {
   rounds: readonly Round[];
@@ -506,24 +549,29 @@ export async function copyRounds(ports: Ports, shop: Shop, last: readonly Round[
   return { rounds, matched, made };
 }
 
+/** Who, where and under which number: what a second stop at the same door has from the first. */
+const sameDoor = (old: Stop): Values => ({
+  name: orNull(old.name),
+  line1: orNull(old.line1),
+  line2: orNull(old.line2),
+  postcode: orNull(old.postcode),
+  town: orNull(old.town),
+  country: orNull(old.country),
+  phone: orNull(old.phone),
+  email: orNull(old.email),
+  language: orNull(old.language),
+  reference: old.reference,
+  note: orNull(old.note),
+  place: (old.place === null || old.place.by === 'town' ? null : { lat: old.place.lat, lng: old.place.lng }) as never,
+});
+
 /** A typed stop once more, for another day, with what is handed over there. */
 async function again(ports: Ports, old: Stop, day: string, zone: string): Promise<Stop> {
   const from = old.from === null || old.to === null ? null : onDay(zone, old.from, day);
   const made = stopIn(
     await ports.create('stops', {
-      name: orNull(old.name),
-      line1: orNull(old.line1),
-      line2: orNull(old.line2),
-      postcode: orNull(old.postcode),
-      town: orNull(old.town),
-      country: orNull(old.country),
-      phone: orNull(old.phone),
-      email: orNull(old.email),
-      language: orNull(old.language),
-      reference: old.reference,
-      note: orNull(old.note),
+      ...sameDoor(old),
       package_count: old.parcels,
-      place: (old.place === null || old.place.by === 'town' ? null : { lat: old.place.lat, lng: old.place.lng }) as never,
       wanted_day: day,
       ...(from === null ? {} : { window_from: iso(from), window_to: iso(from + (old.to! - old.from!)) }),
     }),

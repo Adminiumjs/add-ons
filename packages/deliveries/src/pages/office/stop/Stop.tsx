@@ -12,8 +12,8 @@ import { Look } from '../common/look.tsx';
 import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Num, Over, Refused, StopChip, Text, useSize, Waiting } from '../common/parts.tsx';
 import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
-import { inDoubt, inOrder, isOver, numbersOf, rides, takesBack, type Shop, type Stop } from '../common/rows.ts';
-import { damagedWords, driverName, firstName, missingWords, nameOf, useAmounts, useSay, type Say } from '../common/say.ts';
+import { inDoubt, inOrder, isOver, lackOf, numbersOf, rides, takesBack, type Shop, type Stop } from '../common/rows.ts';
+import { driverName, firstName, lackedWords, nameOf, partWords, useAmounts, useSay, type Say } from '../common/say.ts';
 import { addDays, dayAt, momentIn, timeAt } from '../common/time.ts';
 import { refusalOf } from '../common/ports.ts';
 import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
@@ -90,7 +90,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
   const day = stop.runDay ?? stop.againOn ?? stop.wantedDay;
   const headline =
     over && last !== null
-      ? joined(t, saidWords(t, shop, last, stop.name, say.locale), dayAt(say.zone, last.saidAt) === today ? say.time(last.saidAt) : say.moment(last.saidAt))
+      ? joined(t, stop.part === null ? '' : partWords(t, stop.part), saidWords(t, shop, last, stop.name, say.locale), dayAt(say.zone, last.saidAt) === today ? say.time(last.saidAt) : say.moment(last.saidAt))
       : doubted
         ? t('stop.inDoubt', 'The driver took “handed over” back. Until you say what happened it is not delivered, for the customer either.')
         : ended
@@ -146,10 +146,22 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
         <div className="dvo-row dvo-wrap">
           <StopChip t={t} state={stop.state} recalled={stop.recalled} />
           <b className="dvo-grow">{headline}</b>
-          {stop.state === 'on_way' || (stop.state === 'planned' && round !== null && round.state !== 'planning' && round.state !== 'ready') ? (
+          {stop.state === 'on_way' || (stop.state === 'planned' && round !== null && round.state !== 'planning' && round.state !== 'ready') || (stop.state === 'waiting' && stop.leftRunId !== null) ? (
             <Btn icon="clipboard-check" disabled={busy} onClick={() => setOpen('answer')}>
               {t('stop.enter', 'Enter what happened')}
             </Btn>
+          ) : null}
+          {stop.restOpen ? (
+            <>
+              {one.items.some((item) => lackOf(item) > 0) ? (
+                <Btn look="p" icon="package" disabled={busy} onClick={() => act(() => acts.bringRest(ports, stop, one.items), t('shared.office.rest.made', 'What lacked is a stop of its own, and waits for a round.'))}>
+                  {t('shared.office.rest.bring', 'Bring the rest')}
+                </Btn>
+              ) : null}
+              <Btn icon="check" disabled={busy} onClick={() => act(() => acts.settleRest(ports, stop), t('shared.office.rest.settled', 'Nothing more is brought.'))}>
+                {t('shared.office.rest.none', 'Bring nothing more')}
+              </Btn>
+            </>
           ) : null}
           {doubted ? (
             <>
@@ -278,8 +290,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                     : one.items.map((item) => (
                         <span key={item.id} style={{ display: 'block', ...(item.gone ? { textDecoration: 'line-through' } : {}) }}>
                           <Num>{say.number(Number(item.quantity))}</Num> {item.unit === '' ? '×' : <bdi>{item.unit}</bdi>} <bdi>{item.name}</bdi>
-                          {item.damaged > 0 ? <span className="dvo-in-warn"> {damagedWords(t, item.damaged)}</span> : null}
-                          {item.short > 0 ? <span className="dvo-in-warn"> {missingWords(t, item.short)}</span> : null}
+                          {lackedWords(t, item) === '' ? null : <span className="dvo-in-warn"> {lackedWords(t, item)}</span>}
                         </span>
                       )),
                 )}
@@ -433,9 +444,11 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
               <p>
                 {open === 'forget'
                   ? stop.sourceTable === null
-                    ? t('stop.forget.body', 'Name, address, phone, mail, notes, pictures and signatures of this stop go for good. What was delivered, and when, stays. This cannot be undone.')
-                    : t('stop.forget.bodyOrder', 'Name, address, phone, mail, notes, pictures and signatures of this stop go for good. What was delivered, and when, stays. The order keeps its own copy. This cannot be undone.')
-                  : t('stop.cancel.body', 'It leaves the list. Nobody is told.')}
+                    ? t('stop.forget.body', 'Name, address, phone, mail, notes, pictures and signatures of this stop go for good, and what the address book says of this door. What was delivered, and when, stays. This cannot be undone.')
+                    : t('stop.forget.bodyOrder', 'Name, address, phone, mail, notes, pictures and signatures of this stop go for good, and what the address book says of this door. What was delivered, and when, stays. The order keeps its own copy. This cannot be undone.')
+                  : stop.toldAt !== null && !stop.toldOff && stop.email !== '' && shop.settings.tellPlanned
+                    ? t('stop.cancel.told', 'It leaves the list. Its customer was told a day, and gets a mail that nobody comes.')
+                    : t('stop.cancel.body', 'It leaves the list. Nobody is told.')}
               </p>
               {open === 'forget' && !ended ? <p className="dvo-in-warn">{t('stop.forget.open', 'It is not delivered yet: without an address nobody can bring it.')}</p> : null}
             </div>

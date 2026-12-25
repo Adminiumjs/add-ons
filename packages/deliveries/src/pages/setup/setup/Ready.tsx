@@ -8,7 +8,7 @@ import type { StepProps } from './props.ts';
 import { lackWords } from './Setup.tsx';
 
 export function Ready({ t, data, go, missing, onOpen }: StepProps & { missing: readonly Lack[]; onOpen: (what: Lack) => void }): ReactNode {
-  const stops = missing.some((one) => one === 'van' || one === 'driver' || one === 'vanBarred');
+  const stops = missing.some((one) => one === 'van' || one === 'driver' || one === 'vanBarred' || one === 'clock');
   return (
     <section className="dvv-card dvv-step" aria-label={t('setup.ready.label', 'Finished')}>
       <header className="dvv-row" style={{ alignItems: 'flex-start' }}>

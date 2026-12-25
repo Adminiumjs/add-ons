@@ -17,6 +17,7 @@ export function DriverBox({ t, say, ports, data, busy, trouble, run, sayIt, go, 
   const [rounds, setRounds] = useState<Round[]>([]);
   const [people, setPeople] = useState<People | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [clears, setClears] = useState(true);
   const [way, setWay] = useState<{ sent: boolean; link: string | null } | null>(null);
   const [odd, setOdd] = useState(false);
   const { userId } = driver;
@@ -39,7 +40,7 @@ export function DriverBox({ t, say, ports, data, busy, trouble, run, sayIt, go, 
   const save = (event: FormEvent): void => {
     event.preventDefault();
     if (typed.name.trim() === '' || spanOdd) return setOdd(true);
-    void run(() => (leaving ? letGo(ports, driver, people?.roleId ?? null) : saveDriver(ports, driver.id, typed, keeps))).then((ok) => {
+    void run(() => (leaving ? letGo(ports, driver, people?.roleId ?? null, clears) : saveDriver(ports, driver.id, typed, keeps))).then((ok) => {
       if (!ok) return;
       sayIt(leaving ? t('setup.driver.left', '{name} no longer drives here.', { name: driver.name }) : t('setup.saved', 'Saved'));
       onClose();
@@ -74,9 +75,10 @@ export function DriverBox({ t, say, ports, data, busy, trouble, run, sayIt, go, 
                 <span className="dvv-mut">{t('setup.driver.daysWhy', 'None chosen: any day.')}</span>
               </div>
               <div className="dvv-two">
-                <Text label={t('setup.driver.awayFirst', 'Ill or away from')} type="date" value={typed.awayFrom} onText={(value) => set('awayFrom', value)} />
+                <Text label={t('setup.driver.awayFirst', 'Away from')} type="date" value={typed.awayFrom} onText={(value) => set('awayFrom', value)} />
                 <Text label={t('setup.driver.awayLast', 'to, if you know it')} type="date" value={typed.awayTo} onText={(value) => set('awayTo', value)} />
               </div>
+              <span className="dvv-mut">{t('setup.driver.awayWhy', 'Why is nobody’s to write down here. With a last day, the dates are removed once it is over.')}</span>
               {odd && spanOdd ? (
                 <p role="alert" className="dvv-in-danger">
                   {t('setup.driver.awayOdd', 'The first day comes before the last one.')}
@@ -84,10 +86,11 @@ export function DriverBox({ t, say, ports, data, busy, trouble, run, sayIt, go, 
               ) : null}
             </>
           ) : null}
-          <Check label={keeps ? t('setup.driver.drives', 'Drives for us now') : t('setup.driver.drives.off', 'Drives for us now. Take the tick away while they are ill or away.')} checked={typed.active && !leaving} onCheck={(on) => (setLeaving(false), set('active', on))} />
+          <Check label={keeps ? t('setup.driver.drives', 'Drives for us now') : t('setup.driver.drives.off', 'Drives for us now. No tick while they are away.')} checked={typed.active && !leaving} onCheck={(on) => (setLeaving(false), set('active', on))} />
           {leaving ? (
             <Note tone="warn" icon="log-out" title={t('setup.driver.leaves', '{name} no longer drives here.', { name: driver.name })}>
               {people === null ? t('setup.driver.leaves.owner', 'Their name stays on the rounds they drove. The owner still has to take their account away under Settings, People.') : t('setup.driver.leaves.body', 'Their name stays on the rounds they drove. They see no round any more. The account itself stays, and is closed under Settings, People.')}
+              <Check label={t('setup.driver.leaves.clear', 'Remove their phone number, their days and when they were away')} checked={clears} onCheck={setClears} />
             </Note>
           ) : null}
           {lost.length === 0 ? null : (

@@ -59,6 +59,10 @@ export function Proof({ t, say, ports, data, busy, run, save, foot, sayIt }: Bod
             [t('setup.kept.proof', 'Photos, signatures and the mails to customers'), t('setup.kept.proof.till', '90 days')],
             [t('setup.kept.stops', 'A stop, with name, address, and who took it'), t('setup.kept.stops.till', '400 days after its round')],
             [t('setup.kept.never', 'A stop that was never delivered'), t('setup.kept.never.till', 'called off after 60 days, then as above')],
+            [t('setup.kept.driver', 'Who drove, and when each stop was handed over'), t('setup.kept.driver.till', 'with the stop, 400 days')],
+            [t('setup.kept.places', 'Where a driver was'), t('setup.kept.places.till', 'is never kept')],
+            [t('setup.kept.faults', 'A fault of a van: what it was, its photo, who reported it'), t('setup.kept.faults.till', '400 days after it was repaired')],
+            [t('setup.kept.drivers', 'A driver’s phone number'), t('setup.kept.drivers.till', 'until you remove it, as when they leave')],
             [t('setup.kept.addresses', 'The address book: pin and note, no name'), t('setup.kept.addresses.till', '2 years after it was last used')],
           ].map(([what, till]) => (
             <li key={what} className="dvv-wrap">

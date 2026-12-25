@@ -188,6 +188,8 @@ export interface Settings {
   ahead: boolean;
   amount: boolean;
   takeLater: boolean;
+  /** The time zone somebody looked at and found right; empty until then. */
+  clockSaid: string;
   /** Null until somebody answered. */
   ownPhones: boolean | null;
   done: boolean;
@@ -209,6 +211,7 @@ export const settingsIn = (row: DataRow): Settings => ({
   ahead: row['show_ahead'] === undefined || yes(row['show_ahead']),
   amount: row['amount_shown'] === undefined || yes(row['amount_shown']),
   takeLater: row['take_later'] === undefined || yes(row['take_later']),
+  clockSaid: text(row['clock_said']),
   ownPhones: row['own_phone_note'] === null || row['own_phone_note'] === undefined ? null : yes(row['own_phone_note']),
   done: yes(row['setup_done']),
   step: 'setup_step' in row ? (number(row['setup_step']) ?? 1) : null,

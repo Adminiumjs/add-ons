@@ -9,7 +9,7 @@
  * whose, not where, not how it ended, nor whether one was called off. Above
  * ten it does not move at all, and before the van has left there is none.
  */
-import { all, eq, type Doc } from '../manifest/build.ts';
+import { all, any, eq, oneOf, type Doc } from '../manifest/build.ts';
 import { MANY_AHEAD, STAGE } from '../shared/stages.ts';
 
 /** How a stop ended, as its customer reads it: by how it was handed over, or by the reason it was not. */
@@ -60,5 +60,21 @@ export const news: Doc = {
 const kept = (told: string, now: string): Doc => ({ or: [{ lte: [{ hoursBetween: [told, now] }, 0] }, all({ isNull: told }, { isNull: now })] });
 /** 1 where the day or the window is another than its customer was told. A window that was over as the round was let out is news to nobody. */
 export const dayNews: Doc = {
-  if: [{ gt: [{ hoursBetween: ['window_to', 'released_at'] }, 0] }, 0, { if: [all({ lte: [{ daysBetween: ['told_day', 'run_day'] }, 0] }, kept('told_from', 'window_from'), kept('told_to', 'window_to')), 0, 1] }],
+  // Told that nobody comes, or its day gone by: whatever day it has now is new.
+  if: [{ gt: [{ hoursBetween: ['window_to', 'released_at'] }, 0] }, 0, { if: [all({ isNull: 'told_off' }, { lte: [{ daysBetween: ['told_day', 'run_day'] }, 0] }, kept('told_from', 'window_from'), kept('told_to', 'window_to')), 0, 1] }],
+};
+
+/** A stop nobody touched is put away by itself so long after its day: that is news to nobody. */
+const LONG_AGO_HOURS = 1000;
+/**
+ * 1 where its customer was told a day, nobody comes on it, and they do not know: called off, called back, or off its
+ * round. On another round, let out or not yet, it is no news of this kind: the mail with the day says that one. What
+ * happened at the door since they were told says more than this could.
+ */
+export const offNews: Doc = {
+  if: [
+    any({ isNull: 'told_at' }, { gte: [{ hoursBetween: ['told_at', 'ended_heard_at'] }, 0] }, { gte: [{ hoursBetween: ['told_at', 'closes_at'] }, LONG_AGO_HOURS] }, eq('told_off', 'said')),
+    0,
+    { if: [any(oneOf('state', 'withdrawn', 'cancelled'), all({ isNull: 'told_off' }, any(eq('state', 'waiting'), all(eq('recalled', true), oneOf('state', 'planned', 'on_way'))))), 1, 0] },
+  ],
 };

@@ -2,8 +2,9 @@
 import { useMemo } from 'react';
 
 import { money, useAccess, useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
+import { joined } from '../../shared/marks.ts';
 import { leftPlace } from '../../shared/names.ts';
-import type { LateAct, Said, Shop, Stop, Why } from './rows.ts';
+import type { Item, LateAct, Said, Shop, Stop, Why } from './rows.ts';
 import { zoneHere } from './time.ts';
 import { sumOf } from './way.ts';
 
@@ -81,6 +82,11 @@ export function reasonName(shop: Shop, by: { id?: string | null; code?: string }
 export const damagedWords = (t: AddOnTranslate, count: number): string => t('shared.office.damaged', '{count, plural, one {# damaged} other {# damaged}}', { count });
 export const missingWords = (t: AddOnTranslate, count: number): string => t('shared.office.missing', '{count, plural, one {# missing} other {# missing}}', { count });
 
+export const notWantedWords = (t: AddOnTranslate, count: number): string => t('shared.office.notWanted', '{count, plural, one {# not wanted} other {# not wanted}}', { count });
+/** What lacked of a thing at the door, and why; empty where nothing did. */
+export const lackedWords = (t: AddOnTranslate, item: Pick<Item, 'damaged' | 'short' | 'notWanted'>): string => joined(t, item.damaged > 0 ? damagedWords(t, item.damaged) : '', item.short === 0 ? '' : item.notWanted ? notWantedWords(t, item.short) : missingWords(t, item.short));
+export const partWords = (t: AddOnTranslate, part: { in: number; all: number }): string => t('shared.office.part', '{some} of {all} handed over', { some: part.in, all: part.all });
+
 /** Why a phone's word was not counted. */
 export function whyWords(t: AddOnTranslate, why: Why): string {
   switch (why) {
@@ -127,6 +133,8 @@ export function lateKind(t: AddOnTranslate, kind: LateAct['kind']): string {
 /** How a stop ended, from the one word that is kept on it. It never says more than that word does. */
 export function outcomeOf(t: AddOnTranslate, shop: Shop | null, stop: Pick<Stop, 'state' | 'outcome'>, locale: string): string {
   if (stop.state === 'delivered') {
+    const part = /^(\d+)\/(\d+)$/.exec(stop.outcome);
+    if (part !== null) return partWords(t, { in: Number(part[1]), all: Number(part[2]) });
     if (stop.outcome === 'neighbour') return t('shared.office.neighbour', 'A neighbour took it');
     if (stop.outcome === 'left') return t('shared.office.left', 'Left there');
     if (stop.outcome === 'counter') return t('shared.office.counter', 'Collected at the counter');

@@ -198,6 +198,28 @@ describe('at a door', () => {
     expect(phone.adminium.heard).toEqual(['stop_items:111', 'handovers:11']);
   });
 
+  it('nothing taken at all is no hand-over: not wanted is not accepted, and what is only missing is asked about', async () => {
+    phone.newRound();
+    await open('/round/1/stop/11/hand');
+    await press('Something missing or damaged?');
+    await press('Not wanted');
+    await press('One less');
+    expect(text()).not.toContain('Now: who took it?');
+    await press(/^Save: /);
+    expect(table('handovers')).toEqual([]);
+    expect(table('tries')).toMatchObject([{ stop_id: 11 }]);
+    // The next try brings all of it.
+    expect(table('stop_items')[0]).toMatchObject({ short: 0, damaged: 0 });
+    cleanup();
+    phone.newRound();
+    await open('/round/1/stop/11/hand');
+    await press('Something missing or damaged?');
+    await press('One less');
+    await press('One less');
+    await press('Go on: why not?');
+    expect(text()).toContain('Choose a reason first.');
+  });
+
   it('money at the door that is not enough is written down for the office', async () => {
     phone.newRound();
     await open('/round/1/stop/13');

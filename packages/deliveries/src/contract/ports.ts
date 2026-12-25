@@ -1,6 +1,7 @@
 /** The office's screens on a real Adminium: what they read and save, over HTTP, as whoever is signed in. */
 import * as acts from '../pages/office/common/acts.ts';
 import { Refusal, refusalOf, type Changed, type Ports } from '../pages/office/common/ports.ts';
+import { clockIn } from '../pages/shared/mail-clock.ts';
 import { Refusal as SetupRefusal, type Each, type Ports as SetupPorts } from '../pages/vans/common/ports.ts';
 import { type Caller, ok, type Reply, type Row } from './harness.ts';
 import { type Business, T } from './world.ts';
@@ -47,6 +48,7 @@ export function portsOf(b: Business, caller: Caller): Ports {
     },
     remove: async (ref, key) => void read(await caller.send('DELETE', `${await at(ref)}/${key}?confirm=true`)),
     towns: async (items) => read(await caller.send<{ data: readonly ({ id: number } | null)[] }>('POST', '/api/v1/geo/places/match', { items })).data.map((one) => one?.id ?? null),
+    clock: async () => clockIn(read(await caller.send<unknown>('GET', '/api/v1/add-ons/deliveries/kit'))),
     link: async (stopId) => {
       const kit = read(await caller.send<{ connectionId: string; tables: Record<string, { id: string }> }>('GET', '/api/v1/add-ons/deliveries/kit'));
       return read(await caller.send<{ data: { link: string } }>('POST', '/api/v1/status-links', { connection: kit.connectionId, table: kit.tables['stops']!.id, row: stopId, page: 'stop' })).data.link;

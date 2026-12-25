@@ -2,6 +2,7 @@
 import { useMemo, useRef } from 'react';
 
 import { api, asDataError, listAll, useRead, useWrite } from '../../shared/host.ts';
+import { clockIn, NO_CLOCK } from '../../shared/mail-clock.ts';
 import { Refusal, type Ports, type Table } from './ports.ts';
 
 /** Whatever the kit throws, as a refusal with Adminium's code. Too many requests in a minute are waited out a little: nobody who puts sixty stops on a round should be left with half of them. */
@@ -45,6 +46,7 @@ export function usePorts(): Ports {
         (await said(() => latest.current[table].updateEach(keys, values, { from }))).map((one) => (one.ok ? { key: String(one.key), ok: true } : { key: String(one.key), ok: false, ...('error' in one ? { error: one.error } : {}) })),
       remove: (table, key) => said(() => latest.current[table].remove(key)),
       towns: (items) => said(async () => ((await calls.post('/api/v1/geo/places/match', { items })) as { data: readonly ({ id: number } | null)[] }).data.map((one) => one?.id ?? null)),
+      clock: () => calls.get('/api/v1/add-ons/deliveries/kit').then(clockIn, () => NO_CLOCK),
       link: (stopId) => said(() => linkOf(stopId)),
     }),
     [read],

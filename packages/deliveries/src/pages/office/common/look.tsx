@@ -76,8 +76,9 @@ textarea.dvo-in{padding:8px 12px;min-height:64px;resize:vertical}
 .dvo-list{overflow:hidden;display:flex;flex-direction:column}
 .dvo-list.tall{max-height:calc(100dvh - var(--dvo-bar,0px) - 24px)}.dvo-list.tall>.scroll{overflow:auto;min-height:120px}
 .dvo-group{display:flex;align-items:center;gap:10px;padding:6px 16px;background:var(--surface-2);border-top:1px solid var(--border-strong);font-size:12px;position:sticky;top:0;z-index:1}
-.dvo-line{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,176px) 30px minmax(0,112px);gap:10px;align-items:center;min-height:40px;padding:4px 16px;border-top:1px solid var(--border);cursor:pointer}
+.dvo-line{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) 30px minmax(0,max-content);gap:10px;align-items:center;min-height:40px;padding:4px 16px;border-top:1px solid var(--border);cursor:pointer}
 .dvo-line.on{background:var(--accent-soft)}.dvo-line:hover:not(.on){background:var(--surface-2)}
+.dvo-bare .dvo-line{grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) minmax(0,max-content)}
 .dvo-compact .dvo-line{grid-template-columns:18px minmax(0,1fr) auto;min-height:52px}
 .dvo-foot{display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid var(--border-strong);background:var(--surface);flex-wrap:wrap}
 .dvo-split{display:inline-flex}.dvo-split>.dvo-btn:first-child{border-start-end-radius:0;border-end-end-radius:0}.dvo-split>.dvo-btn:last-child{border-start-start-radius:0;border-end-start-radius:0;border-inline-start-color:var(--accent-fg)}

@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { helps } from '../../../order/suggest.ts';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import type { AddOnTranslate } from '../../shared/host.ts';
-import { joined, listed, sentences } from '../../shared/marks.ts';
+import { listed, sentences } from '../../shared/marks.ts';
 import { roundName } from '../../shared/names.ts';
 import * as acts from '../common/acts.ts';
 import { loadDay, loadRound, type Day, type OneRound } from '../common/load.ts';
@@ -14,9 +14,10 @@ import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
 import { heedsOf } from '../common/heed.ts';
 import { Heeds } from '../common/Heeds.tsx';
-import { ReleaseBox, whyNot } from '../common/Release.tsx';
-import { inOrder, isOver, type Round, type Stop } from '../common/rows.ts';
-import { damagedWords, driverName, firstName, missingWords, nameOf, outcomeOf, useAmounts, useSay } from '../common/say.ts';
+import { ReleaseBox } from '../common/Release.tsx';
+import { whyNot } from '../common/why-not.ts';
+import { inOrder, isOver, lastSaid, type Round, type Shop, type Stop } from '../common/rows.ts';
+import { driverName, firstName, lackedWords, nameOf, outcomeOf, reasonName, useAmounts, useSay } from '../common/say.ts';
 import { Sketch } from '../common/Sketch.tsx';
 import { dayAt, HOUR, isDay, iso, momentIn, timeAt } from '../common/time.ts';
 import { useBusy, useOffice, usePlaces } from '../common/use-office.ts';
@@ -95,13 +96,17 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
   const wanting = [...noPin, ...rough];
   const late = outside(line.way);
   const last = [...line.way.stops].reverse().find((there) => there.at !== null)?.at ?? null;
-  const missing = whyNot(t, shop, round, line.open.length);
+  const missing = whyNot(t, shop, round, line.open.length, say.zone);
   const driver = driverName(shop, round.driverId);
   const more = van !== undefined && van.maxStops !== null ? all - van.maxStops : 0;
   const after = round.releasedAt === null ? [] : line.open.filter((stop) => stop.releasedAt !== null && stop.releasedAt > round.releasedAt! + 60_000);
   const key = line.open.map((stop) => stop.id).join();
   const offered = offer !== null && offer.of === key ? offer.ids : null;
   const taken = line.over.filter((stop) => stop.state === 'delivered');
+  // Whoever paid less than all of it: the sum at the doors is not the sum in the van.
+  const less = taken.filter((stop) => lastSaid(one.said.filter((said) => said.stopId === stop.id))?.shortPaid === true).length;
+  // Of those it left behind only the ones somebody said something about.
+  const answered = one.left.filter((stop) => one.said.some((said) => said.stopId === stop.id)).length;
   const due = [...line.over, ...line.open].filter((stop) => stop.open !== null && stop.state !== 'failed' && !stop.recalled);
 
   const order = (ids: readonly string[], words: string): void => {
@@ -196,7 +201,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
             >
               {say.day(round.day)}
             </a>
-            <Pick icon="truck" label={t('shared.office.van', 'Van')} value={round.vanId ?? ''} options={vans} warn={changes && (round.vanId === null || van?.barred === true)} disabled={busy || !changes || out} onPick={(next) => void run(() => acts.changeRound(ports, round, { vehicle_id: next === '' ? null : next }))} />
+            <Pick icon="truck" label={t('shared.office.van', 'Van')} value={round.vanId ?? ''} options={vans} warn={changes && (round.vanId === null || van?.barred === true)} disabled={busy || !changes} onPick={(next) => void run(() => acts.changeRound(ports, round, { vehicle_id: next === '' ? null : next }))} />
             <Pick icon="user-round" label={t('shared.office.driver', 'Driver')} value={round.driverId ?? round.droveId ?? ''} options={drivers} warn={changes && round.driverId === null} disabled={busy || !changes} onPick={(next) => setDriver(next === '' ? null : next)} />
             {changes && !out ? (
               <LeavesAt t={t} value={timeAt(say.zone, round.startsAt)} disabled={busy} onTime={(time) => void run(() => acts.startAt(ports, round, momentIn(say.zone, round.day, time)))} />
@@ -278,7 +283,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
               </>
             ) : (
               <>
-                <b>{t('shared.office.doneOf', '{done} of {all}', { done: say.number(line.over.filter(isOver).length), all: say.number(all) })}</b>
+                <b>{t('shared.office.doneOf', '{done} of {all}', { done: say.number(line.over.filter(isOver).length + answered), all: say.number(all + one.left.length) })}</b>
                 {!out || one.heard === null ? null : (
                   <>
                     <Dot />
@@ -297,6 +302,12 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
               <>
                 <Dot />
                 {out || !changes ? t('round.moneyOf', '{all} to collect at the doors, {taken} of it at those delivered', { taken: amounts.sum(taken), all: amounts.sum(due) }) : t('round.money', '{all} to collect at the doors', { all: amounts.sum(due) })}
+                {less === 0 ? null : (
+                  <>
+                    <Dot />
+                    <span className="dvo-in-warn">{t('round.moneyLess', '{count, plural, one {at # door not all of it was paid} other {at # doors not all of it was paid}}', { count: less })}</span>
+                  </>
+                )}
               </>
             )}
           </p>
@@ -385,7 +396,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
         ) : null}
         <div className={`dvo-round${out ? ' live' : ''}`} style={size === 'wide' && !split ? { gridTemplateColumns: 'minmax(0,1fr)' } : {}}>
           {split ? null : right}
-          {all === 0 && gone.length === 0 ? (
+          {all === 0 && gone.length === 0 && one.left.length === 0 ? (
             <section className="dvo-card">
               <Empty icon="inbox" title={t('round.empty', 'No stop is on this round yet.')} action={<Btn look="p" onClick={() => go(dayPath(round.day))}>{t('round.toDay', 'To the day')}</Btn>} />
             </section>
@@ -539,10 +550,18 @@ function EditBox({ t, zone, round, busy, onClose, onSave }: { t: AddOnTranslate;
 }
 
 /** What stands in the van again: stops not delivered or taken back, and what was missing or broken at a door. */
-function CameBack({ t, say, one, shop, onGo }: { t: AddOnTranslate; say: ReturnType<typeof useSay>; one: OneRound; shop: Parameters<typeof outcomeOf>[1]; onGo: (to: string) => void }): ReactNode {
+function CameBack({ t, say, one, shop, onGo }: { t: AddOnTranslate; say: ReturnType<typeof useSay>; one: OneRound; shop: Shop; onGo: (to: string) => void }): ReactNode {
   if (one.round.state === 'planning' || one.round.state === 'ready') return null;
-  const stops = one.stops.filter((stop) => stop.state === 'failed' || stop.state === 'withdrawn' || (stop.recalled && stop.state !== 'delivered'));
-  const broken = one.items.filter((item) => !item.gone && (item.short > 0 || item.damaged > 0));
+  const here = one.stops.filter((stop) => stop.state === 'failed' || stop.state === 'withdrawn' || (stop.recalled && stop.state !== 'delivered'));
+  // Delivered since by somebody's word, it did not come back; on another van since, it did.
+  const left = one.left.filter((stop) => stop.state !== 'delivered' || stop.runId !== null);
+  const stops = [...here, ...left];
+  const broken = one.items.filter((item) => !item.gone && (item.short > 0 || item.damaged > 0) && one.stops.some((stop) => stop.id === item.stopId));
+  const why = (stop: Stop): string => {
+    if (!left.includes(stop)) return stop.state === 'failed' && !stop.recalled ? outcomeOf(t, shop, stop, say.locale) : t('shared.office.stop.withdrawn', 'Called back');
+    const last = lastSaid(one.said.filter((said) => said.stopId === stop.id && said.what === 'try'));
+    return last === null ? t('shared.office.unanswered', 'No answer from the driver') : reasonName(shop, { id: last.reasonId ?? '' }, say.locale);
+  };
   if (stops.length === 0 && broken.length === 0) return null;
   const link = (stop: Stop | undefined): ReactNode =>
     stop === undefined ? null : (
@@ -560,7 +579,7 @@ function CameBack({ t, say, one, shop, onGo }: { t: AddOnTranslate; say: ReturnT
     <section className="dvo-card" data-part="came-back">
       <div className="dvo-row dvo-wrap" style={{ padding: '14px 18px 11px' }}>
         <h2 className="dvo-h dvo-grow">{one.round.state === 'out' ? t('round.comesBack', 'What comes back ({count})', { count: say.number(stops.length + broken.length) }) : t('round.cameBack', 'What came back ({count})', { count: say.number(stops.length + broken.length) })}</h2>
-        {stops.some((stop) => stop.state === 'failed') ? (
+        {stops.some((stop) => stop.state === 'failed' || (stop.state === 'waiting' && stop.againOn === null)) ? (
           <Btn icon="clipboard-list" onClick={() => onGo(notFinishedPath())}>
             {t('round.toUnfinished', 'Give it another day')}
           </Btn>
@@ -573,7 +592,7 @@ function CameBack({ t, say, one, shop, onGo }: { t: AddOnTranslate; say: ReturnT
               {link(stop)}
               <span className="dvo-mut"> {listed(t, one.items.filter((item) => item.stopId === stop.id && !item.gone).map((item) => item.name)) || (stop.parcels === null ? '' : t('round.parcels', '{count, plural, one {# parcel} other {# parcels}}', { count: stop.parcels }))}</span>
             </span>
-            <span className="dvo-end">{stop.state === 'failed' && !stop.recalled ? outcomeOf(t, shop, stop, say.locale) : t('shared.office.stop.withdrawn', 'Called back')}</span>
+            <span className="dvo-end">{why(stop)}</span>
           </li>
         ))}
         {broken.map((item) => (
@@ -583,7 +602,7 @@ function CameBack({ t, say, one, shop, onGo }: { t: AddOnTranslate; say: ReturnT
               <span className="dvo-mut"> <bdi>{item.name}</bdi></span>
             </span>
             <span className="dvo-end">
-              {joined(t, item.damaged > 0 ? damagedWords(t, item.damaged) : '', item.short > 0 ? missingWords(t, item.short) : '')}
+              {lackedWords(t, item)}
               {item.note === '' ? null : <span className="dvo-mut"> <bdi>{item.note}</bdi></span>}
             </span>
           </li>

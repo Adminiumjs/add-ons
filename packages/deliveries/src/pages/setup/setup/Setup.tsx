@@ -188,6 +188,10 @@ export function lackWords(t: AddOnTranslate, what: Lack): { title: string; body:
       return { title: t('setup.lack.phone', 'There is no phone number.'), body: t('setup.lack.phone.body', 'A customer who is not at home, and a driver at a closed door, have nobody to call.') };
     case 'mail':
       return { title: t('setup.lack.mail', 'Adminium sends no mail yet.'), body: t('setup.lack.mail.body', 'Customers hear nothing until the owner sets up sending mail.') };
+    case 'clock':
+      return { title: t('setup.lack.clock', 'It is not sure that your customers read the right times.'), body: t('setup.lack.clock.body', 'No round is let out before that.') };
+    case 'address':
+      return { title: t('setup.lack.address', 'Mails go out without a link.'), body: t('setup.lack.address.body', 'Adminium does not know the address customers reach it at. It is set under Settings, Email.') };
     case 'phones':
       return { title: t('setup.lack.phones', 'Whose phones the drivers use is not answered.'), body: t('setup.lack.phones.body', 'Their own phones need an agreement.') };
   }

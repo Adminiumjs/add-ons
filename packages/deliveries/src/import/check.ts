@@ -58,7 +58,7 @@ export interface Row extends Door {
   email: string;
   language: string;
   reference: string;
-  /** The list gave no reference of its own. */
+  /** The list gave no reference of its own: `reference` only tells its lines apart here, and never becomes the stop's number, which is read by whoever may not read the name. */
   unnamed: boolean;
   note: string;
   day: string | null;
@@ -90,8 +90,8 @@ const NOTE_OF_ADDRESS = 300;
 const FAR = 400;
 
 /** An address in short, as Adminium writes it: capitals, without spaces and dashes. */
-export const shortOf = (door: Pick<Door, 'postcode' | 'line1'>): string =>
-  [door.postcode, door.line1]
+export const shortOf = (door: Pick<Door, 'postcode' | 'line1' | 'town'>): string =>
+  (door.line1 === '' || (door.postcode === '' && door.town === '') ? [] : [door.postcode === '' ? door.town : door.postcode, door.line1])
     .filter((one) => one !== '')
     .join(' ')
     .toUpperCase()
@@ -381,6 +381,7 @@ function addressesOf(lines: readonly Line[], read: (line: Line) => Row): Row[] {
 export interface Known {
   id: string;
   reference: string;
+  name: string;
   key: string;
   day: string | null;
   ended: boolean;
@@ -388,10 +389,11 @@ export interface Known {
   things: number;
 }
 export type Doing = 'new' | 'things' | 'here';
-/** What becomes of an order that may be here already: the same number at the same door is the same order, whatever day somebody moved it to. */
+/** What becomes of a line that may be here already: the same number at the same door is the same order, whatever day somebody moved it to. */
 export function against(row: Row, known: readonly Known[]): { doing: Doing; as?: Known; out?: Out; before?: true } {
   const same = (text: string): boolean => text.trim().toLowerCase() === row.reference.trim().toLowerCase();
-  const named = known.filter((one) => same(one.reference));
+  // Without a number the name at the door says that it is the same one.
+  const named = known.filter((one) => same(row.unnamed && one.name !== '' ? one.name.slice(0, ROOM.reference) : one.reference));
   const here = named.filter((one) => one.key === row.key);
   const found = here.find((one) => one.day === row.day) ?? here.find((one) => !one.ended) ?? here.find((one) => row.day === null || one.day === null || one.day > row.day);
   if (found !== undefined) return found.things === 0 && row.things.length > 0 && !found.ended ? { doing: 'things', as: found } : { doing: 'here', as: found, out: { code: 'here' } };

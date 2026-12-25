@@ -259,7 +259,13 @@ describe('the other cells', () => {
   ])('the point %s', (text, point) => expect(pointIn(text)).toEqual(point));
   it('sees through what cannot be seen', () => expect(tidy(' \u200bUs\u00a0lar\u202e\t ')).toBe('Us lar'));
   it('reads digits however they are written', () => expect(tidy('٣٧١٧٠')).toBe('37170'));
-  it('writes an address in short as Adminium does', () => expect(shortOf({ postcode: '37170', line1: 'Salbei-weg 3 a' })).toBe('37170SALBEIWEG3A'));
+  it.each([
+    [{ postcode: '37170', line1: 'Salbei-weg 3 a', town: 'Uslar' }, '37170SALBEIWEG3A'],
+    [{ postcode: '', line1: 'Hof 3', town: 'Uslar' }, 'USLARHOF3'],
+    // A street alone is one of many of that name: it is no door to be known again by.
+    [{ postcode: '', line1: 'Hof 3', town: '' }, ''],
+    [{ postcode: '37170', line1: '', town: 'Uslar' }, ''],
+  ])('writes an address in short as Adminium does: %j', (door, short) => expect(shortOf(door)).toBe(short));
 });
 
 describe('whole lists', () => {
@@ -456,7 +462,7 @@ function shelf(more: { fail?: (table: string, call: number) => boolean; perCall?
         if (at >= (more.perCall ?? 500)) return { ok: false, notRun: true };
         if (table === 'addresses' && rows['addresses']!.some((row) => row['address_key'] === values['address_key'])) return { ok: false, error: { code: 'UNIQUE_VIOLATION', message: '' } };
         id += 1;
-        rows[table]!.push({ state: 'waiting', ...values, id, ...(table === 'stops' ? { address_key: shortOf({ postcode: String(values['postcode'] ?? ''), line1: String(values['line1'] ?? '') }) } : {}) });
+        rows[table]!.push({ state: 'waiting', ...values, id, ...(table === 'stops' ? { address_key: shortOf({ postcode: String(values['postcode'] ?? ''), line1: String(values['line1'] ?? ''), town: String(values['town'] ?? '') }) } : {}) });
         return { ok: true, key: String(id) };
       });
     },
@@ -514,7 +520,7 @@ describe('bringing it in', () => {
 
 describe('an order that may be here already', () => {
   const [row] = read('Bestellnr;Kunde;Straße;PLZ;Ort;Liefertag\n1042;Ann;Weg 1;37170;Uslar;12.03.2027');
-  const known = (more: Partial<Known>): Known => ({ id: '1', reference: '1042', key: '37170WEG1', day: '2027-03-12', ended: false, things: 1, ...more });
+  const known = (more: Partial<Known>): Known => ({ id: '1', reference: '1042', name: 'Ann', key: '37170WEG1', day: '2027-03-12', ended: false, things: 1, ...more });
   const cases: [string, Known[], string, string | undefined, boolean][] = [
     ['nothing like it', [known({ reference: '1', key: 'X' })], 'new', undefined, false],
     ['the same', [known({})], 'here', 'here', false],

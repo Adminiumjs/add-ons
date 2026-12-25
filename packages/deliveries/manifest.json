@@ -417,6 +417,22 @@
             }
           },
           {
+            "ref": "clock_said",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Time zone somebody found right",
+              "de-DE": "Als richtig bestätigte Zeitzone",
+              "fr-FR": "Fuseau horaire confirmé",
+              "da-DK": "Tidszone, som nogen har bekræftet",
+              "cs-CZ": "Potvrzené časové pásmo",
+              "ar-EG": "المنطقة الزمنية المؤكَّدة",
+              "zh-CN": "已确认的时区",
+              "zh-TW": "已確認的時區"
+            },
+            "nullable": true
+          },
+          {
             "ref": "setup_step",
             "type": "int",
             "label": {
@@ -873,6 +889,14 @@
             "state"
           ]
         ],
+        "expire": {
+          "after": "fixed_at",
+          "days": 400,
+          "unless": {
+            "column": "state",
+            "equals": "open"
+          }
+        },
         "states": {
           "column": "state",
           "initial": "open",
@@ -1229,6 +1253,39 @@
           "zh-TW": "司機"
         },
         "keyField": "name",
+        "states": {
+          "column": "presence",
+          "initial": "here",
+          "moves": {
+            "here": [
+              {
+                "to": "away",
+                "roles": [
+                  "planner"
+                ]
+              }
+            ],
+            "away": [
+              {
+                "to": "here"
+              }
+            ]
+          },
+          "timed": [
+            {
+              "from": "away",
+              "to": "here",
+              "at": {
+                "column": "away_to",
+                "time": "23:59"
+              },
+              "set": {
+                "away_from": null,
+                "away_to": null
+              }
+            }
+          ]
+        },
         "columns": [
           {
             "ref": "id",
@@ -1321,17 +1378,62 @@
             "nullable": true
           },
           {
+            "ref": "presence",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Here or away",
+              "de-DE": "Da oder abwesend",
+              "fr-FR": "Présent ou absent",
+              "da-DK": "Her eller væk",
+              "cs-CZ": "Přítomen nebo nepřítomen",
+              "ar-EG": "حاضر أو غائب",
+              "zh-CN": "在或不在",
+              "zh-TW": "在或不在"
+            },
+            "default": "here",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Here",
+                    "de-DE": "Da",
+                    "fr-FR": "Présent",
+                    "da-DK": "Her",
+                    "cs-CZ": "Přítomen",
+                    "ar-EG": "حاضر",
+                    "zh-CN": "在",
+                    "zh-TW": "在"
+                  },
+                  "away": {
+                    "en-US": "Away for a time",
+                    "de-DE": "Zeitweise abwesend",
+                    "fr-FR": "Absent un temps",
+                    "da-DK": "Væk i en periode",
+                    "cs-CZ": "Dočasně nepřítomen",
+                    "ar-EG": "غياب مؤقت",
+                    "zh-CN": "暂时不在",
+                    "zh-TW": "暫時不在"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "away_from",
             "type": "date",
             "label": {
-              "en-US": "Ill or away from",
-              "de-DE": "Krank oder abwesend von",
-              "fr-FR": "Malade ou en congé du",
-              "da-DK": "Syg eller væk fra",
-              "cs-CZ": "Nemoc nebo volno od",
-              "ar-EG": "مرض أو غياب من",
-              "zh-CN": "生病或不在，从",
-              "zh-TW": "生病或不在，從"
+              "en-US": "Away from",
+              "de-DE": "Abwesend von",
+              "fr-FR": "Absent du",
+              "da-DK": "Væk fra",
+              "cs-CZ": "Nepřítomnost od",
+              "ar-EG": "غياب من",
+              "zh-CN": "不在，从",
+              "zh-TW": "不在，從"
             },
             "nullable": true
           },
@@ -1339,14 +1441,14 @@
             "ref": "away_to",
             "type": "date",
             "label": {
-              "en-US": "Ill or away until",
-              "de-DE": "Krank oder abwesend bis",
-              "fr-FR": "Malade ou en congé jusqu’au",
-              "da-DK": "Syg eller væk til",
-              "cs-CZ": "Nemoc nebo volno do",
-              "ar-EG": "مرض أو غياب حتى",
-              "zh-CN": "生病或不在，直到",
-              "zh-TW": "生病或不在，直到"
+              "en-US": "Away until",
+              "de-DE": "Abwesend bis",
+              "fr-FR": "Absent jusqu’au",
+              "da-DK": "Væk til",
+              "cs-CZ": "Nepřítomnost do",
+              "ar-EG": "غياب حتى",
+              "zh-CN": "不在，直到",
+              "zh-TW": "不在，直到"
             },
             "nullable": true
           },
@@ -2424,6 +2526,50 @@
             }
           },
           {
+            "ref": "stops_left",
+            "type": "int",
+            "label": {
+              "en-US": "Not delivered, and off it since",
+              "de-DE": "Nicht zugestellt und inzwischen nicht mehr dabei",
+              "fr-FR": "Non livrés, et retirés depuis",
+              "da-DK": "Ikke leveret og siden taget af",
+              "cs-CZ": "Nedoručeno a mezitím vyřazeno",
+              "ar-EG": "لم تُسلَّم وأُزيلت منها بعد ذلك",
+              "zh-CN": "未送达，之后已移出",
+              "zh-TW": "未送達，之後已移出"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stops",
+                "via": "left_run_id",
+                "sum": "left_missed"
+              }
+            }
+          },
+          {
+            "ref": "stops_late",
+            "type": "int",
+            "label": {
+              "en-US": "Delivered, as was said once it was over",
+              "de-DE": "Geliefert, wie nach dem Ende gesagt wurde",
+              "fr-FR": "Livrés, comme dit une fois la tournée finie",
+              "da-DK": "Leveret, som det blev sagt, da den var slut",
+              "cs-CZ": "Doručeno, jak bylo řečeno po skončení",
+              "ar-EG": "سُلِّمت، كما قيل بعد انتهائها",
+              "zh-CN": "结束后得知已送达",
+              "zh-TW": "結束後得知已送達"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stops",
+                "via": "left_run_id",
+                "sum": "left_done"
+              }
+            }
+          },
+          {
             "ref": "end_reason",
             "type": "text",
             "maxLength": 300,
@@ -2800,6 +2946,17 @@
                     "handovers": 1
                   }
                 }
+              },
+              {
+                "to": "failed",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "children": {
+                    "tries": 1
+                  }
+                }
               }
             ],
             "planned": [
@@ -2811,13 +2968,8 @@
                 "requires": {
                   "where": [
                     {
-                      "column": "run_state",
-                      "in": [
-                        "planning",
-                        "ready",
-                        "done",
-                        "closed"
-                      ]
+                      "column": "van_out",
+                      "eq": 0
                     }
                   ]
                 }
@@ -2869,13 +3021,8 @@
                 "requires": {
                   "where": [
                     {
-                      "column": "run_state",
-                      "in": [
-                        "planning",
-                        "ready",
-                        "done",
-                        "closed"
-                      ]
+                      "column": "van_out",
+                      "eq": 0
                     }
                   ]
                 }
@@ -2912,11 +3059,8 @@
                 "requires": {
                   "where": [
                     {
-                      "column": "run_state",
-                      "in": [
-                        "done",
-                        "closed"
-                      ]
+                      "column": "van_out",
+                      "eq": 0
                     }
                   ]
                 }
@@ -2933,11 +3077,8 @@
                 "requires": {
                   "where": [
                     {
-                      "column": "run_state",
-                      "in": [
-                        "done",
-                        "closed"
-                      ]
+                      "column": "van_out",
+                      "eq": 0
                     }
                   ]
                 }
@@ -3165,6 +3306,7 @@
             "tries": {
               "via": "stop_id",
               "createIn": [
+                "waiting",
                 "planned",
                 "on_way",
                 "failed",
@@ -3381,9 +3523,49 @@
             "rules": {
               "personal": true,
               "formula": {
-                "join": [
-                  "postcode",
-                  "line1"
+                "if": [
+                  {
+                    "isNull": "line1"
+                  },
+                  {
+                    "join": [
+                      "line1",
+                      "line1"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "isNull": "postcode"
+                      },
+                      {
+                        "if": [
+                          {
+                            "isNull": "town"
+                          },
+                          {
+                            "join": [
+                              "town",
+                              "town"
+                            ]
+                          },
+                          {
+                            "join": [
+                              "town",
+                              " ",
+                              "line1"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "join": [
+                          "postcode",
+                          "line1"
+                        ]
+                      }
+                    ]
+                  }
                 ]
               },
               "normalize": "code"
@@ -3832,6 +4014,87 @@
             "nullable": true
           },
           {
+            "ref": "left_run_id",
+            "type": "fk",
+            "references": "runs",
+            "label": {
+              "en-US": "Round that brought it back",
+              "de-DE": "Tour, die es zurückbrachte",
+              "fr-FR": "Tournée qui l’a rapportée",
+              "da-DK": "Tur, der bragte den tilbage",
+              "cs-CZ": "Rozvoz, který ji přivezl zpět",
+              "ar-EG": "الجولة التي أعادتها",
+              "zh-CN": "将其带回的路线",
+              "zh-TW": "將其帶回的路線"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "left_done",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Delivered after all, as was said later",
+              "de-DE": "Doch geliefert, wie später gesagt wurde",
+              "fr-FR": "Livré finalement, comme dit plus tard",
+              "da-DK": "Leveret alligevel, som det blev sagt senere",
+              "cs-CZ": "Nakonec doručeno, jak bylo řečeno později",
+              "ar-EG": "سُلِّمت في النهاية، كما قيل لاحقًا",
+              "zh-CN": "后来得知其实已送达",
+              "zh-TW": "後來得知其實已送達"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "state",
+                          "delivered"
+                        ]
+                      },
+                      {
+                        "isNull": "run_id"
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "left_missed",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Missed by the round before",
+              "de-DE": "Von der Tour davor nicht zugestellt",
+              "fr-FR": "Manqué par la tournée précédente",
+              "da-DK": "Ikke leveret af ruten før",
+              "cs-CZ": "Nedoručeno předchozí trasou",
+              "ar-EG": "لم تُسلَّم في الجولة السابقة",
+              "zh-CN": "上一车次未送达",
+              "zh-TW": "上一車次未送達"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "left_done",
+                      1
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
             "ref": "before",
             "type": "int",
             "label": {
@@ -4220,6 +4483,51 @@
             }
           },
           {
+            "ref": "told_off",
+            "type": "enum",
+            "enum": [
+              "said",
+              "open"
+            ],
+            "label": {
+              "en-US": "What was told holds no longer",
+              "de-DE": "Das Mitgeteilte gilt nicht mehr",
+              "fr-FR": "Ce qui a été annoncé ne tient plus",
+              "da-DK": "Det, der blev sagt, gælder ikke længere",
+              "cs-CZ": "Co bylo sděleno, už neplatí",
+              "ar-EG": "ما أُبلِغ به لم يعد ساريًا",
+              "zh-CN": "已告知的内容不再有效",
+              "zh-TW": "已告知的內容不再有效"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "said": {
+                    "en-US": "Told that nobody comes",
+                    "de-DE": "Gesagt, dass niemand kommt",
+                    "fr-FR": "Averti que personne ne passe",
+                    "da-DK": "Fået at vide, at der ikke kommer nogen",
+                    "cs-CZ": "Sděleno, že nikdo nepřijede",
+                    "ar-EG": "أُبلِغ بأن لا أحد يأتي",
+                    "zh-CN": "已告知当天不来",
+                    "zh-TW": "已告知當天不來"
+                  },
+                  "open": {
+                    "en-US": "Its day went by",
+                    "de-DE": "Der Tag ist vorbeigegangen",
+                    "fr-FR": "Le jour est passé",
+                    "da-DK": "Dagen er gået",
+                    "cs-CZ": "Jeho den uplynul",
+                    "ar-EG": "مضى يومه",
+                    "zh-CN": "日期已过",
+                    "zh-TW": "日期已過"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "day_news",
             "type": "int",
             "nullable": true,
@@ -4252,6 +4560,9 @@
                     "if": [
                       {
                         "and": [
+                          {
+                            "isNull": "told_off"
+                          },
                           {
                             "lte": [
                               {
@@ -4317,6 +4628,132 @@
                       },
                       0,
                       1
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "off_news",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Not told yet that nobody comes",
+              "de-DE": "Noch nicht gesagt, dass niemand kommt",
+              "fr-FR": "Pas encore averti que personne ne passe",
+              "da-DK": "Endnu ikke sagt, at der ikke kommer nogen",
+              "cs-CZ": "Zatím nesděleno, že nikdo nepřijede",
+              "ar-EG": "لم يُبلَّغ بعد بأن لا أحد يأتي",
+              "zh-CN": "尚未告知当天不来",
+              "zh-TW": "尚未告知當天不來"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "isNull": "told_at"
+                      },
+                      {
+                        "gte": [
+                          {
+                            "hoursBetween": [
+                              "told_at",
+                              "ended_heard_at"
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "gte": [
+                          {
+                            "hoursBetween": [
+                              "told_at",
+                              "closes_at"
+                            ]
+                          },
+                          1000
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "told_off",
+                          "said"
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "or": [
+                          {
+                            "or": [
+                              {
+                                "eq": [
+                                  "state",
+                                  "withdrawn"
+                                ]
+                              },
+                              {
+                                "eq": [
+                                  "state",
+                                  "cancelled"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "and": [
+                              {
+                                "isNull": "told_off"
+                              },
+                              {
+                                "or": [
+                                  {
+                                    "eq": [
+                                      "state",
+                                      "waiting"
+                                    ]
+                                  },
+                                  {
+                                    "and": [
+                                      {
+                                        "eq": [
+                                          "recalled",
+                                          true
+                                        ]
+                                      },
+                                      {
+                                        "or": [
+                                          {
+                                            "eq": [
+                                              "state",
+                                              "planned"
+                                            ]
+                                          },
+                                          {
+                                            "eq": [
+                                              "state",
+                                              "on_way"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      1,
+                      0
                     ]
                   }
                 ]
@@ -4962,6 +5399,227 @@
             }
           },
           {
+            "ref": "things_all",
+            "type": "int",
+            "label": {
+              "en-US": "Things to hand over",
+              "de-DE": "Zu übergebende Stücke",
+              "fr-FR": "Articles à remettre",
+              "da-DK": "Ting, der skal afleveres",
+              "cs-CZ": "Věci k předání",
+              "ar-EG": "القطع المطلوب تسليمها",
+              "zh-CN": "应交付件数",
+              "zh-TW": "應交付件數"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stop_items",
+                "via": "stop_id",
+                "sum": "pieces"
+              }
+            }
+          },
+          {
+            "ref": "things_in",
+            "type": "int",
+            "label": {
+              "en-US": "Things handed over",
+              "de-DE": "Übergebene Stücke",
+              "fr-FR": "Articles remis",
+              "da-DK": "Afleverede ting",
+              "cs-CZ": "Předané věci",
+              "ar-EG": "القطع المُسلَّمة",
+              "zh-CN": "已交付件数",
+              "zh-TW": "已交付件數"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "stop_items",
+                "via": "stop_id",
+                "sum": "pieces_in"
+              }
+            }
+          },
+          {
+            "ref": "part_in",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Of it handed over",
+              "de-DE": "Davon übergeben",
+              "fr-FR": "Dont remis",
+              "da-DK": "Heraf afleveret",
+              "cs-CZ": "Z toho předáno",
+              "ar-EG": "المُسلَّم منها",
+              "zh-CN": "其中已交付",
+              "zh-TW": "其中已交付"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "state",
+                          "delivered"
+                        ]
+                      },
+                      {
+                        "lt": [
+                          "things_in",
+                          "things_all"
+                        ]
+                      }
+                    ]
+                  },
+                  "things_in",
+                  {
+                    "div": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "part_all",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Of so many",
+              "de-DE": "Von so vielen",
+              "fr-FR": "Sur un total de",
+              "da-DK": "Ud af",
+              "cs-CZ": "Z celkového počtu",
+              "ar-EG": "من إجمالي",
+              "zh-CN": "总数",
+              "zh-TW": "總數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "state",
+                          "delivered"
+                        ]
+                      },
+                      {
+                        "lt": [
+                          "things_in",
+                          "things_all"
+                        ]
+                      }
+                    ]
+                  },
+                  "things_all",
+                  {
+                    "div": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "part_said",
+            "type": "text",
+            "maxLength": 24,
+            "label": {
+              "en-US": "Handed over",
+              "de-DE": "Übergeben",
+              "fr-FR": "Remis",
+              "da-DK": "Afleveret",
+              "cs-CZ": "Předáno",
+              "ar-EG": "تم التسليم",
+              "zh-CN": "已交货",
+              "zh-TW": "已交貨"
+            },
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "join": [
+                  "part_in",
+                  " / ",
+                  "part_all"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "rest_settled",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "What lacked is settled",
+              "de-DE": "Was fehlte, ist geklärt",
+              "fr-FR": "Le manquant est réglé",
+              "da-DK": "Det, der manglede, er afklaret",
+              "cs-CZ": "Co chybělo, je vyřízeno",
+              "ar-EG": "تمت تسوية ما نقص",
+              "zh-CN": "缺少的部分已处理",
+              "zh-TW": "缺少的部分已處理"
+            }
+          },
+          {
+            "ref": "rest_open",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "What lacked is not settled",
+              "de-DE": "Was fehlte, ist nicht geklärt",
+              "fr-FR": "Le manquant n’est pas réglé",
+              "da-DK": "Det, der manglede, er ikke afklaret",
+              "cs-CZ": "Co chybělo, není vyřízeno",
+              "ar-EG": "ما نقص لم تتم تسويته",
+              "zh-CN": "缺少的部分尚未处理",
+              "zh-TW": "缺少的部分尚未處理"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "state",
+                              "delivered"
+                            ]
+                          },
+                          {
+                            "lt": [
+                              "things_in",
+                              "things_all"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "rest_settled",
+                          false
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
             "ref": "tries_count",
             "type": "int",
             "label": {
@@ -5224,12 +5882,6 @@
                           {
                             "eq": [
                               "state",
-                              "on_way"
-                            ]
-                          },
-                          {
-                            "eq": [
-                              "state",
                               "in_doubt"
                             ]
                           },
@@ -5250,9 +5902,19 @@
                       {
                         "and": [
                           {
-                            "eq": [
-                              "state",
-                              "planned"
+                            "or": [
+                              {
+                                "eq": [
+                                  "state",
+                                  "planned"
+                                ]
+                              },
+                              {
+                                "eq": [
+                                  "state",
+                                  "on_way"
+                                ]
+                              }
                             ]
                           },
                           {
@@ -5263,6 +5925,35 @@
                           }
                         ]
                       }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "van_out",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Its van is out",
+              "de-DE": "Der Wagen ist unterwegs",
+              "fr-FR": "Son véhicule est parti",
+              "da-DK": "Bilen er ude",
+              "cs-CZ": "Vůz je na cestě",
+              "ar-EG": "سيارته في الطريق",
+              "zh-CN": "车辆在途中",
+              "zh-TW": "車輛在途中"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "run_state",
+                      "out"
                     ]
                   },
                   1,
@@ -6375,6 +7066,305 @@
                 "from": "state",
                 "mode": "always",
                 "follow": true
+              }
+            }
+          },
+          {
+            "ref": "is_whole",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Counted by the piece",
+              "de-DE": "Wird stückweise gezählt",
+              "fr-FR": "Compté à la pièce",
+              "da-DK": "Tælles pr. styk",
+              "cs-CZ": "Počítá se po kusech",
+              "ar-EG": "يُحسب بالقطعة",
+              "zh-CN": "按件计数",
+              "zh-TW": "按件計數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "lte": [
+                          "quantity",
+                          {
+                            "floor": "quantity"
+                          }
+                        ]
+                      },
+                      {
+                        "lte": [
+                          {
+                            "add": [
+                              {
+                                "coalesce": [
+                                  "short",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "damaged",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "floor": {
+                              "add": [
+                                {
+                                  "coalesce": [
+                                    "short",
+                                    0
+                                  ]
+                                },
+                                {
+                                  "coalesce": [
+                                    "damaged",
+                                    0
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "pieces",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Counts as",
+              "de-DE": "Zählt als",
+              "fr-FR": "Compte pour",
+              "da-DK": "Tæller som",
+              "cs-CZ": "Počítá se jako",
+              "ar-EG": "يُحسب على أنه",
+              "zh-CN": "计为",
+              "zh-TW": "計為"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "gone",
+                      true
+                    ]
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "is_whole",
+                          1
+                        ]
+                      },
+                      {
+                        "round": "quantity"
+                      },
+                      1
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "pieces_in",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Of it handed over",
+              "de-DE": "Davon übergeben",
+              "fr-FR": "Dont remis",
+              "da-DK": "Heraf afleveret",
+              "cs-CZ": "Z toho předáno",
+              "ar-EG": "المُسلَّم منها",
+              "zh-CN": "其中已交付",
+              "zh-TW": "其中已交付"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "gone",
+                      true
+                    ]
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "is_whole",
+                          1
+                        ]
+                      },
+                      {
+                        "max": [
+                          {
+                            "round": {
+                              "sub": [
+                                "quantity",
+                                {
+                                  "add": [
+                                    {
+                                      "coalesce": [
+                                        "short",
+                                        0
+                                      ]
+                                    },
+                                    {
+                                      "coalesce": [
+                                        "damaged",
+                                        0
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "gt": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "short",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "damaged",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              0
+                            ]
+                          },
+                          0,
+                          1
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "came",
+            "type": "decimal",
+            "scale": 3,
+            "label": {
+              "en-US": "Handed over",
+              "de-DE": "Übergeben",
+              "fr-FR": "Remis",
+              "da-DK": "Afleveret",
+              "cs-CZ": "Předáno",
+              "ar-EG": "تم التسليم",
+              "zh-CN": "已交货",
+              "zh-TW": "已交貨"
+            },
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "stop_state",
+                          "delivered"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "gone",
+                          false
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "coalesce": [
+                                  "short",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "damaged",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "max": [
+                      {
+                        "sub": [
+                          "quantity",
+                          {
+                            "add": [
+                              {
+                                "coalesce": [
+                                  "short",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "damaged",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "div": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
               }
             }
           },
@@ -9351,6 +10341,7 @@
               "undone",
               "missed",
               "new_day",
+              "not_coming",
               "link",
               "run_new",
               "run_changed",
@@ -9440,6 +10431,16 @@
                     "ar-EG": "يوم جديد",
                     "zh-CN": "新的日期",
                     "zh-TW": "新的日期"
+                  },
+                  "not_coming": {
+                    "en-US": "Nobody comes that day",
+                    "de-DE": "An dem Tag kommt niemand",
+                    "fr-FR": "Personne ne passe ce jour-là",
+                    "da-DK": "Der kommer ingen den dag",
+                    "cs-CZ": "Ten den nikdo nepřijede",
+                    "ar-EG": "لا أحد يأتي في ذلك اليوم",
+                    "zh-CN": "当天不来送货",
+                    "zh-TW": "當天不來送貨"
                   },
                   "link": {
                     "en-US": "The link once more",
@@ -10579,7 +11580,9 @@
             "left_note",
             "again_said",
             "kept_from",
-            "kept_to"
+            "kept_to",
+            "left_run_id",
+            "rest_settled"
           ],
           "creatable": [
             "name",
@@ -10623,6 +11626,8 @@
             "again_said",
             "kept_from",
             "kept_to",
+            "left_run_id",
+            "rest_settled",
             "import_key"
           ]
         }
@@ -11201,6 +12206,7 @@
       "undone": "deliveries-undone",
       "missed": "deliveries-missed",
       "new_day": "deliveries-new-day",
+      "not_coming": "deliveries-not-coming",
       "link": "deliveries-link",
       "run_new": "deliveries-run-new",
       "run_changed": "deliveries-run-changed",
@@ -11216,6 +12222,7 @@
       "undone": "service",
       "missed": "service",
       "new_day": "service",
+      "not_coming": "service",
       "link": "service",
       "run_new": "service",
       "run_changed": "service",
@@ -11262,6 +12269,12 @@
       },
       {
         "kind": "new_day",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
+      },
+      {
+        "kind": "not_coming",
         "page": "stop",
         "link": "stop",
         "orWithout": true
@@ -11337,7 +12350,44 @@
         "onSent": {
           "table": "stops",
           "set": {
-            "day_mail": "1970-01-01"
+            "day_mail": "1970-01-01",
+            "told_off": null
+          }
+        }
+      },
+      {
+        "kind": "not_coming",
+        "gate": {
+          "setting": {
+            "table": "settings",
+            "column": "tell_planned"
+          }
+        },
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "columns": [
+            "state",
+            "recalled"
+          ],
+          "changed": true,
+          "where": {
+            "column": "off_news",
+            "eq": 1
+          }
+        },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "off_news",
+            "eq": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "onSent": {
+          "table": "stops",
+          "set": {
+            "told_off": "said"
           }
         }
       },
@@ -11453,6 +12503,11 @@
           {
             "column": "ended_old",
             "eq": 1,
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "part_in",
+            "eq": 0,
             "reason": "no-longer-needed"
           }
         ],
@@ -11608,6 +12663,10 @@
             {
               "column": "released_at",
               "isNull": true
+            },
+            {
+              "column": "off_news",
+              "eq": 0
             }
           ]
         },
@@ -12863,6 +13922,8 @@
       },
       "vars": [
         "stop.reference",
+        "stop.part_in.number",
+        "stop.part_all.number",
         "stop.ended_how.label",
         "stop.ended_at.time",
         "status_link",
@@ -12876,6 +13937,13 @@
               "block": "email.heading",
               "data": {
                 "text": "Your delivery has arrived"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.part_in.number}} of {{stop.part_all.number}} handed over.",
+                "onlyWith": "stop.part_in"
               }
             },
             {
@@ -12915,6 +13983,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "{{stop.part_in.number}} von {{stop.part_all.number}} übergeben.",
+                "onlyWith": "stop.part_in"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "{{stop.ended_how.label}}, {{stop.ended_at.time}} Uhr.",
                 "onlyWith": "stop.ended_at"
               }
@@ -12944,6 +14019,13 @@
               "block": "email.heading",
               "data": {
                 "text": "Votre livraison est arrivée"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.part_in.number}} sur {{stop.part_all.number}} remis.",
+                "onlyWith": "stop.part_in"
               }
             },
             {
@@ -12983,6 +14065,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "{{stop.part_in.number}} af {{stop.part_all.number}} afleveret.",
+                "onlyWith": "stop.part_in"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "{{stop.ended_how.label}}, kl. {{stop.ended_at.time}}.",
                 "onlyWith": "stop.ended_at"
               }
@@ -13012,6 +14101,13 @@
               "block": "email.heading",
               "data": {
                 "text": "Vaše zásilka dorazila"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Předáno {{stop.part_in.number}} z {{stop.part_all.number}}.",
+                "onlyWith": "stop.part_in"
               }
             },
             {
@@ -13051,6 +14147,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "تم تسليم {{stop.part_in.number}} من {{stop.part_all.number}}.",
+                "onlyWith": "stop.part_in"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "{{stop.ended_how.label}}، {{stop.ended_at.time}}.",
                 "onlyWith": "stop.ended_at"
               }
@@ -13085,6 +14188,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "已交付 {{stop.part_in.number}}/{{stop.part_all.number}}。",
+                "onlyWith": "stop.part_in"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "{{stop.ended_how.label}}，{{stop.ended_at.time}}。",
                 "onlyWith": "stop.ended_at"
               }
@@ -13114,6 +14224,13 @@
               "block": "email.heading",
               "data": {
                 "text": "您的配送已送達"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "已交付 {{stop.part_in.number}}/{{stop.part_all.number}}。",
+                "onlyWith": "stop.part_in"
               }
             },
             {
@@ -14039,6 +15156,356 @@
               "block": "email.text",
               "data": {
                 "text": "車次編排好後，時間才會確定。"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-not-coming",
+      "name": {
+        "en-US": "Delivery: nobody comes that day",
+        "de-DE": "Lieferung: an dem Tag kommt niemand",
+        "fr-FR": "Livraison : personne ne passe ce jour-là",
+        "da-DK": "Levering: der kommer ingen den dag",
+        "cs-CZ": "Doručení: ten den nikdo nepřijede",
+        "ar-EG": "التوصيل: لا أحد يأتي في ذلك اليوم",
+        "zh-CN": "配送：当天不来送货",
+        "zh-TW": "配送：當天不來送貨"
+      },
+      "vars": [
+        "stop.reference",
+        "stop.told_day",
+        "stop.again_said",
+        "status_link",
+        "practice.phone"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "We are not coming with {{stop.reference}} on {{stop.told_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "We are not coming on {{stop.told_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "We bring it on {{stop.again_said}} instead.",
+                "onlyWith": "stop.again_said"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Its page always shows how it stands.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Wir kommen am {{stop.told_day}} nicht mit {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Wir kommen am {{stop.told_day}} nicht"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Stattdessen bringen wir sie am {{stop.again_said}}.",
+                "onlyWith": "stop.again_said"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Auf ihrer Seite sehen Sie jederzeit den Stand.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Pas de livraison de {{stop.reference}} le {{stop.told_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Nous ne passerons pas le {{stop.told_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nous la livrerons le {{stop.again_said}} à la place.",
+                "onlyWith": "stop.again_said"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sa page indique à tout moment où elle en est.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Vi kommer ikke med {{stop.reference}} {{stop.told_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vi kommer ikke {{stop.told_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vi kommer med den {{stop.again_said}} i stedet.",
+                "onlyWith": "stop.again_said"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "På dens side kan du altid se, hvor langt den er.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Zásilku {{stop.reference}} nepřivezeme: {{stop.told_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Nepřijedeme: {{stop.told_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nový den doručení: {{stop.again_said}}.",
+                "onlyWith": "stop.again_said"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Na její stránce vždy uvidíte, jak to s ní vypadá.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "لن يصل ⁨{{stop.reference}}⁩ في الموعد: {{stop.told_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "لا توصيل في هذا الموعد: {{stop.told_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "الموعد الجديد: {{stop.again_said}}.",
+                "onlyWith": "stop.again_said"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "تعرض صفحتها الوضع الحالي في أي وقت.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "{{stop.told_day}}不会送来 {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "我们{{stop.told_day}}不来送货"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "改为{{stop.again_said}}送来。",
+                "onlyWith": "stop.again_said"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在它的页面上可以随时查看当前情况。",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "{{stop.told_day}}不會送來 {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "我們{{stop.told_day}}不來送貨"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "改為{{stop.again_said}}送來。",
+                "onlyWith": "stop.again_said"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在它的頁面上可以隨時查看目前情況。",
+                "onlyWith": "status_link"
               }
             },
             {
@@ -15794,6 +17261,19 @@
           }
         },
         {
+          "column": "part_said",
+          "label": {
+            "en-US": "Handed over",
+            "de-DE": "Übergeben",
+            "fr-FR": "Remis",
+            "da-DK": "Afleveret",
+            "cs-CZ": "Předáno",
+            "ar-EG": "تم التسليم",
+            "zh-CN": "已交货",
+            "zh-TW": "已交貨"
+          }
+        },
+        {
           "column": "left_note",
           "label": {
             "en-US": "Where",
@@ -15850,14 +17330,14 @@
         {
           "column": "again_said",
           "label": {
-            "en-US": "Comes again on",
-            "de-DE": "Kommt noch einmal am",
-            "fr-FR": "Nouveau passage le",
-            "da-DK": "Kommer igen den",
-            "cs-CZ": "Přijede znovu",
-            "ar-EG": "يُعاد التوصيل في",
-            "zh-CN": "再次配送日期",
-            "zh-TW": "再次配送日期"
+            "en-US": "New day",
+            "de-DE": "Neuer Tag",
+            "fr-FR": "Nouveau jour",
+            "da-DK": "Ny dag",
+            "cs-CZ": "Nový den",
+            "ar-EG": "يوم جديد",
+            "zh-CN": "新的日期",
+            "zh-TW": "新的日期"
           }
         },
         {
@@ -15902,6 +17382,32 @@
               "ar-EG": "المحتويات",
               "zh-CN": "内含物品",
               "zh-TW": "內含物品"
+            }
+          },
+          {
+            "column": "quantity",
+            "label": {
+              "en-US": "Quantity",
+              "de-DE": "Menge",
+              "fr-FR": "Quantité",
+              "da-DK": "Antal",
+              "cs-CZ": "Množství",
+              "ar-EG": "الكمية",
+              "zh-CN": "数量",
+              "zh-TW": "數量"
+            }
+          },
+          {
+            "column": "came",
+            "label": {
+              "en-US": "Handed over",
+              "de-DE": "Übergeben",
+              "fr-FR": "Remis",
+              "da-DK": "Afleveret",
+              "cs-CZ": "Předáno",
+              "ar-EG": "تم التسليم",
+              "zh-CN": "已交货",
+              "zh-TW": "已交貨"
             }
           },
           {
@@ -16473,7 +17979,17 @@
                 "state",
                 "left_note",
                 "before",
-                "settings_id"
+                "settings_id",
+                "run_id",
+                "position",
+                "left_run_id",
+                "on_way_said_at",
+                "window_from",
+                "window_to",
+                "kept_from",
+                "kept_to",
+                "again_on",
+                "told_off"
               ]
             }
           }
@@ -16695,7 +18211,8 @@
                 "address_given",
                 "import_key",
                 "left_note",
-                "emptied"
+                "emptied",
+                "reference"
               ]
             }
           },

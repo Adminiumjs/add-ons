@@ -200,11 +200,13 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     expect(await ali.trySet('runs', mine.run['id'], { state: 'done', end_reason: 'Snow' })).not.toBe('ok');
     await office.set('runs', mine.run['id'], { end_reason: 'Snow' });
     await ali.set('runs', mine.run['id'], { state: 'done', back_said_at: iso(NOW) });
-    const left = (await office.rows('stops')).filter((row) => row['run_id'] === mine.run['id'] && ['planned', 'on_way', 'failed'].includes(String(row['state'])));
-    expect(left.map((row) => [row['reference'], row['state']])).toEqual([['A4', 'failed'], ['A5', 'planned']]);
+    const left = (await office.rows('stops')).filter((row) => (row['run_id'] === mine.run['id'] && row['state'] === 'failed') || row['left_run_id'] === mine.run['id']);
+    // The one nobody said a word about is off the round that is over, by itself.
+    expect(left.map((row) => [row['reference'], row['state']])).toEqual([['A4', 'failed'], ['A5', 'waiting']]);
     const other = await office.make('runs', { ...AT, day: '2027-03-05', starts_at: iso(NOW + 24 * 3_600_000), ends_at: iso(NOW + 28 * 3_600_000), vehicle_id: (await van(b))['id'], driver_id: b.miaId });
     for (const stop of left) {
-      for (const save of takeOff({ state: String(stop['state']), from: null, to: null }, { again_on: '2027-03-05' })) await office.set('stops', stop['id'], { ...save });
+      if (stop['state'] === 'waiting') await office.set('stops', stop['id'], { again_on: '2027-03-05' });
+      else for (const save of takeOff({ state: String(stop['state']), from: null, to: null }, { again_on: '2027-03-05' })) await office.set('stops', stop['id'], { ...save });
       await put(b, stop, other);
     }
     await office.set('runs', other['id'], { state: 'ready' });

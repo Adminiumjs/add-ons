@@ -281,14 +281,13 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     expect(asked.lates).toHaveLength(3);
     // Until it is answered none of them is called unanswered, and none delivered.
     expect(asked.open.filter((one) => stops.some((stop) => stop.id === one.id))).toEqual([]);
-    expect(stops.map((one) => asked.spoken.get(one.id)!.state)).toEqual(['planned', 'planned', 'planned']);
+    expect(stops.map((one) => asked.spoken.get(one.id)!.state)).toEqual(['waiting', 'waiting', 'waiting']);
     const of = (stop: Stop): Parameters<typeof acts.believe>[2] => asked.lates.find((one) => one.stopId === stop.id)!;
     expect(acts.reasonIn(shop, of(stops[2]!))).toBe(shop.reasons.find((one) => one.code === 'nobody_there')!.id);
     // The first was given to another round meanwhile, still in the yard: it comes off that one.
-    await acts.takeStopsOff(planner!, [asked.spoken.get(stops[0]!.id)!]);
     await roundWith(TODAY, NOW + 12 * HOUR, null, [await stopNow(stops[0]!.id)]);
     await acts.believe(planner!, shop, of(stops[0]!), await stopNow(stops[0]!.id));
-    await acts.dismiss(planner!, of(stops[1]!), await stopNow(stops[1]!.id));
+    await acts.dismiss(planner!, of(stops[1]!));
     await acts.believe(planner!, shop, of(stops[2]!), await stopNow(stops[2]!.id));
     expect((await Promise.all(stops.map((one) => stopNow(one.id)))).map((one) => one.state)).toEqual(['delivered', 'waiting', 'failed']);
     const told = (await loadStop(planner!, stops[0]!.id))!.said[0]!;

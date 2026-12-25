@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Btn, Cards, Check, Icon, Note, Over, Pick, Refused, Text, To } from '../../vans/common/parts.tsx';
 import { zoneHere } from '../../../import/time.ts';
 import type { Depot } from '../../vans/common/rows.ts';
+import { clockTrouble, clockWords, placeOfZone, tenHere } from '../../shared/mail-clock.ts';
 import { importPath } from '../../vans/common/where.ts';
 import { promised, saveDepot, saveSettings, typedDepot, useDepot as putDepot, type TypedDepot } from '../common/acts.ts';
 import type { BodyProps, StepProps } from './props.ts';
@@ -147,6 +148,7 @@ export function Business(props: BodyProps): ReactNode {
           )}
         </div>
       </div>
+      <Clock {...props} />
       {data.depots.length < 2 ? null : (
         <div className="dvv-part">
           <h3>{t('setup.depots', 'All depots')}</h3>
@@ -196,6 +198,56 @@ export function Business(props: BodyProps): ReactNode {
         if (saved.id === main?.id) setDepot({ ...typedDepot(saved), country: saved.country === '' ? depot.country : saved.country });
       }} />}
     </>
+  );
+}
+
+/** Whether customers read the times the office plans. An Adminium that does not say it cannot be asked: then a person looks, and says so. */
+function Clock({ t, say, data, busy, save, now }: StepProps): ReactNode {
+  const { clock, settings } = data;
+  const here = say.zone;
+  const trouble = clockTrouble(clock, settings.clockSaid, here, Date.now());
+  const place = placeOfZone(here);
+  const link = data.maySettings ? (
+    <a className="dvv-btn" href="/studio">
+      {t('setup.clock.open', 'To the data connections')}
+    </a>
+  ) : undefined;
+  return (
+    <div className="dvv-part" data-part="clock">
+      <h3>{t('setup.clock', 'Which clock do your customers read?')}</h3>
+      {trouble === null ? (
+        <p className="dvv-row" style={{ alignItems: 'flex-start' }}>
+          <span className="dvv-in-pos">
+            <Icon name="circle-check" size={17} />
+          </span>
+          <span>
+            {t('setup.clock.reads', 'Your customers read times in: {place}', { place: placeOfZone(clock.zone ?? settings.clockSaid) })}
+            {clock.told ? null : <span className="dvv-mut"> {t('setup.clock.said', 'Somebody looked and said so.')}</span>}
+          </span>
+        </p>
+      ) : trouble === 'unasked' ? (
+        <Note
+          tone="warn"
+          icon="clock-alert"
+          title={t('setup.clock.look', 'Look once whether it is {place}.', { place })}
+          action={
+            <>
+              {link}
+              <Btn look="p" icon="check" disabled={busy} onClick={() => void save({ clock_said: here })}>
+                {t('setup.clock.yes', 'Yes, it is {place}', { place })}
+              </Btn>
+            </>
+          }
+        >
+          {t('setup.clock.where', 'Mails write times in the time zone that stands under “Data connections”, “Regional settings”. Where nobody has set it, it is the server’s own, often UTC: a van you send for {ten} would then come at {other} for your customers.', { ten: say.time('10:00'), other: say.time(tenHere(here, 'UTC', now)) })}
+        </Note>
+      ) : (
+        <Note tone="warn" icon="clock-alert" action={link}>
+          {clockWords(t, clock, trouble, here)}{' '}
+          {clock.zone === null ? null : t('setup.clock.sample', 'A van you send for {ten} comes at {other} for them now.', { ten: say.time('10:00'), other: say.time(tenHere(here, clock.zone, now)) })}
+        </Note>
+      )}
+    </div>
   );
 }
 

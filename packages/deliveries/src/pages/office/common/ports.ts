@@ -3,6 +3,7 @@
  * person who is signed in. The screens and the tests on a real server run the
  * same code through this, so a right that is missing shows in both.
  */
+import type { MailClock } from '../../shared/mail-clock.ts';
 import type { DataError, DataFilter, DataRow, DataValue } from '../../shared/host.ts';
 
 export type Values = Readonly<Record<string, DataValue>>;
@@ -30,6 +31,8 @@ export interface Ports {
   remove: (table: Table, key: string) => Promise<void>;
   /** The towns of up to 200 addresses, by their number in the list Adminium brings along; null where it knows none. Nobody outside is asked. */
   towns: (items: readonly { town: string; country: string | null }[]) => Promise<readonly (number | null)[]>;
+  /** Which clock the mails are written by, as far as this Adminium says. */
+  clock: () => Promise<MailClock>;
   /** The private link of a stop's page for its customer. */
   link: (stopId: string) => Promise<string>;
 }

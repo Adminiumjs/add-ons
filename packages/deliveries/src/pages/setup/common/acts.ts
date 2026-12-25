@@ -1,10 +1,11 @@
 /** WHAT THE SET-UP READS AND SAVES, as whoever is signed in: the planner everything of the deliveries, the owner also people and maps. */
 import type { DataRow } from '../../shared/host.ts';
 import { codeTown } from '../../../import/clean.ts';
-import { addDays, dayAt, iso, momentIn, momentOf, timeAt } from '../../../import/time.ts';
+import { addDays, dayAt, iso, momentIn, momentOf, timeAt, zoneHere } from '../../../import/time.ts';
 import type { ImportPorts } from '../../../import/write.ts';
 import { roundsWithDriver, roundsWithVan } from '../../vans/common/acts.ts';
 import { isRefused, refusalOf, townsOf, type Ports, type Values } from '../../vans/common/ports.ts';
+import { clockIn, clockTrouble, type MailClock } from '../../shared/mail-clock.ts';
 import { depotIn, driverIn, reasonIn, roundIn, settingsIn, vanIn, type Depot, type Driver, type Reason, type Round, type Settings, type Van } from '../../vans/common/rows.ts';
 import { lawIn, NO_LAW, type Area, type Law } from '../../../shared/days.ts';
 
@@ -25,6 +26,10 @@ export interface Setup {
   mapsOn: boolean;
   /** Whether Adminium can send mail at all; null where it does not say. */
   mail: boolean | null;
+  /** The clock customers read, as far as this Adminium says. */
+  clock: MailClock;
+  /** False where mails go out without their link: nobody has said which address customers reach this Adminium at. Null where that is not known. */
+  address: boolean | null;
   currency: string | null;
   /** Days, windows and areas; null on an install that does not keep them yet. */
   law: Law | null;
@@ -62,6 +67,8 @@ export async function loadSetup(ports: Ports, with_: { law: boolean }): Promise<
   const own = settingsIn(settings[0] ?? { id: 1 });
   const user = inner(boot['user']);
   const may = list(boot['systemActions']).map(String);
+  // Only whoever may change it is told; the others hear nothing of it.
+  const post = may.includes('settings.manage') ? await quiet('/api/v1/settings/email') : {};
   const maps = inner(boot['maps']);
   return {
     settings: own,
@@ -75,6 +82,8 @@ export async function loadSetup(ports: Ports, with_: { law: boolean }): Promise<
     maySettings: may.includes('settings.manage'),
     mapsOn: maps['enabled'] !== false,
     mail: typeof info['smtpConfigured'] === 'boolean' ? info['smtpConfigured'] : null,
+    clock: clockIn(kit),
+    address: 'publicOrigin' in post ? post['publicOrigin'] !== null || inner(inner(post['locks'])['publicOrigin'])['allowed'] === false : null,
     currency: typeof kit['currency'] === 'string' ? kit['currency'] : null,
     law: law === null ? null : { ...law, openDays: own.openDays ?? NO_LAW.openDays },
   };
@@ -210,16 +219,16 @@ export interface TypedDriver {
 export const typedDriver = (driver: Driver): TypedDriver => ({ name: driver.name, phone: driver.phone, active: driver.active, days: driver.days, awayFrom: driver.awayFrom ?? '', awayTo: driver.awayTo ?? '' });
 /** `days`: whether this install keeps the days somebody drives. */
 export const saveDriver = async (ports: Ports, id: string, typed: TypedDriver, days: boolean): Promise<Driver> =>
-  driverIn(await ports.update('drivers', id, { name: typed.name.trim(), phone: typed.phone.trim() === '' ? null : typed.phone.trim(), active: typed.active, ...(days ? { days: typed.days === '' ? null : typed.days, away_from: typed.awayFrom === '' ? null : typed.awayFrom, away_to: typed.awayTo === '' ? null : typed.awayTo } : {}) }));
-/** No longer drives here. Their name stays on the rounds they drove; the driver's role goes, the account and its other roles stay. */
-export async function letGo(ports: Ports, driver: Driver, roleId: string | null): Promise<void> {
+  driverIn(await ports.update('drivers', id, { name: typed.name.trim(), phone: typed.phone.trim() === '' ? null : typed.phone.trim(), active: typed.active, ...(days ? { days: typed.days === '' ? null : typed.days, away_from: typed.awayFrom === '' ? null : typed.awayFrom, away_to: typed.awayTo === '' ? null : typed.awayTo, presence: typed.awayFrom === '' ? 'here' : 'away' } : {}) }));
+/** No longer drives here. Their name stays on the rounds they drove; the driver's role goes, the account and its other roles stay. `clear`: their phone, the days they drove and when they were away go too. */
+export async function letGo(ports: Ports, driver: Driver, roleId: string | null, clear = false): Promise<void> {
   if (roleId !== null && driver.userId !== null) {
     await ports.ask('DELETE', `/api/v1/users/${encodeURIComponent(driver.userId)}/roles/${encodeURIComponent(roleId)}`).catch((caught: unknown) => {
       // They never had it: whoever puts the rounds together drives without.
       if (!isRefused(caught, 'NOT_FOUND')) throw caught;
     });
   }
-  await ports.update('drivers', driver.id, { active: false });
+  await ports.update('drivers', driver.id, { active: false, ...(clear ? { phone: null, days: null, away_from: null, away_to: null, presence: 'here' } : {}) });
 }
 export { roundsWithDriver, roundsWithVan };
 
@@ -275,10 +284,10 @@ export async function promised(ports: Ports, now: number): Promise<number> {
 
 /* ── what is still missing ───────────────────────────────────────────── */
 
-export type Lack = 'business' | 'phone' | 'depot' | 'van' | 'vanBarred' | 'driver' | 'mail' | 'phones';
+export type Lack = 'business' | 'phone' | 'depot' | 'van' | 'vanBarred' | 'driver' | 'mail' | 'phones' | 'clock' | 'address';
 export const STEPS = ['business', 'vans', 'proof', 'messages', 'maps'] as const;
 export type Step = (typeof STEPS)[number];
-export const AT: Readonly<Record<Lack, Step>> = { business: 'business', phone: 'business', depot: 'business', van: 'vans', vanBarred: 'vans', driver: 'vans', phones: 'vans', mail: 'messages' };
+export const AT: Readonly<Record<Lack, Step>> = { business: 'business', phone: 'business', depot: 'business', van: 'vans', vanBarred: 'vans', driver: 'vans', phones: 'vans', mail: 'messages', clock: 'business', address: 'messages' };
 /** What a first round, or a customer, would stumble over, the hardest first. */
 export function lacks(setup: Setup): Lack[] {
   const vans = setup.vans.filter((one) => one.active);
@@ -288,9 +297,11 @@ export function lacks(setup: Setup): Lack[] {
   else if (vans.every((one) => one.barred)) out.push('vanBarred');
   if (!setup.drivers.some((one) => one.active && one.userId !== null)) out.push('driver');
   if (depot === undefined || depot.line1 === '' || (depot.postcode === '' && depot.town === '')) out.push('depot');
+  if (clockTrouble(setup.clock, setup.settings.clockSaid, zoneHere(), Date.now()) !== null) out.push('clock');
   if (setup.settings.business === '') out.push('business');
   if (setup.settings.phone === '') out.push('phone');
   if (setup.mail === false && Object.values(setup.settings.tell).some(Boolean)) out.push('mail');
+  else if (setup.address === false && Object.values(setup.settings.tell).some(Boolean)) out.push('address');
   if (setup.settings.ownPhones === null) out.push('phones');
   return out;
 }

@@ -82,6 +82,9 @@ export const runs: Doc = {
     int('stops_open', 'Still open', { nullable: true, rules: { rollup: { from: 'stops', via: 'run_id', sum: 'is_open' } } }),
     int('stops_done', 'Delivered', { nullable: true, rules: { rollup: { from: 'stops', via: 'run_id', count: true, where: { column: 'state', eq: 'delivered' } } } }),
     int('stops_failed', 'Not delivered', { nullable: true, rules: { rollup: { from: 'stops', via: 'run_id', count: true, where: { column: 'state', eq: 'failed' } } } }),
+    // Missed or left open here, and off this round since: they were on it all the same.
+    int('stops_left', 'Not delivered, and off it since', { nullable: true, rules: { rollup: { from: 'stops', via: 'left_run_id', sum: 'left_missed' } } }),
+    int('stops_late', 'Delivered, as was said once it was over', { nullable: true, rules: { rollup: { from: 'stops', via: 'left_run_id', sum: 'left_done' } } }),
     text('end_reason', 'Ended before every stop was answered for, because', 300, empty),
     worked('may_end', 'May be ended', { if: [{ gt: [{ coalesce: ['stops_open', 0] }, 0] }, { if: [{ isNull: 'end_reason' }, 0, 1] }, 1] }),
     /**

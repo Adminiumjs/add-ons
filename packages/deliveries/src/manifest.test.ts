@@ -83,6 +83,7 @@ describe('what is deleted, and when', () => {
     expect(kept).toEqual({
       runs: ['ends_at', 410],
       stops: ['closes_at', 400],
+      vehicle_faults: ['fixed_at', 400],
       stop_items: ['created_at', 399],
       handovers: ['kept_from', 399],
       tries: ['kept_from', 399],
@@ -96,7 +97,7 @@ describe('what is deleted, and when', () => {
     for (const { ref } of tables.filter((one) => personal(one.ref).length > 0)) expect([...Object.keys(kept), 'drivers', 'settings'], ref).toContain(ref);
   });
   it('counts from a day that is written as the row is, never from one another stamp brings', () => {
-    for (const { ref, columns, expire } of tables.filter((one) => one.expire !== undefined && one.ref !== 'stops')) {
+    for (const { ref, columns, expire } of tables.filter((one) => one.expire !== undefined && one.ref !== 'stops' && one.ref !== 'vehicle_faults')) {
       const after = columns.find((one) => one.ref === expire!.after)!;
       const stamp = after.rules?.['stamp'] as { on: unknown } | undefined;
       expect(stamp?.on === 'create' || after.default === 'now' || after.nullable !== true, `${ref}.${after.ref}`).toBe(true);
@@ -149,7 +150,7 @@ describe('who sees what', () => {
     // The line of a list a stop was made from is written with it, and never after.
     expect(creatable).toEqual([...writable!, 'import_key']);
     const decided = (column: Column): boolean => column.ref === 'id' || ['stamp', 'formula', 'copy', 'rollup'].some((rule) => column.rules?.[rule] !== undefined);
-    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'created_at', 'emptied', 'import_key', 'receipt_id', 'settings_id', 'source_row', 'source_table', 'turn']);
+    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'created_at', 'emptied', 'import_key', 'receipt_id', 'settings_id', 'source_row', 'source_table', 'told_off', 'turn']);
   });
   it('gives an app no address, whatever it asks for', () => {
     const grants = tables.filter((one) => (one as { appGrants?: unknown }).appGrants !== undefined) as (Table & { appGrants: { actions: string[]; readable: string[] } })[];

@@ -36,6 +36,7 @@ function asked(more: Partial<Ports> = {}): Asked {
     remove: async () => undefined,
     towns: async (items) => (out.towns.push(...items), items.map((one) => (one.town === 'Uslar' ? 77 : null))),
     link: async () => '',
+    clock: async () => ({ told: true, zone: 'Europe/Berlin', guessed: false }),
     ...more,
   };
   return out;

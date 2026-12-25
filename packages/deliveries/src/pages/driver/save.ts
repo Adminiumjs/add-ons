@@ -7,6 +7,7 @@ import { isoOf } from './clock.ts';
 import type { NewLine } from './kept/offline.ts';
 import { lackOf, type Handed, type Lack, type Lacking } from './acts.ts';
 import type { StepProps } from './Stop.tsx';
+import type { Reason } from './use-driver.ts';
 import { toHand, type Stop } from './round.ts';
 
 export interface Picture {
@@ -46,6 +47,17 @@ export function useSave({ driver, finished }: StepProps, stop: Stop) {
   const lacksOf = (draft: Pick<HandDraft, 'lacks'>): Lack[] => goods.map((one) => ({ goods: one, ...(draft.lacks[one.id] ?? lackOf(one)) }));
   const save = {
     lacksOf,
+    /**
+     * Nothing at all is handed over: that is no hand-over. Why, as far as what was pressed says so: not wanted is not
+     * accepted, all of it broken is damaged, and what is only missing nobody can tell from here. The goods keep their
+     * amounts, because another try brings all of them.
+     */
+    nothing: (lacks: readonly Lack[]): { reason: Reason | null } | null => {
+      const all = lacks.filter((one) => one.goods.quantity > 0);
+      if (all.length === 0 || all.some((one) => one.amount < one.goods.quantity)) return null;
+      const code = all.some((one) => one.why === 'notTaken') ? 'refused' : all.every((one) => one.why === 'damaged') ? 'damaged' : null;
+      return { reason: driver.reasons.find((one) => code !== null && one.code === code) ?? null };
+    },
     /** Left somewhere is said on a page of its own: what was put in on the one before it goes along. */
     left: async (how: Handed, picture: Picture | null = null) => {
       const draft = (await phone.drafts.read<HandDraft>(`hand:${stop.id}`)) ?? { lacks: {}, note: '', shortPaid: false };

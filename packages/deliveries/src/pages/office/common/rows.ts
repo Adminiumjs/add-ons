@@ -7,6 +7,7 @@ import { leftAtOf, noProofOf, type LeftAt, type NoProof } from '../../../shared/
 import { LATE_WHY, TAKES_BACK } from '../../../shared/late.ts';
 import { inOrder as actsInOrder, lastOf } from '../../../shared/order-of-acts.ts';
 import { momentOf } from './time.ts';
+import { NO_CLOCK, type MailClock } from '../../shared/mail-clock.ts';
 
 const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
 const count = (value: unknown): number => Number(value ?? 0) || 0;
@@ -65,10 +66,16 @@ export interface Stop {
   recalled: boolean;
   needsLook: boolean;
   runId: string | null;
+  /** The round that went on or ended without it. */
+  leftRunId: string | null;
   position: number | null;
   runState: RunState | null;
   runDay: string | null;
   releasedAt: number | null;
+  /** Its customer was told a day. */
+  toldAt: number | null;
+  /** They were told since that nobody comes on it. */
+  toldOff: boolean;
   loadedAt: number | null;
   onWayAt: number | null;
   onWaySaidAt: number | null;
@@ -76,6 +83,12 @@ export interface Stop {
   stage: Stage | null;
   endedAt: number | null;
   outcome: string;
+  /** How it was handed over, whatever `outcome` says of how much. */
+  endedHow: string;
+  /** Of so many things so many were handed over; empty where it was all of them. */
+  part: { in: number; all: number } | null;
+  /** What lacked at the door is not settled yet. */
+  restOpen: boolean;
   tries: number;
   pinWrong: boolean;
   pinNote: string;
@@ -116,10 +129,13 @@ export const stopIn = (row: DataRow): Stop => ({
   recalled: yes(row['recalled']),
   needsLook: yes(row['needs_look']),
   runId: idOf(row['run_id']),
+  leftRunId: idOf(row['left_run_id']),
   position: some(row['position']),
   runState: idOf(row['run_state']) as RunState | null,
   runDay: dayOf(row['run_day']),
   releasedAt: momentOf(row['released_at']),
+  toldAt: momentOf(row['told_at']),
+  toldOff: row['told_off'] === 'said',
   loadedAt: momentOf(row['loaded_at']),
   onWayAt: momentOf(row['on_way_at']),
   onWaySaidAt: momentOf(row['on_way_said_at']),
@@ -127,6 +143,9 @@ export const stopIn = (row: DataRow): Stop => ({
   stage: stageOf(row['stage']),
   endedAt: momentOf(row['ended_at']),
   outcome: text(row['outcome']),
+  endedHow: text(row['ended_how']),
+  part: some(row['part_in']) === null || some(row['part_all']) === null ? null : { in: count(row['part_in']), all: count(row['part_all']) },
+  restOpen: yes(row['rest_open']),
   tries: count(row['tries_count']),
   pinWrong: yes(row['pin_wrong']),
   pinNote: text(row['pin_note']),
@@ -155,6 +174,7 @@ export interface Round {
   leftAt: number | null;
   backAt: number | null;
   backSaidAt: number | null;
+  /** Every stop it had, those it left behind among them. */
   all: number;
   open: number;
   done: number;
@@ -179,10 +199,10 @@ export const roundIn = (row: DataRow): Round => ({
   leftAt: momentOf(row['left_said_at']) ?? momentOf(row['left_at']),
   backAt: momentOf(row['back_at']),
   backSaidAt: momentOf(row['back_said_at']),
-  all: count(row['stops_all']),
+  all: count(row['stops_all']) + count(row['stops_left']) + count(row['stops_late']),
   open: count(row['stops_open']),
-  done: count(row['stops_done']),
-  failed: count(row['stops_failed']),
+  done: count(row['stops_done']) + count(row['stops_late']),
+  failed: count(row['stops_failed']) + count(row['stops_left']),
   endReason: text(row['end_reason']),
 });
 
@@ -225,6 +245,8 @@ export interface Settings {
   amountShown: boolean;
   tellPlanned: boolean;
   tellLeft: boolean;
+  /** The time zone somebody looked at and found right, for an Adminium that does not say which one its mails use. */
+  clockSaid: string;
   /** Somebody went through the set-up to its end. */
   setUp: boolean;
 }
@@ -238,9 +260,11 @@ export interface Item {
   gone: boolean;
   short: number;
   damaged: number;
+  /** Of what is short: it was there, and its customer did not want it. It is on the van. */
+  notWanted: boolean;
   note: string;
 }
-export const itemIn = (row: DataRow): Item => ({ id: text(row['id']), stopId: text(row['stop_id']), name: text(row['name']), quantity: text(row['quantity']), unit: text(row['unit']), gone: yes(row['gone']), short: count(row['short']), damaged: count(row['damaged']), note: text(row['item_note']) });
+export const itemIn = (row: DataRow): Item => ({ id: text(row['id']), stopId: text(row['stop_id']), name: text(row['name']), quantity: text(row['quantity']), unit: text(row['unit']), gone: yes(row['gone']), short: count(row['short']), damaged: count(row['damaged']), notWanted: yes(row['not_wanted']), note: text(row['item_note']) });
 
 export interface Said {
   id: string;
@@ -364,6 +388,11 @@ export interface Proof {
 }
 export const proofIn = (row: DataRow): Proof => ({ id: text(row['id']), of: idOf(row['handover_id']) === null ? `try ${text(row['try_id'])}` : `handover ${text(row['handover_id'])}`, kind: text(row['kind']), file: text(row['file']), saidAt: momentOf(row['said_at']) ?? 0, receivedAt: momentOf(row['received_at']) ?? 0 });
 
+/** Still to be brought of a line: what lacked or was broken. What its customer did not want is not. */
+export const lackOf = (item: Pick<Item, 'gone' | 'short' | 'damaged' | 'notWanted'>): number => (item.gone ? 0 : (item.notWanted ? 0 : item.short) + item.damaged);
+/** The round it is on, or the last one it was on. */
+export const roundIdOf = (stop: Pick<Stop, 'runId' | 'leftRunId'>): string | null => stop.runId ?? stop.leftRunId;
+
 /** The day a stop that waits is for: the new one it was given, or the one it was wished for. */
 export const dayFor = (stop: Stop): string | null => stop.againOn ?? stop.wantedDay;
 /** By their place in the round; one that has none stands after the others. */
@@ -388,13 +417,16 @@ export interface Shop {
   reasons: readonly Reason[];
   /** The days, windows and areas the shop keeps to. */
   law: Law;
+  /** The clock customers read. */
+  clock: MailClock;
 }
 
-export function shopIn(rows: { settings: DataRow | null; vehicles: readonly DataRow[]; faults: readonly DataRow[]; drivers: readonly DataRow[]; depots: readonly DataRow[]; reasons: readonly DataRow[]; windows?: readonly DataRow[]; closed?: readonly DataRow[]; areas?: readonly DataRow[] }): Shop {
+export function shopIn(rows: { clock?: MailClock;  settings: DataRow | null; vehicles: readonly DataRow[]; faults: readonly DataRow[]; drivers: readonly DataRow[]; depots: readonly DataRow[]; reasons: readonly DataRow[]; windows?: readonly DataRow[]; closed?: readonly DataRow[]; areas?: readonly DataRow[] }): Shop {
   const set = rows.settings ?? {};
   const flag = (column: string): boolean => (set[column] === undefined || set[column] === null ? true : yes(set[column]));
   return {
-    settings: { businessName: text(set['business_name']), windowMinutes: count(set['window_minutes']) || 120, proofDoor: text(set['proof_door']) || 'name', amountShown: flag('amount_shown'), tellPlanned: flag('tell_planned'), tellLeft: flag('tell_left'), setUp: yes(set['setup_done']) },
+    settings: { businessName: text(set['business_name']), windowMinutes: count(set['window_minutes']) || 120, proofDoor: text(set['proof_door']) || 'name', amountShown: flag('amount_shown'), tellPlanned: flag('tell_planned'), tellLeft: flag('tell_left'), clockSaid: text(set['clock_said']), setUp: yes(set['setup_done']) },
+    clock: rows.clock ?? NO_CLOCK,
     law: lawIn(set['open_days'], { windows: rows.windows ?? [], closed: rows.closed ?? [], areas: rows.areas ?? [] }),
     vans: rows.vehicles.map((row) => {
       const fault = rows.faults.find((one) => String(one['vehicle_id']) === String(row['id']) && yes(one['stops_use']) && one['state'] === 'open');

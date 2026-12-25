@@ -7,7 +7,8 @@ import { choices } from '../common/choices.ts';
 import { heedsOf } from '../common/heed.ts';
 import { Heeds } from '../common/Heeds.tsx';
 import { Btn, Chip, Dot, Icon, Note, Num, Pick, Pop, Refused, RunChip, StopChip } from '../common/parts.tsx';
-import { ReleaseBox, tells, whyNot } from '../common/Release.tsx';
+import { ReleaseBox, tells } from '../common/Release.tsx';
+import { whyNot } from '../common/why-not.ts';
 import { inDoubt, inOrder, isOver, rides, type Round, type Shop, type Stop } from '../common/rows.ts';
 import { nameOf, type Say } from '../common/say.ts';
 import { lineOf, outside } from '../common/way.ts';
@@ -44,7 +45,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
   const van = shop.vans.find((one) => one.id === round.vanId);
   const { vans, drivers } = choices(t, shop, round, rounds);
   const open = round.state === 'planning' || round.state === 'ready' || round.state === 'out';
-  const why = whyNot(t, shop, round, line.open.length);
+  const why = whyNot(t, shop, round, line.open.length, say.zone);
   const heeds = round.state === 'planning' || round.state === 'ready' ? heedsOf(shop, round, line.open) : [];
   const late = outside(line.way);
   const more = van !== undefined && van.maxStops !== null ? shown.length - van.maxStops : 0;
@@ -86,16 +87,16 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
           <h2 className="dvo-h dvo-grow dvo-cut">{link(roundPath(round.id), <bdi>{name}</bdi>)}</h2>
           <RunChip t={t} state={round.state} />
         </div>
-        <Pick icon="truck" label={t('shared.office.van', 'Van')} value={round.vanId ?? ''} options={vans} warn={round.vanId === null || van?.barred === true} disabled={busy || !open || round.state === 'out'} onPick={(id) => onVan(id === '' ? null : id)} />
+        <Pick icon="truck" label={t('shared.office.van', 'Van')} value={round.vanId ?? ''} options={vans} warn={round.vanId === null || van?.barred === true} disabled={busy || !open} onPick={(id) => onVan(id === '' ? null : id)} />
         <Pick icon="user-round" label={t('shared.office.driver', 'Driver')} value={round.driverId ?? round.droveId ?? ''} options={drivers} warn={open && round.driverId === null} disabled={busy || !open} onPick={(id) => onDriver(id === '' ? null : id)} />
         <p>
-          <b>{t('shared.office.stops', '{count, plural, one {# stop} other {# stops}}', { count: shown.length })}</b>
+          <b>{t('shared.office.stops', '{count, plural, one {# stop} other {# stops}}', { count: Math.max(shown.length, round.all) })}</b>
           <Dot />
           {t('day.from', 'from {time}', { time: say.time(round.startsAt) })}
           {round.state !== 'out' ? null : (
             <>
               <Dot />
-              {t('shared.office.doneOf', '{done} of {all}', { done: say.number(line.over.filter(isOver).length), all: say.number(shown.length) })}
+              {t('shared.office.doneOf', '{done} of {all}', { done: say.number(round.done + round.failed), all: say.number(round.all) })}
             </>
           )}
           {round.state !== 'done' && round.state !== 'closed' ? null : (

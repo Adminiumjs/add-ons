@@ -104,7 +104,7 @@ export const ledgers: Doc[] = [
     receipts: 'stop_receipts',
     refusal: 'value',
     writes: {
-      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'ended_how', 'state', 'left_note', 'before', 'settings_id'] } },
+      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'ended_how', 'state', 'left_note', 'before', 'settings_id', 'run_id', 'position', 'left_run_id', 'on_way_said_at', 'window_from', 'window_to', 'kept_from', 'kept_to', 'again_on', 'told_off'] } },
     },
     actions: {
       round: {
@@ -150,7 +150,7 @@ export const ledgers: Doc[] = [
     receipts: 'stop_receipts',
     refusal: 'value',
     writes: {
-      stops: { update: { by: ['id'], set: [...HOLDS_PEOPLE.stops, 'emptied'] } },
+      stops: { update: { by: ['id'], set: [...HOLDS_PEOPLE.stops, 'emptied', 'reference'] } },
       handovers: { update: { by: ['id'], set: [...HOLDS_PEOPLE.handovers, 'emptied'] } },
       tries: { update: { by: ['id'], set: [...HOLDS_PEOPLE.tries, 'emptied'] } },
       late_acts: { update: { by: ['id'], set: [...HOLDS_PEOPLE.late_acts] } },

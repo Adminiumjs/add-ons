@@ -169,10 +169,12 @@ describe('a round', () => {
 describe('what was not finished', () => {
   beforeEach(() => {
     const ended = { run_state: 'closed', run_day: '2027-03-11', released_at: at('16:00', '2027-03-10') };
+    // Its round is over and nobody said a word: it is off that one, and waits.
+    const behind = { left_run_id: 1, state: 'waiting' };
     seed('runs', [run(1, 'North', { day: '2027-03-11', state: 'closed', stops_all: 4 })]);
     seed('stops', [
-      stop(1, 'Said late', on(1, 1, ended)),
-      stop(2, 'No word', on(1, 2, ended)),
+      stop(1, 'Said late', behind),
+      stop(2, 'No word', behind),
       stop(3, 'Nobody home', on(1, 3, { ...ended, state: 'failed', outcome: 'nobody_there', ended_at: at('11:00', '2027-03-11'), tries_count: 1 })),
       stop(4, 'Sent away', on(1, 4, { ...ended, state: 'failed', outcome: 'refused', ended_at: at('12:00', '2027-03-11'), tries_count: 1 })),
     ]);
@@ -187,6 +189,18 @@ describe('what was not finished', () => {
     expect(document.querySelector('[data-part="open"]')!.textContent).not.toContain('Said late');
     const ticked = screen.getAllByRole<HTMLInputElement>('checkbox').map((box) => [box.getAttribute('aria-label')!.replace(/^Bring (.*) again.*$/, '$1'), box.checked]);
     expect(Object.fromEntries(ticked)).toEqual({ 'No word': true, 'Nobody home': true, 'Sent away': false });
+  });
+
+  it('lists what was not handed over whole, and brings what lacked once on a stop of its own', async () => {
+    world.tables['stops']!.push(stop(9, 'Half', { ...on(1, 5, { run_state: 'closed', run_day: '2027-03-11' }), state: 'delivered', outcome: '3/6', ended_how: 'door', ended_at: at('11:30', '2027-03-11'), part_in: 3, part_all: 6, rest_open: true, rest_settled: false }));
+    seed('stop_items', [{ id: 91, stop_id: 9, name: 'Oat milk', quantity: 4, short: 2, damaged: 0, not_wanted: false }, { id: 92, stop_id: 9, name: 'Bread', quantity: 2, short: 1, damaged: 0, not_wanted: true }]);
+    render(<NotFinishedPage />);
+    const half = await part('part');
+    expect(half.textContent).toContain('3 of 6 handed over');
+    expect(half.textContent).toMatch(/Oat milk.*2 missing.*Bread.*1 not wanted/);
+    fireEvent.click(within(half).getByRole('button', { name: 'Bring the rest' }));
+    await waitFor(() => expect(state('stops', 9)['rest_settled']).toBe(true));
+    expect(saves('stop_items', 'create')).toMatchObject([{ name: 'Oat milk', quantity: '2' }]);
   });
 
   it('counts a late word as a hand-over only when it is taken as true', async () => {

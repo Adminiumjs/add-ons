@@ -111,6 +111,19 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
   const title = stopTitle(t, stop, stops);
   const frame = { t, driver, title, over };
 
+  const nothing = fix ? null : save.nothing(lacks);
+  /** Not one thing changed hands: the stop is not delivered, and says why by itself where that is known. */
+  const refused = (): void => {
+    const reason = nothing?.reason ?? null;
+    if (reason !== null && !reason.needsPhoto) return void save.fail(reason.id, draft.note, null);
+    void drafts.write(`fail:${stop.id}`, { reason: reason?.id ?? null, note: draft.note }).then(() => go({ to: to.stop(round.id, stop.id, 'fail') }));
+  };
+  const notAtAll = (
+    <Press look="p w hh" icon={nothing?.reason != null && !nothing.reason.needsPhoto ? 'check' : 'arrow-right'} size={28} onClick={refused}>
+      {nothing?.reason != null && !nothing.reason.needsPhoto ? t('myRound.nothing.save', 'Save: {reason}', { reason: nothing.reason.name }) : t('myRound.nothing.why', 'Go on: why not?')}
+    </Press>
+  );
+
   const took = (how: Handed): void => {
     const all = { ...how, note: draft.note, shortPaid: draft.shortPaid === true };
     if (shop.door === 'signature' && (how.kind === 'door' || how.kind === 'neighbour')) {
@@ -207,9 +220,13 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
         sub={stop.line1}
         back={path()}
         foot={
-          <Press look="p w" icon="arrow-right" onClick={() => void go({ to: path() })}>
-            {t('myRound.short.next', 'Now: who took it?')}
-          </Press>
+          nothing !== null ? (
+            notAtAll
+          ) : (
+            <Press look="p w" icon="arrow-right" onClick={() => void go({ to: path() })}>
+              {t('myRound.short.next', 'Now: who took it?')}
+            </Press>
+          )
         }
       >
         <h2 className="drv-big">{t('myRound.short.title', 'What is missing or damaged?')}</h2>
@@ -323,6 +340,12 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
           </div>
         )}
       </div>
+      {nothing !== null ? (
+        <div className="drv-col">
+          <h2 className="drv-huge">{t('myRound.nothing', 'Nothing is handed over.')}</h2>
+          {notAtAll}
+        </div>
+      ) : (
       <div className="drv-col">
         <h2 className="drv-huge">{fix ? t('myRound.fix.who', 'Who took it instead?') : t('myRound.other.title', 'Who took it?')}</h2>
         {said !== null && said.byCustomer ? null : (
@@ -357,6 +380,7 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
           </Press>
         ) : null}
       </div>
+      )}
     </Screen>
   );
 }

@@ -358,3 +358,11 @@ export function pointIn(text: string): { lat: number; lng: number } | null {
 export const hasNumber = (street: string): boolean => /\d/.test(street);
 /** A box at the post office, or a locker: no van can ring there. */
 export const isPostBox = (street: string): boolean => /\b(?:postfach|packstation|paketbox|p\.? ?o\.? ?box|boîte postale|b\.? ?p\.? \d|postboks|p\.? ?o\.? ?p\.?box|apartado)\b/i.test(street);
+
+/** "1.250": one and a quarter as "1.25", or twelve hundred and fifty as "1250.00", with the mark that was typed. */
+export function bothWays(typed: string): { small: string; big: string } {
+  const mark = typed.includes(',') ? ',' : '.';
+  const [front = '', behind = ''] = typed.split(mark);
+  const cents = Math.round(Number(`${front}.${behind}`) * 100);
+  return { small: `${String(Math.floor(cents / 100))}${mark}${String(cents % 100).padStart(2, '0')}`, big: `${front}${behind}${mark}00` };
+}

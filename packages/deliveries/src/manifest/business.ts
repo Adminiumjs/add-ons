@@ -27,6 +27,8 @@ export const settings: Doc = {
     // Asked once when the add-on is set up: work on a private phone needs an agreement.
     { ref: 'own_phone_note', type: 'bool', nullable: true, label: en('Drivers use their own phones') },
     bool('setup_done', 'Set up', false),
+    // For an Adminium that does not say which clock its mails are written by: the zone somebody looked and found right.
+    text('clock_said', 'Time zone somebody found right', 64, empty),
     // Where somebody stopped, so that another day, or another person, goes on from there.
     int('setup_step', 'Step of the set-up', { nullable: true, rules: { validation: { min: 1, max: 9 } } }),
     // 1 for Monday to 7 for Sunday.
@@ -75,12 +77,15 @@ export const vehicles: Doc = {
   ],
 };
 
+export const FAULT_KEPT_DAYS = 400;
 export const vehicleFaults: Doc = {
   ref: 'vehicle_faults',
   label: en('Fault'),
   labelPlural: en('Faults'),
   keyField: 'text',
   indexes: [['vehicle_id', 'state']],
+  // A picture of a van and who reported it: gone as long after it was fixed as a stop after its round. One that is open stays, however old.
+  expire: { after: 'fixed_at', days: FAULT_KEPT_DAYS, unless: { column: 'state', equals: 'open' } },
   states: { column: 'state', initial: 'open', moves: { open: [{ to: 'fixed', roles: ['planner'] }], fixed: [{ to: 'open', roles: ['planner'] }] } },
   columns: [
     pk,
@@ -106,6 +111,13 @@ export const drivers: Doc = {
   label: en('Driver'),
   labelPlural: en('Drivers'),
   keyField: 'name',
+  // Why somebody is away is nobody's to write down here, and from when to when is nobody's to read once it is over.
+  states: {
+    column: 'presence',
+    initial: 'here',
+    moves: { here: [{ to: 'away', roles: ['planner'] }], away: [{ to: 'here' }] },
+    timed: [{ from: 'away', to: 'here', at: { column: 'away_to', time: '23:59' }, set: { away_from: null, away_to: null } }],
+  },
   columns: [
     pk,
     text('user_id', 'Signs in as', 36, { nullable: true, unique: true, rules: { staff: true } }),
@@ -114,8 +126,9 @@ export const drivers: Doc = {
     bool('active', 'Drives now', true),
     // 1 for Monday to 7 for Sunday; empty for any day.
     text('days', 'Usually drives on', 7, empty),
-    day('away_from', 'Ill or away from', empty),
-    day('away_to', 'Ill or away until', empty),
+    choice('presence', 'Here or away', { here: 'Here', away: 'Away for a time' }, { default: 'here' }),
+    day('away_from', 'Away from', empty),
+    day('away_to', 'Away until', empty),
     createdAt,
   ],
 };

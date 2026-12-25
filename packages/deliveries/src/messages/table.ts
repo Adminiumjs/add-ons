@@ -25,7 +25,7 @@ import { choice, createdAt, empty, en, fk, moment, personal, pk, text, type Doc 
 
 export const MESSAGE_KEPT_DAYS = 90;
 export const SETTLES_MINUTES = 2;
-export const KINDS = { planned: 'Day and window', left: 'The van has left', next: 'On its way to you', done: 'Delivered', undone: 'Not delivered after all', missed: 'Not delivered', new_day: 'A new day', link: 'The link once more' };
+export const KINDS = { planned: 'Day and window', left: 'The van has left', next: 'On its way to you', done: 'Delivered', undone: 'Not delivered after all', missed: 'Not delivered', new_day: 'A new day', not_coming: 'Nobody comes that day', link: 'The link once more' };
 /** To the driver of a round, and to the shop itself. */
 export const STAFF_KINDS = { run_new: 'A round for a driver', run_changed: 'A round has changed', fault: 'A van must not drive', late: 'Something a phone sent did not count', run_open: 'A round is not finished' };
 const ALL_KINDS = { ...KINDS, ...STAFF_KINDS };
@@ -100,19 +100,22 @@ export const outbox: Doc = {
       ...gate('tell_planned'),
       ...written('released_at', { column: 'day_news', eq: 1 }),
       ...waits(SETTLES_MINUTES, notIn('planned'), { column: 'run_state', in: ['planning', 'dropped'] }, { column: 'day_news', eq: 0 }, calledBack),
-      onSent: { table: 'stops', set: { day_mail: HAS_GONE } },
+      onSent: { table: 'stops', set: { day_mail: HAS_GONE, told_off: null } },
     },
+    // Whoever was told a day waits on it. It goes by the switch of the mail that told them, and not where the stop only changes from one round to another.
+    { kind: 'not_coming', ...gate('tell_planned'), link: 'stop_id', onChange: { table: 'stops', columns: ['state', 'recalled'], changed: true, where: { column: 'off_news', eq: 1 } }, ...waits(SETTLES_MINUTES, { column: 'off_news', eq: 0 }), onSent: { table: 'stops', set: { told_off: 'said' } } },
     // After the mail with the day, where both were made in one press: that one has said it then, and this one is dropped.
     { kind: 'left', ...gate('tell_left'), ...written('left_news_at'), ...waits(2 * SETTLES_MINUTES, notIn('planned', 'on_way'), { column: 'left_told', eq: 1 }, calledBack) },
     // An hour-old "on the way" from a phone that had no line helps nobody, and neither does one that comes with "delivered": a phone sends both at once when it finds its line again.
     { kind: 'next', ...gate('tell_next'), ...settles('on_way', 1), ...becomes('on_way', { column: 'on_way_fresh', eq: 1 }) },
-    { kind: 'done', ...gate('tell_done'), ...settles('delivered', SETTLES_MINUTES, { column: 'told_delivered', eq: true }, old), ...becomes('delivered', { column: 'told_delivered', eq: false }), onSent: told(true) },
+    { kind: 'done', ...gate('tell_done'), ...settles('delivered', SETTLES_MINUTES, { column: 'told_delivered', eq: true }, old, { column: 'part_in', eq: 0 }), ...becomes('delivered', { column: 'told_delivered', eq: false }), onSent: told(true) },
     // Doubted after the mail had gone, or the mail gone in the moment it was doubted. No switch turns this off: it takes back what was said.
     { kind: 'undone', ...settles('in_doubt', SETTLES_MINUTES), ...becomes('in_doubt', { column: 'told_delivered', eq: true }), onSent: told(false) },
     { kind: 'undone', ...settles('in_doubt', SETTLES_MINUTES), ...turns('told_delivered', true, { column: 'state', eq: 'in_doubt' }), onSent: told(false) },
     { kind: 'missed', ...gate('tell_missed'), ...settles('failed', SETTLES_MINUTES, old), ...becomes('failed'), onSent: told(false) },
     // It waits an hour: where the round is let out in that time, the mail with the window says the day as well.
-    { kind: 'new_day', ...gate('tell_planned'), ...written('again_on', { column: 'released_at', isNull: true }), ...waits(60, notIn('waiting', 'planned'), { column: 'released_at', isNull: false }, { column: 'again_on', isNull: true }, calledBack) },
+    { kind: 'new_day', ...gate('tell_planned'), // Where the mail that nobody comes is due, that one says the new day as well.
+      ...written('again_on', { column: 'released_at', isNull: true }, { column: 'off_news', eq: 0 }), ...waits(60, notIn('waiting', 'planned'), { column: 'released_at', isNull: false }, { column: 'again_on', isNull: true }, calledBack) },
     // The office pressed for it, so no switch of the shop's holds it back.
     { kind: 'link', ...written('asked_at'), ...waits(1, notIn('planned', 'on_way', 'in_doubt', 'failed', 'waiting'), calledBack) },
     { kind: 'run_new', ...toDriver(['state', 'driver_id'], 1) },
@@ -164,10 +167,11 @@ export const emailTemplates: Doc[] = [
   letter('planned', 'Delivery: day and window', 'Your delivery {{stop.reference}} comes on {{stop.run_day}}', [heading('We deliver on {{stop.run_day}}'), window, line('Its page always shows how it stands.', 'status_link')]),
   letter('left', 'Delivery: the van has left', 'Your delivery {{stop.reference}} is on the van', [heading('Your delivery is on the van'), window]),
   letter('next', 'Delivery: on its way', 'Your delivery {{stop.reference}} is on its way to you', [heading('The driver is on the way to you'), line('Expected in the next {{practice.next_minutes}} minutes.')]),
-  letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived'), line('{{stop.ended_how.label}}, {{stop.ended_at.time}}.', 'stop.ended_at')]),
+  letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived'), line('{{stop.part_in.number}} of {{stop.part_all.number}} handed over.', 'stop.part_in'), line('{{stop.ended_how.label}}, {{stop.ended_at.time}}.', 'stop.ended_at')]),
   letter('undone', 'Delivery: not delivered after all', 'Your delivery {{stop.reference}} has not arrived yet', [heading('Your delivery has not arrived yet'), line('We told you too early that it was delivered. We are checking what happened.')]),
   letter('missed', 'Delivery: not delivered', 'We could not deliver {{stop.reference}}', [heading('We could not hand over your delivery'), line('{{stop.ended_how.label}}.', 'stop.ended_how'), line('Its page shows the new day as soon as there is one.', 'status_link')]),
   letter('new_day', 'Delivery: a new day', 'We bring {{stop.reference}} again on {{stop.again_on}}', [heading('We come again on {{stop.again_on}}'), line('The time follows once the round is planned.')]),
+  letter('not_coming', 'Delivery: nobody comes that day', 'We are not coming with {{stop.reference}} on {{stop.told_day}}', [heading('We are not coming on {{stop.told_day}}'), line('We bring it on {{stop.again_said}} instead.', 'stop.again_said'), line('Its page always shows how it stands.', 'status_link')]),
   letter('link', 'Delivery: the link once more', 'Where your delivery {{stop.reference}} is', [heading('Your delivery {{stop.reference}}'), line('It comes on {{stop.run_day}}.', 'stop.run_day'), window, line('Its page always shows how it stands.', 'status_link')]),
   letter('run_new', 'Driver: a round for you', 'Your round on {{run.day}}', [heading('You have a round on {{run.day}}'), line('It starts at {{run.starts_at.time}}.'), line('Van: {{van.name}}', 'van.name'), line('You find it in Deliveries, under “My round”.')], null),
   letter('run_changed', 'Driver: the round has changed', 'Your round on {{run.day}} has changed', [heading('Your round on {{run.day}} has changed'), line('It starts at {{run.starts_at.time}} now.'), line('Van: {{van.name}}', 'van.name')], null),

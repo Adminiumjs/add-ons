@@ -27,7 +27,7 @@ export function heedWords(t: AddOnTranslate, say: Say, day: string, heed: Heed):
     case 'weekday':
       return shutWords(t, say, day, heed.what === 'closed' ? { why: 'closed', name: heed.name } : { why: 'weekday' });
     case 'away':
-      return heed.until === null ? t('shared.office.heed.away', '{name} is ill or away on this day.', { name: firstName(heed.driver) }) : t('shared.office.heed.awayUntil', '{name} is ill or away until {day}.', { name: firstName(heed.driver), day: say.day(heed.until) });
+      return heed.until === null ? t('shared.office.heed.away', '{name} is away on this day.', { name: firstName(heed.driver) }) : t('shared.office.heed.awayUntil', '{name} is away until {day}.', { name: firstName(heed.driver), day: say.day(heed.until) });
     case 'offDay':
       return t('shared.office.heed.offDay', '{name} does not usually drive on a {weekday}.', { name: firstName(heed.driver), weekday: say.weekday(day) });
     case 'notNow':

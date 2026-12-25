@@ -45,6 +45,7 @@ const HAND: Row = { id: 5, by_id: 'ali', by_office: false, said_at: '2027-03-04T
 const doubted = (of: Row | null, act: Row = {}, handovers: Row[] = [HAND]): PostingInput => base('rounds', 'doubt', { source: { table: 'deliveries:late_acts', row: '9' }, lines: [line({ stop: 11 })], reads: { act: [{ id: 9, stop_ref: 11, by_id: 'ali', said_at: '2027-03-04T09:19:00.000Z', received_at: NOW, ...act }], stop: of === null ? [] : [of], handovers: of === null ? [] : handovers } });
 const IN_DOUBT = changed({ state: 'in_doubt', ended_at: null, outcome: null, ended_how: null, left_note: null });
 
+const OFF_ITS_ROUND = { state: 'waiting', run_id: null, position: null, left_run_id: 3, released_at: null, loaded_at: null, left_news_at: null, on_way_said_at: null, before: null, again_on: null } as const;
 export const CASES: readonly Case[] = [
   { name: 'an order packed is a stop nobody has yet', input: handOver({ language: 'de-DE', currency: 'eur', package_count: 2 }, []), expect: { rows: [inserted({ language: 'de-DE', currency: 'EUR', package_count: 2 })] } },
   { name: 'handed over again is a second stop', input: handOver({}, [stop({ state: 'withdrawn' })]), expect: { rows: [inserted({ turn: 2 })] } },
@@ -100,6 +101,11 @@ export const CASES: readonly Case[] = [
     input: ended({ how: 'door' }, { stop: [stop({ state: 'delivered', run_state: 'out', position: 1 })], handover: [], set: [{ id: 1, show_ahead: false }], stops: [stop({ id: 12, state: 'planned', position: 2, before: 1 }), stop({ id: 13, state: 'planned', position: 3, before: null })] }),
     expect: { rows: [changed({ ended_at: NOW, outcome: 'door', ended_how: 'door' }), changed({ before: null }, 'stops', 12)] },
   },
+  {
+    name: 'over with stops nobody answered for: they wait again, and the round still counts them',
+    input: round('over', [stop({ state: 'planned', position: 2, told_off: null, window_from: '2027-03-04T09:00:00.000Z', window_to: '2027-03-04T11:00:00.000Z' }), stop({ id: 12, state: 'on_way', told_off: 'said' }), stop({ id: 13, state: 'delivered' }), stop({ id: 14, state: 'failed' })], {}, 'done'),
+    expect: { rows: [changed({ ...OFF_ITS_ROUND, told_off: 'open', window_from: null, window_to: null, kept_from: '2027-03-04T09:00:00.000Z', kept_to: '2027-03-04T11:00:00.000Z' }), changed({ ...OFF_ITS_ROUND, told_off: 'said' }, 'stops', 12)] },
+  },
   { name: 'back: what was called back is with the shop again', input: round('over', [stop({ state: 'planned', recalled: true }), stop({ id: 12, state: 'failed', recalled: true }), stop({ id: 13, state: 'delivered', recalled: true }), stop({ id: 14, state: 'failed' })], {}, 'done'), expect: { rows: [changed({ state: 'withdrawn' }), changed({ state: 'withdrawn' }, 'stops', 12)] } },
 
   {
@@ -138,6 +144,8 @@ export const CASES: readonly Case[] = [
 
   { name: 'handed over: when the phone says, and how', input: ended({ how: 'neighbour' }, { handover: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'neighbour', ended_how: 'neighbour' })] } },
   { name: 'a phone ahead of its time is not believed', input: ended({ how: 'door' }, { handover: [{ id: 5, said_at: '2031-01-01T00:00:00.000Z', ahead: 1 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'door', ended_how: 'door' })] } },
+  { name: 'nor one that says it before the round was let out', input: ended({ how: 'door' }, { stop: [stop({ state: 'delivered', released_at: '2027-03-04T06:00:00.000Z' })], handover: [{ id: 5, said_at: '2027-03-04T05:12:00.000Z', ahead: 0 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'door', ended_how: 'door' })] } },
+  { name: 'some of it handed over: the order hears how much', input: ended({ how: 'door' }, { stop: [stop({ state: 'delivered', things_in: 3, things_all: 6 })], handover: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: '3/6', ended_how: 'door' })] } },
   {
     name: 'handed over, it no longer follows the shop’s number',
     input: ended({ how: 'door' }, { stop: [stop({ state: 'delivered', settings_id: 1 })], handover: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], set: [{ id: 1, show_ahead: true }] }),

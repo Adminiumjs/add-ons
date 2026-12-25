@@ -131,7 +131,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     const first = await read(link);
     expect(first.steps).toEqual(['done: Being prepared', 'now: Has a day', 'next: On its way to you', 'next: Delivered']);
     expect(first.shown).toEqual({ Day: '2027-03-04', 'Planned for': iso(DAY_ONE + 2 * HOUR), Number: 'M-1042', 'Questions? Call': '+49 8631 000000' });
-    expect(first.goods).toEqual([['Oat milk', null], ['Rye bread', null]]);
+    expect(first.goods.map((line) => (line as unknown[]).map((one) => (one === null ? null : String(Number.isNaN(Number(one)) ? one : Number(one)))))).toEqual([['Oat milk', '2', null, null], ['Rye bread', '1', null, null]]);
 
     await pass(40);
     await leave(run);
@@ -216,7 +216,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
 
     const again = dayOf(NOW + 4 * DAY);
     await offRound(stop, { again_on: again, window_from: iso(DAY_ONE + 4 * DAY), window_to: iso(DAY_ONE + 4 * DAY + 2 * HOUR) });
-    expect(await read(link)).toMatchObject({ now: 'Being prepared', shown: { 'Comes again on': again } });
+    expect(await read(link)).toMatchObject({ now: 'Being prepared', shown: { 'New day': again } });
     await pass(61);
     const second = await newRound({ day: again, starts_at: iso(NOW + 4 * DAY + hour * HOUR), ends_at: iso(NOW + 4 * DAY + (hour + 1) * HOUR) });
     await put(b, stop, second, 1);
@@ -230,7 +230,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     ]);
     // On a round again, the day of the round says it, and only that.
     const planned = await read(link);
-    expect([planned.now, planned.shown['Day'], planned.shown['Comes again on']]).toEqual(['Has a day', again, undefined]);
+    expect([planned.now, planned.shown['Day'], planned.shown['New day']]).toEqual(['Has a day', again, undefined]);
     expect((await box('missed'))[1]!.text).toContain('Nobody opened the door.');
 
     // Let out within the hour: the mail with the window has said the day, and the other one is dropped.
@@ -257,7 +257,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     const [link, other] = [await linkOf('noday'), await linkOf('sameday')];
     await offRound(stop);
     const page = await read(link);
-    expect([page.now, page.shown['How it stands'], page.shown['Planned for'], page.shown['Day'], page.shown['Comes again on']]).toEqual(['Being prepared', 'We will tell you the new day', undefined, undefined, undefined]);
+    expect([page.now, page.shown['How it stands'], page.shown['Planned for'], page.shown['Day'], page.shown['New day']]).toEqual(['Being prepared', 'We will tell you the new day', undefined, undefined, undefined]);
     // The mail with the link says no old window either; the office still sees what the customer asked for.
     await office().set('stops', stop['id'], { asked_at: iso(now) });
     await pass(3);
@@ -357,10 +357,10 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     expect((await read(await linkOf('steady'))).now).toBe('Has a day');
   });
 
-  it('one mail for a stop put on a van that is out, none for what is long past, none to somebody who was removed', async () => {
+  it('one mail for a stop put on a van that is out, none to somebody who was removed', async () => {
     const run = await newRound();
-    const [first, late, gone, slow] = [await customer('first'), await customer('lateheard'), await customer('gone'), await customer('slow')];
-    for (const [at, stop] of [first, late, gone, slow].entries()) await put(b, stop, run, at + 1);
+    const [first, late, gone] = [await customer('first'), await customer('lateheard'), await customer('gone')];
+    for (const [at, stop] of [first, late, gone].entries()) await put(b, stop, run, at + 1);
     await letOut(run);
     // Out of its details before the mail went: it goes nowhere, and neither does any after it.
     for (const message of (await office().rows('messages')).filter((row) => String(row['stop_id']) === String(gone['id']))) ok(await b.world.remove(T('messages'), message['id']), 200, 204);
@@ -373,11 +373,9 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     const added = await customer('added', { window_from: iso(now + HOUR), window_to: iso(now + 3 * HOUR) });
     for (const save of putOn({ id: run['id'] as number, state: 'out' }, 5, iso(now))) await office().set('stops', added['id'], { ...save });
     await b.as(b.ali).make('handovers', handedOver(gone, now));
-    await b.as(b.ali).make('handovers', handedOver(slow, now - 13 * HOUR));
     await pass(3);
     await pass(3);
     expect(await subjects('lateheard')).toHaveLength(1);
-    expect(await subjects('slow')).toHaveLength(1);
     expect(await box('gone')).toEqual([]);
     expect(await subjects('added')).toEqual(['Your delivery added comes on Thursday, March 4, 2027']);
     expect((await b.world.rows(T('messages'))).filter((row) => String(row['stop_id']) === String(gone['id']) && row['to_email'] !== null)).toEqual([]);
@@ -512,6 +510,21 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     const still = (await b.world.rows(T('messages'))).filter((row) => row['kind'] === 'run_open' && row['status'] === 'sent');
     expect(new Set(still.map((row) => String(row['run_id']))).size).toBe(still.length);
     expect([still.length, (await unfinished()).length]).toEqual([open_, open_]);
+  });
+
+  it('says nothing of a hand-over that is heard of half a day later', async () => {
+    const run = await newRound({ starts_at: iso(now + HOUR), ends_at: iso(now + 2 * HOUR) });
+    const slow = await customer('slow', { window_from: iso(now + HOUR), window_to: iso(now + 3 * HOUR) });
+    await put(b, slow, run, 1);
+    await letOut(run);
+    await pass(3);
+    await leave(run);
+    const then = now;
+    await clock(now + 13 * HOUR);
+    await b.as(b.ali).make('handovers', handedOver(slow, then));
+    await pass(3);
+    expect(await subjects('slow')).toHaveLength(1);
+    expect((await b.world.row(T('stops'), slow['id']))['state']).toBe('delivered');
   });
 
   it('a link that is wrong, changed or over: one answer, and one page', async () => {

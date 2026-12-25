@@ -5,12 +5,13 @@
  */
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
-import { HOLDS_PEOPLE, MARKED } from '../shared/forget.ts';
+import { HOLDS_PEOPLE, MARKED, namesThem, ownNumber } from '../shared/forget.ts';
 import { MANY_AHEAD } from '../shared/stages.ts';
 import { heardIn, inOrder, lastOf } from '../shared/order-of-acts.ts';
 import { leftAtOf } from '../shared/doorstep.ts';
+import { momentOf } from '../shared/times.ts';
 import { ENDS } from '../status/news.ts';
-import { type Book, isYes, type Read, safely, same } from './book.ts';
+import { type Book, isYes, type Read, safely, same, type Values } from './book.ts';
 
 const isOpen = (stop: Read): boolean => (stop['state'] === 'planned' || stop['state'] === 'on_way') && !isYes(stop['recalled']);
 
@@ -29,6 +30,17 @@ function ahead(book: Book, stops: Read[], over?: Read): Map<Read, number | null>
 }
 const isNews = (stop: Read, before: number | null): boolean => !same(stop['before'], before);
 
+/**
+ * Off a round that is over, as the office takes a stop off, and with the round that left it. The window it had is kept
+ * beside it. The day its customer was told has gone by, so the next one is news whatever it is.
+ */
+const left = (stop: Read, run: Read): Values => ({
+  state: 'waiting', run_id: null, position: null, left_run_id: run['id'] ?? null,
+  released_at: null, loaded_at: null, left_news_at: null, on_way_said_at: null, before: null, again_on: null,
+  told_off: stop['told_off'] ?? 'open',
+  ...((stop['window_from'] ?? null) === null || (stop['window_to'] ?? null) === null ? {} : { window_from: null, window_to: null, kept_from: stop['window_from'] ?? null, kept_to: stop['window_to'] ?? null }),
+});
+
 export function round(input: PostingInput): PostingOutput {
   // Taken back into the yard: who was told the day keeps it. A stop whose day or window changes has `released_at` emptied by the page that changes it.
   if (input.phase === 'reverse') return { rows: [] };
@@ -44,11 +56,20 @@ export function round(input: PostingInput): PostingOutput {
       if (what === 'left' && isOpen(stop) && (stop['loaded_at'] ?? null) === null) {
         book.update(line, 'stops', stop, { loaded_at: input.now, ...(Number(run['left_fresh'] ?? 1) === 1 ? { left_news_at: input.now } : {}), ...(isNews(stop, before.get(stop) ?? null) ? { before: before.get(stop) ?? null } : {}) });
       }
+      // Nobody said what became of it: it is on no van any more, and waits for a new day.
+      if (what === 'over' && isOpen(stop)) book.update(line, 'stops', stop, left(stop, run));
       // Back in the yard: what was called back out there is now with the shop.
       if (what === 'over' && isYes(stop['recalled']) && ['planned', 'on_way', 'in_doubt', 'failed'].includes(String(stop['state']))) book.update(line, 'stops', stop, { state: 'withdrawn' });
     }
   });
 }
+
+/** Clocks are minutes apart, and a phone out of reach is believed that much: the moment its word arrived would be hours off. */
+const CLOCKS_APART = 15 * 60_000;
+const longBefore = (one: unknown, other: unknown): boolean => {
+  const [a, b] = [momentOf(one), momentOf(other)];
+  return a !== null && b !== null && a < b - CLOCKS_APART;
+};
 
 export function end(input: PostingInput): PostingOutput {
   return safely(input, (book) => {
@@ -58,16 +79,20 @@ export function end(input: PostingInput): PostingOutput {
     const how = line.inputs['how'] ?? null;
     const row = book.read(how === null ? 'attempt' : 'handover')[0];
     const reason = book.read('reason')[0];
-    // The phone's moment, unless its clock runs ahead of everybody's.
-    const said = row === undefined || isYes(row['ahead']) ? null : (row['said_at'] ?? null);
+    // The phone's moment, unless its clock runs ahead of everybody's, or so far behind that the round was not let out yet.
+    const pressed = row === undefined || isYes(row['ahead']) ? null : (row['said_at'] ?? null);
+    const said = pressed !== null && longBefore(pressed, stop['released_at']) ? null : pressed;
+    const [some, all] = [Number(stop['things_in'] ?? 0), Number(stop['things_all'] ?? 0)];
     const outcome = how === null ? String(reason?.['code'] ?? reason?.['name'] ?? '') || null : String(how as string);
+    // The order hears one word of how it ended. Where not all of it was handed over that is how much was.
+    const heard = how !== null && some < all ? `${String(some)}/${String(all)}` : outcome;
     // Left somewhere: the place that was pressed, and beside it what was typed. Nothing typed for another way of handing over is for the customer.
     const place = how === 'left' ? leftAtOf(row?.['left_at']) : null;
     const typed = how === 'left' ? (row?.['left_where'] ?? null) : null;
     // Handed over, it follows the shop's number no longer; missed, it does (again).
     const settings = how === null ? (book.read('set')[0]?.['id'] ?? null) : null;
     book.update(line, 'stops', stop, {
-      ended_at: said ?? input.now, outcome,
+      ended_at: said ?? input.now, outcome: heard,
       ended_how: place !== null ? `left_${place}` : outcome !== null && Object.hasOwn(ENDS, outcome) ? outcome : 'other',
       ...(same(stop['settings_id'], settings) ? {} : { settings_id: settings }),
       ...(same(stop['left_note'], typed) ? {} : { left_note: typed }),
@@ -87,7 +112,7 @@ export function forget(input: PostingInput): PostingOutput {
       for (const row of book.read(table)) {
         const full = HOLDS_PEOPLE[table].filter((column) => (row[column] ?? null) !== null);
         if (full.length === 0 && table !== 'stops') continue;
-        book.update(line, table, row, { ...Object.fromEntries(full.map((column) => [column, null])), ...(marked ? { emptied: true } : {}) });
+        book.update(line, table, row, { ...Object.fromEntries(full.map((column) => [column, null])), ...(marked ? { emptied: true } : {}), ...(table === 'stops' && namesThem(row['reference'], row['name']) ? { reference: ownNumber(row['id']) } : {}) });
       }
     }
   });
