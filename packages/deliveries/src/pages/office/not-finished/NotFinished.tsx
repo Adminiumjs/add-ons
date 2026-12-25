@@ -422,7 +422,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
             stop={asked}
             title={t('notFinished.answer', 'What became of {name}', { name: nameOf(t, asked) })}
             day={asked.runDay ?? today}
-            at={asked.from ?? Date.now()}
+            at={Math.min((inDoubt(asked) ? tookBack(asked)?.saidAt : undefined) ?? asked.from ?? Date.now(), Date.now())}
             busy={busy}
             {...(inDoubt(asked) ? { first: 'failed' as const, reason: tookBack(asked)?.reasonId ?? null } : {})}
             onClose={() => setAsked(null)}
