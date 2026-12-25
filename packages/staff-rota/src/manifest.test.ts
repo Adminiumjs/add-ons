@@ -110,7 +110,15 @@ describe('who reads the hours of whom', () => {
 
 describe('what a shift and a week give away', () => {
   const refs = (ref: string): string[] => columns(ref).map((one) => String(one['ref']));
-  const seen = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state'];
+  const seen = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state', 'asked'];
+
+  it('staff learn whom to ask, how many want a shift, and how long hours are kept: a name everybody reads, and two numbers', () => {
+    expect(columns('shifts').find((one) => one['ref'] === 'asked')).toMatchObject({ rules: { rollup: { from: 'requests', via: 'shift_id', count: true, where: { column: 'state', eq: 'asked' } } } });
+    expect(columns('places').find((one) => one['ref'] === 'contact_id')).toMatchObject({ references: 'people' });
+    expect(role('staff').limits['settings']).toEqual({ readable: ['keep_years'] });
+    // Who asks is still read by the two it is about, and by whoever leads.
+    expect(rowsOf('staff', 'requests', 'read')).toEqual([{ reach: 'own', via: 'from_member', by: 'user_id' }, { reach: 'own', via: 'to_member', by: 'user_id' }]);
+  });
 
   it('nothing on a shift says that it was another one before', () => {
     expect(refs('shifts').sort()).toEqual(['id', ...seen, 'user_id', 'backwards', 'shown'].sort());

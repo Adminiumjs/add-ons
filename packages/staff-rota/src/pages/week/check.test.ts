@@ -18,7 +18,7 @@ const setUp: SetUp = {
   templates: [],
   members: [member('1', 'Ali'), member('2', 'Mia', { jobs: ['2'] }), member('3', 'Tom', { leftOn: '2027-06-15' }), member('4', 'Viktor', { userId: null })],
 };
-const shift = (id: string, who: string | null, day: string, from: string, to: string, more: Partial<Shift> = {}): Shift => ({ id, weekId: '1', placeId: '1', zone: ZONE, memberId: who, personId: who, jobId: '1', jobName: 'Counter', day, ...spanOf(ZONE, day, from, to), breakMinutes: 30, state: 'assigned', minutes: 0, ...more });
+const shift = (id: string, who: string | null, day: string, from: string, to: string, more: Partial<Shift> = {}): Shift => ({ id, weekId: '1', placeId: '1', zone: ZONE, memberId: who, personId: who, jobId: '1', jobName: 'Counter', day, ...spanOf(ZONE, day, from, to), breakMinutes: 30, state: 'assigned', minutes: 0, asked: 0, ...more });
 const sentOf = (one: Shift): Sent => ({ id: one.id, member: one.memberId!, from: one.startsAt, to: one.endsAt, job: one.jobId, pause: one.breakMinutes });
 const weekWith = (shifts: readonly Shift[], sent: readonly Sent[] | null = null): PlaceWeek => ({ place, weekOf: '2027-06-14', week: { id: '1', placeId: '1', weekOf: '2027-06-14', state: sent === null ? 'draft' : 'published', publishedAt: null, publishedBy: null, known: [], sent }, shifts });
 const dataWith = (at: PlaceWeek, more: Partial<WeekData> = {}): WeekData => ({ weeks: [at], around: [], away: [], cannot: [], notes: [], elsewhere: new Set(), ...more });

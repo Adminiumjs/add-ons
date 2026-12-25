@@ -18,6 +18,8 @@ const byStart = [{ column: 'starts_at', direction: 'asc' as const }, { column: '
 export const ask = {
   memberships: (userId: string): Question => ({ table: 'members', filter: [is('user_id', userId)], sort: [{ column: 'id', direction: 'asc' }] }),
   places: (placeIds: readonly string[]): Question => ({ table: 'places', filter: [among('id', placeIds)] }),
+  /** How long hours are kept: all of the settings staff read. */
+  settings: (): Question => ({ table: 'settings', filter: [] }),
   jobs: (): Question => ({ table: 'jobs', filter: [], sort: [{ column: 'position', direction: 'asc' }] }),
   trained: (memberIds: readonly string[]): Question => ({ table: 'member_jobs', filter: [among('member_id', memberIds)] }),
   details: (memberIds: readonly string[]): Question => ({ table: 'member_private', filter: [among('member_id', memberIds)] }),

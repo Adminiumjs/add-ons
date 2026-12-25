@@ -69,6 +69,8 @@ const places: Doc = {
     one('week_starts', 'The week starts on', { mon: 'Monday', sun: 'Sunday', sat: 'Saturday' }, { default: 'mon' }),
     text('phone', 'Phone', 40, { ...empty, rules: { personal: false } }),
     bool('active', 'In use', true),
+    // The lead staff see by name on their phone: of several, the planner picks one. Empty, or gone from here, it says "your lead".
+    fk('contact_id', 'Whom staff ask', 'people', { ...empty, rules: { linkable: { where: [{ column: 'active', eq: true }] } } }),
     madeAt,
   ],
 };

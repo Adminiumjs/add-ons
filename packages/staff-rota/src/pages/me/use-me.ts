@@ -41,6 +41,8 @@ export interface MeRead {
   today: string;
   say: Say;
   placeName: (placeId: string) => string;
+  /** The person staff ask at a place, if the planner named one. */
+  contactOf: (placeId: string) => string | null;
   /** Set while nothing gets through: since when the screen is as it is. */
   asOf: number | null;
   loading: boolean;
@@ -58,6 +60,7 @@ export function useMe(t: AddOnTranslate): MeRead {
   const places = useRows('places', me === null || me.mine.length === 0 ? null : ask.places(placeIds(me)));
   for (const table of ['members', 'shifts', 'shift_notes', 'requests', 'stints']) useLiveTable(table, { enabled: me !== null });
   const names = useMemo(() => new Map(places.rows.map((row) => [String(row['id']), String(row['name'])])), [places.rows]);
+  const contacts = useMemo(() => new Map(places.rows.flatMap((row) => (row['contact_id'] === null || row['contact_id'] === undefined ? [] : [[String(row['id']), String(row['contact_id'])] as const]))), [places.rows]);
   const silent = phone.offline || lost(memberships.error) || lost(places.error);
   const heard = useHeard(!silent, now);
   return {
@@ -67,6 +70,7 @@ export function useMe(t: AddOnTranslate): MeRead {
     say,
     today: me === null ? '' : todayIn(me, now),
     placeName: (placeId) => names.get(placeId) ?? '',
+    contactOf: (placeId) => contacts.get(placeId) ?? null,
     asOf: !silent && memberships.asOf === null ? null : (memberships.asOf?.getTime() ?? heard),
     loading: memberships.loading,
     error: me === null ? memberships.error : null,

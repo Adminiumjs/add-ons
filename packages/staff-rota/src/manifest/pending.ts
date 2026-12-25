@@ -79,6 +79,12 @@ export const PENDING: readonly Pending[] = [
   { word: 'timestamp?', place: 'ledger `hours`, action `correct`: the inputs `came` and `left`', value: 'timestamp?', until: 'They are handed over as text and read by `momentOf`.' },
   { word: 'moments handed over as instants', place: 'every read and input of the ledger `hours`, on SQLite. Then `momentsOf` in src/ledger/read.ts goes, and `tap.ts` and `correct.ts` read with `momentOf`', until: 'A moment comes on the server’s own clock with no zone; `momentsOf` finds the zone from the stamp of the save. A tap that waited cannot be read like that and makes no hours when it is caught up.' },
   { word: 'a moment kept to the instant', place: 'every moment, on SQLite and MySQL; until it is there, a sentence on the settings page (src/pages/setup/settings), shown only where the database is one of these two and the server’s own clock is not UTC', until: 'On a server whose own clock is not UTC, the hour that is there twice in autumn is kept once: a stay in it is an hour short. A server on UTC keeps it.' },
+  {
+    word: 'a tap kept when it was asked and not answered in time',
+    place: 'ledger `hours`, action `tap`: `unavailable.allow` holds for a failed answer too (too slow, or wrong), with a receipt that waits, and Adminium asks again by itself. Then the `it.fails` in src/contract/door.contract.test.ts turns red, and `LATER` in src/pages/me/session.ts goes',
+    value: { allow: { read: 'members', column: 'taps_kept' } },
+    until: 'The tap is refused and nothing is saved: the phone keeps it and sends it again under the same key.',
+  },
   // Whoever may answer a correction, and never `may: 'create'`: every member of staff may ask for a correction, and would work out other people's hours.
   { word: 'again', place: 'ledger `hours`, action `tap`; and on the clearing-up page (src/pages/hours/clear-up) a list of the taps without a stay, each with "Work out now"', value: { table: 'corrections', may: 'update' }, until: 'The person’s next tap makes the stays that are missing. A list of such taps can be shown, but has no button.' },
   { word: 'a posting on a leave request', place: 'ledger `days`, action `away`: the caller is another app', until: 'Absences are written by hand, or by an app that saves a request as a plain row.' },

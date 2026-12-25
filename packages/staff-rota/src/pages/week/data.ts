@@ -59,6 +59,8 @@ export interface Shift extends PlannedShift {
   state: ShiftState;
   /** Without its break, as Adminium counts it. */
   minutes: number;
+  /** How many ask for it and have no answer yet; never who. */
+  asked: number;
 }
 export type WeekState = 'draft' | 'published' | 'past';
 /** A warning somebody passed with "I know". */
@@ -173,6 +175,7 @@ export function shiftIn(row: DataRow, zoneOf: (placeId: string) => string): Shif
     endsAt,
     breakMinutes: number(row['break_minutes']),
     minutes: number(row['planned_minutes']),
+    asked: number(row['asked']),
     state: (['draft', 'open', 'assigned', 'cancelled'] as const).find((one) => one === row['state']) ?? 'draft',
   };
 }

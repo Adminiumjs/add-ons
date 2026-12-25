@@ -99,6 +99,8 @@ const shifts: Doc = {
     int('backwards', 'Ends before it begins', { ...empty, hidden: true, rules: { formula: { max: [0, { mul: [{ coalesce: ['planned_minutes', -1] }, -10000000000] }] } } }),
     one('state', 'State', { draft: 'Draft', open: 'Open', assigned: 'Given', cancelled: 'Cancelled' }, { default: 'draft' }),
     shown,
+    // How many ask for it: a number, so that nobody learns who.
+    int('asked', 'Asked for by', { ...empty, rules: { rollup: { from: 'requests', via: 'shift_id', count: true, where: { column: 'state', eq: 'asked' } } } }),
   ].map((column) => (column === pk ? column : quietly(column))),
 };
 
@@ -170,7 +172,8 @@ const requests: Doc = {
   label: words('Request'),
   labelPlural: words('Requests'),
   indexes: [['state', 'shift_id']],
-  belongs: [{ via: 'from_member' }, { via: 'to_member' }],
+  // Through the shift too: the number of those who ask stands on it, and whoever leads its place reads them all.
+  belongs: [{ via: 'from_member' }, { via: 'to_member' }, { via: 'shift_id' }],
   states: {
     column: 'state',
     initial: 'asked',

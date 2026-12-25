@@ -7,7 +7,7 @@ import { useSaid } from '../shared/PageFrame.tsx';
 import { useWhere } from '../shared/where.ts';
 import { clockAt, hm } from '../week/when.ts';
 import { pressesIn } from './clock.ts';
-import { Icon, initials, Notice, Press, Screen } from './frame.tsx';
+import { firstName, Icon, initials, Notice, Press, Screen } from './frame.tsx';
 import { membershipIds, zoneIn } from './mine.ts';
 import { hasPins, SetPin } from './Pin.tsx';
 import { ask } from './questions.ts';
@@ -23,6 +23,8 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
   const details = useRows('details', me === null || me.mine.length === 0 ? null : ask.details(membershipIds(me)));
   const trained = useRows('trained', me === null || me.mine.length === 0 ? null : ask.trained(membershipIds(me)));
   const jobs = useRows('jobs', trained.rows.length === 0 ? null : ask.jobs());
+  const people = useRows('people', me === null || me.mine.length === 0 ? null : ask.people());
+  const settings = useRows('settings', me === null || me.mine.length === 0 ? null : ask.settings());
   const [pin, setPin] = useState<{ set: boolean; digits: number } | null>(null);
   const [said, tell] = useSaid();
   const works = me !== null && me.mine.length > 0;
@@ -41,6 +43,12 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
   const agreed = details.rows.reduce<number | null>((sum, row) => (row['hours_week'] == null || row['hours_week'] === '' ? sum : (sum ?? 0) + Math.round(Number(row['hours_week']) * 60)), null);
   const jobNames = [...new Set(trained.rows.flatMap((row) => jobs.rows.filter((job) => String(job['id']) === String(row['job_id'])).map((job) => String(job['name']))))];
   const places = me === null ? [] : [...new Set(me.mine.map((one) => placeName(one.placeId)))].filter((one) => one !== '');
+  /** Whom to ask at each of their places: nobody named, or it is they themselves, and nothing is said. */
+  const contacts = (me?.mine ?? []).flatMap((one) => {
+    const found = people.rows.find((row) => row['active'] === true && String(row['id']) === String(read.contactOf(one.placeId)) && String(row['id']) !== one.personId);
+    return found === undefined ? [] : [{ place: placeName(one.placeId), name: firstName(String(found['short_name'])) }];
+  });
+  const years = Number(settings.rows[0]?.['keep_years'] ?? 0);
   const zone = me === null ? 'UTC' : zoneIn(me);
   const unsent = pressesIn(phone.lines).filter((one) => one.state === 'waiting');
   const other = phone.lines.filter((line) => line.kind !== 'tap' && line.state !== 'sent' && line.state !== 'refused').length;
@@ -63,6 +71,9 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
           <div className="srm-grow">
             <div className="srm-next">{me.name}</div>
             <p>{[say.list(places), say.list(jobNames)].filter((one) => one !== '').join(' · ')}</p>
+            {contacts.map((one) => (
+              <p key={one.place}>{places.length > 1 ? t('me.about.leadAt', 'Your lead at {place}: {name}', one) : t('me.about.lead', 'Your lead: {name}', { name: one.name })}</p>
+            ))}
           </div>
         </div>
       )}
@@ -85,6 +96,7 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
           {line('user-round', t('me.kept.name', 'Your name, places and jobs'), agreed === null ? t('me.kept.nameOnly', 'and, where somebody wrote them down, the hours you agreed') : t('me.kept.hours', 'and the hours you agreed: {hours} a week', { hours: hm(agreed) }))}
           {line('calendar-days', t('me.kept.shifts', 'Your shifts'), t('me.kept.cannot', 'and the days you can’t. Never a reason.'))}
           {line('clock', t('me.kept.clock', 'When you clocked in and out'), t('me.kept.changes', 'and every change, with who and why. No place, no picture.'))}
+          {years > 0 ? line('history', t('me.kept.years', '{count, plural, one {At least # year} other {At least # years}}', { count: years }), t('me.kept.yearsBody', 'is how long your hours are kept: the law asks for a record.')) : null}
         </ul>
       </section>
       <section className="srm-card list">

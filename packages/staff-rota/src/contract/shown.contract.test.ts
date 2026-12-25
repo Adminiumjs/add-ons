@@ -13,7 +13,7 @@ import { ENGINES, ok, openWorld, until, type Caller, type Reply, type Row, type 
 const refused = (reply: Reply): void => {
   expect([400, 403, 404, 409, 422], JSON.stringify(reply.body).slice(0, 600)).toContain(reply.status);
 };
-const SHIFT = ['break_minutes', 'day', 'ends_at', 'id', 'job_id', 'job_name', 'member_id', 'person_id', 'place_id', 'planned_minutes', 'starts_at', 'state', 'week_id', 'week_state'];
+const SHIFT = ['asked', 'break_minutes', 'day', 'ends_at', 'id', 'job_id', 'job_name', 'member_id', 'person_id', 'place_id', 'planned_minutes', 'starts_at', 'state', 'week_id', 'week_state'];
 
 describe.each(ENGINES)('what a rota gives away: %s', (engine) => {
   let world: World;
@@ -220,6 +220,32 @@ describe.each(ENGINES)('what a rota gives away: %s', (engine) => {
     const file = ok(await world.save('exports', { from_day: '2026-12-01', to_day: '2026-12-31' }, undefined, crew.pat)).data;
     const sent = ok(await world.save('export_lines', { export_id: file['id'], stint_id: stint!['id'], version: 1, day: '2026-12-14', in_at: stint!['in_at'], out_at: stint!['out_at'], minutes: 480 }, undefined, crew.pat)).data;
     expect(crew.whose([sent])).toEqual(['mia@A']);
+  });
+
+  it('staff learn how many ask for a shift and never who, whom to ask at their place, and how long hours are kept', async () => {
+    const asked = async (caller: Caller): Promise<unknown> => (await world.rows('shifts', caller)).find((row) => String(row['id']) === String(shifts.open['id']))!['asked'];
+    const ask = async (at: At, caller: Caller): Promise<Row> => ok(await world.save('requests', { kind: 'take', shift_id: shifts.open['id'], from_member: crew.id(at) }, undefined, caller)).data;
+    const mia = await ask('mia@A', crew.mia);
+    await ask('jon@A', crew.jon);
+    for (const caller of [crew.jon, crew.kai, crew.lena, crew.pia]) expect(Number(await asked(caller))).toBe(2);
+    // Kai works there and leads elsewhere: the number is all he gets.
+    expect(await world.rows('requests', crew.kai)).toEqual([]);
+    expect(crew.whose(await world.rows('requests', crew.jon), 'from_member')).toEqual(['jon@A']);
+    expect(crew.whose(await world.rows('requests', crew.lena), 'from_member')).toEqual(['jon@A', 'mia@A']);
+    ok(await world.change('requests', mia['id'], { state: 'withdrawn' }, crew.mia));
+    expect(Number(await asked(crew.kai))).toBe(1);
+    // A number somebody types is left aside.
+    await world.change('shifts', shifts.open['id'], { asked: 7 }, crew.lena);
+    expect(Number(await asked(crew.kai))).toBe(1);
+
+    ok(await world.change('places', crew.places.A['id'], { contact_id: crew.people.lena['id'] }, crew.pia));
+    for (const caller of [crew.lena, crew.jon]) refused(await world.change('places', crew.places.A['id'], { contact_id: crew.people.jon['id'] }, caller));
+    const [place] = await world.rows('places', crew.jon);
+    expect((await world.rows('people', crew.jon)).find((row) => String(row['id']) === String(place!['contact_id']))).toMatchObject({ short_name: 'Lena P.' });
+
+    const [settings] = await world.rows('settings', crew.jon);
+    expect(Object.keys(settings!).sort()).toEqual(['id', 'keep_years']);
+    refused(await world.change('settings', settings!['id'], { keep_years: 9 }, crew.jon));
   });
 
   it('the planner’s role on top opens nothing about oneself that is for others to say', async () => {

@@ -135,6 +135,7 @@ export function OpenShifts({ t }: { t: AddOnTranslate }): ReactNode {
                         <span className="srm-pos" style={{ display: 'inline-flex' }}><Icon name="circle-check" size={28} /></span>
                         <p className="srm-grow">
                           <b style={{ fontSize: '1.1875rem' }}>{t('me.open.asked', 'Asked.')}</b> {t('me.open.decides', 'Your lead decides. Until then it is not yours.')}
+                          {shift.asked < 2 ? null : ` ${t('me.open.others', '{count, plural, one {One more person has asked.} other {# more have asked.}}', { count: shift.asked - 1 })}`}
                         </p>
                       </div>
                       {trouble?.shiftId === shift.id ? <Notice tone="danger" icon="circle-x" title={trouble.text} /> : null}
@@ -144,6 +145,7 @@ export function OpenShifts({ t }: { t: AddOnTranslate }): ReactNode {
                     <>
                       {rest === null ? null : <Notice tone="warn" icon="triangle-alert" title={rest}>{t('me.open.restBody', 'You can still ask. Your lead decides.')}</Notice>}
                       {hours === null ? null : <p>{hours}</p>}
+                      {shift.asked === 0 ? null : <p>{t('me.open.count', '{count, plural, one {One person has asked for it.} other {# have asked for it.}}', { count: shift.asked })}</p>}
                       {trouble?.shiftId === shift.id ? <Notice tone="danger" icon="circle-x" title={trouble.text} /> : null}
                       <Press {...(rest === null && open.shifts.length === 1 ? { look: 'main' as const } : {})} off={busy !== null} onClick={() => like(shift)}>{t('me.open.like', 'I’d like this one')}</Press>
                     </>

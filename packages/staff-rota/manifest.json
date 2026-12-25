@@ -698,6 +698,25 @@
             }
           },
           {
+            "ref": "contact_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Whom staff ask"
+            },
+            "nullable": true,
+            "rules": {
+              "linkable": {
+                "where": [
+                  {
+                    "column": "active",
+                    "eq": true
+                  }
+                ]
+              }
+            }
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "nullable": true,
@@ -2567,6 +2586,26 @@
               },
               "history": "audit"
             }
+          },
+          {
+            "ref": "asked",
+            "type": "int",
+            "label": {
+              "en-US": "Asked for by"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "requests",
+                "via": "shift_id",
+                "count": true,
+                "where": {
+                  "column": "state",
+                  "eq": "asked"
+                }
+              },
+              "history": "audit"
+            }
           }
         ]
       },
@@ -2929,6 +2968,9 @@
           },
           {
             "via": "to_member"
+          },
+          {
+            "via": "shift_id"
           }
         ],
         "states": {
@@ -6545,7 +6587,8 @@
             "ends_at",
             "break_minutes",
             "planned_minutes",
-            "state"
+            "state",
+            "asked"
           ],
           "rows": {
             "read": {
@@ -6799,6 +6842,7 @@
       "key": "staff",
       "name": "Member of staff",
       "permissions": [
+        "table:@settings:read",
         "table:@places:read",
         "table:@jobs:read",
         "table:@people:read",
@@ -6833,6 +6877,11 @@
         "page:@staff-rota-me:view"
       ],
       "limits": {
+        "settings": {
+          "readable": [
+            "keep_years"
+          ]
+        },
         "places": {
           "rows": {
             "read": {
@@ -6956,7 +7005,8 @@
             "ends_at",
             "break_minutes",
             "planned_minutes",
-            "state"
+            "state",
+            "asked"
           ],
           "rows": {
             "read": [

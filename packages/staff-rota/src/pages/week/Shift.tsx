@@ -138,7 +138,7 @@ export function ShiftPanel({ t, say, ports, setUp, data, at, now, shift, start, 
   };
   closer.current = close;
 
-  const asked: Shift = { ...(shift ?? { id: '', weekId: at.week?.id ?? '', placeId: at.place.id, zone, personId: null, jobName: null, state: 'draft' as const, minutes: 0 }), ...(draft ?? { ...stored, endsAt: Math.max(stored.endsAt, stored.startsAt) }) };
+  const asked: Shift = { ...(shift ?? { id: '', weekId: at.week?.id ?? '', placeId: at.place.id, zone, personId: null, jobName: null, state: 'draft' as const, minutes: 0, asked: 0 }), ...(draft ?? { ...stored, endsAt: Math.max(stored.endsAt, stored.startsAt) }) };
   const busyThen = useBusyThen(ports, setUp, at, asked);
   const candidates = candidatesFor({ setUp, data, at, now }, asked, busyThen);
   const chosen = candidates.find((one) => one.member.id === memberId);

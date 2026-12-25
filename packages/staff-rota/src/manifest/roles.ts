@@ -27,7 +27,7 @@ const all = (table: string): string[] => may(table, 'read', 'create', 'update', 
 /** What a colleague sees of a person: never an account, never where else they are kept. */
 const COLLEAGUE = ['short_name', 'colour', 'active'];
 /** A shift as everybody at the place reads it: no account, and nothing that says it was another one before. */
-const SHIFT_SEEN = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state'];
+const SHIFT_SEEN = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state', 'asked'];
 const AWAY_SEEN = ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'state', 'by_hand', 'created_at'];
 /** What a planner sets on a membership; the clock's columns are the ledger's. */
 const MEMBER_SET = ['staff_no', 'lead', 'active'];
@@ -137,6 +137,7 @@ const staff: Doc = {
   key: 'staff',
   name: 'Member of staff',
   permissions: [
+    ...may('settings', 'read'),
     ...may('places', 'read'),
     ...may('jobs', 'read'),
     ...may('people', 'read', 'read_pii'),
@@ -159,6 +160,8 @@ const staff: Doc = {
     ...page('me'),
   ],
   limits: {
+    // How long their hours are kept, and nothing else of how it is set up.
+    settings: { readable: ['keep_years'] },
     places: { rows: { read: LISTED } },
     people: { readable: COLLEAGUE, rows: { read: LISTED } },
     // Their own memberships and nobody else's: the clock of a colleague is not theirs to read.

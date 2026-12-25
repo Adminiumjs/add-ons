@@ -280,7 +280,9 @@ describe('swaps and open shifts', () => {
   });
 
   it('asks for an open shift once, takes it back, and hears when somebody else has it', async () => {
+    world.tables['shifts']!.find((row) => row['id'] === 5)!['asked'] = 1;
     await show('/open');
+    expect(text()).toContain('One person has asked for it.');
     await press(/I.d like this one/);
     expect(world.tables['requests']).toMatchObject([{ kind: 'take', shift_id: 5, from_member: 2 }]);
     expect(text()).toContain('Your lead decides.');
@@ -368,12 +370,17 @@ describe('what is told and asked', () => {
 
   it('what is kept about them, and nothing about a PIN where there is none', async () => {
     seed('member_private', [{ id: 1, member_id: 2, hours_week: '20' }]);
+    seed('settings', [{ id: 1, keep_years: 3 }]);
+    world.tables['places']![0]!['contact_id'] = 1;
     world.api = () => {
       throw new Error('not there');
     };
     await show('/about');
     expect(text()).toContain('Tom R.');
     expect(text()).toContain('20:00 a week');
+    expect(text()).toContain('Your lead: Lena');
+    expect(text()).not.toContain('Lena H.');
+    expect(text()).toContain('At least 3 years');
     expect(text()).not.toContain('PIN');
   });
 });
