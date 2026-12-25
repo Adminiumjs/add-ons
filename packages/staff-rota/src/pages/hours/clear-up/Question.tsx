@@ -15,7 +15,8 @@ import { after, breaksOf, knownKey, tapsOf, versionsOf } from '../work.ts';
 import type { Correction, Tap } from '../data.ts';
 import { numbersOf } from '../data.ts';
 import { breakWanted } from '../../../shared/numbers.ts';
-import { absentKey, rightKey, type Doubt } from '../doubt.ts';
+import { HOUR } from '../../../shared/time.ts';
+import { absentKey, LATE_AFTER, rightKey, type Doubt } from '../doubt.ts';
 
 /** What an answer does; the page saves it. */
 export type Act =
@@ -353,7 +354,7 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
       const several = stays.length > 1;
       text = (
         <>
-          {several ? t('hours.doubt.noShifts', 'No shift was planned on these days.') : oddly(question.doubt).join(' ')}{' '}
+          {several ? [question.doubt.late === null ? '' : t('hours.doubt.sentLater', 'Sent more than {count} hours later.', { count: LATE_AFTER / HOUR }), question.doubt.noShift ? t('hours.doubt.noShifts', 'No shift was planned on these days.') : ''].filter((one) => one !== '').join(' ') : oddly(question.doubt).join(' ')}{' '}
           {several ? (
             <>
               {t('hours.doubt.askSeveral', 'Did {who} work then?', { who: member.name })} <span className="srh-mut">{days(stays.map((one) => [one.day, one.inAt, one.outAt]))}</span>

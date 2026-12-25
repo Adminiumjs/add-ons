@@ -374,6 +374,7 @@
   "hours.doubt.noShift": "Der var ikke planlagt en vagt.",
   "hours.doubt.noShifts": "Der var ikke planlagt vagter de dage.",
   "hours.doubt.paid": "Lønfilen for den dag blev lavet før.",
+  "hours.doubt.sentLater": "Sendt mere end {count} timer senere.",
   "hours.find": "Find et navn",
   "hours.find.none": "Ingen her hedder det.",
   "hours.forgot.both": "Hverken Ind eller Ud.",

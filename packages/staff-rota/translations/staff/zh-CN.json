@@ -374,6 +374,7 @@
   "hours.doubt.noShift": "当时没有排班。",
   "hours.doubt.noShifts": "这几天没有排班。",
   "hours.doubt.paid": "那天的薪资文件在此之前已经生成。",
+  "hours.doubt.sentLater": "超过 {count} 小时后才发送。",
   "hours.find": "查找姓名",
   "hours.find.none": "这里没有叫这个名字的人。",
   "hours.forgot.both": "没有上班卡，也没有下班卡。",

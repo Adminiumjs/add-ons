@@ -374,6 +374,7 @@
   "hours.doubt.noShift": "Směna naplánovaná nebyla.",
   "hours.doubt.noShifts": "V těchto dnech nebyla naplánovaná směna.",
   "hours.doubt.paid": "Mzdový soubor za ten den vznikl dřív.",
+  "hours.doubt.sentLater": "Odesláno o víc než {count} hodin později.",
   "hours.find": "Najít jméno",
   "hours.find.none": "Nikdo takový tu není.",
   "hours.forgot.both": "Chybí příchod i odchod.",

@@ -374,6 +374,7 @@
   "hours.doubt.noShift": "當時沒有排班。",
   "hours.doubt.noShifts": "這幾天沒有排班。",
   "hours.doubt.paid": "那天的薪資檔在此之前已經產生。",
+  "hours.doubt.sentLater": "超過 {count} 小時後才傳送。",
   "hours.find": "尋找姓名",
   "hours.find.none": "這裡沒有叫這個名字的人。",
   "hours.forgot.both": "沒有上班卡，也沒有下班卡。",

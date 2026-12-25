@@ -374,6 +374,7 @@
   "hours.doubt.noShift": "لم تكن هناك وردية مخططة.",
   "hours.doubt.noShifts": "لم تكن هناك ورديات مخططة في هذه الأيام.",
   "hours.doubt.paid": "أُعد ملف الرواتب لذلك اليوم قبل وصولها.",
+  "hours.doubt.sentLater": "أُرسل بعد أكثر من {count} ساعة.",
   "hours.find": "بحث عن اسم",
   "hours.find.none": "لا أحد بهذا الاسم هنا.",
   "hours.forgot.both": "لا حضور ولا انصراف.",

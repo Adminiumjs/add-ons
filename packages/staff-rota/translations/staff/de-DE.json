@@ -374,6 +374,7 @@
   "hours.doubt.noShift": "Es war keine Schicht geplant.",
   "hours.doubt.noShifts": "An diesen Tagen war keine Schicht geplant.",
   "hours.doubt.paid": "Die Lohndatei für diesen Tag wurde vorher erstellt.",
+  "hours.doubt.sentLater": "Mehr als {count} Stunden später gesendet.",
   "hours.find": "Name suchen",
   "hours.find.none": "Hier heißt niemand so.",
   "hours.forgot.both": "Weder Kommen noch Gehen.",

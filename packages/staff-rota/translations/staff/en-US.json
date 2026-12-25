@@ -374,6 +374,7 @@
   "hours.doubt.noShift": "No shift was planned then.",
   "hours.doubt.noShifts": "No shift was planned on these days.",
   "hours.doubt.paid": "The pay file for that day was made before.",
+  "hours.doubt.sentLater": "Sent more than {count} hours later.",
   "hours.find": "Find a name",
   "hours.find.none": "Nobody has this name here.",
   "hours.forgot.both": "Neither In nor Out.",

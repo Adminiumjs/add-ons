@@ -32,7 +32,7 @@ export type Question = About &
     /** Shifts of one piece of a week that nobody clocked. */
     | { kind: 'unclocked'; shifts: readonly Planned[]; weekOf: string }
     /** Hours that arrived long after they were worked, or that no shift is near; several only where all that is odd is the missing shift. */
-    | { kind: 'doubt'; stay: Stay; stays: readonly Stay[]; shift: Planned | null; doubt: Doubt; weekOf: string }
+    | { kind: 'doubt'; stay: Stay; stays: readonly Stay[]; shift: Planned | null; doubt: Doubt; doubts: readonly Doubt[]; weekOf: string }
     | { kind: 'rule'; warning: Warning; weekOf: string }
     | { kind: 'noted'; noted: Noted; stay: Stay | null; shift: Planned | null }
     | { kind: 'raw'; taps: readonly Tap[] }
@@ -100,14 +100,15 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
     if (doubt === null || base === null) continue;
     const week = weekOf(stay.day, base.place.starts);
     if (knownFor(data, base.place.id, week, rightKey(stay)) !== null) continue;
-    const question: QuestionOf<'doubt'> = { ...base, kind: 'doubt', stay, stays: [stay], shift: shiftOf(stay, data.shifts), doubt, weekOf: week };
-    if (doubt.late !== null || doubt.before || doubt.paid) out.push(question);
+    const question: QuestionOf<'doubt'> = { ...base, kind: 'doubt', stay, stays: [stay], shift: shiftOf(stay, data.shifts), doubt, doubts: [doubt], weekOf: week };
+    if (doubt.before || doubt.paid) out.push(question);
     else {
-      const key = `doubt ${stay.memberId} ${pieceOf(week, stay.day)}`;
+      // What is odd about them is said once, so it has to be the same: a tablet without a signal over a weekend is one question a person.
+      const key = `doubt ${stay.memberId} ${pieceOf(week, stay.day)} ${doubt.late === null ? '' : 'late'} ${doubt.noShift ? 'no shift' : ''}`;
       const had = plain.get(key);
-      const stays = [...(had?.stays ?? []), stay].sort((a, b) => (a.inAt ?? 0) - (b.inAt ?? 0));
-      const [first] = stays;
-      plain.set(key, { ...question, key, stays, stay: first!, day: first!.day, at: first!.inAt ?? 0 });
+      const all = [...(had?.stays ?? []).map((one, index) => [one, had!.doubts[index]!] as const), [stay, doubt] as const].sort(([a], [b]) => (a.inAt ?? 0) - (b.inAt ?? 0));
+      const [first, own] = all[0]!;
+      plain.set(key, { ...question, key, stays: all.map(([one]) => one), doubts: all.map(([, one]) => one), stay: first, doubt: own, shift: shiftOf(first, data.shifts), day: first.day, at: first.inAt ?? 0 });
     }
   }
   out.push(...plain.values());
@@ -180,7 +181,7 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
 /** One question about several days, as one for each of them. */
 export function oneByOne(question: Question): readonly Question[] {
   if (question.kind === 'unclocked' && question.shifts.length > 1) return question.shifts.map((shift) => ({ ...question, key: `${question.key} ${shift.id}`, shifts: [shift], day: shift.day, at: shift.startsAt }));
-  if (question.kind === 'doubt' && question.stays.length > 1) return question.stays.map((stay) => ({ ...question, key: `${question.key} ${stay.id}`, stays: [stay], stay, day: stay.day, at: stay.inAt ?? 0 }));
+  if (question.kind === 'doubt' && question.stays.length > 1) return question.stays.map((stay, index) => ({ ...question, key: `${question.key} ${stay.id}`, stays: [stay], doubt: question.doubts[index]!, doubts: [question.doubts[index]!], stay, day: stay.day, at: stay.inAt ?? 0 }));
   return [question];
 }
 

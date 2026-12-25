@@ -374,6 +374,7 @@
   "hours.doubt.noShift": "Aucun créneau n’était prévu.",
   "hours.doubt.noShifts": "Aucun créneau n’était prévu ces jours-là.",
   "hours.doubt.paid": "Le fichier de paie de ce jour a été créé avant.",
+  "hours.doubt.sentLater": "Envoi plus de {count} heures plus tard.",
   "hours.find": "Chercher un nom",
   "hours.find.none": "Personne ici ne porte ce nom.",
   "hours.forgot.both": "Ni arrivée ni départ.",

@@ -151,6 +151,16 @@ describe('hours nobody would notice', () => {
     expect(said((await look()).asked)).toEqual(['doubt Jon P. 09']);
   });
 
+  it('a tablet without a signal over a weekend is one question a person, not one a shift', async () => {
+    for (const date of ['2027-06-07', '2027-06-08']) {
+      await shift('Jon P.', date, '16:00', '21:30');
+      await late('Jon P.', date, '16:00', '21:30', '2027-06-09 12:00');
+    }
+    const { asked } = await look();
+    expect(said(asked)).toEqual(['doubt Jon P. 07,08']);
+    expect(oneByOne(asked[0]!).map((one) => one.kind === 'doubt' && [one.day, one.doubt.late])).toEqual([['2027-06-07', 44], ['2027-06-08', 20]]);
+  });
+
   it('whoever is never on the rota is not asked about for having no shift', async () => {
     await shift('Mia K.', '2027-06-07', '08:00', '12:00');
     await day('Mia K.', '2027-06-07', '08:00', '12:00', null);
