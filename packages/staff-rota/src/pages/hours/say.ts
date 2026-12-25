@@ -7,7 +7,7 @@ import { sayIn, type Say } from '../week/say.ts';
 import { memberOf, type Member, type SetUp } from './data.ts';
 import type { Field } from './work.ts';
 
-/** The week lane's words, with this section's own for a stretch of days. */
+/** The words of the rota's week, with this section's own for a stretch of days. */
 export function saysIn(t: AddOnTranslate, locale: string): Say {
   const say = sayIn(t, locale);
   return { ...say, days: (from, to) => (from === to ? say.day(from) : t('hours.days', '{from} to {to}', { from: say.short(from), to: say.day(to) })) };
