@@ -9,14 +9,17 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EVERY_TAG } from '../src/messages/kinds.ts';
+import { instantOf } from '../sample/resolve.ts';
+import { hereZone } from '../src/shared/time.ts';
 import { aheadBy } from './clock.ts';
 import { ICONS } from './icons.ts';
 import { PARTS, STEPS, Stage, VISITORS, WHERE } from './stage.ts';
 import { WORDS } from './words.ts';
 
-const ZONE = 'Europe/Berlin';
+// The visitor's own clock, as in `main.tsx`.
+const ZONE = hereZone();
 /** A Wednesday in the middle of a month, twenty past ten. */
-const NOW = Date.parse('2027-06-16T08:20:00Z');
+const NOW = instantOf(ZONE, '2027-06-16', '10:20');
 const outside = vi.fn(() => Promise.reject(new Error('the demo asks nobody')));
 
 let stage: Stage;
