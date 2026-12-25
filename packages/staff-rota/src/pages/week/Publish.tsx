@@ -166,7 +166,9 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
                         {shiftsOf(member.id).map((shift, i) => (
                           <span key={shift.id}>
                             {i === 0 ? '' : ' · '}
-                            {say.short(shift.day)} <span className="srw-n">{span(shift)}</span>
+                            <span className="srw-whole">
+                              {say.short(shift.day)} <span className="srw-n">{span(shift)}</span>
+                            </span>
                           </span>
                         ))}
                       </div>

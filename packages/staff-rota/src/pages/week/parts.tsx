@@ -108,9 +108,13 @@ export function Pop({ title, closeLabel, anchor, narrow, onClose, children }: Po
     const left = right ? cell.right - around.left - box.offsetWidth : cell.left - around.left;
     setAt({ top: below ? cell.bottom - around.top + 5 : cell.top - around.top - box.offsetHeight - 5, left: Math.max(4, Math.min(left, around.width - box.offsetWidth - 4)) });
   }, [anchor, narrow]);
+  // Only once it stands in its place: a list that is still hidden takes no focus.
+  const placed = at !== null;
+  useEffect(() => {
+    if (placed) own.current?.querySelector<HTMLElement>('button.srw-pick:not(:disabled),button')?.focus({ preventScroll: true });
+  }, [placed]);
   useEffect(() => {
     if (narrow) return;
-    own.current?.querySelector<HTMLElement>('button.srw-pick:not(:disabled),button')?.focus({ preventScroll: true });
     const away = (event: Event): void => {
       if (own.current !== null && event.target instanceof Node && !own.current.contains(event.target)) close.current();
     };

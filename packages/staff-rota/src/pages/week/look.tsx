@@ -41,6 +41,8 @@ const CSS = `
 .srw-who>div{display:flex;align-items:center;gap:9px}
 .srw-who b{display:block;font-weight:700;overflow-wrap:anywhere}
 .srw-sub{font-size:12px;color:var(--fg-muted)}
+.srw-whole{white-space:nowrap}
+.srw-under{margin:-6px 8px 8px}
 .srw-sub.warn{color:var(--warn);font-weight:700}
 .srw-face{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-size:10.5px;font-weight:700}
 .t0{background:var(--accent-soft);color:var(--accent)}.t1{background:var(--pos-soft);color:var(--pos)}.t2{background:var(--info-soft);color:var(--info)}.t3{background:var(--surface-3);color:var(--fg-muted)}
@@ -137,6 +139,7 @@ select.srw-in{font-size:14px;padding-inline:8px}
 .srw-panel.low .srw-pick{min-height:48px}
 .srw-panel.low .srw-pop{position:static;width:auto;border:0;box-shadow:none;background:none;padding:0;font-size:14px}
 .srw-panel.low .srw-scroll{max-height:none}
+.srw-panel.low .srw-under{margin-top:10px}
 @media (pointer:coarse){.srw-pick{min-height:46px}.srw-daychips button{min-height:44px}.srw-icon,.srw-do,.srw-btn.low{min-height:44px}.srw-icon{min-width:44px}.srw-in,.srw-in.srw-n,textarea.srw-in,select.srw-in{font-size:16px}}
 .srw-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
 .srw-strip button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;justify-content:center;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--fg);font:inherit;font-size:12px;cursor:pointer;padding:4px 0}

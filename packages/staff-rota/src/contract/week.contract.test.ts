@@ -123,7 +123,7 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     const results = await Promise.allSettled([copyWeek(ports.pia, own.pia, place, THIS, NEXT, null), copyWeek(ports.lena, own.lena, place, THIS, NEXT, null)]);
     const won = results.filter((one) => one.status === 'fulfilled');
     expect(won.length, JSON.stringify(results.map((one) => (one.status === 'rejected' ? String(one.reason) : 'made')))).toBe(1);
-    expect((won[0] as PromiseFulfilledResult<unknown>).value).toMatchObject({ shifts: 5, left: ['Olga S.'] });
+    expect((won[0] as PromiseFulfilledResult<unknown>).value).toMatchObject({ shifts: { length: 5 }, left: ['Olga S.'] });
     expect((results.find((one) => one.status === 'rejected') as PromiseRejectedResult).reason).toBeInstanceOf(Meanwhile);
     const { at } = await look('lena', NEXT);
     expect(at.shifts.map((shift) => [shift.day, shift.memberId, clockAt(ZONE, shift.startsAt), clockAt(ZONE, shift.endsAt), shift.minutes])).toEqual([
@@ -143,12 +143,18 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     expect(await refused(copyWeek(ports.lena, own.lena, place, THIS, NEXT, at.week))).toBe('meanwhile week');
     expect((await look('lena', NEXT)).at.shifts.length).toBe(5);
     const copied = await copyWeek(ports.lena, own.lena, place, NEXT, AFTER, null);
-    const made = (await look('lena', AFTER)).at;
-    await emptyWeek(ports.lena, copied!.week, made.shifts.map((shift) => shift.id));
+    // While somebody else has planned in it, it is not taken back.
+    const theirs = await look('pia', AFTER);
+    const gap = gapsIn(theirs.at)[0]!;
+    await changeShift(ports.pia, theirs.at.week!, gap, { memberId: member('lena@A') }, tell);
+    expect(await refused(emptyWeek(ports.lena, place, copied!))).toBe('meanwhile week');
+    expect((await look('lena', AFTER)).at.shifts.length).toBe(5);
+    await changeShift(ports.pia, theirs.at.week!, { ...gap, memberId: member('lena@A') }, { memberId: null }, tell);
+    await emptyWeek(ports.lena, place, copied!);
     const empty = (await look('lena', AFTER)).at;
     expect([empty.shifts.length, empty.week?.state]).toEqual([0, 'draft']);
     // The empty week makes room for another copy.
-    expect((await copyWeek(ports.pia, own.pia, place, NEXT, AFTER, empty.week))?.shifts).toBe(5);
+    expect((await copyWeek(ports.pia, own.pia, place, NEXT, AFTER, empty.week))?.shifts.length).toBe(5);
     expect(await copyWeek(ports.pia, own.pia, own.pia.places.find((one) => one.name === 'Harbour')!, THIS, NEXT, null)).toBeNull();
   });
 

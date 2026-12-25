@@ -62,6 +62,8 @@ async function weekRow(ports: Ports, placeId: string, weekOf: string): Promise<W
   return row === undefined ? null : weekIn(row);
 }
 
+const shiftsOf = async (ports: Ports, week: Week, place: Place): Promise<Shift[]> => (await ports.list('shifts', [{ column: 'week_id', op: 'eq', value: key(week.id) }])).map((row) => fresh(row, place.zone));
+
 /** The week's row, made with its first shift. Two people beginning at once make one week. */
 async function theWeek(ports: Ports, place: Place, weekOf: string, seen: Week | null): Promise<Week> {
   let week = await weekRow(ports, place.id, weekOf);
@@ -159,7 +161,8 @@ export async function takeAway(ports: Ports, week: Week, seen: Shift, tell: Tell
 
 export interface Copied {
   week: Week;
-  shifts: number;
+  /** The copy as it was made: what taking it back takes away. */
+  shifts: readonly Shift[];
   /** Whose shifts are open now, because they no longer work here. */
   left: readonly string[];
 }
@@ -171,7 +174,7 @@ export interface Copied {
  */
 export async function copyWeek(ports: Ports, setUp: SetUp, place: Place, from: string, to: string, seen: Week | null): Promise<Copied | null> {
   const source = await weekRow(ports, place.id, from);
-  const rows = source === null ? [] : (await ports.list('shifts', [{ column: 'week_id', op: 'eq', value: key(source.id) }])).map((row) => fresh(row, place.zone)).filter((shift) => shift.state !== 'cancelled');
+  const rows = source === null ? [] : (await shiftsOf(ports, source, place)).filter((shift) => shift.state !== 'cancelled');
   if (rows.length === 0) return null;
   const target = await weekRow(ports, place.id, to);
   if (target !== null) {
@@ -194,7 +197,8 @@ export async function copyWeek(ports: Ports, setUp: SetUp, place: Place, from: s
     return { place_id: key(place.id), ...valuesOf({ memberId: stays ? shift.memberId : null, jobId: shift.jobId, day, ...onDay(shift, day), breakMinutes: shift.breakMinutes }) };
   });
   try {
-    return { week: weekIn(await ports.createWeek({ place_id: key(place.id), week_of: to }, shifts)), shifts: shifts.length, left: [...left].sort((a, b) => a.localeCompare(b)) };
+    const week = weekIn(await ports.createWeek({ place_id: key(place.id), week_of: to }, shifts));
+    return { week, shifts: await shiftsOf(ports, week, place), left: [...left].sort((a, b) => a.localeCompare(b)) };
   } catch (caught) {
     if (refusalOf(caught).code === 'UNIQUE_VIOLATION') throw new Meanwhile('week');
     throw caught;
@@ -207,11 +211,13 @@ export async function weeksBefore(ports: Ports, placeId: string, weekOf: string)
   return rows.map((row) => weekIn(row).weekOf).sort().reverse();
 }
 
-/** Takes a copy back, as long as it is as it was made. */
-export async function emptyWeek(ports: Ports, week: Week, shiftIds: readonly string[], onStep?: (done: number) => void): Promise<void> {
+/** Takes a copy back, as long as it is as it was made: what somebody else planned in it since is never lost. */
+export async function emptyWeek(ports: Ports, place: Place, { week, shifts }: Copied, onStep?: (done: number) => void): Promise<void> {
   const now = await weekRow(ports, week.placeId, week.weekOf);
   if (now === null) return;
   if (now.id !== week.id || now.state !== 'draft') throw new Meanwhile('published', now);
+  if (signatureOf(await shiftsOf(ports, week, place)) !== signatureOf(shifts)) throw new Meanwhile('week');
+  const shiftIds = shifts.map((shift) => shift.id);
   if (shiftIds.length === 0) return;
   for (const note of await ports.list('shift_notes', [{ column: 'shift_id', op: 'in', value: shiftIds.map(key) as never }])) await ports.remove('shift_notes', String(note['id']));
   let done = 0;
@@ -264,7 +270,7 @@ export interface Publishing {
  * a week, and pressing again goes on where it stopped.
  */
 export async function publishWeek(ports: Ports, { place, week, shifts, offer, onStep }: Publishing): Promise<Week> {
-  const read = async (): Promise<Shift[]> => (await ports.list('shifts', [{ column: 'week_id', op: 'eq', value: key(week.id) }])).map((row) => fresh(row, place.zone));
+  const read = (): Promise<Shift[]> => shiftsOf(ports, week, place);
   const [now, stored] = await Promise.all([weekRow(ports, place.id, week.weekOf), read()]);
   if (now === null) throw new Meanwhile('gone');
   if (now.state !== 'draft') throw new Meanwhile('published', now);

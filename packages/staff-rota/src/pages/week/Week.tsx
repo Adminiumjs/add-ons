@@ -232,8 +232,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
     void run(async () => {
       const copied = await copyWeek(ports, setUp, at.place, source, at.weekOf, at.week);
       if (copied === null) return setTold({ tone: 'info', icon: 'calendar', title: t('week.copied.none', 'There are no shifts in {week}.', { week: say.week(source) }), body: '' });
-      const ids = (await ports.list('shifts', [{ column: 'week_id', op: 'eq', value: Number(copied.week.id) }])).map((row) => String(row['id']));
-      const what = t('week.copied', '{count, plural, one {# shift copied from {week}.} other {# shifts copied from {week}.}}', { count: copied.shifts, week: say.week(source) });
+      const what = t('week.copied', '{count, plural, one {# shift copied from {week}.} other {# shifts copied from {week}.}}', { count: copied.shifts.length, week: say.week(source) });
       setTold({
         tone: copied.left.length > 0 ? 'warn' : 'pos',
         icon: copied.left.length > 0 ? 'triangle-alert' : 'copy',
@@ -242,7 +241,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
         undo: () => {
           setTold(null);
           setProgress(t('week.emptying', 'Taking it back …'));
-          void run(() => emptyWeek(ports, copied.week, ids, (done) => setProgress(t('week.emptying.at', 'Taking it back: {done} of {of}', { done, of: ids.length })))).finally(() => setProgress(null));
+          void run(() => emptyWeek(ports, at.place, copied, (done) => setProgress(t('week.emptying.at', 'Taking it back: {done} of {of}', { done, of: copied.shifts.length })))).finally(() => setProgress(null));
         },
       });
       speak(what);

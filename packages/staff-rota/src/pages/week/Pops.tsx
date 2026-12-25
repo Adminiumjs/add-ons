@@ -162,7 +162,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
     const order = candidatesFor({ setUp, data, at, now }, shift);
     return (
       <Pop {...pop} title={`${say.day(shift.day)}, ${span(shift)}`}>
-        <p className="srw-sub" style={{ margin: '-6px 8px 8px' }}>
+        <p className="srw-sub srw-under">
           {jobNameOf(setUp, shift) === '' ? t('week.missing', '1 missing') : t('week.gap.about', '{job}, 1 missing', { job: jobNameOf(setUp, shift) })}
         </p>
         <div className="srw-scroll">
@@ -203,7 +203,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
   const still = over(at) || shift.state === 'cancelled';
   return (
     <Pop {...pop} title={member === undefined ? say.day(shift.day) : t('week.warning.day', '{name}, {day}', { name: member.name, day: say.day(shift.day) })}>
-      <p className="srw-sub" style={{ margin: '-6px 8px 8px' }}>
+      <p className="srw-sub srw-under">
         {about}
         {shift.state === 'cancelled' ? `, ${t('week.cancelled', 'Cancelled')}` : ''}
       </p>
