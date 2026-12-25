@@ -6,7 +6,7 @@
 import type { DataError, DataFilter, DataRow, DataValue } from '../shared/host.ts';
 
 export type Values = Readonly<Record<string, DataValue>>;
-export type Table = 'weeks' | 'week_private' | 'shifts' | 'shift_notes' | 'shift_answers';
+export type Table = 'away' | 'weeks' | 'week_private' | 'shifts' | 'shift_notes' | 'shift_answers';
 export interface Changed {
   key: string;
   ok: boolean;

@@ -12,7 +12,7 @@ import { clockAt } from '../week/when.ts';
 import { haveSeen } from './acts.ts';
 import { placeFor, type Kind, type Pressed } from './clock.ts';
 import { Asked, End, Icon, Notice, Press, Screen } from './frame.tsx';
-import { awayUntil, everyId, noteFor, placeIds, waiting, weekIn, zoneIn, type Change, type Mine, type Shift, type Stay } from './mine.ts';
+import { awayUntil, type Change, everyId, type Mine, noteFor, phoneZone, placeIds, type Shift, type Stay, waiting, weekIn, zoneIn } from './mine.ts';
 import { ChangeLine, jobAndPlace, newText, ShiftBig, withText } from './parts.tsx';
 import { ask } from './questions.ts';
 import { RequestRows, useRequests } from './RequestList.tsx';
@@ -54,7 +54,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
   const mine = atWork ? ([own.shifts.find((shift) => shift.id === running?.shiftId) ?? current[0] ?? ahead[0]].filter((shift) => shift !== undefined)) : ahead;
   const next = own.shifts.find((shift) => shift.startsAt > now && !todays.includes(shift));
   const beside = useBeside(read, addDays(today, -1), today, todays.length > 0);
-  const zone = me === null ? 'UTC' : zoneIn(me);
+  const zone = me === null ? phoneZone() : zoneIn(me);
   const time = (at: number): ReactNode => <span className="srm-n">{clockAt(zone, at)}</span>;
   const until = awayUntil(own.away, today);
   // Out the day before yesterday is no news; out a little before midnight still is.
@@ -348,7 +348,7 @@ function Noted({ t, press, clock, offline, time, onUndo }: { t: AddOnTranslate; 
 /** What has not arrived. It stands on the first screen until it has, or until somebody was told. */
 function Unsent({ t, the, zone, memory, onSend, onDrop }: { t: AddOnTranslate; the: { waiting: readonly Pressed[]; refused: readonly Pressed[]; noted: Pressed | null }; zone: string; memory: boolean; onSend: () => void; onDrop: (press: Pressed) => void }): ReactNode {
   const late = the.waiting.filter((press) => press.lineId !== the.noted?.lineId);
-  const line = (press: Pressed): string => `${kindWord(t, press.kind)} ${clockAt(zone, press.at)}`;
+  const line = (press: Pressed): string => `${kindWord(t, press.kind)} ${clockAt(press.zone ?? zone, press.at)}`;
   return (
     <>
       {late.length === 0 ? null : (
@@ -365,7 +365,7 @@ function Unsent({ t, the, zone, memory, onSend, onDrop }: { t: AddOnTranslate; t
         <section key={press.lineId} className="srm-card" style={{ borderColor: 'var(--danger)' }}>
           <div className="srm-tight">
             <Notice tone="danger" icon="circle-x" title={t('me.refused', '{tap} was not taken.', { tap: line(press) })}>
-              {refusal(t, { code: press.why?.code ?? '', message: press.why?.message ?? '' }).message} {t('me.refused.body', 'Tell your lead this time. They can enter it for you.')}
+              {press.why?.code === 'POSTING_REFUSED' ? t('me.left.refused', 'It was after your last day at work.') : refusal(t, { code: press.why?.code ?? '', message: press.why?.message ?? '' }).message} {t('me.refused.body', 'Tell your lead this time. They can enter it for you.')}
             </Notice>
             <Press onClick={() => onDrop(press)}>{t('me.refused.told', 'I have told them')}</Press>
           </div>

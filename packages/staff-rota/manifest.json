@@ -3162,6 +3162,24 @@
             }
           },
           {
+            "ref": "from_time",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "Away from"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "to_time",
+            "type": "text",
+            "maxLength": 5,
+            "label": {
+              "en-US": "Away until"
+            },
+            "nullable": true
+          },
+          {
             "ref": "state",
             "type": "enum",
             "enum": [
@@ -10102,7 +10120,9 @@
             "first_day",
             "last_day",
             "first_part",
-            "last_part"
+            "last_part",
+            "from_time",
+            "to_time"
           ],
           "writable": [
             "member_id",
@@ -10348,6 +10368,8 @@
             "last_day",
             "first_part",
             "last_part",
+            "from_time",
+            "to_time",
             "state",
             "by_hand",
             "created_at"
@@ -10840,6 +10862,8 @@
             "last_day",
             "first_part",
             "last_part",
+            "from_time",
+            "to_time",
             "state",
             "by_hand",
             "created_at"

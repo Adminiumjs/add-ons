@@ -186,6 +186,9 @@ const away: Doc = {
     date('last_day', 'Last day', { rules: { notBefore: { column: 'first_day' } } }),
     one('first_part', 'First day is', { full: 'The whole day', am: 'The morning', pm: 'The afternoon' }, { default: 'full' }),
     one('last_part', 'Last day is', { full: 'The whole day', am: 'The morning', pm: 'The afternoon' }, { default: 'full' }),
+    // Where it is not from the first minute of the first day to the last of the last one.
+    clockTime('from_time', 'Away from', empty),
+    clockTime('to_time', 'Away until', empty),
     one('state', 'State', { active: 'Away', withdrawn: 'Taken back' }, { default: 'active' }),
     bool('by_hand', 'Entered here', true),
     text('person_table', 'Kept in', 96, { ...empty, rules: { tableRef: true } }),

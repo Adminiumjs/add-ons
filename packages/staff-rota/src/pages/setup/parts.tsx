@@ -84,6 +84,8 @@ export function Saved({ value, check, onSave, ...rest }: SavedProps): ReactNode 
       onChange={(next) => {
         setTyped(next);
         setBad(null);
+        // A whole date is no word somebody is still typing: it is kept at once, and not only when the field is left.
+        if (rest.type === 'date' && /^(19|20)\d{2}-\d{2}-\d{2}$/.test(next)) void save(next);
       }}
       onBlur={() => void save()}
       onKeyDown={(event) => {

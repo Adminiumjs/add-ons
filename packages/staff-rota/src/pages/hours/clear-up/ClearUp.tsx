@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { dayAt } from '../../../shared/time.ts';
 import { useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
+import { NoPlace } from '../../shared/NoPlace.tsx';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { CLEAR_UP, HOURS, TABLETS } from '../../shared/paths.ts';
 import { refusal } from '../../shared/refusal.ts';
@@ -411,8 +412,8 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
   };
 
   return (
-    <PageFrame t={t} title={t('hours.clearUp.title', 'To clear up')} width="wide" loading={setUp === null || (setUp.places.length > 0 && read === null)} refused={setUp !== null && setUp.places.length === 0} error={read === null ? error : null} onRetry={retry} status={said} testId="staff-rota-clear-up">
-      {setUp === null || read === null ? null : content(setUp, read)}
+    <PageFrame t={t} title={t('hours.clearUp.title', 'To clear up')} width="wide" loading={setUp === null || (setUp.places.length > 0 && read === null)} refused={setUp !== null && setUp.places.length === 0 && !setUp.reader.planner} error={read === null ? error : null} onRetry={retry} status={said} testId="staff-rota-clear-up">
+      {setUp !== null && setUp.places.length === 0 ? <NoPlace t={t} /> : setUp === null || read === null ? null : content(setUp, read)}
     </PageFrame>
   );
 }

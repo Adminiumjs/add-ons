@@ -35,13 +35,17 @@ export function refusal(t: AddOnTranslate, error: DataError): Said {
     case 'FORBIDDEN':
     case 'TABLE_FORBIDDEN':
       return { message: t('refusal.forbidden', 'You do not have permission to do this.') };
+    case 'UNIQUE_VIOLATION':
+      return { message: t('refusal.twice', 'This is there already. Nothing was saved.') };
     case 'NOT_FOUND':
+    case 'FK_VIOLATION':
       return { message: t('refusal.notFound', 'This is not there any more.') };
     case 'FEATURE_OFF':
       return { message: t('refusal.off', 'The rota is switched off right now.') };
     default:
       // A column's own refusal carries the server's sentence, already in the reader's language.
       if (column !== undefined && error.message !== '') return { message: error.message, field: column };
-      return { message: error.message !== '' ? error.message : t('refusal.other', 'This could not be saved. Try again.') };
+      // Any other sentence is about tables and constraints, or none at all: nobody here can do anything with it.
+      return { message: t('refusal.other', 'This could not be saved. Try again.') };
   }
 }

@@ -9,7 +9,7 @@ import { useWhere } from '../shared/where.ts';
 import { clockAt, hm } from '../week/when.ts';
 import { pressesIn } from './clock.ts';
 import { firstName, Icon, initials, Notice, Press, Screen } from './frame.tsx';
-import { membershipIds, zoneIn } from './mine.ts';
+import { membershipIds, phoneZone, zoneIn } from './mine.ts';
 import { hasPins, SetPin } from './Pin.tsx';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';
@@ -50,7 +50,7 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
     return found === undefined ? [] : [{ place: placeName(one.placeId), name: firstName(String(found['short_name'])) }];
   });
   const years = Number(settings.rows[0]?.['keep_years'] ?? 0);
-  const zone = me === null ? 'UTC' : zoneIn(me);
+  const zone = me === null ? phoneZone() : zoneIn(me);
   const unsent = pressesIn(phone.lines).filter((one) => one.state === 'waiting');
   const other = phone.lines.filter((line) => line.kind !== 'tap' && line.state !== 'sent' && line.state !== 'refused').length;
 

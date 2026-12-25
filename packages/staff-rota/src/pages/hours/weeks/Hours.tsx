@@ -9,6 +9,7 @@ import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { addDays, dayAt, weekOf } from '../../../shared/time.ts';
 import { Link, useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
 import { colon, comma } from '../../shared/marks.ts';
+import { NoPlace } from '../../shared/NoPlace.tsx';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { CLEAR_UP, HOURS, under } from '../../shared/paths.ts';
 import { refusal } from '../../shared/refusal.ts';
@@ -458,8 +459,8 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
   };
 
   return (
-    <PageFrame t={t} title={t('hours.week.title', 'Hours of the week')} width="wide" loading={setUp === null || (setUp.places.length > 0 && read === null)} refused={setUp !== null && setUp.places.length === 0} error={read === null ? error : null} onRetry={retry} status={said} testId="staff-rota-hours">
-      {setUp === null || read === null ? null : content(setUp, read)}
+    <PageFrame t={t} title={t('hours.week.title', 'Hours of the week')} width="wide" loading={setUp === null || (setUp.places.length > 0 && read === null)} refused={setUp !== null && setUp.places.length === 0 && !setUp.reader.planner} error={read === null ? error : null} onRetry={retry} status={said} testId="staff-rota-hours">
+      {setUp !== null && setUp.places.length === 0 ? <NoPlace t={t} /> : setUp === null || read === null ? null : content(setUp, read)}
     </PageFrame>
   );
 }

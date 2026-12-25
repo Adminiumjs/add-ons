@@ -61,6 +61,7 @@ const CSS = `
 .narrow .srw-sign{position:static;display:flex;justify-content:flex-end;background:none}
 .srw-sign.seen{color:var(--fg-muted)}
 .srw-add{display:flex;flex:1 1 auto;align-items:center;justify-content:center;width:100%;min-height:44px;border:0;background:none;border-radius:8px;color:var(--fg-muted);cursor:pointer}
+.srw-add.more{flex:0 0 auto;min-height:26px}
 .srw-add svg{opacity:0}
 .srw-add:hover,.srw-add:focus-visible{background:var(--surface-2)}
 .srw-add:hover svg,.srw-add:focus-visible svg,.moving .srw-add svg{opacity:1}
@@ -120,9 +121,10 @@ const CSS = `
 .srw-daychips{display:flex;gap:4px;padding:4px 8px 8px}
 .srw-daychips button{flex:1 1 0;min-width:0;min-height:32px;padding:0;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font:inherit;font-size:12px;cursor:pointer}
 .srw-daychips button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
-.srw-empty{position:absolute;z-index:3;inset-inline:0;top:74px;margin:auto;width:min(310px,92%);padding:26px 20px;text-align:center;box-shadow:var(--shadow-md)}
-.srw-empty p{margin:6px 0 14px;color:var(--fg-muted)}
-.srw-empty .tile{display:inline-flex;padding:9px;border-radius:10px;background:var(--surface-3);margin-bottom:10px}
+.srw-empty{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;margin-bottom:12px}
+.srw-empty>.grow{flex:1 1 220px;min-width:0}
+.srw-empty p{margin:2px 0 0;color:var(--fg-muted)}
+.srw-empty .tile{display:inline-flex;padding:9px;border-radius:10px;background:var(--surface-3)}
 .srw-panelin{display:flex;flex-direction:column;gap:12px;padding:16px;font-size:13px;color:var(--fg)}
 .srw-panelin h2{font-size:16px;font-weight:800;margin:0;flex:1;min-width:0}
 .srw-panelin h3{font-size:13px;font-weight:700;margin:2px 0 0}

@@ -111,11 +111,11 @@ describe('the list', () => {
     expect(rowsOf('members').filter((row) => row['person_id'] === 1).length).toBe(2);
   });
 
-  it('who had a last day that is over loses places and account on the next look, and is named', async () => {
+  it('who had a last day that is over loses their places on the next look, and not the account, and is named', async () => {
     Object.assign(one('people', 2), { left_on: '2027-04-30' });
     await open();
     await screen.findByText(/The last day is over for Lena H\./);
-    expect(one('people', 2)).toMatchObject({ active: false, user_id: null });
+    expect(one('people', 2)).toMatchObject({ active: false, user_id: 'u-lena' });
     expect(one('members', 3)['active']).toBe(false);
     await press('Who has left (1)');
     expect(document.querySelector('[data-part="person"]')!.textContent).toContain('April 30, 2027');
@@ -183,7 +183,7 @@ describe('one person', () => {
     expect(rowsOf('shifts').map((row) => row['member_id'])).toEqual([1, null, null, 1, 3]);
     expect(one('people', 1)).toMatchObject({ left_on: '2027-05-01', active: false, user_id: null });
     expect([one('members', 1)['active'], one('members', 2)['active']]).toEqual([false, false]);
-    expect(text()).toContain('No new shifts, no PIN, no account here. The hours stay for 2 years.');
+    expect(text()).toContain('No new shifts and no PIN. The hours stay for 2 years, and whoever has an account still reads their own.');
     await press('Look at them');
     expect(world.navigated.at(-1)).toMatchObject({ to: '/add-ons/staff-rota/staff-rota-week', search: { week: '2027-05-03', place: '1' } });
     await press('Is back');
@@ -192,6 +192,67 @@ describe('one person', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Is back' }).at(-1)!);
     await waitFor(() => expect(one('people', 1)).toMatchObject({ left_on: null, active: true }));
     expect([one('members', 1)['active'], one('members', 2)['active']]).toEqual([false, true]);
+  });
+
+  it('whoever has left: what is needed for nothing any more is offered to be cleared, and the hours are not', async () => {
+    seed('weeks', []);
+    seed('person_contact', [{ id: 1, person_id: 1, email: 'mia@example.org', note: 'Prefers mornings' }]);
+    seed('availability', [{ id: 1, member_id: 1, kind: 'cannot', weekday: 'mon' }, { id: 2, member_id: 3, kind: 'cannot', weekday: 'tue' }]);
+    await open('/1');
+    await press('Has left …');
+    // Before the last day is over all of it is still needed.
+    expect(screen.queryByRole('checkbox', { name: /^Clear phone/ })).toBeNull();
+    type('Last day at work', '2027-05-01');
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Clear phone/ }));
+    await screen.findByText('There are no shifts after that day.');
+    await press('Has left');
+    await waitFor(() => expect(rowsOf('availability').map((row) => row['id'])).toEqual([2]));
+    expect([one('member_private', 1), one('person_contact', 1)]).toMatchObject([{ phone: null, under_18_until: null, hours_week: 14 }, { email: null, note: null }]);
+    expect(one('person_private', 1)['full_name']).toBe('Mia Keller');
+    await waitFor(() => expect(document.querySelector('[data-part="forget"]')).toBeNull());
+  });
+
+  it('and is cleared later just as well, asked once more', async () => {
+    Object.assign(one('people', 1), { active: false, left_on: '2027-04-01' });
+    seed('weeks', []);
+    await open('/1');
+    await press('Clear them …');
+    expect(one('member_private', 1)['phone']).toBe('0170 1');
+    await press('Clear them');
+    await waitFor(() => expect(one('member_private', 1)).toMatchObject({ phone: null, under_18_until: null }));
+  });
+
+  it('days away stand at every place of the person, and are taken back together', async () => {
+    seed('weeks', []);
+    seed('away', []);
+    await open('/1');
+    await screen.findByText('No days are written down.');
+    await press('Away from … to …');
+    type('From', '2027-05-10');
+    type('To', '2027-05-14');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Not whole days' }));
+    type('From, first day', '14');
+    await press('Save');
+    await screen.findByText('Write times like 9:00 or 14:30.');
+    type('To, last day', '12:00');
+    await press('Save');
+    await waitFor(() => expect(rowsOf('away').length).toBe(2));
+    for (const [index, member] of [1, 2].entries()) expect(rowsOf('away')[index]).toMatchObject({ member_id: member, first_day: '2027-05-10', last_day: '2027-05-14', from_time: '14:00', to_time: '12:00' });
+    // No word about why, and no room for one.
+    expect(Object.keys(rowsOf('away')[0]!).filter((name) => !['id', 'member_id', 'first_day', 'last_day', 'from_time', 'to_time', 'created_at'].includes(name))).toEqual([]);
+    // One line for both places, and one press takes both back. What another app wrote is not taken back here.
+    seed('away', [1, 2].map((id) => ({ id, member_id: id, first_day: '2027-05-10', last_day: '2027-05-10', first_part: 'full', last_part: 'full', from_time: '09:00', to_time: '11:00', state: 'active', by_hand: true })).concat([{ id: 3, member_id: 1, first_day: '2027-06-01', last_day: '2027-06-04', first_part: 'full', last_part: 'full', from_time: '', to_time: '', state: 'active', by_hand: false }]));
+    await open('/1');
+    await screen.findByText(/May 10, 2027.*Away 09:00–11:00/);
+    await screen.findByText(/from another app/);
+    fireEvent.click(screen.getByRole('button', { name: /^Take back: / }));
+    await waitFor(() => expect(rowsOf('away').map((row) => row['state'])).toEqual(['withdrawn', 'withdrawn', 'active']));
+  });
+
+  it('a whole date is kept at once, and not only when the field is left', async () => {
+    await open('/1');
+    type('Under 18 until', '2028-03-01');
+    await waitFor(() => expect(one('member_private', 1)['under_18_until']).toBe('2028-03-01'));
   });
 
   it('a last day still to come ends nothing yet, and can be taken back', async () => {

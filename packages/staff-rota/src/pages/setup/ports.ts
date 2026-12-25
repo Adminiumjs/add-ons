@@ -2,7 +2,7 @@
 import type { DataFilter, DataRow, DataValue, TreeNode } from '../shared/host.ts';
 
 export type Values = Readonly<Record<string, DataValue>>;
-export const SETUP_TABLES = ['settings', 'places', 'jobs', 'people', 'members', 'person_private', 'person_contact', 'member_private', 'member_pay', 'member_jobs', 'away'] as const;
+export const SETUP_TABLES = ['settings', 'places', 'jobs', 'people', 'members', 'person_private', 'person_contact', 'member_private', 'member_pay', 'member_jobs', 'away', 'availability'] as const;
 export type SetupTable = (typeof SETUP_TABLES)[number];
 
 export interface SetupPorts {

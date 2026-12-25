@@ -32,7 +32,7 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
   const closing = useRef(false);
   const { crew, ports, run, today } = read;
 
-  // Whose last day is over has no place, no PIN and no account here any more. Nothing else would do it: no clock runs here.
+  // Whose last day is over has no place and no PIN here any more. Nothing else would do it: no clock runs here.
   useEffect(() => {
     if (crew === null || closing.current) return;
     const late = overdue(crew, today);
@@ -96,7 +96,7 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
         };
         return (
           <>
-            {closed.length === 0 ? null : <Banner icon="log-out">{t('setup.closed', 'The last day is over for {names}. They have no place, no PIN and no account here any more; their hours stay.', { names: listed(t, closed) })}</Banner>}
+            {closed.length === 0 ? null : <Banner icon="log-out">{t('setup.closed', 'The last day is over for {names}. They have no place and no PIN here any more; their hours stay, and they can still read them.', { names: listed(t, closed) })}</Banner>}
             {waiting === 0 ? null : (
               <Banner icon="circle-question-mark" action={<Btn onClick={() => void go({ to: under(PEOPLE, 'away') })}>{t('setup.who', 'Say who it is')}</Btn>}>
                 {t('setup.waiting', '{count, plural, one {Somebody is away whom nobody here is linked to yet.} other {# people are away whom nobody here is linked to yet.}}', { count: waiting })}

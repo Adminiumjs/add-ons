@@ -69,7 +69,7 @@ function played(setUp: SetUp, personId: string, taps: readonly Tap[], shifts: re
   const mine = taps.filter((tap) => tap.personId === personId);
   const members = setUp.members
     .filter((one) => one.personId === personId)
-    .map((one) => ({ id: one.id, placeId: one.placeId, personId, zone: placeOf(setUp, one.id).zone, weekStarts: placeOf(setUp, one.id).starts, active: one.active, clockState: 'out', since: null, weekOf: null, weekMinutes: 0, changedDay: null }));
+    .map((one) => ({ id: one.id, placeId: one.placeId, personId, zone: placeOf(setUp, one.id).zone, weekStarts: placeOf(setUp, one.id).starts, active: one.active, leftOn: null, clockState: 'out', since: null, weekOf: null, weekMinutes: 0, changedDay: null }));
   return replay(
     mine.map((tap) => ({ id: tap.id, memberId: tap.memberId, kind: tap.kind, at: tap.at, day: tap.day, breakSaid: tap.breakSaid, unsure: tap.unsure })),
     () => true,

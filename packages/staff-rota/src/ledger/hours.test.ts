@@ -72,6 +72,43 @@ describe('a tap is never lost', () => {
   });
 });
 
+describe('after the last day at work', () => {
+  const ended = async (left: string | null, active: boolean) => {
+    const stage = littleStage(builtProvider());
+    const tom = await stage.person('Tom');
+    return { stage, tom, end: () => Object.assign(stage.all('members').find((row) => row['id'] === tom.A)!, { active, left_on: left }) };
+  };
+
+  it('nothing new is pressed', async () => {
+    for (const active of [true, false]) {
+      const { stage, tom, end } = await ended('2026-12-14', active);
+      end();
+      await stage.at(wall('2026-12-15 09:00'));
+      await expect(stage.tap(tom.A, 'in', wall('2026-12-15 09:00'))).rejects.toThrow();
+      await expect(stage.tap(tom.A, 'in', wall('2026-12-15 08:00'), { via: 'phone', late: true })).rejects.toThrow();
+      expect(await stage.stints(tom.A)).toEqual([]);
+    }
+  });
+
+  it('what was pressed before it counts when it arrives', async () => {
+    const { stage, tom, end } = await ended('2026-12-14', false);
+    await stage.tap(tom.A, 'in', wall('2026-12-14 09:00'));
+    end();
+    await stage.at(wall('2026-12-15 11:00'));
+    await stage.tap(tom.A, 'out', wall('2026-12-14 12:00'), { via: 'phone', late: true });
+    expect((await stage.stints(tom.A)).map((stint) => said(stint['minutes']))).toEqual(['3:00']);
+  });
+
+  it('the way out of the last night counts', async () => {
+    const { stage, tom, end } = await ended('2026-12-14', false);
+    await stage.tap(tom.A, 'in', wall('2026-12-14 22:00'));
+    end();
+    await stage.at(wall('2026-12-15 02:00'));
+    await stage.tap(tom.A, 'out', wall('2026-12-15 02:00'));
+    expect((await stage.stints(tom.A)).map((stint) => [day(stint['day']), said(stint['minutes'])])).toEqual([['2026-12-14', '4:00']]);
+  });
+});
+
 it('the thousandth day costs no more than the first: every read stays short', async () => {
   const stage = littleStage(builtProvider());
   const mia = await stage.person('Mia');

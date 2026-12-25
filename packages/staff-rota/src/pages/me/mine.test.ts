@@ -15,7 +15,7 @@ const shift = (id: number, member: number, day: string, from: string, to: string
   const { startsAt, endsAt } = spanOf(ZONE, day, from, to);
   return { id, week_id: 1, place_id: member, member_id: member, person_id: 5, job_id: 1, job_name: 'Counter', day, starts_at: iso(startsAt), ends_at: iso(endsAt), break_minutes: 0, planned_minutes: 0, state: 'assigned', week_state: 'published', ...more } as never;
 };
-const press = (kind: Kind, at: number, more: Partial<Pressed> = {}): Pressed => ({ lineId: `${kind} ${String(at)}`, kind, memberId: '1', at, state: 'waiting', sentAt: null, why: null, undoes: null, ...more });
+const press = (kind: Kind, at: number, more: Partial<Pressed> = {}): Pressed => ({ lineId: `${kind} ${String(at)}`, kind, memberId: '1', at, zone: null, state: 'waiting', sentAt: null, why: null, undoes: null, ...more });
 
 describe('whose rows', () => {
   it('counts nobody else’s membership, though the list answered it', () => {

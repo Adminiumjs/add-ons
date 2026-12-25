@@ -10,11 +10,13 @@ import { spanIn } from '../../hours/say.ts';
 import { Banner } from '../../week/parts.tsx';
 import { usePorts as useWeekPorts } from '../../week/use-ports.ts';
 import { hm } from '../../week/when.ts';
-import { addToPlace, here, isBack, jobsOf, keepDetail, keepEmail, keepFull, keepPayrollNo, leave, leavePlace, setJob, shiftsAfter, under18Until, type AtPlace, type Crew, type Freed, type Person } from '../crew.ts';
+import { addToPlace, forget, here, isBack, jobsOf, keepDetail, keepEmail, keepFull, keepPayrollNo, leave, leavePlace, personalOf, setJob, shiftsAfter, under18Until, type AtPlace, type Crew, type Freed, type Person } from '../crew.ts';
 import { asHours, hoursOf } from '../names.ts';
 import { Chip, Field, PickSome, Saved, SavingWord } from '../parts.tsx';
 import type { SetupPorts, Values } from '../ports.ts';
 import { useCrew, type CrewRead } from '../use-crew.ts';
+import { AwayCard } from './AwayCard.tsx';
+import { Forget } from './Forget.tsx';
 import { FaceOf, SetupFrame } from './frame.tsx';
 
 export function PersonPage({ t, personId }: { t: AddOnTranslate; personId: string }): ReactNode {
@@ -55,6 +57,14 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
   const save = (act: (to: SetupPorts) => Promise<unknown>): Promise<string | null> => run(() => act(ports));
   const loud = (act: (to: SetupPorts) => Promise<unknown>): void => void save(act).then(setTrouble);
   const detail = (one: AtPlace, values: Values): Promise<string | null> => save((to) => keepDetail(to, one, values));
+  const [personal, setPersonal] = useState(false);
+  useEffect(() => {
+    let there = true;
+    personalOf(ports, person).then((found) => there && setPersonal(found.what.length > 0), () => undefined);
+    return () => {
+      there = false;
+    };
+  }, [ports, person]);
   const others = crew.places.filter((place) => !at.some((one) => one.placeId === place.id));
   const until = under18Until(person, '');
 
@@ -100,10 +110,10 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
       )}
       {person.active && person.leftOn !== null ? (
         <Banner icon="log-out" action={<Btn onClick={() => loud((to) => to.update('people', person.id, { left_on: null }))}>{t('setup.stays', 'Stays after all')}</Btn>}>
-          {t('setup.leaves', 'The last day is {day}. After it: no new shifts, no PIN, no account here. The hours stay.', { day: day(person.leftOn) })}
+          {t('setup.leaves', 'The last day is {day}. After it: no new shifts and no PIN. Their own hours they can still read.', { day: day(person.leftOn) })}
         </Banner>
       ) : null}
-      {!person.active ? <p>{t('setup.gone', '{years, plural, one {No new shifts, no PIN, no account here. The hours stay for # year.} other {No new shifts, no PIN, no account here. The hours stay for # years.}}', { years: Number(crew.settings?.['keep_years'] ?? 2) })}</p> : null}
+      {!person.active ? <p>{t('setup.gone', '{years, plural, one {No new shifts and no PIN. The hours stay for # year, and whoever has an account still reads their own.} other {No new shifts and no PIN. The hours stay for # years, and whoever has an account still reads their own.}}', { years: Number(crew.settings?.['keep_years'] ?? 2) })}</p> : null}
       {freed.length === 0 ? null : (
         <Banner
           icon="calendar-days"
@@ -115,6 +125,12 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
         >
           <b>{t('setup.freed', '{count, plural, one {# shift after that day is open now.} other {# shifts after that day are open now.}}', { count: freed.length })}</b>
         </Banner>
+      )}
+      {person.active ? null : (
+        <div className="srs-two">
+          {person.userId === null ? null : <Account t={t} read={read} crew={crew} person={person} />}
+          <Forget t={t} read={read} person={person} />
+        </div>
       )}
       {!person.active ? null : (
         <div className="srs-two">
@@ -133,6 +149,7 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
                 ))}
               </fieldset>
             </section>
+            <AwayCard t={t} read={read} person={person} />
             <Account t={t} read={read} crew={crew} person={person} />
           </div>
           <div className="srs-stack" style={{ gap: 16 }}>
@@ -150,9 +167,9 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
               {at.map((one) => (
                 <div key={one.id} className="srs-at" data-part="at-place">
                   <span className="name"><bdi>{placeOf(one.placeId)}</bdi></span>
-                  <Saved label={t('setup.hours', 'Agreed hours')} spoken={t('setup.hours.at', 'Agreed hours a week, {place}', { place: placeOf(one.placeId) })} value={one.agreed === null ? '' : hm(one.agreed)} mono width={92} placeholder="0:00" check={hoursBad} onSave={(typed) => detail(one, { hours_week: typed === '' ? null : asHours(hoursOf(typed) || 0) })} />
-                  <Saved label={t('setup.staffNo', 'Staff number')} spoken={t('setup.staffNo.at', 'Staff number, {place}', { place: placeOf(one.placeId) })} value={one.staffNo === null ? '' : String(one.staffNo)} mono width={92} max={6} check={numberBad(one)} onSave={(typed) => save((to) => to.update('members', one.id, { staff_no: typed === '' ? null : Number(typed) }))} />
-                  <Saved label={t('setup.payrollNo', 'Payroll number')} spoken={t('setup.payrollNo.at', 'Payroll number, {place}', { place: placeOf(one.placeId) })} value={one.payrollNo} mono width={126} max={40} onSave={(typed) => save((to) => keepPayrollNo(to, one, typed))} />
+                  <Saved label={t('setup.hours', 'Agreed hours')} spoken={t('setup.hours.at', 'Agreed hours a week, {place}', { place: placeOf(one.placeId) })} value={one.agreed === null ? '' : hm(one.agreed)} mono width={112} placeholder="0:00" check={hoursBad} onSave={(typed) => detail(one, { hours_week: typed === '' ? null : asHours(hoursOf(typed) || 0) })} />
+                  <Saved label={t('setup.staffNo', 'Staff number')} spoken={t('setup.staffNo.at', 'Staff number, {place}', { place: placeOf(one.placeId) })} value={one.staffNo === null ? '' : String(one.staffNo)} mono width={112} max={6} check={numberBad(one)} onSave={(typed) => save((to) => to.update('members', one.id, { staff_no: typed === '' ? null : Number(typed) }))} />
+                  <Saved label={t('setup.payrollNo', 'Payroll number')} spoken={t('setup.payrollNo.at', 'Payroll number, {place}', { place: placeOf(one.placeId) })} value={one.payrollNo} mono width={136} max={40} onSave={(typed) => save((to) => keepPayrollNo(to, one, typed))} />
                   <Saved label={t('setup.phone', 'Phone')} spoken={t('setup.phone.at', 'Phone, {place}', { place: placeOf(one.placeId) })} type="tel" value={one.phone} width={150} max={40} onSave={(typed) => detail(one, { phone: typed === '' ? null : typed })} />
                   <label className="srw-check">
                     <input type="checkbox" checked={one.lead} disabled={read.busy} onChange={() => loud((to) => to.update('members', one.id, { lead: !one.lead }))} />
@@ -192,8 +209,9 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
           busy={read.busy}
           count={(from) => shiftsAfter(week, crew.places, asking.kind === 'leave' ? person.at : [asking.at], from)}
           onClose={() => setAsking(null)}
-          onLeave={(last, open) =>
-            void save((to) => (asking.kind === 'leave' ? leave(to, week, crew, person, last, today) : leavePlace(to, week, crew, asking.at, today))).then((refused) => {
+          clear={asking.kind === 'leave' ? (personal ? true : null) : null}
+          onLeave={(last, open, clears) =>
+            void save((to) => (asking.kind === 'leave' ? leave(to, week, crew, person, last, today).then((count) => (clears ? forget(to, person).then(() => count) : count)) : leavePlace(to, week, crew, asking.at, today))).then((refused) => {
               setTrouble(refused);
               if (refused === null) done(t('setup.leave.said', 'Saved.'), open);
               else setAsking(null);
@@ -215,12 +233,15 @@ interface LeavingProps {
   today: string;
   busy: boolean;
   count: (day: string) => Promise<readonly Freed[]>;
-  onLeave: (day: string, freed: readonly Freed[]) => void;
+  /** Offered where the person has left for good and something of the kind stands there. */
+  clear: true | null;
+  onLeave: (day: string, freed: readonly Freed[], clear: boolean) => void;
   onClose: () => void;
 }
 /** What leaving does is said before it is done: which day, and how many shifts are open afterwards. */
-function Leaving({ t, title, from, today, busy, count, onLeave, onClose }: LeavingProps): ReactNode {
+function Leaving({ t, title, from, today, busy, count, clear, onLeave, onClose }: LeavingProps): ReactNode {
   const [last, setLast] = useState(from ?? today);
+  const [clears, setClears] = useState(false);
   const [open, setOpen] = useState<readonly Freed[] | null>(null);
   const ask = useMemo(() => ({ count }), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -239,12 +260,18 @@ function Leaving({ t, title, from, today, busy, count, onLeave, onClose }: Leavi
         <div className="srh srs-stack">
           {from === null ? null : <Field label={t('setup.lastDay', 'Last day at work')} type="date" value={last} width={180} focus onChange={setLast} />}
           <p aria-live="polite">{open === null ? t('setup.leave.counting', 'Looking for shifts after that day …') : open.length === 0 ? t('setup.leave.none', 'There are no shifts after that day.') : t('setup.leave.count', '{count, plural, one {# shift after that day becomes open.} other {# shifts after that day become open.}}', { count: open.length })}</p>
-          <p className="srh-mut">{from === null ? t('setup.leavePlace.what', 'From now on no shifts and no clock there. The hours worked there stay.') : last >= today ? t('setup.leave.later', 'After that day: no shifts, no PIN, no account here. The hours stay.') : t('setup.leave.now', 'From now on: no shifts, no PIN, no account here. The hours stay.')}</p>
+          <p className="srh-mut">{from === null ? t('setup.leavePlace.what', 'From now on no shifts and no clock there. The hours worked there stay.') : last >= today ? t('setup.leave.later', 'After that day: no shifts and no PIN. The hours stay, and this person can still read their own.') : t('setup.leave.now', 'From now on: no shifts and no PIN. The hours stay, and this person can still read their own.')}</p>
+          {clear === null || last >= today ? null : (
+            <label className="srw-check">
+              <input type="checkbox" checked={clears} onChange={() => setClears(!clears)} />
+              {t('setup.leave.clear', 'Clear phone, e-mail, note, 18th birthday and the days this person can’t work. This cannot be taken back.')}
+            </label>
+          )}
         </div>
       </DialogBody>
       <DialogFooter>
         <Btn onClick={onClose}>{t('setup.cancel', 'Cancel')}</Btn>
-        <Btn main disabled={busy || open === null || last === ''} onClick={() => onLeave(last, open ?? [])}>
+        <Btn main disabled={busy || open === null || last === ''} onClick={() => onLeave(last, open ?? [], clear !== null && clears && last < today)}>
           {from === null ? t('setup.notHere', 'Not here any more') : t('setup.leave.do', 'Has left')}
         </Btn>
       </DialogFooter>
@@ -261,7 +288,7 @@ function Back({ t, crew, person, busy, onBack, onClose }: { t: AddOnTranslate; c
       <DialogBody>
         <div className="srh srs-stack">
           <PickSome label={t('setup.places', 'Places')} options={places.map((one) => ({ value: one.id, label: one.name }))} value={chosen} onPick={(id, on) => setChosen((now) => (on ? [...now, id] : now.filter((one) => one !== id)))} />
-          <p className="srh-mut">{t('setup.back.what', 'The hours from before are still there. An account and a start code for the tablet are given anew.')}</p>
+          <p className="srh-mut">{t('setup.back.what', 'The hours from before are still there. The account is still theirs, where they had one; a start code for the tablet is given anew.')}</p>
         </div>
       </DialogBody>
       <DialogFooter>

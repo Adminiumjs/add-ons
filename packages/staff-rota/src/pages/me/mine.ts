@@ -47,7 +47,7 @@ export function meIn(userId: string, rows: readonly DataRow[]): Me {
       name: text(row['short_name']),
       lead: yes(row['lead']),
       active: yes(row['active']),
-      zone: text(row['time_zone']) || 'UTC',
+      zone: text(row['time_zone']) || phoneZone(),
       starts: (['mon', 'sat', 'sun'] as const).find((one) => one === row['week_starts']) ?? 'mon',
       clock: {
         state: (['out', 'in', 'break'] as const).find((one) => one === row['clock_state']) ?? 'out',
@@ -64,7 +64,9 @@ export const everyId = (me: Me): readonly string[] => me.all.map((one) => one.id
 export const placeIds = (me: Me): readonly string[] => [...new Set(me.mine.map((one) => one.placeId))];
 export const isMine = (me: Me, memberId: string | null): boolean => memberId !== null && me.all.some((one) => one.id === memberId);
 /** The person's own clock: that of the first place where they work, for days no shift says. */
-export const zoneIn = (me: Me): string => me.mine[0]?.zone ?? me.all[0]?.zone ?? 'UTC';
+/** The clock of this phone, where no place says which one counts. */
+export const phoneZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+export const zoneIn = (me: Me): string => me.mine[0]?.zone ?? me.all[0]?.zone ?? phoneZone();
 export const zoneOf = (me: Me, placeId: string): string => me.all.find((one) => one.placeId === placeId)?.zone ?? zoneIn(me);
 export const todayIn = (me: Me, now: number): string => dayAt(zoneIn(me), now) ?? dayAt('UTC', now)!;
 export const weekIn = (me: Me, day: string): string => weekOf(day, me.mine[0]?.starts ?? 'mon');

@@ -10,7 +10,7 @@ import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { breakCounted, clockNumbers, workNumbers } from '../shared/numbers.ts';
 import { addDays, dayAt, dayBegins, dayIn, HOUR, isoOf, MINUTE, momentOf, toMinute, weekOf } from '../shared/time.ts';
-import { membersOf, momentsOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, type Member, type Stint, type Tap } from './read.ts';
+import { membersOf, momentsOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, yes, type Member, type Moment, type Stint, type Tap } from './read.ts';
 import { apart, replay, type Setting, type Stay } from './replay.ts';
 import { stands, Writing, type Times } from './write.ts';
 
@@ -60,6 +60,23 @@ function sayAtTheDoor(writing: Writing, tap: Tap, stays: readonly Stay[], moved:
   }
 }
 
+/** A press that has just arrived; one that waited to be worked out was taken long ago. */
+const JUST = 5 * MINUTE;
+
+/**
+ * Whoever does not work here any more presses nothing new. What was pressed
+ * before the end and waited on their phone counts, and so does the way out of
+ * a night that began on the last day.
+ */
+function isOver(input: PostingInput, member: Member, fresh: Tap, stored: readonly Stint[], moment: Moment): boolean {
+  if (member.active && (member.leftOn === null || fresh.day <= member.leftOn)) return false;
+  const row = (input.reads['taps'] ?? []).find((one) => same(one['id'], fresh.id)) ?? {};
+  const [received, now] = [moment(row['received_at']), momentOf(input.now)];
+  if (received === null || now === null || Math.abs(now - received) > JUST) return false;
+  if (fresh.kind !== 'in' && stored.some((stint) => stint.state === 'running')) return false;
+  return !(yes(row['late']) && (member.leftOn === null || fresh.day <= member.leftOn));
+}
+
 export function tap(input: PostingInput): PostingOutput {
   const line = input.lines[0]!;
   const moment = momentsOf(input);
@@ -71,6 +88,7 @@ export function tap(input: PostingInput): PostingOutput {
   const at = (memberId: Tap['memberId']): Member => members.find((member) => same(member.id, memberId))!;
   const about: Setting = { members, shifts: shiftsOf(input, moment), settings: input.settings, under18: under18By(input), now: momentOf(input.now) ?? fresh.at };
   const stored = stintsOf(input, moment);
+  if (isOver(input, at(fresh.memberId), fresh, stored, moment)) return { rows: [], refusals: [{ line: line.line, reason: 'not-valid' }] };
   const writing = new Writing(line.line, sheetsOf(input));
 
   const said = dayIn(line.inputs['on']);

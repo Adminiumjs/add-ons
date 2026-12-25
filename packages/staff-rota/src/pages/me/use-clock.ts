@@ -56,7 +56,7 @@ export function useClock(read: MeRead): TheClock {
     // Two presses of one thumb are one press.
     if (moment - last.current < 600) return;
     last.current = moment;
-    void phone.keep(TAP, 'taps', tapOf(where, kind, moment, breakSaid), undefined, undoes === undefined ? {} : { undoes }).catch(() => void phone.queue.send());
+    void phone.keep(TAP, 'taps', tapOf(where, kind, moment, breakSaid), undefined, { zone: where.zone, ...(undoes === undefined ? {} : { undoes }) }).catch(() => void phone.queue.send());
   };
   const clock = me === null ? { state: 'out' as const, since: null, inSince: null, memberId: null, outAt: null } : clockNow(me, stays, presses, at, stillAt(at));
   const lastStay = stays.filter((stay) => stay.inAt !== null).sort((a, b) => b.inAt! - a.inAt!)[0];

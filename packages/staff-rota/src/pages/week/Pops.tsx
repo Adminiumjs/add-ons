@@ -2,6 +2,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { addDays } from '../../shared/time.ts';
+import type { AwaySpan } from '../shared/away.ts';
+import { AwayForm } from '../shared/AwayForm.tsx';
 import type { AddOnTranslate } from '../shared/host.ts';
 import { weeksBefore, type Draft } from './acts.ts';
 import { candidatesFor, isKnown, memberOf } from './check.ts';
@@ -18,6 +20,7 @@ import { shownOn } from './WeekTable.tsx';
 export type Popped =
   | { kind: 'add'; placeId: string; target: Target; day: string; anchor: HTMLElement }
   | { kind: 'shift' | 'gap'; placeId: string; shiftId: string; anchor: HTMLElement }
+  | { kind: 'away'; placeId: string; memberId: string; day: string; anchor: HTMLElement }
   | { kind: 'publish'; anchor: HTMLElement }
   | { kind: 'copy'; placeId: string; anchor: HTMLElement };
 
@@ -45,10 +48,13 @@ export interface PopsProps {
   onOpen: (at: PlaceWeek, shiftId: string, ask?: boolean) => void;
   onMove: (at: PlaceWeek, shift: Shift, target: Target, day: string) => void;
   onRemove: (at: PlaceWeek, shift: Shift) => void;
+  /** Writes down that somebody is away; null for whoever may not. */
+  onAway: ((memberId: string, span: AwaySpan) => void) | null;
+  onAwayBack: (memberId: string, away: WeekData['away'][number]) => void;
   onLift: (shift: Shift) => void;
 }
 
-export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone, busy, templatesTo, over, onClose, onNext, onPublish, onCopy, onAdd, onOther, onOpen, onMove, onRemove, onLift }: PopsProps): ReactNode {
+export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone, busy, templatesTo, over, onClose, onNext, onPublish, onCopy, onAdd, onOther, onOpen, onMove, onRemove, onAway, onAwayBack, onLift }: PopsProps): ReactNode {
   const jobName = (id: string): string => setUp.jobs.find((job) => job.id === id)?.name ?? '';
   const [also, setAlso] = useState<readonly string[]>('day' in one ? [one.day] : []);
   const [sources, setSources] = useState<readonly string[] | null>(null);
@@ -98,6 +104,30 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
         ))}
       </Pop>
     );
+  /** For whoever may: that somebody is away from this day on, or is not after all. */
+  const awayActs = (memberId: string, day: string): ReactNode => {
+    if (onAway === null) return null;
+    const there = data.away.find((absence) => absence.memberId === memberId && absence.first <= day && absence.last >= day);
+    if (there !== undefined)
+      return there.byHand ? (
+        <button type="button" className="srw-pick" disabled={busy} onClick={() => onAwayBack(memberId, there)}>
+          <Icon name="undo-2" size={15} /> <span className="grow">{t('week.away.back', 'Not away after all')}</span>
+        </button>
+      ) : null;
+    return (
+      <button type="button" className="srw-pick" onClick={() => onNext({ kind: 'away', placeId: at.place.id, memberId, day, anchor: one.anchor })}>
+        <Icon name="minus" size={15} /> <span className="grow">{t('week.away.set', 'Away from … to …')}</span>
+      </button>
+    );
+  };
+  if (one.kind === 'away') {
+    const member = memberOf(setUp, one.memberId);
+    return (
+      <Pop {...pop} title={t('week.away.who', '{name} is away', { name: member?.name ?? '' })}>
+        <AwayForm t={t} day={one.day} busy={busy} onKeep={(span_) => onAway?.(one.memberId, span_)} />
+      </Pop>
+    );
+  }
   if (one.kind === 'add') {
     const member = memberOf(setUp, one.target.memberId ?? null);
     const templates = setUp.templates.filter((template) => (template.placeId === null || template.placeId === at.place.id) && (one.target.jobId === undefined || template.jobId === null || template.jobId === one.target.jobId));
@@ -152,6 +182,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
           <span className="grow">{t('week.otherTimes', 'Other times …')}</span>
           <Icon name="chevron-right" size={15} />
         </button>
+        {member === undefined ? null : awayActs(member.id, one.day)}
         {templatesTo === null ? null : (
           <button type="button" className="srw-pick" onClick={() => templatesTo()}>
             <span className="grow">{t('week.templates', 'Change the templates …')}</span>
@@ -240,6 +271,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
           <button type="button" className="srw-pick" onClick={() => onNext({ kind: 'add', placeId: at.place.id, target: { memberId: shift.memberId }, day: shift.day, anchor: one.anchor })}>
             <Icon name="plus" size={15} /> <b className="grow">{t('week.another', 'Another shift that day')}</b>
           </button>
+          {shift.memberId === null ? null : awayActs(shift.memberId, shift.day)}
           <button type="button" className="srw-pick" disabled={busy} onClick={() => (shift.state === 'draft' ? onRemove(at, shift) : onOpen(at, shift.id, true))}>
             <Icon name="trash-2" size={15} /> <b className="grow">{shift.state === 'draft' ? t('week.takeAway', 'Take it away') : t('week.cancel.ask', 'Cancel the shift …')}</b>
           </button>

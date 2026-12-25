@@ -1,6 +1,7 @@
 /** The week on a phone: one day at a time, the shifts by their beginning, then who is away and who has nothing that day. */
 import type { ReactNode } from 'react';
 
+import { awayWord } from '../shared/away.ts';
 import { gapsIn, isKnown } from './check.ts';
 import { daysOf, todayAt } from './data.ts';
 import { Face, Icon, StateChip } from './parts.tsx';
@@ -83,7 +84,7 @@ export function DayList(props: DayListProps): ReactNode {
             {face(member.id)}
             <span className="grow">
               <b><bdi>{member.name}</bdi></b>
-              {awayOn(data, member.id, day) === undefined ? null : <span className="srw-sub"> {t('week.away', 'Away')}</span>}
+              {awayOn(data, member.id, day) === undefined ? null : <span className="srw-sub"> {awayWord(t, awayOn(data, member.id, day)!, day)}</span>}
             </span>
             {locked ? null : (
               <button type="button" className="srw-add" aria-label={target ? t('week.moveHere', 'Move to {cell}', { cell: say.join(member.name, say.long(day)) }) : t('week.addHere', 'Add a shift: {cell}', { cell: say.join(member.name, say.long(day)) })} onClick={(event) => put({ memberId: member.id }, event.currentTarget)}>

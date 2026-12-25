@@ -46,6 +46,8 @@ export interface Person {
   contactId: string | null;
   full: string;
   email: string;
+  /** What a planner noted of them. */
+  note: string;
   at: readonly AtPlace[];
 }
 export interface CrewPlace extends Place {
@@ -96,6 +98,7 @@ export async function loadCrew(ports: SetupPorts): Promise<Crew> {
           full: text(own?.['full_name']),
           contactId: contact === undefined ? null : String(contact['id']),
           email: text(contact?.['email']),
+          note: text(contact?.['note']),
           at: (ofPerson.get(String(row['id'])) ?? []).map((member): AtPlace => {
             const detail = detailOf.get(String(member['id']));
             const pay = payOf.get(String(member['id']));
@@ -239,7 +242,7 @@ const openUp = async (week: WeekPorts, freed: readonly Freed[]): Promise<void> =
 /**
  * Somebody's last day. The day first, so that nobody gives them another shift
  * meanwhile; then the shifts after it are open; and once the day is over, no
- * place, no PIN and no account are theirs here. Cut short, it goes on where it
+ * place and no PIN are theirs here. Their own hours they go on reading. Cut short, it goes on where it
  * stopped when it is pressed again.
  */
 export async function leave(ports: SetupPorts, week: WeekPorts, crew: Crew, person: Person, day: string, today: string): Promise<number> {
@@ -251,6 +254,26 @@ export async function leave(ports: SetupPorts, week: WeekPorts, crew: Crew, pers
 }
 export const close = (ports: SetupPorts, person: Pick<Person, 'id' | 'at'>): Promise<void> =>
   letGo({ members: (id, values) => ports.update('members', id, values), people: (id, values) => ports.update('people', id, values) }, { personId: person.id, members: here(person).map((one) => one.id) });
+/** What is kept of somebody and is needed for nothing once they have left. The hours stay, and so do the name and the number payroll knows them by. */
+export type Personal = { what: readonly ('phone' | 'email' | 'note' | 'birthday' | 'cannot')[]; cannot: readonly string[] };
+export async function personalOf(ports: Pick<SetupPorts, 'list'>, person: Person): Promise<Personal> {
+  const cannot = person.at.length === 0 ? [] : (await ports.list('availability', [{ column: 'member_id', op: 'in', value: person.at.map((one) => key(one.id)) }])).map((row) => String(row['id']));
+  return {
+    what: [
+      ...(person.at.some((one) => one.phone !== '') ? ['phone' as const] : []),
+      ...(person.email === '' ? [] : ['email' as const]),
+      ...(person.note === '' ? [] : ['note' as const]),
+      ...(person.at.some((one) => one.under18Until !== null) ? ['birthday' as const] : []),
+      ...(cannot.length === 0 ? [] : ['cannot' as const]),
+    ],
+    cannot,
+  };
+}
+export async function forget(ports: SetupPorts, person: Person): Promise<void> {
+  for (const at of person.at) if (at.detailId !== null && (at.phone !== '' || at.under18Until !== null)) await ports.update('member_private', at.detailId, { phone: null, under_18_until: null });
+  if (person.contactId !== null && (person.email !== '' || person.note !== '')) await ports.update('person_contact', person.contactId, { email: null, note: null });
+  for (const id of (await personalOf(ports, person)).cannot) await ports.remove('availability', id);
+}
 /** Whose last day is over and who is still here: said once, on the next look at the list. */
 export const overdue = (crew: Crew, today: string): readonly Person[] => crew.people.filter((one) => one.active && one.leftOn !== null && one.leftOn < today);
 export async function isBack(ports: SetupPorts, person: Person, placeIds: readonly string[]): Promise<void> {

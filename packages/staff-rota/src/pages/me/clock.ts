@@ -14,6 +14,8 @@ export interface Pressed {
   kind: Kind;
   memberId: string;
   at: number;
+  /** The clock on the wall where it was made. */
+  zone: string | null;
   /** `sent` until the lists say the same. */
   state: 'waiting' | 'sent' | 'refused';
   sentAt: number | null;
@@ -36,6 +38,7 @@ export function pressesIn(lines: readonly QueueLine[]): readonly Pressed[] {
         kind: kindOf(values['kind']),
         memberId: String(values['member_id']),
         at: Date.parse(String(values['said_at'])),
+        zone: typeof line.meta['zone'] === 'string' ? line.meta['zone'] : null,
         state: line.state === 'sent' ? 'sent' : line.state === 'refused' ? 'refused' : 'waiting',
         sentAt: line.sentAt === null ? null : Date.parse(line.sentAt),
         why: line.refusal === null ? null : { code: line.refusal.code, message: line.refusal.message },

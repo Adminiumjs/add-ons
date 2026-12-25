@@ -60,11 +60,14 @@ export interface Absence {
   /** Half a day away: only the morning, or only the afternoon, of the first or the last day. */
   firstPart?: 'full' | 'am' | 'pm';
   lastPart?: 'full' | 'am' | 'pm';
+  /** Away from this time on the first day, and until this one on the last. */
+  from?: string;
+  to?: string;
 }
 
 export interface CannotWork {
   personId: string;
-  /** 0 for Monday to 6 for Sunday, or one day. */
+  /** 0 for Monday to 6 for Sunday, or one day: with `until`, every day from it to that one. */
   weekday?: number;
   day?: string;
   from?: string;
@@ -113,6 +116,13 @@ export function clockAt(zone: string, at: number): string {
 export const fullDaysBetween = (toldOn: string, day: string): number => Math.max(0, dayNumber(day) - dayNumber(toldOn) - 1);
 
 /** The hours of a day somebody away is not there, as a part of the day: noon divides it. */
+/** From when to when somebody is away on one of the days of an absence. */
+export function awayOnDay(away: Omit<Absence, 'personId'>, day: string): [string, string] {
+  const parts = [day === away.first ? away.firstPart : 'full', day === away.last ? away.lastPart : 'full'];
+  const [from, to] = parts.includes('pm') ? ['12:00', '24:00'] : parts.includes('am') ? ['00:00', '12:00'] : ['00:00', '24:00'];
+  return [day === away.first ? (away.from ?? from) : from, day === away.last ? (away.to ?? to) : to];
+}
+
 function awayThen(shift: PlannedShift, away: Absence): boolean {
   const lastDay = dayAt(shift.zone, shift.endsAt - 1) ?? shift.day;
   if (lastDay < away.first || shift.day > away.last) return false;
@@ -123,18 +133,12 @@ function awayThen(shift: PlannedShift, away: Absence): boolean {
     if (day === lastDay) return from === '00:00' || clockAt(shift.zone, shift.endsAt - MINUTE) >= from;
     return true;
   };
-  const partOf = (day: string): [string, string] => {
-    const parts = [day === away.first ? away.firstPart : 'full', day === away.last ? away.lastPart : 'full'];
-    if (parts.includes('pm')) return ['12:00', '24:00'];
-    if (parts.includes('am')) return ['00:00', '12:00'];
-    return ['00:00', '24:00'];
-  };
-  return (lastDay === shift.day ? [shift.day] : [shift.day, lastDay]).some((day) => day >= away.first && day <= away.last && touches(day, ...partOf(day)));
+  return (lastDay === shift.day ? [shift.day] : [shift.day, lastDay]).some((day) => day >= away.first && day <= away.last && touches(day, ...awayOnDay(away, day)));
 }
 
 function cannotThen(shift: PlannedShift, cannot: CannotWork): boolean {
   if (cannot.until !== undefined && shift.day > cannot.until) return false;
-  if (cannot.day !== undefined ? cannot.day !== shift.day : cannot.weekday !== weekday(shift.day)) return false;
+  if (cannot.day !== undefined ? shift.day < cannot.day || shift.day > (cannot.until ?? cannot.day) : cannot.weekday !== weekday(shift.day)) return false;
   const starts = clockAt(shift.zone, shift.startsAt);
   const overnight = dayAt(shift.zone, shift.endsAt - 1) !== shift.day;
   const ends = overnight ? '24:00' : clockAt(shift.zone, shift.endsAt - MINUTE);

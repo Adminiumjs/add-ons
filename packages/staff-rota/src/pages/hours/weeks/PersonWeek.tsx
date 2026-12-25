@@ -8,6 +8,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { addDays, dayAt, monthEnd, monthStart, weekOf } from '../../../shared/time.ts';
 import { EmptyState, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
 import { colon, comma, joined, listed, stop } from '../../shared/marks.ts';
+import { NoPlace } from '../../shared/NoPlace.tsx';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { CLEAR_UP, HOURS, under } from '../../shared/paths.ts';
 import { refusal } from '../../shared/refusal.ts';
@@ -377,8 +378,8 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
   };
 
   return (
-    <PageFrame t={t} title={t('hours.week.title', 'Hours of the week')} width="wide" loading={setUp === null || (setUp.places.length > 0 && read === null)} refused={setUp !== null && setUp.places.length === 0} error={read === null ? error : null} onRetry={retry} status={said} testId="staff-rota-person-week">
-      {setUp === null || read === null ? null : read === 'gone' ? <EmptyState title={t('hours.person.gone', 'These hours are not there, or not yours to look at.')} actions={<Btn onClick={() => void navigate({ to: HOURS })}>{t('hours.toHours', 'Hours of the week')}</Btn>} /> : content(setUp, read)}
+    <PageFrame t={t} title={t('hours.week.title', 'Hours of the week')} width="wide" loading={setUp === null || (setUp.places.length > 0 && read === null)} refused={setUp !== null && setUp.places.length === 0 && !setUp.reader.planner} error={read === null ? error : null} onRetry={retry} status={said} testId="staff-rota-person-week">
+      {setUp !== null && setUp.places.length === 0 ? <NoPlace t={t} /> : setUp === null || read === null ? null : read === 'gone' ? <EmptyState title={t('hours.person.gone', 'These hours are not there, or not yours to look at.')} actions={<Btn onClick={() => void navigate({ to: HOURS })}>{t('hours.toHours', 'Hours of the week')}</Btn>} /> : content(setUp, read)}
     </PageFrame>
   );
 }

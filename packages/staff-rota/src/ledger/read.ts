@@ -13,6 +13,8 @@ export interface Member {
   zone: string;
   weekStarts: WeekStart;
   active: boolean;
+  /** Their last day at work, once it is said. */
+  leftOn: string | null;
   clockState: string;
   since: number | null;
   weekOf: string | null;
@@ -120,7 +122,7 @@ export const membersOf = (input: PostingInput, moment: Moment): Member[] =>
     if (key === null || placeId === null || personId === null) return null;
     const zone = typeof row['time_zone'] === 'string' && offsetAt(row['time_zone'], 0) !== null ? row['time_zone'] : offsetAt(input.zone, 0) !== null ? input.zone : 'UTC';
     const weekStarts = row['week_starts'] === 'sat' || row['week_starts'] === 'sun' ? row['week_starts'] : 'mon';
-    return { id: key, placeId, personId, zone, weekStarts, active: yes(row['active']), clockState: String(row['clock_state'] ?? 'out'), since: moment(row['since']), weekOf: dayIn(row['week_of']), weekMinutes: whole(row['week_minutes']), changedDay: dayIn(row['changed_day']) };
+    return { id: key, placeId, personId, zone, weekStarts, active: yes(row['active']), leftOn: dayIn(row['left_on']), clockState: String(row['clock_state'] ?? 'out'), since: moment(row['since']), weekOf: dayIn(row['week_of']), weekMinutes: whole(row['week_minutes']), changedDay: dayIn(row['changed_day']) };
   });
 
 export const shiftsOf = (input: PostingInput, moment: Moment): Shift[] =>

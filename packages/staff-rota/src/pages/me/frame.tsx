@@ -9,7 +9,7 @@ import { Icon } from '../week/parts.tsx';
 import { clockAt } from '../week/when.ts';
 import { Look } from './look.tsx';
 import type { MeRead } from './use-me.ts';
-import { zoneIn } from './mine.ts';
+import { phoneZone, zoneIn } from './mine.ts';
 
 export { Icon };
 
@@ -230,7 +230,7 @@ export function Screen({ t, title, read, back = true, foot, over, loading, error
           <div className="srm-strip" role="status">
             <Icon name="wifi-off" size={19} />
             <span>
-              <b>{t('me.offline', 'No connection')}</b>{comma(t)}{t('me.asOf', 'as of {time}', { time: clockAt(me === null ? 'UTC' : zoneIn(me), asOf) })}
+              <b>{t('me.offline', 'No connection')}</b>{comma(t)}{t('me.asOf', 'as of {time}', { time: clockAt(me === null ? phoneZone() : zoneIn(me), asOf) })}
             </span>
           </div>
         )}

@@ -7,6 +7,7 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { Warning } from '../../rules/index.ts';
+import { awayWord } from '../shared/away.ts';
 import type { AddOnTranslate } from '../shared/host.ts';
 import { gapsIn, isKnown, minutesOf } from './check.ts';
 import { daysOf, todayAt, type PlaceWeek, type SetUp, type Shift, type WeekData } from './data.ts';
@@ -68,7 +69,7 @@ export function ShiftFace(props: BoxProps): ReactNode {
 }
 
 /** The days somebody is away in a week: where each stretch begins and ends. */
-export const awayOn = (data: WeekData, memberId: string, day: string): { first: string; last: string } | undefined => data.away.find((one) => one.memberId === memberId && one.first <= day && one.last >= day);
+export const awayOn = (data: WeekData, memberId: string, day: string): WeekData['away'][number] | undefined => data.away.find((one) => one.memberId === memberId && one.first <= day && one.last >= day);
 
 export interface TableProps {
   t: AddOnTranslate;
@@ -156,19 +157,20 @@ export function WeekTable(props: TableProps): ReactNode {
         <span className={`srw-away ${shifts.length === 0 ? 'tall' : ''} ${away.first < day && column > 0 ? 'on' : ''} ${away.last > day && column < 6 ? 'off' : ''}`}>
           {away.first === day || column === 0 || shifts.length > 0 ? (
             <>
-              <Icon name="minus" size={13} /> {t('week.away', 'Away')}
+              <Icon name="minus" size={13} /> {awayWord(t, away, day)}
             </>
           ) : null}
         </span>
       );
-    const label = say.join(line.name, say.long(day), away === undefined ? '' : t('week.away', 'Away'));
+    const label = say.join(line.name, say.long(day), away === undefined ? '' : awayWord(t, away, day));
     const add =
-      shifts.length > 0 || (locked && moving === null) ? null : (
+      // A job has room for one more on the same day; a second shift of a person is asked for on the first.
+      (shifts.length > 0 && (by === 'person' || moving !== null)) || (locked && moving === null) ? null : (
         <button
           type="button"
-          className={`srw-add ${over === key ? 'over' : ''}`}
+          className={`srw-add ${over === key ? 'over' : ''} ${shifts.length > 0 ? 'more' : ''}`}
           {...focus}
-          tabIndex={tab}
+          tabIndex={shifts.length > 0 ? -1 : tab}
           aria-label={target ? t('week.moveHere', 'Move to {cell}', { cell: label }) : t('week.addHere', 'Add a shift: {cell}', { cell: label })}
           onClick={(event) => (target && moving !== null ? onMove(at, moving, line.target, day) : onAdd(at, line.target, day, event.currentTarget))}
         >
@@ -178,7 +180,7 @@ export function WeekTable(props: TableProps): ReactNode {
     return (
       <td key={day} className={over === key && shifts.length > 0 ? 'over' : ''} {...drop(line, day, key)} {...(locked && shifts.length === 0 ? { 'data-cell': key, tabIndex: tab, onFocus: () => setStop(key), 'aria-label': label } : {})}>
         <div className="srw-cell">
-          {add !== null && band !== null ? (
+          {add !== null && band !== null && shifts.length === 0 ? (
             <div className="srw-bed">
               {band}
               {add}
@@ -186,7 +188,7 @@ export function WeekTable(props: TableProps): ReactNode {
           ) : (
             <>
               {band}
-              {add}
+              {shifts.length > 0 ? null : add}
             </>
           )}
           {shifts.map((shift, i) => {
@@ -215,6 +217,7 @@ export function WeekTable(props: TableProps): ReactNode {
               </button>
             );
           })}
+          {shifts.length > 0 ? add : null}
         </div>
       </td>
     );

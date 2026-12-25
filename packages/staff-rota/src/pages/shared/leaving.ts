@@ -1,7 +1,8 @@
 /**
  * WHOSE LAST DAY IS OVER. A day set ahead ends nothing by itself: no clock
  * runs in an add-on. So the first page a planner opens after it takes the
- * places and the account away: "Week" and "People", those they open most.
+ * places away: "Week" and "People", those they open most. The account stays
+ * linked: whoever left reads their own hours, and nothing of anybody else.
  */
 import type { DataValue } from './host.ts';
 
@@ -15,7 +16,7 @@ type Change = (key: string, values: Readonly<Record<string, DataValue>>) => Prom
 /** The places first: cut short in between, the person is still found the next time. */
 export async function letGo(change: { members: Change; people: Change }, leaver: Leaver): Promise<void> {
   for (const id of leaver.members) await change.members(id, { active: false });
-  await change.people(leaver.personId, { active: false, user_id: null });
+  await change.people(leaver.personId, { active: false });
 }
 
 /** The memberships of those whose last day is over, by person. */

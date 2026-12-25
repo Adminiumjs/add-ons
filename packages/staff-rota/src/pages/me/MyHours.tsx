@@ -11,7 +11,7 @@ import { useWhere } from '../shared/where.ts';
 import { clockAt, hm, lengthOf, timeOf } from '../week/when.ts';
 import { Choice, End, Icon, Notice, Pick, Press, Screen, Typed } from './frame.tsx';
 import { beforeOf, correctionValues, differenceText, firstAfter, momentFor, piecesOf, versionsIn, type SheetState } from './hours.ts';
-import { correctionsIn, everyId, staysIn, weekIn, zoneOf, type Correction, type Me, type Mine, type Stay } from './mine.ts';
+import { type Correction, correctionsIn, everyId, type Me, type Mine, phoneZone, type Stay, staysIn, weekIn, zoneOf } from './mine.ts';
 import { WeekBar } from './MyWeek.tsx';
 import type { Phone } from './phone.ts';
 import { ask } from './questions.ts';
@@ -191,7 +191,7 @@ function Wrong({ t, stayId }: { t: AddOnTranslate; stayId: string | null }): Rea
         <h2>{t('me.wrong.which', 'Which day?')}</h2>
         <Choice label={t('me.wrong.which', 'Which day?')}>
           {stays.slice(0, 14).map((stay) => {
-            const zone = me === null ? 'UTC' : zoneFor(me, stay.memberId);
+            const zone = me === null ? phoneZone() : zoneFor(me, stay.memberId);
             return (
               <Pick key={stay.id} on={false} onClick={() => void go({ to: under(ME, 'hours', stay.id) })}>
                 <b className="srm-grow">{say.day(stay.day)}</b>
@@ -220,7 +220,7 @@ function WrongForm({ t, read, stay, back }: { t: AddOnTranslate; read: MeRead; s
   const go = useNavigate();
   const [where, setWhere] = useState<Mine | null>(null);
   const member = me?.all.find((one) => one.id === stay?.memberId) ?? where ?? (me?.mine.length === 1 ? me.mine[0]! : null);
-  const zone = member?.zone ?? 'UTC';
+  const zone = member?.zone ?? phoneZone();
   const at = (moment: number | null): string => (moment === null ? '' : clockAt(zone, moment));
   const [day, setDay] = useState(stay?.day ?? '');
   const [came, setCame] = useState(at(stay?.inAt ?? null));

@@ -5,6 +5,7 @@ import type { Warning } from '../../rules/index.ts';
 import { HOUR } from '../../shared/time.ts';
 import { EmptyState, useLocaleTag, useNavigate, type AddOnTranslate } from '../shared/host.ts';
 import { colon, comma, listed, quoted } from '../shared/marks.ts';
+import { NoPlace } from '../shared/NoPlace.tsx';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { WEEK } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
@@ -50,6 +51,12 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
   const [said, tell] = useSaid();
   const title = t('requests.title', 'Requests');
 
+  if (setUp !== null && setUp.places.length === 0 && setUp.reader.planner)
+    return (
+      <PageFrame t={t} title={title} testId="staff-rota-requests">
+        <NoPlace t={t} />
+      </PageFrame>
+    );
   if (setUp !== null && setUp.places.length === 0) return <PageFrame t={t} title={title} testId="staff-rota-requests" refused />;
 
   const run = async (items: readonly Item[], item: Item, yes: boolean, act: () => Promise<{ told: boolean } | void>, text: string): Promise<void> => {

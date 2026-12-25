@@ -54,7 +54,7 @@ it('the very first week offers no last week to copy; the next one does', async (
   await screen.findByRole('button', { name: /Copy last week/ });
 });
 
-it('whoever left loses places and account when a planner opens the week, and a lead changes nothing', async () => {
+it('whoever left loses their places, and not their own hours, when a planner opens the week, and a lead changes nothing', async () => {
   seed('places', [place]);
   seed('people', [{ id: 1, short_name: 'Mia K.', user_id: 'u-mia', active: true, left_on: '2027-05-01' }]);
   seed('members', [{ id: 1, place_id: 1, person_id: 1, active: true, lead: false, short_name: 'Mia K.', user_id: 'u-mia', left_on: '2027-05-01' }, { id: 2, place_id: 1, person_id: 2, active: true, lead: true, short_name: 'Selin A.', user_id: 'u-selin', left_on: null }]);
@@ -65,7 +65,7 @@ it('whoever left loses places and account when a planner opens the week, and a l
   cleanup();
   world.cannot.clear();
   render(<Page />);
-  await waitFor(() => expect(rowsOf('people')[0]).toMatchObject({ active: false, user_id: null }));
+  await waitFor(() => expect(rowsOf('people')[0]).toMatchObject({ active: false, user_id: 'u-mia' }));
   expect(rowsOf('members').map((one) => one['active'])).toEqual([false, true]);
 });
 

@@ -11,7 +11,7 @@ import { useWhere } from '../shared/where.ts';
 import { clockAt, momentAt, timeOf } from '../week/when.ts';
 import { Choice, End, Notice, Pick, Press, Screen, Typed } from './frame.tsx';
 import { correctionValues, firstAfter } from './hours.ts';
-import { correctionsIn, everyId, staysIn, type Stay } from './mine.ts';
+import { correctionsIn, everyId, phoneZone, type Stay, staysIn } from './mine.ts';
 import { keptFor, zoneFor } from './MyHours.tsx';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';
@@ -36,7 +36,7 @@ export function WhenDidYouLeave({ t }: { t: AddOnTranslate }): ReactNode {
   const own = me === null ? [] : correctionsIn(me, asked.rows).filter((one) => one.stintId === id);
   const title = stay?.question === 'no-in' ? t('me.left.in', 'When did you come?') : t('me.left.title', 'When did you leave?');
   const home = <Press onClick={() => void go({ to: ME })}>{t('me.toShifts', 'To my shifts')}</Press>;
-  const zone = me === null || stay === undefined ? 'UTC' : zoneFor(me, stay.memberId);
+  const zone = me === null || stay === undefined ? phoneZone() : zoneFor(me, stay.memberId);
   const waits = keptFor(phone, id);
 
   if (answered !== null || (waits !== undefined && waits.state !== 'refused') || own.some((one) => one.state === 'asked' && one.own)) {

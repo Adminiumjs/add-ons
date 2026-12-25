@@ -28,7 +28,7 @@ const all = (table: string): string[] => may(table, 'read', 'create', 'update', 
 const COLLEAGUE = ['short_name', 'colour', 'active'];
 /** A shift as everybody at the place reads it: no account, and nothing that says it was another one before. */
 const SHIFT_SEEN = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state', 'asked'];
-const AWAY_SEEN = ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'state', 'by_hand', 'created_at'];
+const AWAY_SEEN = ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'from_time', 'to_time', 'state', 'by_hand', 'created_at'];
 /** What a planner sets on a membership; the clock's columns are the ledger's. */
 const MEMBER_SET = ['staff_no', 'lead', 'active'];
 
@@ -71,7 +71,7 @@ const planner: Doc = {
   ],
   limits: {
     members: { creatable: ['place_id', 'person_id', ...MEMBER_SET], writable: MEMBER_SET },
-    away: { creatable: ['member_id', 'first_day', 'last_day', 'first_part', 'last_part'], writable: ['member_id', 'state'] },
+    away: { creatable: ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'from_time', 'to_time'], writable: ['member_id', 'state'] },
     requests: { writable: ['state', 'refused_why'], writableValues: { state: ['approved', 'refused', 'withdrawn'] } },
     corrections: { writable: ['state', 'refused_why'] },
     sheets: { writable: ['state'], writableValues: { state: ['approved'] } },

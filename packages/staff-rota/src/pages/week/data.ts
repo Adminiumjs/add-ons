@@ -7,6 +7,7 @@ import type { WorkNumbers } from '../../shared/numbers.ts';
 import { workNumbers, type Values as SettingValues } from '../../shared/numbers.ts';
 import { addDays, dayAt, dayIn, momentOf, weekOf, type WeekStart } from '../../shared/time.ts';
 import type { Absence, CannotWork, PlannedShift } from '../../rules/index.ts';
+import { absenceIn } from '../shared/away.ts';
 import type { DataFilter, DataRow } from '../shared/host.ts';
 import { shiftsElsewhere } from './elsewhere.ts';
 import type { Ports } from './ports.ts';
@@ -143,7 +144,7 @@ export interface WeekData {
   weeks: readonly PlaceWeek[];
   /** Shifts around these weeks and at other places, as far as this person may read them. */
   around: readonly Shift[];
-  away: readonly (Absence & { memberId: string })[];
+  away: readonly (Absence & { id: string; memberId: string; byHand: boolean })[];
   cannot: readonly CannotWork[];
   notes: readonly Note[];
   /** The shifts of these weeks whose person has another one then at a place this person may not read. */
@@ -315,12 +316,11 @@ export async function loadWeek(ports: Ports, setUp: SetUp, places: readonly Plac
   ]);
   const notes = [...noteRows.map(noteIn), ...answerRows.map(answerIn)].filter((note) => own.has(note.shiftId));
   const personOf = (memberId: unknown): string => members.find((one) => one.id === String(memberId))?.personId ?? '';
-  const part = (value: unknown): 'full' | 'am' | 'pm' => (value === 'am' || value === 'pm' ? value : 'full');
   const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   return {
     weeks,
     around: shifts.filter((shift) => !own.has(shift.id) && shift.state !== 'cancelled'),
-    away: awayRows.map((row) => ({ memberId: String(row['member_id']), personId: personOf(row['member_id']), first: dayIn(row['first_day']) ?? '', last: dayIn(row['last_day']) ?? '', firstPart: part(row['first_part']), lastPart: part(row['last_part']) })),
+    away: awayRows.map((row) => ({ id: String(row['id']), memberId: String(row['member_id']), personId: personOf(row['member_id']), ...absenceIn(row) })),
     cannot: cannotRows.map((row): CannotWork => {
       const [on, every, from, to, until] = [dayIn(row['day']), DAYS.indexOf(words(row['weekday'])), id(row['from_time']), id(row['to_time']), dayIn(row['until'])];
       return { personId: personOf(row['member_id']), ...(on !== null ? { day: on } : { weekday: every }), ...(from === null ? {} : { from }), ...(to === null ? {} : { to }), ...(until === null ? {} : { until }) };
