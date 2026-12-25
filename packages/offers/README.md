@@ -298,13 +298,15 @@ to the one who stays. An app that finds a member by an address follows
 `merged_into`. A member others were joined into always has to be the one who
 stays.
 
-**Somebody asks to be erased.** Erasing an address, or a mobile, on Adminium's privacy page
-takes the name, the address and the mobile off the member it belongs to, off
+**Somebody asks to be erased.** Erasing an address on Adminium's privacy page
+takes the name, the address and the mobile off the member with that address, off
 their months, their groups, their rewards from points and the mails that wait.
 The sums stay and are nobody's. The address of somebody who was joined into
 another member is erased by itself. Three things to know:
 
 - A member known by a mobile alone is found, handed their data and erased by it.
+  Where there is an address too, the mobile takes the mobile off, and the address
+  the rest.
 - Two people joined into one member have a row each, and each is told of their own
   only.
 - What an app keeps of its own about joining or swapping is that app's to declare.
@@ -318,9 +320,13 @@ build in the app's tables. The owner of the shop is asked before that opens.
 
 - `points_actions` takes `kind` (`join`, `swap`, `undo`, `leave`), `reward_id` for
   a swap, `voucher_id` for an undo, `name` and `language` for joining, and
-  `client_key`, which is asked for: make one for each press and send it again when
-  no answer came, and the press counts once. Adminium writes the proved address
-  itself, so there is no `proof` here. Twenty a day for one person.
+  `client_key`, which is asked for: make one for each press and send the same one
+  again when no answer came, and the press counts once. The row keeps no address,
+  so the second answer is a refusal where the first one went through: read the
+  balance again before you tell anybody it failed. Adminium writes the proved address
+  itself, so there is no `proof` here. Twenty a day for one person. Whatever is
+  refused is answered with `PUBLIC_CARD_REFUSED` and no reason: compare the
+  balance with the reward's points before you offer it.
 - `points_members`, `points_lots` and `points_entries` answer with the person's own
   balance, months and history. `points_rewards` (those on offer) and
   `points_levels` answer anybody. Show a reward whose `app` is empty or yours.
