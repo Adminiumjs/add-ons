@@ -5,7 +5,9 @@
  * up. What only a database can say (locks, two saves at once) is the
  * contract's (`src/contract`).
  */
-import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
+import type { PostingInput } from '@adminium/add-on-contracts';
+
+import type { ProvedOutput as PostingOutput } from '../rows/ledger.ts';
 
 import manifest from '../../manifest.json' with { type: 'json' };
 
@@ -86,7 +88,7 @@ export class Book {
     }
   }
   /** One posting, the way a save makes it. Nothing is written where it refuses. */
-  post(action: string, source: { table: string; row: string }, lines: { line?: string; inputs: Record<string, unknown> }[], options: { phase?: 'post' | 'reverse'; origin?: 'staff' | 'public' | 'system' } = {}): PostingOutput {
+  post(action: string, source: { table: string; row: string }, lines: { line?: string; inputs: Record<string, unknown>; known?: true }[], options: { phase?: 'post' | 'reverse'; origin?: 'staff' | 'public' | 'system' } = {}): PostingOutput {
     const spec = ledger.actions[action]!;
     const phase = options.phase ?? 'post';
     const reads: Record<string, BookRow[]> = {};
@@ -122,7 +124,7 @@ export class Book {
       zone: 'Europe/Berlin',
       currency: 'EUR',
       source,
-      lines: lines.map((line) => ({ line: line.line ?? '', lineTable: '', inputs: line.inputs, multipliers: {}, round: 1 })),
+      lines: lines.map((line) => ({ line: line.line ?? '', lineTable: '', inputs: line.inputs, multipliers: {}, round: 1, ...(line.known === undefined ? {} : { known: line.known }) })),
       reads,
       settings: this.settings,
       written: phase === 'reverse' ? (this.receipts.get(key) ?? {}) : {},

@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
 import { BATCH_CARDS_MAX } from './rows/cards.ts';
+import { asReleased } from './testing/released.ts';
 
 interface Column {
   ref: string;
@@ -107,7 +108,7 @@ const balances = (table: Table): string[] => table.columns.flatMap((column) => (
 
 describe('the manifest', () => {
   it('validates, and names every built file', () => {
-    const result = validateManifest(manifest);
+    const result = validateManifest(asReleased(manifest));
     const issues = result.ok ? [] : result.issues.map((issue) => `${String(issue.path)}: ${issue.message}`);
     expect(issues).toEqual([]);
     // One file answers both questions: which rows a posting makes, and what an order's reductions come to.
@@ -131,7 +132,7 @@ describe('the manifest', () => {
   });
 
   it('asks for the server that runs a price rule, and for no app', () => {
-    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.15', requires: [] });
+    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.17', requires: [] });
     expect(manifest.addOns.suggests.map((one) => one.key)).toEqual(['invoices']);
   });
 });
@@ -284,7 +285,14 @@ describe('codes', () => {
     // published on a leaflet, so its column is plain text kept as codes are compared; one is made on request, before the save.
     expect(columnOf('codes', 'code')).toEqual({ ref: 'code', type: 'text', maxLength: 24, unique: true, rules: { normalize: 'code' } });
     expect(manifest.addOn.adjuster.codes).toMatchObject({ table: 'codes', column: 'code', reserved: ['GC', 'VC', 'PK'] });
-    expect(manifest.addOn.adjuster.vouchers).toEqual({ table: 'vouchers', column: 'code', prefixes: ['VC-', 'PK-'], held: 'holder_key' });
+    expect(manifest.addOn.adjuster.vouchers).toEqual({
+      table: 'vouchers',
+      column: 'code',
+      prefixes: ['VC-', 'PK-'],
+      held: 'holder_key',
+      // Without a holder, staff may name only a voucher from points, and none whose holder asked to be forgotten: every other one is found by its code alone.
+      unheld: { where: [{ column: 'points_member_id', set: true }, { column: 'holder_forgotten', eq: false }] },
+    });
   });
 
   it('a list shows the last four of a code it never shows', () => {

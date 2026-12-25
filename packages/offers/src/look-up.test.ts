@@ -12,6 +12,7 @@ import { validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
+import { asReleased } from './testing/released.ts';
 
 interface Kind {
   id: string;
@@ -96,7 +97,7 @@ describe('the look-up', () => {
   it('is refused when it would show a code', () => {
     const shown = structuredClone(manifest) as unknown as { addOn: { lookUp: { kinds: Kind[] } } };
     shown.addOn.lookUp.kinds[0]!.show.push('code');
-    const result = validateManifest(shown);
+    const result = validateManifest(asReleased(shown));
     expect(result.ok).toBe(false);
     expect(result.ok ? [] : result.issues.map((issue) => String(issue.path)).filter((path) => path.includes('lookUp'))).not.toEqual([]);
   });

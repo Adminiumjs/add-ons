@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.15",
+    "minAdminiumVersion": "0.4.17",
     "requires": []
   },
   "capabilities": [],
@@ -3772,12 +3772,12 @@
             {
               "email": "email",
               "name": "name",
+              "phone": "mobile",
               "key": "member_key",
               "forgotten": "forgotten"
             },
             {
               "email": "address_too",
-              "name": "mobile",
               "key": "address_key",
               "forgotten": "forgotten"
             }
@@ -8142,7 +8142,9 @@
         "usable_from",
         "only_at",
         "sale_table",
-        "sale_row"
+        "sale_row",
+        "min_spend",
+        "points_spent"
       ],
       "filters": [
         {
@@ -8184,6 +8186,134 @@
           "op": "eq",
           "value": "active"
         }
+      ]
+    },
+    {
+      "table": "points_actions",
+      "methods": [
+        "POST"
+      ],
+      "level": "verified",
+      "heldBy": {
+        "address": "email"
+      },
+      "writable": [
+        "kind",
+        "reward_id",
+        "voucher_id",
+        "name",
+        "language",
+        "client_key"
+      ],
+      "writableValues": {
+        "kind": [
+          "join",
+          "swap",
+          "undo",
+          "leave"
+        ]
+      },
+      "select": [
+        "id",
+        "kind"
+      ],
+      "appColumn": "app",
+      "clientKey": "client_key",
+      "requires": [
+        "client_key"
+      ],
+      "perPerson": {
+        "day": 20
+      }
+    },
+    {
+      "table": "points_members",
+      "methods": [
+        "GET"
+      ],
+      "level": "verified",
+      "heldBy": {
+        "address": "email"
+      },
+      "select": [
+        "id",
+        "balance",
+        "ever",
+        "level_id",
+        "joined_at",
+        "state"
+      ]
+    },
+    {
+      "table": "points_lots",
+      "methods": [
+        "GET"
+      ],
+      "level": "verified",
+      "visibleWith": {
+        "table": "points_members",
+        "via": "member_id"
+      },
+      "select": [
+        "id",
+        "month",
+        "ends_on",
+        "points_left",
+        "state"
+      ]
+    },
+    {
+      "table": "points_entries",
+      "methods": [
+        "GET"
+      ],
+      "level": "verified",
+      "visibleWith": {
+        "table": "points_members",
+        "via": "member_id"
+      },
+      "select": [
+        "id",
+        "at",
+        "kind",
+        "points",
+        "source_label",
+        "app"
+      ]
+    },
+    {
+      "table": "points_rewards",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "id",
+        "name",
+        "points",
+        "worth",
+        "value",
+        "min_spend",
+        "not_alone",
+        "valid_days",
+        "app"
+      ],
+      "filters": [
+        {
+          "column": "active",
+          "op": "eq",
+          "value": true
+        }
+      ]
+    },
+    {
+      "table": "points_levels",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "id",
+        "name",
+        "from_points"
       ]
     }
   ],
@@ -14472,6 +14602,13 @@
             "phases": [
               "post"
             ],
+            "proof": {
+              "input": "proof",
+              "of": [
+                "member",
+                "email"
+              ]
+            },
             "reads": [
               {
                 "as": "named",
@@ -14874,7 +15011,19 @@
           "VC-",
           "PK-"
         ],
-        "held": "holder_key"
+        "held": "holder_key",
+        "unheld": {
+          "where": [
+            {
+              "column": "points_member_id",
+              "set": true
+            },
+            {
+              "column": "holder_forgotten",
+              "eq": false
+            }
+          ]
+        }
       },
       "applied": {
         "table": "applied",

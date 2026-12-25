@@ -218,6 +218,29 @@ describe('a reward', () => {
     expect(reasons(swap(coffee, { proof: '' }))).toEqual(['not-allowed']);
     expect(reasons(swap(coffee, { proof: 'aisha@day-guests.dev' }))).toEqual([]);
   });
+  it('says whether what was typed was right, before anything else can refuse it', () => {
+    const said = (values: Record<string, string | number>, member = guest) => { const answer = swap(coffee, values, member); return [answer.proofs, reasons(answer)]; };
+    const right = [{ line: '', right: true }];
+    const wrong = [{ line: '', right: false }];
+    expect(said({})).toEqual([right, ['empty']]);
+    expect(said({ proof: '043' })).toEqual([wrong, ['not-allowed']]);
+    // Nothing typed is no try.
+    expect(said({ proof: '' })).toEqual([undefined, ['not-allowed']]);
+    expect(said({ reward: 999 })).toEqual([right, ['not-valid']]);
+    book.settings['points_state'] = 'off';
+    expect(said({})).toEqual([right, ['inactive']]);
+    expect(said({ proof: '043' })).toEqual([wrong, ['inactive']]);
+    leave();
+    expect(said({ proof: '043' })).toEqual([wrong, ['void']]);
+  });
+  it('asks whoever reads the member\'s details for no proof, and nobody for one to undo', () => {
+    finish('1', '60.00');
+    const row = sent({ kind: 'swap', reward_id: coffee });
+    const answer = book.post('points-swap', { table: 'offers:points_actions', row: String(row.id) }, [{ known: true, inputs: { kind: 'swap', member: guest, reward: coffee } }]);
+    expect([answer.proofs, reasons(answer), balance()]).toEqual([undefined, [], 10]);
+    const back = undo(vouchers()[0]!.id);
+    expect([back.proofs, reasons(back), balance()]).toEqual([undefined, [], 60]);
+  });
   it('gives its points back to the month they came from', () => {
     finish('1', '40.00');
     book.today = '2027-01-10';

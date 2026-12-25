@@ -24,16 +24,25 @@ interface Entry {
   level?: string;
   heldBy?: { address: string };
   filters?: { column: string; op: string; value: unknown }[];
+  writable?: string[];
+  writableValues?: Record<string, string[]>;
+  appColumn?: string;
+  clientKey?: string;
+  requires?: string[];
+  perPerson?: { day: number };
+  visibleWith?: { table: string; via: string };
 }
 const m = manifest as unknown as { publicKeys: Record<string, unknown>; publicAccess: Entry[] };
 const cards = (manifest.requiredSchema.tables as unknown as { ref: string; columns: { ref: string; rules?: { code?: { prefix?: string; length?: number; hiddenFromStaff?: boolean } } }[] }[]).find((table) => table.ref === 'gift_cards')!;
 const rule = (column: string) => cards.columns.find((one) => one.ref === column)!.rules!.code!;
 const [byCode, byLink, myPacks, myCards] = m.publicAccess as [Entry, Entry, Entry, Entry];
 const doors = [byCode, byLink];
+const points = m.publicAccess.slice(4);
+const entryOf = (table: string): Entry => points.find((entry) => entry.table === table)!;
 
 describe('what Offers answers to the public', () => {
-  it('is two doors on gift cards and two reads of what a person holds, and nothing else: no code, ledger row or use is public', () => {
-    expect(m.publicAccess.map((entry) => `${entry.table} ${entry.key ?? "the app's key"} ${entry.methods.join(',')}`)).toEqual(["gift_cards the app's key GET", 'gift_cards offers-link GET', "vouchers the app's key GET", "gift_cards the app's key GET"]);
+  it('is two doors on gift cards, two reads of what a person holds, and a member\'s own points, and nothing else: no code, card row or use is public', () => {
+    expect(m.publicAccess.map((entry) => `${entry.table} ${entry.key ?? "the app's key"} ${entry.methods.join(',')}`)).toEqual(["gift_cards the app's key GET", 'gift_cards offers-link GET', "vouchers the app's key GET", "gift_cards the app's key GET", "points_actions the app's key POST", "points_members the app's key GET", "points_lots the app's key GET", "points_entries the app's key GET", "points_rewards the app's key GET", "points_levels the app's key GET"]);
     expect(m.publicKeys).toEqual({ 'offers-link': {} });
   });
 
@@ -75,7 +84,7 @@ describe('what Offers answers to the public', () => {
     expect(myPacks).toMatchObject({ table: 'vouchers', level: 'verified', heldBy: { address: 'holder_email' } });
     // A card dated for a birthday is not shown to its recipient before the day.
     expect(myCards).toMatchObject({ table: 'gift_cards', level: 'verified', heldBy: { address: 'recipient_email', from: 'send_on' } });
-    expect(myPacks.select).toEqual(['id', 'worth', 'public_name', 'uses_total', 'uses_left', 'expires_on', 'code_last4', 'usable_from', 'only_at', 'sale_table', 'sale_row']);
+    expect(myPacks.select).toEqual(['id', 'worth', 'public_name', 'uses_total', 'uses_left', 'expires_on', 'code_last4', 'usable_from', 'only_at', 'sale_table', 'sale_row', 'min_spend', 'points_spent']);
     expect(myCards.select).toEqual(['id', 'label', 'balance', 'expires_on']);
     for (const entry of [myPacks, myCards]) {
       expect(entry.methods).toEqual(['GET']);
@@ -85,6 +94,26 @@ describe('what Offers answers to the public', () => {
     // Only what can still be used: a pack waiting for its sale, a cancelled card or store credit is not listed.
     expect(myPacks.filters).toEqual([{ column: 'status', op: 'eq', value: 'issued' }, { column: 'awaiting_sale', op: 'eq', value: false }]);
     expect(myCards.filters).toEqual([{ column: 'kind', op: 'eq', value: 'card' }, { column: 'status', op: 'eq', value: 'active' }]);
+  });
+
+  it('a member acts for themselves alone: the address is the one they proved, never one they send', () => {
+    const acts = entryOf('points_actions');
+    expect(acts).toMatchObject({ level: 'verified', heldBy: { address: 'email' }, appColumn: 'app', perPerson: { day: 20 } });
+    // Neither whom it is for, nor what proves it, nor how it is written down.
+    for (const never of ['email', 'mobile', 'proof', 'member_id', 'other_id', 'app', 'by', 'label']) expect(acts.writable, never).not.toContain(never);
+    // Joining two members stays a manager's.
+    expect(acts.writableValues).toEqual({ kind: ['join', 'swap', 'undo', 'leave'] });
+    // One press is one save, however often it arrives.
+    expect([acts.clientKey, acts.requires]).toEqual(['client_key', ['client_key']]);
+    expect(acts.select).toEqual(['id', 'kind']);
+  });
+
+  it('a member reads their own balance, months and history, and anybody the rewards on offer', () => {
+    expect(entryOf('points_members')).toMatchObject({ level: 'verified', heldBy: { address: 'email' } });
+    for (const table of ['points_lots', 'points_entries']) expect(entryOf(table), table).toMatchObject({ level: 'verified', visibleWith: { table: 'points_members', via: 'member_id' } });
+    for (const entry of points) for (const never of ['email', 'mobile', 'address_too', 'member_key', 'by', 'joined_by', 'reason', 'many_on', 'base', 'source_row', 'source_table']) expect(entry.select, `${entry.table}.${never}`).not.toContain(never);
+    expect(entryOf('points_rewards').filters).toEqual([{ column: 'active', op: 'eq', value: true }]);
+    for (const table of ['points_rewards', 'points_levels']) expect(entryOf(table).level, table).toBeUndefined();
   });
 
   it('neither door writes, lists or filters', () => {

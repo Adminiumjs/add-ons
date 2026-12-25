@@ -23,7 +23,7 @@ import type { PostingInput, PostingLine } from '@adminium/add-on-contracts';
 import { toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
 import { letGo, takeIn, unname } from './groups.ts';
-import { Answer, read, same, textOf, wholeOf, written, yes, type Row, type Scalar } from './ledger.ts';
+import { Answer, read, same, textOf, wholeOf, written, yes, type ProofLine, type Row, type Scalar } from './ledger.ts';
 import { usesLeft } from './uses.ts';
 
 /** A link to a row this same answer makes, or to one that is there. */
@@ -670,10 +670,15 @@ export function swap(input: PostingInput, answer: Answer): void {
   if (line === undefined) return;
   const row = named(input, line);
   if (row === undefined) return answer.refuse(line.line, 'needs-customer');
+  const undoing = textOf(line.inputs['kind']) === 'undo';
+  // What was typed is looked at before anything else can refuse: a right one is no try, whatever comes of the swap. By what is known of whoever was joined into them as well.
+  const typed = !undoing && input.origin !== 'public' && textOf(line.inputs['proof']) !== null;
+  const shown = typed && [row, ...read(input, 'others')].some((one) => proves(one, line.inputs['proof']));
+  if (typed) answer.proved(line.line, shown);
   const member = memberOf(input, answer, line.line, row);
   if (!member.active) return answer.refuse(line.line, 'void');
   const from = fromOf(input, line);
-  if (textOf(line.inputs['kind']) === 'undo') {
+  if (undoing) {
     const voucher = read(input, 'voucher').find((one) => same(one['id'], line.inputs['voucher']));
     // Whatever was sent, only a reward of this member's own is undone.
     if (voucher === undefined || !same(voucher['points_member_id'], member.id)) return answer.refuse(line.line, 'not-allowed');
@@ -685,8 +690,8 @@ export function swap(input: PostingInput, answer: Answer): void {
   }
   const state = stateOf(input);
   if (state !== 'on' && state !== 'ending') return answer.refuse(line.line, 'inactive');
-  // Named by a number said aloud, a member has to show it is them, by what is known of whoever was joined into them as well. Whoever proved the address online has.
-  if (input.origin !== 'public' && textOf(line.inputs['member']) !== null && ![row, ...read(input, 'others')].some((one) => proves(one, line.inputs['proof']))) return answer.refuse(line.line, 'not-allowed');
+  // Named by a number said aloud, a member has to show it is them, unless whoever serves them reads their details anyway. Whoever proved the address online has shown it.
+  if (input.origin !== 'public' && (line as ProofLine).known !== true && textOf(line.inputs['member']) !== null && !shown) return answer.refuse(line.line, 'not-allowed');
   const reward = read(input, 'reward').find((one) => same(one['id'], line.inputs['reward']));
   const price = whole(reward?.['points']);
   if (reward === undefined || !yes(reward['active']) || price < 1) return answer.refuse(line.line, 'not-valid');
