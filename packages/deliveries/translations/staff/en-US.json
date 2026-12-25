@@ -263,6 +263,7 @@
   "round.toStart": "To the start",
   "round.toUnfinished": "Give it another day",
   "round.windowEnds": "The window ends at {time}",
+  "round.windowHead": "Window",
   "stop.address.hint": "Another street or town needs a new pin. If the round is let out, the driver sees that it changed.",
   "stop.addressSaved": "The address is changed.",
   "stop.also": "{name} also said: {words}",

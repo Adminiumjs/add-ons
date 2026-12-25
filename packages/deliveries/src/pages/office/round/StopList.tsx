@@ -258,7 +258,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
     <section className="dvo-card" aria-label={t('round.list', 'Stops in their order')}>
       <div className="dvo-legend" style={{ borderTop: 0, borderRadius: '14px 14px 0 0', padding: '8px 16px' }}>
         <span>{mayMove && ids.length > 1 ? isTouch() ? t('round.hint.touch', 'Drag the dots to change the order.') : t('round.hint', 'Drag to change the order, or use the arrow keys.') : ''}</span>
-        <span className="dvo-nw">{ended ? '' : t('shared.office.about', 'There at about')}</span>
+        <span className="dvo-nw">{ended ? t('round.windowHead', 'Window') : t('shared.office.about', 'There at about')}</span>
       </div>
       {lifted === undefined ? null : (
         <p className="dvo-row" style={{ background: 'var(--accent-soft)', borderTop: '1px solid var(--border)', padding: '9px 16px' }}>
