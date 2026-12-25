@@ -36,8 +36,8 @@ export interface Round {
   /** As Adminium counts them: all there is once the stops are gone from the phone. */
   delivered: number;
   failed: number;
-  /** Said on this phone, and not heard by Adminium yet. */
-  unsent: boolean;
+  /** Over for Adminium too, and not only on this phone. */
+  over: boolean;
 }
 
 export interface Goods {
@@ -231,7 +231,7 @@ export function roundsOf(rows: Rows, lines: readonly QueueLine[]): Round[] {
         leftAt: momentOf(row['left_said_at']) ?? momentOf(row['left_at']) ?? momentOf(start === undefined ? null : valuesOf(start)['left_said_at']),
         backAt: momentOf(row['back_said_at']) ?? momentOf(row['back_at']) ?? momentOf(finish === undefined ? null : valuesOf(finish)['back_said_at']),
         delivered: count(row['stops_done']), failed: count(row['stops_failed']),
-        unsent: [start, finish].some((line) => line !== undefined && line.state !== 'sent'),
+        over: row['state'] === 'done',
       };
     })
     .sort((a, b) => ({ out: 0, ready: 1, done: 2 })[a.state] - ({ out: 0, ready: 1, done: 2 })[b.state] || (a.startsAt ?? 0) - (b.startsAt ?? 0));
