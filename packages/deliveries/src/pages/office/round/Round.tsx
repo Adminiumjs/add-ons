@@ -11,7 +11,7 @@ import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Over, Pick, PickRo
 import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
 import { ReleaseBox, whyNot } from '../common/Release.tsx';
-import { inOrder, type Round, type Stop } from '../common/rows.ts';
+import { inOrder, isOver, type Round, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, outcomeOf, useAmounts, useSay } from '../common/say.ts';
 import { Sketch } from '../common/Sketch.tsx';
 import { dayAt, HOUR, isDay, iso, momentIn, timeAt } from '../common/time.ts';
@@ -274,7 +274,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
               </>
             ) : (
               <>
-                <b>{t('shared.office.doneOf', '{done} of {all}', { done: say.number(line.over.length), all: say.number(all) })}</b>
+                <b>{t('shared.office.doneOf', '{done} of {all}', { done: say.number(line.over.filter(isOver).length), all: say.number(all) })}</b>
                 {!out || one.heard === null ? null : (
                   <>
                     <Dot />

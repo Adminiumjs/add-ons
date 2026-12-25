@@ -8,8 +8,8 @@ import { AnswerBox } from '../common/AnswerBox.tsx';
 import { loadUnfinished } from '../common/load.ts';
 import { Look } from '../common/look.tsx';
 import { Btn, Chip, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Refused, useSize, Waiting } from '../common/parts.tsx';
-import { isOver, stopIn, type LateAct, type Round, type Stop } from '../common/rows.ts';
-import { driverName, firstName, nameOf, outcomeOf, reasonName, useSay } from '../common/say.ts';
+import { inDoubt, isOver, stopIn, takesBack, type LateAct, type Round, type Stop } from '../common/rows.ts';
+import { driverName, firstName, nameOf, outcomeOf, reasonName, useSay, whyWords } from '../common/say.ts';
 import { dayAt } from '../common/time.ts';
 import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
@@ -60,7 +60,10 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
   const isTicked = (stop: Stop): boolean => ticks.get(stop.id) ?? (data.open.includes(stop) || reasonOf(stop)?.again === true);
   const ticked = rows.filter(isTicked);
   const handed = data.lates.filter((one) => one.kind === 'handover');
-  const others = data.lates.filter((one) => one.kind !== 'handover');
+  // A press taken back is answered on its stop, not here one by one.
+  const others = data.lates.filter((one) => one.kind !== 'handover' && !(takesBack(one) && data.doubt.some((stop) => stop.id === one.stopId)));
+
+  const tookBack = (stop: Stop): LateAct | null => data.lates.find((one) => one.stopId === stop.id && takesBack(one)) ?? null;
 
   // Handed over yesterday, and on a van again today: before it drives there twice.
   const twice = new Map<string, Stop[]>();
@@ -167,10 +170,10 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
           <b>{t('notFinished.said', '{name} said: {words}', { name: firstName(act.byName), words })}</b>
           <span className="dvo-mut" style={{ display: 'block' }}>
             {dayAt(say.zone, act.saidAt) === today ? say.time(act.saidAt) : say.moment(act.saidAt)}
-            {act.why === '' ? null : (
+            {whyWords(t, act.why) === '' ? null : (
               <>
                 <Dot />
-                {act.why}
+                {whyWords(t, act.why)}
               </>
             )}
           </span>
@@ -194,7 +197,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
       </li>
     );
   };
-  const nothing = data.lates.length === 0 && rows.length === 0 && data.back.length === 0;
+  const nothing = data.lates.length === 0 && data.doubt.length === 0 && rows.length === 0 && data.back.length === 0;
   return (
     <PageFrame {...frame}>
       <div ref={box} className={`dvo dvo-${size}${isTouch() ? ' dvo-touch' : ''}`}>
@@ -266,6 +269,45 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
               );
             })}
             <ul>{handed.map(lateRow)}</ul>
+          </section>
+        )}
+        {data.doubt.length === 0 ? null : (
+          <section className="dvo-card warn" data-part="doubt">
+            {heading(t('notFinished.doubt', 'Pressed by mistake ({count})', { count: say.number(data.doubt.length) }), t('notFinished.doubt.body', 'The driver took “handed over” back. Until you say what happened these are not delivered, for the customer either.'))}
+            <ul>
+              {data.doubt.map((stop) => {
+                const act = tookBack(stop);
+                return (
+                  <li key={stop.id} className="dvo-left no" data-doubt={stop.id}>
+                    {who(stop, stop.runId)}
+                    <span className="dvo-any">
+                      <b>{act === null ? t('shared.office.stop.inDoubt', 'Being checked') : t('notFinished.said', '{name} said: {words}', { name: firstName(act.byName), words: act.words === '' ? whyWords(t, act.why) : act.words })}</b>
+                      <span className="dvo-mut" style={{ display: 'block' }}>
+                        {act === null ? '' : dayAt(say.zone, act.saidAt) === today ? say.time(act.saidAt) : say.moment(act.saidAt)}
+                      </span>
+                    </span>
+                    <span>
+                      <Btn
+                        look="p"
+                        icon="check"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            await acts.wasDelivered(ports, stop);
+                            finish(t('notFinished.counted', '{name} is counted as delivered.', { name: nameOf(t, stop) }));
+                          })
+                        }
+                      >
+                        {t('notFinished.was', 'It was delivered')}
+                      </Btn>
+                      <Btn disabled={busy} onClick={() => setAsked(stop)}>
+                        {t('notFinished.wasNot', 'It was not')}
+                      </Btn>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         )}
         {others.length === 0 ? null : (
@@ -379,11 +421,16 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
             day={asked.runDay ?? today}
             at={asked.from ?? Date.now()}
             busy={busy}
+            {...(inDoubt(asked) ? { first: 'failed' as const, reason: tookBack(asked)?.reasonId ?? null } : {})}
             onClose={() => setAsked(null)}
             onSave={(given, at) => {
               const stop = asked;
               setAsked(null);
               void run(async () => {
+                if (inDoubt(stop)) {
+                  await acts.answerDoubt(ports, stop, given, at);
+                  return finish(t('notFinished.entered', 'It is entered for {name}.', { name: nameOf(t, stop) }));
+                }
                 const before = (await ports.list('handovers', [{ column: 'stop_id', op: 'eq', value: Number(stop.id) }])).length;
                 if (before > 0) throw new acts.Meanwhile('stop');
                 await acts.answer(ports, stop, [], given, at);

@@ -18,15 +18,8 @@ export const addDays = (day: string, days: number): string => dayIn(utc(day) + d
 export const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(utc(value)) && dayIn(utc(value)) === value;
 export const iso = (at: number): string => new Date(at).toISOString();
 
-/** A moment as a row gives it: ISO text, or a database's own form, which is UTC. */
-export function momentOf(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(value.trim())) return null;
-  const text = value.trim().replace(' ', 'T');
-  const zoned = /(Z|[+-]\d{2}(:?\d{2})?)$/i.test(text.slice(10)) ? text.replace(/([+-]\d{2})$/, '$1:00') : `${text}Z`;
-  const at = Date.parse(zoned);
-  return Number.isNaN(at) ? null : at;
-}
+/** A moment as a row gives it: read alike by the phone, the office and the ledger. */
+export { momentOf } from '../../../shared/times.ts';
 
 const clocks = new Map<string, Intl.DateTimeFormat>();
 /** What the clock on the wall says, as if it were UTC. */

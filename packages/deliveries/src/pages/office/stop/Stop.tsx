@@ -10,7 +10,7 @@ import { Look } from '../common/look.tsx';
 import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Num, Over, Refused, StopChip, Text, useSize, Waiting } from '../common/parts.tsx';
 import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
-import { inOrder, isOver, numbersOf, rides, type Shop, type Stop } from '../common/rows.ts';
+import { inDoubt, inOrder, isOver, numbersOf, rides, takesBack, type Shop, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, useAmounts, useSay, type Say } from '../common/say.ts';
 import { addDays, dayAt, momentIn, timeAt } from '../common/time.ts';
 import { refusalOf } from '../common/ports.ts';
@@ -81,6 +81,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
   const history = historyOf(t, say, shop, one);
   const last = counted(one.said);
   const over = isOver(stop);
+  const doubted = inDoubt(stop);
   const ended = over || stop.state === 'withdrawn' || stop.state === 'cancelled';
   const driver = round === null ? null : driverName(shop, round.driverId);
   const window = stop.from === null || stop.to === null ? null : say.span(stop.from, stop.to);
@@ -88,15 +89,17 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
   const headline =
     over && last !== null
       ? `${saidWords(t, shop, last, stop.name, say.locale)}, ${dayAt(say.zone, last.saidAt) === today ? say.time(last.saidAt) : say.moment(last.saidAt)}`
-      : ended
-        ? ''
+      : doubted
+        ? t('stop.inDoubt', 'The driver took “handed over” back. Until you say what happened it is not delivered, for the customer either.')
+        : ended
+          ? ''
         : day === null
           ? t('stop.noDay', 'It has no day yet.')
           : window === null
             ? t('stop.for', 'For {day}', { day: say.day(day) })
             : t('stop.forWindow', 'For {day}, {window}', { day: say.day(day), window });
   const proofs = last === null ? [] : one.proofs.filter((proof) => proof.of === `${last.what} ${last.id}`);
-  const anonymous = stop.name === '' && stop.line1 === '' && stop.phone === '' && stop.email === '';
+  const anonymous = stop.emptied || (stop.name === '' && stop.line1 === '' && stop.phone === '' && stop.email === '');
 
   const act = (what: () => Promise<unknown>, words: string): void => {
     setOpen(null);
@@ -146,7 +149,17 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
               {t('stop.enter', 'Enter what happened')}
             </Btn>
           ) : null}
-          {round?.state === 'out' && !over && !stop.recalled && stop.state !== 'withdrawn' ? (
+          {doubted ? (
+            <>
+              <Btn look="p" icon="check" disabled={busy} onClick={() => act(() => acts.wasDelivered(ports, stop), t('stop.saved', 'It is entered.'))}>
+                {t('notFinished.was', 'It was delivered')}
+              </Btn>
+              <Btn icon="clipboard-check" disabled={busy} onClick={() => setOpen('answer')}>
+                {t('stop.enter', 'Enter what happened')}
+              </Btn>
+            </>
+          ) : null}
+          {round?.state === 'out' && !over && !doubted && !stop.recalled && stop.state !== 'withdrawn' ? (
             <Btn icon="undo-2" disabled={busy} onClick={() => act(() => acts.callBack(ports, [stop], Date.now()), driver === null ? t('stop.calledBack', 'It is called back.') : t('shared.office.doNot', '{name} sees “Do not deliver” as soon as there is a signal.', { name: firstName(driver) }))}>
               {t('stop.callBack', 'Do not deliver it')}
             </Btn>
@@ -363,9 +376,9 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                             </Btn>
                           </div>
                         ) : null}
-                        {event.late?.open === true ? (
+                        {event.late?.open === true && !(doubted && takesBack(event.late)) ? (
                           <div className="dvo-row dvo-wrap" style={{ marginTop: 9 }}>
-                            {event.late.kind === 'handover' || (event.late.kind === 'try' && over && acts.reasonIn(shop, event.late) !== null) ? (
+                            {event.late.kind === 'handover' || (event.late.kind === 'try' && over && !takesBack(event.late) && acts.reasonIn(shop, event.late) !== null) ? (
                               <Btn disabled={busy} onClick={() => act(() => acts.believe(ports, shop, event.late!, stop, true), t('stop.countedInstead', 'This one counts now.'))}>
                                 {over ? t('stop.countInstead', 'Count this one instead') : t('stop.count', 'Count it')}
                               </Btn>
@@ -395,7 +408,8 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
             at={last === null || !over ? Date.now() : last.saidAt}
             busy={busy}
             onClose={() => setOpen(null)}
-            onSave={(given, when) => act(() => acts.answer(ports, stop, one.said, given, when), t('stop.saved', 'It is entered.'))}
+            {...(doubted ? { first: 'failed' as const, reason: one.lates.find((late) => late.open && takesBack(late))?.reasonId ?? null } : {})}
+            onSave={(given, when) => act(() => (doubted ? acts.answerDoubt(ports, stop, given, when) : acts.answer(ports, stop, one.said, given, when)), t('stop.saved', 'It is entered.'))}
           />
         ) : null}
         {open === 'pin' ? <PinBox t={t} shop={shop} round={round} stop={stop} busy={busy} onClose={() => setOpen(null)} onSave={(where) => act(() => acts.setPin(ports, stop, where), t('stop.pinSaved', 'The pin is kept.'))} /> : null}
@@ -433,7 +447,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
             <footer>
               <Btn onClick={() => setOpen(null)}>{t('shared.office.cancel', 'Leave it')}</Btn>
               {open === 'forget' ? (
-                <Btn look="d" icon="eraser" disabled={busy} onClick={() => act(() => acts.forget(ports, stop, one.proofs, one.lates), t('stop.forgotten', 'The details are removed.'))}>
+                <Btn look="d" icon="eraser" disabled={busy} onClick={() => act(() => acts.forget(ports, stop, one), t('stop.forgotten', 'The details are removed.'))}>
                   {t('stop.forget.now', 'Remove them')}
                 </Btn>
               ) : (

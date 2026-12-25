@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 
 import { money, useAccess, useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
-import type { Said, Shop, Stop } from './rows.ts';
+import type { Said, Shop, Stop, Why } from './rows.ts';
 import { zoneHere } from './time.ts';
 import { sumOf } from './way.ts';
 
@@ -73,10 +73,26 @@ export function reasonName(shop: Shop, by: { id?: string | null; code?: string }
   return reason.names[locale] ?? Object.entries(reason.names).find(([tag]) => tag.split('-')[0] === locale.split('-')[0])?.[1] ?? reason.name;
 }
 
+/** Why a phone's word was not counted. */
+export function whyWords(t: AddOnTranslate, why: Why): string {
+  switch (why) {
+    case 'already':
+      return t('shared.office.why.already', 'Somebody else had said what became of it');
+    case 'moved':
+      return t('shared.office.why.moved', 'It was not on this driver’s round any more');
+    case 'over':
+      return t('shared.office.why.over', 'The round had ended');
+    case 'mistake':
+      return t('shared.office.why.mistake', '“Handed over” was pressed by mistake');
+    case 'not_after_all':
+      return t('shared.office.why.notAfterAll', 'Not handed over after all');
+    case 'other':
+      return '';
+  }
+}
+
 /** What a hand-over says, with who took it. */
 export function handedOver(t: AddOnTranslate, said: Pick<Said, 'kind' | 'byCustomer' | 'toName' | 'leftWhere' | 'note'>, name: string): string {
-  // What a phone sent too late was taken over as the driver's own words.
-  if (!said.byCustomer && said.toName !== '' && said.note.startsWith(said.toName)) return said.note;
   if (said.kind === 'neighbour') return said.toName === '' ? t('shared.office.neighbour', 'A neighbour took it') : t('shared.office.neighbourNamed', 'A neighbour took it: {name}', { name: said.toName });
   if (said.kind === 'left') return said.leftWhere === '' ? t('shared.office.left', 'Left there') : t('shared.office.leftWhere', 'Left there: {place}', { place: said.leftWhere });
   if (said.kind === 'counter') return t('shared.office.counter', 'Collected at the counter');

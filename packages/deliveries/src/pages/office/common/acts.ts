@@ -7,7 +7,7 @@
 import { comesOff, moveTo, putOn, takeOff, type Save } from '../../../shared/on-a-round.ts';
 import type { DataError } from '../../shared/host.ts';
 import { Refusal, refusalOf, type Changed, type Ports, type Values } from './ports.ts';
-import { dayFor, handoverIn, inOrder, itemIn, placeOf, rides, roundIn, stopIn, tryIn, type LateAct, type Round, type Said, type Shop, type Stop, type Van } from './rows.ts';
+import { dayFor, handoverIn, inOrder, itemIn, lastSaid, lateIn, placeOf, rides, roundIn, stopIn, takesBack, tryIn, type LateAct, type Round, type Said, type Shop, type Stop, type Van } from './rows.ts';
 import { ceilTo, HOUR, iso, momentIn, onDay } from './time.ts';
 
 /** Somebody else was there first: the row is no longer as this screen saw it. */
@@ -344,14 +344,14 @@ export interface Answer {
   note: string;
 }
 /** The last word on a stop in the round it is on, of one kind: what a new one corrects. */
-const lastOf = (said: readonly Said[], what: Said['what'], runId: string | null): Said | undefined => said.filter((one) => one.what === what && one.runId === runId).sort((a, b) => Number(a.id) - Number(b.id)).at(-1);
+const lastOf = (said: readonly Said[], what: Said['what'], runId: string | null): Said | null => lastSaid(said.filter((one) => one.what === what && one.runId === runId));
 
 /** What became of a stop, entered by the office. An earlier word on it stays and is named as the one it corrects. */
 export async function answer(ports: Ports, stop: Stop, said: readonly Said[], given: Answer, at: number): Promise<void> {
   const common = { stop_id: Number(stop.id), by_office: true, said_at: iso(at), note: orNull(given.note) };
   if (given.kind === 'failed') {
     const before = lastOf(said, 'try', stop.runId);
-    await ports.create('tries', { ...common, reason_id: Number(given.reasonId), ...(before === undefined ? {} : { replaces_id: Number(before.id) }) });
+    await ports.create('tries', { ...common, reason_id: Number(given.reasonId), ...(before === null ? {} : { replaces_id: Number(before.id) }) });
     return;
   }
   const before = lastOf(said, 'handover', stop.runId);
@@ -361,7 +361,7 @@ export async function answer(ports: Ports, stop: Stop, said: readonly Said[], gi
     by_customer: given.kind === 'door' && given.byCustomer,
     to_name: (given.kind === 'door' && !given.byCustomer) || given.kind === 'neighbour' ? orNull(given.toName) : null,
     left_where: given.kind === 'left' ? orNull(given.leftWhere) : null,
-    ...(before === undefined ? {} : { replaces_id: Number(before.id) }),
+    ...(before === null ? {} : { replaces_id: Number(before.id) }),
   });
 }
 
@@ -369,20 +369,41 @@ const settle = (ports: Ports, act: LateAct): Promise<void> => change(ports, 'lat
 export const reopen = (ports: Ports, act: LateAct): Promise<void> => change(ports, 'late_acts', act.id, { state: 'open' }, 'settled');
 /** Read, and nothing to be done about it. */
 export const seen = settle;
-/** The reason a driver named in words of the phone's own language, where it is one of the shop's. */
-export const reasonIn = (shop: Shop, act: LateAct): string | null => shop.reasons.find((one) => [one.name, ...Object.values(one.names)].some((name) => name !== '' && act.words.includes(name)))?.id ?? null;
+/** The reason a driver named, where the shop still has it. */
+export const reasonIn = (shop: Shop, act: LateAct): string | null => shop.reasons.find((one) => one.id === act.reasonId)?.id ?? null;
+
+const wordsOn = async (ports: Ports, stop: Stop): Promise<Said[]> => {
+  const of = [{ column: 'stop_id', op: 'eq' as const, value: Number(stop.id) }];
+  return [...(await ports.list('handovers', of)).map(handoverIn), ...(await ports.list('tries', of)).map(tryIn)];
+};
+
+/**
+ * The office answers a stop whose driver took "handed over" back. Only a word
+ * of its own ends the doubt: settling the driver's message alone would leave
+ * the stop between two states for good. So the word comes first.
+ */
+export async function answerDoubt(ports: Ports, stop: Stop, given: Answer, at: number): Promise<void> {
+  await answer(ports, stop, await wordsOn(ports, stop), given, at);
+  const open = (await ports.list('late_acts', [{ column: 'stop_ref', op: 'eq', value: Number(stop.id) }, { column: 'state', op: 'eq', value: 'open' }])).map(lateIn);
+  await each(open.filter(takesBack), (act) => settle(ports, act));
+}
+/** It was handed over after all, as the driver had said it first. */
+export async function wasDelivered(ports: Ports, stop: Stop): Promise<void> {
+  const said = lastOf(await wordsOn(ports, stop), 'handover', stop.runId);
+  if (said === null) throw new Meanwhile('stop');
+  await answerDoubt(ports, stop, { kind: said.kind as Answer['kind'], byCustomer: said.byCustomer, toName: said.toName, leftWhere: said.leftWhere, reasonId: null, note: said.note }, said.saidAt);
+}
 
 /** What a driver's phone said too late is taken as true: the stop comes off the round it was given since, and is delivered, or not. `instead`: it counts in place of what was said before it. */
 export async function believe(ports: Ports, shop: Shop, act: LateAct, stop: Stop, instead = false): Promise<void> {
   let now = stop;
-  const said = [...(await ports.list('handovers', [{ column: 'stop_id', op: 'eq', value: Number(stop.id) }])).map(handoverIn), ...(await ports.list('tries', [{ column: 'stop_id', op: 'eq', value: Number(stop.id) }])).map(tryIn)];
+  const said = await wordsOn(ports, stop);
   // Another round has it by now, and still stands in the yard: no van drives there twice.
   if (stop.runId !== null && stop.runId !== act.runId && mayComeOff(stop, null) && stop.state !== 'failed') {
     await through(ports, stop, takeOff(stop));
     now = stopIn((await ports.get('stops', stop.id))!);
   }
-  const customer = act.words === '' || (stop.name !== '' && act.words.includes(stop.name));
-  const given: Answer = act.kind === 'try' ? { kind: 'failed', byCustomer: false, toName: '', leftWhere: '', reasonId: reasonIn(shop, act), note: act.words } : { kind: 'door', byCustomer: customer, toName: customer ? '' : act.words.slice(0, 120), leftWhere: '', reasonId: null, note: act.words };
+  const given: Answer = act.kind === 'try' ? { kind: 'failed', byCustomer: false, toName: '', leftWhere: '', reasonId: reasonIn(shop, act), note: act.words } : { kind: act.how as Answer['kind'], byCustomer: act.byCustomer, toName: act.toName, leftWhere: act.leftWhere, reasonId: null, note: '' };
   if (now.state !== 'delivered' || instead) await answer(ports, now, said, given, act.saidAt);
   await settle(ports, act);
 }
@@ -392,11 +413,11 @@ export async function dismiss(ports: Ports, act: LateAct, stop: Stop | null): Pr
   await settle(ports, act);
 }
 
-/** What says who the customer is goes; the delivery itself stays countable. */
-export async function forget(ports: Ports, stop: Stop, proofs: readonly { id: string }[], lates: readonly LateAct[]): Promise<void> {
+/** What says who the customer is goes: the pictures and the mails one by one, all the rest in the one save that says somebody removed it. The delivery itself stays countable. */
+export async function forget(ports: Ports, stop: Stop, { proofs, messages }: { proofs: readonly { id: string }[]; messages: readonly { id: string }[] }): Promise<void> {
   await each(proofs, (one) => ports.remove('proofs', one.id));
-  await each(lates.filter((one) => one.words !== ''), (one) => ports.update('late_acts', one.id, { words: null }));
-  await ports.update('stops', stop.id, { name: null, phone: null, email: null, line1: null, line2: null, postcode: null, place: null, note: null, pin_note: null });
+  await each(messages, (one) => ports.remove('messages', one.id));
+  await ports.create('removals', { stop_id: Number(stop.id) });
 }
 
 export interface Copied {
@@ -432,7 +453,7 @@ export async function copyRounds(ports: Ports, shop: Shop, last: readonly Round[
         line.push(...same);
         matched += same.length;
         left = left.filter((one) => !same.includes(one));
-      } else if (old.sourceTable === null) {
+      } else if (old.sourceTable === null && !old.emptied) {
         line.push(await again(ports, old, day, zone));
         made += 1;
       }

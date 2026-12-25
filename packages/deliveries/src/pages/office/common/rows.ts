@@ -2,6 +2,8 @@
 import type { Place } from '../../../order/way.ts';
 import { stageOf, type Stage } from '../../../shared/stages.ts';
 import type { DataRow } from '../../shared/host.ts';
+import { LATE_WHY, TAKES_BACK } from '../../../shared/late.ts';
+import { inOrder as actsInOrder, lastOf } from '../../../shared/order-of-acts.ts';
 import { momentOf } from './time.ts';
 
 const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
@@ -27,7 +29,7 @@ export function placeOf(value: unknown): Place | null {
   return { lat: at[0], lng: at[1], by: by === 'town' ? 'town' : 'exact' };
 }
 
-export type StopState = 'waiting' | 'planned' | 'on_way' | 'delivered' | 'failed' | 'withdrawn' | 'cancelled';
+export type StopState = 'waiting' | 'planned' | 'on_way' | 'in_doubt' | 'delivered' | 'failed' | 'withdrawn' | 'cancelled';
 export type RunState = 'planning' | 'ready' | 'out' | 'done' | 'closed' | 'dropped';
 
 export interface Stop {
@@ -73,6 +75,8 @@ export interface Stop {
   tries: number;
   pinWrong: boolean;
   pinNote: string;
+  /** A person's details were removed from it. */
+  emptied: boolean;
   createdAt: number | null;
   /** Who put it on its round, and when, where Adminium keeps that. */
   placedBy: string;
@@ -121,6 +125,7 @@ export const stopIn = (row: DataRow): Stop => ({
   tries: count(row['tries_count']),
   pinWrong: yes(row['pin_wrong']),
   pinNote: text(row['pin_note']),
+  emptied: yes(row['emptied']),
   createdAt: momentOf(row['created_at']),
   placedBy: text(row['placed_name']),
   placedAt: momentOf(row['placed_at']),
@@ -262,6 +267,14 @@ const saidIn = (what: Said['what'], row: DataRow): Said => ({
 export const handoverIn = (row: DataRow): Said => saidIn('handover', row);
 export const tryIn = (row: DataRow): Said => saidIn('try', row);
 
+const heard = (one: Said) => ({ receivedAt: one.receivedAt, saidAt: one.saidAt, beside: false, id: Number(one.id) });
+/** The last of these words, by the order the phone and the ledger go by too. */
+export const lastSaid = (said: readonly Said[]): Said | null => lastOf(said, heard);
+/** Said before the other. */
+export const saidBefore = (a: Said, b: Said): boolean => actsInOrder(heard(a), heard(b)) < 0;
+
+/** Why a phone's word stands beside the stop. */
+export type Why = keyof typeof LATE_WHY;
 export interface LateAct {
   id: string;
   stopId: string | null;
@@ -269,8 +282,15 @@ export interface LateAct {
   kind: 'handover' | 'try' | 'start' | 'finish';
   saidAt: number;
   receivedAt: number;
+  /** As the phone said it, in the driver's language. */
   words: string;
-  why: string;
+  why: Why;
+  /** The same in parts. */
+  how: Said['kind'];
+  byCustomer: boolean;
+  toName: string;
+  leftWhere: string;
+  reasonId: string | null;
   open: boolean;
   byId: string | null;
   byName: string;
@@ -284,12 +304,20 @@ export const lateIn = (row: DataRow): LateAct => ({
   saidAt: momentOf(row['said_at']) ?? 0,
   receivedAt: momentOf(row['received_at']) ?? 0,
   words: text(row['words']),
-  why: text(row['why']),
+  why: (text(row['why']) || 'other') as Why,
+  how: text(row['how']) || 'door',
+  byCustomer: yes(row['by_customer']),
+  toName: text(row['to_name']),
+  leftWhere: text(row['left_where']),
+  reasonId: idOf(row['reason_ref']),
   open: text(row['state']) !== 'settled',
   byId: idOf(row['by_id']),
   byName: text(row['by_name']),
   settledBy: text(row['settled_name']),
 });
+
+/** The driver took their own hand-over back. */
+export const takesBack = (act: Pick<LateAct, 'why'>): boolean => (TAKES_BACK as readonly string[]).includes(act.why);
 
 export interface Message {
   id: string;
@@ -321,9 +349,11 @@ export function numbersOf(round: Pick<Round, 'state'>, line: readonly Stop[]): R
   const kept = round.state !== 'planning' && places.every((one) => one > 0) && new Set(places).size === places.length;
   return new Map(line.map((one, at) => [one.id, kept ? one.position! : at + 1] as const));
 }
-export const isOver = (stop: Stop): boolean => stop.state === 'delivered' || stop.state === 'failed';
+export const isOver = (stop: Pick<Stop, 'state'>): boolean => stop.state === 'delivered' || stop.state === 'failed';
+/** Handed over, and taken back by its driver: nobody knows until somebody says what became of it. It is neither done nor still to be driven to. */
+export const inDoubt = (stop: Pick<Stop, 'state'>): boolean => stop.state === 'in_doubt';
 /** Counts for its round: one taken back or cancelled does not. */
-export const rides = (stop: Stop): boolean => ['planned', 'on_way', 'delivered', 'failed'].includes(stop.state);
+export const rides = (stop: Stop): boolean => ['planned', 'on_way', 'in_doubt', 'delivered', 'failed'].includes(stop.state);
 
 export interface Shop {
   settings: Settings;

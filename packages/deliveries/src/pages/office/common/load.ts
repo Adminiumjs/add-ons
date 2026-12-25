@@ -2,7 +2,7 @@
 import type { DataFilter, DataRow } from '../../shared/host.ts';
 import type { Ports } from './ports.ts';
 import { handoverIn, itemIn, lateIn, messageIn, proofIn, roundIn, shopIn, stopIn, tryIn, type Item, type LateAct, type Message, type Proof, type Round, type Said, type Shop, type Stop } from './rows.ts';
-import { addDays } from './time.ts';
+import { addDays, momentOf } from './time.ts';
 
 const inIds = (column: string, ids: readonly (string | null)[]): DataFilter => ({ column, op: 'in', value: [...new Set(ids)].filter((id): id is string => id !== null).map(Number) });
 
@@ -130,6 +130,8 @@ export interface OneStop {
   messages: readonly Message[];
   proofs: readonly Proof[];
   lates: readonly LateAct[];
+  /** When a person's details were removed, and by whom. */
+  removals: readonly { id: string; at: number; byName: string }[];
   follows: readonly Followed[];
 }
 export async function loadStop(ports: Ports, id: string): Promise<OneStop | null> {
@@ -138,12 +140,13 @@ export async function loadStop(ports: Ports, id: string): Promise<OneStop | null
   const rows = await ports.list('stops', asked);
   if (rows[0] === undefined) return null;
   const stop = stopIn(rows[0]);
-  const [items, handed, tried, mails, lates, run, beside] = await Promise.all([
+  const [items, handed, tried, mails, lates, removed, run, beside] = await Promise.all([
     ports.list('stop_items', of),
     ports.list('handovers', of),
     ports.list('tries', of),
     ports.list('messages', of),
     ports.list('late_acts', [{ column: 'stop_ref', op: 'eq', value: Number(id) }]),
+    ports.list('removals', of),
     stop.runId === null ? null : ports.get('runs', stop.runId),
     stop.runId === null ? [] : ports.list('stops', [{ column: 'run_id', op: 'eq', value: Number(stop.runId) }]),
   ]);
@@ -160,6 +163,7 @@ export async function loadStop(ports: Ports, id: string): Promise<OneStop | null
     messages: mails.map(messageIn),
     proofs: [...ofHandovers, ...ofTries].map(proofIn),
     lates: lates.map(lateIn),
+    removals: removed.map((row) => ({ id: String(row['id']), at: momentOf(row['received_at']) ?? 0, byName: String(row['by_name'] ?? '') })),
     follows: [{ table: 'stops', filter: asked, columns: [...STOP_MARKS, 'ended_at', 'run_state'], rows }],
   };
 }
@@ -169,6 +173,8 @@ export interface Unfinished {
   failed: readonly Stop[];
   back: readonly Stop[];
   open: readonly Stop[];
+  /** Handed over, and taken back by the driver: open until somebody says what became of it. */
+  doubt: readonly Stop[];
   /** Every stop a late act speaks of, wherever it stands now. */
   spoken: ReadonlyMap<string, Stop>;
   rounds: ReadonlyMap<string, Round>;
@@ -184,9 +190,10 @@ export async function loadUnfinished(ports: Ports, today: string): Promise<Unfin
   const failed: DataFilter[] = [{ column: 'state', op: 'eq', value: 'failed' }];
   const back: DataFilter[] = [{ column: 'state', op: 'eq', value: 'withdrawn' }, { column: 'run_day', op: 'gte', value: addDays(today, -BACK_DAYS) }];
   const open: DataFilter[] = [{ column: 'state', op: 'in', value: ['planned', 'on_way'] }, { column: 'run_state', op: 'in', value: ['done', 'closed'] }];
-  const [lateRows, failedRows, backRows, openRows, lastRuns] = await Promise.all([ports.list('late_acts', late), ports.list('stops', failed), ports.list('stops', back), ports.list('stops', open), ports.list('runs', [{ column: 'day', op: 'eq', value: addDays(today, -1) }])]);
+  const doubt: DataFilter[] = [{ column: 'state', op: 'eq', value: 'in_doubt' }];
+  const [lateRows, failedRows, backRows, openRows, doubtRows, lastRuns] = await Promise.all([ports.list('late_acts', late), ports.list('stops', failed), ports.list('stops', back), ports.list('stops', open), ports.list('stops', doubt), ports.list('runs', [{ column: 'day', op: 'eq', value: addDays(today, -1) }])]);
   const lates = lateRows.map(lateIn);
-  const known = [...failedRows, ...backRows, ...openRows];
+  const known = [...failedRows, ...backRows, ...openRows, ...doubtRows];
   const missing = lates.flatMap((one) => (one.stopId === null || known.some((row) => String(row['id']) === one.stopId) ? [] : [one.stopId]));
   const more = missing.length === 0 ? [] : await ports.list('stops', [inIds('id', missing)]);
   const spoken = new Map([...known, ...more].map((row) => [String(row['id']), stopIn(row)] as const));
@@ -200,6 +207,7 @@ export async function loadUnfinished(ports: Ports, today: string): Promise<Unfin
     failed: failedRows.map(stopIn).filter((one) => !one.recalled && !asked.has(one.id)),
     back: [...backRows.map(stopIn), ...failedRows.map(stopIn).filter((one) => one.recalled)],
     open: openRows.map(stopIn).filter((one) => !asked.has(one.id)),
+    doubt: doubtRows.map(stopIn),
     spoken,
     rounds: new Map(runs.map((row) => [String(row['id']), roundIn(row)] as const)),
     said: tries.map(tryIn),
@@ -208,6 +216,7 @@ export async function loadUnfinished(ports: Ports, today: string): Promise<Unfin
       { table: 'late_acts', filter: late, columns: ['id', 'state'], rows: lateRows },
       { table: 'stops', filter: failed, columns: STOP_MARKS, rows: failedRows },
       { table: 'stops', filter: open, columns: STOP_MARKS, rows: openRows },
+      { table: 'stops', filter: doubt, columns: STOP_MARKS, rows: doubtRows },
     ],
   };
 }

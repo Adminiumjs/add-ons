@@ -24,6 +24,12 @@ export const DRIVER_READS_OF_A_STOP = [
 ] as const;
 /** The four things of a stop a driver writes. */
 export const DRIVER_WRITES_OF_A_STOP = ['state', 'on_way_said_at', 'pin_wrong', 'pin_note'] as const;
+/** What the office writes of a stop: all but where it came from, what its order gave, and what a removal leaves behind. */
+export const PLANNER_WRITES_OF_A_STOP = [
+  'name', 'phone', 'email', 'language', 'line1', 'line2', 'postcode', 'town', 'country', 'place', 'reference', 'note', 'amount_open', 'currency', 'package_count',
+  'wanted_day', 'window_from', 'window_to', 'changed_at', 'recalled', 'needs_look', 'run_id', 'position', 'released_at', 'loaded_at', 'left_news_at', 'on_way_said_at',
+  'pin_wrong', 'pin_note', 'told_delivered', 'state', 'ended_at', 'outcome', 'again_on',
+] as const;
 export const READER_READS_OF_A_STOP = ['reference', 'town', 'state', 'stage', 'window_from', 'window_to', 'run_day', 'again_on', 'ended_at', 'outcome', 'source_table', 'source_row'] as const;
 
 /** The same rows to read and to change. */
@@ -48,11 +54,13 @@ export const roles: Doc[] = [
       ...all('tries', 'read', 'read_pii', 'create', 'export'),
       ...all('proofs', 'read', 'read_pii', 'create', 'delete'),
       ...all('late_acts', 'read', 'read_pii', 'update'),
+      ...all('removals', 'read', 'create'),
       ...all('addresses', 'read', 'read_pii', 'create', 'update', 'delete'),
-      ...all('messages', 'read', 'read_pii'),
+      ...all('messages', 'read', 'read_pii', 'delete'),
       ...all('stop_receipts', 'read'),
-      ...pages('deliveries-day', 'deliveries-round', 'deliveries-stop', 'deliveries-not-finished', 'deliveries-vans', 'deliveries-setup', 'deliveries-my-round'),
+      ...pages('deliveries-day', 'deliveries-round', 'deliveries-stop', 'deliveries-not-finished', 'deliveries-vans', 'deliveries-setup', 'deliveries-my-round', 'deliveries-where'),
     ],
+    limits: { stops: { writable: [...PLANNER_WRITES_OF_A_STOP], creatable: [...PLANNER_WRITES_OF_A_STOP] } },
   },
   {
     key: 'driver',
@@ -111,7 +119,7 @@ export const roles: Doc[] = [
       late_acts: {
         rows: { read: { reach: 'own', by: 'by_id' } },
         readable: ['stop_ref', 'run_ref', 'kind', 'said_at', 'why', 'state', 'received_at'],
-        creatable: ['stop_ref', 'run_ref', 'kind', 'words', 'why', 'said_at'],
+        creatable: ['stop_ref', 'run_ref', 'kind', 'words', 'how', 'by_customer', 'to_name', 'left_where', 'reason_ref', 'why', 'said_at'],
       },
     },
   },

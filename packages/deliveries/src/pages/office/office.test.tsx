@@ -177,7 +177,7 @@ describe('what was not finished', () => {
       stop(4, 'Sent away', on(1, 4, { ...ended, state: 'failed', outcome: 'refused', ended_at: at('12:00', '2027-03-11'), tries_count: 1 })),
     ]);
     seed('tries', [{ id: 1, stop_id: 3, run_id: 1, reason_id: 1, said_at: at('11:00', '2027-03-11') }, { id: 2, stop_id: 4, run_id: 1, reason_id: 2, said_at: at('12:00', '2027-03-11') }]);
-    seed('late_acts', [{ id: 1, stop_ref: 1, run_ref: 1, kind: 'handover', words: 'Said late', why: 'The round had ended', state: 'open', said_at: at('17:30', '2027-03-11'), received_at: at('07:00'), by_name: 'Ali Kaya' }]);
+    seed('late_acts', [{ id: 1, stop_ref: 1, run_ref: 1, kind: 'handover', words: 'Said late', how: 'door', by_customer: true, why: 'over', state: 'open', said_at: at('17:30', '2027-03-11'), received_at: at('07:00'), by_name: 'Ali Kaya' }]);
   });
 
   it('asks about what was said too late, and ticks only what the shop brings again', async () => {

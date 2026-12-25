@@ -80,10 +80,10 @@ export const handedOver = (stop: Stop, how: Handed, at: number, words: string): 
 });
 
 /** Said beside the stop, because Adminium has it as handed over and takes no other word on it from a driver. */
-const beside = (stop: Stop, why: Why, at: number, words: string): NewLine['op'] => ({
+const beside = (stop: Stop, why: Why, at: number, words: string, reason: Row = {}): NewLine['op'] => ({
   type: 'create',
   table: 'late_acts',
-  values: { stop_ref: keyIn(stop.id), run_ref: keyIn(stop.runId), kind: 'try', why, words: words.slice(0, 500), said_at: isoOf(at) },
+  values: { stop_ref: keyIn(stop.id), run_ref: keyIn(stop.runId), kind: 'try', why, words: words.slice(0, 500), said_at: isoOf(at), ...reason },
   key: newKey(),
 });
 export const pressedByMistake = (stop: Stop, at: number, words: string): NewLine => ({ kind: 'mistake', op: beside(stop, 'mistake', at, words), meta: about(stop, { words }) });
@@ -91,7 +91,7 @@ export const pressedByMistake = (stop: Stop, at: number, words: string): NewLine
 export const notDelivered = (stop: Stop, how: { reasonId: string; note?: string }, at: number, words: string): NewLine => ({
   kind: 'try',
   op: isHandedOver(stop)
-    ? beside(stop, 'not_after_all', at, [words, how.note?.trim() ?? ''].filter(Boolean).join('. '))
+    ? beside(stop, 'not_after_all', at, [words, how.note?.trim() ?? ''].filter(Boolean).join('. '), { reason_ref: keyIn(how.reasonId) })
     : { type: 'create', table: 'tries', values: { stop_id: keyIn(stop.id), reason_id: keyIn(how.reasonId), said_at: isoOf(at), ...filled({ note: how.note?.trim().slice(0, 500) }), ...replaces(stop, 'try') }, key: newKey() },
   meta: about(stop, { words, reason: how.reasonId }),
 });

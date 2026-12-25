@@ -2,8 +2,8 @@
 import type { AddOnTranslate } from '../../shared/host.ts';
 import type { ChipTone } from '../common/parts.tsx';
 import type { OneStop } from '../common/load.ts';
-import type { LateAct, Said, Shop } from '../common/rows.ts';
-import { driverName, handedOver, reasonName, type Say } from '../common/say.ts';
+import { inDoubt, lastSaid, saidBefore, takesBack, type LateAct, type Said, type Shop } from '../common/rows.ts';
+import { driverName, handedOver, reasonName, whyWords, type Say } from '../common/say.ts';
 import { MINUTE } from '../common/time.ts';
 
 export interface Happened {
@@ -22,7 +22,7 @@ export interface Happened {
 
 export const saidWords = (t: AddOnTranslate, shop: Shop, said: Said, name: string, locale: string): string => (said.what === 'handover' ? handedOver(t, said, name) : reasonName(shop, { id: said.reasonId }, locale) || t('shared.office.stop.failed', 'Not delivered'));
 /** The word that counts: the latest one nobody corrected. */
-export const counted = (said: readonly Said[]): Said | null => [...said].filter((one) => !said.some((other) => other.what === one.what && other.replaces === one.id)).sort((a, b) => a.receivedAt - b.receivedAt || Number(a.id) - Number(b.id)).at(-1) ?? null;
+export const counted = (said: readonly Said[]): Said | null => lastSaid(said.filter((one) => !said.some((other) => other.what === one.what && other.replaces === one.id)));
 
 /** Mails by their kind, as the add-on names them. */
 function mailWords(t: AddOnTranslate, kind: string): string {
@@ -35,6 +35,8 @@ function mailWords(t: AddOnTranslate, kind: string): string {
       return t('stop.mail.next', 'on its way');
     case 'done':
       return t('stop.mail.done', 'delivered');
+    case 'undone':
+      return t('stop.mail.undone', 'not delivered after all');
     case 'missed':
       return t('stop.mail.missed', 'not delivered');
     case 'new_day':
@@ -60,19 +62,23 @@ export function historyOf(t: AddOnTranslate, say: Say, shop: Shop, one: OneStop)
   const last = counted(one.said);
   for (const said of one.said) {
     const after = one.said.find((other) => other.what === said.what && other.replaces === said.id) ?? null;
-    const gone = after !== null || (last !== null && last.what !== said.what && last.receivedAt >= said.receivedAt && said.what === 'handover');
+    const gone = after !== null || (last !== null && last.what !== said.what && !saidBefore(last, said) && said.what === 'handover');
+    // Its driver took it back, and nobody answered yet.
+    const doubted = inDoubt(stop) && said === last && said.what === 'handover';
     const sub = [
       said.byOffice ? t('shared.office.byOffice', 'entered by the office') : '',
       said.byName,
       said.receivedAt - said.saidAt > 5 * MINUTE && !said.byOffice ? t('stop.later', 'sent later, received {time}', { time: say.time(said.receivedAt) }) : '',
       after === null ? '' : t('stop.corrected', 'corrected at {time} by {name}', { time: say.time(after.receivedAt), name: after.byName }),
+      doubted ? t('stop.doubted', 'taken back by the driver, so it does not count') : '',
       said.note !== '' && said.note !== saidWords(t, shop, said, stop.name, say.locale) ? said.note : '',
     ];
-    add(`${said.what} ${said.id}`, said.saidAt, gone ? 'circle-x' : said.what === 'handover' ? 'circle-check' : 'circle-x', saidWords(t, shop, said, stop.name, say.locale), sub.filter((word) => word !== '').join(' · '), { gone, strong: !gone && said === last, tone: gone ? 'neutral' : said.what === 'handover' ? 'pos' : 'danger', said });
+    add(`${said.what} ${said.id}`, said.saidAt, gone ? 'circle-x' : said.what === 'handover' ? 'circle-check' : 'circle-x', saidWords(t, shop, said, stop.name, say.locale), sub.filter((word) => word !== '').join(' · '), { gone, strong: !gone && !doubted && said === last, tone: gone ? 'neutral' : doubted ? 'warn' : said.what === 'handover' ? 'pos' : 'danger', said });
   }
   for (const late of one.lates) {
-    add(`late ${late.id}`, late.saidAt, 'circle-alert', t('stop.also', '{name} also said: {words}', { name: late.byName, words: late.words === '' ? lateKind(t, late.kind) : late.words }), [late.why, late.open ? t('stop.notCounted', 'Not counted.') : t('stop.settled', 'Settled by {name}', { name: late.settledBy })].filter((word) => word !== '').join(' · '), { tone: late.open ? 'warn' : 'neutral', late });
+    add(`late ${late.id}`, late.saidAt, 'circle-alert', t('stop.also', '{name} also said: {words}', { name: late.byName, words: late.words === '' ? lateKind(t, late.kind) : late.words }), [whyWords(t, late.why), takesBack(late) && late.open && inDoubt(stop) ? '' : late.open ? t('stop.notCounted', 'Not counted.') : t('stop.settled', 'Settled by {name}', { name: late.settledBy })].filter((word) => word !== '').join(' · '), { tone: late.open ? 'warn' : 'neutral', late });
   }
+  for (const removed of one.removals) add(`removed ${removed.id}`, removed.at, 'eraser', t('stop.removed', 'A person’s details were removed'), removed.byName);
   for (const mail of one.messages) {
     // Without an address none could go out, and the stop says so once, beside "Mail".
     if (stop.email === '' && mail.to === '' && mail.status !== 'sent' && mail.status !== 'queued') continue;

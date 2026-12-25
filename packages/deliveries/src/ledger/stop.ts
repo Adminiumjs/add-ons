@@ -15,6 +15,7 @@
 import type { PostingInput, PostingLine, PostingOutput } from '@adminium/add-on-contracts';
 
 import { amount, type Book, day, isYes, letters, type Read, safely, same, type Values, words } from './book.ts';
+import { wholeAddress } from '../shared/address.ts';
 import { LENGTHS } from './lengths.ts';
 
 const OPEN = ['waiting', 'planned', 'on_way', 'in_doubt', 'failed'];
@@ -67,7 +68,8 @@ export function address(input: PostingInput): PostingOutput {
     for (const line of book.input.lines) {
       const found = theStop(book);
       // Nothing to write it on, or it is over: where a parcel was handed over is not changed afterwards.
-      if (found === undefined || !isOpen(found)) continue;
+      // Nor does a person come back whose details were removed here.
+      if (found === undefined || !isOpen(found) || isYes(found['emptied'])) continue;
       const { inputs } = line;
       const text = (name: keyof typeof LENGTHS): string | null => words(inputs[name], LENGTHS[name]);
       const set: Values = {
@@ -89,6 +91,7 @@ export function address(input: PostingInput): PostingOutput {
       const changed = before && ['name', 'phone', 'note', ...WHERE].some((column) => !same(found[column], set[column]));
       book.update(line, 'stops', found, {
         ...set,
+        address_given: wholeAddress(set),
         // A pin belongs to an address, so it goes with it.
         ...(moved ? { place: null } : {}),
         ...(changed && ['ready', 'out'].includes(String(book.one('runs', found['run_id'])?.['state'])) ? { changed_at: book.input.now } : {}),

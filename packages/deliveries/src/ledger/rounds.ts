@@ -5,6 +5,7 @@
  */
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
+import { HOLDS_PEOPLE, MARKED } from '../shared/forget.ts';
 import { heardIn, inOrder, lastOf } from '../shared/order-of-acts.ts';
 import { isYes, type Read, safely, same } from './book.ts';
 
@@ -43,6 +44,22 @@ export function end(input: PostingInput): PostingOutput {
       ended_at: said ?? input.now,
       outcome: how === null ? String(reason?.['code'] ?? reason?.['name'] ?? '') || null : String(how as string),
     });
+  });
+}
+
+/** Everything of a stop that says who somebody is. What was delivered, when and by whom stays; pictures and mails are taken away before, for no answer of a ledger deletes a row. */
+export function forget(input: PostingInput): PostingOutput {
+  return safely(input, (book) => {
+    const [line] = input.lines;
+    if (line === undefined) return;
+    for (const table of ['stops', 'handovers', 'tries', 'late_acts'] as const) {
+      const marked = (MARKED as readonly string[]).includes(table);
+      for (const row of book.read(table)) {
+        const full = HOLDS_PEOPLE[table].filter((column) => (row[column] ?? null) !== null);
+        if (full.length === 0 && table !== 'stops') continue;
+        book.update(line, table, row, { ...Object.fromEntries(full.map((column) => [column, null])), ...(marked ? { emptied: true } : {}) });
+      }
+    }
   });
 }
 

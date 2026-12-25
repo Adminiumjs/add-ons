@@ -68,6 +68,8 @@ function drawn(t: AddOnTranslate, state: StopState, recalled: boolean): ReactEle
       return <Chip icon="calendar">{t('shared.office.stop.planned', 'Planned')}</Chip>;
     case 'on_way':
       return <Chip tone="info" icon="navigation">{t('shared.office.stop.onWay', 'On its way')}</Chip>;
+    case 'in_doubt':
+      return <Chip tone="warn" icon="circle-help">{t('shared.office.stop.inDoubt', 'Being checked')}</Chip>;
     case 'delivered':
       return <Chip tone="pos" icon="check">{t('shared.office.stop.delivered', 'Delivered')}</Chip>;
     case 'failed':

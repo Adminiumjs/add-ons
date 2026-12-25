@@ -2,6 +2,7 @@
 import type { OfAct } from './acts.ts';
 import { momentOf } from './clock.ts';
 import type { FollowUp, QueueLine, QueueSaved, QueueSession, Row } from './kept/offline.ts';
+import { heardIn, lastOf } from '../../shared/order-of-acts.ts';
 import { newKey } from './ports.ts';
 import { idOf, metaOf, text, type Why } from './round.ts';
 
@@ -99,9 +100,8 @@ export async function afterRefused(line: QueueLine, session: QueueSession): Prom
   else {
     if (stop !== undefined && (line.kind === 'handover' || line.kind === 'try')) {
       const said = await Promise.all((['handovers', 'tries'] as const).map((table) => session.list(table, { where: { column: 'stop_id', op: 'eq', value: stop }, limit: 200 })));
-      const rows = said.flatMap((one) => one.rows).filter((row) => idOf(row['run_id']) === run).sort((a, b) => (momentOf(b['received_at']) ?? 0) - (momentOf(a['received_at']) ?? 0));
-      const other = rows[0];
-      if (other !== undefined) {
+      const other = lastOf(said.flatMap((one) => one.rows).filter((row) => idOf(row['run_id']) === run), heardIn);
+      if (other !== null) {
         why = 'already';
         found = { by: text(other['by_name']), at: text(other['said_at']) };
       }
@@ -111,5 +111,9 @@ export async function afterRefused(line: QueueLine, session: QueueSession): Prom
   }
   const values: Row = { run_ref: Number(run), kind, why, words: (words ?? '').slice(0, 500), said_at: line.op.values?.['said_at'] ?? line.op.values?.['left_said_at'] ?? line.op.values?.['back_said_at'] ?? line.madeAt };
   if (stop !== undefined) values['stop_ref'] = Number(stop);
+  // What was entered, in parts too: the office can then count it as it was meant.
+  const { kind: how, by_customer, to_name, left_where, reason_id } = line.op.values ?? {};
+  if (line.kind === 'handover') Object.assign(values, { how, by_customer: by_customer === true, ...(to_name === undefined ? {} : { to_name }), ...(left_where === undefined ? {} : { left_where }) });
+  if (line.kind === 'try' && reason_id !== undefined) values['reason_ref'] = Number(reason_id);
   return { meta: { why, ...found }, lines: [{ kind: 'late', op: { type: 'create', table: 'late_acts', values, key: newKey() }, meta: { run, ...(stop === undefined ? {} : { stop }), of: line.id }, quiet: true }] };
 }

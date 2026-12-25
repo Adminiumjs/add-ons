@@ -19,14 +19,14 @@ export interface Screen {
 }
 
 export const SCREENS: readonly Screen[] = [
-  { ref: 'deliveries-day', file: 'office/day', title: 'Delivery day', icon: 'calendar-days', order: 10 },
+  { ref: 'deliveries-day', file: 'office/day', title: 'Day board', icon: 'columns-2', order: 10 },
   { ref: 'deliveries-round', file: 'office/round', title: 'Round', icon: 'route', order: 11, detail: true, hidden: true },
   { ref: 'deliveries-stop', file: 'office/stop', title: 'Stop', icon: 'map-pin', order: 12, detail: true, hidden: true },
-  { ref: 'deliveries-not-finished', file: 'office/not-finished', title: 'Not finished', icon: 'circle-alert', order: 20 },
+  { ref: 'deliveries-not-finished', file: 'office/not-finished', title: 'Not finished', icon: 'clipboard-list', order: 20 },
   { ref: 'deliveries-vans', file: 'vans/vans', title: 'Vans', icon: 'truck', order: 30, detail: true },
   { ref: 'deliveries-my-round', file: 'driver/my-round', title: 'My round', icon: 'navigation', order: 40, detail: true },
   { ref: 'deliveries-where', file: 'office/where', title: 'Where is it', icon: 'search', order: 50 },
-  { ref: 'deliveries-setup', file: 'setup/setup', title: 'Deliveries setup', icon: 'settings', order: 60 },
+  { ref: 'deliveries-setup', file: 'setup/setup', title: 'Deliveries setup', icon: 'sliders-horizontal', order: 60 },
 ];
 
 /** `office/not-finished` is built to `dist/pages/not-finished.js`. */

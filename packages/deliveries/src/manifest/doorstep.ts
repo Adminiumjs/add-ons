@@ -7,23 +7,12 @@
  * heard it at. Everything is let go by the server's: a phone whose clock is
  * years ahead would otherwise keep a picture of somebody's door for years.
  */
-import { bool, choice, createdAt, empty, en, fk, int, isLate, moment, personal, picture, pk, sentOnce, stamped, becomes, text, worked, type Doc } from './build.ts';
+import { all, any, becomes, bool, choice, createdAt, empty, en, eq, fk, int, isLate, moment, personal, picture, pk, sentOnce, stamped, text, worked, yes, type Doc } from './build.ts';
+import { LATE_WHY, TAKES_BACK } from '../shared/late.ts';
 import { STOP_KEPT_DAYS, STOP_STATES } from './stops.ts';
 
 export const PROOF_KEPT_DAYS = 90;
 export const LATE_ACT_KEPT_DAYS = 90;
-
-/** Why a phone's message stands beside the stop and not on it. The first four are refusals. */
-export const LATE_WHY = {
-  already: 'Somebody else had said what became of this stop',
-  moved: 'The round or the stop was no longer with this driver',
-  over: 'The round had ended',
-  other: 'Adminium did not take it',
-  mistake: 'Handed over was pressed by mistake',
-  not_after_all: 'Not handed over after all',
-};
-/** The two that take the driver's own hand-over back: the stop is in doubt until the office answers. */
-export const TAKES_BACK = ['mistake', 'not_after_all'] as const;
 
 const by = (): Doc[] => [
   text('by_id', 'Entered by', 36, { nullable: true, rules: { staff: true, stamp: { set: 'user-id', on: 'create' } } }),
@@ -52,6 +41,10 @@ const keptFrom = (): Doc[] => [
   // Now, or the stop's end where that is earlier. Not worked out from `received_at`: a moment is found before the row's other stamps are written, and an empty one would keep the row for good.
   moment('kept_from', 'Kept from', stamped({ addMinutes: { minutes: 0, notAfter: { column: 'stop_closed_at' } } }, 'create')),
 ];
+/** Written by a removal alone. What the row says of the delivery still counts; that something was taken out of it can be seen, and not what. */
+const emptied = bool('emptied', 'A person’s details were removed', false);
+/** The kinds of hand-over. */
+export const HOW = { door: 'At the door', neighbour: 'To a neighbour', left: 'Left somewhere', counter: 'At the counter' };
 const ofTheRound: Doc[] = [{ via: 'run_id' }];
 const runCopied = fk('run_id', 'Round', 'runs', { nullable: true, rules: { copy: { via: 'stop_id', from: 'run_id', mode: 'always' } } });
 
@@ -68,13 +61,15 @@ export const handovers: Doc = {
     pk,
     fk('stop_id', 'Stop', 'stops'),
     runCopied,
-    choice('kind', 'How', { door: 'At the door', neighbour: 'To a neighbour', left: 'Left somewhere', counter: 'At the counter' }),
+    choice('kind', 'How', HOW),
     // The large first answer on the phone: the person the stop names took it, so no name is written twice.
     bool('by_customer', 'The customer took it', false),
     text('to_name', 'Who took it', 120, personal({ requiredWhen: { column: 'needs_name', in: [1] } })),
-    worked('needs_name', 'Needs a name', { if: [{ or: [{ eq: ['kind', 'neighbour'] }, { and: [{ eq: ['kind', 'door'] }, { eq: ['by_customer', false] }] }] }, 1, 0] }),
-    text('left_where', 'Left where', 200, personal({ requiredWhen: { column: 'kind', in: ['left'] } })),
+    yes('needs_name', 'Needs a name', all(eq('emptied', false), any(eq('kind', 'neighbour'), all(eq('kind', 'door'), eq('by_customer', false))))),
+    text('left_where', 'Left where', 200, personal({ requiredWhen: { column: 'needs_where', in: [1] } })),
+    yes('needs_where', 'Needs a place', all(eq('emptied', false), eq('kind', 'left'))),
     text('note', 'Note', 500, personal()),
+    emptied,
     bool('by_office', 'Entered by the office', false),
     ...once('handovers'),
     ...said(),
@@ -100,6 +95,7 @@ export const tries: Doc = {
     runCopied,
     fk('reason_id', 'Reason', 'fail_reasons'),
     text('note', 'Note', 500, personal()),
+    emptied,
     bool('by_office', 'Entered by the office', false),
     // A new row moves its stop whoever adds it, so who may take "delivered" back is asked of the row: only the office does with a try, a driver says it beside the stop.
     choice('stop_was', 'The stop was', STOP_STATES, { nullable: true, rules: { copy: { via: 'stop_id', from: 'state', mode: 'always' } } }),
@@ -150,6 +146,12 @@ export const lateActs: Doc = {
     choice('kind', 'What the driver did', { handover: 'Handed over', try: 'Could not deliver', start: 'Started the round', finish: 'Finished the round' }),
     moment('said_at', 'When, as the phone says'),
     text('words', 'What was entered', 500, personal()),
+    // The same in parts, so that the office can count it as it was meant.
+    choice('how', 'How', HOW, empty),
+    bool('by_customer', 'The customer took it', false),
+    text('to_name', 'Who took it', 120, personal()),
+    text('left_where', 'Left where', 200, personal()),
+    int('reason_ref', 'Number of the reason', empty),
     choice('why', 'Why it stands here', LATE_WHY, empty),
     choice('state', 'State', { open: 'Open', settled: 'Settled' }, { default: 'open' }),
     moment('received_at', 'Heard', stamped('now', 'create')),
@@ -157,6 +159,21 @@ export const lateActs: Doc = {
     text('settled_name', 'Settled by', 120, stamped('user-name', becomes('state', 'settled'))),
     sentOnce,
   ],
+};
+
+/**
+ * A person asked for their details to go. The row says who removed them and
+ * when, never what; adding it empties the stop and all that was said of it.
+ */
+export const removals: Doc = {
+  ref: 'removals',
+  label: en('Removal of details'),
+  labelPlural: en('Removals of details'),
+  indexes: [['stop_id']],
+  belongs: [{ via: 'stop_id' }],
+  expire: { after: 'kept_from', days: STOP_KEPT_DAYS - 1 },
+  postings: [{ id: 'forget', into: { addOn: 'deliveries', ledger: 'rounds', action: 'forget' }, post: { on: { create: true } }, map: { stop: 'stop_id' } }],
+  columns: [pk, fk('stop_id', 'Stop', 'stops'), moment('received_at', 'When', stamped('now', 'create')), ...by(), sentOnce, ...keptFrom(), createdAt],
 };
 
 export const ADDRESS_KEPT_DAYS = 730;

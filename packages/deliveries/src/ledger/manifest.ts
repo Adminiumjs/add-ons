@@ -9,6 +9,7 @@
  * the order it came from.
  */
 import { choice, empty, en, int, moment, pk, text, type Doc } from '../manifest/build.ts';
+import { HOLDS_PEOPLE } from '../shared/forget.ts';
 
 export const stopReceipts: Doc = {
   ref: 'stop_receipts',
@@ -37,7 +38,7 @@ export const stopReceipts: Doc = {
 
 /** The columns an app may hand over that a later change of the order writes again, at most twenty with the code's own. */
 export const REWRITTEN = ['name', 'phone', 'email', 'line1', 'line2', 'postcode', 'town', 'country', 'note', 'amount_open', 'wanted_day', 'window_from', 'window_to'] as const;
-const OWN = ['place', 'state', 'changed_at', 'recalled', 'needs_look'] as const;
+const OWN = ['place', 'state', 'changed_at', 'recalled', 'needs_look', 'address_given'] as const;
 
 const settings = { as: 'set', table: 'settings', by: [{ column: 'id', from: 'setting.id' }] };
 /** Every stop this order ever had here: the newest is the one that counts. */
@@ -101,13 +102,19 @@ export const ledgers: Doc[] = [
     id: 'rounds',
     receipts: 'stop_receipts',
     refusal: 'value',
-    writes: { stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'state'] } } },
+    writes: {
+      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'state', ...HOLDS_PEOPLE.stops, 'emptied'] } },
+      handovers: { update: { by: ['id'], set: [...HOLDS_PEOPLE.handovers, 'emptied'] } },
+      tries: { update: { by: ['id'], set: [...HOLDS_PEOPLE.tries, 'emptied'] } },
+      late_acts: { update: { by: ['id'], set: [...HOLDS_PEOPLE.late_acts] } },
+    },
     actions: {
       round: {
         inputs: { what: 'text' },
         phases: ['post', 'reverse'],
         reads: [{ as: 'run', table: 'runs', by: [{ column: 'id', from: 'source.row' }] }, { as: 'stops', table: 'stops', by: [{ column: 'run_id', from: 'run.id' }], limit: 500 }],
         locks: [{ read: 'run', column: 'id', table: 'runs' }],
+        writes: ['stops'],
       },
       end: {
         inputs: { stop: 'link', how: 'text?', reason: 'link?' },
@@ -120,6 +127,7 @@ export const ledgers: Doc[] = [
           { as: 'reason', table: 'fail_reasons', by: [{ column: 'id', from: 'input.reason' }] },
         ],
         locks: [{ read: 'stop', column: 'id', table: 'stops' }],
+        writes: ['stops'],
       },
       /** A driver takes their own hand-over back, beside the stop: until the office answers it is not delivered, and not failed either. */
       doubt: {
@@ -131,6 +139,19 @@ export const ledgers: Doc[] = [
           { as: 'handovers', table: 'handovers', by: [{ column: 'stop_id', from: 'stop.id' }], limit: 100 },
         ],
         locks: [{ read: 'stop', column: 'id', table: 'stops' }],
+        writes: ['stops'],
+      },
+      /** A person's details go, from the stop and from every row that was written about it. */
+      forget: {
+        inputs: { stop: 'link' },
+        phases: ['post'],
+        reads: [
+          { as: 'stops', table: 'stops', by: [{ column: 'id', from: 'input.stop' }] },
+          { as: 'handovers', table: 'handovers', by: [{ column: 'stop_id', from: 'stops.id' }], limit: 200 },
+          { as: 'tries', table: 'tries', by: [{ column: 'stop_id', from: 'stops.id' }], limit: 200 },
+          { as: 'late_acts', table: 'late_acts', by: [{ column: 'stop_ref', from: 'stops.id' }], limit: 200 },
+        ],
+        locks: [{ read: 'stops', column: 'id', table: 'stops' }],
       },
     },
   },

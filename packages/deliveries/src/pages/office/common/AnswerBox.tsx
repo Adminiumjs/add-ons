@@ -10,11 +10,11 @@ import { momentIn, timeAt } from './time.ts';
 
 type How = 'customer' | 'other' | 'neighbour' | 'left' | 'counter' | 'failed';
 
-export function AnswerBox({ t, say, shop, stop, title, day, at, busy, onSave, onClose }: { t: AddOnTranslate; say: Say; shop: Shop; stop: Stop; title: string; day: string; at: number; busy: boolean; onSave: (given: Answer, at: number) => void; onClose: () => void }): ReactNode {
+export function AnswerBox({ t, say, shop, stop, title, day, at, busy, first = 'customer', reason = null, onSave, onClose }: { t: AddOnTranslate; say: Say; shop: Shop; stop: Stop; title: string; day: string; at: number; busy: boolean; first?: How; reason?: string | null; onSave: (given: Answer, at: number) => void; onClose: () => void }): ReactNode {
   const reasons = shop.reasons.filter((one) => one.active);
-  const [kind, setKind] = useState<How>('customer');
+  const [kind, setKind] = useState<How>(first);
   const [words, setWords] = useState('');
-  const [reasonId, setReason] = useState(reasons[0]?.id ?? '');
+  const [reasonId, setReason] = useState(reasons.find((one) => one.id === reason)?.id ?? reasons[0]?.id ?? '');
   const [note, setNote] = useState('');
   const [time, setTime] = useState(timeAt(say.zone, at));
   const kinds: { value: How; label: string }[] = [

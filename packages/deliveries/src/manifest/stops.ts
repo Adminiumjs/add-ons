@@ -18,6 +18,7 @@
  * then the round out of the row (`src/shared/on-a-round.ts` makes them).
  */
 import { all, amount, any, becomes, bool, choice, createdAt, day, empty, en, eq, fk, int, isLate, moment, money, oneOf, personal, pk, stamped, text, worked, yes, type Doc } from './build.ts';
+import { WHOLE_ADDRESS } from '../shared/address.ts';
 import { STAGE } from '../shared/stages.ts';
 
 export const STOP_KEPT_DAYS = 400;
@@ -110,6 +111,11 @@ export const stops: Doc = {
     text('country', 'Country', 2, empty),
     { ref: 'place', type: 'json', label: en('Place on the map'), ...personal({ place: true }) },
     text('address_key', 'Address in short', 160, personal({ formula: { join: ['postcode', 'line1'] }, normalize: 'code' })),
+    // An order's address is the order's: the shop is asked, not the office. What the order gave is kept beside what the row says, and a save that makes the two differ is refused.
+    text('address_said', 'Whole address', 600, personal({ formula: { join: [...WHOLE_ADDRESS] } })),
+    text('address_given', 'Whole address, as the order gave it', 600, personal()),
+    worked('address_ok', 'Address as in its order', { if: [any({ isNull: 'address_given' }, { same: ['address_said', 'address_given'] }), 1, 0] }, { rules: { personal: true, validation: { min: 1 } } }),
+    bool('emptied', 'A person’s details were removed', false),
     // What.
     text('reference', 'Reference', 80),
     text('note', 'Note for the driver', 500, personal()),
@@ -133,6 +139,8 @@ export const stops: Doc = {
     int('position', 'Place in the round', empty),
     choice('run_state', 'State of the round', RUN_STATES_COPIED, { nullable: true, rules: { copy: { via: 'run_id', from: 'state', mode: 'always', follow: true, clearsWithLink: true } } }),
     day('run_day', 'Day of the round', { nullable: true, rules: { copy: { via: 'run_id', from: 'day', mode: 'always', follow: true, clearsWithLink: true } } }),
+    text('placed_name', 'Put on its round by', 120, stamped('user-name', becomes('state', 'planned'))),
+    moment('placed_at', 'Put on its round', stamped('now', becomes('state', 'planned'))),
     // Written for each stop when its round is let out and when it leaves: what the customer's messages wait for.
     moment('released_at', 'Its round was released', empty),
     moment('loaded_at', 'Left with the van', empty),

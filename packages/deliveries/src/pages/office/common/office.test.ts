@@ -154,7 +154,7 @@ describe('what is said of a stop', () => {
     expect(counted([first, second])).toBe(second);
     expect(counted([])).toBeNull();
     const failed = tryIn({ id: 1, stop_id: 1, reason_id: 1, by_office: true, said_at: at, received_at: '2027-03-12T10:05:00Z' });
-    const story = historyOf(words, say, shop, { stop: stop(1, { state: 'failed', name: 'Anna' }), round: null, beside: [], items: [], said: [first, failed], messages: [], proofs: [], lates: [], follows: [] });
+    const story = historyOf(words, say, shop, { stop: stop(1, { state: 'failed', name: 'Anna' }), round: null, beside: [], items: [], said: [first, failed], messages: [], proofs: [], lates: [], removals: [], follows: [] });
     expect(story.map((one) => [one.words, one.gone])).toEqual(expect.arrayContaining([['Anna took it', true], ['Nobody there', false]]));
   });
 });

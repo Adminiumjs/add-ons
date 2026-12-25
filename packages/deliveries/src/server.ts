@@ -5,10 +5,10 @@
  */
 import type { PostingInput, PostingOutput, PostingRowsProvider } from '@adminium/add-on-contracts';
 
-import { doubt, end, round } from './ledger/rounds.ts';
+import { doubt, end, forget, round } from './ledger/rounds.ts';
 import { address, lines, stop } from './ledger/stop.ts';
 
-const ACTIONS: Readonly<Record<string, (input: PostingInput) => PostingOutput>> = { 'stops.stop': stop, 'stops.address': address, 'stops.line': lines, 'rounds.round': round, 'rounds.end': end, 'rounds.doubt': doubt };
+const ACTIONS: Readonly<Record<string, (input: PostingInput) => PostingOutput>> = { 'stops.stop': stop, 'stops.address': address, 'stops.line': lines, 'rounds.round': round, 'rounds.end': end, 'rounds.doubt': doubt, 'rounds.forget': forget };
 
 function rows(input: PostingInput): PostingOutput {
   if (input.mode === 'words') return { rows: [], words: [] };

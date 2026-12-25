@@ -6,7 +6,7 @@ import type { Window } from '../common/acts.ts';
 import { choices } from '../common/choices.ts';
 import { Btn, Chip, Dot, Icon, Note, Num, Pick, Pop, Refused, RunChip, StopChip } from '../common/parts.tsx';
 import { ReleaseBox, tells, whyNot, withoutWindow } from '../common/Release.tsx';
-import { inOrder, isOver, type Round, type Shop, type Stop } from '../common/rows.ts';
+import { inDoubt, inOrder, isOver, rides, type Round, type Shop, type Stop } from '../common/rows.ts';
 import { nameOf, type Say } from '../common/say.ts';
 import { lineOf, outside } from '../common/way.ts';
 import { roundPath, stopPath } from '../common/where.ts';
@@ -92,7 +92,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
           {round.state !== 'out' ? null : (
             <>
               <Dot />
-              {t('shared.office.doneOf', '{done} of {all}', { done: say.number(line.over.length), all: say.number(shown.length) })}
+              {t('shared.office.doneOf', '{done} of {all}', { done: say.number(line.over.filter(isOver).length), all: say.number(shown.length) })}
             </>
           )}
           {round.state !== 'done' && round.state !== 'closed' ? null : (
@@ -148,7 +148,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
             {t('shared.office.back', 'Back to planning')}
           </Btn>
         ) : null}
-        {round.state === 'planning' && stops.every((one) => !['planned', 'on_way', 'failed', 'delivered'].includes(one.state)) ? (
+        {round.state === 'planning' && !stops.some(rides) ? (
           <Btn look="g w" icon="trash-2" disabled={busy} onClick={onDrop}>
             {t('shared.office.drop', 'Remove this round')}
           </Btn>
@@ -184,9 +184,9 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
                   {tight ? null : <Dot />}
                   <span style={{ whiteSpace: 'nowrap', ...(tight ? { display: 'block' } : {}) }}>{stop.from === null || stop.to === null ? t('shared.office.noWindow', 'no window') : <Num>{say.span(stop.from, stop.to)}</Num>}</span>
                 </span>
-                {stop.changedAt !== null && !isOver(stop) && !stop.recalled ? <Chip tone="info" icon="pencil">{t('shared.office.changed', 'Changed {time}', { time: say.time(stop.changedAt) })}</Chip> : null}
+                {stop.changedAt !== null && !isOver(stop) && !inDoubt(stop) && !stop.recalled ? <Chip tone="info" icon="pencil">{t('shared.office.changed', 'Changed {time}', { time: say.time(stop.changedAt) })}</Chip> : null}
               </span>
-              {isOver(stop) || stop.recalled || stop.state === 'on_way' ? (
+              {isOver(stop) || inDoubt(stop) || stop.recalled || stop.state === 'on_way' ? (
                 <StopChip t={t} state={stop.state} recalled={stop.recalled} small={tight} />
               ) : stop.place === null && there?.at === null ? (
                 <Chip tone="warn" icon="map-pin-off">{t('shared.office.noPin', 'No pin')}</Chip>

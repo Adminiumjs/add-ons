@@ -1,12 +1,14 @@
 /** A round as the van drives it: its stops as doors, from its depot and back. */
 import { suggest } from '../../../order/suggest.ts';
 import { walk, type Door, type Start, type Way } from '../../../order/way.ts';
-import { depotOf, inOrder, isOver, numbersOf, type Round, type Shop, type Stop } from './rows.ts';
+import { depotOf, inDoubt, inOrder, isOver, numbersOf, type Round, type Shop, type Stop } from './rows.ts';
 
 export const doorOf = (stop: Stop): Door => ({ id: stop.id, place: stop.place, door: stop.door, from: stop.from, to: stop.to });
 
+const wasThere = (stop: Stop): boolean => isOver(stop) || inDoubt(stop);
+
 export interface Line {
-  /** Done or given up: they stay where they are. */
+  /** Done, given up or in doubt: the van was there, and they stay where they are. */
   over: readonly Stop[];
   /** Still to be driven to, in their order. */
   open: readonly Stop[];
@@ -17,11 +19,11 @@ export interface Line {
 
 /** Those that ride along, the open ones walked from where the van is: the yard, or the last door somebody answered for. */
 export function lineOf(shop: Shop, round: Round, stops: readonly Stop[]): Line {
-  const line = stops.filter((one) => one.state === 'planned' || one.state === 'on_way' || isOver(one)).sort(inOrder);
-  const over = line.filter(isOver).sort((a, b) => (a.endedAt ?? 0) - (b.endedAt ?? 0));
-  const open = line.filter((one) => !isOver(one));
+  const line = stops.filter((one) => one.state === 'planned' || one.state === 'on_way' || wasThere(one)).sort(inOrder);
+  const over = line.filter(wasThere).sort((a, b) => (a.endedAt ?? 0) - (b.endedAt ?? 0));
+  const open = line.filter((one) => !wasThere(one));
   const home = depotOf(shop, round)?.place ?? null;
-  const last = over.filter((one) => one.place !== null).at(-1);
+  const last = over.filter((one) => one.place !== null && one.endedAt !== null).at(-1);
   const start: Start = round.state === 'out' ? { place: last?.place ?? home, at: last?.endedAt ?? round.leftAt ?? round.startsAt, home } : { place: home, at: round.startsAt };
   return { over, open, numbers: numbersOf(round, round.state === 'out' ? line : [...over, ...open]), start, way: walk(start, open.map(doorOf)) };
 }

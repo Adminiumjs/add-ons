@@ -29,6 +29,7 @@ export function usePorts(): Ports {
     late_acts: useWrite('late_acts'),
     addresses: useWrite('addresses'),
     proofs: useWrite('proofs'),
+    removals: useWrite('removals'),
   };
   const latest = useRef(at);
   latest.current = at;

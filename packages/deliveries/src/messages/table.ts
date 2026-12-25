@@ -47,7 +47,7 @@ const written = (column: string, where?: Doc): Doc => ({ link: 'stop_id', onChan
 const turns = (column: string, to: string | boolean, where?: Doc): Doc => ({ link: 'stop_id', onChange: { table: 'stops', column, to, ...(where === undefined ? {} : { where }) } });
 const becomes = (to: string, where?: Doc): Doc => turns('state', to, where);
 /** Held for a moment, dropped where the stop is no longer what the mail says, and one for all that was said of it meanwhile. */
-const settles = (state: string, ...drop: Doc[]): Doc => ({ batchMinutes: SETTLES_MINUTES, dropWhen: [{ column: 'state', in: Object.keys(STOP_STATES).filter((one) => one !== state), reason: 'no-longer-needed' }, ...drop] });
+const settles = (state: string, minutes: number, ...drop: Doc[]): Doc => ({ batchMinutes: minutes, dropWhen: [{ column: 'state', in: Object.keys(STOP_STATES).filter((one) => one !== state), reason: 'no-longer-needed' }, ...drop] });
 const told = (value: boolean): Doc => ({ table: 'stops', set: { told_delivered: value } });
 
 export const outbox: Doc = {
@@ -62,13 +62,13 @@ export const outbox: Doc = {
   producers: [
     { kind: 'planned', repeat: true, ...gate('tell_planned'), ...written('released_at', { column: 'released_at', isNull: false }) },
     { kind: 'left', repeat: true, ...gate('tell_left'), ...written('left_news_at', { column: 'left_news_at', isNull: false }) },
-    // An hour-old "on the way" from a phone that had no line helps nobody.
-    { kind: 'next', repeat: true, ...gate('tell_next'), ...becomes('on_way', { column: 'on_way_fresh', eq: 1 }) },
-    { kind: 'done', ...gate('tell_done'), ...settles('delivered', { column: 'told_delivered', eq: true, reason: 'no-longer-needed' }), ...becomes('delivered', { column: 'told_delivered', eq: false }), onSent: told(true) },
+    // An hour-old "on the way" from a phone that had no line helps nobody, and neither does one that comes with "delivered": a phone sends both at once when it finds its line again.
+    { kind: 'next', ...gate('tell_next'), ...settles('on_way', 1), ...becomes('on_way', { column: 'on_way_fresh', eq: 1 }) },
+    { kind: 'done', ...gate('tell_done'), ...settles('delivered', SETTLES_MINUTES, { column: 'told_delivered', eq: true, reason: 'no-longer-needed' }), ...becomes('delivered', { column: 'told_delivered', eq: false }), onSent: told(true) },
     // Doubted after the mail had gone, or the mail gone in the moment it was doubted. No switch turns this off: it takes back what was said.
-    { kind: 'undone', ...settles('in_doubt'), ...becomes('in_doubt', { column: 'told_delivered', eq: true }), onSent: told(false) },
-    { kind: 'undone', ...settles('in_doubt'), ...turns('told_delivered', true, { column: 'state', eq: 'in_doubt' }), onSent: told(false) },
-    { kind: 'missed', ...gate('tell_missed'), ...settles('failed'), ...becomes('failed'), onSent: told(false) },
+    { kind: 'undone', ...settles('in_doubt', SETTLES_MINUTES), ...becomes('in_doubt', { column: 'told_delivered', eq: true }), onSent: told(false) },
+    { kind: 'undone', ...settles('in_doubt', SETTLES_MINUTES), ...turns('told_delivered', true, { column: 'state', eq: 'in_doubt' }), onSent: told(false) },
+    { kind: 'missed', ...gate('tell_missed'), ...settles('failed', SETTLES_MINUTES), ...becomes('failed'), onSent: told(false) },
     { kind: 'new_day', repeat: true, ...gate('tell_missed'), ...written('again_on', { column: 'again_on', isNull: false }) },
   ],
 };

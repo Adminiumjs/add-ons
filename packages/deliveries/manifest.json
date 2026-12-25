@@ -2079,6 +2079,83 @@
             }
           },
           {
+            "ref": "address_said",
+            "type": "text",
+            "maxLength": 600,
+            "label": {
+              "en-US": "Whole address"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "formula": {
+                "join": [
+                  "line1",
+                  ", ",
+                  "postcode",
+                  " ",
+                  "town",
+                  ", ",
+                  "line2",
+                  "country"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "address_given",
+            "type": "text",
+            "maxLength": 600,
+            "label": {
+              "en-US": "Whole address, as the order gave it"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "address_ok",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Address as in its order"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "isNull": "address_given"
+                      },
+                      {
+                        "same": [
+                          "address_said",
+                          "address_given"
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              },
+              "personal": true,
+              "validation": {
+                "min": 1
+              }
+            }
+          },
+          {
+            "ref": "emptied",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "A person’s details were removed"
+            }
+          },
+          {
             "ref": "reference",
             "type": "text",
             "maxLength": 80,
@@ -2307,6 +2384,45 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "placed_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Put on its round by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "planned"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "placed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Put on its round"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "planned"
+                  ]
+                }
               }
             }
           },
@@ -3391,25 +3507,35 @@
               "formula": {
                 "if": [
                   {
-                    "or": [
+                    "and": [
                       {
                         "eq": [
-                          "kind",
-                          "neighbour"
+                          "emptied",
+                          false
                         ]
                       },
                       {
-                        "and": [
+                        "or": [
                           {
                             "eq": [
                               "kind",
-                              "door"
+                              "neighbour"
                             ]
                           },
                           {
-                            "eq": [
-                              "by_customer",
-                              false
+                            "and": [
+                              {
+                                "eq": [
+                                  "kind",
+                                  "door"
+                                ]
+                              },
+                              {
+                                "eq": [
+                                  "by_customer",
+                                  false
+                                ]
+                              }
                             ]
                           }
                         ]
@@ -3433,9 +3559,41 @@
             "rules": {
               "personal": true,
               "requiredWhen": {
-                "column": "kind",
+                "column": "needs_where",
                 "in": [
-                  "left"
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "needs_where",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Needs a place"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "emptied",
+                          false
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "kind",
+                          "left"
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
                 ]
               }
             }
@@ -3450,6 +3608,14 @@
             "nullable": true,
             "rules": {
               "personal": true
+            }
+          },
+          {
+            "ref": "emptied",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "A person’s details were removed"
             }
           },
           {
@@ -3764,6 +3930,14 @@
             "nullable": true,
             "rules": {
               "personal": true
+            }
+          },
+          {
+            "ref": "emptied",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "A person’s details were removed"
             }
           },
           {
@@ -4385,6 +4559,78 @@
             }
           },
           {
+            "ref": "how",
+            "type": "enum",
+            "enum": [
+              "door",
+              "neighbour",
+              "left",
+              "counter"
+            ],
+            "label": {
+              "en-US": "How"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "door": {
+                    "en-US": "At the door"
+                  },
+                  "neighbour": {
+                    "en-US": "To a neighbour"
+                  },
+                  "left": {
+                    "en-US": "Left somewhere"
+                  },
+                  "counter": {
+                    "en-US": "At the counter"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "by_customer",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "The customer took it"
+            }
+          },
+          {
+            "ref": "to_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Who took it"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "left_where",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Left where"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "reason_ref",
+            "type": "int",
+            "label": {
+              "en-US": "Number of the reason"
+            },
+            "nullable": true
+          },
+          {
             "ref": "why",
             "type": "enum",
             "enum": [
@@ -4819,6 +5065,164 @@
         ]
       },
       {
+        "ref": "removals",
+        "label": {
+          "en-US": "Removal of details"
+        },
+        "labelPlural": {
+          "en-US": "Removals of details"
+        },
+        "indexes": [
+          [
+            "stop_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "stop_id"
+          }
+        ],
+        "expire": {
+          "after": "kept_from",
+          "days": 399
+        },
+        "postings": [
+          {
+            "id": "forget",
+            "into": {
+              "addOn": "deliveries",
+              "ledger": "rounds",
+              "action": "forget"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "stop": "stop_id"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "stop_id",
+            "type": "fk",
+            "references": "stops",
+            "label": {
+              "en-US": "Stop"
+            }
+          },
+          {
+            "ref": "received_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "by_id",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Entered by"
+            },
+            "nullable": true,
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "by_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Entered by"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "unique": true,
+            "label": {
+              "en-US": "Sent once"
+            },
+            "rules": {
+              "retryKey": true
+            }
+          },
+          {
+            "ref": "stop_closed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "The stop had ended"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stop_id",
+                "from": "closes_at",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "kept_from",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addMinutes": {
+                    "minutes": 0,
+                    "notAfter": {
+                      "column": "stop_closed_at"
+                    }
+                  }
+                },
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "Added"
+            }
+          }
+        ]
+      },
+      {
         "ref": "stop_receipts",
         "label": {
           "en-US": "Posting"
@@ -5096,6 +5500,8 @@
         "table:@late_acts:read",
         "table:@late_acts:read_pii",
         "table:@late_acts:update",
+        "table:@removals:read",
+        "table:@removals:create",
         "table:@addresses:read",
         "table:@addresses:read_pii",
         "table:@addresses:create",
@@ -5103,6 +5509,7 @@
         "table:@addresses:delete",
         "table:@messages:read",
         "table:@messages:read_pii",
+        "table:@messages:delete",
         "table:@stop_receipts:read",
         "page:@deliveries-day:view",
         "page:@deliveries-round:view",
@@ -5110,8 +5517,85 @@
         "page:@deliveries-not-finished:view",
         "page:@deliveries-vans:view",
         "page:@deliveries-setup:view",
-        "page:@deliveries-my-round:view"
-      ]
+        "page:@deliveries-my-round:view",
+        "page:@deliveries-where:view"
+      ],
+      "limits": {
+        "stops": {
+          "writable": [
+            "name",
+            "phone",
+            "email",
+            "language",
+            "line1",
+            "line2",
+            "postcode",
+            "town",
+            "country",
+            "place",
+            "reference",
+            "note",
+            "amount_open",
+            "currency",
+            "package_count",
+            "wanted_day",
+            "window_from",
+            "window_to",
+            "changed_at",
+            "recalled",
+            "needs_look",
+            "run_id",
+            "position",
+            "released_at",
+            "loaded_at",
+            "left_news_at",
+            "on_way_said_at",
+            "pin_wrong",
+            "pin_note",
+            "told_delivered",
+            "state",
+            "ended_at",
+            "outcome",
+            "again_on"
+          ],
+          "creatable": [
+            "name",
+            "phone",
+            "email",
+            "language",
+            "line1",
+            "line2",
+            "postcode",
+            "town",
+            "country",
+            "place",
+            "reference",
+            "note",
+            "amount_open",
+            "currency",
+            "package_count",
+            "wanted_day",
+            "window_from",
+            "window_to",
+            "changed_at",
+            "recalled",
+            "needs_look",
+            "run_id",
+            "position",
+            "released_at",
+            "loaded_at",
+            "left_news_at",
+            "on_way_said_at",
+            "pin_wrong",
+            "pin_note",
+            "told_delivered",
+            "state",
+            "ended_at",
+            "outcome",
+            "again_on"
+          ]
+        }
+      }
     },
     {
       "key": "driver",
@@ -5444,6 +5928,11 @@
             "run_ref",
             "kind",
             "words",
+            "how",
+            "by_customer",
+            "to_name",
+            "left_where",
+            "reason_ref",
             "why",
             "said_at"
           ]
@@ -5749,13 +6238,28 @@
       },
       {
         "kind": "next",
-        "repeat": true,
         "gate": {
           "setting": {
             "table": "settings",
             "column": "tell_next"
           }
         },
+        "batchMinutes": 1,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "waiting",
+              "planned",
+              "in_doubt",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
         "link": "stop_id",
         "onChange": {
           "table": "stops",
@@ -6331,12 +6835,12 @@
         "ref": "deliveries-day",
         "title": {
           "key": "addon.deliveries.page.day",
-          "fallback": "Delivery day"
+          "fallback": "Day board"
         },
         "titles": {
-          "en-US": "Delivery day"
+          "en-US": "Day board"
         },
-        "icon": "calendar-days",
+        "icon": "columns-2",
         "client": "dist/pages/day.js",
         "nav": {
           "group": "deliveries",
@@ -6378,7 +6882,7 @@
         "titles": {
           "en-US": "Not finished"
         },
-        "icon": "circle-alert",
+        "icon": "clipboard-list",
         "client": "dist/pages/not-finished.js",
         "nav": {
           "group": "deliveries",
@@ -6444,7 +6948,7 @@
         "titles": {
           "en-US": "Deliveries setup"
         },
-        "icon": "settings",
+        "icon": "sliders-horizontal",
         "client": "dist/pages/setup.js",
         "nav": {
           "group": "deliveries",
@@ -6492,7 +6996,8 @@
                 "state",
                 "changed_at",
                 "recalled",
-                "needs_look"
+                "needs_look",
+                "address_given"
               ]
             }
           },
@@ -6755,7 +7260,54 @@
                 "left_news_at",
                 "ended_at",
                 "outcome",
-                "state"
+                "state",
+                "name",
+                "phone",
+                "email",
+                "line1",
+                "line2",
+                "postcode",
+                "place",
+                "note",
+                "pin_note",
+                "address_given",
+                "emptied"
+              ]
+            }
+          },
+          "handovers": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "to_name",
+                "left_where",
+                "note",
+                "emptied"
+              ]
+            }
+          },
+          "tries": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "note",
+                "emptied"
+              ]
+            }
+          },
+          "late_acts": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "words",
+                "to_name",
+                "left_where"
               ]
             }
           }
@@ -6798,6 +7350,9 @@
                 "column": "id",
                 "table": "runs"
               }
+            ],
+            "writes": [
+              "stops"
             ]
           },
           "end": {
@@ -6857,6 +7412,9 @@
                 "column": "id",
                 "table": "stops"
               }
+            ],
+            "writes": [
+              "stops"
             ]
           },
           "doubt": {
@@ -6902,6 +7460,69 @@
             "locks": [
               {
                 "read": "stop",
+                "column": "id",
+                "table": "stops"
+              }
+            ],
+            "writes": [
+              "stops"
+            ]
+          },
+          "forget": {
+            "inputs": {
+              "stop": "link"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "stops",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.stop"
+                  }
+                ]
+              },
+              {
+                "as": "handovers",
+                "table": "handovers",
+                "by": [
+                  {
+                    "column": "stop_id",
+                    "from": "stops.id"
+                  }
+                ],
+                "limit": 200
+              },
+              {
+                "as": "tries",
+                "table": "tries",
+                "by": [
+                  {
+                    "column": "stop_id",
+                    "from": "stops.id"
+                  }
+                ],
+                "limit": 200
+              },
+              {
+                "as": "late_acts",
+                "table": "late_acts",
+                "by": [
+                  {
+                    "column": "stop_ref",
+                    "from": "stops.id"
+                  }
+                ],
+                "limit": 200
+              }
+            ],
+            "locks": [
+              {
+                "read": "stops",
                 "column": "id",
                 "table": "stops"
               }

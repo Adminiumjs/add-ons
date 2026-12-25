@@ -1,6 +1,8 @@
 /** Worked examples of what the ledger writes: said once, run against the source and against the built file. */
 import type { PostingInput, PostingLine, PostingOutput, PostingScalar } from '@adminium/add-on-contracts';
 
+import { HOLDS_PEOPLE } from '../shared/forget.ts';
+
 type Row = Record<string, PostingScalar | null>;
 export interface Case {
   name: string;
@@ -27,7 +29,9 @@ const callBack = (one: Row, runs: Row[] = []): PostingInput => base('stops', 'st
 const where = (inputs: PostingLine['inputs'], stops: Row[], runs: Row[] = []): PostingInput => base('stops', 'address', { lines: [line(inputs)], reads: { set: [{ id: 1 }], stops, runs } });
 const HERE = { name: 'Anna Berger', phone: '1', email: 'anna@example.com', line1: 'Lindenweg 4', line2: null, postcode: '84453', town: 'Mühldorf', country: 'de', note: null, amount_open: null, wanted_day: null };
 const HERE_WRITTEN = { ...HERE, country: 'DE' };
-const { wanted_day: _day, ...SET } = HERE_WRITTEN;
+const { wanted_day: _day, ...SAID } = HERE_WRITTEN;
+const SET = { ...SAID, address_given: 'Lindenweg 4, 84453 MühldorfDE' };
+const MOVED = { line1: 'Am Anger 1', address_given: 'Am Anger 1, 84453 MühldorfDE' };
 const things = (more: Partial<PostingInput>): PostingInput => base('stops', 'line', { reads: { set: [{ id: 1 }], stops: [stop()], items: [] }, ...more });
 const milk = line({ name: 'Milk', quantity: '2', unit: 'l', note: null }, { line: '71', lineTable: 'counter:order_lines' });
 
@@ -55,12 +59,13 @@ export const CASES: readonly Case[] = [
   { name: 'called back after the office cancelled it', input: callBack(stop({ state: 'cancelled' })), expect: { rows: [] } },
 
   { name: 'who and where, the first time', input: where(HERE, [stop({ name: null, line1: null, postcode: null, town: null, country: null, phone: null, email: null })]), expect: { rows: [changed(SET)] } },
-  { name: 'another street takes the pin with it', input: where({ ...HERE, line1: 'Am Anger 1' }, [stop({ state: 'planned', run_id: 3 })], [run('planning')]), expect: { rows: [changed({ ...SET, line1: 'Am Anger 1', place: null })] } },
-  { name: 'another street while the van is out: the driver is told when', input: where({ ...HERE, line1: 'Am Anger 1' }, [stop({ state: 'planned', run_id: 3 })], [run('out')]), expect: { rows: [changed({ ...SET, line1: 'Am Anger 1', place: null, changed_at: NOW })] } },
+  { name: 'another street takes the pin with it', input: where({ ...HERE, line1: 'Am Anger 1' }, [stop({ state: 'planned', run_id: 3 })], [run('planning')]), expect: { rows: [changed({ ...SET, ...MOVED, place: null })] } },
+  { name: 'another street while the van is out: the driver is told when', input: where({ ...HERE, line1: 'Am Anger 1' }, [stop({ state: 'planned', run_id: 3 })], [run('out')]), expect: { rows: [changed({ ...SET, ...MOVED, place: null, changed_at: NOW })] } },
   { name: 'only the mail address: nothing for the driver to know', input: where({ ...HERE, email: 'a@example.com' }, [stop({ state: 'on_way', run_id: 3 })], [run('out')]), expect: { rows: [changed({ ...SET, email: 'a@example.com' })] } },
   { name: 'corrected after it was delivered: the stop keeps where it was', input: where({ ...HERE, line1: 'Am Anger 1' }, [stop({ state: 'delivered' })]), expect: { rows: [] } },
   { name: 'the second stop of an order is the one that is changed', input: where({ ...HERE, amount_open: '38.40', wanted_day: '2027-03-06' }, [stop({ state: 'withdrawn' }), stop({ id: 12, turn: 2 })]), expect: { rows: [changed({ ...SET, amount_open: '38.40', wanted_day: '2027-03-06' }, 'stops', 12)] } },
-  { name: 'what an app says that no column takes is left out, and nothing is refused', input: where({ ...HERE, name: `  ${'n'.repeat(300)} `, country: 'Germany', amount_open: '-3', wanted_day: 'soon', note: '   ' }, [stop()]), expect: { rows: [changed({ ...SET, name: 'n'.repeat(120), country: null, place: null })] } },
+  { name: 'what an app says that no column takes is left out, and nothing is refused', input: where({ ...HERE, name: `  ${'n'.repeat(300)} `, country: 'Germany', amount_open: '-3', wanted_day: 'soon', note: '   ' }, [stop()]), expect: { rows: [changed({ ...SET, name: 'n'.repeat(120), country: null, address_given: 'Lindenweg 4, 84453 Mühldorf', place: null })] } },
+  { name: 'a person whose details were removed here is not written again', input: where(HERE, [stop({ emptied: true, name: null, line1: null, postcode: null })]), expect: { rows: [] } },
   { name: 'an address with no stop writes nothing', input: where(HERE, []), expect: { rows: [] } },
   { name: 'the first half of said again writes nothing', input: { ...where(HERE, [stop()]), phase: 'reverse' }, expect: { rows: [] } },
 
@@ -76,6 +81,27 @@ export const CASES: readonly Case[] = [
   { name: 'left more than an hour ago, says a phone that had no line: on the van, and no message', input: round('left', [stop({ state: 'planned' })], { left_fresh: 0 }), expect: { rows: [changed({ loaded_at: NOW })] } },
   { name: 'back: what was called back is with the shop again', input: round('over', [stop({ state: 'planned', recalled: true }), stop({ id: 12, state: 'failed', recalled: true }), stop({ id: 13, state: 'delivered', recalled: true }), stop({ id: 14, state: 'failed' })], {}, 'done'), expect: { rows: [changed({ state: 'withdrawn' }), changed({ state: 'withdrawn' }, 'stops', 12)] } },
 
+  {
+    name: 'details removed: from the stop and all that was said of it, with a mark and not a word of what',
+    input: base('rounds', 'forget', {
+      source: { table: 'deliveries:removals', row: '1' },
+      lines: [line({ stop: 11 })],
+      reads: {
+        stops: [stop({ state: 'delivered', address_given: 'Lindenweg 4' })],
+        handovers: [{ id: 5, kind: 'neighbour', to_name: 'K. Kolbe', left_where: null, note: null }, { id: 6, kind: 'door', to_name: null, left_where: null, note: null }],
+        tries: [{ id: 7, note: 'Dog in the yard' }],
+        late_acts: [{ id: 8, words: 'K. Kolbe took it', to_name: null, left_where: null }],
+      },
+    }),
+    expect: {
+      rows: [
+        changed({ ...Object.fromEntries(Object.entries({ ...stop(), address_given: 'x' }).filter(([column, value]) => (HOLDS_PEOPLE.stops as readonly string[]).includes(column) && value !== null).map(([column]) => [column, null])), emptied: true }),
+        changed({ to_name: null, emptied: true }, 'handovers', 5),
+        changed({ note: null, emptied: true }, 'tries', 7),
+        changed({ words: null }, 'late_acts', 8),
+      ],
+    },
+  },
   { name: 'pressed by mistake: in doubt, and no end any more', input: doubted(stop({ state: 'delivered' })), expect: { rows: [IN_DOUBT] } },
   { name: 'only the last hand-over is taken back', input: doubted(stop({ state: 'delivered' }), {}, [HAND, { ...HAND, id: 6, by_id: 'mia', said_at: '2027-03-04T09:11:00.000Z', received_at: '2027-03-04T09:11:30.000Z' }]), expect: { rows: [] } },
   { name: 'a hand-over of somebody else is not theirs to take back', input: doubted(stop({ state: 'delivered' }), { by_id: 'mia' }), expect: { rows: [] } },

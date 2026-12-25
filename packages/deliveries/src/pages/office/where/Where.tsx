@@ -20,6 +20,7 @@ export function answerFor(t: AddOnTranslate, say: Say, stop: Stop): string {
   if (stop.state === 'failed') return [outcome, at].filter((words) => words !== '').join(', ') + (stop.againOn === null ? `. ${t('where.noNewDay', 'It has no new day yet.')}` : `. ${t('where.again', 'It comes again on {day}.', { day: say.day(stop.againOn) })}`);
   if (stop.state === 'cancelled' || stop.state === 'withdrawn' || stop.stage === 'stopped') return t('where.notComing', 'It is not being delivered.');
   const day = stop.runDay ?? stop.againOn;
+  if (stop.state === 'in_doubt') return t('where.checking', 'It is not delivered yet. The shop is asking the driver.');
   if (stop.state === 'on_way') return t('where.onWay', 'The driver is on the way there now.');
   if (day === null) return t('where.noDay', 'It has no day yet.');
   if (stop.stage === 'onVan') return stop.from === null || stop.to === null ? t('where.onVan', 'It is on the van today.') : t('where.onVanWindow', 'It is on the van, and comes between {window}.', { window: say.span(stop.from, stop.to) });
