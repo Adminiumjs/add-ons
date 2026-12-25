@@ -90,7 +90,7 @@ export function OpenShifts({ t }: { t: AddOnTranslate }): ReactNode {
   const head = (shift: Shift): ReactNode => (
     <div>
       <p style={{ fontSize: '1.1875rem', fontWeight: 800 }}>{say.long(shift.day)}</p>
-      <div className="srm-mid" style={{ fontSize: '2rem' }}>
+      <div className="srm-mid" style={{ fontSize: 'min(2rem,11vw)' }}>
         <span className="srm-n">{span(shift)}</span>
       </div>
       <p className="srm-b">{jobAndPlace(shift, placeName)}</p>
