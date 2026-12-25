@@ -186,7 +186,7 @@ const staff: Doc = {
     taps: { rows: { read: own() }, creatable: ['member_id', 'via', 'kind', 'said_at', 'said_on', 'said_prev', 'break_said', 'late', 'client_key'], creatableValues: { via: ['phone'] } },
     stints: { rows: { read: own() } },
     stint_versions: { rows: { read: own() } },
-    corrections: { rows: { read: own() }, creatable: ['member_id', 'stint_id', 'what', 'day', 'in_at', 'out_at', 'break_minutes', 'reason'] },
+    corrections: { rows: { read: own() }, creatable: ['member_id', 'stint_id', 'what', 'day', 'in_at', 'out_at', 'break_minutes', 'reason', 'client_key'] },
     sheets: { rows: { read: MINE } },
   },
 };

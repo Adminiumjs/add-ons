@@ -224,6 +224,7 @@
   "week.untold.body": "Tell the person yourself.",
   "week.untold.title": "Saved, but the message could not be written.",
   "week.warnings": "{count, plural, one {# warning} other {# warnings}}",
+  "requests.agreedAt": "{name} agreed, {when}",
   "requests.answered": "Somebody was faster.",
   "requests.answeredBody": "It was answered or taken back a moment ago.",
   "requests.approve": "Approve",

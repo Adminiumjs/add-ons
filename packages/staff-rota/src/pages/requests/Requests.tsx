@@ -256,7 +256,7 @@ function Head({ t, say, setUp, several, now, item }: Part & { item: Item }): Rea
       </span>
       {several ? <span className="srq-row" style={{ gap: 5 }}><Icon name="store" size={14} /> {place?.name}</span> : null}
       <span className="srq-grow srq-mut" style={{ textAlign: 'end' }}>
-        {request.kind === 'swap' ? t('requests.asked', '{name} asked, {when}', { name: firstName(item.from?.name ?? ''), when: asked }) : <ShiftWords say={say} shift={shift} />}
+        {request.state === 'agreed' && request.agreedAt !== null ? t('requests.agreedAt', '{name} agreed, {when}', { name: firstName(item.to?.name ?? ''), when: when(say, shift.zone, request.agreedAt, now) }) : request.kind === 'swap' ? t('requests.asked', '{name} asked, {when}', { name: firstName(item.from?.name ?? ''), when: asked }) : <ShiftWords say={say} shift={shift} />}
       </span>
     </header>
   );

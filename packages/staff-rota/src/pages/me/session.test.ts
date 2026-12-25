@@ -17,7 +17,7 @@ const queueOver = (answers: { reason?: string }[]) => {
       return reason === undefined ? { state: 'saved', row: { id: 1 } } : { state: 'refused', error: { status: 409, code: 'POSTING_REFUSED', message: 'No.', details: { reason } } };
     },
   } as unknown as QueueSessionResult;
-  return { sent, queue: openQueue({ session: sessionFor(host, () => async () => ({}), () => ({ code: '', message: '' })), store: memoryStore(), online: () => true }) };
+  return { sent, queue: openQueue({ session: sessionFor(host), store: memoryStore(), online: () => true }) };
 };
 
 describe('how a press reaches Adminium', () => {

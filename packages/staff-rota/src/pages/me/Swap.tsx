@@ -293,7 +293,7 @@ function Standing({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
       ? [
           [side === 'from' ? t('me.step.youAsked', 'You asked') : t('me.step.asked', '{name} asked', { name: firstName(other) }), 'done', time(request.askedAt)],
           request.agreedBy !== null || request.state === 'agreed' || request.state === 'approved'
-            ? [side === 'to' ? t('me.step.youAgreed', 'You agreed') : t('me.step.agreed', '{name} agreed', { name: firstName(other) }), 'done', '']
+            ? [side === 'to' ? t('me.step.youAgreed', 'You agreed') : t('me.step.agreed', '{name} agreed', { name: firstName(other) }), 'done', time(request.agreedAt)]
             : [side === 'to' ? t('me.step.youStill', 'You still have to answer') : t('me.step.still', '{name} still has to agree', { name: firstName(other) }), 'next', ''],
           request.state === 'approved' ? [t('me.stand.leadYes', 'Your lead said yes.'), 'done', time(request.answeredAt)] : [t('me.step.leadStill', 'Your lead still has to say yes'), 'next', ''],
         ]

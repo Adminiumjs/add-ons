@@ -26,6 +26,7 @@ const session = {
     if (had !== undefined) return { state: 'saved' as const, row: had };
     if (phone.refuse !== null) return { state: 'refused' as const, error: { status: 409, code: phone.refuse, message: '' } };
     const row = { id: (world.nextId += 1), created_at: new Date().toISOString(), ...(table === 'requests' ? { state: 'asked' } : {}), ...values, sent_key: key } as Row;
+    Object.assign(row, world.decide(table, { ...row } as never));
     const other = (world.tables['shifts'] ?? []).find((one) => String(one['id']) === String(values['other_shift_id']));
     if (table === 'requests') Object.assign(row, { to_member: other?.['member_id'] ?? null, begins_at: (world.tables['shifts'] ?? []).find((one) => String(one['id']) === String(values['shift_id']))?.['starts_at'] });
     seed(table, [...(world.tables[table] ?? []), row] as never);

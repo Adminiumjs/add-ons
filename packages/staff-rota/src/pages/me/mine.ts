@@ -164,6 +164,7 @@ export interface Request {
   /** When the shift begins, and with it the time for an answer ends. */
   beginsAt: number | null;
   agreedBy: string | null;
+  agreedAt: number | null;
   answeredBy: string | null;
 }
 export const requestIn = (row: DataRow): Request => ({
@@ -180,6 +181,7 @@ export const requestIn = (row: DataRow): Request => ({
   answeredAt: momentOf(row['answered_at']),
   beginsAt: momentOf(row['begins_at']),
   agreedBy: id(row['agreed_by']),
+  agreedAt: momentOf(row['agreed_at']),
   answeredBy: id(row['answered_by']),
 });
 /** Still waiting for somebody. One whose shift has begun is over, also in the minute before Adminium says so. */

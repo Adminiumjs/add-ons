@@ -15,7 +15,7 @@ const screen = (name: string, title: string, icon: string, order: number | null,
 export const SCREENS: readonly Doc[] = [
   screen('me', 'My shifts', 'smartphone', 5, true),
   screen('week', 'Week', 'calendar-days', 10, true),
-  screen('requests', 'Requests', 'inbox', 20),
+  screen('requests', 'Requests', 'arrow-left-right', 20),
   screen('clear-up', 'To clear up', 'circle-question-mark', 30),
   screen('hours', 'Hours of the week', 'clock', 40, true),
   screen('pay-file', 'Pay file', 'file-spreadsheet', 50),

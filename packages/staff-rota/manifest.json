@@ -1667,6 +1667,20 @@
             "nullable": true
           },
           {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Sent as"
+            },
+            "nullable": true,
+            "unique": true,
+            "hidden": true,
+            "rules": {
+              "retryKey": true
+            }
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "nullable": true,
@@ -3375,6 +3389,26 @@
             }
           },
           {
+            "ref": "agreed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Agreed at"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "agreed"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
             "ref": "answered_by",
             "type": "text",
             "maxLength": 36,
@@ -4995,6 +5029,20 @@
                 "on": "create",
                 "strict": true
               }
+            }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Sent as"
+            },
+            "nullable": true,
+            "unique": true,
+            "hidden": true,
+            "rules": {
+              "retryKey": true
             }
           },
           {
@@ -7167,7 +7215,8 @@
             "in_at",
             "out_at",
             "break_minutes",
-            "reason"
+            "reason",
+            "client_key"
           ]
         },
         "sheets": {
@@ -7866,7 +7915,7 @@
         "titles": {
           "en-US": "Requests"
         },
-        "icon": "inbox",
+        "icon": "arrow-left-right",
         "client": "dist/pages/requests.js",
         "nav": {
           "group": "staff-rota",

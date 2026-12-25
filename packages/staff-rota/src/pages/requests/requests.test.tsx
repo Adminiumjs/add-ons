@@ -53,10 +53,11 @@ afterEach(() => {
 
 describe('requests', () => {
   it('a swap: what it means for the day, and one press', async () => {
-    seed('requests', [request(1, 'swap', 1, 3, { other_shift_id: 2, to_member: 4, state: 'agreed', agreed_by: 'u-sara' })] as never);
+    seed('requests', [request(1, 'swap', 1, 3, { other_shift_id: 2, to_member: 4, state: 'agreed', agreed_by: 'u-sara', agreed_at: '2027-06-08T16:40:00.000Z' })] as never);
     as('u-lena');
     await show();
     expect(text()).toContain('1 waits for you');
+    expect(text()).toContain('Sara agreed, Tue 18:40');
     expect(text()).toContain('Would break: Nothing');
     expect(text()).toContain('Fri Jun 11: 1 person is there, away: Mia K.');
     expect(text()).toContain('Sat Jun 12: 1 person is there, 1 shift has nobody');

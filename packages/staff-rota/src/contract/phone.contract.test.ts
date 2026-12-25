@@ -11,7 +11,7 @@ import { clockNow, tapOf, type Kind } from '../pages/me/clock.ts';
 import { beforeOf, correctionValues, differenceText, firstAfter, piecesOf, versionsIn } from '../pages/me/hours.ts';
 import { memoryStore, openQueue, type Queue, type QueueSession } from '../pages/me/kept/offline.ts';
 import { cannotIn, changesIn, correctionsIn, everyId, meIn, membershipIds, placeIds, requestIn, shiftsIn, standing, staysIn, takenBack, withWhom, type Me } from '../pages/me/mine.ts';
-import { NoAnswer, newKey, type MePorts, type Question, type Values } from '../pages/me/ports.ts';
+import { newKey, type MePorts, type Question, type Values } from '../pages/me/ports.ts';
 import { ask } from '../pages/me/questions.ts';
 import { sessionFor } from '../pages/me/session.ts';
 import { Answered, approve, finish, Gone, offer, refuse, type RequestPorts } from '../pages/requests/acts.ts';
@@ -71,11 +71,7 @@ function phoneOf(world: World, caller: Caller) {
       return { rows: await list(world, caller, table, [where]) };
     },
   };
-  const session: QueueSession = sessionFor(host as never, () => async (table, values) => {
-    const row = await plain(table, values);
-    if (line.state === 'lose') throw new NoAnswer('lost');
-    return row;
-  }, (caught) => (caught instanceof Refusal ? caught.said : { code: 'CLIENT_ERROR', message: String(caught) }));
+  const session: QueueSession = sessionFor(host as never);
   const queue: Queue = openQueue({ session, store: memoryStore(), online: () => true });
   const ports: MePorts = {
     ask: async ({ table, filter, sort }) => (await list(world, caller, table, filter, sort)) as never,
@@ -285,6 +281,7 @@ describe.each(ENGINES)('the phone: %s', (engine) => {
     expect(await outcome(office.lena.answer(request.id, 'asked', { state: 'approved' }))).not.toBe('done');
     expect(await outcome(answer(mia.ports, request, 'agreed'))).not.toBe('done');
     await answer(jon.ports, request, 'agreed');
+    expect((await office.lena.list('requests', [{ column: 'id', op: 'eq', value: request.id }]))[0]!['agreed_at']).toBeTruthy();
     // Agreed twice is agreed; the second press is told that it moved on.
     expect(await outcome(answer(jon.ports, request, 'agreed'))).toBe(new Moved('').name);
     expect(await outcome(jon.ports.move(request.id, 'agreed', { state: 'approved' }))).not.toBe('done');

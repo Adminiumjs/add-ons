@@ -135,6 +135,7 @@ const availability: Doc = {
     clockTime('from_time', 'From', empty),
     clockTime('to_time', 'To', empty),
     date('until', 'Until', empty),
+    text('client_key', 'Sent as', 64, { ...empty, unique: true, hidden: true, rules: { retryKey: true } }),
     madeAt,
   ],
 };

@@ -228,6 +228,7 @@ const requests: Doc = {
     text('note', 'Note', 300, empty),
     account('asked_by', 'Asked by', { stamp: { set: 'user-id', on: 'create', strict: true } }),
     account('agreed_by', 'Agreed by', stamped('user-id', 'state', ['agreed'])),
+    moment('agreed_at', 'Agreed at', { ...empty, rules: stamped('now', 'state', ['agreed']) }),
     account('answered_by', 'Answered by', stamped('user-id', 'state', ['approved', 'refused'])),
     moment('answered_at', 'Answered at', { ...empty, rules: stamped('now', 'state', ['approved', 'refused']) }),
     text('refused_why', 'Why not', 300, empty),

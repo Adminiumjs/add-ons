@@ -190,6 +190,7 @@ const corrections: Doc = {
     moment('decided_at', 'Decided at', { ...empty, rules: stamped('now', 'state', ['applied', 'refused', 'withdrawn']) }),
     text('refused_why', 'Why not', 300, { ...empty, rules: { requiredWhen: { column: 'state', in: ['refused'] } } }),
     keptFrom(sameDay('day')),
+    text('client_key', 'Sent as', 64, { ...empty, unique: true, hidden: true, rules: { retryKey: true } }),
     madeAt,
   ],
 };

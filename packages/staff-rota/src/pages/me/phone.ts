@@ -15,22 +15,18 @@ import { asDataError, listAll, useRead, useWrite, type DataValue } from '../shar
 import { Refusal } from '../week/ports.ts';
 import { openQueue, phoneStore, type Queue, type QueueLine } from './kept/offline.ts';
 import { newKey, NoAnswer, type MePorts, type Values } from './ports.ts';
-import { sessionFor, unheard, type Plain } from './session.ts';
+import { sessionFor, unheard } from './session.ts';
 
 const useQueueSession = (dataKit as unknown as { useQueueSession: () => QueueSessionResult }).useQueueSession;
 
-const open = new Map<string, { queue: Queue; plain: { current: Plain } }>();
+const open = new Map<string, Queue>();
 
-function queueFor(host: QueueSessionResult, plain: Plain): Queue {
+function queueFor(host: QueueSessionResult): Queue {
   const had = open.get(host.storeName);
-  if (had !== undefined) {
-    had.plain.current = plain;
-    return had.queue;
-  }
+  if (had !== undefined) return had;
   const store = phoneStore(host.storeName);
-  const latest = { current: plain };
-  const queue = openQueue({ session: sessionFor(host, () => latest.current, asDataError), store });
-  open.set(host.storeName, { queue, plain: latest });
+  const queue = openQueue({ session: sessionFor(host), store });
+  open.set(host.storeName, queue);
   const stop = queue.watch();
   // Signed out in another tab: what was kept is gone, and the next person or the next sign-in begins anew.
   store.onGone?.(() => {
@@ -62,8 +58,7 @@ export function usePhone(): Phone {
   const writes = { shift_answers: useWrite('shift_answers'), corrections: useWrite('corrections'), availability: useWrite('availability'), requests: useWrite('requests') };
   const latest = useRef({ writes, session });
   latest.current = { writes, session };
-  const plain = useCallback<Plain>(async (table, values) => (await latest.current.writes[table as keyof typeof writes].create(values)).row, []);
-  const queue = queueFor(session, plain);
+  const queue = queueFor(session);
   const lines = useSyncExternalStore(queue.subscribe, queue.lines);
   const offline = useSyncExternalStore(queue.subscribe, queue.offline);
   const ports = useMemo<MePorts>(() => {
