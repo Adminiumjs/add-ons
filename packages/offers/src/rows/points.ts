@@ -721,8 +721,8 @@ export function swap(input: PostingInput, answer: Answer): void {
       public_name: textOf(reward['name']) ?? '',
       uses_total: 1,
       expires_on: addDays(input.today, Math.max(1, wholeOf(reward['valid_days']) ?? 30)),
-      ...(holder === null ? {} : { holder_email: holder }),
-      ...(textOf(row['name']) === null ? {} : { holder_name: textOf(row['name']) }),
+      // A name stands only beside an address: a voucher is found by its holder's address when somebody asks to be forgotten, and by nothing else.
+      ...(holder === null ? {} : { holder_email: holder, ...(textOf(row['name']) === null ? {} : { holder_name: textOf(row['name']) }) }),
       ...(language === null ? {} : { language }),
       // A swap at the till is told in a mail of its own, with who did it: the code is on the ticket.
       quiet: input.origin !== 'public',
@@ -839,7 +839,7 @@ export function merge(input: PostingInput, answer: Answer): void {
     answer.update('points_entries', line.line, row['id'] ?? null, { member_id: stays['id'] ?? null, ...(lot === undefined ? {} : { lot_id: lot }) });
   }
   // A reward nobody has used yet is good for the one who stays, whose address it has from now on.
-  for (const voucher of moved) answer.update('vouchers', line.line, voucher['id'] ?? null, { points_member_id: stays['id'] ?? null, ...(textOf(voucher['status']) === 'issued' && usesLeft(voucher) > 0 ? { holder_email: email, holder_name: name } : {}) });
+  for (const voucher of moved) answer.update('vouchers', line.line, voucher['id'] ?? null, { points_member_id: stays['id'] ?? null, ...(textOf(voucher['status']) === 'issued' && usesLeft(voucher) > 0 ? { holder_email: email, holder_name: email === null ? null : name } : {}) });
   const people = read(input, 'people');
   if (textOf(goes['group_id']) !== null) letGo(answer, line.line, people, goes['group_id'], addressOf(goes['email']));
   // The one who goes gives up first what the one who stays takes over: an address and a number are one row's.

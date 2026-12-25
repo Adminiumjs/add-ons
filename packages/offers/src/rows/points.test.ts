@@ -28,6 +28,7 @@ const undo = (voucher: number, member = guest) => {
   return book.post('points-swap', { table: 'offers:points_actions', row: String(row.id) }, [{ inputs: { kind: 'undo', member, voucher } }]);
 };
 const leave = (member = guest) => book.post('points-close', { table: 'offers:points_actions', row: String((count += 1)) }, [{ inputs: { kind: 'leave', member } }]);
+const byHandFor = (member: number, points: number) => book.post('points-close', { table: 'offers:points_adjustments', row: String((count += 1)) }, [{ inputs: { kind: 'adjust', member, points, reason: 'A gift' } }]);
 const byHand = (points: number, reason: string | null = 'A spilled coffee') => book.post('points-close', { table: 'offers:points_adjustments', row: String((count += 1)) }, [{ inputs: { kind: 'adjust', member: guest, points, reason } }]);
 const finish = (order: string, base: string, more: Record<string, unknown> = {}, phase: 'post' | 'reverse' = 'post') => book.post('points-earn', { table: 'pos:orders', row: order }, [{ inputs: { member: guest, base, app: 'pos', label: `#${order}`, ...more } }], { phase });
 const refund = (id: string, order: string, amount: string, goods: string, total = goods, phase: 'post' | 'reverse' = 'post') =>
@@ -232,6 +233,14 @@ describe('a reward', () => {
     expect(said({ proof: '043' })).toEqual([wrong, ['inactive']]);
     leave();
     expect(said({ proof: '043' })).toEqual([wrong, ['void']]);
+  });
+  it('is in nobody\'s name where the member gave no address', () => {
+    join({ mobile: '+4915550000077', name: 'Luis' });
+    const luis = book.all('points_members').at(-1)!.id;
+    byHandFor(luis, 60);
+    expect(reasons(swap(coffee, { proof: '077' }, luis))).toEqual([]);
+    expect(vouchers()[0]).toMatchObject({ points_member_id: luis });
+    for (const none of ['holder_email', 'holder_name']) expect(vouchers()[0]![none] ?? null, none).toBeNull();
   });
   it('asks whoever reads the member\'s details for no proof, and nobody for one to undo', () => {
     finish('1', '60.00');
