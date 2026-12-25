@@ -22,7 +22,7 @@ const CSS = `
 .srs-part{border-top:1px solid var(--border-strong);padding-top:16px;display:grid;gap:8px;justify-items:start}
 .srs-at{display:flex;align-items:flex-start;flex-wrap:wrap;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
 .srs-at:first-of-type{border-top:0;padding-top:0}
-.srs-at .name{width:110px;font-weight:700;padding-top:28px;overflow-wrap:anywhere}
+.srs-at{column-gap:10px}.srs-at .name{width:100%;font-weight:700;overflow-wrap:anywhere}
 .srs-line{display:flex;gap:20px;padding:14px 0;border-top:1px solid var(--border-strong);align-items:flex-start}
 .srs-line.wrap{flex-wrap:wrap}
 .srs-same{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -52,14 +52,17 @@ const CSS = `
 .srs details summary{cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .srs details ul{margin:8px 0 0;padding-inline-start:18px;display:grid;gap:4px}
 .srs.mid .srs-two,.srs.small .srs-two{grid-template-columns:minmax(0,1fr)}
+.srs.tight .srs-two.uneven{grid-template-columns:minmax(0,1fr)}
+.srs-end{flex:none}.srs-end .srs-pick{flex-wrap:nowrap}
+.srs-unit{padding-top:10px}
 .srs.small .srs-nums thead{display:none}
 .srs.small .srs-nums tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 14px;gap:6px 12px;border-top:1px solid var(--border)}
 .srs.small .srs-nums :is(th,td){border:0;padding:0;white-space:normal}
 .srs.small .srs-nums tbody th{grid-column:1/-1}
 .srs.small .srs-nums td::before{content:attr(data-of);display:block;font-size:12px;color:var(--fg-muted)}
 .srs.small .srs-nums td.none{display:none}
+.srs.small .srs-nums td.pair{grid-column:1/-1}
 .srs.small .srs-steps li:not([aria-current]) span{display:none}
-.srs.small .srs-at .name{width:100%;padding-top:0}
 .srs.small .srs-same{grid-template-columns:minmax(0,1fr)}
 .srs.small .srs-digits{font-size:44px}
 @media (pointer:coarse){.srs .srw-in,.srs-sheet .srw-in,.srs .srw-in.srw-n{min-height:44px;font-size:16px}}

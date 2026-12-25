@@ -22,9 +22,9 @@ export interface FrameProps {
 export function SetupFrame({ t, read, title, backTo, said, testId, children }: FrameProps): ReactNode {
   const [measure, width] = useWidth();
   return (
-    <PageFrame t={t} title={title} {...(backTo === undefined ? {} : { backTo })} width="page" status={said ?? ''} loading={read.loading} refused={!read.loading && !read.allowed} error={read.error} onRetry={read.retry} testId={testId}>
+    <PageFrame t={t} title={title} {...(backTo === undefined ? {} : { backTo })} width="wide" status={said ?? ''} loading={read.loading} refused={!read.loading && !read.allowed} error={read.error} onRetry={read.retry} testId={testId}>
       {read.crew === null ? null : (
-        <div className={`srh srs${width < 620 ? ' small' : width < 1000 ? ' mid' : ''}`} ref={measure}>
+        <div className={`srh srs${width < 620 ? ' small' : width < 1000 ? ' mid' : width < 1090 ? ' tight' : ''}`} ref={measure}>
           <Look />
           <HoursLook />
           <SetupLook />

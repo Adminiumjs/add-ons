@@ -152,8 +152,10 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
                             <>
                               {t('setup.aWeek', 'Agreed a week')} {agreed(one)}
                             </>
-                          )}{' '}
+                          )}
+                          {agreedOf(one) === null || (age(one) === '' && one.leftOn === null) ? null : ' · '}
                           {age(one) === '' ? null : t('setup.under18.line', 'Under 18 {until}', { until: age(one) })}
+                          {age(one) === '' || one.leftOn === null ? null : ' · '}
                           {one.leftOn === null ? null : t('setup.left.on', 'Has left, {day}', { day: day(one.leftOn) })}
                         </p>
                       </div>

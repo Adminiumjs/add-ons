@@ -28,7 +28,10 @@ export function Field({ label, spoken, value, onChange, width = '100%', hint, ba
   const [said, field] = [useId(), useId()];
   const own = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (focus === true) own.current?.focus();
+    if (focus !== true) return;
+    own.current?.focus();
+    // What stands there is a suggestion: typing takes its place.
+    own.current?.select();
   }, [focus]);
   const wrong = bad !== undefined && bad !== null;
   return (

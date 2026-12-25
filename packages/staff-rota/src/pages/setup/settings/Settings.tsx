@@ -25,7 +25,7 @@ const Line = ({ title, text, children, end }: { title: string; text?: string; ch
       {text === undefined ? null : <p className="srh-mut">{text}</p>}
       {children}
     </div>
-    {end}
+    {end === undefined ? null : <div className="srs-end">{end}</div>}
   </div>
 );
 const CLOCKED: readonly NumberOf[] = [
@@ -140,7 +140,7 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
                       end={
                         <span className="srs-cell" style={{ alignItems: 'flex-start' }}>
                           <Saved label={null} spoken={what[index]!} mono width={74} value={shown(of, settings[of.column])} check={(typed) => (typedNumber(of, typed) === null ? t('setup.badNumberHours', 'Like 8:00, at most {most}.', { most: '24:00' }) : null)} onSave={(typed) => save({ [of.column]: typedNumber(of, typed)! })} />
-                          <span className="srh-mut">{t('setup.h', 'h')}</span>
+                          <span className="srh-mut srs-unit">{t('setup.h', 'h')}</span>
                         </span>
                       }
                     />
@@ -165,7 +165,7 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
                           }}
                           onSave={(typed) => save({ keep_years: Number(typed) })}
                         />
-                        <span>{t('setup.years', 'years')}</span>
+                        <span className="srs-unit">{t('setup.years', 'years')}</span>
                       </span>
                     }
                   />

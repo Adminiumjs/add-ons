@@ -58,7 +58,7 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
   }, [paired?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const title = t('tablets.title', 'Tablets');
-  const frame = { t, title, status: spoken, testId: 'staff-rota-tablets' };
+  const frame = { t, title, width: 'wide' as const, status: spoken, testId: 'staff-rota-tablets' };
   if (read.error !== null) return <PageFrame {...frame} error={read.error} onRetry={() => void reload()} />;
   if (setUp === null) return <PageFrame {...frame} loading />;
   if (place === undefined) return planner ? <PageFrame {...frame}><Look /><HoursLook /><Banner icon="store" action={<Btn main onClick={() => void go({ to: `${SETTINGS}/first-run` })}>{t('tablets.setUp', 'Set up the rota')}</Btn>}>{t('tablets.noPlace', 'There is no place yet, and a tablet belongs to one.')}</Banner></PageFrame> : <PageFrame {...frame} refused />;
@@ -134,7 +134,9 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
               ))}
             </select>
           ) : (
-            <Chip icon="store">{place.name}</Chip>
+            <span className="srs-cell" style={{ fontSize: 17 }}>
+              <Icon name="store" size={17} /> {place.name}
+            </span>
           )}
         </div>
         {trouble === null ? null : (

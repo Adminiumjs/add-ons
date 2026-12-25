@@ -30,7 +30,7 @@ export function NumbersTable({ t, read, settings }: NumbersProps): ReactNode {
   const [grown, young] = [t('setup.grown', '18 and over'), t('setup.under18', 'Under 18')];
   const unit = (of: NumberOf, own: boolean): string | null => (of.kind === 'minutes' ? (own ? t('setup.minOver', 'min over') : t('setup.min', 'min')) : of.kind === 'days' ? t('setup.days', 'days') : of.kind === 'hours' ? t('setup.h', 'h') : null);
   const cell = (line: ReturnType<typeof linesIn>[number], numbers: readonly NumberOf[], who: string): ReactNode => (
-    <td className={numbers.length === 0 ? 'none' : undefined} data-of={who}>
+    <td className={numbers.length === 0 ? 'none' : numbers.length > 1 ? 'pair' : undefined} data-of={who}>
       {numbers.length === 0 ? (
         <span aria-label={t('setup.notHere.number', 'no such number')}>–</span>
       ) : (
