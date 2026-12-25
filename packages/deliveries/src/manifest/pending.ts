@@ -23,6 +23,7 @@ export const PENDING: readonly Pending[] = [
   { id: 'address-search', word: 'a search of addresses a page may ask the server for', place: 'src/pages/office/stop', until: 'the pin is set by hand on the map, or kept from the address book' },
   { id: 'texts', word: "outbox.channels, outbox.columns.textReason, a text template for an add-on's kinds", place: 'src/messages/table.ts', until: '`texts_on` stays off and is not shown; `to_phone` is empty' },
   { id: 'steps-by-number', word: 'statusPages[].steps.column on a worked-out number', place: 'src/status/page.ts: `stage` in place of `state`, with the step "On the van"', until: 'the page says "Has a day" until the driver sets out for the address' },
+  { id: 'page-phone', word: "statusPages[].phone: { setting: { table: 'settings', column: 'phone' } }", place: 'src/status/page.ts, a number to tap in place of the line `call_us`; the columns `settings_id` and `call_us` of a stop go with it', until: 'each stop keeps the number, which follows the settings while it is open; one handed over keeps the number of that day' },
   { id: 'tab-opens', word: "addOn.recordTabs[].open: { page: 'deliveries-stop' }, and one file shown", place: 'src/manifest/pages.ts, `recordTabs`', until: 'the tab is a plain row' },
   { id: 'one-page-role', word: 'a role of an add-on that opens one page without the dashboard around it', place: 'src/manifest/roles.ts, `driver`', until: 'the driver sees the frame with one entry, "My round"' },
 ];
