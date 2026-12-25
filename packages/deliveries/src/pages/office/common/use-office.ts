@@ -1,15 +1,11 @@
 /** What a screen of the office reads, kept as it stands while others work on it too, and one save at a time. */
-import liveKit from '@adminium/add-on-contracts/runtime/data';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useRecords, type AddOnTranslate, type DataError, type DataRow } from '../../shared/host.ts';
+import { useLiveTable as follow, useRecords, type AddOnTranslate, type DataError, type DataRow } from '../../shared/host.ts';
 import { findPlaces, Meanwhile } from './acts.ts';
 import { loadShop, type Followed } from './load.ts';
 import { refusalOf, type Ports } from './ports.ts';
 import type { Shop, Stop } from './rows.ts';
-
-/** Not there on an older dashboard, nor in a test: the screen is then read again when somebody comes back to it. */
-const follow = (liveKit as unknown as { useLiveTable?: (table: string, options?: { enabled?: boolean }) => unknown }).useLiveTable ?? ((): undefined => undefined);
 
 const PAGE = 199;
 /** What two reads of the same list must agree in. */

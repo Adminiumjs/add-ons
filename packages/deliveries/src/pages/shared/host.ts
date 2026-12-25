@@ -233,6 +233,12 @@ export const useAccess = hooks.useAccess;
 /** Draws again as rows of a table change, whoever changes them. An Adminium without it draws on the next read. */
 export const useLiveTable = (data as unknown as { useLiveTable?: (table: string, options?: { enabled?: boolean }) => unknown }).useLiveTable ?? (() => undefined);
 
+type Upload = (table: string, column: string) => { upload: (key: string, file: Blob, options?: { name?: string }) => Promise<unknown> };
+const upload = (data as unknown as { useUpload?: Upload }).useUpload;
+/** Whether files go with a row. An Adminium without it takes words alone. */
+export const canUpload = upload !== undefined;
+export const useUpload: Upload = upload ?? (() => ({ upload: async () => undefined }));
+
 /* ── the data kit: the map ─────────────────────────────────────────────── */
 
 export interface MapViewProps {

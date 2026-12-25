@@ -1,8 +1,7 @@
 /** What a page reads, kept as it stands while others work on it too, and one save at a time. */
-import liveKit from '@adminium/add-on-contracts/runtime/data';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useRecords, type AddOnTranslate, type DataError } from '../../shared/host.ts';
+import { useLiveTable as follow, useRecords, type AddOnTranslate, type DataError } from '../../shared/host.ts';
 import { refusalOf, type Ports } from './ports.ts';
 
 export interface Loaded<T> {
@@ -11,8 +10,6 @@ export interface Loaded<T> {
   reload: () => Promise<void>;
   retry: () => void;
 }
-/** Not there on an older dashboard, nor in a test: the page is then read again when somebody comes back to it. */
-const follow = (liveKit as unknown as { useLiveTable?: (table: string, options?: { enabled?: boolean }) => unknown }).useLiveTable ?? ((): undefined => undefined);
 
 /** Reads by `key`, again after every save of the page, when somebody comes back to it after a while, and when anybody changes a row of `watch`. */
 export function useLoad<T>(ports: Ports, key: string, load: (ports: Ports) => Promise<T>, watch?: string): Loaded<T> {

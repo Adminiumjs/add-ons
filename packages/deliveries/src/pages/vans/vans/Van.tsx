@@ -1,9 +1,8 @@
 /** One van: whether it may drive, the rounds it stands on, and its faults, open and fixed. */
-import dataKit from '@adminium/add-on-contracts/runtime/data';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
-import type { AddOnTranslate } from '../../shared/host.ts';
+import { canUpload, useUpload, type AddOnTranslate } from '../../shared/host.ts';
 import { fixFault, giveVan, letDrive, loadVan, openAgain, reportFault, saveVan, setInUse } from '../common/acts.ts';
 import { Look } from '../common/look.tsx';
 import { Btn, Done, Empty, Icon, IconBtn, isTouch, Note, Num, Over, PickRow, Pop, Refused, Text, To, useSize } from '../common/parts.tsx';
@@ -15,10 +14,6 @@ import { VanBox } from '../common/VanBox.tsx';
 import { roundPath, useGo, vansPath } from '../common/where.ts';
 import { StateChip } from './Vans.tsx';
 
-type Upload = (table: string, column: string) => { upload: (key: string, file: Blob, options?: { name?: string }) => Promise<unknown> };
-/** Not there on an older dashboard: a fault is then reported in words alone. */
-const useUpload = (dataKit as unknown as { useUpload?: Upload }).useUpload;
-const useNoUpload: Upload = () => ({ upload: async () => undefined });
 const PICTURE = 10 * 1024 * 1024;
 
 export function OneVanPage({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
@@ -29,7 +24,7 @@ export function OneVanPage({ t, id }: { t: AddOnTranslate; id: string }): ReactN
   const [size, width] = useSize();
   const { data, error, reload, retry } = useLoad(ports, `van ${id}`, async (from) => ({ found: await loadVan(from, id) }), 'vehicle_faults');
   const { busy, trouble, clear, run } = useBusy(t, reload);
-  const { upload } = (useUpload ?? useNoUpload)('vehicle_faults', 'photo');
+  const { upload } = useUpload('vehicle_faults', 'photo');
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [said, sayIt] = useSaid();
@@ -139,7 +134,7 @@ export function OneVanPage({ t, id }: { t: AddOnTranslate; id: string }): ReactN
           </Note>
         )}
 
-        {open === 'report' ? <ReportBox t={t} van={van} rounds={rounds.length} canPhoto={useUpload !== undefined} busy={busy} trouble={trouble} onClose={() => setOpen(null)} onSave={report} /> : null}
+        {open === 'report' ? <ReportBox t={t} van={van} rounds={rounds.length} canPhoto={canUpload} busy={busy} trouble={trouble} onClose={() => setOpen(null)} onSave={report} /> : null}
         {open === 'change' ? (
           <VanBox
             t={t}
