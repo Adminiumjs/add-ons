@@ -75,6 +75,14 @@ describe('the manifest', () => {
     expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.17');
   });
 
+  it('says that a hold nobody could judge does not stand where the settings refuse one that is short', () => {
+    // The item's own word is in its column; one that follows the settings has them read too, as the code does.
+    const actions = manifest.addOn.ledgers[0]!.actions as Record<string, { unavailable?: { allow: { unless?: unknown } } }>;
+    expect(actions['hold']!.unavailable!.allow.unless).toEqual({ setting: 'when_out_staff', is: 'stop', rows: { column: 'when_out', is: 'default' } });
+    // What staff used is recorded whatever the settings say: nothing there is refused for stock.
+    for (const name of ['use', 'use-item']) expect(actions[name]!.unavailable!.allow.unless, name).toBeUndefined();
+  });
+
   it('is an add-on that attaches to every deployment, and to none in particular', () => {
     expect(manifest.kind).toBe('add-on');
     expect(manifest.key).toBe('inventory');

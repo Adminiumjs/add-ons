@@ -16708,7 +16708,15 @@
             "unavailable": {
               "allow": {
                 "read": "items",
-                "column": "allow_short"
+                "column": "allow_short",
+                "unless": {
+                  "setting": "when_out_staff",
+                  "is": "stop",
+                  "rows": {
+                    "column": "when_out",
+                    "is": "default"
+                  }
+                }
               }
             }
           },
