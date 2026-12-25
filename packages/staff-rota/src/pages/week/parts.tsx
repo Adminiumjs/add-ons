@@ -174,8 +174,6 @@ export interface WarningsProps {
   say: Say;
   setUp: SetUp;
   judged: readonly Judgement[];
-  /** Whether somebody may still say "I know". */
-  locked: boolean;
   onKnow: (at: PlaceWeek, warning: Warning) => void;
   onGo?: (warning: Warning) => void;
 }
@@ -189,7 +187,7 @@ export function whoKnows(t: AddOnTranslate, setUp: SetUp, at: PlaceWeek, warning
 }
 
 /** Each warning with its rule and its numbers, and the one thing somebody can say to it. */
-export function Warnings({ t, say, setUp, judged, locked, onKnow, onGo }: WarningsProps): ReactNode {
+export function Warnings({ t, say, setUp, judged, onKnow, onGo }: WarningsProps): ReactNode {
   const jobName = (id: string): string => setUp.jobs.find((job) => job.id === id)?.name ?? '';
   return judged.flatMap(({ at, warnings }) =>
     warnings.map((warning) => {
@@ -211,7 +209,7 @@ export function Warnings({ t, say, setUp, judged, locked, onKnow, onGo }: Warnin
             <div>{warningText(t, warning, jobName)}</div>
             {known === null ? null : <div className="srw-sub">{known}</div>}
           </div>
-          {known !== null || locked ? null : (
+          {known !== null ? null : (
             <button type="button" className="srw-btn" onClick={() => onKnow(at, warning)} aria-label={t('week.knowLabel', 'I know: {title}', { title })}>
               {t('week.know', 'I know')}
             </button>
@@ -259,8 +257,11 @@ export function useWidth(): [(element: HTMLElement | null) => void, number] {
   const watch = useRef<ResizeObserver | null>(null);
   const [set] = useState(() => (element: HTMLElement | null) => {
     watch.current?.disconnect();
-    if (element === null || typeof ResizeObserver === 'undefined') return;
+    if (element === null) return;
+    // Adminium's own bar stays at the top while a long week goes by under it: the days stay below that.
+    element.style.setProperty('--srw-bar', `${String(document.querySelector<HTMLElement>('header')?.offsetHeight ?? 0)}px`);
     if (element.offsetWidth > 0) setWidth(element.offsetWidth);
+    if (typeof ResizeObserver === 'undefined') return;
     watch.current = new ResizeObserver(([entry]) => {
       const now = entry?.contentRect.width ?? 0;
       if (now > 0) setWidth(now);

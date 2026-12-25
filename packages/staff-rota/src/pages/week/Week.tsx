@@ -278,7 +278,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
     if (moving === null) openShift(at, shift.id);
   };
   const list = (
-    <Warnings t={t} say={say} setUp={setUp} judged={judged} locked={busy} onKnow={know} onGo={(warning) => judged.forEach(({ at, warnings }) => (warnings.includes(warning) ? goTo(at, warning.shiftIds.filter((id) => at.shifts.some((shift) => shift.id === id)).at(-1)) : undefined))} />
+    <Warnings t={t} say={say} setUp={setUp} judged={judged} onKnow={know} onGo={(warning) => judged.forEach(({ at, warnings }) => (warnings.includes(warning) ? goTo(at, warning.shiftIds.filter((id) => at.shifts.some((shift) => shift.id === id)).at(-1)) : undefined))} />
   );
   const gapList = <Gaps t={t} say={say} setUp={setUp} judged={judged} onGo={(shift) => judged.forEach(({ at }) => goTo(at, at.shifts.find((one) => one.id === shift.id)?.id))} />;
 

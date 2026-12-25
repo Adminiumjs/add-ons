@@ -21,7 +21,7 @@ const CSS = `
 .srw-link{border:0;background:none;padding:10px 4px;color:var(--fg);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:start}
 .srw-cols{display:flex;align-items:flex-start;gap:14px}
 .srw-main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:14px}
-.srw-side{flex:0 0 248px;position:sticky;top:12px;max-height:calc(100dvh - 90px);overflow:auto}
+.srw-side{flex:0 0 248px;position:sticky;top:calc(var(--srw-bar,0px) + 12px);max-height:calc(100dvh - var(--srw-bar,0px) - 24px);overflow:auto}
 .srw-side.wide{flex-basis:376px}
 .srw-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
 .srw-pad{padding:14px}
@@ -31,7 +31,7 @@ const CSS = `
 .srw-table th,.srw-table td{border-bottom:1px solid var(--border);border-inline-end:1px solid var(--border);padding:3px;vertical-align:top;text-align:start;font-weight:400}
 .srw-table tr>*:last-child{border-inline-end:0}
 .srw-table tbody:last-child tr:last-child>*{border-bottom:0}
-.srw-table thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);font-size:12px;font-weight:600;color:var(--fg-muted);padding:9px 8px}
+.srw-table thead th{position:sticky;top:var(--srw-bar,0px);z-index:2;background:var(--surface-2);font-size:12px;font-weight:600;color:var(--fg-muted);padding:9px 8px}
 .srw-table thead th.today{color:var(--accent)}
 .srw-table col.name{width:160px}
 .srw-table.narrow col.name{width:106px}

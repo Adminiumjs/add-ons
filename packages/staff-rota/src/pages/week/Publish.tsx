@@ -198,7 +198,6 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
                   say={say}
                   setUp={setUp}
                   judged={judged}
-                  locked={busy}
                   onGo={(warning) => {
                     const id = warning.shiftIds.filter((one) => at.shifts.some((shift) => shift.id === one)).at(-1);
                     if (id !== undefined) void navigate({ to: under(WEEK, 'shift', id) });
