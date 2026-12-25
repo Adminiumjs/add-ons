@@ -1,0 +1,42 @@
+# For the lead of a place
+
+You see the places you lead, and no others.
+
+## Each morning
+
+If something waits for you, you get one mail at eight with a list. The same
+things stand under *To clear up* and *Requests*:
+
+- **A clock-out is missing.** The page shows when the shift should have ended.
+  Ask the person, then choose that time or *Another time …*. No end is ever
+  made up for you.
+- **Somebody asks for other times.** You read what was tapped, what they say and
+  why. Say yes, or no with a reason.
+- **No break was recorded.** Was there one? Write it down. Was there none? Say
+  so. Nothing is taken off for a break nobody took.
+- **Somebody wants a shift, or a swap.** Look at the week, then decide. The
+  first shift must not have begun.
+
+## Approve the hours
+
+Go to *Hours* once a week. **Approve all without questions** does most of it.
+What is left has a question to answer first.
+
+Approved hours can go to payroll. If something changes later, the week shows it
+and you approve it once more. What stood there before stays, with who changed it
+and why.
+
+## Your own hours
+
+You cannot approve them, and you cannot say yes to your own correction. Another
+lead or whoever sets up the rota does that. It is the same for everybody.
+
+## Good to know
+
+- Somebody without a phone or an account: under *Hours*, open the person and
+  press **Add hours …**. Write why. They can read it on paper.
+- Somebody is away: you see that, and until when. Why is not in the rota. Please
+  do not write it into a note either.
+- After a swap, look at the week. If the names are still the old ones, move the
+  two shifts yourself for now.
+- The shared tablet comes with Adminium 0.4.17.

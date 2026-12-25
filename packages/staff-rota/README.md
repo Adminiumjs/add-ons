@@ -7,6 +7,17 @@ through and approved before they go to payroll.
 
 Nothing is fetched from anywhere and no account is needed.
 
+**[How to use it](docs/README.md)**: short guides for the owner, for whoever
+sets up the rota, for the lead of a place and for everybody who works there.
+There is also [a sample](sample/README.md) to look around in, an invented bakery
+with two shops.
+
+## Not yet
+
+Two things wait for Adminium 0.4.17: the shared tablet at the door, and opening
+the phone page without a signal. Until then people clock in on their own phone,
+and a lead writes down the hours of those who have none.
+
 ## What it keeps
 
 - **Places, jobs and shift templates.**
@@ -44,7 +55,17 @@ somebody answers it. Taps that come late are put where they belong. A
 correction stands until a lead says otherwise.
 
 The numbers for breaks, rest and long days are settings, shown and changeable.
-They warn; they are no legal check.
+They are our own suggestion. They warn; they are no legal check and no legal
+advice.
+
+## Who is told what
+
+A week that is out, a changed shift and a missing clock-out are told to the
+person they are about, always. Open shifts, swaps and answers can be switched
+off. Leads get one list in the morning when something waits, and payroll hears
+of a new pay file. Each mail goes to one person, in their language, not at
+night unless it is about the next hours, and names a day: never the hours
+somebody worked, and never why somebody is away. `src/messages/` says all of it.
 
 ## Building
 

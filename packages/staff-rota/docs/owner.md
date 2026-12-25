@@ -1,0 +1,80 @@
+# For the owner
+
+You get one place for three things: who works when, when they really came and
+left, and the hours your payroll office needs.
+
+## Before you start
+
+**Talk to your people first.** If you have a works council, agree the rota,
+swaps and the clock with it before anybody clocks in. In many countries it has
+a say in this, and it goes better anyway when nobody is surprised.
+
+**This is no legal advice.** The numbers for breaks, rest and long days are our
+own suggestion. Look at each one under *Settings*, change what does not fit,
+and ask somebody who knows the rules where you are. The rota warns you when a
+number is passed. It never stops you, and it never says that something is
+allowed.
+
+**Set the server's clock to UTC.** Ask whoever runs Adminium for you. It keeps
+the night the clocks change right.
+
+## Setting it up
+
+Open *Week* and press *Set up the rota*. It takes a few minutes, it is saved as
+you go, and you can stop and go on another day.
+
+1. **Your places**, each with its jobs.
+2. **Your people.** Type the names in, or paste a list.
+3. **Your numbers.** Check them once, and say so.
+
+Then give accounts to the people who should see their shifts on their phone.
+That happens in Adminium, under *Team*. Each account needs one of these roles:
+
+| Role | Sees |
+|---|---|
+| Member of staff | their own shifts and hours, and who works when at their places |
+| Place lead | everything of the places they lead |
+| The one that begins with “Rota” | every place |
+| Payroll | hours, once they are approved |
+
+After that, open the person under *People* and choose their account. Without
+that step they see nothing.
+
+Somebody without an account is no problem. Print the week for them.
+
+## What people are told
+
+A mail goes out when a week is published, when somebody's shift changes, when a
+shift is open, when a colleague asks for a swap, when a request is answered and
+when a clock-out is missing. Payroll hears when a pay file is ready. Leads get
+one list each morning of what waits for them, and none when nothing waits.
+
+- Each mail goes to one person, in their language.
+- Several changes at once make one mail.
+- Nothing goes out between nine in the evening and seven in the morning, unless
+  it is about a shift in the next hours.
+- A mail names a day, never the hours somebody worked and never why somebody is
+  away. A phone lies on the kitchen table, too.
+- People can switch off mails about open shifts, swaps and answers, under
+  *My shifts*, *Me*. The week, changes to it and questions about their hours
+  always come.
+
+For any of this Adminium needs a mail account. You find what went out, and what
+could not go out, under *Messages*.
+
+## What is kept
+
+Every tap, every correction, who made it and why. Nothing is changed quietly.
+Hours are kept for at least two years; you set how long under *Settings*.
+
+*Old hours* shows what would be old enough to go. Adminium cannot remove hours
+yet, so everything stays for now.
+
+## What does not work yet
+
+These two wait for Adminium 0.4.17:
+
+- **The shared tablet at the door.** Until then people clock in on their own
+  phone, and a lead writes down the hours of those who have none.
+- **Opening the phone page without a signal.** A page that is open already
+  keeps what you press and sends it later. Opening it needs a connection.
