@@ -5,7 +5,7 @@ three drivers. You add it from the add-on's page in Adminium, and you remove it
 there. All of it goes. What you did yourself in the meantime can stay.
 
 The day is going on whenever you add it: one van is home, one is on the road,
-and tomorrow's round is still to plan. What is still to come has not happened
+and tomorrow's round waits to be put together. What is still to come has not happened
 yet.
 
 | Page | What waits for you |
