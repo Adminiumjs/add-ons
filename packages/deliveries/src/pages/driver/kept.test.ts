@@ -370,7 +370,7 @@ describe('a database that keeps whole seconds', () => {
       lateActs: [row(1, '11:00', { stop_ref: 11, run_ref: 1, kind: 'try', why: BY_MISTAKE })] as never,
     };
     expect(stopsOf('1', rows, [])[0]!.now).toBe('open');
-    rows.handovers.push(row(9, '12:00', { stop_id: 11, run_id: 1, kind: 'neighbour', replaces_id: 8 }) as never);
-    expect(stopsOf('1', rows, [])[0]).toMatchObject({ now: 'delivered', last: { kind: 'neighbour' } });
+    const after: Rows = { ...rows, handovers: [...rows.handovers, row(9, '12:00', { stop_id: 11, run_id: 1, kind: 'neighbour', replaces_id: 8 }) as never] };
+    expect(stopsOf('1', after, [])[0]).toMatchObject({ now: 'delivered', last: { kind: 'neighbour' } });
   });
 });
