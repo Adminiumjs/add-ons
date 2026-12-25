@@ -312,7 +312,7 @@
               "de-DE": "Unter 18: Stunden am Tag",
               "fr-FR": "Avant 18 ans : heures par jour",
               "da-DK": "Under 18: timer på en dag",
-              "cs-CZ": "Do 18 let: hodiny za den"
+              "cs-CZ": "Mladší 18 let: hodiny za den"
             },
             "rules": {
               "validation": {
@@ -331,7 +331,7 @@
               "de-DE": "Unter 18: Stunden am Tag mit Pausen",
               "fr-FR": "Avant 18 ans : heures par jour avec les pauses",
               "da-DK": "Under 18: timer på en dag med pauser",
-              "cs-CZ": "Do 18 let: hodiny za den s přestávkami"
+              "cs-CZ": "Mladší 18 let: hodiny za den s přestávkami"
             },
             "rules": {
               "validation": {
@@ -350,7 +350,7 @@
               "de-DE": "Unter 18: Stunden in der Woche",
               "fr-FR": "Avant 18 ans : heures par semaine",
               "da-DK": "Under 18: timer på en uge",
-              "cs-CZ": "Do 18 let: hodiny za týden"
+              "cs-CZ": "Mladší 18 let: hodiny za týden"
             },
             "rules": {
               "validation": {
@@ -367,7 +367,7 @@
               "de-DE": "Unter 18: Tage in der Woche",
               "fr-FR": "Avant 18 ans : jours par semaine",
               "da-DK": "Under 18: dage på en uge",
-              "cs-CZ": "Do 18 let: dny v týdnu"
+              "cs-CZ": "Mladší 18 let: dny v týdnu"
             },
             "default": 5,
             "rules": {
@@ -387,7 +387,7 @@
               "de-DE": "Unter 18: Stunden Ruhezeit zwischen zwei Schichten",
               "fr-FR": "Avant 18 ans : heures de repos entre deux créneaux",
               "da-DK": "Under 18: timers hviletid mellem to vagter",
-              "cs-CZ": "Do 18 let: hodiny odpočinku mezi dvěma směnami"
+              "cs-CZ": "Mladší 18 let: hodiny odpočinku mezi dvěma směnami"
             },
             "rules": {
               "validation": {
@@ -406,7 +406,7 @@
               "de-DE": "Unter 18: erste Pause nach Stunden",
               "fr-FR": "Avant 18 ans : première pause après (heures)",
               "da-DK": "Under 18: første pause efter timer",
-              "cs-CZ": "Do 18 let: první přestávka po hodinách"
+              "cs-CZ": "Mladší 18 let: první přestávka po hodinách"
             },
             "rules": {
               "validation": {
@@ -423,7 +423,7 @@
               "de-DE": "Unter 18: erste Pause, Minuten",
               "fr-FR": "Avant 18 ans : première pause, minutes",
               "da-DK": "Under 18: første pause, minutter",
-              "cs-CZ": "Do 18 let: první přestávka, minuty"
+              "cs-CZ": "Mladší 18 let: první přestávka, minuty"
             },
             "default": 30,
             "rules": {
@@ -443,7 +443,7 @@
               "de-DE": "Unter 18: längere Pause nach Stunden",
               "fr-FR": "Avant 18 ans : pause plus longue après (heures)",
               "da-DK": "Under 18: længere pause efter timer",
-              "cs-CZ": "Do 18 let: delší přestávka po hodinách"
+              "cs-CZ": "Mladší 18 let: delší přestávka po hodinách"
             },
             "rules": {
               "validation": {
@@ -460,7 +460,7 @@
               "de-DE": "Unter 18: längere Pause, Minuten",
               "fr-FR": "Avant 18 ans : pause plus longue, minutes",
               "da-DK": "Under 18: længere pause, minutter",
-              "cs-CZ": "Do 18 let: delší přestávka, minuty"
+              "cs-CZ": "Mladší 18 let: delší přestávka, minuty"
             },
             "default": 60,
             "rules": {
@@ -480,7 +480,7 @@
               "de-DE": "Unter 18: längste Zeit ohne Pause, Stunden",
               "fr-FR": "Avant 18 ans : plus long temps sans pause, heures",
               "da-DK": "Under 18: længste tid uden pause, timer",
-              "cs-CZ": "Do 18 let: nejdelší doba bez přestávky, hodiny"
+              "cs-CZ": "Mladší 18 let: nejdelší doba bez přestávky, hodiny"
             },
             "rules": {
               "validation": {
@@ -498,7 +498,7 @@
               "de-DE": "Unter 18: nicht vor",
               "fr-FR": "Avant 18 ans : pas avant",
               "da-DK": "Under 18: ikke før",
-              "cs-CZ": "Do 18 let: ne před"
+              "cs-CZ": "Mladší 18 let: ne před"
             },
             "default": "06:00"
           },
@@ -511,7 +511,7 @@
               "de-DE": "Unter 18: nicht nach",
               "fr-FR": "Avant 18 ans : pas après",
               "da-DK": "Under 18: ikke efter",
-              "cs-CZ": "Do 18 let: ne po"
+              "cs-CZ": "Mladší 18 let: ne po"
             },
             "default": "20:00"
           },
@@ -5166,7 +5166,7 @@
                   },
                   "back": {
                     "en-US": "Back",
-                    "de-DE": "Pausenende",
+                    "de-DE": "Zurück",
                     "fr-FR": "Reprise",
                     "da-DK": "Tilbage",
                     "cs-CZ": "Návrat"
@@ -7858,7 +7858,7 @@
               "de-DE": "Einmal für",
               "fr-FR": "Une fois pour",
               "da-DK": "Én gang for",
-              "cs-CZ": "Jednou za"
+              "cs-CZ": "Jen jednou k"
             },
             "nullable": true
           },
