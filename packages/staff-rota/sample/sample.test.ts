@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { Kernel, type Row } from '../demo/kernel.ts';
 import { TABLES } from '../src/manifest/index.ts';
 import type { Doc } from '../src/manifest/words.ts';
+import { loadOpen, loadSetUp } from '../src/pages/hours/data.ts';
+import { questionsIn } from '../src/pages/hours/questions.ts';
 import { addDays, dayAt, momentOf, weekday, weekOf } from '../src/shared/time.ts';
 import { buildSample } from './bundle.ts';
 import { resolveSample, type Rows } from './resolve.ts';
@@ -65,6 +67,19 @@ describe('the sample', () => {
       expect(rows['corrections']!.filter((one) => one['state'] === 'asked').length).toBe(2);
       expect(new Set(rows['sheets']!.map((one) => one['state']))).toEqual(new Set(['open', 'approved']));
       expect(rows['weeks']!.filter((one) => one['state'] === 'draft').length).toBe(1);
+    }
+  });
+
+  it('asks about nothing that was not meant to be asked: no shift nobody clocked, no hours in doubt', async () => {
+    const planner = { id: 'planner', roles: ['planner'] };
+    for (let days = 0; days < 366; days += 5) {
+      await breath();
+      const now = FIRST + (days * 24 + ((days * 7) % 24)) * HOUR;
+      const kernel = new Kernel(on(now, 'Europe/Berlin'), () => now, 'Europe/Berlin');
+      const ports = { list: async (table: string, filter: readonly { column: string; op: string; value?: unknown }[] = []) => kernel.list(planner, table, { filter, pageSize: 10_000 }).rows };
+      const setUp = await loadSetUp(ports, { userId: planner.id, planner: true });
+      const { questions } = questionsIn(setUp, setUp.places, await loadOpen(ports, setUp, setUp.places, now), now);
+      expect(questions.map((one) => one.kind).sort(), new Date(now).toISOString()).toEqual(['asked', 'asked', 'break', 'forgot', 'forgot', 'rule']);
     }
   });
 

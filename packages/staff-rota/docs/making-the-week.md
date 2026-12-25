@@ -13,6 +13,12 @@ Open *Week* and go to the week you want.
 
 Nobody sees the week while it is a draft.
 
+## Somebody is away
+
+Click their cell and press *Away from … to …*, or open them under *People*. Say
+from when to when, whole days or hours. Nobody is asked why. Their colleagues
+do not see it.
+
 ## When something is marked
 
 A mark means: look here. Too little rest between two shifts, a long day, seven
@@ -50,6 +56,12 @@ Before you say yes, the page shows what it would do to the week.
 **Approve** gives an open shift to one person, and the others are thanked. With
 a swap, look at the week afterwards: if the page says it is not changed yet, it
 still shows the old names, and you move the two shifts yourself.
+
+## Somebody leaves
+
+Open them under *People* and write down the last day. Their shifts after it are
+open again. Their hours stay, and whoever has an account can still read their
+own. You can clear phone, mail address and note then; that cannot be taken back.
 
 ## The pay file
 
