@@ -73,6 +73,8 @@ export const ALLOWED_TOKENS: readonly string[] = [
    * turn the ban off for the word most likely to appear in real sales copy.
    */
   '__client_internals_do_not_use_or_warn_users_they_cannot_upgrade',
+  /** The browser's own name for the event in which its store gets its shape (`IDBOpenDBRequest`): the phone keeps taps there while there is no signal. */
+  'onupgradeneeded',
 ];
 
 const ALLOWED = new Set(ALLOWED_TOKENS.map((word) => word.toLowerCase()));

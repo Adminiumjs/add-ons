@@ -35,7 +35,7 @@ export function sayIn(t: AddOnTranslate, locale: string): Say {
     day,
     long: (one) => `${weekdayLong.format(at(one))} ${dateLong.format(at(one))}`,
     week: (from) => dateLong.formatRange(at(from), at(addDays(from, 6))),
-    days: (from, to) => (from === to ? day(from) : t('week.days', '{from} to {to}', { from: weekday.format(at(from)), to: day(to) })),
+    days: (from, to) => (from === to ? day(from) : t('say.days', '{from} to {to}', { from: weekday.format(at(from)), to: day(to) })),
     moment: (zone, moment, on) => `${day(on)}, ${clockAt(zone, moment)}`,
     list: (all) => names.format(all),
   };
@@ -49,50 +49,50 @@ export function warningText(t: AddOnTranslate, warning: Warning, jobName: (jobId
   const [isLong, setLong] = [hm(Number(is)), hm(Number(set))];
   switch (rule) {
     case 'away':
-      return t('week.rule.away', '{count, plural, one {Away. A shift is planned} other {Away. # shifts are planned}}', { count });
+      return t('say.rule.away', '{count, plural, one {Away. A shift is planned} other {Away. # shifts are planned}}', { count });
     case 'twice':
-      return t('week.rule.twice', 'Two shifts at the same time');
+      return t('say.rule.twice', 'Two shifts at the same time');
     case 'busy':
-      return t('week.rule.busy', 'Already busy at this time');
+      return t('say.rule.busy', 'Already busy at this time');
     case 'left':
-      return t('week.rule.left', '{count, plural, one {Does not work here by then. A shift is planned} other {Does not work here by then. # shifts are planned}}', { count });
+      return t('say.rule.left', '{count, plural, one {Does not work here by then. A shift is planned} other {Does not work here by then. # shifts are planned}}', { count });
     case 'cannot':
-      return t('week.rule.cannot', 'Cannot work at this time');
+      return t('say.rule.cannot', 'Cannot work at this time');
     case 'untrained':
-      return t('week.rule.untrained', 'Not trained for {job}', { job: jobName(String(values['job'])) });
+      return t('say.rule.untrained', 'Not trained for {job}', { job: jobName(String(values['job'])) });
     case 'day':
-      return t('week.rule.day', '{is} in the day, {set} is set', { is: isLong, set: setLong });
+      return t('say.rule.day', '{is} in the day, {set} is set', { is: isLong, set: setLong });
     case 'dayMost':
-      return t('week.rule.dayMost', '{is} in the day, {set} is the most', { is: isLong, set: setLong });
+      return t('say.rule.dayMost', '{is} in the day, {set} is the most', { is: isLong, set: setLong });
     case 'dayWithBreaks':
-      return t('week.rule.dayWithBreaks', '{is} with breaks, under 18 {set} is the most', { is: isLong, set: setLong });
+      return t('say.rule.dayWithBreaks', '{is} with breaks, under 18 {set} is the most', { is: isLong, set: setLong });
     case 'rest':
-      return t('week.rule.rest', 'Rest {is}, at least {set} is set', { is: isLong, set: setLong });
+      return t('say.rule.rest', 'Rest {is}, at least {set} is set', { is: isLong, set: setLong });
     case 'break':
-      return t('week.rule.break', 'Break {is}, {set} is set for more than {after}', { is: isLong, set: setLong, after: hm(Number(values['after'])) });
+      return t('say.rule.break', 'Break {is}, {set} is set for more than {after}', { is: isLong, set: setLong, after: hm(Number(values['after'])) });
     case 'unbroken':
-      return t('week.rule.unbroken', '{is} without a break, {set} is the most', { is: isLong, set: setLong });
+      return t('say.rule.unbroken', '{is} without a break, {set} is the most', { is: isLong, set: setLong });
     case 'youngFrom':
-      return t('week.rule.youngFrom', 'From {is}, under 18 from {set} is set', { is: String(is), set: String(set) });
+      return t('say.rule.youngFrom', 'From {is}, under 18 from {set} is set', { is: String(is), set: String(set) });
     case 'youngUntil':
-      return t('week.rule.youngUntil', 'Until {is}, under 18 until {set} is set', { is: String(is), set: String(set) });
+      return t('say.rule.youngUntil', 'Until {is}, under 18 until {set} is set', { is: String(is), set: String(set) });
     case 'week':
-      return t('week.rule.week', '{is} in the week, {set} is set', { is: isLong, set: setLong });
+      return t('say.rule.week', '{is} in the week, {set} is set', { is: isLong, set: setLong });
     case 'weekDays':
-      return t('week.rule.weekDays', '{is} days in the week, under 18 {set} are set', { is: Number(is), set: Number(set) });
+      return t('say.rule.weekDays', '{is} days in the week, under 18 {set} are set', { is: Number(is), set: Number(set) });
     case 'sunday':
-      return t('week.rule.sunday', 'No day off in the six days after Sunday');
+      return t('say.rule.sunday', 'No day off in the six days after Sunday');
     case 'late':
-      return t('week.rule.late', '{is, plural, =0 {No full day between hearing of it and the shift, {set} are set} one {# full day between hearing of it and the shift, {set} are set} other {# full days between hearing of it and the shift, {set} are set}}', { is: Number(is), set: Number(set) });
+      return t('say.rule.late', '{is, plural, =0 {No full day between hearing of it and the shift, {set} are set} one {# full day between hearing of it and the shift, {set} are set} other {# full days between hearing of it and the shift, {set} are set}}', { is: Number(is), set: Number(set) });
   }
 }
 
 /** Whom and when a warning is about. */
 export function warningTitle(t: AddOnTranslate, say: Say, setUp: SetUp, warning: Warning): string {
   const name = setUp.members.find((one) => one.personId === warning.personId)?.name;
-  if (name === undefined) return t('week.warning.everybody', 'The first shift, {day}', { day: say.day(warning.day) });
-  if (warning.rule === 'week' || warning.rule === 'weekDays') return t('week.warning.week', '{name}, the week', { name });
-  return t('week.warning.day', '{name}, {day}', { name, day: say.days(warning.day, warning.until) });
+  if (name === undefined) return t('say.warning.everybody', 'The first shift, {day}', { day: say.day(warning.day) });
+  if (warning.rule === 'week' || warning.rule === 'weekDays') return t('say.warning.week', '{name}, the week', { name });
+  return t('say.warning.day', '{name}, {day}', { name, day: say.days(warning.day, warning.until) });
 }
 
 export const span = (shift: { zone: string; startsAt: number; endsAt: number }): string => `${clockAt(shift.zone, shift.startsAt)}–${clockAt(shift.zone, shift.endsAt)}`;
@@ -107,9 +107,9 @@ export const shiftText = (say: Say, zone: string, shift: { day: string; startsAt
  */
 export function changeText(t: AddOnTranslate, say: Say, zone: string, note: Pick<Note, 'change' | 'was'>, now: { day: string; startsAt: number; endsAt: number; jobName: string | null } | null): string {
   const [before, after] = [note.was === null ? null : shiftText(say, zone, note.was), now === null ? null : shiftText(say, zone, now)];
-  if (note.change === 'cancelled' && before !== null) return t('week.told.cancelled', 'This shift is cancelled: {before}', { before });
-  if ((note.change === 'taken' || after === null) && before !== null) return t('week.told.gone', 'You do not have this shift any more: {before}', { before });
-  if (after === null) return t('week.told.none', 'You do not have this shift any more.');
-  if (note.change === 'given' || before === null) return t('week.told.new', 'You have a new shift: {after}', { after });
-  return t('week.told.changed', 'Your shift has changed: {after}. It was: {before}', { after, before });
+  if (note.change === 'cancelled' && before !== null) return t('say.told.cancelled', 'This shift is cancelled: {before}', { before });
+  if ((note.change === 'taken' || after === null) && before !== null) return t('say.told.gone', 'You do not have this shift any more: {before}', { before });
+  if (after === null) return t('say.told.none', 'You do not have this shift any more.');
+  if (note.change === 'given' || before === null) return t('say.told.new', 'You have a new shift: {after}', { after });
+  return t('say.told.changed', 'Your shift has changed: {after}. It was: {before}', { after, before });
 }
