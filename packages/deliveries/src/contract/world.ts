@@ -92,13 +92,17 @@ export async function put(business: Business, stop: Row, run: Row, position = 1,
   return left;
 }
 export const handedOver = (stop: Row, at: number, more: Row = {}): Row => ({ stop_id: stop['id'], kind: 'door', by_customer: true, said_at: iso(at), ...more });
-/** Waits until the shop's order says so. */
+/** Waits until the shop's order says so. It hears by way of Adminium's queue, behind the mails of a whole morning. */
 export function heard(business: Business, order: Row, what: string, is: (row: Row) => boolean): Promise<Row> {
   let last: Row = {};
+  const from = performance.now();
   return until(async () => {
     last = await business.world.row('counter_orders', order['id']);
-    return is(last) ? last : undefined;
-  }, what, 20_000).catch((error: unknown) => {
+    if (!is(last)) return undefined;
+    const took = Math.round((performance.now() - from) / 1000);
+    if (took > 15) console.log(`${what}: heard after ${String(took)} s`);
+    return last;
+  }, what, 90_000).catch((error: unknown) => {
     throw new Error(`${String(error)}; the order says ${JSON.stringify(last)}`);
   });
 }
