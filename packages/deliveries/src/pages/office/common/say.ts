@@ -1,9 +1,10 @@
 /** How the office says days, times, places and what became of a stop. */
 import { useMemo } from 'react';
 
-import { useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
+import { money, useAccess, useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
 import type { Said, Shop, Stop } from './rows.ts';
 import { zoneHere } from './time.ts';
+import { sumOf } from './way.ts';
 
 export interface Say {
   locale: string;
@@ -40,6 +41,24 @@ export function sayIn(locale: string, zone: string): Say {
 export function useSay(): Say {
   const locale = useLocaleTag();
   return useMemo(() => sayIn(locale, zoneHere()), [locale]);
+}
+
+/** A stop's own currency before the shop's: an order may come in another one. Where neither is known the figure stands bare. */
+export function useAmounts(): { of: (stop: Pick<Stop, 'open' | 'currency'>) => string; sum: (stops: readonly Pick<Stop, 'open' | 'currency'>[]) => string } {
+  const locale = useLocaleTag();
+  const shops = (useAccess() as { currency?: string | null }).currency ?? null;
+  return useMemo(
+    () => ({
+      of: (stop) => money(stop.open, locale, stop.currency || shops),
+      // Two currencies are two sums.
+      sum: (stops) => {
+        const paid = stops.filter((one) => one.open !== null);
+        const kinds = [...new Set(paid.map((one) => one.currency || shops))];
+        return kinds.length === 0 ? money('0', locale, shops) : kinds.map((kind) => money(sumOf(paid.filter((one) => (one.currency || shops) === kind).map((one) => one.open)) ?? '0', locale, kind)).join(' + ');
+      },
+    }),
+    [locale, shops],
+  );
 }
 
 export const nameOf = (t: AddOnTranslate, stop: Pick<Stop, 'name' | 'reference'>): string => stop.name || stop.reference || t('shared.office.noName', 'No name');

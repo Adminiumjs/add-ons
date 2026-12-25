@@ -60,7 +60,7 @@ export function historyOf(t: AddOnTranslate, say: Say, shop: Shop, one: OneStop)
   const last = counted(one.said);
   for (const said of one.said) {
     const after = one.said.find((other) => other.what === said.what && other.replaces === said.id) ?? null;
-    const gone = after !== null || (last !== null && last.id !== said.id && last.what !== said.what && last.receivedAt >= said.receivedAt && said.what === 'handover');
+    const gone = after !== null || (last !== null && last.what !== said.what && last.receivedAt >= said.receivedAt && said.what === 'handover');
     const sub = [
       said.byOffice ? t('shared.office.byOffice', 'entered by the office') : '',
       said.byName,

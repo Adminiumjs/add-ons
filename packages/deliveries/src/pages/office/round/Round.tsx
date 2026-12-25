@@ -3,7 +3,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 
 import { helps } from '../../../order/suggest.ts';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
-import { useMoney, type AddOnTranslate } from '../../shared/host.ts';
+import type { AddOnTranslate } from '../../shared/host.ts';
 import * as acts from '../common/acts.ts';
 import { loadDay, loadRound, type Day, type OneRound } from '../common/load.ts';
 import { Look } from '../common/look.tsx';
@@ -12,12 +12,12 @@ import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
 import { ReleaseBox, whyNot } from '../common/Release.tsx';
 import { inOrder, type Round, type Stop } from '../common/rows.ts';
-import { driverName, firstName, nameOf, outcomeOf, useSay } from '../common/say.ts';
+import { driverName, firstName, nameOf, outcomeOf, useAmounts, useSay } from '../common/say.ts';
 import { Sketch } from '../common/Sketch.tsx';
 import { dayAt, HOUR, isDay, iso, momentIn, timeAt } from '../common/time.ts';
 import { useBusy, useOffice, usePlaces } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
-import { lineOf, outside, suggested, sumOf, walked } from '../common/way.ts';
+import { lineOf, outside, suggested, walked } from '../common/way.ts';
 import { choices } from '../common/choices.ts';
 import { dayPath, notFinishedPath, stopPath, useGo } from '../common/where.ts';
 import { Compare } from './Compare.tsx';
@@ -34,7 +34,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
   const say = useSay();
   const go = useGo();
   const ports = usePorts();
-  const money = useMoney();
+  const amounts = useAmounts();
   const [said, tell] = useSaid();
   const [box, size] = useSize();
   const today = dayAt(say.zone, Date.now());
@@ -97,8 +97,8 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
   const after = round.releasedAt === null ? [] : line.open.filter((stop) => stop.releasedAt !== null && stop.releasedAt > round.releasedAt! + 60_000);
   const key = line.open.map((stop) => stop.id).join();
   const offered = offer !== null && offer.of === key ? offer.ids : null;
-  const taken = sumOf(line.over.filter((stop) => stop.state === 'delivered').map((stop) => stop.open));
-  const due = sumOf([...line.over, ...line.open].filter((stop) => stop.state !== 'failed' && !stop.recalled).map((stop) => stop.open));
+  const taken = line.over.filter((stop) => stop.state === 'delivered');
+  const due = [...line.over, ...line.open].filter((stop) => stop.open !== null && stop.state !== 'failed' && !stop.recalled);
 
   const order = (ids: readonly string[], words: string): void => {
     const before = line.open.map((stop) => stop.id);
@@ -287,10 +287,10 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
                 )}
               </>
             )}
-            {due === null ? null : (
+            {due.length === 0 ? null : (
               <>
                 <Dot />
-                {out || !changes ? t('round.moneyOf', '{all} to collect at the doors, {taken} of it at those delivered', { taken: money(taken ?? '0'), all: money(due) }) : t('round.money', '{all} to collect at the doors', { all: money(due) })}
+                {out || !changes ? t('round.moneyOf', '{all} to collect at the doors, {taken} of it at those delivered', { taken: amounts.sum(taken), all: amounts.sum(due) }) : t('round.money', '{all} to collect at the doors', { all: amounts.sum(due) })}
               </>
             )}
           </p>

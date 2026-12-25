@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
-import { useMoney, type AddOnTranslate } from '../../shared/host.ts';
+import type { AddOnTranslate } from '../../shared/host.ts';
 import * as acts from '../common/acts.ts';
 import { AnswerBox } from '../common/AnswerBox.tsx';
 import { loadStop, type OneStop } from '../common/load.ts';
@@ -11,7 +11,7 @@ import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Num, Over, Refused
 import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
 import { inOrder, isOver, numbersOf, rides, type Shop, type Stop } from '../common/rows.ts';
-import { driverName, firstName, nameOf, useSay, type Say } from '../common/say.ts';
+import { driverName, firstName, nameOf, useAmounts, useSay, type Say } from '../common/say.ts';
 import { addDays, dayAt, momentIn, timeAt } from '../common/time.ts';
 import { refusalOf } from '../common/ports.ts';
 import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
@@ -32,7 +32,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
   const say = useSay();
   const go = useGo();
   const ports = usePorts();
-  const money = useMoney();
+  const amounts = useAmounts();
   const [said, tell] = useSaid();
   const [box, size] = useSize();
   const read = useOffice(ports, id, (at) => load(at, id));
@@ -280,7 +280,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                   : row(
                       t('stop.open', 'Open amount'),
                       <>
-                        <b>{money(stop.open)}</b>
+                        <b>{amounts.of(stop)}</b>
                         <span className="dvo-mut" style={{ display: 'block' }}>
                           {shop.settings.amountShown ? t('stop.open.seen', 'The driver sees it') : t('stop.open.unseen', 'The driver does not see it')}
                         </span>

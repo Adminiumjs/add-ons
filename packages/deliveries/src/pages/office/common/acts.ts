@@ -109,11 +109,11 @@ export async function takeStopsOff(ports: Ports, stops: readonly Stop[], more: (
 }
 export const mayComeOff = (stop: Stop, round: Pick<Round, 'state'> | null): boolean => stop.state !== 'waiting' && comesOff(stop.state, round?.state ?? stop.runState);
 
-/** Another day for stops that wait or were on a round and did not get there. One that has been on its way before comes again; the day a customer wished for stays as they said it. */
+/** Another day for stops that wait, or whose van did not get there. A customer who was told the first day is told the new one; else it is only the day they are wanted on. */
 export async function giveDay(ports: Ports, stops: readonly Stop[], day: string, zone: string): Promise<PutResult> {
   const missed: { stop: Stop; error: DataError }[] = [];
   await each(stops, async (stop) => {
-    const next: Values = { ...windowOn(stop, day, zone), ...(stop.tries > 0 || stop.againOn !== null || stop.state !== 'waiting' ? { again_on: day } : { wanted_day: day }) };
+    const next: Values = { ...windowOn(stop, day, zone), ...(stop.tries > 0 || stop.againOn !== null || stop.releasedAt !== null ? { again_on: day } : { wanted_day: day }) };
     try {
       if (stop.state === 'waiting') await change(ports, 'stops', stop.id, next, 'waiting');
       else await through(ports, stop, takeOff(stop, next));
