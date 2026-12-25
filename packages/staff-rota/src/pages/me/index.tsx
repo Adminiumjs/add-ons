@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { wordsFor } from '../shared/messages.ts';
 import { useWhere } from '../shared/where.ts';
-import { ME, REFUSAL, SHARED } from '../strings/index.ts';
+import { ME, REFUSAL, SHARED, WEEK } from '../strings/index.ts';
 import { AboutMe } from './AboutMe.tsx';
 import { Cannot } from './Cannot.tsx';
 import { MyHours } from './MyHours.tsx';
@@ -13,7 +13,7 @@ import { Swap } from './Swap.tsx';
 import { Today } from './Today.tsx';
 import { WhenDidYouLeave } from './WhenDidYouLeave.tsx';
 
-const t = wordsFor(ME, REFUSAL, SHARED);
+const t = wordsFor(ME, WEEK, REFUSAL, SHARED);
 
 export default function MePage(): ReactNode {
   const [view] = useWhere();
