@@ -119,9 +119,9 @@
               "fr-FR": "Remis à la porte",
               "da-DK": "Afleveret ved døren",
               "cs-CZ": "Předáno u dveří",
-              "ar-EG": "التسليم عند الباب",
-              "zh-CN": "在门口交货",
-              "zh-TW": "在門口交貨"
+              "ar-EG": "تم التسليم عند الباب",
+              "zh-CN": "已在门口交货",
+              "zh-TW": "已在門口交貨"
             },
             "default": "name",
             "rules": {
@@ -2482,7 +2482,14 @@
             "ref": "driver_mail",
             "type": "date",
             "label": {
-              "en-US": "Mail to the driver"
+              "en-US": "Mail to the driver",
+              "de-DE": "E-Mail an Fahrpersonal",
+              "fr-FR": "E-mail à la personne au volant",
+              "da-DK": "Mail til chaufføren",
+              "cs-CZ": "E-mail tomu, kdo řídí",
+              "ar-EG": "بريد إلى السائق",
+              "zh-CN": "给司机的邮件",
+              "zh-TW": "給司機的郵件"
             },
             "nullable": true,
             "rules": {
@@ -2509,7 +2516,14 @@
             "type": "text",
             "maxLength": 36,
             "label": {
-              "en-US": "Driver who was told"
+              "en-US": "Driver who was told",
+              "de-DE": "Wer von der Tour weiß",
+              "fr-FR": "Personne au volant prévenue",
+              "da-DK": "Chauffør, der fik besked",
+              "cs-CZ": "Komu byla trasa oznámena",
+              "ar-EG": "السائق الذي أُبلغ",
+              "zh-CN": "已通知的司机",
+              "zh-TW": "已通知的司機"
             },
             "nullable": true,
             "rules": {
@@ -2532,7 +2546,14 @@
             "type": "fk",
             "references": "vehicles",
             "label": {
-              "en-US": "Vehicle the driver was told"
+              "en-US": "Van the driver was told",
+              "de-DE": "Mitgeteilter Wagen",
+              "fr-FR": "Véhicule communiqué",
+              "da-DK": "Bil, chaufføren fik at vide",
+              "cs-CZ": "Oznámené auto",
+              "ar-EG": "السيارة التي أُبلغ بها السائق",
+              "zh-CN": "已通知司机的货车",
+              "zh-TW": "已通知司機的貨車"
             },
             "nullable": true,
             "rules": {
@@ -2553,7 +2574,14 @@
             "ref": "told_start",
             "type": "timestamptz",
             "label": {
-              "en-US": "Start the driver was told"
+              "en-US": "Start the driver was told",
+              "de-DE": "Mitgeteilter Beginn",
+              "fr-FR": "Départ communiqué",
+              "da-DK": "Start, chaufføren fik at vide",
+              "cs-CZ": "Oznámený začátek",
+              "ar-EG": "وقت البدء الذي أُبلغ به السائق",
+              "zh-CN": "已通知司机的出发时间",
+              "zh-TW": "已通知司機的出發時間"
             },
             "nullable": true,
             "rules": {
@@ -2575,7 +2603,14 @@
             "type": "int",
             "nullable": true,
             "label": {
-              "en-US": "Not told to the driver yet"
+              "en-US": "Not told to the driver yet",
+              "de-DE": "Noch nicht mitgeteilt",
+              "fr-FR": "Pas encore communiqué",
+              "da-DK": "Endnu ikke meldt til chaufføren",
+              "cs-CZ": "Zatím neoznámeno",
+              "ar-EG": "لم يُبلغ السائق بعد",
+              "zh-CN": "尚未通知司机",
+              "zh-TW": "尚未通知司機"
             },
             "rules": {
               "formula": {
@@ -3767,7 +3802,14 @@
             "ref": "before",
             "type": "int",
             "label": {
-              "en-US": "Stops before this one"
+              "en-US": "Stops before this one",
+              "de-DE": "Stopps vor diesem",
+              "fr-FR": "Arrêts avant celui-ci",
+              "da-DK": "Stop før dette",
+              "cs-CZ": "Zastávky před touto",
+              "ar-EG": "المحطات قبل هذه",
+              "zh-CN": "此站之前的站数",
+              "zh-TW": "此站之前的站數"
             },
             "nullable": true
           },
@@ -3993,7 +4035,14 @@
             "ref": "asked_at",
             "type": "timestamptz",
             "label": {
-              "en-US": "Link asked for again"
+              "en-US": "Link asked for again",
+              "de-DE": "Link noch einmal angefordert",
+              "fr-FR": "Lien redemandé",
+              "da-DK": "Linket ønsket igen",
+              "cs-CZ": "Znovu vyžádaný odkaz",
+              "ar-EG": "طُلب الرابط مرة أخرى",
+              "zh-CN": "再次索取链接",
+              "zh-TW": "再次索取連結"
             },
             "nullable": true
           },
@@ -4001,7 +4050,14 @@
             "ref": "day_mail",
             "type": "date",
             "label": {
-              "en-US": "Mail with the day"
+              "en-US": "Mail with the day",
+              "de-DE": "E-Mail mit dem Tag",
+              "fr-FR": "E-mail avec le jour",
+              "da-DK": "Mail med dagen",
+              "cs-CZ": "E-mail s dnem",
+              "ar-EG": "بريد يحمل اليوم",
+              "zh-CN": "含日期的邮件",
+              "zh-TW": "含日期的郵件"
             },
             "nullable": true,
             "rules": {
@@ -4024,7 +4080,14 @@
             "ref": "told_at",
             "type": "timestamptz",
             "label": {
-              "en-US": "Told the day"
+              "en-US": "Told the day",
+              "de-DE": "Tag mitgeteilt",
+              "fr-FR": "Jour annoncé",
+              "da-DK": "Fik dagen at vide",
+              "cs-CZ": "Den oznámen",
+              "ar-EG": "أُبلغ باليوم",
+              "zh-CN": "已通知日期",
+              "zh-TW": "已通知日期"
             },
             "nullable": true,
             "rules": {
@@ -4043,7 +4106,14 @@
             "ref": "told_day",
             "type": "date",
             "label": {
-              "en-US": "Day it was told"
+              "en-US": "Day it was told",
+              "de-DE": "Mitgeteilter Tag",
+              "fr-FR": "Jour communiqué",
+              "da-DK": "Dag, der blev meldt",
+              "cs-CZ": "Oznámený den",
+              "ar-EG": "اليوم الذي أُبلغ به",
+              "zh-CN": "通知的日期",
+              "zh-TW": "通知的日期"
             },
             "nullable": true,
             "rules": {
@@ -4064,7 +4134,14 @@
             "ref": "told_from",
             "type": "timestamptz",
             "label": {
-              "en-US": "Window it was told, from"
+              "en-US": "Window it was told, from",
+              "de-DE": "Mitgeteiltes Zeitfenster, von",
+              "fr-FR": "Créneau communiqué, de",
+              "da-DK": "Meldt tidsrum, fra",
+              "cs-CZ": "Oznámené okno, od",
+              "ar-EG": "الفترة التي أُبلغ بها، من",
+              "zh-CN": "通知的时段，从",
+              "zh-TW": "通知的時段，從"
             },
             "nullable": true,
             "rules": {
@@ -4085,7 +4162,14 @@
             "ref": "told_to",
             "type": "timestamptz",
             "label": {
-              "en-US": "Window it was told, to"
+              "en-US": "Window it was told, to",
+              "de-DE": "Mitgeteiltes Zeitfenster, bis",
+              "fr-FR": "Créneau communiqué, à",
+              "da-DK": "Meldt tidsrum, til",
+              "cs-CZ": "Oznámené okno, do",
+              "ar-EG": "الفترة التي أُبلغ بها، إلى",
+              "zh-CN": "通知的时段，到",
+              "zh-TW": "通知的時段，到"
             },
             "nullable": true,
             "rules": {
@@ -4107,7 +4191,14 @@
             "type": "int",
             "nullable": true,
             "label": {
-              "en-US": "Day not told yet"
+              "en-US": "Day not told yet",
+              "de-DE": "Tag noch nicht mitgeteilt",
+              "fr-FR": "Jour pas encore annoncé",
+              "da-DK": "Dagen er ikke meldt endnu",
+              "cs-CZ": "Den ještě neoznámen",
+              "ar-EG": "لم يُبلغ باليوم بعد",
+              "zh-CN": "日期尚未通知",
+              "zh-TW": "日期尚未通知"
             },
             "rules": {
               "formula": {
@@ -4204,7 +4295,14 @@
             "type": "int",
             "nullable": true,
             "label": {
-              "en-US": "The day was told just now"
+              "en-US": "The day was told just now",
+              "de-DE": "Tag eben erst mitgeteilt",
+              "fr-FR": "Jour annoncé à l’instant",
+              "da-DK": "Dagen er lige blevet meldt",
+              "cs-CZ": "Den oznámen právě teď",
+              "ar-EG": "أُبلغ باليوم للتو",
+              "zh-CN": "日期刚刚通知",
+              "zh-TW": "日期剛剛通知"
             },
             "rules": {
               "formula": {
@@ -4519,6 +4617,9 @@
               "door",
               "neighbour",
               "left",
+              "left_garage",
+              "left_terrace",
+              "left_shed",
               "counter",
               "nobody_there",
               "wrong_address",
@@ -4530,7 +4631,14 @@
               "other"
             ],
             "label": {
-              "en-US": "How it ended, as its customer reads it"
+              "en-US": "How it ended, as its customer reads it",
+              "de-DE": "Wie es ausging, für die Kundschaft",
+              "fr-FR": "Résultat, tel que le lit le client",
+              "da-DK": "Hvordan det endte, som kunden læser det",
+              "cs-CZ": "Jak to dopadlo, jak to čte zákazník",
+              "ar-EG": "النتيجة كما يقرؤها العميل",
+              "zh-CN": "顾客看到的结果",
+              "zh-TW": "顧客看到的結果"
             },
             "nullable": true,
             "rules": {
@@ -4542,52 +4650,185 @@
                     "fr-FR": "Remis à la porte",
                     "da-DK": "Afleveret ved døren",
                     "cs-CZ": "Předáno u dveří",
-                    "ar-EG": "التسليم عند الباب",
-                    "zh-CN": "在门口交货",
-                    "zh-TW": "在門口交貨"
+                    "ar-EG": "تم التسليم عند الباب",
+                    "zh-CN": "已在门口交货",
+                    "zh-TW": "已在門口交貨"
                   },
                   "neighbour": {
-                    "en-US": "Left with a neighbour"
+                    "en-US": "Left with a neighbour",
+                    "de-DE": "Bei Nachbarn abgegeben",
+                    "fr-FR": "Remis dans le voisinage",
+                    "da-DK": "Afleveret hos en nabo",
+                    "cs-CZ": "Předáno sousedům",
+                    "ar-EG": "تم التسليم إلى أحد الجيران",
+                    "zh-CN": "已交给邻居代收",
+                    "zh-TW": "已交給鄰居代收"
                   },
                   "left": {
-                    "en-US": "Left at your address"
+                    "en-US": "Left at your address",
+                    "de-DE": "An Ihrer Adresse abgestellt",
+                    "fr-FR": "Déposé à votre adresse",
+                    "da-DK": "Stillet på din adresse",
+                    "cs-CZ": "Necháno na vaší adrese",
+                    "ar-EG": "تُرك عند عنوانك",
+                    "zh-CN": "已放在你的地址",
+                    "zh-TW": "已放在您的地址"
+                  },
+                  "left_garage": {
+                    "en-US": "Left at the garage door",
+                    "de-DE": "Am Garagentor abgestellt",
+                    "fr-FR": "Déposé devant la porte du garage",
+                    "da-DK": "Stillet ved garageporten",
+                    "cs-CZ": "Necháno u vrat garáže",
+                    "ar-EG": "تُرك عند باب المرآب",
+                    "zh-CN": "已放在车库门口",
+                    "zh-TW": "已放在車庫門口"
+                  },
+                  "left_terrace": {
+                    "en-US": "Left on the terrace",
+                    "de-DE": "Auf der Terrasse abgestellt",
+                    "fr-FR": "Déposé sur la terrasse",
+                    "da-DK": "Stillet på terrassen",
+                    "cs-CZ": "Necháno na terase",
+                    "ar-EG": "تُرك في الشرفة",
+                    "zh-CN": "已放在露台",
+                    "zh-TW": "已放在露台"
+                  },
+                  "left_shed": {
+                    "en-US": "Left in the shed",
+                    "de-DE": "Im Schuppen abgestellt",
+                    "fr-FR": "Déposé dans le cabanon",
+                    "da-DK": "Stillet i skuret",
+                    "cs-CZ": "Necháno v kůlně",
+                    "ar-EG": "تُرك في المخزن الخارجي",
+                    "zh-CN": "已放在储物棚",
+                    "zh-TW": "已放在儲物間"
                   },
                   "counter": {
-                    "en-US": "Collected at the counter"
+                    "en-US": "Collected at the counter",
+                    "de-DE": "An der Theke abgeholt",
+                    "fr-FR": "Retiré au comptoir",
+                    "da-DK": "Hentet i butikken",
+                    "cs-CZ": "Vyzvednuto na prodejně",
+                    "ar-EG": "تم الاستلام من المنضدة",
+                    "zh-CN": "已在柜台领取",
+                    "zh-TW": "已在櫃檯領取"
                   },
                   "nobody_there": {
-                    "en-US": "Nobody opened the door"
+                    "en-US": "Nobody opened the door",
+                    "de-DE": "Niemand hat geöffnet",
+                    "fr-FR": "Personne n’a ouvert",
+                    "da-DK": "Der var ingen, der åbnede",
+                    "cs-CZ": "Nikdo neotevřel",
+                    "ar-EG": "لم يفتح أحد الباب",
+                    "zh-CN": "没有人开门",
+                    "zh-TW": "沒有人開門"
                   },
                   "wrong_address": {
-                    "en-US": "We could not find the address"
+                    "en-US": "We could not find the address",
+                    "de-DE": "Wir haben die Adresse nicht gefunden",
+                    "fr-FR": "Nous n’avons pas trouvé l’adresse",
+                    "da-DK": "Vi kunne ikke finde adressen",
+                    "cs-CZ": "Adresu jsme nenašli",
+                    "ar-EG": "تعذّر العثور على العنوان",
+                    "zh-CN": "没有找到地址",
+                    "zh-TW": "找不到地址"
                   },
                   "refused": {
-                    "en-US": "It was not accepted"
+                    "en-US": "It was not accepted",
+                    "de-DE": "Die Annahme wurde abgelehnt",
+                    "fr-FR": "La livraison a été refusée",
+                    "da-DK": "Leveringen blev ikke modtaget",
+                    "cs-CZ": "Zásilka nebyla přijata",
+                    "ar-EG": "لم يتم قبول التوصيلة",
+                    "zh-CN": "对方未收下",
+                    "zh-TW": "對方未收下"
                   },
                   "damaged": {
-                    "en-US": "Something was damaged, so we did not hand it over"
+                    "en-US": "Something was damaged, so we did not hand it over",
+                    "de-DE": "Etwas war beschädigt, darum haben wir es nicht übergeben",
+                    "fr-FR": "Un article était endommagé, nous ne l’avons donc pas remis",
+                    "da-DK": "Noget var beskadiget, så vi afleverede det ikke",
+                    "cs-CZ": "Něco bylo poškozené, proto jsme zásilku nepředali",
+                    "ar-EG": "كان هناك تلف، لذلك لم يتم التسليم",
+                    "zh-CN": "有物品损坏，所以没有交货",
+                    "zh-TW": "有物品損壞，所以沒有交貨"
                   },
                   "no_access": {
-                    "en-US": "We could not get in"
+                    "en-US": "We could not get in",
+                    "de-DE": "Wir kamen nicht hinein",
+                    "fr-FR": "Nous n’avons pas pu entrer",
+                    "da-DK": "Vi kunne ikke komme ind",
+                    "cs-CZ": "Nedostali jsme se dovnitř",
+                    "ar-EG": "تعذّر الدخول",
+                    "zh-CN": "无法进入",
+                    "zh-TW": "無法進入"
                   },
                   "out_of_time": {
-                    "en-US": "We did not get to you in time"
+                    "en-US": "We did not get to you in time",
+                    "de-DE": "Wir haben es nicht rechtzeitig zu Ihnen geschafft",
+                    "fr-FR": "Nous n’avons pas pu arriver à temps",
+                    "da-DK": "Vi nåede ikke frem til dig i tide",
+                    "cs-CZ": "Nestihli jsme k vám dojet",
+                    "ar-EG": "لم نتمكن من الوصول في الوقت المحدد",
+                    "zh-CN": "没能及时到你那里",
+                    "zh-TW": "沒能及時到您那裡"
                   },
                   "called_back": {
-                    "en-US": "The business called it back"
+                    "en-US": "The business called it back",
+                    "de-DE": "Der Betrieb hat sie zurückgeholt",
+                    "fr-FR": "L’entreprise a repris la livraison",
+                    "da-DK": "Butikken har taget den tilbage",
+                    "cs-CZ": "Firma si zásilku vzala zpět",
+                    "ar-EG": "استردّها المتجر",
+                    "zh-CN": "商家已收回",
+                    "zh-TW": "商家已收回"
                   },
                   "other": {
-                    "en-US": "It could not be handed over"
+                    "en-US": "It could not be handed over",
+                    "de-DE": "Die Übergabe war nicht möglich",
+                    "fr-FR": "La remise n’a pas été possible",
+                    "da-DK": "Den kunne ikke afleveres",
+                    "cs-CZ": "Předání nebylo možné",
+                    "ar-EG": "تعذّر التسليم",
+                    "zh-CN": "未能交货",
+                    "zh-TW": "未能交貨"
                   }
                 }
               }
             }
           },
           {
+            "ref": "left_note",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Where it was left",
+              "de-DE": "Wo es abgestellt wurde",
+              "fr-FR": "Où la livraison a été déposée",
+              "da-DK": "Hvor det blev stillet",
+              "cs-CZ": "Kde to zůstalo",
+              "ar-EG": "أين تُرك",
+              "zh-CN": "放在哪里",
+              "zh-TW": "放在哪裡"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
             "ref": "ended_heard_at",
             "type": "timestamptz",
             "label": {
-              "en-US": "Heard that it ended"
+              "en-US": "Heard that it ended",
+              "de-DE": "Vom Ende gehört",
+              "fr-FR": "Fin connue le",
+              "da-DK": "Hørte, at det var slut",
+              "cs-CZ": "Kdy přišla zpráva o konci",
+              "ar-EG": "وقت العلم بالانتهاء",
+              "zh-CN": "得知结束的时间",
+              "zh-TW": "得知結束的時間"
             },
             "nullable": true,
             "rules": {
@@ -4608,7 +4849,14 @@
             "type": "int",
             "nullable": true,
             "label": {
-              "en-US": "Heard half a day late"
+              "en-US": "Heard half a day late",
+              "de-DE": "Einen halben Tag zu spät gehört",
+              "fr-FR": "Connu avec une demi-journée de retard",
+              "da-DK": "Hørt en halv dag for sent",
+              "cs-CZ": "Zpráva přišla o půl dne později",
+              "ar-EG": "وصل الخبر متأخرًا نصف يوم",
+              "zh-CN": "晚了半天才得知",
+              "zh-TW": "晚了半天才得知"
             },
             "rules": {
               "formula": {
@@ -4654,7 +4902,14 @@
             "ref": "again_said",
             "type": "date",
             "label": {
-              "en-US": "New day its customer reads"
+              "en-US": "New day its customer reads",
+              "de-DE": "Neuer Tag, den die Kundschaft liest",
+              "fr-FR": "Nouveau jour lu par le client",
+              "da-DK": "Ny dag, kunden læser",
+              "cs-CZ": "Nový den, který čte zákazník",
+              "ar-EG": "اليوم الجديد الذي يقرؤه العميل",
+              "zh-CN": "顾客看到的新日期",
+              "zh-TW": "顧客看到的新日期"
             },
             "nullable": true,
             "rules": {
@@ -5109,7 +5364,14 @@
             "type": "text",
             "maxLength": 24,
             "label": {
-              "en-US": "What its customer reads"
+              "en-US": "What its customer reads",
+              "de-DE": "Was die Kundschaft liest",
+              "fr-FR": "Ce que lit le client",
+              "da-DK": "Hvad kunden læser",
+              "cs-CZ": "Co čte zákazník",
+              "ar-EG": "ما يقرؤه العميل",
+              "zh-CN": "顾客看到的内容",
+              "zh-TW": "顧客看到的內容"
             },
             "nullable": true,
             "rules": {
@@ -5179,85 +5441,183 @@
                   {
                     "value": "0-b",
                     "label": {
-                      "en-US": "Yours is the next stop"
+                      "en-US": "Yours is the next stop",
+                      "de-DE": "Sie sind als Nächstes an der Reihe",
+                      "fr-FR": "Votre arrêt est le prochain",
+                      "da-DK": "Dit stop er det næste",
+                      "cs-CZ": "Vaše zastávka je další na řadě",
+                      "ar-EG": "محطتك هي التالية",
+                      "zh-CN": "下一站就是你这里",
+                      "zh-TW": "下一站就是您這裡"
                     }
                   },
                   {
                     "value": "1-b",
                     "label": {
-                      "en-US": "1 stop before yours"
+                      "en-US": "1 stop before yours",
+                      "de-DE": "Noch 1 Stopp vor Ihnen",
+                      "fr-FR": "Encore 1 arrêt avant le vôtre",
+                      "da-DK": "1 stop før dit",
+                      "cs-CZ": "Před vámi je ještě 1 zastávka",
+                      "ar-EG": "محطة واحدة قبل محطتك",
+                      "zh-CN": "你前面还有 1 站",
+                      "zh-TW": "您前面還有 1 站"
                     }
                   },
                   {
                     "value": "2-b",
                     "label": {
-                      "en-US": "2 stops before yours"
+                      "en-US": "2 stops before yours",
+                      "de-DE": "Noch 2 Stopps vor Ihnen",
+                      "fr-FR": "Encore 2 arrêts avant le vôtre",
+                      "da-DK": "2 stop før dit",
+                      "cs-CZ": "Před vámi jsou ještě 2 zastávky",
+                      "ar-EG": "محطتان قبل محطتك",
+                      "zh-CN": "你前面还有 2 站",
+                      "zh-TW": "您前面還有 2 站"
                     }
                   },
                   {
                     "value": "3-b",
                     "label": {
-                      "en-US": "3 stops before yours"
+                      "en-US": "3 stops before yours",
+                      "de-DE": "Noch 3 Stopps vor Ihnen",
+                      "fr-FR": "Encore 3 arrêts avant le vôtre",
+                      "da-DK": "3 stop før dit",
+                      "cs-CZ": "Před vámi jsou ještě 3 zastávky",
+                      "ar-EG": "3 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 3 站",
+                      "zh-TW": "您前面還有 3 站"
                     }
                   },
                   {
                     "value": "4-b",
                     "label": {
-                      "en-US": "4 stops before yours"
+                      "en-US": "4 stops before yours",
+                      "de-DE": "Noch 4 Stopps vor Ihnen",
+                      "fr-FR": "Encore 4 arrêts avant le vôtre",
+                      "da-DK": "4 stop før dit",
+                      "cs-CZ": "Před vámi jsou ještě 4 zastávky",
+                      "ar-EG": "4 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 4 站",
+                      "zh-TW": "您前面還有 4 站"
                     }
                   },
                   {
                     "value": "5-b",
                     "label": {
-                      "en-US": "5 stops before yours"
+                      "en-US": "5 stops before yours",
+                      "de-DE": "Noch 5 Stopps vor Ihnen",
+                      "fr-FR": "Encore 5 arrêts avant le vôtre",
+                      "da-DK": "5 stop før dit",
+                      "cs-CZ": "Před vámi je ještě 5 zastávek",
+                      "ar-EG": "5 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 5 站",
+                      "zh-TW": "您前面還有 5 站"
                     }
                   },
                   {
                     "value": "6-b",
                     "label": {
-                      "en-US": "6 stops before yours"
+                      "en-US": "6 stops before yours",
+                      "de-DE": "Noch 6 Stopps vor Ihnen",
+                      "fr-FR": "Encore 6 arrêts avant le vôtre",
+                      "da-DK": "6 stop før dit",
+                      "cs-CZ": "Před vámi je ještě 6 zastávek",
+                      "ar-EG": "6 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 6 站",
+                      "zh-TW": "您前面還有 6 站"
                     }
                   },
                   {
                     "value": "7-b",
                     "label": {
-                      "en-US": "7 stops before yours"
+                      "en-US": "7 stops before yours",
+                      "de-DE": "Noch 7 Stopps vor Ihnen",
+                      "fr-FR": "Encore 7 arrêts avant le vôtre",
+                      "da-DK": "7 stop før dit",
+                      "cs-CZ": "Před vámi je ještě 7 zastávek",
+                      "ar-EG": "7 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 7 站",
+                      "zh-TW": "您前面還有 7 站"
                     }
                   },
                   {
                     "value": "8-b",
                     "label": {
-                      "en-US": "8 stops before yours"
+                      "en-US": "8 stops before yours",
+                      "de-DE": "Noch 8 Stopps vor Ihnen",
+                      "fr-FR": "Encore 8 arrêts avant le vôtre",
+                      "da-DK": "8 stop før dit",
+                      "cs-CZ": "Před vámi je ještě 8 zastávek",
+                      "ar-EG": "8 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 8 站",
+                      "zh-TW": "您前面還有 8 站"
                     }
                   },
                   {
                     "value": "9-b",
                     "label": {
-                      "en-US": "9 stops before yours"
+                      "en-US": "9 stops before yours",
+                      "de-DE": "Noch 9 Stopps vor Ihnen",
+                      "fr-FR": "Encore 9 arrêts avant le vôtre",
+                      "da-DK": "9 stop før dit",
+                      "cs-CZ": "Před vámi je ještě 9 zastávek",
+                      "ar-EG": "9 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 9 站",
+                      "zh-TW": "您前面還有 9 站"
                     }
                   },
                   {
                     "value": "10-b",
                     "label": {
-                      "en-US": "10 stops before yours"
+                      "en-US": "10 stops before yours",
+                      "de-DE": "Noch 10 Stopps vor Ihnen",
+                      "fr-FR": "Encore 10 arrêts avant le vôtre",
+                      "da-DK": "10 stop før dit",
+                      "cs-CZ": "Před vámi je ještě 10 zastávek",
+                      "ar-EG": "10 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 10 站",
+                      "zh-TW": "您前面還有 10 站"
                     }
                   },
                   {
                     "value": "11-b",
                     "label": {
-                      "en-US": "More than 10 stops before yours"
+                      "en-US": "More than 10 stops before yours",
+                      "de-DE": "Mehr als 10 Stopps vor Ihnen",
+                      "fr-FR": "Plus de 10 arrêts avant le vôtre",
+                      "da-DK": "Mere end 10 stop før dit",
+                      "cs-CZ": "Před vámi je více než 10 zastávek",
+                      "ar-EG": "أكثر من 10 محطات قبل محطتك",
+                      "zh-CN": "你前面还有 10 站以上",
+                      "zh-TW": "您前面還有 10 站以上"
                     }
                   },
                   {
                     "value": "0-s",
                     "label": {
-                      "en-US": "The business called it off"
+                      "en-US": "The business called it off",
+                      "de-DE": "Der Betrieb hat sie abgesagt",
+                      "fr-FR": "L’entreprise a annulé la livraison",
+                      "da-DK": "Butikken har aflyst den",
+                      "cs-CZ": "Firma doručení zrušila",
+                      "ar-EG": "ألغاها المتجر",
+                      "zh-CN": "商家已取消",
+                      "zh-TW": "商家已取消"
                     }
                   },
                   {
                     "value": "2-s",
                     "label": {
-                      "en-US": "On the van"
+                      "en-US": "On the van",
+                      "de-DE": "Im Wagen",
+                      "fr-FR": "Dans le véhicule",
+                      "da-DK": "I bilen",
+                      "cs-CZ": "V autě",
+                      "ar-EG": "في السيارة",
+                      "zh-CN": "已装上货车",
+                      "zh-TW": "已裝上貨車"
                     }
                   },
                   {
@@ -5268,75 +5628,191 @@
                       "fr-FR": "Remis à la porte",
                       "da-DK": "Afleveret ved døren",
                       "cs-CZ": "Předáno u dveří",
-                      "ar-EG": "التسليم عند الباب",
-                      "zh-CN": "在门口交货",
-                      "zh-TW": "在門口交貨"
+                      "ar-EG": "تم التسليم عند الباب",
+                      "zh-CN": "已在门口交货",
+                      "zh-TW": "已在門口交貨"
                     }
                   },
                   {
                     "value": "neighbour!",
                     "label": {
-                      "en-US": "Left with a neighbour"
+                      "en-US": "Left with a neighbour",
+                      "de-DE": "Bei Nachbarn abgegeben",
+                      "fr-FR": "Remis dans le voisinage",
+                      "da-DK": "Afleveret hos en nabo",
+                      "cs-CZ": "Předáno sousedům",
+                      "ar-EG": "تم التسليم إلى أحد الجيران",
+                      "zh-CN": "已交给邻居代收",
+                      "zh-TW": "已交給鄰居代收"
                     }
                   },
                   {
                     "value": "left!",
                     "label": {
-                      "en-US": "Left at your address"
+                      "en-US": "Left at your address",
+                      "de-DE": "An Ihrer Adresse abgestellt",
+                      "fr-FR": "Déposé à votre adresse",
+                      "da-DK": "Stillet på din adresse",
+                      "cs-CZ": "Necháno na vaší adrese",
+                      "ar-EG": "تُرك عند عنوانك",
+                      "zh-CN": "已放在你的地址",
+                      "zh-TW": "已放在您的地址"
+                    }
+                  },
+                  {
+                    "value": "left_garage!",
+                    "label": {
+                      "en-US": "Left at the garage door",
+                      "de-DE": "Am Garagentor abgestellt",
+                      "fr-FR": "Déposé devant la porte du garage",
+                      "da-DK": "Stillet ved garageporten",
+                      "cs-CZ": "Necháno u vrat garáže",
+                      "ar-EG": "تُرك عند باب المرآب",
+                      "zh-CN": "已放在车库门口",
+                      "zh-TW": "已放在車庫門口"
+                    }
+                  },
+                  {
+                    "value": "left_terrace!",
+                    "label": {
+                      "en-US": "Left on the terrace",
+                      "de-DE": "Auf der Terrasse abgestellt",
+                      "fr-FR": "Déposé sur la terrasse",
+                      "da-DK": "Stillet på terrassen",
+                      "cs-CZ": "Necháno na terase",
+                      "ar-EG": "تُرك في الشرفة",
+                      "zh-CN": "已放在露台",
+                      "zh-TW": "已放在露台"
+                    }
+                  },
+                  {
+                    "value": "left_shed!",
+                    "label": {
+                      "en-US": "Left in the shed",
+                      "de-DE": "Im Schuppen abgestellt",
+                      "fr-FR": "Déposé dans le cabanon",
+                      "da-DK": "Stillet i skuret",
+                      "cs-CZ": "Necháno v kůlně",
+                      "ar-EG": "تُرك في المخزن الخارجي",
+                      "zh-CN": "已放在储物棚",
+                      "zh-TW": "已放在儲物間"
                     }
                   },
                   {
                     "value": "counter!",
                     "label": {
-                      "en-US": "Collected at the counter"
+                      "en-US": "Collected at the counter",
+                      "de-DE": "An der Theke abgeholt",
+                      "fr-FR": "Retiré au comptoir",
+                      "da-DK": "Hentet i butikken",
+                      "cs-CZ": "Vyzvednuto na prodejně",
+                      "ar-EG": "تم الاستلام من المنضدة",
+                      "zh-CN": "已在柜台领取",
+                      "zh-TW": "已在櫃檯領取"
                     }
                   },
                   {
                     "value": "nobody_there!",
                     "label": {
-                      "en-US": "Nobody opened the door"
+                      "en-US": "Nobody opened the door",
+                      "de-DE": "Niemand hat geöffnet",
+                      "fr-FR": "Personne n’a ouvert",
+                      "da-DK": "Der var ingen, der åbnede",
+                      "cs-CZ": "Nikdo neotevřel",
+                      "ar-EG": "لم يفتح أحد الباب",
+                      "zh-CN": "没有人开门",
+                      "zh-TW": "沒有人開門"
                     }
                   },
                   {
                     "value": "wrong_address!",
                     "label": {
-                      "en-US": "We could not find the address"
+                      "en-US": "We could not find the address",
+                      "de-DE": "Wir haben die Adresse nicht gefunden",
+                      "fr-FR": "Nous n’avons pas trouvé l’adresse",
+                      "da-DK": "Vi kunne ikke finde adressen",
+                      "cs-CZ": "Adresu jsme nenašli",
+                      "ar-EG": "تعذّر العثور على العنوان",
+                      "zh-CN": "没有找到地址",
+                      "zh-TW": "找不到地址"
                     }
                   },
                   {
                     "value": "refused!",
                     "label": {
-                      "en-US": "It was not accepted"
+                      "en-US": "It was not accepted",
+                      "de-DE": "Die Annahme wurde abgelehnt",
+                      "fr-FR": "La livraison a été refusée",
+                      "da-DK": "Leveringen blev ikke modtaget",
+                      "cs-CZ": "Zásilka nebyla přijata",
+                      "ar-EG": "لم يتم قبول التوصيلة",
+                      "zh-CN": "对方未收下",
+                      "zh-TW": "對方未收下"
                     }
                   },
                   {
                     "value": "damaged!",
                     "label": {
-                      "en-US": "Something was damaged, so we did not hand it over"
+                      "en-US": "Something was damaged, so we did not hand it over",
+                      "de-DE": "Etwas war beschädigt, darum haben wir es nicht übergeben",
+                      "fr-FR": "Un article était endommagé, nous ne l’avons donc pas remis",
+                      "da-DK": "Noget var beskadiget, så vi afleverede det ikke",
+                      "cs-CZ": "Něco bylo poškozené, proto jsme zásilku nepředali",
+                      "ar-EG": "كان هناك تلف، لذلك لم يتم التسليم",
+                      "zh-CN": "有物品损坏，所以没有交货",
+                      "zh-TW": "有物品損壞，所以沒有交貨"
                     }
                   },
                   {
                     "value": "no_access!",
                     "label": {
-                      "en-US": "We could not get in"
+                      "en-US": "We could not get in",
+                      "de-DE": "Wir kamen nicht hinein",
+                      "fr-FR": "Nous n’avons pas pu entrer",
+                      "da-DK": "Vi kunne ikke komme ind",
+                      "cs-CZ": "Nedostali jsme se dovnitř",
+                      "ar-EG": "تعذّر الدخول",
+                      "zh-CN": "无法进入",
+                      "zh-TW": "無法進入"
                     }
                   },
                   {
                     "value": "out_of_time!",
                     "label": {
-                      "en-US": "We did not get to you in time"
+                      "en-US": "We did not get to you in time",
+                      "de-DE": "Wir haben es nicht rechtzeitig zu Ihnen geschafft",
+                      "fr-FR": "Nous n’avons pas pu arriver à temps",
+                      "da-DK": "Vi nåede ikke frem til dig i tide",
+                      "cs-CZ": "Nestihli jsme k vám dojet",
+                      "ar-EG": "لم نتمكن من الوصول في الوقت المحدد",
+                      "zh-CN": "没能及时到你那里",
+                      "zh-TW": "沒能及時到您那裡"
                     }
                   },
                   {
                     "value": "called_back!",
                     "label": {
-                      "en-US": "The business called it back"
+                      "en-US": "The business called it back",
+                      "de-DE": "Der Betrieb hat sie zurückgeholt",
+                      "fr-FR": "L’entreprise a repris la livraison",
+                      "da-DK": "Butikken har taget den tilbage",
+                      "cs-CZ": "Firma si zásilku vzala zpět",
+                      "ar-EG": "استردّها المتجر",
+                      "zh-CN": "商家已收回",
+                      "zh-TW": "商家已收回"
                     }
                   },
                   {
                     "value": "other!",
                     "label": {
-                      "en-US": "It could not be handed over"
+                      "en-US": "It could not be handed over",
+                      "de-DE": "Die Übergabe war nicht möglich",
+                      "fr-FR": "La remise n’a pas été possible",
+                      "da-DK": "Den kunne ikke afleveres",
+                      "cs-CZ": "Předání nebylo možné",
+                      "ar-EG": "تعذّر التسليم",
+                      "zh-CN": "未能交货",
+                      "zh-TW": "未能交貨"
                     }
                   }
                 ]
@@ -5774,7 +6250,14 @@
             "type": "int",
             "nullable": true,
             "label": {
-              "en-US": "Is not coming"
+              "en-US": "Is not coming",
+              "de-DE": "Kommt nicht mit",
+              "fr-FR": "N’est pas livré",
+              "da-DK": "Kommer ikke med",
+              "cs-CZ": "Nepřijede se zásilkou",
+              "ar-EG": "لا يصل مع التوصيلة",
+              "zh-CN": "不随本次送来",
+              "zh-TW": "不隨本次送來"
             },
             "rules": {
               "formula": {
@@ -5801,7 +6284,14 @@
             "type": "text",
             "maxLength": 8,
             "label": {
-              "en-US": "What its customer reads"
+              "en-US": "What its customer reads",
+              "de-DE": "Was die Kundschaft liest",
+              "fr-FR": "Ce que lit le client",
+              "da-DK": "Hvad kunden læser",
+              "cs-CZ": "Co čte zákazník",
+              "ar-EG": "ما يقرؤه العميل",
+              "zh-CN": "顾客看到的内容",
+              "zh-TW": "顧客看到的內容"
             },
             "nullable": true,
             "rules": {
@@ -5816,7 +6306,14 @@
                   {
                     "value": "1-gone",
                     "label": {
-                      "en-US": "Not coming"
+                      "en-US": "Not coming",
+                      "de-DE": "Kommt nicht",
+                      "fr-FR": "Ne sera pas livré",
+                      "da-DK": "Kommer ikke",
+                      "cs-CZ": "Nepřijede",
+                      "ar-EG": "لن يصل",
+                      "zh-CN": "不会送来",
+                      "zh-TW": "不會送來"
                     }
                   }
                 ]
@@ -8812,22 +9309,64 @@
                     "zh-TW": "新的日期"
                   },
                   "link": {
-                    "en-US": "The link once more"
+                    "en-US": "The link once more",
+                    "de-DE": "Der Link noch einmal",
+                    "fr-FR": "Le lien à nouveau",
+                    "da-DK": "Linket igen",
+                    "cs-CZ": "Odkaz ještě jednou",
+                    "ar-EG": "الرابط مرة أخرى",
+                    "zh-CN": "再次发送链接",
+                    "zh-TW": "再次傳送連結"
                   },
                   "run_new": {
-                    "en-US": "A round for a driver"
+                    "en-US": "A round for a driver",
+                    "de-DE": "Eine Tour für jemanden, der fährt",
+                    "fr-FR": "Une tournée pour la personne au volant",
+                    "da-DK": "En rute til en chauffør",
+                    "cs-CZ": "Nová trasa k jízdě",
+                    "ar-EG": "جولة لأحد السائقين",
+                    "zh-CN": "给司机的车次",
+                    "zh-TW": "給司機的車次"
                   },
                   "run_changed": {
-                    "en-US": "A round has changed"
+                    "en-US": "A round has changed",
+                    "de-DE": "Eine Tour hat sich geändert",
+                    "fr-FR": "Une tournée a changé",
+                    "da-DK": "En rute er ændret",
+                    "cs-CZ": "Trasa se změnila",
+                    "ar-EG": "تغيّرت جولة",
+                    "zh-CN": "车次有变动",
+                    "zh-TW": "車次有變動"
                   },
                   "fault": {
-                    "en-US": "A van must not drive"
+                    "en-US": "A van must not drive",
+                    "de-DE": "Ein Wagen darf nicht fahren",
+                    "fr-FR": "Un véhicule ne doit pas rouler",
+                    "da-DK": "En bil må ikke køre",
+                    "cs-CZ": "Auto nesmí jet",
+                    "ar-EG": "سيارة ممنوعة من السير",
+                    "zh-CN": "有货车不得上路",
+                    "zh-TW": "有貨車不得上路"
                   },
                   "late": {
-                    "en-US": "Something a phone sent did not count"
+                    "en-US": "Something a phone sent did not count",
+                    "de-DE": "Eine Meldung von einem Handy zählte nicht",
+                    "fr-FR": "Un message d’un téléphone n’a pas compté",
+                    "da-DK": "Noget, en telefon sendte, talte ikke med",
+                    "cs-CZ": "Zpráva z telefonu se nezapočítala",
+                    "ar-EG": "رسالة من هاتف لم تُحتسب",
+                    "zh-CN": "有一条手机消息未被计入",
+                    "zh-TW": "有一則手機訊息未被採計"
                   },
                   "run_open": {
-                    "en-US": "A round is not finished"
+                    "en-US": "A round is not finished",
+                    "de-DE": "Eine Tour ist nicht beendet",
+                    "fr-FR": "Une tournée n’est pas terminée",
+                    "da-DK": "En rute er ikke afsluttet",
+                    "cs-CZ": "Trasa není ukončená",
+                    "ar-EG": "جولة لم تنتهِ",
+                    "zh-CN": "有车次尚未完成",
+                    "zh-TW": "有車次尚未完成"
                   }
                 }
               }
@@ -9170,7 +9709,7 @@
             "id": "forget",
             "into": {
               "addOn": "deliveries",
-              "ledger": "rounds",
+              "ledger": "details",
               "action": "forget"
             },
             "post": {
@@ -9904,6 +10443,7 @@
             "before",
             "asked_at",
             "ended_how",
+            "left_note",
             "again_said"
           ],
           "creatable": [
@@ -9944,6 +10484,7 @@
             "before",
             "asked_at",
             "ended_how",
+            "left_note",
             "again_said",
             "import_key"
           ]
@@ -11302,6 +11843,293 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Lieferung {{stop.reference}} kommt am {{stop.run_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Wir liefern am {{stop.run_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Geplant zwischen {{stop.window_from.time}} und {{stop.window_to.time}} Uhr.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Auf ihrer Seite sehen Sie jederzeit den Stand.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre livraison {{stop.reference}} arrive le {{stop.run_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Nous vous livrons le {{stop.run_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Passage prévu entre {{stop.window_from.time}} et {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sa page indique à tout moment où elle en est.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din levering {{stop.reference}} kommer {{stop.run_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vi leverer {{stop.run_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Planlagt mellem kl. {{stop.window_from.time}} og {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "På dens side kan du altid se, hvor langt den er.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše zásilka {{stop.reference}}, den doručení: {{stop.run_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Den doručení: {{stop.run_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Plánujeme přijet mezi {{stop.window_from.time}} a {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Na její stránce vždy uvidíte, jak to s ní vypadá.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "موعد توصيلتك ⁨{{stop.reference}}⁩: {{stop.run_day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "موعد التوصيل: {{stop.run_day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "الفترة المتوقّعة: من {{stop.window_from.time}} إلى {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "تعرض صفحتها الوضع الحالي في أي وقت.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的配送 {{stop.reference}} 将于{{stop.run_day}}送来",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "我们将于{{stop.run_day}}送货"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "计划在 {{stop.window_from.time}} 到 {{stop.window_to.time}} 之间送到。",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在它的页面上可以随时查看当前情况。",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的配送 {{stop.reference}} 將於{{stop.run_day}}送來",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "我們將於{{stop.run_day}}送貨"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "預計在 {{stop.window_from.time}} 到 {{stop.window_to.time}} 之間送到。",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在它的頁面上可以隨時查看目前情況。",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
@@ -11353,6 +12181,244 @@
               "block": "email.text",
               "data": {
                 "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Lieferung {{stop.reference}} ist im Wagen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ihre Lieferung ist im Wagen"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Geplant zwischen {{stop.window_from.time}} und {{stop.window_to.time}} Uhr.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre livraison {{stop.reference}} est dans le véhicule",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Votre livraison est dans le véhicule"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Passage prévu entre {{stop.window_from.time}} et {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din levering {{stop.reference}} er i bilen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Din levering er i bilen"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Planlagt mellem kl. {{stop.window_from.time}} og {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše zásilka {{stop.reference}} je v autě",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vaše zásilka je v autě"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Plánujeme přijet mezi {{stop.window_from.time}} a {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "توصيلتك ⁨{{stop.reference}}⁩ في السيارة",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "توصيلتك في السيارة"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "الفترة المتوقّعة: من {{stop.window_from.time}} إلى {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的配送 {{stop.reference}} 已装上货车",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你的配送已装上货车"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "计划在 {{stop.window_from.time}} 到 {{stop.window_to.time}} 之间送到。",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的配送 {{stop.reference}} 已裝上貨車",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您的配送已裝上貨車"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "預計在 {{stop.window_from.time}} 到 {{stop.window_to.time}} 之間送到。",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
                 "onlyWith": "practice.phone"
               }
             }
@@ -11412,6 +12478,237 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Lieferung {{stop.reference}} ist auf dem Weg zu Ihnen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Wir sind auf dem Weg zu Ihnen"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Voraussichtlich in den nächsten {{practice.next_minutes}} Minuten."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre livraison {{stop.reference}} est en route vers vous",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Nous sommes en route vers vous"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Arrivée prévue dans les {{practice.next_minutes}} prochaines minutes."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din levering {{stop.reference}} er på vej til dig",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Chaufføren er på vej til dig"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Forventes inden for de næste {{practice.next_minutes}} minutter."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše zásilka {{stop.reference}} je na cestě k vám",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Jsme na cestě k vám"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Přijedeme přibližně do {{practice.next_minutes}} min."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "توصيلتك ⁨{{stop.reference}}⁩ في الطريق إليك",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "السائق في الطريق إليك"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "الوصول المتوقّع خلال {{practice.next_minutes}} د."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的配送 {{stop.reference}} 正在送来的路上",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "司机正在前往你那里"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "预计在 {{practice.next_minutes}} 分钟内到达。"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的配送 {{stop.reference}} 正在送來的路上",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "司機正在前往您那裡"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "預計在 {{practice.next_minutes}} 分鐘內抵達。"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
@@ -11431,6 +12728,7 @@
         "stop.reference",
         "stop.ended_how.label",
         "stop.ended_at.time",
+        "stop.left_note",
         "status_link",
         "practice.phone"
       ],
@@ -11452,6 +12750,13 @@
               }
             },
             {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.left_note}}",
+                "onlyWith": "stop.left_note"
+              }
+            },
+            {
               "block": "email.button",
               "data": {
                 "label": "See your delivery",
@@ -11463,6 +12768,293 @@
               "block": "email.text",
               "data": {
                 "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Lieferung {{stop.reference}} ist angekommen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ihre Lieferung ist angekommen"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}, {{stop.ended_at.time}} Uhr.",
+                "onlyWith": "stop.ended_at"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.left_note}}",
+                "onlyWith": "stop.left_note"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre livraison {{stop.reference}} est arrivée",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Votre livraison est arrivée"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}, {{stop.ended_at.time}}.",
+                "onlyWith": "stop.ended_at"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.left_note}}",
+                "onlyWith": "stop.left_note"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din levering {{stop.reference}} er kommet frem",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Din levering er kommet frem"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}, kl. {{stop.ended_at.time}}.",
+                "onlyWith": "stop.ended_at"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.left_note}}",
+                "onlyWith": "stop.left_note"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše zásilka {{stop.reference}} dorazila",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vaše zásilka dorazila"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}, {{stop.ended_at.time}}.",
+                "onlyWith": "stop.ended_at"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.left_note}}",
+                "onlyWith": "stop.left_note"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "وصلت توصيلتك ⁨{{stop.reference}}⁩",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "وصلت توصيلتك"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}، {{stop.ended_at.time}}.",
+                "onlyWith": "stop.ended_at"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.left_note}}",
+                "onlyWith": "stop.left_note"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的配送 {{stop.reference}} 已送达",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你的配送已送达"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}，{{stop.ended_at.time}}。",
+                "onlyWith": "stop.ended_at"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.left_note}}",
+                "onlyWith": "stop.left_note"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的配送 {{stop.reference}} 已送達",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您的配送已送達"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}，{{stop.ended_at.time}}。",
+                "onlyWith": "stop.ended_at"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.left_note}}",
+                "onlyWith": "stop.left_note"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
                 "onlyWith": "practice.phone"
               }
             }
@@ -11516,6 +13108,237 @@
               "block": "email.text",
               "data": {
                 "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Lieferung {{stop.reference}} ist noch nicht angekommen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ihre Lieferung ist noch nicht angekommen"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Wir haben sie Ihnen zu früh als geliefert gemeldet. Wir klären, was passiert ist."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre livraison {{stop.reference}} n’est pas encore arrivée",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Votre livraison n’est pas encore arrivée"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nous vous avons annoncé trop tôt qu’elle était livrée. Nous vérifions ce qui s’est passé."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din levering {{stop.reference}} er ikke kommet frem endnu",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Din levering er ikke kommet frem endnu"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vi skrev for tidligt, at den var leveret. Vi undersøger, hvad der er sket."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše zásilka {{stop.reference}} ještě nedorazila",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vaše zásilka ještě nedorazila"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "O doručení jsme vám napsali příliš brzy. Zjišťujeme, co se stalo."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "لم تصل توصيلتك ⁨{{stop.reference}}⁩ بعد",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "لم تصل توصيلتك بعد"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "أبلغناك بالتسليم قبل أوانه. نتحقّق الآن مما حدث."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的配送 {{stop.reference}} 尚未送达",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你的配送尚未送达"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "我们过早通知你已送达。我们正在核实情况。"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的配送 {{stop.reference}} 尚未送達",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您的配送尚未送達"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "我們過早通知您已送達。我們正在確認情況。"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
                 "onlyWith": "practice.phone"
               }
             }
@@ -11583,6 +13406,293 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Wir konnten {{stop.reference}} nicht liefern",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Wir konnten Ihre Lieferung nicht übergeben"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}.",
+                "onlyWith": "stop.ended_how"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sobald es einen neuen Tag gibt, steht er auf ihrer Seite.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Nous n’avons pas pu livrer {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Nous n’avons pas pu vous remettre votre livraison"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}.",
+                "onlyWith": "stop.ended_how"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Le nouveau jour figurera sur sa page dès qu’il sera fixé.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Vi kunne ikke levere {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vi kunne ikke aflevere din levering"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}.",
+                "onlyWith": "stop.ended_how"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Den nye dag står på dens side, så snart der er en.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Zásilku {{stop.reference}} se nepodařilo doručit",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vaši zásilku se nepodařilo předat"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}.",
+                "onlyWith": "stop.ended_how"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Jakmile bude nový den určený, najdete ho na její stránce.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "تعذّر تسليم ⁨{{stop.reference}}⁩",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "تعذّر تسليم توصيلتك"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}.",
+                "onlyWith": "stop.ended_how"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يظهر اليوم الجديد في صفحتها فور تحديده.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "未能送达 {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "我们未能把配送交给你"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}。",
+                "onlyWith": "stop.ended_how"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "新的日期一确定，就会显示在它的页面上。",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "未能送達 {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "我們未能將配送交給您"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}。",
+                "onlyWith": "stop.ended_how"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "新的日期一確定，就會顯示在它的頁面上。",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
@@ -11637,13 +13747,251 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Wir bringen {{stop.reference}} noch einmal am {{stop.again_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Wir kommen noch einmal am {{stop.again_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Die Uhrzeit steht fest, sobald die Tour geplant ist."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Nouveau passage pour {{stop.reference}} le {{stop.again_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Nous repassons le {{stop.again_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "L’heure sera fixée une fois la tournée préparée."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Vi kommer igen med {{stop.reference}} {{stop.again_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vi kommer igen {{stop.again_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tidspunktet følger, når ruten er planlagt."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Zásilku {{stop.reference}} přivezeme znovu: {{stop.again_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Přijedeme znovu: {{stop.again_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Čas bude známý, jakmile trasu naplánujeme."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "موعد جديد لتوصيل ⁨{{stop.reference}}⁩: {{stop.again_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "الموعد الجديد: {{stop.again_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يتحدّد الوقت بعد إعداد الجولة."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "{{stop.reference}} 将于{{stop.again_on}}再次送来",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "我们将于{{stop.again_on}}再次送货"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "车次编排好后，时间才会确定。"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "{{stop.reference}} 將於{{stop.again_on}}再次送來",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "我們將於{{stop.again_on}}再次送貨"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "車次編排好後，時間才會確定。"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
     {
       "key": "deliveries-link",
       "name": {
-        "en-US": "Delivery: the link once more"
+        "en-US": "Delivery: the link once more",
+        "de-DE": "Lieferung: der Link noch einmal",
+        "fr-FR": "Livraison : le lien à nouveau",
+        "da-DK": "Levering: linket igen",
+        "cs-CZ": "Doručení: odkaz ještě jednou",
+        "ar-EG": "التوصيل: الرابط مرة أخرى",
+        "zh-CN": "配送：再次发送链接",
+        "zh-TW": "配送：再次傳送連結"
       },
       "vars": [
         "stop.reference",
@@ -11701,13 +14049,356 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Wo Ihre Lieferung {{stop.reference}} ist",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ihre Lieferung {{stop.reference}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie kommt am {{stop.run_day}}.",
+                "onlyWith": "stop.run_day"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Geplant zwischen {{stop.window_from.time}} und {{stop.window_to.time}} Uhr.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Auf ihrer Seite sehen Sie jederzeit den Stand.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Lieferung ansehen",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Fragen? Rufen Sie uns an: {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Où en est votre livraison {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Votre livraison {{stop.reference}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Elle arrive le {{stop.run_day}}.",
+                "onlyWith": "stop.run_day"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Passage prévu entre {{stop.window_from.time}} et {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sa page indique à tout moment où elle en est.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Voir votre livraison",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Une question ? Appelez le {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Her er din levering {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Din levering {{stop.reference}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Den kommer {{stop.run_day}}.",
+                "onlyWith": "stop.run_day"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Planlagt mellem kl. {{stop.window_from.time}} og {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "På dens side kan du altid se, hvor langt den er.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Se din levering",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Spørgsmål? Ring på {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Kde je vaše zásilka {{stop.reference}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vaše zásilka {{stop.reference}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Den doručení: {{stop.run_day}}.",
+                "onlyWith": "stop.run_day"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Plánujeme přijet mezi {{stop.window_from.time}} a {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Na její stránce vždy uvidíte, jak to s ní vypadá.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "Zobrazit zásilku",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte dotaz? Zavolejte na {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "أين توصيلتك ⁨{{stop.reference}}⁩",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "توصيلتك ⁨{{stop.reference}}⁩"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "موعد وصولها: {{stop.run_day}}.",
+                "onlyWith": "stop.run_day"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "الفترة المتوقّعة: من {{stop.window_from.time}} إلى {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "تعرض صفحتها الوضع الحالي في أي وقت.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "عرض توصيلتك",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للاستفسار: ⁨{{practice.phone}}⁩.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的配送 {{stop.reference}} 到哪里了",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你的配送 {{stop.reference}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "将于{{stop.run_day}}送来。",
+                "onlyWith": "stop.run_day"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "计划在 {{stop.window_from.time}} 到 {{stop.window_to.time}} 之间送到。",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在它的页面上可以随时查看当前情况。",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有问题？请致电 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的配送 {{stop.reference}} 到哪裡了",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您的配送 {{stop.reference}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "將於{{stop.run_day}}送來。",
+                "onlyWith": "stop.run_day"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "預計在 {{stop.window_from.time}} 到 {{stop.window_to.time}} 之間送到。",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在它的頁面上可以隨時查看目前情況。",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "查看配送",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有問題？請致電 {{practice.phone}}。",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
     {
       "key": "deliveries-run-new",
       "name": {
-        "en-US": "Driver: a round for you"
+        "en-US": "Driver: a round for you",
+        "de-DE": "Fahrpersonal: eine Tour für Sie",
+        "fr-FR": "Au volant : une tournée pour vous",
+        "da-DK": "Chauffør: en rute til dig",
+        "cs-CZ": "Kdo řídí: trasa, kterou máte jet",
+        "ar-EG": "السائق: جولة لك",
+        "zh-CN": "司机：你有一个车次",
+        "zh-TW": "司機：您有一個車次"
       },
       "vars": [
         "run.day",
@@ -11745,13 +14436,237 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Tour am {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Sie haben am {{run.day}} eine Tour"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie beginnt um {{run.starts_at.time}} Uhr."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Wagen: {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie finden sie unter Lieferungen, „Meine Tour“."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre tournée du {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vous avez une tournée le {{run.day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Départ à {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Véhicule : {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vous la trouvez dans Livraisons, sous « Ma tournée »."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din rute {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Du har en rute {{run.day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Den starter kl. {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bil: {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Du finder den i Leveringer under ”Min rute”."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše trasa: {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Máte trasu: {{run.day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Začátek: {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Auto: {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Najdete ji v aplikaci Rozvoz, na stránce „Moje trasa“."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "جولتك، {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "لديك جولة، {{run.day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "وقت البدء: {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "السيارة: ⁨{{van.name}}⁩",
+                "onlyWith": "van.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "تجدها في «التوصيل»، ضمن «جولتي»."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你在{{run.day}}的车次",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你在{{run.day}}有一个车次"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.starts_at.time}} 出发。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "货车：{{van.name}}",
+                "onlyWith": "van.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "可在“配送”的“我的车次”中查看。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您在{{run.day}}的車次",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您在{{run.day}}有一個車次"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.starts_at.time}} 出發。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "貨車：{{van.name}}",
+                "onlyWith": "van.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "可在「配送」的「我的車次」中查看。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
     {
       "key": "deliveries-run-changed",
       "name": {
-        "en-US": "Driver: the round has changed"
+        "en-US": "Driver: the round has changed",
+        "de-DE": "Fahrpersonal: die Tour hat sich geändert",
+        "fr-FR": "Au volant : la tournée a changé",
+        "da-DK": "Chauffør: ruten er ændret",
+        "cs-CZ": "Kdo řídí: trasa se změnila",
+        "ar-EG": "السائق: تغيّرت الجولة",
+        "zh-CN": "司机：车次有变动",
+        "zh-TW": "司機：車次有變動"
       },
       "vars": [
         "run.day",
@@ -11783,13 +14698,195 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Tour am {{run.day}} hat sich geändert",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ihre Tour am {{run.day}} hat sich geändert"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie beginnt jetzt um {{run.starts_at.time}} Uhr."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Wagen: {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre tournée du {{run.day}} a changé",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Votre tournée du {{run.day}} a changé"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nouveau départ à {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Véhicule : {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din rute {{run.day}} er ændret",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Din rute {{run.day}} er ændret"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Den starter nu kl. {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bil: {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Změna vaší trasy: {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Změna vaší trasy: {{run.day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nový začátek: {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Auto: {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "تغيّرت جولتك، {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "تغيّرت جولتك، {{run.day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "وقت البدء الآن: {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "السيارة: ⁨{{van.name}}⁩",
+                "onlyWith": "van.name"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你在{{run.day}}的车次有变动",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你在{{run.day}}的车次有变动"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "现在 {{run.starts_at.time}} 出发。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "货车：{{van.name}}",
+                "onlyWith": "van.name"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您在{{run.day}}的車次有變動",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您在{{run.day}}的車次有變動"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "現在 {{run.starts_at.time}} 出發。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "貨車：{{van.name}}",
+                "onlyWith": "van.name"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
     {
       "key": "deliveries-fault",
       "name": {
-        "en-US": "Office: a van must not drive"
+        "en-US": "Office: a van must not drive",
+        "de-DE": "Büro: ein Wagen darf nicht fahren",
+        "fr-FR": "Bureau : un véhicule ne doit pas rouler",
+        "da-DK": "Kontoret: en bil må ikke køre",
+        "cs-CZ": "Kancelář: auto nesmí jet",
+        "ar-EG": "المكتب: سيارة ممنوعة من السير",
+        "zh-CN": "办公室：有货车不得上路",
+        "zh-TW": "辦公室：有貨車不得上路"
       },
       "vars": [
         "van.name",
@@ -11819,13 +14916,188 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ein Wagen darf nicht fahren: {{van.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{van.name}} darf nicht fahren"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{fault.text}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bis der Mangel behoben ist, fährt keine Tour damit."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Un véhicule ne doit pas rouler : {{van.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{van.name}} ne doit pas rouler"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{fault.text}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Aucune tournée ne part avec lui tant que le défaut n’est pas réparé."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "En bil må ikke køre: {{van.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{van.name}} må ikke køre"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{fault.text}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ingen rute kører med den, før fejlen er udbedret."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Auto nesmí jet: {{van.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{van.name}} nesmí jet"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{fault.text}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Dokud není závada opravená, žádná trasa s ním nevyjede."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "سيارة ممنوعة من السير: ⁨{{van.name}}⁩",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "ممنوعة من السير: ⁨{{van.name}}⁩"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{fault.text}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لا تنطلق بها أي جولة قبل إصلاح العطل."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "有货车不得上路：{{van.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{van.name}} 不得上路"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{fault.text}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "故障修好之前，不会有车次用它出车。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "有貨車不得上路：{{van.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{van.name}} 不得上路"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{fault.text}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "故障修好之前，不會有車次用它出車。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
     {
       "key": "deliveries-late",
       "name": {
-        "en-US": "Office: something a phone sent did not count"
+        "en-US": "Office: something a phone sent did not count",
+        "de-DE": "Büro: eine Meldung vom Handy zählte nicht",
+        "fr-FR": "Bureau : un message d’un téléphone n’a pas compté",
+        "da-DK": "Kontoret: noget fra en telefon talte ikke med",
+        "cs-CZ": "Kancelář: zpráva z telefonu se nezapočítala",
+        "ar-EG": "المكتب: رسالة من هاتف لم تُحتسب",
+        "zh-CN": "办公室：有一条手机消息未被计入",
+        "zh-TW": "辦公室：有一則手機訊息未被採計"
       },
       "vars": [
         "act.kind.label",
@@ -11857,16 +15129,199 @@
             }
           ],
           "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Eine Meldung vom Handy zählte nicht",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{act.kind.label}}, {{act.said_at.time}} Uhr"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{act.why.label}}.",
+                "onlyWith": "act.why"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie unter Lieferungen „Nicht erledigt“, um zu antworten."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Un message envoyé en tournée n’a pas compté",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{act.kind.label}}, {{act.said_at.time}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{act.why.label}}.",
+                "onlyWith": "act.why"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez « Pas terminé » dans Livraisons pour y répondre."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "En besked fra en chauffør talte ikke med",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{act.kind.label}}, kl. {{act.said_at.time}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{act.why.label}}.",
+                "onlyWith": "act.why"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn ”Ikke klaret” i Leveringer for at svare."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Zpráva z cesty se nezapočítala",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{act.kind.label}}, {{act.said_at.time}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{act.why.label}}.",
+                "onlyWith": "act.why"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Odpovíte v aplikaci Rozvoz na stránce „Nedokončené“."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "رسالة من سائق لم تُحتسب",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{act.kind.label}}، {{act.said_at.time}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{act.why.label}}.",
+                "onlyWith": "act.why"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "للرد، افتح «غير مكتملة» في «التوصيل»."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "司机的一条消息未被计入",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{act.kind.label}}，{{act.said_at.time}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{act.why.label}}。",
+                "onlyWith": "act.why"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请在“配送”中打开“未完成”进行处理。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "司機的一則訊息未被採計",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{act.kind.label}}，{{act.said_at.time}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{act.why.label}}。",
+                "onlyWith": "act.why"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請在「配送」中開啟「未完成」進行處理。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
         }
       }
     },
     {
       "key": "deliveries-run-open",
       "name": {
-        "en-US": "Office: a round is not finished"
+        "en-US": "Office: a round is not finished",
+        "de-DE": "Büro: eine Tour ist nicht beendet",
+        "fr-FR": "Bureau : une tournée n’est pas terminée",
+        "da-DK": "Kontoret: en rute er ikke afsluttet",
+        "cs-CZ": "Kancelář: trasa není ukončená",
+        "ar-EG": "المكتب: جولة لم تنتهِ",
+        "zh-CN": "办公室：有车次尚未完成",
+        "zh-TW": "辦公室：有車次尚未完成"
       },
       "vars": [
         "run.day",
+        "run.number.number",
         "run.name",
         "run.stops_open.number"
       ],
@@ -11883,6 +15338,13 @@
             {
               "block": "email.text",
               "data": {
+                "text": "Round {{run.number.number}}",
+                "onlyWith": "run.number"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
                 "text": "{{run.name}}",
                 "onlyWith": "run.name"
               }
@@ -11891,6 +15353,230 @@
               "block": "email.text",
               "data": {
                 "text": "{{run.stops_open.number}} of its stops are open. End it in Deliveries once you know what became of them."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Die Tour vom {{run.day}} ist nicht beendet",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Eine Tour ist noch unterwegs"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tour {{run.number.number}}",
+                "onlyWith": "run.number"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.name}}",
+                "onlyWith": "run.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Offene Stopps: {{run.stops_open.number}}. Beenden Sie die Tour unter Lieferungen, sobald Sie wissen, was daraus geworden ist."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "La tournée du {{run.day}} n’est pas terminée",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Une tournée est encore en cours"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tournée {{run.number.number}}",
+                "onlyWith": "run.number"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.name}}",
+                "onlyWith": "run.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Arrêts sans réponse : {{run.stops_open.number}}. Terminez la tournée dans Livraisons dès que vous savez ce qu’il en est."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Ruten {{run.day}} er ikke afsluttet",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "En rute er stadig ude at køre"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Rute {{run.number.number}}",
+                "onlyWith": "run.number"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.name}}",
+                "onlyWith": "run.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbne stop: {{run.stops_open.number}}. Afslut ruten i Leveringer, når du ved, hvad der blev af dem."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Trasa není ukončená: {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Jedna trasa je ještě na cestě"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Trasa {{run.number.number}}",
+                "onlyWith": "run.number"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.name}}",
+                "onlyWith": "run.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřené zastávky: {{run.stops_open.number}}. Až budete vědět, jak dopadly, ukončete trasu v aplikaci Rozvoz."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "جولة لم تنتهِ: {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "جولة ما زالت في الطريق"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "الجولة {{run.number.number}}",
+                "onlyWith": "run.number"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.name}}",
+                "onlyWith": "run.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "المحطات المفتوحة: {{run.stops_open.number}}. يُرجى إنهاء الجولة في «التوصيل» بعد معرفة ما حدث لها."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "{{run.day}}的车次尚未完成",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "还有车次在外"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "第 {{run.number.number}} 车次",
+                "onlyWith": "run.number"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.name}}",
+                "onlyWith": "run.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "未处理的站点：{{run.stops_open.number}}。了解情况后，请在“配送”中结束车次。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "{{run.day}}的車次尚未完成",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "還有車次在外"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "第 {{run.number.number}} 車次",
+                "onlyWith": "run.number"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.name}}",
+                "onlyWith": "run.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "未處理的站點：{{run.stops_open.number}}。了解情況後，請在「配送」中結束車次。"
               }
             }
           ],
@@ -12017,8 +15703,29 @@
         {
           "column": "news",
           "label": {
-            "en-US": "How it stands"
+            "en-US": "How it stands",
+            "de-DE": "Stand",
+            "fr-FR": "Où en est la livraison",
+            "da-DK": "Status",
+            "cs-CZ": "Jak to vypadá",
+            "ar-EG": "الوضع الآن",
+            "zh-CN": "当前情况",
+            "zh-TW": "目前情況"
           }
+        },
+        {
+          "column": "left_note",
+          "label": {
+            "en-US": "Where",
+            "de-DE": "Wo",
+            "fr-FR": "Où",
+            "da-DK": "Hvor",
+            "cs-CZ": "Kde",
+            "ar-EG": "أين",
+            "zh-CN": "位置",
+            "zh-TW": "位置"
+          },
+          "personal": true
         },
         {
           "column": "ended_at",
@@ -12050,7 +15757,14 @@
           "column": "window_from",
           "to": "window_to",
           "label": {
-            "en-US": "Planned for"
+            "en-US": "Planned for",
+            "de-DE": "Geplant für",
+            "fr-FR": "Créneau prévu",
+            "da-DK": "Planlagt til",
+            "cs-CZ": "Plánovaný čas",
+            "ar-EG": "الفترة المتوقّعة",
+            "zh-CN": "计划时段",
+            "zh-TW": "預計時段"
           }
         },
         {
@@ -12087,7 +15801,14 @@
           {
             "column": "name",
             "label": {
-              "en-US": "What is in it"
+              "en-US": "What is in it",
+              "de-DE": "Was drin ist",
+              "fr-FR": "Contenu",
+              "da-DK": "Hvad der er i",
+              "cs-CZ": "Co je uvnitř",
+              "ar-EG": "المحتويات",
+              "zh-CN": "内含物品",
+              "zh-TW": "內含物品"
             }
           },
           {
@@ -12657,55 +16378,8 @@
                 "outcome",
                 "ended_how",
                 "state",
-                "before",
-                "name",
-                "phone",
-                "email",
-                "line1",
-                "line2",
-                "postcode",
-                "place",
-                "note",
-                "pin_note",
-                "address_given",
-                "import_key",
-                "emptied"
-              ]
-            }
-          },
-          "handovers": {
-            "update": {
-              "by": [
-                "id"
-              ],
-              "set": [
-                "to_name",
-                "left_where",
-                "note",
-                "emptied"
-              ]
-            }
-          },
-          "tries": {
-            "update": {
-              "by": [
-                "id"
-              ],
-              "set": [
-                "note",
-                "emptied"
-              ]
-            }
-          },
-          "late_acts": {
-            "update": {
-              "by": [
-                "id"
-              ],
-              "set": [
-                "words",
-                "to_name",
-                "left_where"
+                "left_note",
+                "before"
               ]
             }
           }
@@ -12901,7 +16575,74 @@
             "writes": [
               "stops"
             ]
+          }
+        }
+      },
+      {
+        "id": "details",
+        "receipts": "stop_receipts",
+        "refusal": "value",
+        "writes": {
+          "stops": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "name",
+                "phone",
+                "email",
+                "line1",
+                "line2",
+                "postcode",
+                "place",
+                "note",
+                "pin_note",
+                "address_given",
+                "import_key",
+                "left_note",
+                "emptied"
+              ]
+            }
           },
+          "handovers": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "to_name",
+                "left_where",
+                "note",
+                "emptied"
+              ]
+            }
+          },
+          "tries": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "note",
+                "emptied"
+              ]
+            }
+          },
+          "late_acts": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "words",
+                "to_name",
+                "left_where"
+              ]
+            }
+          }
+        },
+        "actions": {
           "forget": {
             "inputs": {
               "stop": "link"

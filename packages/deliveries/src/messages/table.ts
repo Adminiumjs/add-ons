@@ -20,6 +20,7 @@
  */
 import { HAS_GONE } from '../shared/stages.ts';
 import { STOP_STATES } from '../manifest/stops.ts';
+import { MAIL_LANGUAGES, MAIL_WORDS, type MailLanguage } from './words.ts';
 import { choice, createdAt, empty, en, fk, moment, personal, pk, text, type Doc } from '../manifest/build.ts';
 
 export const MESSAGE_KEPT_DAYS = 90;
@@ -128,13 +129,24 @@ export const outbox: Doc = {
   ],
 };
 
+/** One sentence in one language; a text that is a value alone needs none. */
+function said(tag: 'en-US' | MailLanguage, english: string): string {
+  if (tag === 'en-US' || /^\{\{[a-z_.]+\}\}$/.test(english)) return english;
+  const words = MAIL_WORDS[english]?.[tag];
+  if (words === undefined) throw new Error(`No ${tag} for the mail’s “${english}”: add it to src/messages/words.ts`);
+  return words;
+}
+const inLanguage = (tag: 'en-US' | MailLanguage, block: Doc): Doc => ({
+  ...block,
+  data: Object.fromEntries(Object.entries(block['data'] as Record<string, string>).map(([key, value]) => [key, key === 'text' || key === 'label' ? said(tag, value) : value])),
+});
 const letter = (kind: string, name: string, subject: string, lines: Doc[], link: string | null = 'See your delivery'): Doc => {
-  const blocks = [...lines, ...(link === null ? [] : [{ block: 'email.button', data: { label: link, url: '{{status_link}}', onlyWith: 'status_link' } }, CALL])];
+  const blocks: Doc[] = [...lines, ...(link === null ? [] : [{ block: 'email.button', data: { label: link, url: '{{status_link}}', onlyWith: 'status_link' } }, CALL])];
   return {
     key: template(kind),
     name: en(name),
     vars: [...new Set(JSON.stringify([subject, blocks]).match(/\{\{[a-z_.]+\}\}/g)?.map((word) => word.slice(2, -2)) ?? [])],
-    locales: { 'en-US': { subject, blocks, footer: '{{appName}}' } },
+    locales: Object.fromEntries(['en-US' as const, ...MAIL_LANGUAGES].map((tag) => [tag, { subject: said(tag, subject), blocks: blocks.map((block) => inLanguage(tag, block)), footer: '{{appName}}' }])),
   };
 };
 const heading = (words: string): Doc => ({ block: 'email.heading', data: { text: words } });
@@ -148,7 +160,7 @@ export const emailTemplates: Doc[] = [
   letter('planned', 'Delivery: day and window', 'Your delivery {{stop.reference}} comes on {{stop.run_day}}', [heading('We deliver on {{stop.run_day}}'), window, line('Its page always shows how it stands.', 'status_link')]),
   letter('left', 'Delivery: the van has left', 'Your delivery {{stop.reference}} is on the van', [heading('Your delivery is on the van'), window]),
   letter('next', 'Delivery: on its way', 'Your delivery {{stop.reference}} is on its way to you', [heading('The driver is on the way to you'), line('Expected in the next {{practice.next_minutes}} minutes.')]),
-  letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived'), line('{{stop.ended_how.label}}, {{stop.ended_at.time}}.', 'stop.ended_at')]),
+  letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived'), line('{{stop.ended_how.label}}, {{stop.ended_at.time}}.', 'stop.ended_at'), line('{{stop.left_note}}', 'stop.left_note')]),
   letter('undone', 'Delivery: not delivered after all', 'Your delivery {{stop.reference}} has not arrived yet', [heading('Your delivery has not arrived yet'), line('We told you too early that it was delivered. We are checking what happened.')]),
   letter('missed', 'Delivery: not delivered', 'We could not deliver {{stop.reference}}', [heading('We could not hand over your delivery'), line('{{stop.ended_how.label}}.', 'stop.ended_how'), line('Its page shows the new day as soon as there is one.', 'status_link')]),
   letter('new_day', 'Delivery: a new day', 'We bring {{stop.reference}} again on {{stop.again_on}}', [heading('We come again on {{stop.again_on}}'), line('The time follows once the round is planned.')]),
@@ -157,5 +169,5 @@ export const emailTemplates: Doc[] = [
   letter('run_changed', 'Driver: the round has changed', 'Your round on {{run.day}} has changed', [heading('Your round on {{run.day}} has changed'), line('It starts at {{run.starts_at.time}} now.'), line('Van: {{van.name}}', 'van.name')], null),
   letter('fault', 'Office: a van must not drive', 'A van must not drive: {{van.name}}', [heading('{{van.name}} must not drive'), line('{{fault.text}}'), line('No round leaves with it until the fault is fixed.')], null),
   letter('late', 'Office: something a phone sent did not count', 'A driver’s message did not count', [heading('{{act.kind.label}}, {{act.said_at.time}}'), line('{{act.why.label}}.', 'act.why'), line(SHOP)], null),
-  letter('run_open', 'Office: a round is not finished', 'The round of {{run.day}} is not finished', [heading('A round is still out'), line('{{run.name}}', 'run.name'), line('{{run.stops_open.number}} of its stops are open. End it in Deliveries once you know what became of them.')], null),
+  letter('run_open', 'Office: a round is not finished', 'The round of {{run.day}} is not finished', [heading('A round is still out'), line('Round {{run.number.number}}', 'run.number'), line('{{run.name}}', 'run.name'), line('{{run.stops_open.number}} of its stops are open. End it in Deliveries once you know what became of them.')], null),
 ];

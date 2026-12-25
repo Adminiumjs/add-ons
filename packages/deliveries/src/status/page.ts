@@ -5,7 +5,8 @@
  *
  * Not on it, on purpose: the address (whoever is sent the link would read it),
  * who drives, where the van is, pictures, what is still to be paid, and the
- * driver's own words about where something was left.
+ * driver's notes. What was typed as the place something was left at is on it:
+ * whoever waits for it has to find it.
  */
 import { en, type Doc } from '../manifest/build.ts';
 
@@ -33,6 +34,7 @@ export const statusPages: Doc[] = [
     },
     show: [
       { column: 'news', label: en('How it stands') },
+      { column: 'left_note', label: en('Where'), personal: true },
       { column: 'ended_at', label: en('When') },
       { column: 'run_day', label: en('Day') },
       { column: 'window_from', to: 'window_to', label: en('Planned for') },
