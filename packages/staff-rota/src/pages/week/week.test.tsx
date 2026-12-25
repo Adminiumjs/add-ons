@@ -114,6 +114,7 @@ describe('the week', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Add a shift: Tom R\., Wednesday/ }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Café/ }));
     await screen.findByRole('button', { name: /^Tom R\., Wednesday June 16, 10:00 to 16:00, Café/ });
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Tom R\., Wednesday June 16, 10:00/));
     expect(calls('create').map((call) => [call.table, call.values])).toEqual([['shifts', { week_id: 1, place_id: 1, member_id: 2, job_id: 2, day: '2027-06-16', starts_at: '2027-06-16T08:00:00.000Z', ends_at: '2027-06-16T14:00:00.000Z', break_minutes: 0 }]]);
   });
 

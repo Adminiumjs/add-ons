@@ -65,6 +65,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const [picked, setPicked] = useState<string | null>(null);
   const [paper, setPaper] = useState<{ people?: readonly string[] } | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  const [goOn, setGoOn] = useState<string | null>(null);
   const side = useRef<HTMLDivElement>(null);
   const closer = useRef<() => boolean>(() => true);
 
@@ -106,6 +107,13 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const read = useWeek(ports, signed?.userId ?? null, pick, day, placeAsked ?? '');
   const { setUp, data, error, retry } = read;
   const { busy, trouble, clear, run } = useBusy(t, read);
+  // What was pressed is gone with its list: the keyboard goes on at the shift it was about.
+  useEffect(() => {
+    if (goOn === null) return;
+    setGoOn(null);
+    const at = document.activeElement;
+    if (at === null || at === document.body || !at.isConnected) document.querySelector<HTMLElement>(`[data-shift="${CSS.escape(goOn)}"]`)?.focus({ preventScroll: true });
+  }, [goOn]);
 
   const judged = useMemo((): readonly Judgement[] => (setUp === null || data === null ? [] : data.weeks.map((at) => ({ at, warnings: warningsIn({ setUp, data, at, now }) }))), [setUp, data, now]);
   const jobName = (id: string): string => setUp?.jobs.find((job) => job.id === id)?.name ?? '';
@@ -179,6 +187,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
       if (!toldAll) notTold();
     });
     if (done) speak(t('week.said.added', '{count, plural, one {Shift added} other {# shifts added}}', { count: days.length }));
+    if (done && panel === null && last !== null) setGoOn(last);
     if (done && panel !== null && last !== null) setPanel({ placeId: at.place.id, shiftId: last, start: null });
     return done;
   };
@@ -188,7 +197,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
       const { told: written } = await changeShift(ports, at.week, shift, edit, tellFor(at), data?.notes ?? []);
       if (!written) notTold();
       speak(t('week.said.saved', 'Saved'));
-    });
+    }).then((done) => (setGoOn(shift.id), done));
   const move = (at: PlaceWeek, shift: Shift, target: Target, on: string): void => {
     setMoving(null);
     setTold(null);

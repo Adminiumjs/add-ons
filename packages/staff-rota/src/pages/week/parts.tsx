@@ -232,16 +232,20 @@ export function Gaps({ t, say, setUp, judged, onGo }: { t: AddOnTranslate; say: 
           <Icon name="circle-dashed" />
           <div className="grow">
             {onGo === undefined ? (
-              <b>{title}</b>
+              <>
+                <b>{say.day(shift.day)}</b>, <span className="srw-n">{span(shift)}</span>
+                {job === undefined ? null : `, ${job}`}
+              </>
             ) : (
-              <button type="button" className="srw-link" onClick={() => onGo(shift)}>
-                {title}
-              </button>
+              <>
+                <button type="button" className="srw-link" onClick={() => onGo(shift)}>
+                  {title}
+                </button>
+                <div>
+                  <span className="srw-n">{span(shift)}</span>, {t('week.missing', '1 missing')}
+                </div>
+              </>
             )}
-            <div>
-              <span className="srw-n">{span(shift)}</span>
-              {onGo === undefined ? null : <>, {t('week.missing', '1 missing')}</>}
-            </div>
           </div>
         </div>
       );
