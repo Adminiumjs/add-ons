@@ -1,7 +1,7 @@
 /** WHAT SOMEBODY DOES ON THEIR PHONE, but for the clock: that they have seen a change, a request, and when they cannot work. */
 import type { DataRow } from '../shared/host.ts';
 import { Refusal } from '../week/ports.ts';
-import { WEEKDAYS, type Cannot, type Change, type Mine, type Request } from './model.ts';
+import { WEEKDAYS, type Cannot, type Change, type Mine, type Request } from './mine.ts';
 import { keyIn, type MePorts, type Question, type Values } from './ports.ts';
 
 /** One answer covers every change of the shift until now. */

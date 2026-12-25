@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 
 import type { DataError } from '../shared/host.ts';
-import { membershipIds, placeIds, shiftsIn, type Shift } from './model.ts';
+import { membershipIds, placeIds, shiftsIn, type Shift } from './mine.ts';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';
 import { refusedIn, type MeRead } from './use-me.ts';

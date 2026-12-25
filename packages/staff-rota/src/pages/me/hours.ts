@@ -2,7 +2,7 @@
 import { addDays, dayAt, HOUR, isoOf, momentOf } from '../../shared/time.ts';
 import type { AddOnTranslate, DataRow } from '../shared/host.ts';
 import { clockAt, hm, momentAt } from '../week/when.ts';
-import { stayIn, takenBack, type Correction, type Stay } from './model.ts';
+import { stayIn, takenBack, type Correction, type Stay } from './mine.ts';
 import { keyIn, type Values } from './ports.ts';
 
 export type SheetState = 'open' | 'approved' | 'changed';

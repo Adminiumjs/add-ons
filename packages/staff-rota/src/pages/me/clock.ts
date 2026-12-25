@@ -5,7 +5,7 @@
  */
 import { addDays, dayAt, isoOf, MINUTE } from '../../shared/time.ts';
 import type { QueueLine } from './kept/offline.ts';
-import { NEAR, type ClockState, type Me, type Mine, type Shift, type Stay } from './model.ts';
+import { NEAR, type ClockState, type Me, type Mine, type Shift, type Stay } from './mine.ts';
 import type { Values } from './ports.ts';
 
 export type Kind = 'in' | 'break' | 'back' | 'out';

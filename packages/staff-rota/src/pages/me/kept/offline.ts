@@ -1,8 +1,8 @@
 /**
  * THE WAITING LIST OF A PHONE, as Adminium's own app kit ships it: this is
- * `@adminiumjs/app-kit/offline` 0.4.15, line for line, until this package may
- * name the kit among what it is built with. Nothing is changed here; a mend
- * goes into the kit.
+ * `@adminiumjs/app-kit/offline` 0.4.15, line for line but for `fetchFor` (a rota
+ * sends no pictures), until this package may name the kit among what it is
+ * built with. Nothing is changed here; a mend goes into the kit.
  */
 /**
  * THE OFFLINE QUEUE: a save a phone makes with no signal is kept on the phone
@@ -413,8 +413,6 @@ export interface Queue {
   /** Throw away a file of the phone's that no line names. `held`: a line names it. */
   drop(id: string): Promise<'gone' | 'held'>;
   file(id: string): Promise<HeldFile | null>;
-  /** A `fetch` for Adminium's file parts: their uploads kept on the phone, their discards of those thrown away here. */
-  fetchFor(real: (input: string, init?: RequestInit) => Promise<Response>): (input: string, init?: RequestInit) => Promise<Response>;
   /** Anything waiting, being sent, or refused: what a sign-out would throw away. */
   busy(): boolean;
   /** Throw everything away (sign-out): a line being sent is let finish first. */
@@ -794,27 +792,6 @@ export function openQueue(options: QueueOptions): Queue {
     },
 
     file: (id) => store.getFile(id),
-
-    fetchFor(real) {
-      return async (input, init) => {
-        const url = new URL(input, 'http://same-origin.invalid');
-        const method = (init?.method ?? 'GET').toUpperCase();
-        if (url.pathname === '/api/v1/files' && method === 'POST') {
-          const body = init?.body;
-          const headers = new Headers(init?.headers);
-          const type = headers.get('content-type') ?? '';
-          const blob = body instanceof Blob ? body : new Blob(body === undefined || body === null ? [] : [body as BlobPart], { type });
-          const id = await queue.hold(blob.type === '' && type !== '' ? new Blob([blob], { type }) : blob, { table: url.searchParams.get('table') ?? '', column: url.searchParams.get('column') ?? '', name: url.searchParams.get('filename') ?? 'file' });
-          return new Response(JSON.stringify({ data: { id } }), { status: 201, headers: { 'content-type': 'application/json' } });
-        }
-        const held = /^\/api\/v1\/files\/([^/]+)$/.exec(url.pathname);
-        if (held !== null && method === 'DELETE' && isHeld(decodeURIComponent(held[1]!))) {
-          const gone = await queue.drop(decodeURIComponent(held[1]!));
-          return gone === 'gone' ? new Response(null, { status: 204 }) : new Response(JSON.stringify({ error: { code: 'FILE_HELD', message: 'A save on this phone names it.' } }), { status: 409, headers: { 'content-type': 'application/json' } });
-        }
-        return real(input, init);
-      };
-    },
 
     // A hidden line still to send counts too (the record of a refused sign-off): signing out would throw it away.
     busy: () => lines.some((line) => line.state !== 'sent' && (!line.quiet || line.state === 'waiting' || line.state === 'sending')),

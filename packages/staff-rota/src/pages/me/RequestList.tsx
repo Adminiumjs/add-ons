@@ -5,7 +5,7 @@ import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
 import { ME, under } from '../shared/paths.ts';
 import { span, type Say } from '../week/say.ts';
 import { Icon } from './frame.tsx';
-import { isMine, membershipIds, refusedBy, requestIn, shiftsIn, waiting, type Request, type Shift } from './model.ts';
+import { isMine, membershipIds, refusedBy, requestIn, shiftsIn, waiting, type Request, type Shift } from './mine.ts';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';
 import type { MeRead } from './use-me.ts';

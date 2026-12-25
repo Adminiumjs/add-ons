@@ -9,7 +9,7 @@ import { daysOf } from '../week/data.ts';
 import { span, type Say } from '../week/say.ts';
 import { haveSeen } from './acts.ts';
 import { End, Icon, Notice, Press, Screen } from './frame.tsx';
-import { isMine, placeIds, waiting, weekIn, zoneIn, type Change, type Shift } from './model.ts';
+import { isMine, placeIds, waiting, weekIn, zoneIn, type Change, type Shift } from './mine.ts';
 import { MyPaper } from './MyPaper.tsx';
 import { ChangeLine, newText, withText } from './parts.tsx';
 import { ask } from './questions.ts';

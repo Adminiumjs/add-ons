@@ -10,7 +10,7 @@ import { useWhere } from '../shared/where.ts';
 import { clockAt, hm, lengthOf, timeOf } from '../week/when.ts';
 import { Choice, End, Icon, Notice, Pick, Press, Screen, Typed } from './frame.tsx';
 import { beforeOf, correctionValues, differenceText, firstAfter, momentFor, piecesOf, versionsIn, type SheetState } from './hours.ts';
-import { correctionsIn, everyId, staysIn, weekIn, zoneOf, type Correction, type Me, type Mine, type Stay } from './model.ts';
+import { correctionsIn, everyId, staysIn, weekIn, zoneOf, type Correction, type Me, type Mine, type Stay } from './mine.ts';
 import { WeekBar } from './MyWeek.tsx';
 import type { Phone } from './phone.ts';
 import { ask } from './questions.ts';

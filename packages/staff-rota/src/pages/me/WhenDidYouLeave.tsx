@@ -10,7 +10,7 @@ import { useWhere } from '../shared/where.ts';
 import { clockAt, momentAt, timeOf } from '../week/when.ts';
 import { Choice, End, Notice, Pick, Press, Screen, Typed } from './frame.tsx';
 import { correctionValues, firstAfter } from './hours.ts';
-import { correctionsIn, everyId, staysIn, type Stay } from './model.ts';
+import { correctionsIn, everyId, staysIn, type Stay } from './mine.ts';
 import { keptFor, zoneFor } from './MyHours.tsx';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';

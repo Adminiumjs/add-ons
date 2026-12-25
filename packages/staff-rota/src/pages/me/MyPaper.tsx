@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { AddOnTranslate } from '../shared/host.ts';
 import { daysOf } from '../week/data.ts';
 import { span, type Say } from '../week/say.ts';
-import type { Away, Shift } from './model.ts';
+import type { Away, Shift } from './mine.ts';
 import { jobAndPlace } from './parts.tsx';
 
 /** The dashboard's own copy, asked for the one function: its shim would carry every name there is into this file. */

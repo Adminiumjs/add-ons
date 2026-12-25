@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { BACK, clockNow, pressesIn, TAP, tapOf, type Clock, type Kind, type Pressed } from './clock.ts';
-import { everyId, staysIn, takenBack, type Mine, type Stay } from './model.ts';
+import { everyId, staysIn, takenBack, type Mine, type Stay } from './mine.ts';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';
 import { stillAt } from './still.ts';

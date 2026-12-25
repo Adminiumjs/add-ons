@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { AddOnTranslate } from '../shared/host.ts';
 import { daysOf } from '../week/data.ts';
 import { span, type Say } from '../week/say.ts';
-import type { Away, Shift } from './model.ts';
+import type { Away, Shift } from './mine.ts';
 
 export function TheirWeek({ t, say, first, today, shifts, away, places }: { t: AddOnTranslate; say: Say; first: string; today: string; shifts: readonly Shift[]; away: readonly Away[]; places: ((id: string) => string) | null }): ReactNode {
   return (

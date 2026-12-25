@@ -10,7 +10,7 @@ import { span } from '../week/say.ts';
 import { hm } from '../week/when.ts';
 import { answer, askFor, Moved } from './acts.ts';
 import { End, Icon, Notice, Press, Screen } from './frame.tsx';
-import { isMine, membershipIds, waiting, weekIn, type Shift } from './model.ts';
+import { isMine, membershipIds, waiting, weekIn, type Shift } from './mine.ts';
 import { jobAndPlace } from './parts.tsx';
 import { newKey, NoAnswer } from './ports.ts';
 import { ask } from './questions.ts';

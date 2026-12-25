@@ -10,7 +10,7 @@ import { clockAt } from '../week/when.ts';
 import { haveSeen } from './acts.ts';
 import { placeFor, type Kind, type Pressed } from './clock.ts';
 import { Asked, End, Icon, Notice, Press, Screen } from './frame.tsx';
-import { awayUntil, everyId, noteFor, placeIds, waiting, weekIn, zoneIn, type Change, type Mine, type Shift, type Stay } from './model.ts';
+import { awayUntil, everyId, noteFor, placeIds, waiting, weekIn, zoneIn, type Change, type Mine, type Shift, type Stay } from './mine.ts';
 import { ChangeLine, newText, ShiftBig } from './parts.tsx';
 import { ask } from './questions.ts';
 import { RequestRows, useRequests } from './RequestList.tsx';

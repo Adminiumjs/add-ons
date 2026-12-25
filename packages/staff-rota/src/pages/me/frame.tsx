@@ -8,7 +8,7 @@ import { Icon } from '../week/parts.tsx';
 import { clockAt } from '../week/when.ts';
 import { Look } from './look.tsx';
 import type { MeRead } from './use-me.ts';
-import { zoneIn } from './model.ts';
+import { zoneIn } from './mine.ts';
 
 export { Icon };
 

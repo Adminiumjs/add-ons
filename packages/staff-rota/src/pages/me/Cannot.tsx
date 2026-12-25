@@ -10,7 +10,7 @@ import { momentAt, timeOf } from '../week/when.ts';
 import { cannotValues, forget, type Told } from './acts.ts';
 import type { QueueLine } from './kept/offline.ts';
 import { Choice, Icon, Notice, Press, Screen, Tabs, Typed } from './frame.tsx';
-import { cannotIn, membershipIds, WEEKDAYS, type Cannot as Entry, type Me, type Shift } from './model.ts';
+import { cannotIn, membershipIds, WEEKDAYS, type Cannot as Entry, type Me, type Shift } from './mine.ts';
 import { troubleText } from './OpenShifts.tsx';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';

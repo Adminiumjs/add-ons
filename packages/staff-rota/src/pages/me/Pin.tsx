@@ -14,7 +14,7 @@ interface Mine {
 /** Whether this Adminium keeps PINs and the person can have one. Null: no, or nothing came back. */
 export async function hasPins(api: Api): Promise<{ set: boolean; digits: number } | null> {
   try {
-    const { data } = (await api.get(`/pin-codes/mine?addOn=${DOOR.addOn}`)) as Mine;
+    const { data } = (await api.get(`/api/v1/pin-codes/mine?addOn=${DOOR.addOn}`)) as Mine;
     return { set: data.state === 'set', digits: data.digits };
   } catch {
     return null;
@@ -40,7 +40,7 @@ export function SetPin({ t, read, digits, back, onSet }: { t: AddOnTranslate; re
     if (first !== pin) return setTrouble(t('me.pin.differ', 'These were two different ones. Begin again.'));
     busy.current = true;
     try {
-      await hostApi.post('/pin-codes/mine', { ...DOOR, pin });
+      await hostApi.post('/api/v1/pin-codes/mine', { ...DOOR, pin });
       onSet();
       setDone(true);
     } catch (caught) {

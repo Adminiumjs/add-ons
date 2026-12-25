@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { addDays } from '../../shared/time.ts';
 import type { DataError, DataRow } from '../shared/host.ts';
-import { awayIn, changesIn, isMine, membershipIds, placeIds, shiftsIn, standing, withWhom, type Away, type Change, type Shift } from './model.ts';
+import { awayIn, changesIn, isMine, membershipIds, placeIds, shiftsIn, standing, withWhom, type Away, type Change, type Shift } from './mine.ts';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';
 import { refusedIn, type MeRead } from './use-me.ts';

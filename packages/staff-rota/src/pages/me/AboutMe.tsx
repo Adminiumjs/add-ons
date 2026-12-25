@@ -8,7 +8,7 @@ import { useWhere } from '../shared/where.ts';
 import { clockAt, hm } from '../week/when.ts';
 import { pressesIn } from './clock.ts';
 import { Icon, initials, Notice, Press, Screen } from './frame.tsx';
-import { membershipIds, zoneIn } from './model.ts';
+import { membershipIds, zoneIn } from './mine.ts';
 import { hasPins, SetPin } from './Pin.tsx';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';

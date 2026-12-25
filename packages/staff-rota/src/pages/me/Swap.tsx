@@ -9,7 +9,7 @@ import { useWhere } from '../shared/where.ts';
 import { span } from '../week/say.ts';
 import { answer, askFor, haveSeen, type Asking } from './acts.ts';
 import { Choice, End, Face, firstName, Icon, Notice, Pick, Press, Screen, Tabs, Typed } from './frame.tsx';
-import { isMine, waiting, zoneIn, type Shift } from './model.ts';
+import { isMine, waiting, zoneIn, type Shift } from './mine.ts';
 import { troubleText } from './OpenShifts.tsx';
 import { jobAndPlace, newText, ShiftBig } from './parts.tsx';
 import { newKey } from './ports.ts';

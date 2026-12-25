@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useLiveTable, useLocaleTag, type AddOnTranslate, type DataError } from '../shared/host.ts';
 import { sayIn, type Say } from '../week/say.ts';
-import { meIn, placeIds, todayIn, type Me } from './model.ts';
+import { meIn, placeIds, todayIn, type Me } from './mine.ts';
 import { usePhone, type Phone } from './phone.ts';
 import { ask } from './questions.ts';
 import { useRows, type Rows } from './rows.ts';

@@ -5,7 +5,7 @@ import type { AddOnTranslate } from '../shared/host.ts';
 import { changeText, span, type Say } from '../week/say.ts';
 import { clockAt } from '../week/when.ts';
 import { Icon } from './frame.tsx';
-import { zoneIn, type Change, type Me, type Shift } from './model.ts';
+import { zoneIn, type Change, type Me, type Shift } from './mine.ts';
 
 export const jobAndPlace = (shift: Pick<Shift, 'jobName' | 'placeId'>, placeName: (id: string) => string): string => [shift.jobName ?? '', placeName(shift.placeId)].filter((one) => one !== '').join(', ');
 
