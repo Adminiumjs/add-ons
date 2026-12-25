@@ -12,6 +12,7 @@ import { whyNot } from '../common/why-not.ts';
 import { inDoubt, inOrder, isOver, rides, type Round, type Shop, type Stop } from '../common/rows.ts';
 import { nameOf, type Say } from '../common/say.ts';
 import { lineOf, outside } from '../common/way.ts';
+import { dayAt } from '../common/time.ts';
 import { roundPath, stopPath } from '../common/where.ts';
 import { DRAGGED } from './WaitingList.tsx';
 
@@ -35,6 +36,9 @@ export interface ColumnProps {
   onPut: (ids: readonly string[]) => void;
   onGo: (to: string) => void;
 }
+
+/** A window over midnight names both its days, and is longer than a column is wide. */
+const overnight = ({ from, to }: Stop, zone: string): boolean => from !== null && to !== null && dayAt(zone, from) !== dayAt(zone, to);
 
 export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, busy, tight, onVan, onDriver, onRelease, onBack, onDrop, onPut, onGo }: ColumnProps): ReactNode {
   const [over, setOver] = useState(false);
@@ -187,7 +191,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
                 <span className="dvo-mut dvo-small" style={{ display: 'block' }}>
                   <bdi>{stop.town}</bdi>
                   {tight ? null : <Dot />}
-                  <span style={{ whiteSpace: 'nowrap', ...(tight ? { display: 'block' } : {}) }}>{stop.from === null || stop.to === null ? t('shared.office.noWindow', 'no window') : <Num>{say.span(stop.from, stop.to)}</Num>}</span>
+                  <span className={overnight(stop, say.zone) ? 'dvo-wraps' : 'dvo-nw'} style={tight ? { display: 'block' } : {}}>{stop.from === null || stop.to === null ? t('shared.office.noWindow', 'no window') : <Num>{say.span(stop.from, stop.to)}</Num>}</span>
                 </span>
                 {stop.changedAt !== null && !isOver(stop) && !inDoubt(stop) && !stop.recalled ? <Chip tone="info" icon="pencil">{t('shared.office.changed', 'Changed {time}', { time: say.time(stop.changedAt) })}</Chip> : null}
               </span>
