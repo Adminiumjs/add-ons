@@ -23,7 +23,7 @@ days, stops after 400.
 
 *Where to ask:* your employers' association, a trade union, or the data
 protection authority of your country
-([the ones in the EU](https://www.edpb.europa.eu/about-edpb/about-edpb/members_en)).
+([the ones in the EU](https://www.edpb.europa.eu/about-edpb/our-members_en)).
 
 ## Their own phones
 
