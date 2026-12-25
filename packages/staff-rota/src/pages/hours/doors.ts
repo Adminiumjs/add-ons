@@ -9,6 +9,7 @@ import dataKit from '@adminium/add-on-contracts/runtime/data';
 import { momentOf } from '../../shared/time.ts';
 import { yes } from '../../ledger/read.ts';
 import { api } from '../shared/host.ts';
+import { DOOR as AT, doorQuery, tabletsHere, type Tablet } from '../shared/pin-door.ts';
 import type { SetUp } from './data.ts';
 import { said } from './use-ports.ts';
 
@@ -27,14 +28,6 @@ export interface Noted {
   why: string;
   /** It fits the shift that was planned: looked at first, and never closed with the rest. */
   fits: boolean | null;
-}
-export interface Tablet {
-  id: string;
-  label: string;
-  placeId: string;
-  /** `alike`: many wrong PINs, and every press waits. */
-  state: string;
-  since: number | null;
 }
 export interface Doors {
   noted: (setUp: SetUp) => Promise<{ presses: readonly Noted[]; more: boolean }>;
@@ -55,7 +48,6 @@ export const notedIn = (one: Record<string, unknown>): Noted => {
   const [device, person] = [row(one['device']), one['person'] === null ? null : row(one['person'])];
   return { id: text(one['id']), tablet: { id: text(device['id']), label: text(device['label']) }, placeId: text(one['place']), memberId: person === null ? null : text(person['row']), name: person === null ? '' : text(person['name']), act: one['act'] === null || one['act'] === undefined ? null : text(one['act']), saidAt: momentOf(one['saidAt']) ?? 0, receivedAt: momentOf(one['receivedAt']) ?? 0, why: text(one['why']), fits: typeof one['fits'] === 'boolean' ? one['fits'] : null };
 };
-const tabletIn = (one: Record<string, unknown>): Tablet => ({ id: text(one['id']), label: text(one['label']), placeId: text(one['place']), state: text(one['state']), since: momentOf(one['alikeSince'] ?? one['since']) });
 
 /** A door that is not there is no fault: there is nothing behind it. */
 const orNone = async <T>(ask: () => Promise<T>, none: T): Promise<T> => {
@@ -67,7 +59,6 @@ const orNone = async <T>(ask: () => Promise<T>, none: T): Promise<T> => {
 };
 /** No shared tablet, no presses: then nobody asks for them. */
 const hasTablet = (setUp: SetUp): boolean => yes(setUp.settings['tablet']);
-const DOOR = 'addOn=staff-rota&door=clock';
 
 type Ask = (one: { table: string; key: string; posting: string }) => Promise<{ state: 'made' | 'nothing' | 'not-due' | 'refused' }>;
 const useAgain = (dataKit as unknown as { useWorkOutAgain?: (ledger: string) => { ask: Ask } }).useWorkOutAgain;
@@ -77,13 +68,13 @@ export const DOORS: Omit<Doors, 'workOut'> = {
     !hasTablet(setUp)
       ? Promise.resolve({ presses: [], more: false })
       : orNone(async () => {
-          const reply = row(await http.get(`/api/v1/pin-noted?${DOOR}`));
+          const reply = row(await http.get(`/api/v1/pin-noted?${doorQuery()}`));
           return { presses: rows(reply['data']).map(notedIn), more: reply['more'] === true };
         }, { presses: [], more: false }),
-  tablets: (setUp) => (!hasTablet(setUp) ? Promise.resolve([]) : orNone(async () => rows(row(await http.get(`/api/v1/pin-devices?${DOOR}`))['data']).map(tabletIn), [])),
+  tablets: (setUp) => (!hasTablet(setUp) ? Promise.resolve([]) : orNone(async () => (await tabletsHere()).tablets, [])),
   settle: async (id, count) => void (await said(() => http.post(`/api/v1/pin-noted/${encodeURIComponent(id)}/settle`, { count }))),
   closeAll: async (tablet, from, to) => {
-    const reply = row(await said(() => http.post('/api/v1/pin-noted/close', { addOn: 'staff-rota', door: 'clock', tablet, from: new Date(from).toISOString(), to: new Date(to).toISOString() })));
+    const reply = row(await said(() => http.post('/api/v1/pin-noted/close', { ...AT, tablet, from: new Date(from).toISOString(), to: new Date(to).toISOString() })));
     const answer = 'closed' in reply ? reply : row(reply['data']);
     return { closed: Number(answer['closed'] ?? 0), left: Number(answer['left'] ?? 0) };
   },

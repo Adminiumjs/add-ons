@@ -434,12 +434,23 @@
               "stamp": {
                 "set": "user-id",
                 "on": {
-                  "column": "numbers_checked_on",
-                  "filled": true
+                  "columns": [
+                    "numbers_checked_on",
+                    "numbers_checked"
+                  ]
                 },
                 "strict": true
               }
             }
+          },
+          {
+            "ref": "numbers_checked",
+            "type": "text",
+            "maxLength": 2000,
+            "label": {
+              "en-US": "Numbers as they were looked at"
+            },
+            "nullable": true
           },
           {
             "ref": "forgot_after_hours",
@@ -598,6 +609,42 @@
             "default": false,
             "label": {
               "en-US": "Send text messages"
+            }
+          },
+          {
+            "ref": "set_up",
+            "type": "enum",
+            "enum": [
+              "place",
+              "people",
+              "numbers",
+              "tablet",
+              "done"
+            ],
+            "label": {
+              "en-US": "Setting up is at"
+            },
+            "default": "place",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "place": {
+                    "en-US": "The place"
+                  },
+                  "people": {
+                    "en-US": "The people"
+                  },
+                  "numbers": {
+                    "en-US": "The numbers"
+                  },
+                  "tablet": {
+                    "en-US": "The tablet"
+                  },
+                  "done": {
+                    "en-US": "Done"
+                  }
+                }
+              }
             }
           }
         ]
@@ -7255,6 +7302,19 @@
             "short_name",
             "colour",
             "active"
+          ]
+        },
+        "person_private": {
+          "readable": [
+            "person_id",
+            "full_name"
+          ]
+        },
+        "member_private": {
+          "readable": [
+            "member_id",
+            "personnel_no",
+            "hours_week"
           ]
         },
         "sheets": {

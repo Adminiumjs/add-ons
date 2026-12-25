@@ -284,7 +284,7 @@ interface Tree {
 }
 
 /** The column a child table points at its parent with, as the manifest names it. */
-const VIA: Record<string, string> = { shifts: 'week_id', shift_notes: 'shift_id', busy_lines: 'ask_id', export_lines: 'export_id' };
+const VIA: Record<string, string> = { shifts: 'week_id', shift_notes: 'shift_id', busy_lines: 'ask_id', export_lines: 'export_id', members: 'person_id', person_private: 'person_id', member_private: 'member_id', member_jobs: 'member_id' };
 
 function treeWrites(table: string) {
   return {
@@ -292,9 +292,10 @@ function treeWrites(table: string) {
       world.calls.push({ kind: 'tree', table, values: tree });
       world.before?.('tree', table, tree);
       const parent = insert(table, tree.values);
-      for (const [child, rows] of Object.entries(tree.children ?? {})) {
-        for (const row of rows) insert(child, { ...row.values, [VIA[child] ?? `${table}_id`]: parent['id'] as number });
-      }
+      const below = (of: string, node: Tree, at: Row): void => {
+        for (const [child, rows] of Object.entries(node.children ?? {})) for (const row of rows) below(child, row, insert(child, { ...row.values, [VIA[child] ?? `${of}_id`]: at['id'] as number }));
+      };
+      below(table, tree, parent);
       // What the sheet counts of its own lines is decided once they are in.
       Object.assign(parent, world.decide(table, parent));
       changed();

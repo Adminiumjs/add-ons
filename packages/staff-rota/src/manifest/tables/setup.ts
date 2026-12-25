@@ -38,7 +38,9 @@ const settings: Doc = {
     clockTime('y_to', 'Under 18: not after', { default: '20:00' }),
     int('notice_days', 'Days of notice for a changed shift', { default: 4, rules: { validation: { min: 0, max: 60 } } }),
     date('numbers_checked_on', 'Numbers looked at on', empty),
-    account('numbers_checked_by', 'Numbers looked at by', { stamp: { set: 'user-id', on: { column: 'numbers_checked_on', filled: true }, strict: true } }),
+    account('numbers_checked_by', 'Numbers looked at by', { stamp: { set: 'user-id', on: { columns: ['numbers_checked_on', 'numbers_checked'] }, strict: true } }),
+    // The numbers as they were then: what has changed since is told from them, with the old number beside the new one.
+    text('numbers_checked', 'Numbers as they were looked at', 1000, empty),
     hours('forgot_after_hours', 'Ask about a missing clock-out this many hours after the shift', 2),
     hours('forgot_most_hours', 'Ask about a missing clock-out this many hours after the start, without a shift', 12),
     hours('late_out_hours', 'A clock-out belongs to a start at most this many hours before', 16),
@@ -52,6 +54,8 @@ const settings: Doc = {
     account('keep_agreed_by', 'Said by', { stamp: { set: 'user-id', on: { columns: ['keep_agreed'] }, strict: true } }),
     moment('keep_agreed_at', 'Said at', { ...empty, rules: { stamp: { set: 'now', on: { columns: ['keep_agreed'] }, strict: true } } }),
     bool('texts_on', 'Send text messages', false),
+    // Where setting up stands, so that somebody can stop and go on: another day, on another computer.
+    one('set_up', 'Setting up is at', { place: 'The place', people: 'The people', numbers: 'The numbers', tablet: 'The tablet', done: 'Done' }, { default: 'place' }),
   ],
 };
 

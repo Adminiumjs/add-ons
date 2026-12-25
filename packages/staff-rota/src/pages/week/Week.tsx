@@ -9,8 +9,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Warning } from '../../rules/index.ts';
 import { addDays, dayBegins, weekOf } from '../../shared/time.ts';
 import { useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../shared/host.ts';
+import { leaversIn, useLeavers } from '../shared/leaving.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
-import { SHIFT_TEMPLATES, under, WEEK } from '../shared/paths.ts';
+import { SETTINGS, SHIFT_TEMPLATES, under, WEEK } from '../shared/paths.ts';
 import { addShift, changeShift, copyWeek, dayOfMoment, draftOf, emptyWeek, noteOf, offerShift, passWarnings, saveNote, takeAway, type Draft, type Edit } from './acts.ts';
 import { useBusy } from './busy.ts';
 import { candidatesFor, differencesIn, gapsIn, isKnown, memberOf, warningsIn } from './check.ts';
@@ -119,12 +120,46 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   }, [goOn, data]);
 
   const judged = useMemo((): readonly Judgement[] => (setUp === null || data === null ? [] : data.weeks.map((at) => ({ at, warnings: warningsIn({ setUp, data, at, now }) }))), [setUp, data, now]);
+  // Whose last day is over has no place and no account here any more.
+  const leavers = useMemo(() => (setUp === null || !setUp.reader.planner || setUp.places.length === 0 ? [] : leaversIn(setUp.members, todayAt(setUp.places[0]!, now))), [setUp, now]);
+  useLeavers(leavers, retry);
+  // "Copy last week" is no help in the very first one.
+  const bare = judged.filter(({ at }) => at.shifts.length === 0).map(({ at }) => at.place.id).join(' ');
+  const [first, setFirst] = useState<readonly string[]>([]);
+  useEffect(() => {
+    if (bare === '') return;
+    let here = true;
+    void Promise.all(bare.split(' ').map(async (id) => ((await ports.list('weeks', [{ column: 'place_id', op: 'eq', value: id }])).length === 0 ? [id] : []))).then(
+      (found) => here && setFirst(found.flat()),
+      () => undefined,
+    );
+    return () => {
+      here = false;
+    };
+  }, [ports, bare]);
   const jobName = (id: string): string => setUp?.jobs.find((job) => job.id === id)?.name ?? '';
   const title = t('week.title', 'Week');
   const frame = { t, title, width: 'wide' as const, status: said, testId: 'staff-rota-week' };
 
   if (signedError !== null) return <PageFrame {...frame} error={signedError} onRetry={again} />;
   if (error !== null) return <PageFrame {...frame} error={error} onRetry={retry} />;
+  if (setUp !== null && setUp.places.length === 0 && setUp.reader.planner)
+    return (
+      <PageFrame {...frame}>
+        <Look />
+        <Banner
+          icon="calendar-days"
+          title={t('week.noPlace.title', 'There is no rota yet.')}
+          action={
+            <button type="button" className="srw-btn main" onClick={() => void navigate({ to: under(SETTINGS, 'first-run') })}>
+              {t('week.noPlace.do', 'Set up the rota')}
+            </button>
+          }
+        >
+          {t('week.noPlace.body', 'A place, the people, your numbers: it takes a few minutes, and you can stop and go on.')}
+        </Banner>
+      </PageFrame>
+    );
   if (setUp !== null && setUp.places.length === 0) return <PageFrame {...frame} refused />;
   if (setUp === null || day === null) return <PageFrame {...frame} loading />;
 
@@ -393,15 +428,19 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
         <div>
           <b>{t('week.empty.title', 'Nothing planned yet.')}</b>
         </div>
-        <p>{phone ? t('week.empty.phone', 'Copy last week, or start with the first shift: choose a day and a person.') : t('week.empty.body', 'Copy last week, or start with the first shift: click a cell.')}</p>
-        <button type="button" className="srw-btn main" disabled={busy} onClick={() => copy(at, addDays(at.weekOf, -7))}>
-          <Icon name="copy" /> {progress ?? t('week.copy', 'Copy last week')}
-        </button>
-        <div>
-          <button type="button" className="srw-link" disabled={busy} onClick={(event) => setPopped({ kind: 'copy', placeId: at.place.id, anchor: event.currentTarget })}>
-            {t('week.copy.other', 'Copy another week …')}
-          </button>
-        </div>
+        <p>{first.includes(at.place.id) ? (phone ? t('week.first.phone', 'Start with the first shift: choose a day and a person.') : t('week.first.body', 'Start with the first shift: click a cell.')) : phone ? t('week.empty.phone', 'Copy last week, or start with the first shift: choose a day and a person.') : t('week.empty.body', 'Copy last week, or start with the first shift: click a cell.')}</p>
+        {first.includes(at.place.id) ? null : (
+          <>
+            <button type="button" className="srw-btn main" disabled={busy} onClick={() => copy(at, addDays(at.weekOf, -7))}>
+              <Icon name="copy" /> {progress ?? t('week.copy', 'Copy last week')}
+            </button>
+            <div>
+              <button type="button" className="srw-link" disabled={busy} onClick={(event) => setPopped({ kind: 'copy', placeId: at.place.id, anchor: event.currentTarget })}>
+                {t('week.copy.other', 'Copy another week …')}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     );
 

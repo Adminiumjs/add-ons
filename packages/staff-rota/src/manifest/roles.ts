@@ -214,6 +214,9 @@ const payroll: Doc = {
   ],
   limits: {
     people: { readable: COLLEAGUE },
+    // A name and a number for the file. Whom to call, whose birthday is near and what is noted of somebody is not a matter of pay.
+    person_private: { readable: ['person_id', 'full_name'] },
+    member_private: { readable: ['member_id', 'personnel_no', 'hours_week'] },
     sheets: { rows: { read: SENT } },
     stints: { rows: { read: { reach: 'all', while: { column: 'sheet_state', in: ['approved', 'changed'] } } } },
   },

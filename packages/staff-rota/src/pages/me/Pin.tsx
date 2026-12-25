@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { api as hostApi, asDataError, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { DOOR, doorQuery } from '../shared/pin-door.ts';
 import { End, Icon, Press, Screen } from './frame.tsx';
 import type { MeRead } from './use-me.ts';
 
 type Api = typeof hostApi;
-const DOOR = { addOn: 'staff-rota' };
 interface Mine {
   data: { state: 'none' | 'set'; digits: number };
 }
@@ -14,7 +14,7 @@ interface Mine {
 /** Whether this Adminium keeps PINs and the person can have one. Null: no, or nothing came back. */
 export async function hasPins(api: Api): Promise<{ set: boolean; digits: number } | null> {
   try {
-    const { data } = (await api.get(`/api/v1/pin-codes/mine?addOn=${DOOR.addOn}`)) as Mine;
+    const { data } = (await api.get(`/api/v1/pin-codes/mine?${doorQuery()}`)) as Mine;
     return { set: data.state === 'set', digits: data.digits };
   } catch {
     return null;

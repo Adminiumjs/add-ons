@@ -47,7 +47,7 @@ describe('presses a tablet kept', () => {
     world.api = (method, path, payload) => {
       if (method.toUpperCase() !== 'GET') asked.push({ path, payload });
       if (path.startsWith('/api/v1/pin-noted?')) return { data: asked.length === 0 ? [press('n1')] : [], more: false };
-      if (path.startsWith('/api/v1/pin-devices')) return { data: [{ id: 'd1', label: 'Counter', place: bakery.tables['places']![0]!['id'], state: 'on' }] };
+      if (path.startsWith('/api/v1/pin-devices')) return { data: { places: [], devices: [{ id: 'd1', label: 'Counter', place: String(bakery.tables['places']![0]!['id']), language: null, state: 'on', pairedAt: null, lastSeenAt: null, alikeAt: null }] } };
       return path.includes('/pin-') ? {} : rest(method, path, payload);
     };
     render(<Page />);
