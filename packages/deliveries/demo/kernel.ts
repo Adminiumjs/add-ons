@@ -14,7 +14,7 @@ import { roles } from '../src/manifest/roles.ts';
 import { seeds } from '../src/manifest/seeds.ts';
 import ledger from '../src/server.ts';
 import { addDays, dayAt, HOUR, iso, MINUTE, momentIn, momentOf } from '../src/shared/clock.ts';
-import type { Rows, Value } from '../sample/resolve.ts';
+import { townOf, type Rows, type Value } from '../sample/resolve.ts';
 
 export type Row = Record<string, Value>;
 export class Refused extends Error {
@@ -224,6 +224,21 @@ function answers(row: Row, { column, op, value }: { column: string; op: string; 
   }
 }
 
+/** A place as it is kept: a town by its number in the list of places, or a point; also one typed as two numbers, or taken out of a map's link. */
+function placed(value: Value): Value {
+  const refuse = (): never => {
+    throw new Refused('VALIDATION_FAILED', { column: 'place' });
+  };
+  if (value === null || value === '') return null;
+  if (typeof value === 'string') {
+    const found = /(-?\d{1,2}\.\d+)\s*(?:,|%2C|\/)\s*(-?\d{1,3}\.\d+)/.exec(value);
+    return found === null ? refuse() : { lat: Number(found[1]), lng: Number(found[2]), by: 'exact' };
+  }
+  const place = value as Record<string, unknown>;
+  if (typeof place['lat'] === 'number') return { by: 'exact', ...place } as Value;
+  return (townOf(Number(place['placeId'])) ?? refuse()) as Value;
+}
+
 /** The rows that are there before anybody writes one. */
 export const seeded = (): Rows => Object.fromEntries(seeds.map((seed) => [String(seed['table']), (seed['rows'] as Doc[]).map(({ '@label': _label, ...row }, at) => ({ id: at + 1, ...row }) as Row)]));
 
@@ -267,6 +282,7 @@ export class Kernel {
     return row;
   }
   private tidy(column: Doc, value: Value): Value {
+    if (rulesOf(column)['place'] === true) return placed(value);
     if (typeof value !== 'string') return value;
     const how = rulesOf(column)['normalize'];
     return how === 'email' ? value.trim().toLowerCase() : how === 'code' ? value.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '') : value;
@@ -353,6 +369,10 @@ export class Kernel {
     }
     const start = (page - 1) * pageSize;
     return { rows: rows.slice(start, start + pageSize), hasMore: rows.length > start + pageSize };
+  }
+  mayRead(who: Who, ref: string, columns: readonly string[]): boolean {
+    const readable = this.columnsFor(who, ref, 'read');
+    return readable === null || columns.every((column) => readable.has(column));
   }
   shown(who: Who, ref: string, row: Row): Row {
     const readable = this.columnsFor(who, ref, 'read');
