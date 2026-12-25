@@ -13,7 +13,8 @@ things stand under *To clear up* and *Requests*:
 - **Somebody had a shift and nobody clocked it.** Ask them.
   Then choose the times of the shift, other times, or *Was not here*.
 - **Hours came late, or no shift was near.** Ask the person, then say whether
-  they are right.
+  they are right. Several days of one person are one question; you can still
+  look at each day.
 - **Somebody asks for other times.** You read what was tapped, what they say and
   why. Say yes, or no with a reason.
 - **No break was recorded.** Was there one? Write it down. Was there none? Say

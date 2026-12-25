@@ -91,7 +91,7 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
     else out.push({ ...base, kind: 'break', stay, shift, doubt: doubtOf(setUp, stay, data) });
   }
 
-  // Hours that would go through unseen. One question for each person and piece of a week, unless there is more to say about one of them.
+  // Hours that would go through unseen. One question for each person and piece of a week, as it is approved, unless there is more to say about one of them.
   const plain = new Map<string, QuestionOf<'doubt'>>();
   for (const stay of data.stays) {
     if (stay.state !== 'done' || asksAbout(stay) || asked.some((one) => one.stayId === stay.id)) continue;
@@ -104,7 +104,7 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
     if (doubt.before || doubt.paid) out.push(question);
     else {
       // What is odd about them is said once, so it has to be the same: a tablet without a signal over a weekend is one question a person.
-      const key = `doubt ${stay.memberId} ${pieceOf(week, stay.day)} ${doubt.late === null ? '' : 'late'} ${doubt.noShift ? 'no shift' : ''}`;
+      const key = `doubt ${stay.memberId} ${stay.sheetId} ${doubt.late === null ? '' : 'late'} ${doubt.noShift ? 'no shift' : ''}`;
       const had = plain.get(key);
       const all = [...(had?.stays ?? []).map((one, index) => [one, had!.doubts[index]!] as const), [stay, doubt] as const].sort(([a], [b]) => (a.inAt ?? 0) - (b.inAt ?? 0));
       const [first, own] = all[0]!;

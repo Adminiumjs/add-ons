@@ -29,7 +29,8 @@ press **Break** and then **Back**.
   have.
 - **Open shifts:** press *I'd like this one*. Your lead decides who gets it.
 - **Give it away:** your lead looks for somebody. It stays yours until they have.
-- **When you can't:** say which days or times. You don't have to say why.
+- **When you can't:** say which day, which days or which times, once or every
+  week. You don't have to say why.
 
 ## Your hours
 

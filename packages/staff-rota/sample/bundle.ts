@@ -14,7 +14,7 @@
  * written as history: nothing is worked out from them, and nobody is told.
  */
 import { lengthOf } from '../src/ledger/replay.ts';
-import { AWAY, CANNOT, CHANGED, CORRECTIONS, FIRM, isOut, JOBS, LEFT, minutesOf, PEOPLE, PLACES, REQUESTS, SHIFTS, TEMPLATES, WEEKS, workedOf, type Person, type Place, type Shift } from './facts.ts';
+import { AWAY, CANNOT, CHANGED, CORRECTIONS, FIRM, isOut, JOBS, LEFT, minutesOf, PEOPLE, PLACES, REQUESTS, SHIFTS, TEMPLATES, UNCLOCKED, WEEKS, workedOf, type Person, type Place, type Shift } from './facts.ts';
 
 export type Row = Record<string, unknown>;
 export interface Bundle {
@@ -50,7 +50,7 @@ const weekKey = (week: number, place: Place): string => `week-${place}${String(w
 const shiftKey = (key: string): string => `shift-${key}`;
 const sheetKey = (who: string, place: Place, week: number): string => `sheet-${who}-${place}${String(week)}`;
 const ends = (shift: Shift): number => minutesOf(shift.to) + (shift.to <= shift.from ? 1440 : 0);
-const worked = SHIFTS.filter((shift) => shift.who !== null && shift.week < 1);
+const worked = SHIFTS.filter((shift) => shift.who !== null && shift.week < 1 && !UNCLOCKED.includes(shift.key));
 const inOrder = [...worked].sort((a, b) => a.week - b.week || a.dow - b.dow || workedOf(a).in - workedOf(b).in);
 /** The taps of the weeks before last are not needed any more by anything: its hours are approved. */
 const tapped = inOrder.filter((shift) => shift.week > -2 || shift.key === 'jon-2u');
@@ -126,11 +126,11 @@ const requests = REQUESTS.map((one): Row => {
 });
 
 const taps = tapped.flatMap((shift) => {
-  const { in: came, out, pause, late } = workedOf(shift);
+  const { in: came, out, pause, late = 0, sent } = workedOf(shift);
   const pressed: (readonly [string, number])[] = [['in', came], ...(pause === null ? [] : ([['break', pause[0]], ['back', pause[1]]] as const)), ...(out === null ? [] : ([['out', out]] as const))];
   return pressed.map(([kind, minutes]): Row => {
     const over = Math.floor(minutes / 1440);
-    const heard = kind === 'out' && late !== undefined ? late : 0;
+    const heard = sent === undefined ? (kind === 'out' ? late : 0) : sent - minutes;
     return {
       ...(kind === 'in' ? { '@label': `tap-${shift.key}` } : {}),
       member_id: ref(memberOf(shift.who!, shift.place)),
@@ -174,7 +174,7 @@ for (const [index, dom] of [8, 9, 10].entries()) {
   versions.push({ ...same, stint_id: ref(label), version: 1, state: 'done', source: 'taps', created_at: oldAt(dom, '13:00') });
 }
 for (const shift of inOrder) {
-  const { in: came, out, pause } = workedOf(shift);
+  const { in: came, out, pause, sent } = workedOf(shift);
   const row: Row = {
     member_id: ref(memberOf(shift.who!, shift.place)),
     person_id: ref(`person-${shift.who!}`),
@@ -185,7 +185,7 @@ for (const shift of inOrder) {
     day: day(shift.week, shift.dow),
     in_at: at(shift, came),
     kept_from: day(shift.week, 6),
-    created_at: at(shift, came),
+    created_at: at(shift, sent ?? came),
   };
   const asks = at(shift, ends(shift) + 120);
   if (out === null) {
@@ -210,7 +210,7 @@ for (const shift of inOrder) {
   const left = correction?.out == null ? out : minutesOf(correction.out);
   stints.push({ ...row, '@label': label, out_at: at(shift, left), break_minutes: now.breakMinutes, minutes: now.minutes, no_break_seen: now.noBreakSeen, state: 'done', ask_at: asks, version: said === null ? 1 : 2, corrected: said !== null, ...over });
   const version = { member_id: row['member_id'], stint_id: ref(label), person_id: row['person_id'], kept_from: row['kept_from'], state: 'done', day: row['day'], in_at: row['in_at'] };
-  versions.push({ ...version, version: 1, out_at: at(shift, out), break_minutes: done.breakMinutes, minutes: done.minutes, source: 'taps', created_at: at(shift, out), ...over });
+  versions.push({ ...version, version: 1, out_at: at(shift, out), break_minutes: done.breakMinutes, minutes: done.minutes, source: 'taps', created_at: at(shift, sent ?? out), ...over });
   if (said !== null && correction !== undefined) versions.push({ ...version, version: 2, out_at: at(shift, left), break_minutes: said.breakMinutes, minutes: said.minutes, source: 'correction', correction_id: ref(`fix-${correction.key}`), created_at: time(shift.week, shift.dow + 1, 9 * 60 + 5) });
 }
 const corrections = CORRECTIONS.map((one): Row => {

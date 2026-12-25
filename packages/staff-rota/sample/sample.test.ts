@@ -70,7 +70,7 @@ describe('the sample', () => {
     }
   });
 
-  it('asks about nothing that was not meant to be asked: no shift nobody clocked, no hours in doubt', async () => {
+  it('asks what it means to ask, and nothing else', async () => {
     const planner = { id: 'planner', roles: ['planner'] };
     for (let days = 0; days < 366; days += 5) {
       await breath();
@@ -81,7 +81,9 @@ describe('the sample', () => {
       const ports = { list: async (table: string, filter: readonly { column: string; op: string; value?: unknown }[] = []) => kernel.list(planner, table, { filter, pageSize: 10_000 }).rows };
       const setUp = await loadSetUp(ports, { userId: planner.id, planner: true });
       const { questions } = questionsIn(setUp, setUp.places, await loadOpen(ports, setUp, setUp.places, now), now);
-      expect(questions.map((one) => one.kind).sort(), new Date(now).toISOString()).toEqual(['asked', 'asked', 'break', 'forgot', 'forgot', 'rule']);
+      expect(questions.map((one) => one.kind).sort(), new Date(now).toISOString()).toEqual(['asked', 'asked', 'break', 'doubt', 'forgot', 'forgot', 'rule', 'unclocked']);
+      // Two days that came late are one question.
+      expect(questions.flatMap((one) => (one.kind === 'doubt' ? [one.stays.length, one.doubt.noShift] : one.kind === 'unclocked' ? [one.shifts.length] : [])).sort()).toEqual([1, 2, false]);
     }
   });
 

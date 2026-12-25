@@ -11,7 +11,7 @@ has not happened yet.
 |---|---|
 | Week | next week at Markt is a draft with two gaps and a few marks; at Weststadt it is out |
 | Requests | two people want the same open shift, and a swap waits for a yes |
-| To clear up | two missing clock-outs, two corrections to answer, a stay without a break |
+| To clear up | two missing clock-outs, two corrections to answer, a stay without a break, too little rest, a shift nobody clocked, and two days that a phone without a signal sent late |
 | Hours | the week before last is approved, last week in part |
 | Pay file | approved hours, and no file yet: make the first one |
 | Old hours | somebody who left two years ago |

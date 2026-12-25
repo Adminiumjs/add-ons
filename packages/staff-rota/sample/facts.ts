@@ -146,7 +146,11 @@ export interface Worked {
   pause: readonly [number, number] | null;
   /** Sent when the phone was heard again, so many minutes later. */
   late?: number;
+  /** The whole shift was sent only then: minutes since midnight of its day. */
+  sent?: number;
 }
+/** Shifts of last week that nobody clocked. */
+export const UNCLOCKED: readonly string[] = ['tom-1f'];
 /** What was not as the shift said, last week. */
 const OTHER: Readonly<Record<string, Partial<Worked>>> = {
   'viktor-1m': { pause: null },
@@ -156,6 +160,9 @@ const OTHER: Readonly<Record<string, Partial<Worked>>> = {
   'lena-1m': { in: minutesOf('06:20'), out: minutesOf('14:27'), pause: [minutesOf('11:00'), minutesOf('11:30')] },
   'olga-1m': { in: minutesOf('09:30'), out: minutesOf('15:10') },
   'tom-1m': { in: minutesOf('10:04'), out: minutesOf('16:04'), late: 66 },
+  // Her phone found a signal again on the Saturday.
+  'nora-1h': { sent: 2 * 1440 + minutesOf('09:41') },
+  'nora-1f': { sent: 1440 + minutesOf('09:42') },
   'sara-1t': { in: minutesOf('06:31'), out: null },
   'ali-1s': { in: minutesOf('13:58'), out: null },
 };

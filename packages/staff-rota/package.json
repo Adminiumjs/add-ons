@@ -2,7 +2,7 @@
   "name": "@adminium/add-on-staff-rota",
   "version": "1.0.57",
   "private": true,
-  "heldBack": "Not finished: its screens are empty and the shared tablet waits for a newer Adminium. Take this line and \"private\" out when it is released.",
+  "heldBack": "Finished and not released yet: the shared tablet and opening the phone page without a signal wait for a newer Adminium. Take this line and \"private\" out when it is released.",
   "type": "module",
   "description": "Staff rota and time clock — shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead signs off before they go to payroll.",
   "license": "MIT",
