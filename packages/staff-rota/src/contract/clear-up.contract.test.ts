@@ -84,7 +84,7 @@ function portsOf(world: World, caller: Caller): All {
   };
 }
 
-const HEADINGS: Headings = { number: 'Staff number', name: 'Name', place: 'Place', day: 'Day', start: 'Start', end: 'End', pause: 'Break', hours: 'Hours', minutes: 'Minutes', change: 'Since the last file', before: 'Hours before', kinds: { new: 'new', changed: 'changed', removed: 'removed' } };
+const HEADINGS: Headings = { number: 'Payroll number', name: 'Name', place: 'Place', day: 'Day', start: 'Start', end: 'End', pause: 'Break', hours: 'Hours', minutes: 'Minutes', change: 'Since the last file', before: 'Hours before', kinds: { new: 'new', changed: 'changed', removed: 'removed' } };
 const written = (read: PayRead) => (lines: readonly FileLine[]) => ({
   name: 'hours-2027-03.csv',
   text: csvOf(lines, HEADINGS, { staffNumber: (id) => read.people.names.get(id)?.staffNumber ?? '', name: (id) => read.people.names.get(id)?.name ?? '', place: (id) => read.people.places.find((one) => one.id === id)?.name ?? '', zone: (id) => read.people.places.find((one) => one.id === id)?.zone ?? 'UTC', clock: clockAt }, ';'),

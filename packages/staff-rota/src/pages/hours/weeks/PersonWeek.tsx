@@ -7,6 +7,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 
 import { addDays, dayAt, monthEnd, monthStart, weekOf } from '../../../shared/time.ts';
 import { EmptyState, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
+import { colon, comma, joined, listed, stop } from '../../shared/marks.ts';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { CLEAR_UP, HOURS, under } from '../../shared/paths.ts';
 import { refusal } from '../../shared/refusal.ts';
@@ -144,7 +145,7 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
         ) : (
           (fields.length === 0 ? ['in', 'out'] : fields).map((field, index) => (
             <span key={field}>
-              {index === 0 ? '' : ', '}
+              {index === 0 ? '' : comma(t)}
               {fieldWord(t, field as 'in')} {field === 'work' ? null : <Num>{field === 'in' ? at(version.inAt) : field === 'out' ? at(version.outAt) : hm(version.pause)}</Num>}
             </span>
           ))
@@ -198,7 +199,7 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
                 <Icon name="triangle-alert" size={15} />
               </span>
               <span>
-                {ruleWhen(t, say, warning, weekOf)}: <Nums>{ruleText(t, warning)}</Nums> {by === undefined ? null : <span className="srh-mut">{by.by === setUp.reader.userId ? t('hours.person.youKnow', 'You have seen this.') : t('hours.person.knows', 'Seen by {who}.', { who: whoIs(t, setUp, by.by) })}</span>}
+                {ruleWhen(t, say, warning, weekOf)}{colon(t)}<Nums>{ruleText(t, warning)}</Nums> {by === undefined ? null : <span className="srh-mut">{by.by === setUp.reader.userId ? t('hours.person.youKnow', 'You have seen this.') : t('hours.person.knows', 'Seen by {who}.', { who: whoIs(t, setUp, by.by) })}</span>}
               </span>
             </p>
           );
@@ -218,8 +219,9 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
                   const fields = line.before !== null ? fieldsBetween(line.before, line.version) : next !== undefined ? fieldsBetween(line.version, next.version) : [];
                   const text = (
                     <>
-                      {timesText(line.version, fields)},{' '}
-                      {line.correction === null ? t('hours.paper.tapped', 'tapped') : <>{whoIs(t, setUp, line.correction.decidedBy)}, {say.moment(place.zone, line.version.madeAt, dayAt(place.zone, line.version.madeAt) ?? row.day)}: {line.correction.reason}</>}
+                      {timesText(line.version, fields)}
+                      {comma(t)}
+                      {line.correction === null ? t('hours.paper.tapped', 'tapped') : <><bdi>{whoIs(t, setUp, line.correction.decidedBy)}</bdi>{comma(t)}{say.moment(place.zone, line.version.madeAt, dayAt(place.zone, line.version.madeAt) ?? row.day)}{colon(t)}<bdi>{line.correction.reason}</bdi></>}
                     </>
                   );
                   return (
@@ -245,13 +247,12 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
                   </Num>
                   {shift.jobName === null ? null : (
                     <span className="srh-mut" style={{ display: 'block', fontSize: 12.5 }}>
-                      {shift.jobName}
-                      {several ? `, ${place.name}` : ''}
+                      {joined(t, shift.jobName, several ? place.name : '')}
                     </span>
                   )}
                 </>
               )}
-              {several && stay !== null && (shift === null || shift.jobName === null) ? <span className="srh-mut" style={{ display: 'block', fontSize: 12.5 }}>{place.name}</span> : null}
+              {several && stay !== null && (shift === null || shift.jobName === null) ? <span className="srh-mut" style={{ display: 'block', fontSize: 12.5 }}><bdi>{place.name}</bdi></span> : null}
             </span>
             <div className="taps">{stay === null || stay.state === 'void' ? null : <Timeline t={t} zone={place.zone} inAt={stay.inAt} outAt={stay.outAt} breaks={breaksOf(stay, data.taps) ?? []} shift={shift} quiet {...(stay.outAt === null ? { until: Math.min(now, stay.askAt ?? now) } : {})} />}</div>
             <span className="srh-end">
@@ -297,7 +298,7 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
             <Icon name="arrow-left" size={18} />
           </button>
           <FaceOf setUp={setUp} member={member} />
-          <h2>{member.name}</h2>
+          <h2><bdi>{member.name}</bdi></h2>
           <span className="srh-row" style={{ gap: 2, flexWrap: 'nowrap' }}>
             <button type="button" className="srw-icon" aria-label={whole ? t('hours.person.monthBefore', 'Month before') : t('hours.before', 'Week before')} onClick={() => step(-1)}>
               <Icon name="chevron-left" size={18} />
@@ -325,7 +326,8 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
         </div>
         {own ? (
           <Banner icon="hourglass">
-            {t('hours.person.own', 'These are your own hours. What is wrong with them you say under “My shifts”.')} {whoApproves(t, setUp, member)}.
+            {t('hours.person.own', 'These are your own hours. What is wrong with them you say under “My shifts”.')} {whoApproves(t, setUp, member)}
+            {stop(t)}
           </Banner>
         ) : null}
         <section className="srh-card">
@@ -360,7 +362,7 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
             rows={rows}
             name={fullName === '' ? member.name : fullName}
             staffNumber={members.find((one) => one.staffNumber !== '')?.staffNumber ?? ''}
-            places={places.map((one) => one.name).join(', ')}
+            places={listed(t, places.map((one) => one.name))}
             span={span(from, to, true)}
             agreed={agreed}
             planned={planned}

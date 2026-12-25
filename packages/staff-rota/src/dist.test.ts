@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { impuritiesIn } from '@adminium/add-on-host/testing';
 
 import manifest from '../manifest.json' with { type: 'json' };
+import translations from '../translations/index.json' with { type: 'json' };
 import { BUILT_FILES } from '../vite.config.ts';
 import { buildForReal, buildTranslated, DIST } from './testing/build.ts';
 import { bannedHitsIn } from './testing/lexicon.ts';
@@ -14,8 +15,8 @@ import { builtProvider, builtServer, FILE_MAX_BYTES } from './testing/vm.ts';
 
 /** What a screen may weigh, languages and all: a phone at the back door loads it on a weak signal. */
 const PAGE_MAX_BYTES = 260_000;
-/** The phone is ten screens in one file, because it has to work without a signal once it is open. */
-const TRANSLATED_MAX_BYTES: Readonly<Record<string, number>> = { 'dist/pages/me.js': 300_000 };
+/** How many languages Adminium speaks. */
+const LANGUAGES = 8;
 
 const built = (dir = DIST): string[] =>
   readdirSync(dir).flatMap((entry) => {
@@ -50,14 +51,17 @@ describe('the build writes what the manifest promises', () => {
     }
   });
 
-  it('a screen still is small enough with seven more languages in it, each as long as the longest there is', () => {
+  it('a screen still is small enough in eight languages: those not written yet are made up, each as long as the longest there is', () => {
+    const missing = LANGUAGES - translations.languages.length;
+    // With all of them written, the sizes above are the whole truth.
+    if (missing <= 0) return;
     const folder = mkdtempSync(join(tmpdir(), 'staff-rota-'));
     try {
-      buildTranslated(folder);
+      buildTranslated(folder, missing);
       for (const { client } of manifest.addOn.pages) {
         const [now, then] = [join(DIST, '..', client), join(folder, client.slice('dist/'.length))].map((path) => statSync(path).size);
         expect(then, client).toBeGreaterThan(now!);
-        expect(then, client).toBeLessThan(TRANSLATED_MAX_BYTES[client] ?? PAGE_MAX_BYTES);
+        expect(then, client).toBeLessThan(PAGE_MAX_BYTES);
       }
     } finally {
       rmSync(folder, { recursive: true, force: true });

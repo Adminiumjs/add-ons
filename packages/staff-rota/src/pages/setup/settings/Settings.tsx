@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useNavigate, type AddOnTranslate } from '../../shared/host.ts';
+import { listed } from '../../shared/marks.ts';
 import { JOBS, OLD_HOURS, PLACES, SETTINGS, TABLETS, under } from '../../shared/paths.ts';
 import { hasTablets } from '../../shared/pin-door.ts';
 import { useSaid } from '../../shared/PageFrame.tsx';
@@ -110,7 +111,7 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
                         </div>
                         {names || crew.people.every((one) => !one.active || one.at.every((at) => !at.active || at.staffNo !== null)) ? null : (
                           <p className="srw-bad" style={{ marginTop: 8 }}>
-                            {t('setup.first.missing', 'Without a staff number they cannot clock in: {names}', { names: crew.people.filter((one) => one.active && one.at.some((at) => at.active && at.staffNo === null)).map((one) => one.short).join(', ') })}
+                            {t('setup.first.missing', 'Without a staff number they cannot clock in: {names}', { names: listed(t, crew.people.filter((one) => one.active && one.at.some((at) => at.active && at.staffNo === null)).map((one) => one.short)) })}
                           </p>
                         )}
                       </Line>

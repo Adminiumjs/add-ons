@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { Dialog, DialogBody, DialogFooter, DialogHeader, type AddOnTranslate } from '../shared/host.ts';
+import { listed } from '../shared/marks.ts';
 import { startCode, threes, type PinOf } from '../shared/pin-door.ts';
 import { Btn } from '../hours/parts.tsx';
 import { first } from '../hours/say.ts';
@@ -121,12 +122,12 @@ export function SeveralCodes({ t, when, wrong, people, onMade, onPrint, onClose 
                 {people.map((one) => (
                   <label key={one.memberId} className="srw-check" style={{ minHeight: 36 }}>
                     <input type="checkbox" disabled={progress !== null} checked={chosen.includes(one.memberId)} onChange={(event) => setChosen((now) => (event.target.checked ? [...now, one.memberId] : now.filter((id) => id !== one.memberId)))} />
-                    <span className="srh-grow">{one.name}</span>
+                    <span className="srh-grow"><bdi>{one.name}</bdi></span>
                     {alive(one) ? <span className="srh-mut">{t('tablets.pin.set', 'PIN set')}</span> : null}
                   </label>
                 ))}
               </div>
-              {lose.length === 0 ? null : <p>{t('tablets.several.kills', 'The PINs they have now stop working at once: {names}', { names: lose.join(', ') })}</p>}
+              {lose.length === 0 ? null : <p>{t('tablets.several.kills', 'The PINs they have now stop working at once: {names}', { names: listed(t, lose) })}</p>}
             </>
           ) : (
             <>
@@ -135,7 +136,7 @@ export function SeveralCodes({ t, when, wrong, people, onMade, onPrint, onClose 
                 <tbody>
                   {made.map((one) => (
                     <tr key={one.memberId}>
-                      <th scope="row">{one.name}</th>
+                      <th scope="row"><bdi>{one.name}</bdi></th>
                       <td className="srh-end">
                         <b className="srw-n" dir="ltr" style={{ fontSize: 16 }}>
                           {threes(one.code)}

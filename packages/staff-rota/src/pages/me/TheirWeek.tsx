@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../shared/host.ts';
+import { joined } from '../shared/marks.ts';
 import { daysOf } from '../week/data.ts';
 import { span, type Say } from '../week/say.ts';
 import type { Away, Shift } from './mine.ts';
@@ -21,7 +22,7 @@ export function TheirWeek({ t, say, first, today, shifts, away, places }: { t: A
                   : <><span aria-hidden="true">–</span><span className="sr-only">{t('me.week.none', 'no shift')}</span></>
                 : own.map((shift) => (
                     <span key={shift.id} style={{ display: 'block' }}>
-                      <span className="srm-n">{span(shift)}</span> {[shift.jobName ?? '', places === null ? '' : places(shift.placeId)].filter((one) => one !== '').join(', ')}
+                      <span className="srm-n">{span(shift)}</span> {joined(t, shift.jobName, places === null ? '' : places(shift.placeId))}
                     </span>
                   ))}
             </span>

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useNavigate, useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
+import { listed } from '../../shared/marks.ts';
 import { useSaid } from '../../shared/PageFrame.tsx';
 import { PEOPLE, SETTINGS, under } from '../../shared/paths.ts';
 import { Btn, Num } from '../../hours/parts.tsx';
@@ -67,15 +68,15 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
           }}
         >
           <FaceOf crew={all} person={person} />
-          <b style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{person.short}</b>
-          {leads.length === 0 ? null : <span className="srh-mut" style={{ fontWeight: 400 }}>{t('setup.leads', 'leads {place}', { place: leads.join(', ') })}</span>}
+          <b style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}><bdi>{person.short}</bdi></b>
+          {leads.length === 0 ? null : <span className="srh-mut" style={{ fontWeight: 400 }}>{t('setup.leads', 'leads {place}', { place: listed(t, leads) })}</span>}
         </a>
       </span>
     );
   };
   // Without a shared tablet and without an account nobody can clock in: then it does not say "tablet".
   const tablet = yes(crew?.settings?.['tablet']);
-  const with_ = (person: Person): ReactNode => (person.userId !== null ? <Chip icon="user-round">{t('setup.account', 'Account')}</Chip> : tablet ? <Chip icon="tablet">{t('setup.tabletOnly', 'Tablet only')}</Chip> : <Chip icon="circle-dashed" tone="warn">{t('setup.nothing', 'Nothing yet')}</Chip>);
+  const with_ = (person: Person): ReactNode => (person.userId !== null ? <Chip icon="user-round">{t('setup.account', 'Account')}</Chip> : tablet ? <Chip icon="tablet">{t('setup.tabletOnly', 'Tablet only')}</Chip> : <Chip icon="circle-dashed" tone="warn">{t('setup.nothing', 'Cannot yet')}</Chip>);
 
   return (
     <SetupFrame t={t} read={read} title={t('setup.people.title', 'People')} said={said} testId="staff-rota-people">
@@ -83,8 +84,8 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
         const shown = all.people.filter((one) => (gone ? !one.active : one.active)).filter((one) => asked.trim() === '' || plain(`${one.short} ${one.full}`).includes(plain(asked)));
         const [working, left] = [all.people.filter((one) => one.active).length, all.people.filter((one) => !one.active).length];
         const day = (one: string): string => span(one, one, true);
-        const placesOf = (one: Person): string => here(one).map((at) => all.places.find((place) => place.id === at.placeId)?.name ?? '').filter((name) => name !== '').join(', ');
-        const jobs = (one: Person): string => all.jobs.filter((job) => jobsOf(one).has(job.id)).map((job) => job.name).join(', ');
+        const placesOf = (one: Person): string => listed(t, here(one).map((at) => all.places.find((place) => place.id === at.placeId)?.name ?? ''));
+        const jobs = (one: Person): string => listed(t, all.jobs.filter((job) => jobsOf(one).has(job.id)).map((job) => job.name));
         const age = (one: Person): string => {
           const until = under18Until(one, today);
           return until === null ? '' : t('setup.until', 'until {day}', { day: day(until) });
@@ -95,7 +96,7 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
         };
         return (
           <>
-            {closed.length === 0 ? null : <Banner icon="log-out">{t('setup.closed', 'The last day is over for {names}. They have no place, no PIN and no account here any more; their hours stay.', { names: closed.join(', ') })}</Banner>}
+            {closed.length === 0 ? null : <Banner icon="log-out">{t('setup.closed', 'The last day is over for {names}. They have no place, no PIN and no account here any more; their hours stay.', { names: listed(t, closed) })}</Banner>}
             {waiting === 0 ? null : (
               <Banner icon="circle-question-mark" action={<Btn onClick={() => void go({ to: under(PEOPLE, 'away') })}>{t('setup.who', 'Say who it is')}</Btn>}>
                 {t('setup.waiting', '{count, plural, one {Somebody is away whom nobody here is linked to yet.} other {# people are away whom nobody here is linked to yet.}}', { count: waiting })}
@@ -143,7 +144,7 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
                     shown.map((one) => (
                       <div key={one.id} className="srh-person" data-part="person">
                         <div className="srh-row">
-                          <span className="srh-grow">{nameOf(all, one)}</span>
+                          <span className="srh-grow"><bdi>{nameOf(all, one)}</bdi></span>
                           {one.active ? with_(one) : null}
                         </div>
                         <p className="srh-mut">{[placesOf(one), jobs(one)].filter((part) => part !== '').join(' · ')}</p>
@@ -179,7 +180,7 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
                       <tbody>
                         {shown.map((one) => (
                           <tr key={one.id} data-part="person">
-                            <th scope="row">{nameOf(all, one)}</th>
+                            <th scope="row"><bdi>{nameOf(all, one)}</bdi></th>
                             {gone ? <td>{one.leftOn === null ? '' : day(one.leftOn)}</td> : (
                               <>
                                 <td>{placesOf(one)}</td>

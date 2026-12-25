@@ -20,7 +20,7 @@ export function DayStrip({ t, say, now, list, day, onDay }: { t: DayListProps['t
       {daysOf(head.at.weekOf).map((one) => {
         const gap = list.some(({ at }) => gapsIn(at).some((shift) => shift.day === one));
         const warned = list.some(({ at, warnings }) => at.shifts.some((shift) => shift.day === one && shownOn(warnings.filter((warning) => !isKnown(at, warning)), shift).length > 0));
-        const said = [say.long(one), gap ? t('week.strip.gap', 'something is missing') : '', warned ? t('week.strip.warned', 'with a warning') : ''].filter((word) => word !== '').join(', ');
+        const said = say.join(say.long(one), gap ? t('week.strip.gap', 'something is missing') : '', warned ? t('week.strip.warned', 'with a warning') : '');
         return (
           <button key={one} type="button" aria-pressed={one === day} aria-label={said} className={one === todayAt(head.at.place, now) ? 'today' : ''} onClick={() => onDay(one)}>
             {say.short(one)}
@@ -51,10 +51,10 @@ export function DayList(props: DayListProps): ReactNode {
     );
   };
   return (
-    <section className="srw-card" aria-label={`${at.place.name}, ${say.long(day)}`}>
+    <section className="srw-card" aria-label={say.join(at.place.name, say.long(day))}>
       {named ? (
         <h3 className="srw-pad srw-band" style={{ margin: 0, paddingBottom: 6 }}>
-          {at.place.name} <StateChip t={t} state={at.week?.state ?? 'draft'} />
+          <bdi>{at.place.name}</bdi> <StateChip t={t} state={at.week?.state ?? 'draft'} />
         </h3>
       ) : null}
       <ul className="srw-list">
@@ -72,7 +72,7 @@ export function DayList(props: DayListProps): ReactNode {
                 aria-haspopup="dialog"
                 onClick={(event) => (target && moving !== null && shift.memberId !== null ? onMove(at, moving, { memberId: shift.memberId }, day) : onShift(at, shift, event.currentTarget))}
               >
-                {member === undefined ? null : <b style={{ display: 'block' }}>{member.name}</b>}
+                {member === undefined ? null : <b style={{ display: 'block' }}><bdi>{member.name}</bdi></b>}
                 <ShiftFace {...box} />
               </button>
             </li>
@@ -82,11 +82,11 @@ export function DayList(props: DayListProps): ReactNode {
           <li key={member.id}>
             {face(member.id)}
             <span className="grow">
-              <b>{member.name}</b>
+              <b><bdi>{member.name}</bdi></b>
               {awayOn(data, member.id, day) === undefined ? null : <span className="srw-sub"> {t('week.away', 'Away')}</span>}
             </span>
             {locked ? null : (
-              <button type="button" className="srw-add" aria-label={target ? t('week.moveHere', 'Move to {cell}', { cell: `${member.name}, ${say.long(day)}` }) : t('week.addHere', 'Add a shift: {cell}', { cell: `${member.name}, ${say.long(day)}` })} onClick={(event) => put({ memberId: member.id }, event.currentTarget)}>
+              <button type="button" className="srw-add" aria-label={target ? t('week.moveHere', 'Move to {cell}', { cell: say.join(member.name, say.long(day)) }) : t('week.addHere', 'Add a shift: {cell}', { cell: say.join(member.name, say.long(day)) })} onClick={(event) => put({ memberId: member.id }, event.currentTarget)}>
                 <Icon name="plus" size={17} />
               </button>
             )}

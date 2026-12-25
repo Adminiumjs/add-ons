@@ -2,6 +2,7 @@
 import type { Warning } from '../../rules/index.ts';
 import { addDays, dayNumber } from '../../shared/time.ts';
 import type { AddOnTranslate } from '../shared/host.ts';
+import { joined, kept } from '../shared/marks.ts';
 import type { Note, SetUp } from './data.ts';
 import { clockAt, hm } from './when.ts';
 
@@ -21,6 +22,8 @@ export interface Say {
   /** `Wed 9 Jun, 09:20` */
   moment: (zone: string, at: number, day: string) => string;
   list: (names: readonly string[]) => string;
+  /** `Mon 14 Jun, 08:00–12:00, Counter`: whatever of it there is. */
+  join: (...parts: readonly (string | null | undefined)[]) => string;
 }
 
 export function sayIn(t: AddOnTranslate, locale: string): Say {
@@ -36,8 +39,9 @@ export function sayIn(t: AddOnTranslate, locale: string): Say {
     long: (one) => `${weekdayLong.format(at(one))} ${dateLong.format(at(one))}`,
     week: (from) => dateLong.formatRange(at(from), at(addDays(from, 6))),
     days: (from, to) => (from === to ? day(from) : t('say.days', '{from} to {to}', { from: weekday.format(at(from)), to: day(to) })),
-    moment: (zone, moment, on) => `${day(on)}, ${clockAt(zone, moment)}`,
-    list: (all) => names.format(all),
+    moment: (zone, moment, on) => joined(t, day(on), clockAt(zone, moment)),
+    list: (all) => names.format(all.map(kept)),
+    join: (...parts) => joined(t, ...parts),
   };
 }
 
@@ -98,7 +102,7 @@ export function warningTitle(t: AddOnTranslate, say: Say, setUp: SetUp, warning:
 export const span = (shift: { zone: string; startsAt: number; endsAt: number }): string => `${clockAt(shift.zone, shift.startsAt)}–${clockAt(shift.zone, shift.endsAt)}`;
 
 /** A shift as somebody reads it in a sentence: the day, the times and the job. */
-export const shiftText = (say: Say, zone: string, shift: { day: string; startsAt: number; endsAt: number; jobName: string | null }): string => `${say.day(shift.day)}, ${span({ zone, ...shift })}${shift.jobName === null ? '' : `, ${shift.jobName}`}`;
+export const shiftText = (say: Say, zone: string, shift: { day: string; startsAt: number; endsAt: number; jobName: string | null }): string => say.join(say.day(shift.day), span({ zone, ...shift }), shift.jobName);
 
 /**
  * What became of a shift, as its person reads it, in their own language: from

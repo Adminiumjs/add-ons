@@ -10,6 +10,7 @@ const CSS = `
 .srq-row.wrap{flex-wrap:wrap}
 .srq-grow{flex:1 1 0;min-width:0}
 .srq-mut{color:var(--fg-muted)}
+.srq-when{text-align:end}
 .srq-n{font-family:var(--font-mono);font-variant-ligatures:none;white-space:nowrap}
 .srq-title{font-size:1.0625rem;font-weight:800;letter-spacing:-.01em}
 .srq svg{flex-shrink:0}
@@ -39,7 +40,7 @@ const CSS = `
 .srq ul{margin:0;padding:0;list-style:none}
 .srq-breaks li{display:flex;gap:7px;align-items:flex-start}
 .srq-breaks svg{margin-top:2px;color:var(--warn)}
-@media (max-width:700px){.srq{font-size:1rem}.srq h2{font-size:1.0625rem}.srq-card{padding:14px}.srq-pair{grid-template-columns:minmax(0,1fr)}.srq-pair>span svg{transform:rotate(90deg)}.srq-btn{min-height:48px;flex:1 1 auto}.srq-field input{min-height:48px}.srq-chip{font-size:0.875rem}}
+@media (max-width:700px){.srq{font-size:1rem}.srq h2{font-size:1.0625rem}.srq-card{padding:14px}.srq-pair{grid-template-columns:minmax(0,1fr)}.srq-pair>span svg{transform:rotate(90deg)}.srq-btn{min-height:48px;flex:1 1 auto}.srq-field input{min-height:48px}.srq-chip{font-size:0.875rem}.srq-when{flex:1 0 100%;text-align:start}}
 `;
 
 export const Look = (): ReactNode => <style>{CSS}</style>;

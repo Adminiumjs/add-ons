@@ -16,6 +16,7 @@ import { impuritiesIn, offendingAddresses, RAW_CONTROL_EXPLANATION, rawControlOf
 
 import manifest from '../manifest.json' with { type: 'json' };
 import { COMPANY_MARKS, INERT_ORIGINS, NEVER_IN_A_BROWSER } from './add-on-facts.ts';
+import { bareNamesIn, marksIn } from './testing/fixed-words.ts';
 import { bannedHitsIn } from './testing/lexicon.ts';
 
 const SRC = new URL('.', import.meta.url).pathname;
@@ -79,6 +80,32 @@ describe('the sources carry nothing that may not ship', () => {
         .replace(/\/\/[^\n]*/g, ' ');
       expect(impuritiesIn(code), relative(ROOT, file)).toEqual([]);
     }
+  });
+});
+
+describe('what stands between the words comes from the language', () => {
+  /** The screens; not their styles, and not the file that writes the marks down once for every language. */
+  const SCREENS = SHIPPED.filter((file) => relative(SRC, file).startsWith('pages/') && !file.endsWith('look.tsx') && !file.endsWith('shared/marks.ts'));
+  /** "Paul W.", the short form of a name, is the same in every language; and a list that somebody brings is read with the marks of all of them. */
+  const NOT_SHOWN = ['pages/setup/names.ts', 'pages/setup/bring.ts'];
+
+  it('no quotation mark, colon, comma or arrow is written in the code of a screen', () => {
+    expect(SCREENS.length).toBeGreaterThan(40);
+    const found = SCREENS.filter((file) => !NOT_SHOWN.includes(relative(SRC, file))).flatMap((file) => marksIn(file, read(file)).map((one) => `${relative(SRC, file)}:${String(one.line)} ${one.text}`));
+    expect(found, 'take it from src/pages/shared/marks.ts').toEqual([]);
+  });
+
+  it('a name stands in a piece of its own, so that its point stays on its side in Arabic', () => {
+    const found = SCREENS.flatMap((file) => bareNamesIn(file, read(file)).map((one) => `${relative(SRC, file)}:${String(one.line)} ${one.text}`));
+    expect(found, 'put it into <bdi>').toEqual([]);
+  });
+
+  it('and finds them where they are', () => {
+    const marks = (code: string): number => marksIn('one.tsx', `const a = <p>${code}</p>;`).length;
+    for (const code of ['“{x}”', '{a}, {b}', '{a}: <b>{b}</b>', '{`${a}, ${b}`}', "{list.join(', ')}", '{a} → {b}', "{`${a}.`}"]) expect(marks(code), code).toBeGreaterThan(0);
+    for (const code of ["{t('week.x', 'One, two: “three”')}", '{`${h}:${m}`}', '{a} · {b}', '{a}–{b}']) expect(marks(code), code).toBe(0);
+    expect(bareNamesIn('one.tsx', 'const a = <b>{who === null ? null : member.name}</b>;')).toHaveLength(1);
+    expect(bareNamesIn('one.tsx', 'const a = <b><bdi>{member.name}</bdi></b>;')).toEqual([]);
   });
 });
 

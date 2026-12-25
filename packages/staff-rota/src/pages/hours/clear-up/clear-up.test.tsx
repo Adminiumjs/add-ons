@@ -36,7 +36,7 @@ describe('to clear up', () => {
     await open();
     expect(texts()).toEqual([
       'break: Viktor M. · Mon Jun 7 | 8:00 without a recorded break.',
-      'asked: Jon P. · Mon Jun 7 | asks for Out 14:00  becomes  14:25. Waited for the late delivery.',
+      'asked: Jon P. · Mon Jun 7 | Asks for Out 14:00  becomes  14:25. Waited for the late delivery.',
       'rule: Jon P. · Sun to Mon Jun 7 | 9:40 rest, 11:00 is set.',
       'forgot: Ali D. · Tue Jun 8 | In 13:58, no Out. Shift ended 20:00.',
       'asked: Your own · Mon Jun 7 | In 06:20  becomes  05:55. Tablet had no signal.',

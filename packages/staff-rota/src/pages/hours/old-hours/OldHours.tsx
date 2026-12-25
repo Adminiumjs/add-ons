@@ -150,7 +150,7 @@ export function OldHours({ t, removes = REMOVES }: { t: AddOnTranslate; removes?
                   <tbody>
                     {read.next.slice(0, rows).map((one) => (
                       <tr key={`${one.on} ${one.personId}`} data-part="going">
-                        <th scope="row"><b>{one.name}</b></th>
+                        <th scope="row"><b><bdi>{one.name}</bdi></b></th>
                         <td>{span(one.from, one.to, true)}</td>
                         <td className="srh-end"><Num>{hm(one.minutes)}</Num></td>
                         <td>{day(one.on)}</td>

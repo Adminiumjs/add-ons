@@ -2,6 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { useNavigate, type AddOnTranslate, type DataError } from '../shared/host.ts';
+import { comma } from '../shared/marks.ts';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { ME, under } from '../shared/paths.ts';
 import { Icon } from '../week/parts.tsx';
@@ -228,7 +229,7 @@ export function Screen({ t, title, read, back = true, foot, over, loading, error
           <div className="srm-strip" role="status">
             <Icon name="wifi-off" size={19} />
             <span>
-              <b>{t('me.offline', 'No connection')}</b>, {t('me.asOf', 'as of {time}', { time: clockAt(me === null ? 'UTC' : zoneIn(me), asOf) })}
+              <b>{t('me.offline', 'No connection')}</b>{comma(t)}{t('me.asOf', 'as of {time}', { time: clockAt(me === null ? 'UTC' : zoneIn(me), asOf) })}
             </span>
           </div>
         )}

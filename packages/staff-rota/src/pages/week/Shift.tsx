@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Warning } from '../../rules/index.ts';
 import { addDays } from '../../shared/time.ts';
 import type { AddOnTranslate } from '../shared/host.ts';
+import { stop } from '../shared/marks.ts';
 import { noteOf, notesFromStaff, type Draft, type Edit } from './acts.ts';
 import { candidatesFor, isKnown, type Candidate } from './check.ts';
 import type { PlaceWeek, SetUp, Shift, WeekData } from './data.ts';
@@ -168,7 +169,7 @@ export function ShiftPanel({ t, say, ports, setUp, data, at, now, shift, start, 
       <button key={one.member.id} type="button" className={`srw-pick ${on ? 'on' : ''}`} aria-pressed={on} disabled={busy} onClick={() => (on ? setAll(true) : choose(one.member.id))}>
         <Face name={one.member.name} index={index} />
         <span className="grow">
-          <b>{one.member.name}</b>
+          <b><bdi>{one.member.name}</bdi></b>
           <span className="srw-sub" style={{ display: 'block' }}>
             {against === '' || has ? (
               hours
@@ -244,7 +245,7 @@ export function ShiftPanel({ t, say, ports, setUp, data, at, now, shift, start, 
           title={t('week.leave.title', 'Your change is not saved yet.')}
           action={
             <button type="button" className="srw-do" onClick={onClose}>
-              {t('week.leave.drop', 'Leave it')}
+              {t('week.leave.drop', 'Discard the change')}
             </button>
           }
         />
@@ -285,7 +286,7 @@ export function ShiftPanel({ t, say, ports, setUp, data, at, now, shift, start, 
         </Banner>
       ) : null}
       {mine.map((one) => (
-        <Banner key={one.key} tone={one.level === 'red' ? 'danger' : 'warn'} icon="triangle-alert" title={`${warningText(t, one, jobName)}.`}>
+        <Banner key={one.key} tone={one.level === 'red' ? 'danger' : 'warn'} icon="triangle-alert" title={`${warningText(t, one, jobName)}${stop(t)}`}>
           {t('week.stillPlan', 'You can still keep it.')}
           <div style={{ marginTop: 8 }}>
             <button type="button" className="srw-btn low" onClick={() => onKnow(one)}>
@@ -295,7 +296,7 @@ export function ShiftPanel({ t, say, ports, setUp, data, at, now, shift, start, 
         </Banner>
       ))}
       {coming.map((one) => (
-        <Banner key={one.key} tone="warn" icon="triangle-alert" title={`${warningText(t, one, jobName)}.`}>
+        <Banner key={one.key} tone="warn" icon="triangle-alert" title={`${warningText(t, one, jobName)}${stop(t)}`}>
           {t('week.stillPlan', 'You can still keep it.')}
         </Banner>
       ))}

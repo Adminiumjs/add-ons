@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Dialog, DialogBody, DialogFooter, DialogHeader, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../shared/host.ts';
+import { comma } from '../shared/marks.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { CLEAR_UP, SETTINGS, TABLETS } from '../shared/paths.ts';
 import { DOOR_PATH, endTablet, fineAgain, offerTablet, threes, type Code, type PinOf, type Tablet } from '../shared/pin-door.ts';
@@ -14,6 +15,7 @@ import { Chip, Field } from '../setup/parts.tsx';
 import { yes } from '../setup/crew.ts';
 import { Look } from '../week/look.tsx';
 import { Banner, Face, Icon, useWidth } from '../week/parts.tsx';
+import { clockAt } from '../week/when.ts';
 import { refusalOf } from '../week/ports.ts';
 import { sayIn } from '../week/say.ts';
 import { dayAt } from '../../shared/time.ts';
@@ -67,7 +69,7 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
   const moment = (at: number): string => say.moment(place.zone, at, dayAt(place.zone, at) ?? '');
   const today = dayAt(place.zone, now);
   /** Today only the time, else the day too. */
-  const lately = (at: number): string => (dayAt(place.zone, at) === today ? moment(at).split(', ').at(-1)! : moment(at));
+  const lately = (at: number): string => (dayAt(place.zone, at) === today ? clockAt(place.zone, at) : moment(at));
   const wrong = (caught: unknown): string => refusal(t, refusalOf(caught)).message;
   const act = async (what: () => Promise<void>): Promise<void> => {
     setBusy(true);
@@ -135,7 +137,7 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
             </select>
           ) : (
             <span className="srs-cell" style={{ fontSize: 17 }}>
-              <Icon name="store" size={17} /> {place.name}
+              <Icon name="store" size={17} /> <bdi>{place.name}</bdi>
             </span>
           )}
         </div>
@@ -177,7 +179,7 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
                         <Icon name="tablet" size={24} />
                         <div className="srh-grow" style={{ minWidth: 160 }}>
                           <b>
-                            {place.name}, {one.label}
+                            <bdi>{place.name}</bdi>{comma(t)}<bdi>{one.label}</bdi>
                           </b>
                           <p className="srh-mut">{one.state === 'waiting' ? t('tablets.waiting', 'Its six digits were not typed yet.') : silent ? null : one.heardAt === null ? null : t('tablets.heard', 'last heard {time}', { time: lately(one.heardAt) })}</p>
                         </div>
@@ -304,7 +306,7 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
                     <div key={one.memberId} className="srh-person" data-part="pin" style={{ borderTop: '1px solid var(--border-strong)' }}>
                       <div className="srh-row">
                         <Face name={one.name} index={index} />
-                        <b className="srh-grow">{one.name}</b>
+                        <b className="srh-grow"><bdi>{one.name}</bdi></b>
                         {chip(one)}
                       </div>
                       <div className="srh-row">
@@ -332,7 +334,7 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
                         <tr key={one.memberId} data-part="pin">
                           <th scope="row">
                             <span className="srh-row" style={{ flexWrap: 'nowrap', gap: 10 }}>
-                              <Face name={one.name} index={index} /> <b>{one.name}</b>
+                              <Face name={one.name} index={index} /> <b><bdi>{one.name}</bdi></b>
                             </span>
                           </th>
                           <td>{chip(one)}</td>

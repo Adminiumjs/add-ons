@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { addDays, dayAt, HOUR, MINUTE } from '../../shared/time.ts';
 import { useAccess, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { listed, stop } from '../shared/marks.ts';
 import { ME, under, WEEK } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
@@ -184,7 +185,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
           <Asked title={t('me.where.title', 'Where are you working?')} onClose={() => setChoosing(false)}>
             {me.mine.map((one) => (
               <Press key={one.id} icon="store" onClick={() => press('in', one)}>
-                {placeName(one.placeId)}
+                <bdi>{placeName(one.placeId)}</bdi>
               </Press>
             ))}
             <Press look="quiet" onClick={() => setChoosing(false)}>{t('me.where.not', 'Not now')}</Press>
@@ -193,7 +194,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
       }
     >
       <Unsent t={t} the={the} zone={zone} memory={phone.queue.kept() === 'memory'} onSend={() => void phone.queue.send()} onDrop={(one) => void phone.queue.remove(one.lineId)} />
-      {the.back ? <Notice icon="undo-2" title={t('me.undone', 'Taken back.')}>{t('me.undone.body', 'It counts as if you had not pressed.')}</Notice> : null}
+      {the.back ? <Notice icon="undo-2" title={t('me.undone', 'Undone.')}>{t('me.undone.body', 'It counts as if you had not pressed.')}</Notice> : null}
       {trouble === null ? null : <Notice tone="danger" icon="circle-x" title={trouble} />}
       {questions.map((stay) => (
         <Question key={stay.id} t={t} stay={stay} settled={settled(stay)} today={today} say={say} time={time} shift={own.shifts.find((shift) => shift.id === stay.shiftId)} onAnswer={() => void go({ to: under(ME, 'left', stay.id) })} />
@@ -225,7 +226,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
       ) : null}
       {atWork && mine.length === 1 && changeOf(mine[0]!) === undefined ? (
         <section className="srm-card">
-          <p><Timed t={t('me.yourShift.line', 'Your shift {time}, {where}', { time: '{time}', where: jobAndPlace(mine[0]!, placeName) })} time={<span className="srm-n">{span(mine[0]!)}</span>} /></p>
+          <p><Timed t={t('me.yourShift.line', 'Your shift {time}, {where}', { time: '{time}', where: jobAndPlace(t, mine[0]!, placeName) })} time={<span className="srm-n">{span(mine[0]!)}</span>} /></p>
           <p className="srm-mut">{withText(t, say, beside.names(mine[0]!))}</p>
         </section>
       ) : mine.length > 0 ? (
@@ -354,7 +355,7 @@ function Unsent({ t, the, zone, memory, onSend, onDrop }: { t: AddOnTranslate; t
         <section className="srm-card" style={{ borderColor: 'var(--warn)' }}>
           <div className="srm-tight">
             <Notice tone="warn" icon="cloud-upload" title={t('me.unsent', '{count, plural, one {One tap is not sent yet.} other {# taps are not sent yet.}}', { count: late.length })}>
-              {late.map(line).join(', ')}. {memory ? t('me.unsent.memory', 'It is kept only while this page is open: do not close it.') : t('me.unsent.body', 'It is kept on this phone with its time, and goes when the line is back.')}
+              {listed(t, late.map(line))}{stop(t)} {memory ? t('me.unsent.memory', 'It is kept only while this page is open: do not close it.') : t('me.unsent.body', 'It is kept on this phone with its time, and goes when the line is back.')}
             </Notice>
             <Press icon="send" onClick={onSend}>{t('me.sendNow', 'Send it now')}</Press>
           </div>

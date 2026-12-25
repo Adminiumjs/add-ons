@@ -75,10 +75,12 @@ const CSS = `
 .srw-bed>.srw-away{position:absolute;inset:0;z-index:0}
 .srw-bed>.srw-add{position:relative;z-index:1}
 .srw-bed>.srw-add:hover{background:none}
+[dir=rtl] :is(.lucide-arrow-left,.lucide-arrow-right,.lucide-chevron-left,.lucide-chevron-right){transform:scaleX(-1)}
 .srw-note{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:var(--info-soft);margin-bottom:14px}
 .srw-note>svg{flex:none;margin-top:1px;color:var(--info)}
 .srw-note .grow{flex:1 1 auto;min-width:0}
 .srw-note>.grow~*{margin-block:-8px}
+@media (max-width:560px){.srw-note:has(>.grow+*){flex-wrap:wrap}.srw-note:has(>.grow+*)>.grow{flex:1 1 calc(100% - 34px)}.srw-note>.grow~*{margin-block:0;margin-inline-start:26px}}
 .moving .srw-bed .srw-away{color:transparent}
 .srw-note.warn{background:var(--warn-soft)}.srw-note.warn>svg{color:var(--warn)}
 .srw-note.pos{background:var(--pos-soft)}.srw-note.pos>svg{color:var(--pos)}

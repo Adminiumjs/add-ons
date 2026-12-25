@@ -1,6 +1,7 @@
 /** A PLACE, AS THE FIRST RUN ASKS FOR IT: its name, whose clock it lives by, and the day its week begins. */
 import type { PresetKey } from '../../../rules/presets.ts';
 import { offsetAt } from '../../../shared/time.ts';
+import { COMMAS } from '../bring.ts';
 import { jobsNamed, key, type Crew } from '../crew.ts';
 import type { SetupPorts, Values } from '../ports.ts';
 import { presetIn, presetValues } from './numbers.ts';
@@ -34,7 +35,7 @@ export async function savePlace(ports: SetupPorts, crew: Crew, draft: PlaceDraft
   const had = crew.places[0];
   if (had === undefined) await ports.create('places', values);
   else if (had.name !== values['name'] || had.zone !== values['time_zone'] || had.starts !== values['week_starts']) await ports.update('places', had.id, values);
-  await jobsNamed(ports, crew.jobs, draft.jobs.split(/[,;\n]/));
+  await jobsNamed(ports, crew.jobs, draft.jobs.split(COMMAS));
   const preset = presetOf(draft.zone.trim());
   if (preset !== null && crew.settings !== null && presetIn(crew.settings) === null) await ports.update('settings', String(crew.settings['id']), presetValues(preset));
 }

@@ -1,6 +1,7 @@
-/** A day as somebody types it into a list: `2028-02-14`, `14.02.2028`, `14/02/2028`, `02/14/2028`. Null where it is none, or could be two. */
+/** A day as somebody types it into a list: `2028-02-14`, `14.02.2028`, `14/02/2028`, `02/14/2028`, `2028/2/14`, `2028年2月14日`. Null where it is none, or could be two. */
 export function dayTyped(typed: string): string | null {
-  const text = typed.trim();
+  // 2028年2月14日
+  const text = typed.trim().replace(/^(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日$/, '$1-$2-$3').replace(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/, '$1-$2-$3');
   const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
   const turned = /^(\d{1,2})([./])(\d{1,2})\2(\d{4})$/.exec(text);
   if (parts === null && turned === null) return null;

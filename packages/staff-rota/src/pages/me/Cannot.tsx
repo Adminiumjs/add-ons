@@ -2,6 +2,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { useLocaleTag, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { comma } from '../shared/marks.ts';
 import { ME, under } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
@@ -129,7 +130,7 @@ export function Cannot({ t }: { t: AddOnTranslate }): ReactNode {
         <b>{title(one)}</b>
         <span style={{ display: 'block' }}>
           {times(one)}
-          {one.until === null ? null : <>, {t('me.cannot.untilDay', 'until {day}', { day: say.day(one.until) })}</>}
+          {one.until === null ? null : <>{comma(t)}{t('me.cannot.untilDay', 'until {day}', { day: say.day(one.until) })}</>}
         </span>
         {extra}
       </span>

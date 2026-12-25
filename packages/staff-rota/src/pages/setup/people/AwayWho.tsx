@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { Combobox, useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
+import { semicolon } from '../../shared/marks.ts';
 import { useSaid } from '../../shared/PageFrame.tsx';
 import { PEOPLE } from '../../shared/paths.ts';
 import { dayIn } from '../../../shared/time.ts';
@@ -55,7 +56,7 @@ export function AwayWho({ t }: { t: AddOnTranslate }): ReactNode {
                       <div className="srh-row" style={{ gap: 14 }}>
                         <div className="srh-grow">
                           <b>{one.who === '' ? t('setup.awayWho.noName', 'Without a name') : one.who}</b>
-                          <p className="srh-mut">{one.rows.map((row) => span(dayIn(row['first_day']) ?? '', dayIn(row['last_day']) ?? '', true)).join('; ')}</p>
+                          <p className="srh-mut">{one.rows.map((row) => span(dayIn(row['first_day']) ?? '', dayIn(row['last_day']) ?? '', true)).join(semicolon(t))}</p>
                         </div>
                         <div style={{ width: 240, maxWidth: '100%' }}>
                           <Combobox options={people.map((each) => ({ value: each.id, label: each.short, ...(each.full === '' ? {} : { description: each.full }) }))} value={value} placeholder={t('setup.awayWho.choose', 'Who is it?')} aria-label={t('setup.awayWho.is', 'Who is {name}?', { name: one.who })} emptyText={t('setup.noneFound', 'Nobody by that name.')} onValueChange={(next) => setChosen((now) => ({ ...now, [one.key]: next ?? '' }))} />

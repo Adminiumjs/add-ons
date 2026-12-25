@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { addDays, dayAt } from '../../shared/time.ts';
 import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { comma, quoted } from '../shared/marks.ts';
 import { ME, under } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { useWhere } from '../shared/where.ts';
@@ -160,7 +161,7 @@ function OneShift({ t, shiftId }: { t: AddOnTranslate; shiftId: string }): React
                       {offers.map((one) => (
                         <Pick key={one.personId} on={one.personId === who} onClick={() => (setWho(one.personId), setWhich(null))}>
                           <Face name={one.name} />
-                          <b className="srm-grow">{one.name}</b>
+                          <b className="srm-grow"><bdi>{one.name}</bdi></b>
                         </Pick>
                       ))}
                     </Choice>
@@ -175,8 +176,8 @@ function OneShift({ t, shiftId }: { t: AddOnTranslate; shiftId: string }): React
                           {offer.shifts.map((one) => (
                             <Pick key={one.id} on={one.id === theirs?.id} onClick={() => setWhich(one.id)}>
                               <span className="srm-grow">
-                                <b>{say.day(one.day)}, <span className="srm-n">{span(one)}</span></b>
-                                <span style={{ display: 'block' }}>{one.jobName}</span>
+                                <b>{say.day(one.day)}{comma(t)}<span className="srm-n">{span(one)}</span></b>
+                                <span style={{ display: 'block' }}><bdi>{one.jobName}</bdi></span>
                               </span>
                             </Pick>
                           ))}
@@ -261,9 +262,9 @@ function Standing({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
           </p>
         )}
         <p style={{ fontSize: '1.3125rem', fontWeight: 800, marginTop: label === null ? 0 : 8 }}>
-          {say.day(shift.day)}, <span className="srm-n">{span(shift)}</span>
+          {say.day(shift.day)}{comma(t)}<span className="srm-n">{span(shift)}</span>
         </p>
-        <p>{jobAndPlace(shift, placeName)}</p>
+        <p>{jobAndPlace(t, shift, placeName)}</p>
       </div>
     );
 
@@ -278,7 +279,7 @@ function Standing({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
     if (request.state === 'refused')
       return (
         <Notice icon="circle-x" title={standText(t, one, now, mine, colleague)}>
-          {request.why === '' ? null : <><br />“{request.why}”</>}
+          {request.why === '' ? null : <><br />{quoted(t, request.why)}</>}
           <br />
           {stay}
         </Notice>
@@ -347,7 +348,7 @@ function Standing({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
       ) : (
         box(one.shift, null)
       )}
-      {request.note === '' ? null : <p>“{request.note}”</p>}
+      {request.note === '' ? null : <p>{quoted(t, request.note)}</p>}
       {mustAnswer ? <p>{t('me.thenLead', 'Then your lead has to say yes.')}</p> : null}
       {(open && !mustAnswer) || (request.state === 'approved' && !goneToAnother(one, mine)) ? (
         <ol className="srm-card srm-steps" style={{ padding: '8px 16px' }}>

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { addDays, dayAt, HOUR } from '../../shared/time.ts';
 import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { quoted } from '../shared/marks.ts';
 import { ME, under } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
@@ -68,7 +69,7 @@ export function WhenDidYouLeave({ t }: { t: AddOnTranslate }): ReactNode {
             <div className="srm-next">
               <Timed t={t('me.left.leadSays', 'Your lead says {time}.')} time={<span className="srm-n">{clockAt(zone, lead.outAt)}</span>} />
             </div>
-            <p style={{ marginTop: 6 }}>“{lead.reason}”</p>
+            <p style={{ marginTop: 6 }}>{quoted(t, lead.reason)}</p>
             <p className="srm-b" style={{ marginTop: 10 }}>{t('me.left.isRight', 'Is that right?')}</p>
           </section>
         </Screen>

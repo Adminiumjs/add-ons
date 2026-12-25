@@ -219,7 +219,7 @@ describe('one person’s week', () => {
     await waitFor(() => expect(print).toHaveBeenCalled());
     const paper = document.querySelector<HTMLElement>('[data-part="paper"]')!;
     expect(paper.textContent).toContain('Olga Petrova');
-    expect(paper.textContent).toContain('Staff number 107');
+    expect(paper.textContent).toContain('Payroll number 107');
     expect([...paper.querySelectorAll('s')].map((one) => one.textContent)).toEqual(['09:30', '15:10', '5:40']);
     expect(paper.textContent).toContain('Lena H., Wed Jun 9, 09:20: Olga closed the counter');
     expect(paper.textContent).toContain('worked 12:00');

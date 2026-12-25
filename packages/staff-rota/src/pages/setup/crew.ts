@@ -139,6 +139,7 @@ export interface NewPerson {
   userId?: string | null;
   phone?: string;
   staffNo?: number | null;
+  payrollNo?: string;
   under18Until?: string | null;
   jobIds: readonly string[];
   at: readonly NewPlaceLine[];
@@ -149,9 +150,9 @@ const detailValues = (one: { agreed: number | null; phone?: string | undefined; 
   ...(one.phone === undefined || one.phone === '' ? {} : { phone: one.phone }),
   ...(one.under18Until === undefined || one.under18Until === null ? {} : { under_18_until: one.under18Until }),
 });
-const memberNode = (person: Pick<NewPerson, 'phone' | 'staffNo' | 'under18Until' | 'jobIds'>, line: NewPlaceLine): TreeNode => ({
+const memberNode = (person: Pick<NewPerson, 'phone' | 'staffNo' | 'payrollNo' | 'under18Until' | 'jobIds'>, line: NewPlaceLine): TreeNode => ({
   values: { place_id: key(line.placeId), ...(line.lead === true ? { lead: true } : {}), ...(person.staffNo === undefined || person.staffNo === null ? {} : { staff_no: person.staffNo }) },
-  children: { member_private: [{ values: detailValues({ agreed: line.agreed, phone: person.phone, under18Until: person.under18Until }) }], ...(person.jobIds.length === 0 ? {} : { member_jobs: person.jobIds.map((job) => ({ values: { job_id: key(job) } })) }) },
+  children: { member_private: [{ values: detailValues({ agreed: line.agreed, phone: person.phone, under18Until: person.under18Until }) }], ...(person.payrollNo === undefined || person.payrollNo === '' ? {} : { member_pay: [{ values: { personnel_no: person.payrollNo } }] }), ...(person.jobIds.length === 0 ? {} : { member_jobs: person.jobIds.map((job) => ({ values: { job_id: key(job) } })) }) },
 });
 
 export const addPerson = (ports: SetupPorts, person: NewPerson): Promise<DataRow> =>

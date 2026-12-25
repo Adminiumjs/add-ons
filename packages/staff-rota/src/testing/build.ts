@@ -52,9 +52,9 @@ export function buildForReal(): void {
   });
 }
 
-/** The same screens with seven more languages, as long as the longest there is, in a folder of their own. */
-export function buildTranslated(folder: string): void {
-  execFileSync(process.execPath, [VITE_CLI, 'build'], { cwd: ROOT, env: { ...process.env, NODE_ENV: 'production', MADE_UP_LANGUAGES: '7', OUT_DIR: folder }, stdio: 'pipe' });
+/** The same screens with so many more languages, as long as the longest there is, in a folder of their own. */
+export function buildTranslated(folder: string, languages: number): void {
+  execFileSync(process.execPath, [VITE_CLI, 'build'], { cwd: ROOT, env: { ...process.env, NODE_ENV: 'production', MADE_UP_LANGUAGES: String(languages), OUT_DIR: folder }, stdio: 'pipe' });
 }
 
 /** Only the file that decides, for the suites that run nothing else: the screens take a while. */

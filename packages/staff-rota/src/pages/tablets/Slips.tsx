@@ -44,7 +44,7 @@ export function Slips({ t, slips, digits, onDone }: { t: AddOnTranslate; slips: 
       {slips.map((one) => (
         <div key={one.memberId} data-part="slip">
           <div>
-            <b>{one.name}</b>
+            <b><bdi>{one.name}</bdi></b>
             <p>{t('tablets.slip.name', '1. Touch your name on the tablet.')}</p>
             <p>{t('tablets.slip.code', '2. Type this code.')}</p>
             <p>{digits === 6 ? t('tablets.slip.six', '3. Choose six digits that only you know.') : t('tablets.slip.four', '3. Choose four digits that only you know.')}</p>

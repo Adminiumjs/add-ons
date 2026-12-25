@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { useLocaleTag, useNavigate, type AddOnTranslate, type DataError } from '../shared/host.ts';
+import { arrow } from '../shared/marks.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { under, WEEK } from '../shared/paths.ts';
 import { dayOfMoment, passWarnings, publishWeek } from './acts.ts';
@@ -110,7 +111,7 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
           </button>
           <h2>{out ? t('week.publish.changes', 'Changes, {week}', { week: say.week(at.weekOf) }) : t('week.publish.week', 'Publish {week}', { week: say.week(at.weekOf) })}</h2>
           <span className="srw-place">
-            <Icon name="store" size={15} /> {place.name}
+            <Icon name="store" size={15} /> <bdi>{place.name}</bdi>
           </span>
           {out ? <StateChip t={t} state={week.state} /> : null}
         </div>
@@ -146,7 +147,7 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
                   <Face name={member.name} index={face(member.id)} />
                   <div className="grow">
                     <span className="srw-group">
-                      <b>{member.name}</b> {member.userId === null ? noAccount : null}
+                      <b><bdi>{member.name}</bdi></b> {member.userId === null ? noAccount : null}
                     </span>
                     {out ? (
                       differences
@@ -156,7 +157,7 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
                           const day = (moment: number): string => say.day(dayOfMoment(place, moment));
                           return (
                             <div key={`${one.shiftId} ${String(one.after === null)}`} className="srw-sub">
-                              {before === null ? t('week.publish.none', 'no shift') : `${day(before.startsAt)} ${span(before)}`} → <b style={{ color: 'var(--fg)' }}>{one.after === null ? t('week.publish.none', 'no shift') : `${say.day(one.after.day)} ${span(one.after)}`}</b>
+                              {before === null ? t('week.publish.none', 'no shift') : `${day(before.startsAt)} ${span(before)}`}{arrow(t)}<b style={{ color: 'var(--fg)' }}>{one.after === null ? t('week.publish.none', 'no shift') : `${say.day(one.after.day)} ${span(one.after)}`}</b>
                               {one.seen === null ? '' : one.seen ? ` · ${t('week.publish.seen', 'seen')}` : ` · ${t('week.publish.unseen', 'not seen yet')}`}
                             </div>
                           );

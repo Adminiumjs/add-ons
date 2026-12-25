@@ -43,7 +43,7 @@ export function PlacePicker({ t, setUp, value, onChange }: { t: AddOnTranslate; 
   if (setUp.places.length === 1)
     return (
       <span className="srw-place">
-        <Icon name="store" /> {setUp.places[0]!.name}
+        <Icon name="store" /> <bdi>{setUp.places[0]!.name}</bdi>
       </span>
     );
   return (
@@ -118,10 +118,11 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
     const zone = placeOf(setUp, question.member.id).zone;
     if (by.state === 'asked') return t('hours.meanwhile.asked', '{who} has written what happened. Look at it first.', { who: question.member.name });
     const who = whoIs(t, setUp, by.decidedBy);
-    if (by.state === 'refused') return t('hours.meanwhile.no', '{who} has answered this already: no.', { who });
+    const own = by.decidedBy !== null && by.decidedBy === setUp.reader.userId;
+    if (by.state === 'refused') return own ? t('hours.meanwhile.noYou', 'You have answered this already: no.') : t('hours.meanwhile.no', '{who} has answered this already: no.', { who });
     if (by.state === 'withdrawn') return t('hours.meanwhile.withdrawn', '{who} does not ask for this any more.', { who: question.member.name });
-    if (by.what === 'times' && by.inAt !== null && by.outAt !== null) return t('hours.meanwhile.times', '{who} has answered this already: {from} to {to}.', { who, from: clockAt(zone, by.inAt), to: clockAt(zone, by.outAt) });
-    return t('hours.meanwhile.yes', '{who} has answered this already.', { who });
+    if (by.what === 'times' && by.inAt !== null && by.outAt !== null) return own ? t('hours.meanwhile.timesYou', 'You have answered this already: {from} to {to}.', { from: clockAt(zone, by.inAt), to: clockAt(zone, by.outAt) }) : t('hours.meanwhile.times', '{who} has answered this already: {from} to {to}.', { who, from: clockAt(zone, by.inAt), to: clockAt(zone, by.outAt) });
+    return own ? t('hours.meanwhile.yesYou', 'You have answered this already.') : t('hours.meanwhile.yes', '{who} has answered this already.', { who });
   };
 
   /** After an answer the next question is where the keyboard is. */
@@ -212,12 +213,12 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
         face={<FaceOf setUp={setUp} member={question.member} />}
         head={
           <>
-            <b>{question.member.name}</b> · {say.day(question.day)}
+            <b><bdi>{question.member.name}</bdi></b> · {say.day(question.day)}
           </>
         }
         text={
           <span role="alert">
-            <b>{t('hours.notSaved', 'Not saved.')}</b> {refused?.why}
+            <b>{t('hours.notSaved', 'Not saved.')}</b> <bdi>{refused?.why}</bdi>
           </span>
         }
         acts={
@@ -276,7 +277,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
                   }
                   head={
                     <>
-                      <b>{question.member.name}</b> · {say.day(question.day)}
+                      <b><bdi>{question.member.name}</bdi></b> · {say.day(question.day)}
                     </>
                   }
                   text={rich(t('hours.settled.text', '{who} tapped Out at {time}. That is {hours}.', { who: first(question.member.name), time: slot('time'), hours: slot('hours') }), { time: <Num>{stay.outAt === null ? '' : clockAt(question.place.zone, stay.outAt)}</Num>, hours: <Num>{hm(stay.minutes)}</Num> })}
@@ -313,7 +314,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
                   }
                   head={
                     <>
-                      <b>{tablet.label}</b>
+                      <b><bdi>{tablet.label}</bdi></b>
                       {tablet.since === null ? null : <> · {t('hours.since', 'since {when}', { when: say.moment(setUp.places.find((one) => one.id === tablet.placeId)!.zone, tablet.since, dayOfTablet(setUp, tablet)) })}</>}
                     </>
                   }
@@ -338,7 +339,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
                   }
                   head={
                     <>
-                      <b>{bundle.tablet.label}</b> · {say.day(bundle.day)}
+                      <b><bdi>{bundle.tablet.label}</bdi></b> · {say.day(bundle.day)}
                     </>
                   }
                   text={
@@ -366,7 +367,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
                       <li key={member.id} className="srh-group">
                         <button type="button" className="srh-fold" aria-expanded={isOpen} onClick={() => setFolded((now) => ({ ...now, [member.id]: !isOpen }))}>
                           <FaceOf setUp={setUp} member={member} />
-                          <b className="srh-grow">{member.name}</b>
+                          <b className="srh-grow"><bdi>{member.name}</bdi></b>
                           <span>{t('hours.count', '{count, plural, one {# question} other {# questions}}', { count: questions.length })}</span>
                           <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size={17} />
                         </button>
@@ -388,7 +389,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
                     face={<FaceOf setUp={setUp} member={member} />}
                     head={
                       <>
-                        <b>{member.name}</b> · {say.day(stay.day)}
+                        <b><bdi>{member.name}</bdi></b> · {say.day(stay.day)}
                       </>
                     }
                     text={rich(t('hours.still.text', 'In {in}, no Out. Shift ended {end}. {who} may still be working.', { in: slot('in'), end: slot('end'), who: first(member.name) }), { in: <Num>{stay.inAt === null ? '' : clockAt(place.zone, stay.inAt)}</Num>, end: <Num>{clockAt(place.zone, shift.endsAt)}</Num> })}

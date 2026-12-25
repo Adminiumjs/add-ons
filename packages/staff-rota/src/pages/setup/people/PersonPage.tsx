@@ -79,7 +79,7 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
     <>
       <div className="srh-head">
         <FaceOf crew={crew} person={person} />
-        <h2>{person.short}</h2>
+        <h2><bdi>{person.short}</bdi></h2>
         {!person.active ? <Chip icon="log-out">{person.leftOn === null ? t('setup.left.word', 'Has left') : t('setup.left.on', 'Has left, {day}', { day: day(person.leftOn) })}</Chip> : person.userId === null ? <Chip icon="tablet">{t('setup.noAccount', 'No account')}</Chip> : <Chip icon="user-round">{t('setup.account', 'Account')}</Chip>}
         <span className="srh-grow" />
         <SavingWord t={t} saving={read.saving} />
@@ -128,7 +128,7 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
                 {crew.jobs.map((job) => (
                   <label key={job.id} className="srw-check" style={{ minHeight: 36 }}>
                     <input type="checkbox" checked={trained.has(job.id)} disabled={read.busy || at.length === 0} onChange={() => loud((to) => setJob(to, person, job.id, !trained.has(job.id)))} />
-                    {job.name}
+                    <bdi>{job.name}</bdi>
                   </label>
                 ))}
               </fieldset>
@@ -149,10 +149,10 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
               <Saved label={t('setup.under18Until', 'Under 18 until')} type="date" value={until ?? ''} width={180} hint={t('setup.under18.hint', 'The 18th birthday. Empty for everybody older.')} onSave={(typed) => save(async (to) => { for (const one of person.at) await keepDetail(to, one, { under_18_until: typed === '' ? null : typed }); })} />
               {at.map((one) => (
                 <div key={one.id} className="srs-at" data-part="at-place">
-                  <span className="name">{placeOf(one.placeId)}</span>
+                  <span className="name"><bdi>{placeOf(one.placeId)}</bdi></span>
                   <Saved label={t('setup.hours', 'Agreed hours')} spoken={t('setup.hours.at', 'Agreed hours a week, {place}', { place: placeOf(one.placeId) })} value={one.agreed === null ? '' : hm(one.agreed)} mono width={92} placeholder="0:00" check={hoursBad} onSave={(typed) => detail(one, { hours_week: typed === '' ? null : asHours(hoursOf(typed) || 0) })} />
                   <Saved label={t('setup.staffNo', 'Staff number')} spoken={t('setup.staffNo.at', 'Staff number, {place}', { place: placeOf(one.placeId) })} value={one.staffNo === null ? '' : String(one.staffNo)} mono width={92} max={6} check={numberBad(one)} onSave={(typed) => save((to) => to.update('members', one.id, { staff_no: typed === '' ? null : Number(typed) }))} />
-                  <Saved label={t('setup.payrollNo', 'Number for payroll')} spoken={t('setup.payrollNo.at', 'Number for payroll, {place}', { place: placeOf(one.placeId) })} value={one.payrollNo} mono width={126} max={40} onSave={(typed) => save((to) => keepPayrollNo(to, one, typed))} />
+                  <Saved label={t('setup.payrollNo', 'Payroll number')} spoken={t('setup.payrollNo.at', 'Payroll number, {place}', { place: placeOf(one.placeId) })} value={one.payrollNo} mono width={126} max={40} onSave={(typed) => save((to) => keepPayrollNo(to, one, typed))} />
                   <Saved label={t('setup.phone', 'Phone')} spoken={t('setup.phone.at', 'Phone, {place}', { place: placeOf(one.placeId) })} type="tel" value={one.phone} width={150} max={40} onSave={(typed) => detail(one, { phone: typed === '' ? null : typed })} />
                   <label className="srw-check">
                     <input type="checkbox" checked={one.lead} disabled={read.busy} onChange={() => loud((to) => to.update('members', one.id, { lead: !one.lead }))} />
@@ -164,14 +164,14 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
                   </Btn>
                 </div>
               ))}
-              {at.some((one) => one.lead) && person.userId !== null ? <p className="srh-mut">{t('setup.lead.role', 'Whoever leads a place also needs the role “Place lead” in Adminium, under Team.')}</p> : null}
+              {at.some((one) => one.lead) && person.userId !== null ? <p className="srh-mut">{t('setup.lead.role', 'Whoever leads a place also needs the role “Place lead”, given in Adminium’s own menu, under “People”.')}</p> : null}
               {others.length === 0 ? null : (
                 <div className="srs-stack" style={{ gap: 8 }}>
                   <b>{t('setup.another', 'Another place')}</b>
                   <div className="srh-row">
                     {others.map((place) => (
                       <Btn key={place.id} icon="plus" disabled={read.busy} onClick={() => loud((to) => addToPlace(to, person, { placeId: place.id, agreed: null }))}>
-                        {place.name}
+                        <bdi>{place.name}</bdi>
                       </Btn>
                     ))}
                   </div>
@@ -304,7 +304,7 @@ function Account({ t, read, crew, person }: { t: AddOnTranslate; read: CrewRead;
       {person.userId !== null ? (
         <>
           <p>{t('setup.account.has', '{name} signs in to Adminium and finds this person’s shifts and hours under “My shifts”.', { name: name === '' ? t('setup.account.somebody', 'Somebody') : name })}</p>
-          <p className="srh-mut">{t('setup.account.role', 'The account also needs the role “Member of staff”, which whoever looks after Adminium gives under Team.')}</p>
+          <p className="srh-mut">{t('setup.account.role', 'The account also needs the role “Member of staff”, given in Adminium’s own menu, under “People”.')}</p>
           <div>
             <Btn icon="x" disabled={read.busy} onClick={() => set(null)}>
               {t('setup.account.off', 'Not this account')}
@@ -315,7 +315,7 @@ function Account({ t, read, crew, person }: { t: AddOnTranslate; read: CrewRead;
         <>
           <p>{t('setup.account.none', 'Without one, this person reads the week on paper and clocks in on the tablet at the place.')}</p>
           {accounts === null ? null : open.length === 0 ? (
-            <p className="srh-mut">{t('setup.account.nobody', 'Everybody who signs in here is linked already. A new account is made in Adminium, under Team.')}</p>
+            <p className="srh-mut">{t('setup.account.nobody', 'Everybody who signs in here is linked already. A new account is made in Adminium’s own menu, under “People”.')}</p>
           ) : (
             <Combobox options={open.map((one) => ({ value: one.id, label: one.name }))} value={null} placeholder={t('setup.account.choose', 'Choose an account')} aria-label={t('setup.account.choose', 'Choose an account')} emptyText={t('setup.noneFound', 'Nobody by that name.')} disabled={read.busy} onValueChange={(id) => (id === null ? undefined : set(id))} />
           )}

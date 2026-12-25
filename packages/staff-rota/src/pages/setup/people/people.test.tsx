@@ -51,7 +51,7 @@ describe('the list', () => {
     expect(text()).toContain('2 people');
     const lines = [...document.querySelectorAll<HTMLElement>('[data-part="person"]')].map((row) => row.textContent);
     expect(lines[0]).toMatch(/Lena H\..*leads Markt.*Account/);
-    expect(lines[1]).toMatch(/Mia K\..*Markt, Weststadt.*Counter.*20:00.*until February 14, 2028.*Nothing yet/);
+    expect(lines[1]).toMatch(/Mia K\..*Markt, Weststadt.*Counter.*20:00.*until February 14, 2028.*Cannot yet/);
     // The phone number stands on the person's page alone.
     expect(text()).not.toContain('0170');
   });

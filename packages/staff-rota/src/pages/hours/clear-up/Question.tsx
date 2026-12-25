@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { todayAt, type Planned, type SetUp, type Stay, type Version } from '../data.ts';
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { comma, joined } from '../../shared/marks.ts';
 import { Banner, Icon } from '../../week/parts.tsx';
 import { clockAt, hm } from '../../week/when.ts';
 import type { Answer } from '../acts.ts';
@@ -165,17 +166,17 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
             ];
       const said = changes.map(([field, from, to], index) => (
         <span key={field}>
-          {index === 0 ? null : ', '}
+          {index === 0 ? null : comma(t)}
           {fieldWord(t, field)} {from === '–' ? <b><Num>{to}</Num></b> : <Change t={t} from={from} to={to} />}
         </span>
       ));
       const parts = { change: said, reason };
       if (correction.what === 'not-work') text = t('hours.asked.notWork', 'Says this was no work. {reason}.', { reason });
       else if (correction.what === 'no-break') text = t('hours.asked.noBreak', 'Says there was no break. {reason}.', { reason });
-      else if (stay === null) text = rich(t('hours.asked.missing', 'was at work {from} to {to}, and nobody clocked it. {reason}.', { from: slot('from'), to: slot('to'), reason }), { from: time(correction.inAt), to: time(correction.outAt) });
-      else if (changes.length === 0) text = t('hours.asked.same', 'says the times are right. {reason}.', { reason });
+      else if (stay === null) text = rich(t('hours.asked.missing', 'Was at work {from} to {to}, and nobody clocked it. {reason}.', { from: slot('from'), to: slot('to'), reason }), { from: time(correction.inAt), to: time(correction.outAt) });
+      else if (changes.length === 0) text = t('hours.asked.same', 'Says the times are right. {reason}.', { reason });
       else if (stay.state === 'asks') text = rich(t('hours.asked.says', '{who} says {change}, {reason}.', { who: first(member.name), change: slot('change'), reason }), parts);
-      else text = own ? rich(t('hours.asked.own', '{change}. {reason}.', { change: slot('change'), reason }), parts) : rich(t('hours.asked.text', 'asks for {change}. {reason}.', { change: slot('change'), reason }), parts);
+      else text = own ? rich(t('hours.asked.own', '{change}. {reason}.', { change: slot('change'), reason }), parts) : rich(t('hours.asked.text', 'Asks for {change}. {reason}.', { change: slot('change'), reason }), parts);
       acts = (
         <>
           <Btn tall icon="check" disabled={busy} onClick={() => onAct({ do: 'yes' })}>
@@ -214,7 +215,7 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
             <span className="big">
               <b>{stay.state === 'void' ? t('hours.both.none', 'No work') : <>{time(stay.inAt)} – {time(stay.outAt)}</>}</b> · <Num>{hm(stay.minutes)}</Num>
             </span>
-            {said === undefined ? null : <span>{said.reason}</span>}
+            {said === undefined ? null : <span><bdi>{said.reason}</bdi></span>}
             <span className="srh-wait" style={{ minHeight: 36 }}>
               <Icon name="check" /> {t('hours.both.counts', 'Counts now')}
             </span>
@@ -297,7 +298,7 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
     case 'noted': {
       const { noted, stay } = question;
       const act = noted.act === 'in' || noted.act === 'out' || noted.act === 'break' || noted.act === 'back' ? actWord(t, noted.act) : t('hours.noted.tap', 'A tap');
-      const why =
+      const said =
         noted.why === 'wrong'
           ? t('hours.noted.wrong', '{act}, the PIN did not fit.', { act })
           : noted.why === 'locked'
@@ -305,7 +306,7 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
             : t('hours.noted.other', '{act}, kept by the tablet.', { act });
       text = (
         <>
-          {why} <span className="srh-mut">{t('hours.noted.not', 'Not counted until you say.')}</span>
+          {said} <span className="srh-mut">{t('hours.noted.not', 'Not counted until you say.')}</span>
         </>
       );
       acts = (
@@ -363,14 +364,14 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
       head={
         <>
           {canLook && question.kind !== 'both' ? (
-            <button type="button" className="srw-link" style={{ padding: 0, textDecoration: 'none' }} aria-expanded={open !== null} aria-label={t('hours.look', '{name}: the taps of the day', { name: `${member.name}, ${day}` })} onClick={() => setOpen((is) => (is === null ? 'day' : null))}>
-              {name}
+            <button type="button" className="srw-link" style={{ padding: 0, textDecoration: 'none' }} aria-expanded={open !== null} aria-label={t('hours.look', '{name}: the taps of the day', { name: joined(t, member.name, day) })} onClick={() => setOpen((is) => (is === null ? 'day' : null))}>
+              <bdi>{name}</bdi>
             </button>
           ) : (
-            <b>{name}</b>
+            <b><bdi>{name}</bdi></b>
           )}
           {inner === true ? ' · ' : <> · {day}</>}
-          {question.kind === 'noted' ? <>, {time(question.noted.saidAt)}</> : null}
+          {question.kind === 'noted' ? <>{comma(t)}{time(question.noted.saidAt)}</> : null}
         </>
       }
       text={text}

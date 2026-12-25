@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { useLocaleTag, useNavigate, type AddOnTranslate } from '../../shared/host.ts';
+import { listComma } from '../../shared/marks.ts';
 import { useSaid } from '../../shared/PageFrame.tsx';
 import { SETTINGS, TABLETS, WEEK } from '../../shared/paths.ts';
 import { hasTablets } from '../../shared/pin-door.ts';
@@ -111,7 +112,7 @@ function PlaceStep({ t, read, crew, go }: StepProps): ReactNode {
   const [name, setName] = useState(had?.name ?? '');
   const [zone, setZone] = useState(had?.zone ?? hereZone());
   const [starts, setStarts] = useState<Starts>(had?.starts ?? startsIn(hereZone()));
-  const [jobs, setJobs] = useState(crew.jobs.map((one) => one.name).join(', '));
+  const [jobs, setJobs] = useState(crew.jobs.map((one) => one.name).join(listComma(t)));
   const [bad, setBad] = useState<{ field: 'name' | 'zone' | 'all'; text: string } | null>(null);
   const next = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -250,7 +251,7 @@ function PeopleStep({ t, read, crew, go, speak, low }: StepProps): ReactNode {
             <li key={one.id} data-part="typed">
               <FaceOf crew={crew} person={one} />
               <span className="srh-grow">
-                <b>{one.short}</b> {one.full === '' || one.full === one.short ? null : <span className="srh-mut">{one.full}</span>}
+                <b><bdi>{one.short}</bdi></b> {one.full === '' || one.full === one.short ? null : <span className="srh-mut"><bdi>{one.full}</bdi></span>}
               </span>
               {one.userId === read.me.id ? <span className="srh-mut">{t('setup.you', 'you')}</span> : null}
               {agreedOf(one) === null ? null : <Num>{hm(agreedOf(one)!)}</Num>}

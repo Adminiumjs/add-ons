@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useLocaleTag, type AddOnTranslate, type DataRow } from '../../shared/host.ts';
+import { colon, joined } from '../../shared/marks.ts';
 import { addDays } from '../../../shared/time.ts';
 import { Btn, Change } from '../../hours/parts.tsx';
 import { spanIn } from '../../hours/say.ts';
@@ -39,7 +40,7 @@ export function NumbersTable({ t, read, settings }: NumbersProps): ReactNode {
             <span key={of.column} className="srs-cell" data-column={of.column}>
               <Saved
                 label={null}
-                spoken={`${line.label}, ${who}${unit(of, line.own === true) === null ? '' : `, ${unit(of, line.own === true)!}`}`}
+                spoken={joined(t, line.label, who, unit(of, line.own === true))}
                 value={shown(of, settings[of.column])}
                 mono
                 width={of.kind === 'hours' || of.kind === 'time' ? 74 : 58}
@@ -120,7 +121,7 @@ export function CheckedNote({ t, read, settings }: NumbersProps): ReactNode {
             const of = [...line.grown, ...line.young].find((each) => each.column === one.column)!;
             return (
               <li key={one.column}>
-                {line.young.includes(of) ? t('setup.checked.young', '{number}, under 18', { number: line.label }) : line.label}: <Change t={t} from={shown(of, one.then)} to={shown(of, one.now)} />
+                {line.young.includes(of) ? t('setup.checked.young', '{number}, under 18', { number: line.label }) : line.label}{colon(t)}<Change t={t} from={shown(of, one.then)} to={shown(of, one.now)} />
               </li>
             );
           })}

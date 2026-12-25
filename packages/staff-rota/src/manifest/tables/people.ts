@@ -116,10 +116,10 @@ const personContact: Doc = {
 
 const memberPay: Doc = {
   ref: 'member_pay',
-  label: words('Number for payroll'),
-  labelPlural: words('Numbers for payroll'),
+  label: words('Payroll number'),
+  labelPlural: words('Payroll numbers'),
   belongs: [{ via: 'member_id' }],
-  columns: [pk, fk('member_id', 'Membership', 'members', { unique: true }), text('personnel_no', 'Number for payroll', 40, { ...empty, rules: personal })],
+  columns: [pk, fk('member_id', 'Membership', 'members', { unique: true }), text('personnel_no', 'Payroll number', 40, { ...empty, rules: personal })],
 };
 
 const memberPrivate: Doc = {

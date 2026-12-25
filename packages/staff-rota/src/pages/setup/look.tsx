@@ -33,6 +33,7 @@ const CSS = `
 .srs-steps li::after{content:'';flex:1;height:2px;background:var(--border-strong);margin-inline-end:12px;min-width:8px}
 .srs-steps li:last-child::after{display:none}
 .srs-steps i{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;flex-shrink:0;border:1.5px solid var(--fg-subtle)}
+.srs-steps li span{white-space:nowrap}
 .srs-steps .on{color:var(--fg);font-weight:700}.srs-steps .on i{background:var(--accent);border-color:var(--accent);color:var(--accent-fg,#fff)}
 .srs-go{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border-strong);padding-top:16px}
 .srs-card{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 16px;border-radius:12px;border:1px solid var(--fg-subtle);background:var(--surface);color:var(--fg);font:inherit;text-align:start;cursor:pointer}

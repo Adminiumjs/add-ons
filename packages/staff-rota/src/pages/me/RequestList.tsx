@@ -81,7 +81,7 @@ export function standText(t: AddOnTranslate, asked: Asked, now: number, mine: (m
 
 const ICONS = { take: 'megaphone', drop: 'megaphone', swap: 'arrow-right-left' } as const;
 
-export const shiftLine = (say: Say, shift: Shift): string => `${say.day(shift.day)}, ${span(shift)}`;
+export const shiftLine = (say: Say, shift: Shift): string => say.join(say.day(shift.day), span(shift));
 
 export function RequestRows({ t, read, requests, which }: { t: AddOnTranslate; read: MeRead; requests: Requests; which: (request: Request) => boolean }): ReactNode {
   const go = useNavigate();

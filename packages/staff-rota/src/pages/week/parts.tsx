@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type 
 
 import type { Warning } from '../../rules/index.ts';
 import { lucideByName, Sheet, SheetHeader, type AddOnTranslate } from '../shared/host.ts';
+import { comma } from '../shared/marks.ts';
 import { gapsIn, isKnown } from './check.ts';
 import type { PlaceWeek, SetUp, Shift, WeekState } from './data.ts';
 import { span, warningText, warningTitle, type Say } from './say.ts';
@@ -231,8 +232,8 @@ export function Gaps({ t, say, setUp, judged, onGo }: { t: AddOnTranslate; say: 
           <div className="grow">
             {onGo === undefined ? (
               <>
-                <b>{say.day(shift.day)}</b>, <span className="srw-n">{span(shift)}</span>
-                {job === undefined ? null : `, ${job}`}
+                <b>{say.day(shift.day)}</b>{comma(t)}<span className="srw-n">{span(shift)}</span>
+                {job === undefined ? null : <>{comma(t)}<bdi>{job}</bdi></>}
               </>
             ) : (
               <>
@@ -240,7 +241,7 @@ export function Gaps({ t, say, setUp, judged, onGo }: { t: AddOnTranslate; say: 
                   {title}
                 </button>
                 <div>
-                  <span className="srw-n">{span(shift)}</span>, {t('week.missing', '1 missing')}
+                  <span className="srw-n">{span(shift)}</span>{comma(t)}{t('week.missing', '1 missing')}
                 </div>
               </>
             )}

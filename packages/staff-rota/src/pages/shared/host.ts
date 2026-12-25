@@ -19,13 +19,19 @@
 import type { ChangeEventHandler, ComponentType, FocusEventHandler, KeyboardEventHandler, MouseEventHandler, ReactElement, ReactNode, Ref } from 'react';
 import type { AddOnDataHooks, DataError, DataRow, DataValue, EachResult, UseRecordsOptions, UseWriteResult } from '@adminium/add-on-contracts/runtime';
 import dataKit from '@adminium/add-on-contracts/runtime/data';
+import { useLocaleTag as hostLocaleTag } from '@adminium/add-on-contracts/runtime/app';
 import { useMemo, useRef } from 'react';
 import router from '@adminium/add-on-contracts/runtime/router';
 import uiKit from '@adminium/add-on-contracts/runtime/ui';
 
-export { ApiError, PageActions, PageSurface, api, lucideByName, registerMessages, useAppToasts, useLocaleTag } from '@adminium/add-on-contracts/runtime/app';
+import { tagForDates } from './marks.ts';
+
+export { ApiError, PageActions, PageSurface, api, lucideByName, registerMessages, useAppToasts } from '@adminium/add-on-contracts/runtime/app';
 export type { AddOnTranslate } from '@adminium/add-on-contracts/runtime/app';
 export type { DataError, DataFilter, DataRow, DataValue, EachResult, LookUpAnswer, OnceValue, TreeNode, UseAccessResult, WriteResult } from '@adminium/add-on-contracts/runtime';
+
+/** The reader's language, as dates and numbers are written in it. */
+export const useLocaleTag = (): string => tagForDates(hostLocaleTag());
 
 export type Tone = 'neutral' | 'accent' | 'pos' | 'warn' | 'danger' | 'info';
 

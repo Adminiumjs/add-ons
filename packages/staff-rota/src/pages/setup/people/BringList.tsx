@@ -2,6 +2,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
+import { listed } from '../../shared/marks.ts';
 import { spanIn } from '../../hours/say.ts';
 import { Btn, Num } from '../../hours/parts.tsx';
 import { Banner } from '../../week/parts.tsx';
@@ -38,9 +39,9 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
   const joined = (row: Row): boolean => row.same !== null && answers[row.line.full] === 'same';
   /** What else was read beside a name: all of it is saved, so all of it is shown. Somebody who is here already keeps what stands on their page. */
   const beside = (row: Row): string => {
-    const { email, phone, staffNo, under18Until } = row.line;
+    const { email, phone, staffNo, payrollNo, under18Until } = row.line;
     if (joined(row)) return t('setup.list.here', 'here already, stays as it is');
-    return [phone, email, staffNo === null ? '' : t('setup.list.staffNo', 'number {number}', { number: String(staffNo) }), under18Until === null ? '' : t('setup.list.under18', 'under 18 until {day}', { day: span(under18Until, under18Until, true) })].filter((one) => one !== '').join(' · ');
+    return [phone, email, staffNo === null ? '' : t('setup.list.staffNo', 'number {number}', { number: String(staffNo) }), payrollNo === '' ? '' : t('setup.list.payrollNo', 'payroll number {number}', { number: payrollNo }), under18Until === null ? '' : t('setup.list.under18', 'under 18 until {day}', { day: span(under18Until, under18Until, true) })].filter((one) => one !== '').join(' · ');
   };
   const agreed = (row: Row): number | null => (joined(row) ? (row.same!.at.find((one) => one.placeId === row.placeId)?.agreed ?? row.line.agreed) : row.line.agreed);
 
@@ -55,7 +56,7 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
         const jobIds = row.line.jobs.map((name) => jobs.get(name.toLowerCase())).filter((id): id is string => id !== undefined);
         const at = { placeId: row.placeId!, agreed: row.line.agreed };
         if (joined(row)) await addToPlace(read.ports, row.same!, at);
-        else await addPerson(read.ports, { full: row.line.full, short: row.short, email: row.line.email, phone: row.line.phone, staffNo: row.line.staffNo, under18Until: row.line.under18Until, jobIds: [...new Set(jobIds)], at: [at] });
+        else await addPerson(read.ports, { full: row.line.full, short: row.short, email: row.line.email, phone: row.line.phone, staffNo: row.line.staffNo, payrollNo: row.line.payrollNo, under18Until: row.line.under18Until, jobIds: [...new Set(jobIds)], at: [at] });
         done += 1;
         setProgress({ done, of: rows.length });
       }
@@ -69,7 +70,7 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
 
   if (open !== undefined && progress === null) {
     const answer = (say: 'same' | 'other'): void => setAnswers((now) => ({ ...now, [open.line.full]: say }));
-    return <Same t={t} crew={crew} person={open.same!} full={open.line.full} from={t('setup.same.list', 'From the list')} more={[open.line.place, open.line.jobs.join(', ')].filter((one) => one !== '').join(' · ')} busy={read.busy} onYes={() => answer('same')} onNo={() => answer('other')} />;
+    return <Same t={t} crew={crew} person={open.same!} full={open.line.full} from={t('setup.same.list', 'From the list')} more={[open.line.place, listed(t, open.line.jobs)].filter((one) => one !== '').join(' · ')} busy={read.busy} onYes={() => answer('same')} onNo={() => answer('other')} />;
   }
   return (
     <div className="srs-stack" data-part="list">
@@ -116,11 +117,11 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
                 {rows.map((row, index) => (
                   <tr key={`${row.line.full} ${String(index)}`} data-part="line">
                     <td>
-                      {row.line.full}
+                      <bdi>{row.line.full}</bdi>
                       {beside(row) === '' ? null : <div className="srh-mut">{beside(row)}</div>}
                     </td>
-                    <td>{joined(row) ? row.same!.short : row.short}</td>
-                    <td>{row.line.jobs.join(', ')}</td>
+                    <td>{joined(row) ? <bdi>{row.same!.short}</bdi> : <bdi>{row.short}</bdi>}</td>
+                    <td>{listed(t, row.line.jobs)}</td>
                     <td className="srh-end">{agreed(row) === null ? null : <Num>{hm(agreed(row)!)}</Num>}</td>
                   </tr>
                 ))}
@@ -128,8 +129,8 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
             </table>
           </div>
           {left > 0 ? <p className="srh-mut">{t('setup.list.left', '{count, plural, one {# line has no name, or is over the {most} a list may have, and is left out.} other {# lines have no name, or are over the {most} a list may have, and are left out.}}', { count: left, most: MOST_LINES })}</p> : null}
-          {newJobs.length > 0 ? <p>{t('setup.list.newJobs', 'New jobs, made with it: {names}', { names: newJobs.join(', ') })}</p> : null}
-          {elsewhere.length > 0 ? <p>{t('setup.list.elsewhere', 'Not a place here: {names}. These people come to {place}.', { names: elsewhere.join(', '), place: crew.places.find((one) => one.id === placeId)?.name ?? '' })}</p> : null}
+          {newJobs.length > 0 ? <p>{t('setup.list.newJobs', 'New jobs, made with it: {names}', { names: listed(t, newJobs) })}</p> : null}
+          {elsewhere.length > 0 ? <p>{t('setup.list.elsewhere', 'Not a place here: {names}. These people come to {place}.', { names: listed(t, elsewhere), place: crew.places.find((one) => one.id === placeId)?.name ?? '' })}</p> : null}
         </>
       )}
       {bad === null ? null : (

@@ -204,9 +204,9 @@ const requests: Doc = {
     fk('shift_id', 'Shift', 'shifts', { rules: { linkable: { where: [{ column: 'state', in: ['open', 'assigned'] }] } } }),
     fk('other_shift_id', 'Other shift', 'shifts', { ...empty, rules: { requiredWhen: { column: 'kind', in: ['swap'] }, linkable: { where: [{ column: 'state', eq: 'assigned' }] } } }),
     // Only the person themselves asks, whatever roles they hold.
-    fk('from_member', 'From', 'members', { rules: { changes: [{ by: 'from_member.user_id' }] } }),
+    fk('from_member', 'From whom', 'members', { rules: { changes: [{ by: 'from_member.user_id' }] } }),
     // Whoever has the other shift: nobody names a colleague's membership, which they do not read.
-    fk('to_member', 'To', 'members', { ...empty, rules: taken('other_shift_id', 'member_id') }),
+    fk('to_member', 'To whom', 'members', { ...empty, rules: taken('other_shift_id', 'member_id') }),
     fk('gives_member', 'Has the shift', 'members', { ...empty, hidden: true, rules: taken('shift_id', 'member_id') }),
     // Yes for an open shift, or for one's own: nobody gives away a colleague's.
     int('fits', 'Theirs to ask', { ...empty, hidden: true, rules: { formula: { if: [{ eq: ['kind', 'take'] }, { if: [{ isNull: 'gives_member' }, 1, 0] }, { if: [{ same: ['gives_member', 'from_member'] }, 1, 0] }] } } }),

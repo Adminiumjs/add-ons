@@ -84,10 +84,10 @@ describe('a second file', () => {
 
 describe('the text of the file', () => {
   const names: Names = { staffNumber: (id) => (id === 'pa' ? '102' : id === 'pb' ? '11' : ''), name: (id) => (id === 'pb' ? '=HYPERLINK("http://x";"y")' : id), place: () => 'Markt', zone: () => 'Europe/Berlin', clock: (_zone, moment) => new Date(moment + 2 * HOUR).toISOString().slice(11, 16) };
-  const headings: Headings = { number: 'Staff number', name: 'Name', place: 'Place', day: 'Day', start: 'Start', end: 'End', pause: 'Break', hours: 'Hours', minutes: 'Minutes', change: 'Since the last file', before: 'Hours before', kinds: { new: 'new', changed: 'changed', removed: 'removed' } };
+  const headings: Headings = { number: 'Payroll number', name: 'Name', place: 'Place', day: 'Day', start: 'Start', end: 'End', pause: 'Break', hours: 'Hours', minutes: 'Minutes', change: 'Since the last file', before: 'Hours before', kinds: { new: 'new', changed: 'changed', removed: 'removed' } };
   const pay = payPlan(input({ sheets: [sheet('a1', 960), sheet('b1', 480)], stays: [stay('1', 'a1', monday, 8), stay('3', 'b1', monday, 8, { inAt: at(monday, 20), outAt: at(monday, 28) }), stay('2', 'a1', tuesday, 8)] }));
 
-  it('everybody stands in one block, by staff number, with one line for each stay', () => {
+  it('everybody stands in one block, by payroll number, with one line for each stay', () => {
     expect(inOrder(pay.lines, names).map((line) => [line.personId, line.day])).toEqual([['pb', monday], ['pa', monday], ['pa', tuesday]]);
   });
 

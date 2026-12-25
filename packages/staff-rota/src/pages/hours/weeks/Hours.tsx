@@ -8,6 +8,7 @@ import { Fragment, useCallback, useState, type ReactNode } from 'react';
 
 import { addDays, dayAt, weekOf } from '../../../shared/time.ts';
 import { Link, useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
+import { colon, comma } from '../../shared/marks.ts';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { CLEAR_UP, HOURS, under } from '../../shared/paths.ts';
 import { refusal } from '../../shared/refusal.ts';
@@ -96,7 +97,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
       const words = [
         ...(answer.meanwhile.length === 0 ? [] : [t('hours.approve.meanwhile', '{names}: the hours changed while this page was open. Not approved. Look at them once more.', { names: names(answer.meanwhile) })]),
         ...(answer.moved.length === 0 ? [] : [t('hours.approve.moved', '{names}: the hours changed in the moment you approved them. Look at them once more.', { names: names(answer.moved.map((one) => one.id)) })]),
-        ...(answer.refused.length === 0 ? [] : [`${names(answer.refused.map((one) => one.id))}: ${refusal(t, answer.refused[0]!.error).message}`]),
+        ...(answer.refused.length === 0 ? [] : [`${names(answer.refused.map((one) => one.id))}${colon(t)}${refusal(t, answer.refused[0]!.error).message}`]),
       ];
       const done = t('hours.approve.done', '{count, plural, =0 {Nothing was approved.} one {# week approved.} other {# weeks approved.}}', { count: answer.done.length });
       setTold(words.length === 0 ? null : { tone: 'warn', text: [done, ...words].join(' ') });
@@ -190,7 +191,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
         <span className="srh-name">
           <Link to={line.sheet === null ? under(HOURS, 'person', `m${line.member.id}`, line.key.split(' ')[1]!) : under(HOURS, 'person', line.sheet.id)}>
             <FaceOf setUp={setUp} member={line.member} />
-            <u>{line.member.name}</u>
+            <u><bdi>{line.member.name}</bdi></u>
           </Link>
         </span>
         {line.warnings.length === 0 ? null : (
@@ -208,7 +209,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
         <div className={small ? undefined : 'srh-under'}>
           {line.warnings.map(({ warning, weekOf }) => (
             <div key={warning.key}>
-              {ruleWhen(t, say, warning, weekOf)}: <Nums>{ruleText(t, warning)}</Nums>
+              {ruleWhen(t, say, warning, weekOf)}{colon(t)}<Nums>{ruleText(t, warning)}</Nums>
             </div>
           ))}
           {line.warnings.length === 0 || line.member.userId === setUp.reader.userId ? null : (
@@ -230,12 +231,15 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
                 ) : (
                   fields.map((field, index) => (
                     <span key={field}>
-                      {index === 0 ? '' : ', '}
+                      {index === 0 ? '' : comma(t)}
                       {fieldWord(t, field)} {field === 'work' ? null : <Change t={t} from={field === 'in' ? at(before!.inAt) : field === 'out' ? at(before!.outAt) : hm(before!.pause)} to={field === 'in' ? at(after.inAt) : field === 'out' ? at(after.outAt) : hm(after.pause)} />}
                     </span>
                   ))
                 )}
-                , {correction === undefined ? t('hours.changed.tapped', 'tapped') : whoIs(t, setUp, correction.decidedBy)}, {say.moment(zone, after.madeAt, dayAt(zone, after.madeAt) ?? after.day)}
+                {comma(t)}
+                {correction === undefined ? t('hours.changed.tapped', 'tapped') : <bdi>{whoIs(t, setUp, correction.decidedBy)}</bdi>}
+                {comma(t)}
+                {say.moment(zone, after.madeAt, dayAt(zone, after.madeAt) ?? after.day)}
               </div>
             );
           })}
@@ -271,7 +275,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
       const head = (
         <>
           <b>{span(piece.from, piece.to)}</b>
-          {places.length > 1 ? <span>{piece.place.name}</span> : null}
+          {places.length > 1 ? <span><bdi>{piece.place.name}</bdi></span> : null}
           {piece.done ? (
             <span className="srw-chip pos">
               <Icon name="check" size={13} /> {t('hours.state.approved', 'Approved')}
@@ -294,7 +298,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
               {head}
               <span className="srh-grow" />
               <span>
-                {t('hours.sum.planned', 'Planned')} <Num>{hm(planned)}</Num>, {t('hours.sum.worked', 'worked')}{' '}
+                {t('hours.sum.planned', 'Planned')} <Num>{hm(planned)}</Num>{comma(t)}{t('hours.sum.worked', 'worked')}{' '}
                 <b>
                   <Num>{hm(worked)}</Num>
                 </b>
@@ -315,7 +319,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
                 return (
                   <div key={line.key} className="srh-person" data-part="line" data-name={line.member.name}>
                     <div className="srh-row">
-                      <span className="srh-grow">{nameOf(line)}</span>
+                      <span className="srh-grow"><bdi>{nameOf(line)}</bdi></span>
                       {stateOf(line)}
                     </div>
                     <dl className="srh-sums" style={{ margin: 0 }}>
@@ -341,7 +345,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
               <div className="srh-foot">
                 <b className="srh-grow">{t('hours.together', 'Together')}</b>
                 <span>
-                  {t('hours.sum.planned', 'Planned')} <Num>{hm(planned)}</Num>, {t('hours.sum.worked', 'worked')} <b><Num>{hm(worked)}</Num></b>
+                  {t('hours.sum.planned', 'Planned')} <Num>{hm(planned)}</Num>{comma(t)}{t('hours.sum.worked', 'worked')} <b><Num>{hm(worked)}</Num></b>
                 </span>
               </div>
             </div>
@@ -370,7 +374,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
                       <Fragment key={line.key}>
                       <tr data-part="line" data-name={line.member.name}>
                         <th scope="row">
-                          {nameOf(line)}
+                          <bdi>{nameOf(line)}</bdi>
                           {tight ? null : under}
                         </th>
                         <td className="srh-end">{planned}</td>

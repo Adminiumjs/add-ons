@@ -94,7 +94,7 @@ describe('requests', () => {
     expect(text()).toContain('That week 0:00, then 6:00 of 20:00 agreed');
     await press('Give it to Tom');
     await waitFor(() => expect(text()).toContain('Tom R. has it.'));
-    expect(text()).toContain('Jon P. reads:');
+    expect(text()).toContain('Told to Jon P.:');
     expect(row('shifts', 3)).toMatchObject({ member_id: 2, state: 'assigned' });
     expect(row('requests', 2)['state']).toBe('refused');
   });

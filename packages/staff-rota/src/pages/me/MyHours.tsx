@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 
 import { addDays, dayAt } from '../../shared/time.ts';
 import { Skeleton, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { comma, quoted } from '../shared/marks.ts';
 import { ME, under } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
@@ -81,7 +82,7 @@ function WeekOfHours({ t, read, me, first, now }: { t: AddOnTranslate; read: MeR
       return (
         <Notice icon="circle-x" title={t('me.stand.leadNo', 'Your lead said no.')}>
           {t('me.hours.stays', 'It stays as it was. You asked: {what}.', { what })}
-          {one.why === '' ? null : <><br />“{one.why}”</>}
+          {one.why === '' ? null : <><br />{quoted(t, one.why)}</>}
         </Notice>
       );
     if (one.state === 'applied')
@@ -90,7 +91,7 @@ function WeekOfHours({ t, read, me, first, now }: { t: AddOnTranslate; read: MeR
       ) : (
         <Notice icon="pencil" title={t('me.hours.leadChanged', 'Your lead changed this.')}>
           {what}
-          <br />“{one.reason}”
+          <br />{quoted(t, one.reason)}
           {stay === null ? null : <div style={{ marginTop: 10 }}><Press onClick={() => void go({ to: under(ME, 'hours', stay.id) })}>{t('me.wrong.title', 'Something is wrong')}</Press></div>}
         </Notice>
       );
@@ -104,7 +105,7 @@ function WeekOfHours({ t, read, me, first, now }: { t: AddOnTranslate; read: MeR
     const last = own.at(-1);
     const kept = keptFor(phone, stay.id);
     const running = stay.state === 'running';
-    const why = running ? null : <span className="srm-mut srm-small" style={{ display: 'block' }}>{stay.breakMinutes > 0 ? t('me.hours.break', 'Break {length}', { length: hm(stay.breakMinutes) }) : t('me.hours.noBreak', 'No break')}{`, ${placeOf(stay.memberId)}`}</span>;
+    const pause = running ? null : <span className="srm-mut srm-small" style={{ display: 'block' }}>{stay.breakMinutes > 0 ? t('me.hours.break', 'Break {length}', { length: hm(stay.breakMinutes) }) : t('me.hours.noBreak', 'No break')}{comma(t)}<bdi>{placeOf(stay.memberId)}</bdi></span>;
     return (
       <li key={stay.id} style={{ padding: '12px 14px', display: 'grid', gap: 8 }}>
         <div className="srm-row top">
@@ -113,7 +114,7 @@ function WeekOfHours({ t, read, me, first, now }: { t: AddOnTranslate; read: MeR
             <span style={{ display: 'block' }}>
               {running ? <Timed t={t('me.inSince', 'In since {time}')} time={at(stay.inAt)} /> : stay.state === 'asks' ? (stay.outAt === null ? <Timed t={t('me.question.noOut', 'In {time}, no Out.')} time={at(stay.inAt)} /> : stay.inAt === null ? <Timed t={t('me.question.noIn', 'Out {time}, no In.')} time={at(stay.outAt)} /> : <>{at(stay.inAt)}–{at(stay.outAt)}</>) : <>{at(stay.inAt)}–{at(stay.outAt)}</>}
             </span>
-            {why}
+            {pause}
           </span>
           {running ? null : <b className="srm-n" style={{ fontSize: '1.3125rem' }}>{stay.state === 'asks' ? '?' : hm(stay.minutes)}</b>}
         </div>
@@ -303,7 +304,7 @@ function WrongForm({ t, read, stay, back }: { t: AddOnTranslate; read: MeRead; s
               <h2>{t('me.where.title', 'Where are you working?')}</h2>
               <Choice label={t('me.where.title', 'Where are you working?')}>
                 {me.mine.map((one) => (
-                  <Pick key={one.id} on={one.id === where?.id} onClick={() => setWhere(one)}><b className="srm-grow">{placeName(one.placeId)}</b></Pick>
+                  <Pick key={one.id} on={one.id === where?.id} onClick={() => setWhere(one)}><b className="srm-grow"><bdi>{placeName(one.placeId)}</bdi></b></Pick>
                 ))}
               </Choice>
               {shows(bad.where) === null ? null : <b role="alert" style={{ color: 'var(--danger)' }}>{bad.where}</b>}
@@ -313,7 +314,7 @@ function WrongForm({ t, read, stay, back }: { t: AddOnTranslate; read: MeRead; s
       ) : (
         <section className="srm-card">
           <b>{say.day(stay.day)}</b>
-          <p><span className="srm-n">{at(stay.inAt) || '–'}–{at(stay.outAt) || '?'}</span>, {stay.breakMinutes > 0 ? t('me.hours.break', 'Break {length}', { length: hm(stay.breakMinutes) }) : t('me.hours.noBreak', 'No break')}</p>
+          <p><span className="srm-n">{at(stay.inAt) || '–'}–{at(stay.outAt) || '?'}</span>{comma(t)}{stay.breakMinutes > 0 ? t('me.hours.break', 'Break {length}', { length: hm(stay.breakMinutes) }) : t('me.hours.noBreak', 'No break')}</p>
         </section>
       )}
       <h2>{t('me.wrong.what', 'What should stand there?')}</h2>

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { addDays } from '../../shared/time.ts';
 import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { comma } from '../shared/marks.ts';
 import { ME, under } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { daysOf } from '../week/data.ts';
@@ -82,16 +83,16 @@ export function MyWeek({ t }: { t: AddOnTranslate }): ReactNode {
             <span className="srm-chip info"><Icon name="calendar-clock" size={16} /> {t('me.new', 'New')}</span>
           )}
           <span style={{ display: 'block' }}>
-            {shift.jobName}
-            {several ? <>{shift.jobName === null ? '' : ', '}<b>{placeName(shift.placeId)}</b></> : null}
+            <bdi>{shift.jobName}</bdi>
+            {several ? <>{shift.jobName === null ? '' : comma(t)}<b><bdi>{placeName(shift.placeId)}</bdi></b></> : null}
           </span>
-          {names === null ? null : <span className="srm-mut srm-small" style={{ display: 'block' }}>{names}</span>}
+          {names === null ? null : <span className="srm-mut srm-small" style={{ display: 'block' }}><bdi>{names}</bdi></span>}
           {change === undefined ? null : <span className="srm-small" style={{ display: 'block' }}>{newText(t, say, change)}</span>}
           {asked === undefined ? null : (
             <span className="srm-small" style={{ display: 'flex', gap: 6, marginTop: 3 }}>
               <Icon name={asked.request.kind === 'swap' ? 'arrow-right-left' : 'megaphone'} size={17} />
               <span>
-                {asked.request.kind === 'swap' ? t('me.week.swapAsked', 'Swap asked.') : t('me.week.dropAsked', 'Offered.')} {standText(t, asked, now, mine, nameIn(asked.side === 'from' ? asked.other : asked.shift))} {asked.side === 'from' ? t('me.week.stillYours', 'Until then it is yours.') : null}
+                {asked.request.kind === 'swap' ? t('me.week.swapAsked', 'Swap asked.') : t('me.week.dropAsked', 'You asked to give it away.')} {standText(t, asked, now, mine, nameIn(asked.side === 'from' ? asked.other : asked.shift))} {asked.side === 'from' ? t('me.week.stillYours', 'Until then it is yours.') : null}
               </span>
             </span>
           )}
@@ -140,7 +141,7 @@ export function MyWeek({ t }: { t: AddOnTranslate }): ReactNode {
                     <div key={shift.id} className="srm-line">
                       {dayCell(day)}
                       <span className="srm-grow srm-mut">
-                        <span className="srm-struck srm-n">{span(shift)}</span> <span className="srm-struck">{shift.jobName}</span>
+                        <span className="srm-struck srm-n">{span(shift)}</span> <span className="srm-struck"><bdi>{shift.jobName}</bdi></span>
                         <span style={{ display: 'block' }}>{t('me.week.cancelled', 'Cancelled')}</span>
                       </span>
                     </div>

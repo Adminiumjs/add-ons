@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { Warning } from '../../rules/index.ts';
 import { HOUR } from '../../shared/time.ts';
 import { EmptyState, useLocaleTag, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { colon, comma, listed, quoted } from '../shared/marks.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { WEEK } from '../shared/paths.ts';
 import { refusal } from '../shared/refusal.ts';
@@ -178,7 +179,7 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
               )}
               <Day {...part} shift={item.shift} />
               {item.other !== null && item.other.day !== item.shift.day ? <Day {...part} shift={item.other} /> : null}
-              {item.request.note === '' ? null : <p>{t('requests.note', '{name} writes:', { name: item.from?.name ?? '' })} “{item.request.note}”</p>}
+              {item.request.note === '' ? null : <p>{t('requests.note', '{name} writes:', { name: item.from?.name ?? '' })} {quoted(t, item.request.note)}</p>}
               {problem}
               {item.request.kind === 'take' ? (item.standing === 'gone' && no === null ? <div className="srq-acts">{noButton(item)}</div> : null) : (saysNo(item) ?? (
                 <div className="srq-acts">
@@ -205,7 +206,7 @@ const kindWord = (t: AddOnTranslate, request: Request): string => (request.kind 
 const takenText = (t: AddOnTranslate, one: Item, card: readonly Item[]): string => {
   const others = card.filter((item) => item !== one).map((item) => item.from?.name ?? '').filter((name) => name !== '');
   const has = t('requests.has', '{name} has it. The week is changed.', { name: one.from?.name ?? '' });
-  return others.length === 0 ? has : `${has} ${t('requests.others', '{names} reads: “This time somebody else has it. Thank you for asking.”', { names: others.join(', ') })}`;
+  return others.length === 0 ? has : `${has} ${t('requests.others', 'Told to {names}: “This time somebody else has it. Thank you for asking.”', { names: listed(t, others) })}`;
 };
 const goneText = (t: AddOnTranslate, { request, shift, from, to }: Item): string => {
   if (request.kind === 'take') return t('requests.gone.take', 'Somebody has this shift by now.');
@@ -254,9 +255,9 @@ function Head({ t, say, setUp, several, now, item }: Part & { item: Item }): Rea
       <span className={`srq-chip ${chip[0]}`}>
         <Icon name={chip[1]} size={14} /> {chip[2]}
       </span>
-      {several ? <span className="srq-row" style={{ gap: 5 }}><Icon name="store" size={14} /> {place?.name}</span> : null}
-      <span className="srq-grow srq-mut" style={{ textAlign: 'end' }}>
-        {request.state === 'agreed' && request.agreedAt !== null ? t('requests.agreedAt', '{name} agreed, {when}', { name: firstName(item.to?.name ?? ''), when: when(say, shift.zone, request.agreedAt, now) }) : request.kind === 'swap' ? t('requests.asked', '{name} asked, {when}', { name: firstName(item.from?.name ?? ''), when: asked }) : <ShiftWords say={say} shift={shift} />}
+      {several ? <span className="srq-row" style={{ gap: 5 }}><Icon name="store" size={14} /> <bdi>{place?.name}</bdi></span> : null}
+      <span className="srq-grow srq-mut srq-when">
+        {request.state === 'agreed' && request.agreedAt !== null ? t('requests.agreedAt', '{name} agreed, {when}', { name: firstName(item.to?.name ?? ''), when: when(say, shift.zone, request.agreedAt, now) }) : request.kind === 'swap' ? t('requests.asked', '{name} asked, {when}', { name: firstName(item.from?.name ?? ''), when: asked }) : <ShiftWords t={t} say={say} shift={shift} />}
       </span>
     </header>
   );
@@ -265,10 +266,10 @@ const when = (say: Say, zone: string, at: number, now: number): string => {
   const day = (moment: number): string => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(moment);
   return day(at) === day(now) ? clockAt(zone, at) : `${say.short(day(at))} ${clockAt(zone, at)}`;
 };
-const ShiftWords = ({ say, shift }: { say: Say; shift: Shift }): ReactNode => (
+const ShiftWords = ({ t, say, shift }: { t: AddOnTranslate; say: Say; shift: Shift }): ReactNode => (
   <span style={{ color: 'var(--fg)' }}>
     <b>{say.day(shift.day)}</b> <span className="srq-n">{span(shift)}</span>
-    {shift.jobName === null ? null : `, ${shift.jobName}`}
+    {shift.jobName === null ? null : <>{comma(t)}<bdi>{shift.jobName}</bdi></>}
   </span>
 );
 
@@ -282,7 +283,7 @@ function Person({ t, say, setUp, loaded, now, item, memberId, gives, bare }: Par
     <>
       <div className="srq-row">
         <span className="srq-face" aria-hidden="true">{initials(name)}</span>
-        <b className="srq-grow">{name}</b>
+        <b className="srq-grow"><bdi>{name}</bdi></b>
         {bare === true ? null : <span className="srq-mut">{t('requests.gives', 'gives')}</span>}
       </div>
       {gives === null ? null : (
@@ -290,7 +291,7 @@ function Person({ t, say, setUp, loaded, now, item, memberId, gives, bare }: Par
           <b>{say.day(gives.day)}</b>
           <br />
           <span className="srq-n">{span(gives)}</span>
-          {gives.jobName === null ? null : `, ${gives.jobName}`}
+          {gives.jobName === null ? null : <>{comma(t)}<bdi>{gives.jobName}</bdi></>}
         </div>
       )}
       {hours === null ? null : (
@@ -318,7 +319,7 @@ function Breaks({ t, say, setUp, breaks }: { t: AddOnTranslate; say: Say; setUp:
           <li key={one.key}>
             <Icon name="triangle-alert" size={15} />
             <span>
-              <b>{warningText(t, one, job)}</b>, {say.days(one.day, one.until)}
+              <b>{warningText(t, one, job)}</b>{comma(t)}{say.days(one.day, one.until)}
             </span>
           </li>
         ))}
@@ -333,7 +334,7 @@ function Drop({ t, say, setUp, item, busy, onGive, onOffer }: Part & { item: Ite
   return (
     <>
       <p>
-        <b>{item.from?.name}</b> {t('requests.drop', 'cannot take this shift, and still has it until you give it to somebody.')}
+        <b><bdi>{item.from?.name}</bdi></b> {t('requests.drop', 'cannot take this shift, and still has it until you give it to somebody.')}
       </p>
       {!acts ? null : (
         <>
@@ -343,7 +344,7 @@ function Drop({ t, say, setUp, item, busy, onGive, onOffer }: Part & { item: Ite
               <div key={one.member.id} className="srq-box">
                 <div className="srq-row">
                   <span className="srq-face" aria-hidden="true">{initials(one.member.name)}</span>
-                  <b className="srq-grow">{one.member.name}</b>
+                  <b className="srq-grow"><bdi>{one.member.name}</bdi></b>
                 </div>
                 <p>{one.agreed === null ? t('requests.hours', 'That week {a}, then {b}', { a: hm(one.minutes - item.shift.minutes), b: hm(one.minutes) }) : t('requests.hoursOf', 'That week {a}, then {b} of {c} agreed', { a: hm(one.minutes - item.shift.minutes), b: hm(one.minutes), c: hm(one.agreed) })}</p>
                 <Breaks t={t} say={say} setUp={setUp} breaks={one.warnings} />
@@ -371,9 +372,9 @@ function Day({ t, say, setUp, loaded, shift }: Part & { shift: Shift }): ReactNo
   if (day === null) return null;
   return (
     <p className="srq-mut">
-      {say.day(shift.day)}: {t('requests.day.come', '{count, plural, one {1 person is there} other {# people are there}}', { count: day.come })}
-      {day.open === 0 ? null : <>, <b style={{ color: 'var(--fg)' }}>{t('requests.day.open', '{count, plural, one {1 shift has nobody} other {# shifts have nobody}}', { count: day.open })}</b></>}
-      {day.away.length === 0 ? null : <>, {t('requests.day.away', 'away: {names}', { names: say.list(day.away) })}</>}
+      {say.day(shift.day)}{colon(t)}{t('requests.day.come', '{count, plural, one {1 person is there} other {# people are there}}', { count: day.come })}
+      {day.open === 0 ? null : <>{comma(t)}<b style={{ color: 'var(--fg)' }}>{t('requests.day.open', '{count, plural, one {1 shift has nobody} other {# shifts have nobody}}', { count: day.open })}</b></>}
+      {day.away.length === 0 ? null : <>{comma(t)}{t('requests.day.away', 'away: {names}', { names: say.list(day.away) })}</>}
     </p>
   );
 }
@@ -389,15 +390,15 @@ function Done({ t, say, told, now }: Part & { told: Told }): ReactNode {
             <span className={`srq-chip ${told.yes ? 'pos' : ''}`}>
               <Icon name={told.yes ? 'check' : 'x'} size={14} /> {told.yes ? t('requests.state.approved', 'Approved') : t('requests.state.refused', 'Refused')}
             </span>
-            <span className="srq-grow srq-mut" style={{ textAlign: 'end' }}>
+            <span className="srq-grow srq-mut srq-when">
               {t('requests.you', 'You, {when}', { when: when(say, item.shift.zone, told.at, now) })}
             </span>
           </>
         )}
       </header>
       <p>
-        <ShiftWords say={say} shift={item.shift} />
-        {item.other === null ? null : <> ⇄ <ShiftWords say={say} shift={item.other} /></>}
+        <ShiftWords t={t} say={say} shift={item.shift} />
+        {item.other === null ? null : <> ⇄ <ShiftWords t={t} say={say} shift={item.other} /></>}
       </p>
       <p role="status">{told.text}</p>
     </article>

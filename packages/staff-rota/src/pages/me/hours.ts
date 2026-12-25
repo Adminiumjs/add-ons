@@ -1,6 +1,7 @@
 /** A week's hours as their person reads them: in the pieces that are approved, with what was asked and answered about each stay. */
 import { addDays, dayAt, HOUR, isoOf, momentOf } from '../../shared/time.ts';
 import type { AddOnTranslate, DataRow } from '../shared/host.ts';
+import { listed, turned } from '../shared/marks.ts';
 import { clockAt, hm, momentAt } from '../week/when.ts';
 import { stayIn, takenBack, type Correction, type Stay } from './mine.ts';
 import { keyIn, type Values } from './ports.ts';
@@ -67,11 +68,11 @@ export function differenceText(t: AddOnTranslate, zone: string, before: Pick<Sta
   if (asked.what === 'no-break') return t('me.diff.noBreak', 'there was no break');
   const at = (moment: number | null): string => (moment === null ? '–' : clockAt(zone, moment));
   const parts = [
-    before !== null && at(before.inAt) === at(asked.inAt) ? null : t('me.diff.in', 'In {change}', { change: before === null || before.inAt === null ? at(asked.inAt) : `${at(before.inAt)} → ${at(asked.inAt)}` }),
-    before !== null && at(before.outAt) === at(asked.outAt) ? null : t('me.diff.out', 'Out {change}', { change: before === null || before.outAt === null ? at(asked.outAt) : `${at(before.outAt)} → ${at(asked.outAt)}` }),
-    before === null || before.breakMinutes === asked.breakMinutes ? null : t('me.diff.break', 'Break {change}', { change: `${hm(before.breakMinutes)} → ${hm(asked.breakMinutes)}` }),
+    before !== null && at(before.inAt) === at(asked.inAt) ? null : t('me.diff.in', 'In {change}', { change: before === null || before.inAt === null ? at(asked.inAt) : turned(t, at(before.inAt), at(asked.inAt)) }),
+    before !== null && at(before.outAt) === at(asked.outAt) ? null : t('me.diff.out', 'Out {change}', { change: before === null || before.outAt === null ? at(asked.outAt) : turned(t, at(before.outAt), at(asked.outAt)) }),
+    before === null || before.breakMinutes === asked.breakMinutes ? null : t('me.diff.break', 'Break {change}', { change: turned(t, hm(before.breakMinutes), hm(asked.breakMinutes)) }),
   ].filter((one) => one !== null);
-  return parts.length === 0 ? t('me.diff.same', 'the times as they are') : parts.join(', ');
+  return parts.length === 0 ? t('me.diff.same', 'the times as they are') : listed(t, parts);
 }
 
 /** The first moment after another at which the clock shows a time: across midnight, and in the night an hour is there twice. */

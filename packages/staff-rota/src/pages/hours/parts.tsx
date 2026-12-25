@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { minutesBetween, MINUTE } from '../../shared/time.ts';
 import type { AddOnTranslate } from '../shared/host.ts';
+import { listed } from '../shared/marks.ts';
 import { Face, Icon } from '../week/parts.tsx';
 import { clockAt } from '../week/when.ts';
 import type { Member, SetUp } from './data.ts';
@@ -69,17 +70,18 @@ export function Timeline({ t, zone, inAt, outAt, breaks, shift, noted, until, qu
   const at = (moment: number): string => `${(((moment - from) / length) * 100).toFixed(2)}%`;
   const wide = (a: number, b: number): string => `${Math.max(0, ((b - a) / length) * 100).toFixed(2)}%`;
   const time = (moment: number): string => clockAt(zone, moment);
-  const points: { at: number; word: string; noted?: boolean; push?: number }[] = [];
+  const points: { at: number; word: string; noted?: boolean; side?: 'before' | 'after' }[] = [];
   if (inAt !== null) points.push({ at: inAt, word: t('hours.in', 'In') });
   for (const [a, b] of breaks) {
-    // Two words over a short break push each other apart.
-    const push = (b - a) / length < 0.09 ? 13 : 0;
-    points.push({ at: a, word: t('hours.break', 'Break'), push: -push }, { at: b, word: t('hours.back', 'Back'), push });
+    const [word, back] = [t('hours.break', 'Break'), t('hours.back', 'Back')];
+    // The two words of a short break stand on either side of it: between the breaks' ends they would run into each other.
+    const close = (b - a) / length < (word.length + back.length) * 0.012 + 0.03;
+    points.push({ at: a, word, ...(close ? { side: 'before' as const } : {}) }, { at: b, word: back, ...(close ? { side: 'after' as const } : {}) });
   }
   if (outAt !== null) points.push({ at: outAt, word: t('hours.out', 'Out') });
   if (noted !== undefined && noted !== null) points.push({ at: noted.at, word: noted.word, noted: true });
   points.sort((a, b) => a.at - b.at);
-  const words = [...points.map((point) => `${point.word} ${time(point.at)}`), ...(shift === null ? [] : [t('hours.plannedEnd', 'Planned end {time}', { time: time(shift.endsAt) })])].join(', ');
+  const words = listed(t, [...points.map((point) => `${point.word} ${time(point.at)}`), ...(shift === null ? [] : [t('hours.plannedEnd', 'Planned end {time}', { time: time(shift.endsAt) })])]);
   const openUntil = outAt === null && inAt !== null ? Math.max(inAt, until ?? shift?.endsAt ?? noted?.at ?? inAt) : null;
   return (
     <div role="img" aria-label={t('hours.taps', 'The taps of the day: {taps}', { taps: words })} className="srh-time" style={{ height: shift === null || quiet === true ? 62 : 86 }}>
@@ -91,10 +93,10 @@ export function Timeline({ t, zone, inAt, outAt, breaks, shift, noted, until, qu
       ))}
       {shift === null ? null : <span className="end" style={{ insetInlineStart: at(shift.endsAt) }} />}
       {points.map((point) => (
-        <span key={`${String(point.at)} ${point.word}`} className={point.noted === true ? 'dot noted' : 'dot'} style={{ insetInlineStart: at(point.at) }}>
-          <span style={{ insetInlineStart: point.push ?? 0 }}>{point.word}</span>
+        <span key={`${String(point.at)} ${point.word}`} className={['dot', point.noted === true ? 'noted' : '', point.side ?? ''].filter(Boolean).join(' ')} style={{ insetInlineStart: at(point.at) }}>
+          <span>{point.word}</span>
           <i />
-          <span style={{ insetInlineStart: point.push ?? 0 }}>
+          <span>
             <Num>{time(point.at)}</Num>
           </span>
         </span>

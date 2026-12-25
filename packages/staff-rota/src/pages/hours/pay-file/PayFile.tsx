@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { csvOf, inOrder, isReplaced, finished, type FileLine, type MadeFile, type Names } from '../../../export/index.ts';
 import { dayAt } from '../../../shared/time.ts';
 import { useAccess, useLiveTable, useLocaleTag, useNavigate, type AddOnTranslate, type DataError } from '../../shared/host.ts';
+import { colon, comma, joined, stop } from '../../shared/marks.ts';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { HOURS } from '../../shared/paths.ts';
 import { refusal } from '../../shared/refusal.ts';
@@ -119,7 +120,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
       text: csvOf(
         lines,
         {
-          number: t('pay.number', 'Staff number'),
+          number: t('pay.number', 'Payroll number'),
           name: t('hours.head.name', 'Name'),
           place: t('hours.place', 'Place'),
           day: t('hours.head.day', 'Day'),
@@ -256,7 +257,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                 <Banner tone="warn" icon="history" title={t('pay.waiting', 'Changed after it was approved, and not approved again:')}>
                   {pay.waiting.map((one) => (
                     <div key={`${one.memberId} ${one.from}`}>
-                      {nameOf(one.personId)}, {span(one.from, one.to)}: {one.sent === null ? <><Num>{hm(one.now)}</Num>. {t('pay.waitingOut', 'Left out of the file.')}</> : <><Change t={t} from={hm(one.sent)} to={hm(one.now)} />. {t('pay.waitingKept', 'The file keeps what was sent.')}</>}
+                      <bdi>{nameOf(one.personId)}</bdi>{comma(t)}{span(one.from, one.to)}{colon(t)}{one.sent === null ? <><Num>{hm(one.now)}</Num>{stop(t)} {t('pay.waitingOut', 'Left out of the file.')}</> : <><Change t={t} from={hm(one.sent)} to={hm(one.now)} />{stop(t)} {t('pay.waitingKept', 'The file keeps what was sent.')}</>}
                     </div>
                   ))}
                 </Banner>
@@ -265,19 +266,19 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                 <Banner tone="warn" icon="history" title={pay.against === null ? t('pay.since', '{count, plural, one {# day has changed since the last files.} other {# days have changed since the last files.}}', { count: changedDays.size }) : t('pay.sinceOne', '{count, plural, one {# day has changed since the file of {date}.} other {# days have changed since the file of {date}.}}', { count: changedDays.size, date: dateOf(pay.against) })}>
                   {[...changedDays.values()].slice(0, 12).map((day) => (
                     <div key={`${day[0]!.personId} ${day[0]!.day}`}>
-                      {nameOf(day[0]!.personId)}, {say.day(day[0]!.day)}: <Change t={t} from={hm(day.reduce((all, line) => all + (line.before ?? 0), 0))} to={hm(day.reduce((all, line) => all + line.minutes, 0))} />
+                      <bdi>{nameOf(day[0]!.personId)}</bdi>{comma(t)}{say.day(day[0]!.day)}{colon(t)}<Change t={t} from={hm(day.reduce((all, line) => all + (line.before ?? 0), 0))} to={hm(day.reduce((all, line) => all + line.minutes, 0))} />
                     </div>
                   ))}
                   {changedDays.size > 12 ? <div>{t('pay.sinceMore', 'and {count} more, each marked in the file', { count: changedDays.size - 12 })}</div> : null}
                 </Banner>
               )}
               {numberless.length === 0 ? null : (
-                <Banner tone="warn" icon="user-x" title={t('pay.noNumber', 'No staff number:')}>
+                <Banner tone="warn" icon="user-x" title={t('pay.noNumber', 'No payroll number:')}>
                   {t('pay.noNumberBody', '{names} (in the file with the name alone)', { names: say.list(numberless.map(nameOf)) })}
                 </Banner>
               )}
               {twoNumbers.length === 0 ? null : (
-                <Banner tone="warn" icon="users" title={t('pay.twoNumbers', 'More than one staff number:')}>
+                <Banner tone="warn" icon="users" title={t('pay.twoNumbers', 'More than one payroll number:')}>
                   {say.list(twoNumbers.map((id) => t('pay.twoNumbersOne', '{name} stands under {number}', { name: nameOf(id), number: names.staffNumber(id) })))}
                 </Banner>
               )}
@@ -321,12 +322,12 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                   {list.map((file) => {
                     const newer = isReplaced(file, files);
                     const older = files.find((one) => one.file !== '' && isReplaced(one, files)?.id === file.id);
-                    const by = `${madeBy(file) === '' ? '' : `${madeBy(file)}, `}${say.moment(zone, file.madeAt, dayAt(zone, file.madeAt) ?? '')}`;
+                    const by = joined(t, madeBy(file), say.moment(zone, file.madeAt, dayAt(zone, file.madeAt) ?? ''));
                     return (
                       <tr key={file.id} data-part="file" data-id={file.id}>
                         <th scope="row">
                           <b>{span(file.from, file.to)}</b>
-                          {file.placeId === null ? null : <>, {placeOf(file.placeId)}</>}
+                          {file.placeId === null ? null : <>{comma(t)}<bdi>{placeOf(file.placeId)}</bdi></>}
                           {newer !== null ? <div className="srh-mut">{t('pay.replaced', 'replaced')}</div> : older === undefined ? null : <div className="srh-mut">{t('pay.replacesOne', 'replaces the one of {date}', { date: dateOf(older) })}</div>}
                           {small ? <div className="srh-mut">{by}</div> : null}
                         </th>
@@ -361,7 +362,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">{t('pay.number', 'Staff number')}</th>
+                    <th scope="col">{t('pay.number', 'Payroll number')}</th>
                     <th scope="col">{t('hours.head.name', 'Name')}</th>
                     <th scope="col">{t('hours.head.day', 'Day')}</th>
                     <th scope="col" className="srh-end">{t('pay.start', 'Start')}</th>
@@ -375,13 +376,13 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                   {lines.slice(0, rows).map((line) => (
                     <tr key={line.stayId} data-part="line">
                       <td>{names.staffNumber(line.personId)}</td>
-                      <td>{nameOf(line.personId)}</td>
+                      <td><bdi>{nameOf(line.personId)}</bdi></td>
                       <td className="srh-nw">{say.day(line.day)}</td>
                       <td className="srh-end"><Num>{at(line, line.inAt)}</Num></td>
                       <td className="srh-end"><Num>{at(line, line.outAt)}</Num></td>
                       <td className="srh-end"><Num>{hm(line.pause)}</Num></td>
                       <td className="srh-end"><Num>{hm(line.minutes)}</Num></td>
-                      {pay.changes.length === 0 ? null : <td>{line.change === '' ? '' : line.change === 'new' ? t('pay.new', 'new') : line.change === 'changed' ? <>{t('pay.changed', 'changed')}, {t('pay.was', 'was {hours}', { hours: hm(line.before ?? 0) })}</> : <>{t('pay.removed', 'removed')}, {t('pay.was', 'was {hours}', { hours: hm(line.before ?? 0) })}</>}</td>}
+                      {pay.changes.length === 0 ? null : <td>{line.change === '' ? '' : line.change === 'new' ? t('pay.new', 'new') : line.change === 'changed' ? <>{t('pay.changed', 'changed')}{comma(t)}{t('pay.was', 'was {hours}', { hours: hm(line.before ?? 0) })}</> : <>{t('pay.removed', 'removed')}{comma(t)}{t('pay.was', 'was {hours}', { hours: hm(line.before ?? 0) })}</>}</td>}
                     </tr>
                   ))}
                 </tbody>

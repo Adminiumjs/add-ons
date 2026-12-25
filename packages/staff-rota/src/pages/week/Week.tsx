@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Warning } from '../../rules/index.ts';
 import { addDays, dayBegins, weekOf } from '../../shared/time.ts';
 import { useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../shared/host.ts';
+import { stop } from '../shared/marks.ts';
 import { leaversIn } from '../shared/leaving.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { SETTINGS, SHIFT_TEMPLATES, under, WEEK } from '../shared/paths.ts';
@@ -210,7 +211,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
     const [warning] = one?.warnings ?? [];
     if (warning === undefined) return '';
     const away = data?.away.find((absence) => absence.memberId === memberId && absence.last >= shift.day);
-    return warning.rule === 'away' && away !== undefined ? t('week.awayUntil', 'Away until {day}.', { day: say.day(away.last) }) : `${warningText(t, warning, jobName)}.`;
+    return warning.rule === 'away' && away !== undefined ? t('week.awayUntil', 'Away until {day}.', { day: say.day(away.last) }) : `${warningText(t, warning, jobName)}${stop(t)}`;
   };
 
   /* ── what is done ── */
@@ -305,7 +306,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const anyWarnings = judged.some(({ warnings }) => warnings.length > 0);
   const drafts = judged.filter(({ at }) => at.week?.state === 'draft' && at.shifts.length > 0);
   const changed = judged.flatMap(({ at }) => (data === null ? [] : differencesIn(setUp, data, at).map((one) => ({ at, one }))));
-  const summary = [...(warningCount > 0 ? [warningsWord(t, warningCount)] : []), ...(gapCount > 0 ? [gapsWord(t, gapCount)] : [])].join(', ');
+  const summary = say.join(warningCount > 0 ? warningsWord(t, warningCount) : '', gapCount > 0 ? gapsWord(t, gapCount) : '');
   const states = [...new Set(judged.map(({ at }) => (over(at) ? 'past' : (at.week?.state ?? 'draft'))))];
   const everyWord = setUp.places.length === 2 ? t('week.both', 'Both places') : t('week.every', 'All places');
   const theDay = picked !== null && picked >= from && picked <= addDays(from, 6) ? picked : todayAt(places[0]!, now) >= from && todayAt(places[0]!, now) <= addDays(from, 6) ? todayAt(places[0]!, now) : from;
@@ -486,7 +487,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
             </select>
           ) : (
             <span className="srw-place">
-              <Icon name="store" size={15} /> {places[0]!.name}
+              <Icon name="store" size={15} /> <bdi>{places[0]!.name}</bdi>
             </span>
           )}
           <div className="srw-group srw-push">

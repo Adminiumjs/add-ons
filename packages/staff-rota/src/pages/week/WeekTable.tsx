@@ -35,15 +35,13 @@ export function shiftLabel({ t, say, setUp, shift, warnings, unseen }: BoxProps)
   const name = setUp.members.find((one) => one.id === shift.memberId)?.name ?? t('week.nobody', 'Nobody yet');
   const said = warnings.map((one) => warningText(t, one, (id) => setUp.jobs.find((job) => job.id === id)?.name ?? ''));
   const [from, to] = span(shift).split('–');
-  return [
+  return say.join(
     t('week.shift.label', '{name}, {day}, {from} to {to}', { name, day: say.long(shift.day), from: from ?? '', to: to ?? '' }),
     jobNameOf(setUp, shift),
     shift.state === 'cancelled' ? t('week.cancelled', 'Cancelled') : '',
     ...said,
     unseen ? t('week.unseen', 'Change not seen yet') : '',
-  ]
-    .filter((one) => one !== '')
-    .join(', ');
+  );
 }
 
 export const boxClass = ({ setUp, shift, warnings }: BoxProps): string =>
@@ -56,7 +54,7 @@ export function ShiftFace(props: BoxProps): ReactNode {
   return (
     <>
       <span className="srw-n">{span(shift)}</span>
-      <span className="srw-job">{under === 'name' && !gap ? name : jobNameOf(setUp, shift)}</span>
+      <span className="srw-job">{under === 'name' && !gap ? <bdi>{name}</bdi> : <bdi>{jobNameOf(setUp, shift)}</bdi>}</span>
       {gap ? <span style={{ display: 'block' }}>{t('week.missing', '1 missing')}</span> : null}
       {shift.state === 'cancelled' ? <span style={{ display: 'block' }}>{t('week.cancelled', 'Cancelled')}</span> : null}
       {warnings.length > 0 || unseen ? (
@@ -163,7 +161,7 @@ export function WeekTable(props: TableProps): ReactNode {
           ) : null}
         </span>
       );
-    const label = `${line.name}, ${say.long(day)}${away === undefined ? '' : `, ${t('week.away', 'Away')}`}`;
+    const label = say.join(line.name, say.long(day), away === undefined ? '' : t('week.away', 'Away'));
     const add =
       shifts.length > 0 || (locked && moving === null) ? null : (
         <button
@@ -226,14 +224,14 @@ export function WeekTable(props: TableProps): ReactNode {
     if (by === 'job')
       return (
         <span className={`srw-chip`} style={line.index === 0 ? undefined : { background: ['', 'var(--pos-soft)', 'var(--info-soft)', 'var(--accent-soft)'][line.index], color: 'var(--fg)' }}>
-          {line.name}
+          <bdi>{line.name}</bdi>
         </span>
       );
     if (line.member === undefined)
       return (
         <div>
           <span>
-            <b>{line.name}</b>
+            <b><bdi>{line.name}</bdi></b>
             <span className="srw-sub">{gapsWord(t, gapsIn(at).length)}</span>
           </span>
         </div>
@@ -245,7 +243,7 @@ export function WeekTable(props: TableProps): ReactNode {
       <div>
         {narrow ? null : <Face name={line.name} index={line.index} />}
         <span style={{ minWidth: 0 }}>
-          <b>{line.name}</b>
+          <b><bdi>{line.name}</bdi></b>
           <span className={`srw-sub ${whole ? 'warn' : ''}`}>
             {agreed === null ? <span className="srw-n">{hm(minutes)}</span> : t('week.hours', '{is} of {agreed}', { is: hm(minutes), agreed: hm(agreed) })} {whole ? <Icon name="triangle-alert" size={13} /> : null}
           </span>
@@ -278,7 +276,7 @@ export function WeekTable(props: TableProps): ReactNode {
             <tr>
               <th scope="colgroup" colSpan={8} className="band">
                 <span className="srw-band">
-                  {at.place.name} <StateChip t={t} state={at.week?.state ?? 'draft'} />
+                  <bdi>{at.place.name}</bdi> <StateChip t={t} state={at.week?.state ?? 'draft'} />
                 </span>
               </th>
             </tr>

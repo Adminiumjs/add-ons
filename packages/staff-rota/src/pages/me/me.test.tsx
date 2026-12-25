@@ -211,7 +211,7 @@ describe('the clock', () => {
     await later(3000);
     await press('Undo');
     expect(world.tables['taps']!.map((row) => row['kind'])).toEqual(['in', 'out']);
-    expect(text()).toContain('Taken back.');
+    expect(text()).toContain('Undone.');
     expect(text()).not.toContain('Out 09:50');
     cleanup();
     seed('taps', []);

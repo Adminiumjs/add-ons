@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 
 import { addDays, HOUR } from '../../shared/time.ts';
 import type { AddOnTranslate } from '../shared/host.ts';
+import { quoted } from '../shared/marks.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { Refusal } from '../week/ports.ts';
@@ -93,7 +94,7 @@ export function OpenShifts({ t }: { t: AddOnTranslate }): ReactNode {
       <div className="srm-mid" style={{ fontSize: 'min(2rem,11vw)' }}>
         <span className="srm-n">{span(shift)}</span>
       </div>
-      <p className="srm-b">{jobAndPlace(shift, placeName)}</p>
+      <p className="srm-b">{jobAndPlace(t, shift, placeName)}</p>
     </div>
   );
   const loading = own.loading || open.loading || requests.loading;
@@ -112,7 +113,7 @@ export function OpenShifts({ t }: { t: AddOnTranslate }): ReactNode {
                 {goneToAnother(one, mine) ? (
                   <Notice icon="info" title={t('me.stand.other', 'This time somebody else has it.')}>{t('me.open.thanks', 'Thank you for asking.')}</Notice>
                 ) : (
-                  <Notice icon="circle-x" title={t('me.stand.leadNo', 'Your lead said no.')}>{one.request.why === '' ? null : `“${one.request.why}”`}</Notice>
+                  <Notice icon="circle-x" title={t('me.stand.leadNo', 'Your lead said no.')}>{one.request.why === '' ? null : quoted(t, one.request.why)}</Notice>
                 )}
               </div>
             </section>
@@ -126,7 +127,7 @@ export function OpenShifts({ t }: { t: AddOnTranslate }): ReactNode {
             const one = askedFor(shift);
             const [hours, rest] = [hoursWith(shift), shortNight(shift)];
             return (
-              <section key={shift.id} className="srm-card" aria-label={`${say.long(shift.day)}, ${span(shift)}`}>
+              <section key={shift.id} className="srm-card" aria-label={say.join(say.long(shift.day), span(shift))}>
                 <div style={{ display: 'grid', gap: 12 }}>
                   {head(shift)}
                   {one !== undefined ? (

@@ -28,7 +28,7 @@ export function MyPaper({ t, say, name, first, shifts, away, placeName, asOf, on
   return createPortal(
     <div className="srm-paper" data-part="paper">
       <h1>
-        {name}, {say.week(first)}
+        {t('me.paper.title', '{name}, {week}', { name, week: say.week(first) })}
       </h1>
       <p>{t('me.asOf', 'as of {time}', { time: asOf })}</p>
       <table>
@@ -45,7 +45,7 @@ export function MyPaper({ t, say, name, first, shifts, away, placeName, asOf, on
                       : '–'
                     : own.map((shift) => (
                         <div key={shift.id}>
-                          <b>{span(shift)}</b> {jobAndPlace(shift, placeName)}
+                          <b>{span(shift)}</b> {jobAndPlace(t, shift, placeName)}
                         </div>
                       ))}
                 </td>

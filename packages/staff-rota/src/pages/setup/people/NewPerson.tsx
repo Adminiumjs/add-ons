@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { listed } from '../../shared/marks.ts';
 import { Btn } from '../../hours/parts.tsx';
 import { Banner, Icon, Over } from '../../week/parts.tsx';
 import { addPerson, addToPlace, jobsNamed, type Crew, type Person } from '../crew.ts';
@@ -79,7 +80,7 @@ export function NewPerson({ t, read, crew, low, onList, onClose, onSaid }: NewPe
           </button>
         </header>
         {same !== null ? (
-          <Same t={t} crew={crew} person={same.person} full={name} from={t('setup.same.typed', 'Typed in now')} more={places.map((id) => crew.places.find((one) => one.id === id)?.name ?? '').join(', ')} busy={read.busy} onYes={() => void save(same.more, same.person)} onNo={() => void save(same.more, 'nobody')} />
+          <Same t={t} crew={crew} person={same.person} full={name} from={t('setup.same.typed', 'Typed in now')} more={listed(t, places.map((id) => crew.places.find((one) => one.id === id)?.name ?? ''))} busy={read.busy} onYes={() => void save(same.more, same.person)} onNo={() => void save(same.more, 'nobody')} />
         ) : (
           <form
             className="srs-stack"

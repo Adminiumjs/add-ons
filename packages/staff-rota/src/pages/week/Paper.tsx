@@ -55,7 +55,7 @@ export function Paper({ t, say, setUp, weeks, people, now, onDone }: PaperProps)
   const one = (shift: Shift): ReactNode => (
     <div key={shift.id} style={{ marginBottom: 3 }}>
       <span className="srw-n">{span(shift)}</span>
-      {jobNameOf(setUp, shift)}
+      <bdi>{jobNameOf(setUp, shift)}</bdi>
     </div>
   );
   const page = (at: PlaceWeek, title: string, lines: readonly { key: string; name: string; shifts: readonly Shift[] }[]): ReactNode => (
@@ -78,7 +78,7 @@ export function Paper({ t, say, setUp, weeks, people, now, onDone }: PaperProps)
         <tbody>
           {lines.map((line) => (
             <tr key={line.key}>
-              <th scope="row">{line.name}</th>
+              <th scope="row"><bdi>{line.name}</bdi></th>
               {daysOf(at.weekOf).map((day) => (
                 <td key={day}>{line.shifts.filter((shift) => shift.day === day).map(one)}</td>
               ))}
@@ -94,7 +94,7 @@ export function Paper({ t, say, setUp, weeks, people, now, onDone }: PaperProps)
     <div className="srw-paper" data-part="paper">
       {weeks.flatMap((at) => {
         const members = setUp.members.filter((member) => member.placeId === at.place.id && (member.active || standing(at, member.id).length > 0));
-        if (people !== undefined) return members.filter((member) => people.includes(member.id)).map((member) => page(at, `${member.name}, ${name(at)}`, [{ key: member.id, name: member.name, shifts: standing(at, member.id) }]));
+        if (people !== undefined) return members.filter((member) => people.includes(member.id)).map((member) => page(at, say.join(member.name, name(at)), [{ key: member.id, name: member.name, shifts: standing(at, member.id) }]));
         const gaps = gapsIn(at);
         return [page(at, name(at), [...(gaps.length === 0 ? [] : [{ key: 'open', name: t('week.open', 'Open'), shifts: gaps }]), ...members.map((member) => ({ key: member.id, name: member.name, shifts: standing(at, member.id) }))])];
       })}

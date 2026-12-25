@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { dayAt } from '../../../shared/time.ts';
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { colon, joined, kept } from '../../shared/marks.ts';
 import { houseName } from '../../week/use-week.ts';
 import type { Say } from '../../week/say.ts';
 import { clockAt, hm } from '../../week/when.ts';
@@ -90,7 +91,7 @@ export function PersonPaper({ t, say, setUp, rows, name, staffNumber, places, sp
       pause: line.version.pause === 0 ? '–' : hm(line.version.pause),
       out: at(row, line.version.outAt),
       hours: line.version.state === 'done' ? hm(line.version.minutes) : line.version.state === 'void' ? hm(0) : '–',
-      from: line.correction === null ? t('hours.paper.tapped', 'tapped') : `${line.correction.decidedBy === setUp.reader.userId ? by : whoIs(t, setUp, line.correction.decidedBy)}, ${say.moment(row.place.zone, line.version.madeAt, dayAt(row.place.zone, line.version.madeAt) ?? row.day)}: ${line.correction.reason}`,
+      from: line.correction === null ? t('hours.paper.tapped', 'tapped') : `${joined(t, line.correction.decidedBy === setUp.reader.userId ? by : whoIs(t, setUp, line.correction.decidedBy), say.moment(row.place.zone, line.version.madeAt, dayAt(row.place.zone, line.version.madeAt) ?? row.day))}${colon(t)}${kept(line.correction.reason)}`,
       old: !line.counts,
     }));
   });
@@ -102,9 +103,9 @@ export function PersonPaper({ t, say, setUp, rows, name, staffNumber, places, sp
       <section>
         <header>
           <div>
-            <p>{[house, places].filter((one) => one !== '').join(', ')}</p>
-            <h1>{name}</h1>
-            {staffNumber === '' ? null : <p>{t('hours.paper.number', 'Staff number {number}', { number: staffNumber })}</p>}
+            <p>{joined(t, house, places)}</p>
+            <h1><bdi>{name}</bdi></h1>
+            {staffNumber === '' ? null : <p>{t('hours.paper.number', 'Payroll number {number}', { number: staffNumber })}</p>}
           </div>
           <div className="end">
             <b>{span}</b>

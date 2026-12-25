@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
+import { listed } from '../../shared/marks.ts';
 import { Btn } from '../../hours/parts.tsx';
 import { spanIn } from '../../hours/say.ts';
 import { here, jobsOf, type Crew, type Person } from '../crew.ts';
@@ -30,11 +31,11 @@ export function Same({ t, crew, person, full, from, more, busy, onYes, onNo }: S
       <div className="srs-same">
         {[
           [from, full, more],
-          [known, person.full === '' ? person.short : person.full, person.active ? [places.join(', '), jobs.join(', ')].filter((one) => one !== '').join(' · ') : t('setup.left.word', 'Has left')],
+          [known, person.full === '' ? person.short : person.full, person.active ? [listed(t, places), listed(t, jobs)].filter((one) => one !== '').join(' · ') : t('setup.left.word', 'Has left')],
         ].map(([where, name, what]) => (
           <div key={where}>
             <p className="srh-mut">{where}</p>
-            <b style={{ fontSize: 15 }}>{name}</b>
+            <b style={{ fontSize: 15 }}><bdi>{name}</bdi></b>
             <p>{what}</p>
           </div>
         ))}

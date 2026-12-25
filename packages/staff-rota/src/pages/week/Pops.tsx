@@ -74,7 +74,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
           <button key={at.place.id} type="button" className="srw-pick" onClick={() => onPublish(at)}>
             <Icon name="send" size={15} />
             <span className="grow">
-              <b>{at.place.name}</b>
+              <b><bdi>{at.place.name}</bdi></b>
             </span>
           </button>
         ))}
@@ -125,7 +125,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
               }}
             >
               <span className="grow">
-                <b>{template.name}</b>
+                <b><bdi>{template.name}</bdi></b>
               </span>
               <span className="srw-n">
                 {template.starts}–{template.ends}
@@ -163,11 +163,11 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
   }
   const shift = at.shifts.find((other) => other.id === one.shiftId);
   if (shift === undefined) return null;
-  const about = [span(shift), jobNameOf(setUp, shift)].filter((part) => part !== '').join(', ');
+  const about = say.join(span(shift), jobNameOf(setUp, shift), shift.state === 'cancelled' ? t('week.cancelled', 'Cancelled') : '');
   if (one.kind === 'gap' && !over(at)) {
     const order = candidatesFor({ setUp, data, at, now }, shift, busyThen);
     return (
-      <Pop {...pop} title={`${say.day(shift.day)}, ${span(shift)}`}>
+      <Pop {...pop} title={say.join(say.day(shift.day), span(shift))}>
         <p className="srw-sub srw-under">
           {jobNameOf(setUp, shift) === '' ? t('week.missing', '1 missing') : t('week.gap.about', '{job}, 1 missing', { job: jobNameOf(setUp, shift) })}
         </p>
@@ -185,7 +185,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
             >
               <Face name={candidate.member.name} index={setUp.members.filter((other) => other.placeId === at.place.id).indexOf(candidate.member)} />
               <span className="grow">
-                <b>{candidate.member.name}</b>
+                <b><bdi>{candidate.member.name}</bdi></b>
                 <span className="srw-sub" style={{ display: 'block' }}>
                   {candidate.group === 'open' ? (candidate.agreed === null ? hm(candidate.minutes - shift.minutes) : t('week.hours', '{is} of {agreed}', { is: hm(candidate.minutes - shift.minutes), agreed: hm(candidate.agreed) })) : againstText(t, setUp, candidate)}
                 </span>
@@ -211,7 +211,6 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
     <Pop {...pop} title={member === undefined ? say.day(shift.day) : t('warn.warning.day', '{name}, {day}', { name: member.name, day: say.day(shift.day) })}>
       <p className="srw-sub srw-under">
         {about}
-        {shift.state === 'cancelled' ? `, ${t('week.cancelled', 'Cancelled')}` : ''}
       </p>
       {shownOn(judgement.warnings, shift).filter((warning) => !isKnown(at, warning)).map((warning) => (
         <Banner key={warning.key} tone={warning.level === 'red' ? 'danger' : 'warn'} icon="triangle-alert">

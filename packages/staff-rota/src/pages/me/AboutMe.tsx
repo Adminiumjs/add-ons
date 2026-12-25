@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { api, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { listed, stop } from '../shared/marks.ts';
 import { ME, under } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { useWhere } from '../shared/where.ts';
@@ -69,7 +70,7 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
         <div className="srm-row" style={{ gap: 14 }}>
           <span className="srm-face" aria-hidden="true" style={{ width: 56, height: 56, fontSize: '1.1875rem' }}>{initials(me.name)}</span>
           <div className="srm-grow">
-            <div className="srm-next">{me.name}</div>
+            <div className="srm-next"><bdi>{me.name}</bdi></div>
             <p>{[say.list(places), say.list(jobNames)].filter((one) => one !== '').join(' · ')}</p>
             {contacts.map((one) => (
               <p key={one.place}>{places.length > 1 ? t('me.about.leadAt', 'Your lead at {place}: {name}', one) : t('me.about.lead', 'Your lead: {name}', { name: one.name })}</p>
@@ -81,7 +82,7 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
         <section className="srm-card" style={{ borderColor: 'var(--warn)' }}>
           <div className="srm-tight">
             <Notice tone="warn" icon="cloud-upload" title={unsent.length > 0 ? t('me.unsent', '{count, plural, one {One tap is not sent yet.} other {# taps are not sent yet.}}', { count: unsent.length }) : t('me.about.unsent', 'Something you wrote is not sent yet.')}>
-              {unsent.length === 0 ? null : `${unsent.map((one) => `${kindWord(t, one.kind)} ${clockAt(zone, one.at)}`).join(', ')}. `}
+              {unsent.length === 0 ? null : `${listed(t, unsent.map((one) => `${kindWord(t, one.kind)} ${clockAt(zone, one.at)}`))}${stop(t)} `}
               {t('me.about.stay', 'Stay signed in on this phone until it is sent: signing out throws it away.')}
             </Notice>
             <Press icon="send" onClick={() => void phone.queue.send().then(() => (phone.queue.busy() ? tell(t('me.about.still', 'Still no connection.')) : tell(t('me.wrong.sent', 'Sent.'))))}>{t('me.sendNow', 'Send it now')}</Press>
