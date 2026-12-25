@@ -121,6 +121,12 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
     }
   });
 
+  it('tomorrow’s round can be let out as it stands', async () => {
+    const round = (await world.rows(T('runs'))).find((one) => one['state'] === 'planning')!;
+    ok(await world.change(T('runs'), round['id'], { state: 'ready' }, await world.hire('Delivery planner')));
+    expect(await world.row(T('runs'), round['id'])).toMatchObject({ state: 'ready', driver_id: 'sample-ruth', drove_id: 'sample-ruth' });
+  });
+
   it('goes as a whole, and leaves nothing', async () => {
     await remove(false);
     await clean();

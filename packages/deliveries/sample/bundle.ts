@@ -233,7 +233,8 @@ NORTH.forEach((one, at) => ride(north, one, at + 1, stillOpen.includes(one) ? Ma
 
 /* ── tomorrow, and what waits ────────────────────────────────────────── */
 
-runs.push({ '@label': 'run-next', name: say(NAMES.extra), number: 1, vehicle_id: ref('van-white'), depot_id: ref('depot'), state: 'planning', created_at: ago(95), ...nextOut((day) => ({ day, starts_at: clock(day, 8 * 60), ends_at: clock(day, 14 * 60) })) });
+// It has its driver already: Adminium lets nobody be chosen who has no account here, and the sample's drivers have none.
+runs.push({ '@label': 'run-next', name: say(NAMES.extra), number: 1, vehicle_id: ref('van-white'), driver_id: accountOf('ruth'), depot_id: ref('depot'), state: 'planning', created_at: ago(95), ...nextOut((day) => ({ day, starts_at: clock(day, 8 * 60), ends_at: clock(day, 14 * 60) })) });
 const wished = (one: Stop, day: Row): Row => ({ wanted_day: day, ...(one.window === undefined ? {} : { window_from: clock(day, one.window[0] * 60), window_to: clock(day, one.window[1] * 60) }) });
 NEXT.forEach((one, at) => add(`stop-next-${String(at + 1)}`, one, { '@day': -1, '@time': '11:20' }, { settings_id: ref('settings'), state: 'planned', run_id: ref('run-next'), position: at + 1, placed_name: OFFICE, placed_at: ago(92), ...nextOut((day) => wished(one, day)) }));
 WAITING.forEach((one, at) => add(`stop-waits-${String(at + 1)}`, one, ago(205 + at * 47), { settings_id: ref('settings'), state: 'waiting', ...(one.day === 'next' ? nextOut((day) => wished(one, day)) : wished(one, { '@day': 5 })) }));
