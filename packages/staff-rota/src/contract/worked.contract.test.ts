@@ -42,7 +42,7 @@ describe.each(ENGINES)('hours as they were worked: %s', (engine) => {
   };
 
   beforeAll(async () => {
-    world = await openWorld({ engine, file: 40, now: NOW });
+    world = await openWorld({ engine, file: 6, now: NOW });
     crew = await crewOf(world);
   });
   afterAll(async () => world?.close());

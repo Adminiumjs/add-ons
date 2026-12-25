@@ -18,7 +18,7 @@ import { agree, loadOld } from '../pages/hours/old-hours/old.ts';
 import { piecesIn, type Line } from '../pages/hours/weeks/rows.ts';
 import { clockAt } from '../pages/week/when.ts';
 import { crewOf, type At, type Crew } from './crew.ts';
-import { ENGINES, openWorld, type Caller, type Reply, type Row, type World } from './harness.ts';
+import { ENGINES, openWorld, type Caller, type Reply, type Row, type World, until } from './harness.ts';
 
 /** Thursday 1 April. The clocks went forward in the night to Sunday 28 March. */
 const NOW = Date.parse(wall('2027-04-01 09:00'));
@@ -117,7 +117,7 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
   };
 
   beforeAll(async () => {
-    world = await openWorld({ engine, file: 18, now: NOW });
+    world = await openWorld({ engine, file: 18, now: Date.parse(wall('2027-03-22 07:00')) });
     crew = await crewOf(world);
     ports = { pia: portsOf(world, crew.pia), pat: portsOf(world, crew.pat), lena: portsOf(world, crew.lena), kai: portsOf(world, crew.kai), mia: portsOf(world, crew.mia), jon: portsOf(world, crew.jon) };
     for (const [at, personnel_no] of [['jon@A', '102'], ['mia@A', '103'], ['olga@A', '104'], ['lena@A', '101']] as const) expect((await world.save('member_pay', { member_id: crew.id(at), personnel_no }, undefined, crew.pia)).status).toBe(201);
@@ -130,7 +130,15 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
       ['kai@A', 'in', '2027-03-26 08:00'],
       ['jon@A', 'in', '2027-03-27 22:00'], ['jon@A', 'break', '2027-03-28 01:00'], ['jon@A', 'back', '2027-03-28 01:30'], ['jon@A', 'out', '2027-03-28 06:00'],
       ['mia@A', 'in', '2027-03-31 08:00'], ['mia@A', 'out', '2027-03-31 12:00'],
-    ] as const) await tap(at, kind, when);
+    ] as const) {
+      // Each arrives when it is pressed: what comes days later is a question of its own.
+      await world.clock(Date.parse(wall(when)));
+      await tap(at, kind, when);
+    }
+    await world.clock(NOW);
+    // Adminium asks by itself about the Out that never came.
+    await until(async () => ((await world.rows('stints')).some((one) => one['state'] === 'running') ? undefined : true), 'the question about a forgotten out', 90_000);
+    for (const one of [crew.pia, crew.pat, crew.lena, crew.kai, crew.mia, crew.jon]) await one.stay();
     // Olga has left since.
     expect((await world.change('members', crew.id('olga@A'), { active: false }, crew.pia)).status).toBe(200);
     own = { pia: await loadSetUp(ports.pia, { userId: crew.pia.id, planner: true }), lena: await loadSetUp(ports.lena, { userId: crew.lena.id, planner: false }), kai: await loadSetUp(ports.kai, { userId: crew.kai.id, planner: false }) };
