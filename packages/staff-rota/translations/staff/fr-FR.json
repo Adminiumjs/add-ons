@@ -1376,5 +1376,18 @@
   "me.wrong.which": "Quel jour ?",
   "me.yourShift": "Votre créneau",
   "me.yourShift.line": "Votre créneau {time}, {where}",
-  "me.yourWeek": "Votre semaine"
+  "me.yourWeek": "Votre semaine",
+  "week.publish.noMail": "Personne ici n’a d’adresse e-mail pour recevoir un message.",
+  "week.unsent": "{count, plural, one {# personne n’a reçu aucun e-mail.} other {# personnes n’ont reçu aucun e-mail.}}",
+  "week.unsent.all": "Tous les messages",
+  "week.unsent.who": "Prévenez autrement : {names}",
+  "setup.messages": "Messages",
+  "setup.messages.sent": "Qui a reçu quel message",
+  "setup.messages.what": "Et qui aucun e-mail n’a pu joindre.",
+  "me.mails": "E-mails sur les créneaux à pourvoir, les échanges et les réponses",
+  "me.mails.always": "Quand une semaine est publiée, qu’un de vos créneaux change ou qu’il manque quelque chose dans vos heures, vous en recevez toujours un. Ils arrivent dans la langue dans laquelle vous utilisez Adminium.",
+  "me.mails.failed": "Cela n’a pas été enregistré. Réessayez.",
+  "me.mails.no": "Non",
+  "me.mails.none": "Votre adresse n’est pas encore ici. Dites-le à votre responsable.",
+  "me.mails.yes": "Oui"
 }

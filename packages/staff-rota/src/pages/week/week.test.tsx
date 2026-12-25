@@ -215,6 +215,26 @@ describe('publishing', () => {
     expect(JSON.parse(String(world.tables['week_private']![0]!['published_as']))).toHaveLength(1);
   });
 
+  it('whoever sets up the rota reads how many a mail reaches, by their address and not by their account', async () => {
+    setTheWeek();
+    seed('shifts', [shift(1, 2, '2027-06-14', '10:00', '16:00'), shift(2, 3, '2027-06-15', '10:00', '16:00')]);
+    seed('person_contact', [{ id: 1, person_id: 2, email: null }, { id: 2, person_id: 3, email: 'olga@early-shift.dev' }]);
+    as('u-selin', true);
+    world.splat = 'staff-rota-week/publish/1';
+    render(<Page />);
+    await screen.findByRole('heading', { name: '1 person gets a message.' });
+  });
+
+  it('whom no mail reached is named once the week is out, to whoever sets up the rota', async () => {
+    setTheWeek({ published: true });
+    seed('messages', [{ id: 1, kind: 'week_out', week_id: 1, person_id: 2, status: 'skipped' }, { id: 2, kind: 'week_out', week_id: 1, person_id: 3, status: 'sent' }]);
+    as('u-selin', true);
+    world.splat = 'staff-rota-week/publish/1';
+    render(<Page />);
+    await screen.findByText('No mail reached 1 person.');
+    await screen.findByText(/Tell them in another way: Tom R\./);
+  });
+
   it('a warning is passed with "I know" before it goes out, and who knew is kept', async () => {
     setTheWeek();
     as('u-lena');

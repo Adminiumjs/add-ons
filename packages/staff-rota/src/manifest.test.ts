@@ -121,7 +121,7 @@ describe('what a shift and a week give away', () => {
   });
 
   it('nothing on a shift says that it was another one before', () => {
-    expect(refs('shifts').sort()).toEqual(['id', ...seen, 'user_id', 'backwards', 'shown'].sort());
+    expect(refs('shifts').sort()).toEqual(['id', ...seen, 'user_id', 'backwards', 'shown', 'place_no', 'job_no', 'fits_whom'].sort());
     // Whoever leads one place reads another as staff: columns add up, so both have the same list.
     for (const key of ['lead', 'staff']) expect(role(key).limits['shifts']!['readable']).toEqual(seen);
     for (const one of columns('shifts').slice(1)) expect((one['rules'] as Doc)['history'], String(one['ref'])).toBe('audit');

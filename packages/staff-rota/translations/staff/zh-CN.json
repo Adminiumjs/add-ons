@@ -401,7 +401,7 @@
   "hours.form.time": "时间请写成 14:30。",
   "hours.form.to": "到",
   "hours.form.what": "发生了什么？",
-  "hours.form.words": "至少三个词",
+  "hours.form.words": "至少四个字",
   "hours.head.act": "操作",
   "hours.head.day": "日期",
   "hours.head.difference": "差额",
@@ -1376,5 +1376,18 @@
   "me.wrong.which": "哪一天？",
   "me.yourShift": "你的班次",
   "me.yourShift.line": "你的班次 {time}，{where}",
-  "me.yourWeek": "你的一周"
+  "me.yourWeek": "你的一周",
+  "week.publish.noMail": "这里没有人有邮箱可接收消息。",
+  "week.unsent": "{count, plural, other {有 # 名员工没有收到邮件。}}",
+  "week.unsent.all": "所有消息",
+  "week.unsent.who": "请用其他方式告知：{names}",
+  "setup.messages": "消息",
+  "setup.messages.sent": "谁收到了什么消息",
+  "setup.messages.what": "以及哪些人无法收到邮件。",
+  "me.mails": "关于空缺班次、换班和答复的邮件",
+  "me.mails.always": "周排班发布、你的班次有变动或你的工时有缺时，你始终会收到邮件。邮件使用你在 Adminium 中选择的语言。",
+  "me.mails.failed": "没有保存。请重试。",
+  "me.mails.no": "否",
+  "me.mails.none": "这里还没有你的邮箱地址。请告诉你的负责人。",
+  "me.mails.yes": "是"
 }

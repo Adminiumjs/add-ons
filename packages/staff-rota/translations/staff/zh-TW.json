@@ -401,7 +401,7 @@
   "hours.form.time": "時間請寫成 14:30。",
   "hours.form.to": "到",
   "hours.form.what": "發生了什麼？",
-  "hours.form.words": "至少三個詞",
+  "hours.form.words": "至少四個字",
   "hours.head.act": "操作",
   "hours.head.day": "日期",
   "hours.head.difference": "差額",
@@ -1376,5 +1376,18 @@
   "me.wrong.which": "哪一天？",
   "me.yourShift": "您的班次",
   "me.yourShift.line": "您的班次 {time}，{where}",
-  "me.yourWeek": "您的一週"
+  "me.yourWeek": "您的一週",
+  "week.publish.noMail": "這裡沒有人有電子郵件可接收訊息。",
+  "week.unsent": "{count, plural, other {有 # 名員工沒有收到郵件。}}",
+  "week.unsent.all": "所有訊息",
+  "week.unsent.who": "請用其他方式告知：{names}",
+  "setup.messages": "訊息",
+  "setup.messages.sent": "誰收到了什麼訊息",
+  "setup.messages.what": "以及哪些人無法收到郵件。",
+  "me.mails": "關於空班、換班和回覆的郵件",
+  "me.mails.always": "週班表發布、您的班次有異動或您的工時有缺時，您一律會收到郵件。郵件使用您在 Adminium 中選擇的語言。",
+  "me.mails.failed": "沒有儲存。請重試。",
+  "me.mails.no": "否",
+  "me.mails.none": "這裡還沒有您的電子郵件地址。請告訴您的負責人。",
+  "me.mails.yes": "是"
 }

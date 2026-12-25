@@ -23,6 +23,7 @@ export const ask = {
   jobs: (): Question => ({ table: 'jobs', filter: [], sort: [{ column: 'position', direction: 'asc' }] }),
   trained: (memberIds: readonly string[]): Question => ({ table: 'member_jobs', filter: [among('member_id', memberIds)] }),
   details: (memberIds: readonly string[]): Question => ({ table: 'member_private', filter: [among('member_id', memberIds)] }),
+  mails: (personId: string): Question => ({ table: 'person_contact', filter: [is('person_id', keyIn(personId) as string)] }),
   people: (): Question => ({ table: 'people', filter: [], sort: [{ column: 'id', direction: 'asc' }] }),
   shifts: (memberIds: readonly string[], first: string, last: string): Question => ({ table: 'shifts', filter: [among('member_id', memberIds), OUT, from('day', first), until('day', last)], sort: byStart }),
   colleagues: (placeIds: readonly string[], first: string, last: string): Question => ({ table: 'shifts', filter: [among('place_id', placeIds), OUT, is('state', 'assigned'), from('day', first), until('day', last)], sort: byStart }),

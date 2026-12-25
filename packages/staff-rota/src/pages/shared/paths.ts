@@ -15,5 +15,6 @@ export const OLD_HOURS = at('old-hours');
 export const PLACES = '/p/staff-rota-places';
 export const JOBS = '/p/staff-rota-jobs';
 export const SHIFT_TEMPLATES = '/p/staff-rota-shift-templates';
+export const MESSAGES = '/p/staff-rota-messages';
 /** What follows a screen's own address: `<screen>/<rest>`. */
 export const under = (screen: string, ...parts: readonly string[]): string => [screen, ...parts.map(encodeURIComponent)].join('/');

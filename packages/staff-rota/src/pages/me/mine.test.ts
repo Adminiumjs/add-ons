@@ -49,6 +49,13 @@ describe('the clock', () => {
     expect(clockNow(forgot, stays, [], NOW).state).toBe('out');
     expect(clockNow(forgot, stays, [], NOW, new Set(['4']))).toMatchObject({ state: 'in', inSince: NOW - 10 * HOUR });
   });
+  it('goes by the running stay where no press ever moved the clock, as in the example data', () => {
+    const stays = (more: Record<string, unknown> = {}) => staysIn(me(), [{ id: 4, member_id: 1, day: '2027-06-09', in_at: iso(NOW - HOUR), state: 'running', ...more }] as never);
+    expect(clockNow(me(), stays(), [], NOW)).toMatchObject({ state: 'in', inSince: NOW - HOUR });
+    expect(clockNow(me(), stays({ break_since: iso(NOW - MINUTE) }), [], NOW)).toMatchObject({ state: 'break', since: NOW - MINUTE, inSince: NOW - HOUR });
+    expect(clockNow(me(), stays(), [press('out', NOW)], NOW).state).toBe('out');
+    expect(clockNow(me({ since: iso(NOW - MINUTE) }), stays(), [], NOW).state).toBe('out');
+  });
   it('in again within two minutes: as if they had never gone', () => {
     const presses = [press('in', NOW - 5 * HOUR), press('out', NOW - MINUTE), press('in', NOW)];
     expect(clockNow(me(), [], presses, NOW + 1000)).toMatchObject({ state: 'in', inSince: NOW - 5 * HOUR });

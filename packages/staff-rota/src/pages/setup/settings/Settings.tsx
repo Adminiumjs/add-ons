@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { useNavigate, type AddOnTranslate } from '../../shared/host.ts';
 import { listed } from '../../shared/marks.ts';
-import { JOBS, OLD_HOURS, PLACES, SETTINGS, TABLETS, under } from '../../shared/paths.ts';
+import { JOBS, MESSAGES, OLD_HOURS, PLACES, SETTINGS, TABLETS, under } from '../../shared/paths.ts';
 import { hasTablets } from '../../shared/pin-door.ts';
 import { useSaid } from '../../shared/PageFrame.tsx';
 import { Btn } from '../../hours/parts.tsx';
@@ -131,6 +131,10 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
                       <Btn onClick={() => void go({ to: JOBS })}>{t('setup.jobs', 'Jobs')}</Btn>
                     </div>
                   </div>
+                </section>
+                <section className="srh-card pad" data-part="messages">
+                  <h2 className="srh-h2" style={{ paddingBottom: 12 }}>{t('setup.messages', 'Messages')}</h2>
+                  <Line title={t('setup.messages.sent', 'Who was told what')} text={t('setup.messages.what', 'And whom no mail could reach.')} end={<Btn onClick={() => void go({ to: MESSAGES })}>{t('setup.open', 'Open')}</Btn>} />
                 </section>
                 <section className="srh-card pad" data-part="clock-out">
                   <h2 className="srh-h2" style={{ paddingBottom: 12 }}>{t('setup.clock', 'Ask about a missing clock-out')}</h2>

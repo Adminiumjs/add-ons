@@ -1376,5 +1376,18 @@
   "me.wrong.which": "Hvilken dag?",
   "me.yourShift": "Din vagt",
   "me.yourShift.line": "Din vagt {time}, {where}",
-  "me.yourWeek": "Din uge"
+  "me.yourWeek": "Din uge",
+  "week.publish.noMail": "Ingen her har en e-mailadresse, der kan få en besked.",
+  "week.unsent": "{count, plural, one {# person har ikke fået en e-mail.} other {# personer har ikke fået en e-mail.}}",
+  "week.unsent.all": "Alle beskeder",
+  "week.unsent.who": "Sig det på en anden måde: {names}",
+  "setup.messages": "Beskeder",
+  "setup.messages.sent": "Hvem der fik hvilken besked",
+  "setup.messages.what": "Og hvem ingen e-mail kunne nå.",
+  "me.mails": "E-mails om ledige vagter, bytte og svar",
+  "me.mails.always": "Når en uge bliver offentliggjort, en af dine vagter bliver ændret, eller der mangler noget i dine timer, får du altid en. De kommer på det sprog, du bruger Adminium på.",
+  "me.mails.failed": "Det blev ikke gemt. Prøv igen.",
+  "me.mails.no": "Nej",
+  "me.mails.none": "Der står ingen adresse på dig her endnu. Sig det til din leder.",
+  "me.mails.yes": "Ja"
 }

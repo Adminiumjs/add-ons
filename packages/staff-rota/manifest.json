@@ -946,7 +946,7 @@
               "zh-CN": "设置进行到",
               "zh-TW": "設定進行到"
             },
-            "default": "place",
+            "nullable": true,
             "rules": {
               "enumLabels": {
                 "labels": {
@@ -2366,6 +2366,37 @@
             }
           },
           {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 12,
+            "label": {
+              "en-US": "Language of the mails",
+              "de-DE": "Sprache der E-Mails",
+              "fr-FR": "Langue des e-mails",
+              "da-DK": "E-mailenes sprog",
+              "cs-CZ": "Jazyk e-mailů",
+              "ar-EG": "لغة الرسائل",
+              "zh-CN": "邮件语言",
+              "zh-TW": "郵件語言"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "mails",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Mails about open shifts and swaps",
+              "de-DE": "E-Mails über offene Schichten und Tausch",
+              "fr-FR": "E-mails sur les créneaux à pourvoir et les échanges",
+              "da-DK": "E-mails om ledige vagter og bytte",
+              "cs-CZ": "E-maily o volných směnách a výměnách",
+              "ar-EG": "رسائل عن الورديات الشاغرة والتبديل",
+              "zh-CN": "关于空缺班次和换班的邮件",
+              "zh-TW": "關於空班和換班的郵件"
+            }
+          },
+          {
             "ref": "started_on",
             "type": "date",
             "label": {
@@ -2648,6 +2679,102 @@
               "ar-EG": "المهمة",
               "zh-CN": "岗位",
               "zh-TW": "崗位"
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place",
+              "de-DE": "Standort",
+              "fr-FR": "Lieu",
+              "da-DK": "Arbejdssted",
+              "cs-CZ": "Pracoviště",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "member_id",
+                "from": "place_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "place_no",
+            "type": "int",
+            "label": {
+              "en-US": "Place, as a number",
+              "de-DE": "Standort, als Zahl",
+              "fr-FR": "Lieu, en nombre",
+              "da-DK": "Arbejdssted, som tal",
+              "cs-CZ": "Pracoviště, číslem",
+              "ar-EG": "الموقع، رقمًا",
+              "zh-CN": "地点（数字）",
+              "zh-TW": "地點（數字）"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "place_id",
+                "from": "id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "job_no",
+            "type": "int",
+            "label": {
+              "en-US": "Job, as a number",
+              "de-DE": "Bereich, als Zahl",
+              "fr-FR": "Poste, en nombre",
+              "da-DK": "Funktion, som tal",
+              "cs-CZ": "Pozice, číslem",
+              "ar-EG": "المهمة، رقمًا",
+              "zh-CN": "岗位（数字）",
+              "zh-TW": "崗位（數字）"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "job_id",
+                "from": "id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "fits_whom",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Can take",
+              "de-DE": "Kann übernehmen",
+              "fr-FR": "Peut prendre",
+              "da-DK": "Kan tage",
+              "cs-CZ": "Může převzít",
+              "ar-EG": "يمكنه تولّي",
+              "zh-CN": "可接",
+              "zh-TW": "可接"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "join": [
+                  "place_no",
+                  "-",
+                  "job_no"
+                ]
+              }
             }
           }
         ]
@@ -4361,6 +4488,83 @@
               },
               "history": "audit"
             }
+          },
+          {
+            "ref": "place_no",
+            "type": "int",
+            "label": {
+              "en-US": "Place, as a number",
+              "de-DE": "Standort, als Zahl",
+              "fr-FR": "Lieu, en nombre",
+              "da-DK": "Arbejdssted, som tal",
+              "cs-CZ": "Pracoviště, číslem",
+              "ar-EG": "الموقع، رقمًا",
+              "zh-CN": "地点（数字）",
+              "zh-TW": "地點（數字）"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "place_id",
+                "from": "id",
+                "mode": "always"
+              },
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "job_no",
+            "type": "int",
+            "label": {
+              "en-US": "Job, as a number",
+              "de-DE": "Bereich, als Zahl",
+              "fr-FR": "Poste, en nombre",
+              "da-DK": "Funktion, som tal",
+              "cs-CZ": "Pozice, číslem",
+              "ar-EG": "المهمة، رقمًا",
+              "zh-CN": "岗位（数字）",
+              "zh-TW": "崗位（數字）"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "job_id",
+                "from": "id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "fits_whom",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Who can take it",
+              "de-DE": "Wer sie übernehmen kann",
+              "fr-FR": "Qui peut le prendre",
+              "da-DK": "Hvem der kan tage den",
+              "cs-CZ": "Kdo ji může převzít",
+              "ar-EG": "من يمكنه تولّيها",
+              "zh-CN": "谁可以接",
+              "zh-TW": "誰可以接"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "join": [
+                  "place_no",
+                  "-",
+                  "job_no"
+                ]
+              },
+              "history": "audit"
+            }
           }
         ]
       },
@@ -4741,6 +4945,129 @@
               "zh-TW": "異動前的休息（分鐘）"
             },
             "nullable": true
+          },
+          {
+            "ref": "begins_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Shift begins",
+              "de-DE": "Schicht beginnt",
+              "fr-FR": "Début du créneau",
+              "da-DK": "Vagten begynder",
+              "cs-CZ": "Začátek směny",
+              "ar-EG": "بداية الوردية",
+              "zh-CN": "班次开始",
+              "zh-TW": "班次開始"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "shift_id",
+                "from": "starts_at",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "soon",
+            "type": "int",
+            "label": {
+              "en-US": "Of the next hours",
+              "de-DE": "In den nächsten Stunden",
+              "fr-FR": "Dans les prochaines heures",
+              "da-DK": "I de næste timer",
+              "cs-CZ": "V nejbližších hodinách",
+              "ar-EG": "في الساعات القادمة",
+              "zh-CN": "接下来几小时",
+              "zh-TW": "接下來幾小時"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "and": [
+                          {
+                            "gte": [
+                              {
+                                "coalesce": [
+                                  {
+                                    "hoursBetween": [
+                                      "created_at",
+                                      "was_starts"
+                                    ]
+                                  },
+                                  -1
+                                ]
+                              },
+                              0
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "coalesce": [
+                                  {
+                                    "hoursBetween": [
+                                      "created_at",
+                                      "was_starts"
+                                    ]
+                                  },
+                                  999
+                                ]
+                              },
+                              18
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "and": [
+                          {
+                            "gte": [
+                              {
+                                "coalesce": [
+                                  {
+                                    "hoursBetween": [
+                                      "created_at",
+                                      "begins_at"
+                                    ]
+                                  },
+                                  -1
+                                ]
+                              },
+                              0
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "coalesce": [
+                                  {
+                                    "hoursBetween": [
+                                      "created_at",
+                                      "begins_at"
+                                    ]
+                                  },
+                                  999
+                                ]
+                              },
+                              18
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
           },
           {
             "ref": "created_at",
@@ -9161,17 +9488,145 @@
           },
           {
             "ref": "kind",
-            "type": "text",
-            "maxLength": 40,
+            "type": "enum",
+            "enum": [
+              "week",
+              "changed",
+              "changed-soon",
+              "open",
+              "swap",
+              "decide",
+              "yes",
+              "no",
+              "missing",
+              "hours",
+              "hours-no"
+            ],
             "label": {
-              "en-US": "Kind",
-              "de-DE": "Art",
-              "fr-FR": "Type",
-              "da-DK": "Type",
-              "cs-CZ": "Druh",
-              "ar-EG": "النوع",
-              "zh-CN": "类型",
-              "zh-TW": "類型"
+              "en-US": "What it says",
+              "de-DE": "Was darin steht",
+              "fr-FR": "Ce qu’il dit",
+              "da-DK": "Hvad der står",
+              "cs-CZ": "Co v ní stojí",
+              "ar-EG": "مضمونها",
+              "zh-CN": "内容",
+              "zh-TW": "內容"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "week": {
+                    "en-US": "The week is out",
+                    "de-DE": "Die Woche ist veröffentlicht",
+                    "fr-FR": "La semaine est publiée",
+                    "da-DK": "Ugen er offentliggjort",
+                    "cs-CZ": "Týden je zveřejněný",
+                    "ar-EG": "نُشر الأسبوع",
+                    "zh-CN": "周排班已发布",
+                    "zh-TW": "週班表已發布"
+                  },
+                  "changed": {
+                    "en-US": "Shifts changed",
+                    "de-DE": "Schichten geändert",
+                    "fr-FR": "Créneaux modifiés",
+                    "da-DK": "Vagter ændret",
+                    "cs-CZ": "Směny změněny",
+                    "ar-EG": "تغيّرت الورديات",
+                    "zh-CN": "班次有变动",
+                    "zh-TW": "班次有異動"
+                  },
+                  "changed-soon": {
+                    "en-US": "A shift of today changed",
+                    "de-DE": "Eine Schicht von heute geändert",
+                    "fr-FR": "Un créneau du jour a changé",
+                    "da-DK": "En vagt i dag er ændret",
+                    "cs-CZ": "Změněna dnešní směna",
+                    "ar-EG": "تغيّرت وردية اليوم",
+                    "zh-CN": "今天的班次有变动",
+                    "zh-TW": "今天的班次有異動"
+                  },
+                  "open": {
+                    "en-US": "A shift is open",
+                    "de-DE": "Eine Schicht ist offen",
+                    "fr-FR": "Un créneau est à pourvoir",
+                    "da-DK": "En vagt er ledig",
+                    "cs-CZ": "Je volná směna",
+                    "ar-EG": "وردية شاغرة",
+                    "zh-CN": "有空缺班次",
+                    "zh-TW": "有空班"
+                  },
+                  "swap": {
+                    "en-US": "A swap needs them",
+                    "de-DE": "Ein Tausch wartet auf die Person",
+                    "fr-FR": "Un échange attend cette personne",
+                    "da-DK": "Et bytte venter på personen",
+                    "cs-CZ": "Výměna čeká na tuto osobu",
+                    "ar-EG": "تبديل بانتظار الموظف",
+                    "zh-CN": "有换班等该员工答复",
+                    "zh-TW": "有換班等該員工回覆"
+                  },
+                  "decide": {
+                    "en-US": "A request waits for the lead",
+                    "de-DE": "Eine Anfrage wartet auf die Leitung",
+                    "fr-FR": "Une demande attend le responsable",
+                    "da-DK": "En anmodning venter på lederen",
+                    "cs-CZ": "Žádost čeká na vedení",
+                    "ar-EG": "طلب بانتظار المشرف",
+                    "zh-CN": "有申请等负责人处理",
+                    "zh-TW": "有申請等負責人處理"
+                  },
+                  "yes": {
+                    "en-US": "Their request was approved",
+                    "de-DE": "Die Anfrage wurde genehmigt",
+                    "fr-FR": "La demande a été validée",
+                    "da-DK": "Anmodningen blev godkendt",
+                    "cs-CZ": "Žádost byla schválena",
+                    "ar-EG": "اعتُمد الطلب",
+                    "zh-CN": "申请已批准",
+                    "zh-TW": "申請已核准"
+                  },
+                  "no": {
+                    "en-US": "Their request was refused",
+                    "de-DE": "Die Anfrage wurde abgelehnt",
+                    "fr-FR": "La demande a été refusée",
+                    "da-DK": "Anmodningen blev afvist",
+                    "cs-CZ": "Žádost byla odmítnuta",
+                    "ar-EG": "رُفض الطلب",
+                    "zh-CN": "申请被拒绝",
+                    "zh-TW": "申請被拒絕"
+                  },
+                  "missing": {
+                    "en-US": "Hours are missing",
+                    "de-DE": "Stunden fehlen",
+                    "fr-FR": "Il manque des heures",
+                    "da-DK": "Der mangler timer",
+                    "cs-CZ": "Chybí hodiny",
+                    "ar-EG": "ساعات ناقصة",
+                    "zh-CN": "工时有缺",
+                    "zh-TW": "工時有缺"
+                  },
+                  "hours": {
+                    "en-US": "Their hours were changed",
+                    "de-DE": "Die Stunden wurden geändert",
+                    "fr-FR": "Les heures ont été modifiées",
+                    "da-DK": "Timerne blev ændret",
+                    "cs-CZ": "Hodiny byly změněny",
+                    "ar-EG": "تغيّرت الساعات",
+                    "zh-CN": "工时已更改",
+                    "zh-TW": "工時已更改"
+                  },
+                  "hours-no": {
+                    "en-US": "A correction was refused",
+                    "de-DE": "Eine Korrektur wurde abgelehnt",
+                    "fr-FR": "Une correction a été refusée",
+                    "da-DK": "En rettelse blev afvist",
+                    "cs-CZ": "Oprava byla odmítnuta",
+                    "ar-EG": "رُفض تصحيح",
+                    "zh-CN": "更正被拒绝",
+                    "zh-TW": "更正被拒絕"
+                  }
+                }
+              }
             }
           },
           {
@@ -9355,6 +9810,22 @@
             "nullable": true
           },
           {
+            "ref": "contact_id",
+            "type": "fk",
+            "references": "person_contact",
+            "label": {
+              "en-US": "Goes to",
+              "de-DE": "Geht an",
+              "fr-FR": "Destinataire",
+              "da-DK": "Går til",
+              "cs-CZ": "Komu",
+              "ar-EG": "المرسل إليه",
+              "zh-CN": "收件人",
+              "zh-TW": "收件人"
+            },
+            "nullable": true
+          },
+          {
             "ref": "person_id",
             "type": "fk",
             "references": "people",
@@ -9367,6 +9838,29 @@
               "ar-EG": "الموظف",
               "zh-CN": "员工",
               "zh-TW": "員工"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "contact_id",
+                "from": "person_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place",
+              "de-DE": "Standort",
+              "fr-FR": "Lieu",
+              "da-DK": "Arbejdssted",
+              "cs-CZ": "Pracoviště",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
             },
             "nullable": true
           },
@@ -9449,6 +9943,28 @@
               "zh-TW": "出勤時段"
             },
             "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at",
+              "de-DE": "Angelegt am",
+              "fr-FR": "Créé le",
+              "da-DK": "Oprettet den",
+              "cs-CZ": "Vytvořeno",
+              "ar-EG": "وقت الإنشاء",
+              "zh-CN": "创建时间",
+              "zh-TW": "建立時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
           }
         ]
       },
@@ -10128,7 +10644,8 @@
         "page:@staff-rota-old-hours:view",
         "page:@staff-rota-places:view",
         "page:@staff-rota-jobs:view",
-        "page:@staff-rota-shift-templates:view"
+        "page:@staff-rota-shift-templates:view",
+        "page:@staff-rota-messages:view"
       ],
       "limits": {
         "members": {
@@ -10771,6 +11288,7 @@
         "table:@person_private:read_pii",
         "table:@person_contact:read",
         "table:@person_contact:read_pii",
+        "table:@person_contact:update",
         "table:@member_private:read",
         "table:@member_private:read_pii",
         "table:@member_pay:read",
@@ -10844,8 +11362,16 @@
             "read": {
               "reach": "own",
               "by": "user_id"
+            },
+            "update": {
+              "reach": "own",
+              "by": "user_id"
             }
-          }
+          },
+          "writable": [
+            "mails",
+            "language"
+          ]
         },
         "member_private": {
           "rows": {
@@ -11283,6 +11809,33 @@
       "bindings": {
         "rows": "shift_templates"
       }
+    },
+    {
+      "ref": "staff-rota-messages",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.staff-rota.page.messages",
+        "fallback": "Messages"
+      },
+      "titles": {
+        "en-US": "Messages",
+        "de-DE": "Nachrichten",
+        "fr-FR": "Messages",
+        "da-DK": "Beskeder",
+        "cs-CZ": "Zprávy",
+        "ar-EG": "الرسائل",
+        "zh-CN": "消息",
+        "zh-TW": "訊息"
+      },
+      "nav": {
+        "group": "manifest:staff-rota",
+        "icon": "mail",
+        "order": 88,
+        "offRail": true
+      },
+      "bindings": {
+        "rows": "messages"
+      }
     }
   ],
   "seeds": [
@@ -11293,6 +11846,5100 @@
           "texts_on": false
         }
       ]
+    }
+  ],
+  "sampleData": {
+    "file": "seeds/staff-rota.sample.json"
+  },
+  "outbox": {
+    "table": "messages",
+    "columns": {
+      "kind": "kind",
+      "status": "status",
+      "to": "to_address",
+      "language": "language",
+      "due": "due",
+      "sentAt": "sent_at",
+      "error": "error",
+      "skipReason": "skip_reason",
+      "repeatKey": "repeat_key"
+    },
+    "links": {
+      "contact": "contact_id",
+      "person": "person_id",
+      "place": "place_id",
+      "week": "week_id",
+      "shift": "shift_id",
+      "request": "request_id",
+      "correction": "correction_id",
+      "stint": "stint_id"
+    },
+    "recipient": {
+      "via": "contact_id",
+      "table": "person_contact",
+      "email": "email",
+      "language": "language",
+      "optIn": "mails"
+    },
+    "settings": {
+      "table": "settings",
+      "name": "business_name"
+    },
+    "kinds": {
+      "week": "staff-rota-week",
+      "changed": "staff-rota-changed",
+      "changed-soon": "staff-rota-changed-soon",
+      "open": "staff-rota-open",
+      "swap": "staff-rota-swap",
+      "decide": "staff-rota-decide",
+      "yes": "staff-rota-yes",
+      "no": "staff-rota-no",
+      "missing": "staff-rota-missing",
+      "hours": "staff-rota-hours",
+      "hours-no": "staff-rota-hours-no"
+    },
+    "classes": {
+      "week": "service",
+      "changed": "service",
+      "changed-soon": "service",
+      "open": "service",
+      "swap": "service",
+      "decide": "service",
+      "yes": "service",
+      "no": "service",
+      "missing": "service",
+      "hours": "service",
+      "hours-no": "service"
+    },
+    "producers": [
+      {
+        "kind": "week",
+        "link": "week_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "onChange": {
+          "table": "weeks",
+          "column": "state",
+          "to": "published"
+        },
+        "each": {
+          "from": "id",
+          "through": [
+            {
+              "table": "shifts",
+              "from": "week_id",
+              "to": "person_id",
+              "where": [
+                {
+                  "column": "state",
+                  "in": [
+                    "assigned"
+                  ]
+                }
+              ]
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "changed",
+        "link": "person_id",
+        "onCreate": {
+          "table": "shift_notes",
+          "via": "person_id",
+          "where": [
+            {
+              "column": "what",
+              "eq": "changed"
+            },
+            {
+              "column": "for_whom",
+              "eq": "person"
+            },
+            {
+              "column": "soon",
+              "eq": 0
+            }
+          ]
+        },
+        "each": {
+          "from": "person_id",
+          "through": [
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "batchMinutes": 60
+      },
+      {
+        "kind": "changed-soon",
+        "link": "person_id",
+        "onCreate": {
+          "table": "shift_notes",
+          "via": "person_id",
+          "where": [
+            {
+              "column": "what",
+              "eq": "changed"
+            },
+            {
+              "column": "for_whom",
+              "eq": "person"
+            },
+            {
+              "column": "soon",
+              "eq": 1
+            }
+          ]
+        },
+        "each": {
+          "from": "person_id",
+          "through": [
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "batchMinutes": 2
+      },
+      {
+        "kind": "open",
+        "link": "place_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "batchMinutes": 60,
+        "each": {
+          "from": "fits_whom",
+          "through": [
+            {
+              "table": "member_jobs",
+              "from": "fits_whom",
+              "to": "member_id"
+            },
+            {
+              "table": "members",
+              "from": "id",
+              "to": "person_id",
+              "where": [
+                {
+                  "column": "active",
+                  "in": [
+                    true
+                  ]
+                },
+                {
+                  "column": "user_id",
+                  "empty": false
+                }
+              ]
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "onCreate": {
+          "table": "shifts",
+          "via": "place_id",
+          "where": [
+            {
+              "column": "week_state",
+              "eq": "published"
+            },
+            {
+              "column": "state",
+              "eq": "open"
+            }
+          ]
+        },
+        "optIn": true
+      },
+      {
+        "kind": "open",
+        "link": "place_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "batchMinutes": 60,
+        "each": {
+          "from": "fits_whom",
+          "through": [
+            {
+              "table": "member_jobs",
+              "from": "fits_whom",
+              "to": "member_id"
+            },
+            {
+              "table": "members",
+              "from": "id",
+              "to": "person_id",
+              "where": [
+                {
+                  "column": "active",
+                  "in": [
+                    true
+                  ]
+                },
+                {
+                  "column": "user_id",
+                  "empty": false
+                }
+              ]
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "onChange": {
+          "table": "shifts",
+          "column": "state",
+          "to": "open",
+          "via": "place_id",
+          "where": {
+            "column": "week_state",
+            "eq": "published"
+          }
+        },
+        "optIn": true
+      },
+      {
+        "kind": "swap",
+        "link": "request_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "agreed",
+              "approved",
+              "refused",
+              "withdrawn",
+              "over"
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "onCreate": {
+          "table": "requests",
+          "where": {
+            "column": "kind",
+            "eq": "swap"
+          }
+        },
+        "each": {
+          "from": "to_member",
+          "through": [
+            {
+              "table": "members",
+              "from": "id",
+              "to": "person_id"
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "optIn": true
+      },
+      {
+        "kind": "decide",
+        "link": "shift_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "batchMinutes": 10,
+        "each": {
+          "from": "shift_id",
+          "through": [
+            {
+              "table": "shifts",
+              "from": "id",
+              "to": "place_id"
+            },
+            {
+              "table": "members",
+              "from": "place_id",
+              "to": "person_id",
+              "where": [
+                {
+                  "column": "active",
+                  "in": [
+                    true
+                  ]
+                },
+                {
+                  "column": "lead",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "onCreate": {
+          "table": "requests",
+          "via": "shift_id",
+          "where": {
+            "column": "kind",
+            "in": [
+              "take",
+              "drop"
+            ]
+          }
+        },
+        "optIn": true
+      },
+      {
+        "kind": "decide",
+        "link": "shift_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "batchMinutes": 10,
+        "each": {
+          "from": "shift_id",
+          "through": [
+            {
+              "table": "shifts",
+              "from": "id",
+              "to": "place_id"
+            },
+            {
+              "table": "members",
+              "from": "place_id",
+              "to": "person_id",
+              "where": [
+                {
+                  "column": "active",
+                  "in": [
+                    true
+                  ]
+                },
+                {
+                  "column": "lead",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "onChange": {
+          "table": "requests",
+          "column": "state",
+          "to": "agreed",
+          "via": "shift_id"
+        },
+        "optIn": true
+      },
+      {
+        "kind": "yes",
+        "link": "request_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "onChange": {
+          "table": "requests",
+          "column": "state",
+          "to": "approved"
+        },
+        "each": {
+          "from": "from_member",
+          "through": [
+            {
+              "table": "members",
+              "from": "id",
+              "to": "person_id"
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "optIn": true
+      },
+      {
+        "kind": "yes",
+        "link": "request_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "onChange": {
+          "table": "requests",
+          "column": "state",
+          "to": "approved",
+          "where": {
+            "column": "agreed_at",
+            "isNull": false
+          }
+        },
+        "each": {
+          "from": "to_member",
+          "through": [
+            {
+              "table": "members",
+              "from": "id",
+              "to": "person_id"
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "optIn": true
+      },
+      {
+        "kind": "no",
+        "link": "request_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "onChange": {
+          "table": "requests",
+          "column": "state",
+          "to": "refused"
+        },
+        "each": {
+          "from": "from_member",
+          "through": [
+            {
+              "table": "members",
+              "from": "id",
+              "to": "person_id"
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "optIn": true
+      },
+      {
+        "kind": "no",
+        "link": "request_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "onChange": {
+          "table": "requests",
+          "column": "state",
+          "to": "refused",
+          "where": {
+            "column": "agreed_at",
+            "isNull": false
+          }
+        },
+        "each": {
+          "from": "to_member",
+          "through": [
+            {
+              "table": "members",
+              "from": "id",
+              "to": "person_id"
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "optIn": true
+      },
+      {
+        "kind": "missing",
+        "link": "stint_id",
+        "each": {
+          "from": "person_id",
+          "through": [
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "running",
+              "done",
+              "void"
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "onCreate": {
+          "table": "stints",
+          "where": [
+            {
+              "column": "state",
+              "eq": "asks"
+            },
+            {
+              "column": "question",
+              "in": [
+                "no-out",
+                "no-in"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "missing",
+        "link": "stint_id",
+        "each": {
+          "from": "person_id",
+          "through": [
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        },
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "running",
+              "done",
+              "void"
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "onChange": {
+          "table": "stints",
+          "column": "state",
+          "to": "asks",
+          "where": {
+            "column": "question",
+            "in": [
+              "no-out",
+              "no-in"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "hours",
+        "link": "person_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "batchMinutes": 60,
+        "onChange": {
+          "table": "corrections",
+          "column": "state",
+          "to": "applied",
+          "via": "person_id"
+        },
+        "each": {
+          "from": "person_id",
+          "through": [
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "hours-no",
+        "link": "person_id",
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
+        },
+        "batchMinutes": 60,
+        "onChange": {
+          "table": "corrections",
+          "column": "state",
+          "to": "refused",
+          "via": "person_id"
+        },
+        "each": {
+          "from": "person_id",
+          "through": [
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "emailTemplates": [
+    {
+      "key": "staff-rota-week",
+      "name": {
+        "en-US": "The week is out",
+        "de-DE": "Die Woche ist veröffentlicht",
+        "fr-FR": "La semaine est publiée",
+        "da-DK": "Ugen er offentliggjort",
+        "cs-CZ": "Týden je zveřejněný",
+        "ar-EG": "نُشر الأسبوع",
+        "zh-CN": "周排班已发布",
+        "zh-TW": "週班表已發布"
+      },
+      "vars": [
+        "week.week_of.day_month",
+        "week.place.name"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your week from {{week.week_of.day_month}} is out",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "The week from {{week.week_of.day_month}} at {{week.place.name}} is out"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You have shifts in it."
+              }
+            },
+            {
+              "block": "email.rows",
+              "data": {
+                "from": {
+                  "link": "week",
+                  "table": "shifts",
+                  "via": "week_id",
+                  "orderBy": "day",
+                  "where": {
+                    "column": "state",
+                    "in": [
+                      "open"
+                    ]
+                  },
+                  "limit": 20
+                },
+                "row": {
+                  "title": "Still open: {{row.day}}",
+                  "meta": "{{row.job_name}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Your lead has your shifts on paper for you.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Woche ab {{week.week_of.day_month}} steht",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Die Woche ab {{week.week_of.day_month}} in {{week.place.name}} steht"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie haben darin Schichten."
+              }
+            },
+            {
+              "block": "email.rows",
+              "data": {
+                "from": {
+                  "link": "week",
+                  "table": "shifts",
+                  "via": "week_id",
+                  "orderBy": "day",
+                  "where": {
+                    "column": "state",
+                    "in": [
+                      "open"
+                    ]
+                  },
+                  "limit": 20
+                },
+                "row": {
+                  "title": "Noch offen: {{row.day}}",
+                  "meta": "{{row.job_name}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ihre Schichten bekommen Sie bei Ihrer Leitung auf Papier.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre semaine à partir du {{week.week_of.day_month}} est publiée",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "La semaine à partir du {{week.week_of.day_month}} à {{week.place.name}} est publiée"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vous y avez des créneaux."
+              }
+            },
+            {
+              "block": "email.rows",
+              "data": {
+                "from": {
+                  "link": "week",
+                  "table": "shifts",
+                  "via": "week_id",
+                  "orderBy": "day",
+                  "where": {
+                    "column": "state",
+                    "in": [
+                      "open"
+                    ]
+                  },
+                  "limit": 20
+                },
+                "row": {
+                  "title": "Encore à pourvoir: {{row.day}}",
+                  "meta": "{{row.job_name}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Votre responsable a vos créneaux sur papier pour vous.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Váš týden od {{week.week_of.day_month}} je zveřejněný",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{week.place.name}}: týden od {{week.week_of.day_month}} je zveřejněný"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Máte v něm směny."
+              }
+            },
+            {
+              "block": "email.rows",
+              "data": {
+                "from": {
+                  "link": "week",
+                  "table": "shifts",
+                  "via": "week_id",
+                  "orderBy": "day",
+                  "where": {
+                    "column": "state",
+                    "in": [
+                      "open"
+                    ]
+                  },
+                  "limit": 20
+                },
+                "row": {
+                  "title": "Ještě volná směna: {{row.day}}",
+                  "meta": "{{row.job_name}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Své směny dostanete od vedoucí osoby na papíře.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din uge fra {{week.week_of.day_month}} er ude",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ugen fra {{week.week_of.day_month}} i {{week.place.name}} er ude"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Du har vagter i den."
+              }
+            },
+            {
+              "block": "email.rows",
+              "data": {
+                "from": {
+                  "link": "week",
+                  "table": "shifts",
+                  "via": "week_id",
+                  "orderBy": "day",
+                  "where": {
+                    "column": "state",
+                    "in": [
+                      "open"
+                    ]
+                  },
+                  "limit": 20
+                },
+                "row": {
+                  "title": "Stadig ledig: {{row.day}}",
+                  "meta": "{{row.job_name}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Din leder har dine vagter til dig på papir.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "نُشر أسبوعك بدءًا من {{week.week_of.day_month}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{week.place.name}}: نُشر الأسبوع بدءًا من {{week.week_of.day_month}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لديك ورديات فيه."
+              }
+            },
+            {
+              "block": "email.rows",
+              "data": {
+                "from": {
+                  "link": "week",
+                  "table": "shifts",
+                  "via": "week_id",
+                  "orderBy": "day",
+                  "where": {
+                    "column": "state",
+                    "in": [
+                      "open"
+                    ]
+                  },
+                  "limit": 20
+                },
+                "row": {
+                  "title": "ما زالت شاغرة: {{row.day}}",
+                  "meta": "{{row.job_name}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "وردياتك مطبوعة على ورق لدى مشرفك.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你从 {{week.week_of.day_month}}开始的一周已发布",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{week.place.name}}：从 {{week.week_of.day_month}}开始的一周已发布"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "其中有你的班次。"
+              }
+            },
+            {
+              "block": "email.rows",
+              "data": {
+                "from": {
+                  "link": "week",
+                  "table": "shifts",
+                  "via": "week_id",
+                  "orderBy": "day",
+                  "where": {
+                    "column": "state",
+                    "in": [
+                      "open"
+                    ]
+                  },
+                  "limit": 20
+                },
+                "row": {
+                  "title": "仍然空缺: {{row.day}}",
+                  "meta": "{{row.job_name}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "负责人那里有为你打印的班次表。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您從 {{week.week_of.day_month}}開始的一週已發布",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{week.place.name}}：從 {{week.week_of.day_month}}開始的一週已發布"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "其中有您的班次。"
+              }
+            },
+            {
+              "block": "email.rows",
+              "data": {
+                "from": {
+                  "link": "week",
+                  "table": "shifts",
+                  "via": "week_id",
+                  "orderBy": "day",
+                  "where": {
+                    "column": "state",
+                    "in": [
+                      "open"
+                    ]
+                  },
+                  "limit": 20
+                },
+                "row": {
+                  "title": "仍有空缺: {{row.day}}",
+                  "meta": "{{row.job_name}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "負責人那裡有為您印好的班表。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-changed",
+      "name": {
+        "en-US": "Shifts changed",
+        "de-DE": "Schichten geändert",
+        "fr-FR": "Créneaux modifiés",
+        "da-DK": "Vagter ændret",
+        "cs-CZ": "Směny změněny",
+        "ar-EG": "تغيّرت الورديات",
+        "zh-CN": "班次有变动",
+        "zh-TW": "班次有異動"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Your shifts changed",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Something about your shifts changed"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please look at your week again before you go by the old one. What you were not told about stays as it was."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Your lead has your shifts on paper for you.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Schichten haben sich geändert",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "An Ihren Schichten hat sich etwas geändert"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sehen Sie sich Ihre Woche noch einmal an, bevor Sie sich nach der alten richten. Alles andere bleibt, wie es war."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ihre Schichten bekommen Sie bei Ihrer Leitung auf Papier.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Vos créneaux ont changé",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Quelque chose a changé dans vos créneaux"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Regardez de nouveau votre semaine avant de suivre l’ancienne. Tout le reste est inchangé."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Votre responsable a vos créneaux sur papier pour vous.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše směny se změnily",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ve vašich směnách se něco změnilo"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Podívejte se prosím znovu na svůj týden, než se budete řídit tím starým. Vše ostatní zůstává."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Své směny dostanete od vedoucí osoby na papíře.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Dine vagter er ændret",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Noget ved dine vagter er ændret"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Se på din uge igen, før du går efter den gamle. Alt andet er, som det var."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Din leder har dine vagter til dig på papir.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "تغيّرت وردياتك",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "تغيّر شيء في وردياتك"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى مراجعة أسبوعك من جديد قبل الاعتماد على القديم. وكل ما عدا ذلك باقٍ كما كان."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "وردياتك مطبوعة على ورق لدى مشرفك.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的班次有变动",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你的班次有所变动"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请重新查看你的一周安排，不要再按旧的来。其他班次保持不变。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "负责人那里有为你打印的班次表。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的班次有異動",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您的班次有所異動"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請重新查看您的一週安排，不要再照舊的來。其他班次維持不變。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "負責人那裡有為您印好的班表。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-changed-soon",
+      "name": {
+        "en-US": "A shift of today changed",
+        "de-DE": "Eine Schicht von heute geändert",
+        "fr-FR": "Un créneau du jour a changé",
+        "da-DK": "En vagt i dag er ændret",
+        "cs-CZ": "Změněna dnešní směna",
+        "ar-EG": "تغيّرت وردية اليوم",
+        "zh-CN": "今天的班次有变动",
+        "zh-TW": "今天的班次有異動"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Today or tomorrow: your shift changed",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "A shift of yours in the next hours changed"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please look at it now."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please talk to your lead about it.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Heute oder morgen: Ihre Schicht hat sich geändert",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Eine Ihrer Schichten in den nächsten Stunden hat sich geändert"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sehen Sie gleich nach."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sprechen Sie mit Ihrer Leitung darüber.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Aujourd’hui ou demain : votre créneau a changé",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Un de vos créneaux des prochaines heures a changé"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Regardez-le tout de suite."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Parlez-en à votre responsable.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Dnes nebo zítra: vaše směna se změnila",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Jedna z vašich směn v nejbližších hodinách se změnila"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Podívejte se na ni prosím hned."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Promluvte si o tom prosím se svou vedoucí osobou.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "I dag eller i morgen: din vagt er ændret",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "En af dine vagter i de næste timer er ændret"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Se på den nu."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tal med din leder om det.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "اليوم أو غدًا: تغيّرت ورديتك",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "تغيّرت إحدى وردياتك في الساعات القادمة"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى الاطّلاع عليها الآن."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى التحدّث مع مشرفك عن ذلك.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "今天或明天：你的班次有变动",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你接下来几小时内的一个班次有变动"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请现在就查看。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请和你的负责人谈一谈。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "今天或明天：您的班次有異動",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您接下來幾小時內的一個班次有異動"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請現在就查看。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請和您的負責人談一談。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-open",
+      "name": {
+        "en-US": "A shift is open",
+        "de-DE": "Eine Schicht ist offen",
+        "fr-FR": "Un créneau est à pourvoir",
+        "da-DK": "En vagt er ledig",
+        "cs-CZ": "Je volná směna",
+        "ar-EG": "وردية شاغرة",
+        "zh-CN": "有空缺班次",
+        "zh-TW": "有空班"
+      },
+      "vars": [
+        "place.name"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "A shift is open at {{place.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Somebody is still needed at {{place.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "It is work you are trained for. If the time suits you, say that you would like it. Your lead decides who gets it."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You can do without mails like this one? Switch them off in Adminium under “My shifts”, on the page about you."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "In {{place.name}} ist eine Schicht offen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "In {{place.name}} fehlt noch jemand"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Es ist eine Arbeit, für die Sie eingearbeitet sind. Wenn Ihnen die Zeit passt, sagen Sie, dass Sie die Schicht möchten. Wer sie bekommt, entscheidet Ihre Leitung."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie brauchen solche E-Mails nicht? Schalten Sie sie in Adminium unter „Meine Schichten“ auf der Seite über Sie ab."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Un créneau est à pourvoir à {{place.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Il manque encore quelqu’un à {{place.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "C’est un travail pour lequel vous avez reçu une formation. Si l’horaire vous convient, dites que vous le voulez bien. Votre responsable décide qui l’obtient."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux »."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vous vous passez de ce genre d’e-mails ? Désactivez-les dans Adminium, sous « Mes créneaux », sur la page qui vous concerne."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "{{place.name}}: je volná směna",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{place.name}}: ještě někdo chybí"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Je to práce, na kterou máte zaškolení. Pokud se vám čas hodí, dejte vědět, že směnu chcete. Kdo ji dostane, rozhodne vedoucí osoba."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Obejdete se bez takových e-mailů? Vypněte je v Adminiu pod „Moje směny“ na stránce o vás."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "En vagt er ledig i {{place.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Der mangler stadig nogen i {{place.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Det er arbejde, du er oplært i. Hvis tiden passer dig, så sig, at du gerne vil have den. Din leder bestemmer, hvem der får den."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Kan du undvære den slags mails? Slå dem fra i Adminium under ”Mine vagter” på siden om dig."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "وردية شاغرة في {{place.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "ما زلنا بحاجة إلى شخص في {{place.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "إنه عمل تدرّبت عليه. إن كان الوقت مناسبًا لك فيمكنك طلبها، ومشرفك يقرّر من يأخذها."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي»."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لا حاجة إلى رسائل كهذه؟ يمكن إيقافها في Adminium ضمن «وردياتي» في الصفحة الخاصة بك."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "{{place.name}}有一个空缺班次",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{place.name}}还缺人"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "这是你受过培训的工作。如果时间合适，请表示你愿意接。由负责人决定给谁。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要这类邮件？可在 Adminium 的“我的班次”中，在关于你的页面里关闭。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "{{place.name}}有一個空班",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{place.name}}還缺人"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "這是您受過訓練的工作。如果時間合適，請表示您願意接。由負責人決定給誰。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要這類郵件？可在 Adminium 的「我的班次」中，於關於您的頁面關閉。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-swap",
+      "name": {
+        "en-US": "A swap needs them",
+        "de-DE": "Ein Tausch wartet auf die Person",
+        "fr-FR": "Un échange attend cette personne",
+        "da-DK": "Et bytte venter på personen",
+        "cs-CZ": "Výměna čeká na tuto osobu",
+        "ar-EG": "تبديل بانتظار الموظف",
+        "zh-CN": "有换班等该员工答复",
+        "zh-TW": "有換班等該員工回覆"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Somebody would like to swap a shift with you",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Would you swap a shift?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nothing changes until you say yes and your lead does too."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please talk to your lead about it.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You can do without mails like this one? Switch them off in Adminium under “My shifts”, on the page about you."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Jemand möchte eine Schicht mit Ihnen tauschen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Möchten Sie eine Schicht tauschen?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Es ändert sich nichts, bevor Sie und Ihre Leitung ja gesagt haben."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sprechen Sie mit Ihrer Leitung darüber.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie brauchen solche E-Mails nicht? Schalten Sie sie in Adminium unter „Meine Schichten“ auf der Seite über Sie ab."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Quelqu’un voudrait échanger un créneau avec vous",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Voulez-vous échanger un créneau ?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Rien ne change tant que vous et votre responsable n’avez pas dit oui."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Parlez-en à votre responsable.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vous vous passez de ce genre d’e-mails ? Désactivez-les dans Adminium, sous « Mes créneaux », sur la page qui vous concerne."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Někdo by si s vámi rád vyměnil směnu",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Chcete si vyměnit směnu?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nic se nezmění, dokud s tím nebudete souhlasit vy i vaše vedoucí osoba."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Promluvte si o tom prosím se svou vedoucí osobou.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Obejdete se bez takových e-mailů? Vypněte je v Adminiu pod „Moje směny“ na stránce o vás."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Nogen vil gerne bytte en vagt med dig",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vil du bytte en vagt?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Intet ændres, før både du og din leder har sagt ja."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tal med din leder om det.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Kan du undvære den slags mails? Slå dem fra i Adminium under ”Mine vagter” på siden om dig."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "هناك من يودّ تبديل وردية معك",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "هل يناسبك تبديل وردية؟"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لن يتغيّر شيء قبل موافقتك وموافقة مشرفك."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى التحدّث مع مشرفك عن ذلك.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لا حاجة إلى رسائل كهذه؟ يمكن إيقافها في Adminium ضمن «وردياتي» في الصفحة الخاصة بك."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "有人想和你换班",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你愿意换班吗？"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在你和负责人都同意之前，什么都不会改变。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请和你的负责人谈一谈。",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要这类邮件？可在 Adminium 的“我的班次”中，在关于你的页面里关闭。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "有人想和您換班",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您願意換班嗎？"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在您和負責人都同意之前，什麼都不會改變。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請和您的負責人談一談。",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要這類郵件？可在 Adminium 的「我的班次」中，於關於您的頁面關閉。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-decide",
+      "name": {
+        "en-US": "A request waits for the lead",
+        "de-DE": "Eine Anfrage wartet auf die Leitung",
+        "fr-FR": "Une demande attend le responsable",
+        "da-DK": "En anmodning venter på lederen",
+        "cs-CZ": "Žádost čeká na vedení",
+        "ar-EG": "طلب بانتظار المشرف",
+        "zh-CN": "有申请等负责人处理",
+        "zh-TW": "有申請等負責人處理"
+      },
+      "vars": [
+        "shift.day.day_month"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "A request about a shift waits for you",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "A request about the shift on {{shift.day.day_month}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Somebody would like to take a shift, give one away or swap. It waits for your yes or no."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “Requests”."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You can do without mails like this one? Switch them off in Adminium under “My shifts”, on the page about you."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Eine Anfrage zu einer Schicht wartet auf Sie",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Eine Anfrage zur Schicht am {{shift.day.day_month}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Jemand möchte eine Schicht übernehmen, abgeben oder tauschen und wartet auf Ihr Ja oder Nein."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Anfragen“."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie brauchen solche E-Mails nicht? Schalten Sie sie in Adminium unter „Meine Schichten“ auf der Seite über Sie ab."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Une demande sur un créneau vous attend",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Une demande sur le créneau du {{shift.day.day_month}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Quelqu’un voudrait prendre, céder ou échanger un créneau et attend votre oui ou votre non."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Demandes »."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vous vous passez de ce genre d’e-mails ? Désactivez-les dans Adminium, sous « Mes créneaux », sur la page qui vous concerne."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Čeká na vás žádost o směnu",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Žádost ke směně {{shift.day.day_month}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Někdo by chtěl směnu převzít, předat nebo vyměnit a čeká na vaše ano, nebo ne."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Žádosti“."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Obejdete se bez takových e-mailů? Vypněte je v Adminiu pod „Moje směny“ na stránce o vás."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "En anmodning om en vagt venter på dig",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "En anmodning om vagten den {{shift.day.day_month}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nogen vil gerne tage, afgive eller bytte en vagt og venter på dit ja eller nej."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Anmodninger”."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Kan du undvære den slags mails? Slå dem fra i Adminium under ”Mine vagter” på siden om dig."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "طلب بخصوص وردية بانتظارك",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "طلب بخصوص وردية {{shift.day.day_month}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "هناك من يودّ أخذ وردية أو التنازل عنها أو تبديلها، وينتظر موافقتك أو رفضك."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «الطلبات»."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لا حاجة إلى رسائل كهذه؟ يمكن إيقافها في Adminium ضمن «وردياتي» في الصفحة الخاصة بك."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "有一个关于班次的申请等你处理",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "关于 {{shift.day.day_month}}班次的申请"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有人想接班、让班或换班，正在等你同意或拒绝。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“申请”。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要这类邮件？可在 Adminium 的“我的班次”中，在关于你的页面里关闭。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "有一個關於班次的申請等您處理",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "關於 {{shift.day.day_month}}班次的申請"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "有人想接班、讓班或換班，正在等您同意或拒絕。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「申請」。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要這類郵件？可在 Adminium 的「我的班次」中，於關於您的頁面關閉。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-yes",
+      "name": {
+        "en-US": "Their request was approved",
+        "de-DE": "Die Anfrage wurde genehmigt",
+        "fr-FR": "La demande a été validée",
+        "da-DK": "Anmodningen blev godkendt",
+        "cs-CZ": "Žádost byla schválena",
+        "ar-EG": "اعتُمد الطلب",
+        "zh-CN": "申请已批准",
+        "zh-TW": "申請已核准"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Your request: yes",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Your lead said yes"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "It is about a shift you asked for, gave away or swapped."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please talk to your lead about it.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You can do without mails like this one? Switch them off in Adminium under “My shifts”, on the page about you."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Anfrage: ja",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ihre Leitung hat ja gesagt"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Es geht um eine Schicht, die Sie übernehmen, abgeben oder tauschen wollten."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sprechen Sie mit Ihrer Leitung darüber.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie brauchen solche E-Mails nicht? Schalten Sie sie in Adminium unter „Meine Schichten“ auf der Seite über Sie ab."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre demande : oui",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Votre responsable a dit oui"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Il s’agit d’un créneau que vous vouliez prendre, céder ou échanger."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Parlez-en à votre responsable.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vous vous passez de ce genre d’e-mails ? Désactivez-les dans Adminium, sous « Mes créneaux », sur la page qui vous concerne."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše žádost: ano",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vedoucí osoba řekla ano"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Jde o směnu, kterou jste chtěli převzít, předat nebo vyměnit."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Promluvte si o tom prosím se svou vedoucí osobou.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Obejdete se bez takových e-mailů? Vypněte je v Adminiu pod „Moje směny“ na stránce o vás."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din anmodning: ja",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Din leder har sagt ja"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Det gælder en vagt, du ville tage, afgive eller bytte."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tal med din leder om det.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Kan du undvære den slags mails? Slå dem fra i Adminium under ”Mine vagter” på siden om dig."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "طلبك: نعم",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "وافق مشرفك"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يتعلّق الأمر بوردية أردت أخذها أو التنازل عنها أو تبديلها."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى التحدّث مع مشرفك عن ذلك.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لا حاجة إلى رسائل كهذه؟ يمكن إيقافها في Adminium ضمن «وردياتي» في الصفحة الخاصة بك."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的申请：同意",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "负责人同意了"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "这涉及你想接、想让或想换的一个班次。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请和你的负责人谈一谈。",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要这类邮件？可在 Adminium 的“我的班次”中，在关于你的页面里关闭。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的申請：同意",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "負責人同意了"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "這涉及您想接、想讓或想換的一個班次。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請和您的負責人談一談。",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要這類郵件？可在 Adminium 的「我的班次」中，於關於您的頁面關閉。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-no",
+      "name": {
+        "en-US": "Their request was refused",
+        "de-DE": "Die Anfrage wurde abgelehnt",
+        "fr-FR": "La demande a été refusée",
+        "da-DK": "Anmodningen blev afvist",
+        "cs-CZ": "Žádost byla odmítnuta",
+        "ar-EG": "رُفض الطلب",
+        "zh-CN": "申请被拒绝",
+        "zh-TW": "申請被拒絕"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Your request: no",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "It did not work out this time"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Your shifts stay as they are."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please talk to your lead about it.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You can do without mails like this one? Switch them off in Adminium under “My shifts”, on the page about you."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Anfrage: nein",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Diesmal hat es nicht geklappt"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ihre Schichten bleiben, wie sie sind."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sprechen Sie mit Ihrer Leitung darüber.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie brauchen solche E-Mails nicht? Schalten Sie sie in Adminium unter „Meine Schichten“ auf der Seite über Sie ab."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre demande : non",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Cela n’a pas été possible cette fois"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vos créneaux restent comme ils sont."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Parlez-en à votre responsable.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vous vous passez de ce genre d’e-mails ? Désactivez-les dans Adminium, sous « Mes créneaux », sur la page qui vous concerne."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše žádost: ne",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Tentokrát to nevyšlo"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vaše směny zůstávají, jak jsou."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Promluvte si o tom prosím se svou vedoucí osobou.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Obejdete se bez takových e-mailů? Vypněte je v Adminiu pod „Moje směny“ na stránce o vás."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din anmodning: nej",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Det gik ikke denne gang"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Dine vagter er, som de var."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tal med din leder om det.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Kan du undvære den slags mails? Slå dem fra i Adminium under ”Mine vagter” på siden om dig."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "طلبك: لا",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "لم ينجح الأمر هذه المرة"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "وردياتك باقية كما هي."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى التحدّث مع مشرفك عن ذلك.",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لا حاجة إلى رسائل كهذه؟ يمكن إيقافها في Adminium ضمن «وردياتي» في الصفحة الخاصة بك."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的申请：未同意",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "这次没能成"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "你的班次保持不变。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请和你的负责人谈一谈。",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要这类邮件？可在 Adminium 的“我的班次”中，在关于你的页面里关闭。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的申請：未同意",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "這次沒能成"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "您的班次維持不變。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請和您的負責人談一談。",
+                "onlyWithout": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不需要這類郵件？可在 Adminium 的「我的班次」中，於關於您的頁面關閉。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-missing",
+      "name": {
+        "en-US": "Hours are missing",
+        "de-DE": "Stunden fehlen",
+        "fr-FR": "Il manque des heures",
+        "da-DK": "Der mangler timer",
+        "cs-CZ": "Chybí hodiny",
+        "ar-EG": "ساعات ناقصة",
+        "zh-CN": "工时有缺",
+        "zh-TW": "工時有缺"
+      },
+      "vars": [
+        "stint.day.day_month"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your hours of {{stint.day.day_month}}: something is missing",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "When did you come and go on {{stint.day.day_month}}?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "A clock-in or a clock-out is missing. Until it is there, that day cannot be counted."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please talk to your lead about it.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Zeiten vom {{stint.day.day_month}}: Es fehlt etwas",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Wann sind Sie am {{stint.day.day_month}} gekommen und gegangen?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Es fehlt ein Kommen oder ein Gehen. Bis es da ist, lässt sich dieser Tag nicht zählen."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sprechen Sie mit Ihrer Leitung darüber.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Vos heures du {{stint.day.day_month}} : il manque quelque chose",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "À quelle heure avez-vous commencé et fini le {{stint.day.day_month}} ?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Il manque un pointage d’arrivée ou de départ. Sans lui, cette journée ne peut pas être comptée."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Parlez-en à votre responsable.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše hodiny z {{stint.day.day_month}}: něco chybí",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Kdy jste {{stint.day.day_month}} přišli a odešli?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Chybí příchod nebo odchod. Dokud tam nebude, nejde ten den započítat."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Promluvte si o tom prosím se svou vedoucí osobou.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Dine timer den {{stint.day.day_month}}: der mangler noget",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Hvornår kom og gik du den {{stint.day.day_month}}?"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Der mangler et ind- eller udstempel. Indtil det er der, kan dagen ikke tælles med."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tal med din leder om det.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "ساعاتك يوم {{stint.day.day_month}}: ينقصها شيء",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "متى حضرت ومتى انصرفت يوم {{stint.day.day_month}}؟"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "ينقص تسجيل حضور أو انصراف، ولا يمكن احتساب ذلك اليوم قبل إضافته."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى التحدّث مع مشرفك عن ذلك.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你 {{stint.day.day_month}}的工时有缺",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你 {{stint.day.day_month}}是几点来、几点走的？"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "缺少一次上班或下班打卡。补上之前，这一天无法计入。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请和你的负责人谈一谈。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您 {{stint.day.day_month}}的工時有缺",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您 {{stint.day.day_month}}是幾點來、幾點走的？"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "缺少一次上班或下班打卡。補上之前，這一天無法計入。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請和您的負責人談一談。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-hours",
+      "name": {
+        "en-US": "Their hours were changed",
+        "de-DE": "Die Stunden wurden geändert",
+        "fr-FR": "Les heures ont été modifiées",
+        "da-DK": "Timerne blev ændret",
+        "cs-CZ": "Hodiny byly změněny",
+        "ar-EG": "تغيّرت الساعات",
+        "zh-CN": "工时已更改",
+        "zh-TW": "工時已更改"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Your hours were changed",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Your lead changed something in your hours"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "What it was before, what it is now and why stand side by side there. Is it not right? Say so."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please talk to your lead about it.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Zeiten wurden geändert",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ihre Leitung hat etwas an Ihren Zeiten geändert"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vorher, nachher und der Grund stehen dort nebeneinander. Stimmt etwas nicht? Dann sagen Sie es."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sprechen Sie mit Ihrer Leitung darüber.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Vos heures ont été modifiées",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Votre responsable a modifié vos heures"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "L’avant, l’après et la raison y sont côte à côte. Ce n’est pas juste ? Dites-le."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Parlez-en à votre responsable.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše hodiny byly změněny",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vedoucí osoba změnila něco ve vašich hodinách"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Co bylo předtím, co je teď a proč, tam stojí vedle sebe. Nesouhlasí to? Řekněte to."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Promluvte si o tom prosím se svou vedoucí osobou.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Dine timer er ændret",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Din leder har ændret noget i dine timer"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Før, nu og hvorfor står der side om side. Passer det ikke? Så sig det."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tal med din leder om det.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "تغيّرت ساعاتك",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "غيّر مشرفك شيئًا في ساعاتك"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "ستجد هناك ما كان وما صار والسبب جنبًا إلى جنب. هل هناك خطأ؟ يمكنك الإبلاغ عنه."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى التحدّث مع مشرفك عن ذلك.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的工时已更改",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "负责人更改了你的工时"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "更改前、更改后和原因都并排列在那里。不对吗？请说出来。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请和你的负责人谈一谈。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的工時已更改",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "負責人更改了您的工時"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "更改前、更改後和原因都並排列在那裡。不對嗎？請說出來。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請和您的負責人談一談。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-hours-no",
+      "name": {
+        "en-US": "A correction was refused",
+        "de-DE": "Eine Korrektur wurde abgelehnt",
+        "fr-FR": "Une correction a été refusée",
+        "da-DK": "En rettelse blev afvist",
+        "cs-CZ": "Oprava byla odmítnuta",
+        "ar-EG": "رُفض تصحيح",
+        "zh-CN": "更正被拒绝",
+        "zh-TW": "更正被拒絕"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Your correction was not taken over",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Your hours stay as they were"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Your lead did not take over a correction you asked for. The reason stands beside it."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “My shifts”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Please talk to your lead about it.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Ihre Korrektur wurde nicht übernommen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ihre Zeiten bleiben, wie sie waren"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ihre Leitung hat eine Korrektur nicht übernommen, um die Sie gebeten haben. Der Grund steht dabei."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Meine Schichten“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bitte sprechen Sie mit Ihrer Leitung darüber.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Votre correction n’a pas été retenue",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vos heures restent comme elles étaient"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Votre responsable n’a pas retenu une correction que vous aviez demandée. La raison est indiquée à côté."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Mes créneaux ».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Parlez-en à votre responsable.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Vaše oprava nebyla převzata",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Vaše hodiny zůstávají, jak byly"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vedoucí osoba nepřevzala opravu, o kterou jste žádali. Důvod je uvedený u ní."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Moje směny“.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Promluvte si o tom prosím se svou vedoucí osobou.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Din rettelse blev ikke taget med",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Dine timer er, som de var"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Din leder tog ikke en rettelse med, som du bad om. Grunden står ved siden af."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Mine vagter”.",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Tal med din leder om det.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "لم يُعتمد تصحيحك",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "ساعاتك باقية كما كانت"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لم يعتمد مشرفك تصحيحًا طلبته، والسبب مكتوب بجانبه."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «وردياتي».",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى التحدّث مع مشرفك عن ذلك.",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "你的更正没有被采纳",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "你的工时保持原样"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "负责人没有采纳你提出的一项更正，原因写在旁边。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“我的班次”。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请和你的负责人谈一谈。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您的更正沒有被採用",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您的工時維持原樣"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "負責人沒有採用您提出的一項更正，原因寫在旁邊。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「我的班次」。",
+                "onlyWith": "person.user_id"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請和您的負責人談一談。",
+                "onlyWithout": "person.user_id"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "staff-rota-clear-up",
+      "name": {
+        "en-US": "To clear up in the rota",
+        "de-DE": "Zu klären im Dienstplan",
+        "fr-FR": "À vérifier dans le planning",
+        "da-DK": "Skal afklares i vagtplanen",
+        "cs-CZ": "K vyřešení v rozpisu směn",
+        "ar-EG": "بانتظار التوضيح في جدول الورديات",
+        "zh-CN": "排班中待核实",
+        "zh-TW": "班表中待釐清"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "To clear up in the rota",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "This waits for somebody who leads"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-missing",
+              "data": {
+                "section": "missing",
+                "row": {
+                  "title": "Hours are missing",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-corrections",
+              "data": {
+                "section": "corrections",
+                "row": {
+                  "title": "A correction to look at",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-requests",
+              "data": {
+                "section": "requests",
+                "row": {
+                  "title": "A request about a shift",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-swaps",
+              "data": {
+                "section": "swaps",
+                "row": {
+                  "title": "A swap both agreed to",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “To clear up”."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “Requests”."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "What is about yourself is decided by somebody else."
+              }
+            }
+          ]
+        },
+        "de-DE": {
+          "subject": "Zu klären bei den Schichten",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Das wartet auf jemanden, der leitet"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-missing",
+              "data": {
+                "section": "missing",
+                "row": {
+                  "title": "Zeiten fehlen",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-corrections",
+              "data": {
+                "section": "corrections",
+                "row": {
+                  "title": "Eine Korrektur zum Ansehen",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-requests",
+              "data": {
+                "section": "requests",
+                "row": {
+                  "title": "Eine Anfrage zu einer Schicht",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-swaps",
+              "data": {
+                "section": "swaps",
+                "row": {
+                  "title": "Ein Tausch, bei dem beide ja gesagt haben",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Zu klären“."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Anfragen“."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Was Sie selbst betrifft, entscheidet jemand anderes."
+              }
+            }
+          ]
+        },
+        "fr-FR": {
+          "subject": "À vérifier dans les créneaux",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Ceci attend une personne responsable"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-missing",
+              "data": {
+                "section": "missing",
+                "row": {
+                  "title": "Des heures manquent",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-corrections",
+              "data": {
+                "section": "corrections",
+                "row": {
+                  "title": "Une correction à regarder",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-requests",
+              "data": {
+                "section": "requests",
+                "row": {
+                  "title": "Une demande sur un créneau",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-swaps",
+              "data": {
+                "section": "swaps",
+                "row": {
+                  "title": "Un échange accepté par les deux",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « À vérifier »."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Demandes »."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ce qui vous concerne est décidé par quelqu’un d’autre."
+              }
+            }
+          ]
+        },
+        "cs-CZ": {
+          "subject": "K vyřešení u směn",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Tohle čeká na někoho, kdo vede"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-missing",
+              "data": {
+                "section": "missing",
+                "row": {
+                  "title": "Chybí hodiny",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-corrections",
+              "data": {
+                "section": "corrections",
+                "row": {
+                  "title": "Oprava k posouzení",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-requests",
+              "data": {
+                "section": "requests",
+                "row": {
+                  "title": "Žádost o směnu",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-swaps",
+              "data": {
+                "section": "swaps",
+                "row": {
+                  "title": "Výměna, se kterou oba souhlasí",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „K vyřešení“."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Žádosti“."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "O tom, co se týká vás, rozhoduje někdo jiný."
+              }
+            }
+          ]
+        },
+        "da-DK": {
+          "subject": "Skal afklares i vagterne",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Dette venter på en, der leder"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-missing",
+              "data": {
+                "section": "missing",
+                "row": {
+                  "title": "Der mangler timer",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-corrections",
+              "data": {
+                "section": "corrections",
+                "row": {
+                  "title": "En rettelse at se på",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-requests",
+              "data": {
+                "section": "requests",
+                "row": {
+                  "title": "En anmodning om en vagt",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-swaps",
+              "data": {
+                "section": "swaps",
+                "row": {
+                  "title": "Et bytte, begge har sagt ja til",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Skal afklares”."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Anmodninger”."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Det, der handler om dig selv, bestemmer en anden."
+              }
+            }
+          ]
+        },
+        "ar-EG": {
+          "subject": "أمور في الورديات بانتظار التوضيح",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "هذا بانتظار أحد المشرفين"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-missing",
+              "data": {
+                "section": "missing",
+                "row": {
+                  "title": "ساعات ناقصة",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-corrections",
+              "data": {
+                "section": "corrections",
+                "row": {
+                  "title": "تصحيح للمراجعة",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-requests",
+              "data": {
+                "section": "requests",
+                "row": {
+                  "title": "طلب بخصوص وردية",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-swaps",
+              "data": {
+                "section": "swaps",
+                "row": {
+                  "title": "تبديل وافق عليه الطرفان",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «بانتظار التوضيح»."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «الطلبات»."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "ما يخصّك أنت يقرّره شخص آخر."
+              }
+            }
+          ]
+        },
+        "zh-CN": {
+          "subject": "班次中待核实的事项",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "以下事项等负责的人处理"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-missing",
+              "data": {
+                "section": "missing",
+                "row": {
+                  "title": "工时有缺",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-corrections",
+              "data": {
+                "section": "corrections",
+                "row": {
+                  "title": "一项待查看的更正",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-requests",
+              "data": {
+                "section": "requests",
+                "row": {
+                  "title": "一个关于班次的申请",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-swaps",
+              "data": {
+                "section": "swaps",
+                "row": {
+                  "title": "双方都已同意的换班",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“待核实”。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“申请”。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "涉及你本人的，由其他人决定。"
+              }
+            }
+          ]
+        },
+        "zh-TW": {
+          "subject": "班次中待釐清的事項",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "以下事項等負責的人處理"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-missing",
+              "data": {
+                "section": "missing",
+                "row": {
+                  "title": "工時有缺",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-corrections",
+              "data": {
+                "section": "corrections",
+                "row": {
+                  "title": "一項待查看的更正",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-requests",
+              "data": {
+                "section": "requests",
+                "row": {
+                  "title": "一個關於班次的申請",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-swaps",
+              "data": {
+                "section": "swaps",
+                "row": {
+                  "title": "雙方都已同意的換班",
+                  "meta": "{{row.kind}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「待釐清」。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「申請」。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "涉及您本人的，由其他人決定。"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "staff-rota-pay-file",
+      "name": {
+        "en-US": "A pay file is ready",
+        "de-DE": "Eine Lohndatei ist fertig",
+        "fr-FR": "Un fichier de paie est prêt",
+        "da-DK": "En lønfil er klar",
+        "cs-CZ": "Mzdový soubor je hotový",
+        "ar-EG": "ملف الرواتب جاهز",
+        "zh-CN": "薪资文件已生成",
+        "zh-TW": "薪資檔已產生"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "A pay file is ready",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "A pay file is ready"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-files",
+              "data": {
+                "section": "files",
+                "row": {
+                  "title": "From {{row.from_day}} to {{row.to_day}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "It is not attached: it holds the hours of everybody."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open Adminium and choose “Pay file”."
+              }
+            }
+          ]
+        },
+        "de-DE": {
+          "subject": "Eine Lohndatei ist fertig",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Eine Lohndatei ist fertig"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-files",
+              "data": {
+                "section": "files",
+                "row": {
+                  "title": "Vom {{row.from_day}} bis {{row.to_day}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie hängt nicht an: Darin stehen die Stunden von allen."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Öffnen Sie Adminium und wählen Sie „Lohndatei“."
+              }
+            }
+          ]
+        },
+        "fr-FR": {
+          "subject": "Un fichier de paie est là",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Un fichier de paie est là"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-files",
+              "data": {
+                "section": "files",
+                "row": {
+                  "title": "Du {{row.from_day}} au {{row.to_day}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Il n’est pas joint : il contient les heures de tout le monde."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ouvrez Adminium et choisissez « Fichier de paie »."
+              }
+            }
+          ]
+        },
+        "cs-CZ": {
+          "subject": "Mzdový soubor je hotový",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Mzdový soubor je hotový"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-files",
+              "data": {
+                "section": "files",
+                "row": {
+                  "title": "Od {{row.from_day}} do {{row.to_day}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Není v příloze: jsou v něm hodiny všech."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Otevřete Adminium a zvolte „Mzdový soubor“."
+              }
+            }
+          ]
+        },
+        "da-DK": {
+          "subject": "En lønfil er klar",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "En lønfil er klar"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-files",
+              "data": {
+                "section": "files",
+                "row": {
+                  "title": "Fra {{row.from_day}} til {{row.to_day}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Den er ikke vedhæftet: den indeholder alles timer."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Åbn Adminium, og vælg ”Lønfil”."
+              }
+            }
+          ]
+        },
+        "ar-EG": {
+          "subject": "ملف الرواتب جاهز",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "ملف الرواتب جاهز"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-files",
+              "data": {
+                "section": "files",
+                "row": {
+                  "title": "من {{row.from_day}} إلى {{row.to_day}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لم نرفقه لأنه يحوي ساعات الجميع."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يُرجى فتح Adminium واختيار «ملف الرواتب»."
+              }
+            }
+          ]
+        },
+        "zh-CN": {
+          "subject": "薪资文件已生成",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "薪资文件已生成"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-files",
+              "data": {
+                "section": "files",
+                "row": {
+                  "title": "{{row.from_day}}至 {{row.to_day}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "文件没有附上，因为其中有所有人的工时。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "请打开 Adminium，选择“薪资文件”。"
+              }
+            }
+          ]
+        },
+        "zh-TW": {
+          "subject": "薪資檔已產生",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "薪資檔已產生"
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-files",
+              "data": {
+                "section": "files",
+                "row": {
+                  "title": "{{row.from_day}}至 {{row.to_day}}"
+                }
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "檔案沒有附上，因為其中有所有人的工時。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "請開啟 Adminium，選擇「薪資檔」。"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automations": [
+    {
+      "key": "to-clear-up",
+      "name": {
+        "en-US": "To clear up in the rota",
+        "de-DE": "Zu klären im Dienstplan",
+        "fr-FR": "À vérifier dans le planning",
+        "da-DK": "Skal afklares i vagtplanen",
+        "cs-CZ": "K vyřešení v rozpisu směn",
+        "ar-EG": "بانتظار التوضيح في جدول الورديات",
+        "zh-CN": "排班中待核实",
+        "zh-TW": "班表中待釐清"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "daily",
+          "time": "08:00"
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "To clear up in the rota",
+              "de-DE": "Zu klären im Dienstplan",
+              "fr-FR": "À vérifier dans le planning",
+              "da-DK": "Skal afklares i vagtplanen",
+              "cs-CZ": "K vyřešení v rozpisu směn",
+              "ar-EG": "بانتظار التوضيح في جدول الورديات",
+              "zh-CN": "排班中待核实",
+              "zh-TW": "班表中待釐清"
+            }
+          },
+          {
+            "id": "send",
+            "kind": "action",
+            "title": {
+              "en-US": "To clear up in the rota",
+              "de-DE": "Zu klären im Dienstplan",
+              "fr-FR": "À vérifier dans le planning",
+              "da-DK": "Skal afklares i vagtplanen",
+              "cs-CZ": "K vyřešení v rozpisu směn",
+              "ar-EG": "بانتظار التوضيح في جدول الورديات",
+              "zh-CN": "排班中待核实",
+              "zh-TW": "班表中待釐清"
+            },
+            "action": {
+              "kind": "digest",
+              "templateKey": "staff-rota-clear-up",
+              "to": {
+                "roles": [
+                  "lead",
+                  "planner"
+                ]
+              },
+              "sections": [
+                {
+                  "key": "missing",
+                  "table": "stints",
+                  "reach": "readable",
+                  "limit": 20,
+                  "where": [
+                    {
+                      "left": {
+                        "field": "state"
+                      },
+                      "op": "is",
+                      "right": "asks"
+                    }
+                  ],
+                  "orderBy": {
+                    "column": "day"
+                  }
+                },
+                {
+                  "key": "corrections",
+                  "table": "corrections",
+                  "reach": "readable",
+                  "limit": 20,
+                  "where": [
+                    {
+                      "left": {
+                        "field": "state"
+                      },
+                      "op": "is",
+                      "right": "asked"
+                    }
+                  ],
+                  "orderBy": {
+                    "column": "day"
+                  }
+                },
+                {
+                  "key": "requests",
+                  "table": "requests",
+                  "reach": "readable",
+                  "limit": 20,
+                  "where": [
+                    {
+                      "left": {
+                        "field": "state"
+                      },
+                      "op": "is",
+                      "right": "asked"
+                    }
+                  ],
+                  "orderBy": {
+                    "column": "begins_at"
+                  }
+                },
+                {
+                  "key": "swaps",
+                  "table": "requests",
+                  "reach": "readable",
+                  "limit": 20,
+                  "where": [
+                    {
+                      "left": {
+                        "field": "state"
+                      },
+                      "op": "is",
+                      "right": "agreed"
+                    }
+                  ],
+                  "orderBy": {
+                    "column": "begins_at"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "pay-file",
+      "name": {
+        "en-US": "A pay file is ready",
+        "de-DE": "Eine Lohndatei ist fertig",
+        "fr-FR": "Un fichier de paie est prêt",
+        "da-DK": "En lønfil er klar",
+        "cs-CZ": "Mzdový soubor je hotový",
+        "ar-EG": "ملف الرواتب جاهز",
+        "zh-CN": "薪资文件已生成",
+        "zh-TW": "薪資檔已產生"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "updated",
+        "table": "exports",
+        "changedColumn": "file",
+        "when": [
+          {
+            "left": {
+              "field": "file"
+            },
+            "op": "not_empty"
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "A pay file is ready",
+              "de-DE": "Eine Lohndatei ist fertig",
+              "fr-FR": "Un fichier de paie est prêt",
+              "da-DK": "En lønfil er klar",
+              "cs-CZ": "Mzdový soubor je hotový",
+              "ar-EG": "ملف الرواتب جاهز",
+              "zh-CN": "薪资文件已生成",
+              "zh-TW": "薪資檔已產生"
+            }
+          },
+          {
+            "id": "send",
+            "kind": "action",
+            "title": {
+              "en-US": "A pay file is ready",
+              "de-DE": "Eine Lohndatei ist fertig",
+              "fr-FR": "Un fichier de paie est prêt",
+              "da-DK": "En lønfil er klar",
+              "cs-CZ": "Mzdový soubor je hotový",
+              "ar-EG": "ملف الرواتب جاهز",
+              "zh-CN": "薪资文件已生成",
+              "zh-TW": "薪資檔已產生"
+            },
+            "action": {
+              "kind": "digest",
+              "templateKey": "staff-rota-pay-file",
+              "to": {
+                "roles": [
+                  "payroll"
+                ]
+              },
+              "sections": [
+                {
+                  "key": "files",
+                  "table": "exports",
+                  "reach": "readable",
+                  "limit": 1,
+                  "where": [
+                    {
+                      "left": {
+                        "field": "file"
+                      },
+                      "op": "not_empty"
+                    }
+                  ],
+                  "within": {
+                    "column": "created_at",
+                    "lastDays": 1
+                  },
+                  "orderBy": {
+                    "column": "id",
+                    "dir": "desc"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
   ],
   "addOn": {

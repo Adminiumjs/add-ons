@@ -66,11 +66,16 @@ export function piecesIn(setUp: SetUp, places: readonly Place[], day: string, da
   const { questions } = questionsIn(setUp, places, data, now);
   return places.flatMap((place) => {
     const today = todayAt(place, now);
-    return piecesOf(weekOf(day, place.starts)).map(({ from, to }): Piece => {
-      const lines = setUp.members
-        .filter((member) => member.placeId === place.id)
-        .flatMap((member): Line[] => {
-          const sheet = data.sheets.find((one) => one.memberId === member.id && one.from === from) ?? null;
+    const here = setUp.members.filter((member) => member.placeId === place.id);
+    const kept = data.sheets.filter((sheet) => here.some((member) => member.id === sheet.memberId));
+    return piecesOf(weekOf(day, place.starts), kept).map((piece): Piece => {
+      const lines = here
+        .flatMap((member) => {
+          // In a week kept whole, somebody may still have the two sheets of one that is cut.
+          const own = kept.filter((one) => one.memberId === member.id && one.from >= piece.from && one.from <= piece.to).sort((a, b) => a.from.localeCompare(b.from));
+          return own.length > 1 ? own.map((sheet) => ({ member, sheet, from: sheet.from, to: sheet.to })) : [{ member, sheet: own[0] ?? null, from: piece.from, to: piece.to }];
+        })
+        .flatMap(({ member, sheet, from, to }): Line[] => {
           const planned = plannedFor(data.shifts, member.id, from, to);
           if (sheet === null && planned === 0 && !member.active) return [];
           const asked = questionsOn(questions, { memberId: member.id, from, to });
@@ -117,7 +122,7 @@ export function piecesIn(setUp: SetUp, places: readonly Place[], day: string, da
           ];
         });
       const worked = lines.filter((line) => line.standing !== 'nothing');
-      return { file: fileOf(setUp, place, from, to, data), place, from, to, lines, done: worked.length > 0 && worked.every((line) => line.standing === 'approved') };
+      return { file: fileOf(setUp, place, piece.from, piece.to, data), place, from: piece.from, to: piece.to, lines, done: worked.length > 0 && worked.every((line) => line.standing === 'approved') };
     });
   });
 }

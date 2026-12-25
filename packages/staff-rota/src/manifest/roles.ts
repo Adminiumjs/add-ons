@@ -67,7 +67,7 @@ const planner: Doc = {
     ...may('messages', 'read'),
     ...may('day_receipts', 'read'),
     ...may('hour_receipts', 'read'),
-    ...page('week', 'requests', 'clear-up', 'hours', 'pay-file', 'people', 'tablets', 'settings', 'old-hours', 'places', 'jobs', 'shift-templates'),
+    ...page('week', 'requests', 'clear-up', 'hours', 'pay-file', 'people', 'tablets', 'settings', 'old-hours', 'places', 'jobs', 'shift-templates', 'messages'),
   ],
   limits: {
     members: { creatable: ['place_id', 'person_id', ...MEMBER_SET], writable: MEMBER_SET },
@@ -148,7 +148,7 @@ const staff: Doc = {
     ...may('people', 'read', 'read_pii'),
     ...may('members', 'read', 'read_pii'),
     ...may('person_private', 'read', 'read_pii'),
-    ...may('person_contact', 'read', 'read_pii'),
+    ...may('person_contact', 'read', 'read_pii', 'update'),
     ...may('member_private', 'read', 'read_pii'),
     ...may('member_pay', 'read', 'read_pii'),
     ...may('member_jobs', 'read'),
@@ -174,7 +174,8 @@ const staff: Doc = {
     // Their own memberships and nobody else's: the clock of a colleague is not theirs to read.
     members: { rows: { read: MINE } },
     person_private: { rows: { read: MINE } },
-    person_contact: { rows: { read: MINE } },
+    // Which mails they want, and in which language. The address is the planner's to change.
+    person_contact: { rows: { read: MINE, update: MINE }, writable: ['mails', 'language'] },
     member_private: { rows: { read: own() } },
     member_pay: { rows: { read: own() } },
     member_jobs: { rows: { read: LISTED } },

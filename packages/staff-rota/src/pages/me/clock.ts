@@ -68,8 +68,10 @@ const SETTLES = 2 * MINUTE;
  * to ask when they left.
  */
 export function clockNow(me: Me, stays: readonly Stay[], presses: readonly Pressed[], now: number, still: ReadonlySet<string> = new Set()): Clock {
-  const known = me.mine[0]?.clock ?? { state: 'out' as const, since: null, askAt: null, breakDueAt: null };
+  const told = me.mine[0]?.clock ?? { state: 'out' as const, since: null, askAt: null, breakDueAt: null };
   const running = stays.filter((stay) => stay.state === 'running' || still.has(stay.id)).sort((a, b) => (b.inAt ?? 0) - (a.inAt ?? 0))[0];
+  // No press ever moved this clock, yet a stay is running: it came with the example data, and the stay is right.
+  const known = told.state === 'out' && told.since === null && running?.state === 'running' && running.inAt !== null ? { ...told, state: running.breakSince === null ? ('in' as const) : ('break' as const), since: running.breakSince ?? running.inAt, askAt: running.askAt } : told;
   // Once Adminium asks when they left, nobody knows whether they are here: the next press is a new beginning, unless they say otherwise.
   const unknown = known.state !== 'out' && known.askAt !== null && known.askAt <= now && (running === undefined || !still.has(running.id));
   let clock: Clock = unknown

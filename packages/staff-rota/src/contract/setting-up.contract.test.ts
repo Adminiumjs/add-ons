@@ -145,7 +145,9 @@ describe.each(ENGINES)('setting up: %s', (engine) => {
   });
 
   it('full names and e-mail of others are for planners', async () => {
-    expect((await found('person_contact', who.pia)).length).toBe(2);
+    // A row for everybody, so that the list of messages can name whoever has no address. Mia took hers back.
+    const contacts = await found('person_contact', who.pia);
+    expect([contacts.length, contacts.filter((row) => (row['email'] ?? '') !== '').length]).toEqual([5, 1]);
     expect((await found('person_contact', who.lena)).map((row) => row['email'])).toEqual(['lena@example.com']);
     expect((await found('person_private', who.lena)).map((row) => row['full_name'])).toEqual(['Lena Hartmann']);
     for (const caller of [who.mia, who.jon]) expect((await found('person_private', caller)).length).toBe(1);

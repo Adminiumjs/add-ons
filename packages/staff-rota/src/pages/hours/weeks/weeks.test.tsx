@@ -6,6 +6,7 @@ import { openEmpty, openFull, signIn } from '../../../cases/bakery-page.ts';
 import { BAKERY_NOW, wall, type Bakery } from '../../../cases/bakery.ts';
 import { said } from '../../../cases/stage.ts';
 import { resetWorld, world } from '../../testing/host.tsx';
+import { reasonEnough } from '../acts.ts';
 import Page from './index.tsx';
 
 let bakery: Bakery;
@@ -260,5 +261,30 @@ describe('one person’s week', () => {
     signIn(bakery, 'u-lena');
     render(<Page />);
     expect(await screen.findByText('These hours are not there, or not yours to look at.')).toBeTruthy();
+  });
+});
+
+describe('a week whose hours were kept across the end of a month', () => {
+  it('stays one piece, with everybody’s hours in it once', async () => {
+    const sheets = bakery.tables['sheets']!;
+    const [olga, day] = [bakery.who['Olga P.']!, (row: Record<string, unknown>, column: string) => String(row[column]).slice(0, 10)];
+    const [first, second] = ['2027-05-31', '2027-06-01'].map((from) => sheets.find((one) => one['member_id'] === olga && day(one, 'from_day') === from)!);
+    for (const stay of bakery.tables['stints']!) if (stay['sheet_id'] === second!['id']) stay['sheet_id'] = first!['id'];
+    Object.assign(first!, { to_day: second!['to_day'], minutes: Number(first!['minutes']) + Number(second!['minutes']) });
+    sheets.splice(sheets.indexOf(second!), 1);
+    await open();
+    expect(document.querySelectorAll('[data-part="piece"]')).toHaveLength(1);
+    expect(cells(line('2027-05-31', 'Olga P.')).slice(0, 3)).toEqual(['12:00', '11:50', '−0:10']);
+    // Whose hours are cut keeps both, each approved on its own.
+    const both = Object.entries(bakery.who).filter(([, member]) => sheets.filter((one) => one['member_id'] === member && ['2027-05-31', '2027-06-01'].includes(day(one, 'from_day'))).length === 2).map(([name]) => name);
+    const shown = both.filter((name) => line('2027-05-31', name) !== null);
+    expect(shown.length).toBeGreaterThan(0);
+    for (const name of shown) expect(piece('2027-05-31').querySelectorAll(`[data-part="line"][data-name="${name}"]`)).toHaveLength(2);
+  });
+});
+
+describe('a reason somebody can be told', () => {
+  it('is three words, or four characters where words have no spaces between them', () => {
+    expect(['Went home', 'She went home', '· · ·', '忘了', '忘记打卡', '忘記打卡了'].map(reasonEnough)).toEqual([false, true, false, false, true, true]);
   });
 });

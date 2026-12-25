@@ -11,6 +11,7 @@ const CSS = `
 .srw-n{font-family:var(--font-mono);font-size:12px;font-variant-ligatures:none}
 .srw-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
 .srw-head h2{font-size:17px;font-weight:800;letter-spacing:-.01em;margin:0;white-space:nowrap}
+@media (max-width:700px){.srw-head h2{white-space:normal;min-width:0;max-width:calc(100% - 92px)}}
 .srw-push{margin-inline-start:auto}
 .srw-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .srw-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;background:none;border-radius:10px;color:var(--fg);cursor:pointer}

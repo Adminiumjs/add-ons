@@ -1376,5 +1376,18 @@
   "me.wrong.which": "Welcher Tag?",
   "me.yourShift": "Ihre Schicht",
   "me.yourShift.line": "Ihre Schicht {time}, {where}",
-  "me.yourWeek": "Ihre Woche"
+  "me.yourWeek": "Ihre Woche",
+  "week.publish.noMail": "Niemand hier hat eine E-Mail-Adresse für eine Nachricht.",
+  "week.unsent": "{count, plural, one {Keine E-Mail hat # Person erreicht.} other {Keine E-Mail hat # Personen erreicht.}}",
+  "week.unsent.all": "Alle Nachrichten",
+  "week.unsent.who": "Sagen Sie es auf anderem Weg: {names}",
+  "setup.messages": "Nachrichten",
+  "setup.messages.sent": "Wer welche Nachricht bekam",
+  "setup.messages.what": "Und wen keine E-Mail erreichen konnte.",
+  "me.mails": "E-Mails über offene Schichten, Tausch und Antworten",
+  "me.mails.always": "Wenn eine Woche veröffentlicht wird, sich eine Schicht von Ihnen ändert oder in Ihren Stunden etwas fehlt, bekommen Sie immer eine. Sie kommen in der Sprache, in der Sie Adminium benutzen.",
+  "me.mails.failed": "Das wurde nicht gespeichert. Versuchen Sie es erneut.",
+  "me.mails.no": "Nein",
+  "me.mails.none": "Hier steht noch keine Adresse von Ihnen. Sagen Sie es Ihrer Leitung.",
+  "me.mails.yes": "Ja"
 }

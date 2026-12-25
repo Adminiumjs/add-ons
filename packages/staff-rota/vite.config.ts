@@ -158,7 +158,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'sample/**/*.test.ts', 'demo/**/*.test.ts', 'demo/**/*.test.tsx'],
     setupFiles: ['src/pages/testing/host.tsx'],
     // The contract needs a built Adminium and databases: `vitest.contract.ts`.
     exclude: ['**/node_modules/**', 'src/contract/**'],

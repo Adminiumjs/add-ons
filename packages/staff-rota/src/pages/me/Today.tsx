@@ -14,6 +14,7 @@ import { placeFor, type Kind, type Pressed } from './clock.ts';
 import { Asked, End, Icon, Notice, Press, Screen } from './frame.tsx';
 import { awayUntil, type Change, everyId, type Mine, noteFor, phoneZone, placeIds, type Shift, type Stay, waiting, weekIn, zoneIn } from './mine.ts';
 import { ChangeLine, jobAndPlace, newText, ShiftBig, withText } from './parts.tsx';
+import { useMailLanguage } from './Mails.tsx';
 import { ask } from './questions.ts';
 import { RequestRows, useRequests } from './RequestList.tsx';
 import { useRows } from './rows.ts';
@@ -43,6 +44,9 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
   const [trouble, setTrouble] = useState<string | null>(null);
   const questions = the.stays.filter((stay) => stay.state === 'asks');
   const answered = useRows('answered', me === null || questions.length === 0 ? null : ask.corrections(everyId(me), addDays(today, -35), addDays(today, 1)));
+
+  const mails = useRows('mails', me === null || me.mine.length === 0 ? null : ask.mails(me.mine[0]!.personId));
+  useMailLanguage(mails.asOf === null ? mails.rows[0] : undefined);
 
   const { clock } = the;
   const atWork = clock.state !== 'out';

@@ -9,6 +9,7 @@
  * read through a listing of its own: then "own" would mean everybody listed
  * at the place. A test holds the manifest to it.
  */
+import { KINDS } from '../../messages/kinds.ts';
 import { account, bool, date, empty, fk, follows, int, keptFrom, madeAt, moment, one, personal, pk, receiptOf, receipts, sameDay, stamped, taken, text, words, type Doc } from '../words.ts';
 
 const HUNG = [{ via: 'member_id' }];
@@ -287,7 +288,7 @@ const messages: Doc = {
   indexes: [['person_id']],
   columns: [
     pk,
-    text('kind', 'Kind', 40),
+    one('kind', 'What it says', KINDS),
     one('status', 'Status', { queued: 'Waiting', sent: 'Sent', failed: 'Failed', skipped: 'Not sent' }, { default: 'queued' }),
     text('to_address', 'Sent to', 254, { ...empty, rules: personal }),
     text('language', 'Language', 12, empty),
@@ -296,12 +297,16 @@ const messages: Doc = {
     text('error', 'Error', 500, empty),
     text('skip_reason', 'Why not sent', 40, empty),
     text('repeat_key', 'Once for', 120, empty),
-    fk('person_id', 'Person', 'people', empty),
+    // Whose address it goes to, and so who is told.
+    fk('contact_id', 'Goes to', 'person_contact', empty),
+    fk('person_id', 'Person', 'people', { ...empty, rules: taken('contact_id', 'person_id') }),
+    fk('place_id', 'Place', 'places', empty),
     fk('week_id', 'Week', 'weeks', empty),
     fk('shift_id', 'Shift', 'shifts', empty),
     fk('request_id', 'Request', 'requests', empty),
     fk('correction_id', 'Correction', 'corrections', empty),
     fk('stint_id', 'Stay at work', 'stints', empty),
+    madeAt,
   ],
 };
 

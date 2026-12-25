@@ -54,8 +54,8 @@ const settings: Doc = {
     account('keep_agreed_by', 'Said by', { stamp: { set: 'user-id', on: { columns: ['keep_agreed'] }, strict: true } }),
     moment('keep_agreed_at', 'Said at', { ...empty, rules: { stamp: { set: 'now', on: { columns: ['keep_agreed'] }, strict: true } } }),
     bool('texts_on', 'Send text messages', false),
-    // Where setting up stands, so that somebody can stop and go on: another day, on another computer.
-    one('set_up', 'Setting up is at', { place: 'The place', people: 'The people', numbers: 'The numbers', tablet: 'The tablet', done: 'Done' }, { default: 'place' }),
+    // Where setting up stands, so that somebody can stop and go on: another day, on another computer. Empty: nobody has begun.
+    one('set_up', 'Setting up is at', { place: 'The place', people: 'The people', numbers: 'The numbers', tablet: 'The tablet', done: 'Done' }, empty),
   ],
 };
 

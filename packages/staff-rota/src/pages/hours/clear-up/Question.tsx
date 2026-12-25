@@ -6,7 +6,7 @@ import type { AddOnTranslate } from '../../shared/host.ts';
 import { comma, joined } from '../../shared/marks.ts';
 import { Banner, Icon } from '../../week/parts.tsx';
 import { clockAt, hm } from '../../week/when.ts';
-import type { Answer } from '../acts.ts';
+import { reasonEnough, type Answer } from '../acts.ts';
 import { BreakForm, CorrectForm, NoForm } from '../Forms.tsx';
 import { Btn, Change, FaceOf, Num, Nums, QuestionRow, rich, slot, Timeline } from '../parts.tsx';
 import type { Question } from '../questions.ts';
@@ -522,7 +522,7 @@ function OwnDay({ t, setUp, question, children }: { t: AddOnTranslate; setUp: Se
 
 export function NotWork({ t, who, busy, onSave }: { t: AddOnTranslate; who: string; busy: boolean; onSave: (reason: string) => void }): ReactNode {
   const [why, setWhy] = useState('');
-  const ready = why.trim().split(/\s+/).length >= 3 && !busy;
+  const ready = reasonEnough(why) && !busy;
   return (
     <form
       onSubmit={(event) => {

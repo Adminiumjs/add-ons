@@ -10,6 +10,7 @@ import { clockAt, hm } from '../week/when.ts';
 import { pressesIn } from './clock.ts';
 import { firstName, Icon, initials, Notice, Press, Screen } from './frame.tsx';
 import { membershipIds, phoneZone, zoneIn } from './mine.ts';
+import { Mails } from './Mails.tsx';
 import { hasPins, SetPin } from './Pin.tsx';
 import { ask } from './questions.ts';
 import { useRows } from './rows.ts';
@@ -26,6 +27,7 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
   const jobs = useRows('jobs', trained.rows.length === 0 ? null : ask.jobs());
   const people = useRows('people', me === null || me.mine.length === 0 ? null : ask.people());
   const settings = useRows('settings', me === null || me.mine.length === 0 ? null : ask.settings());
+  const mails = useRows('mails', me === null || me.mine.length === 0 ? null : ask.mails(me.mine[0]!.personId));
   const [pin, setPin] = useState<{ set: boolean; digits: number } | null>(null);
   const [said, tell] = useSaid();
   const works = me !== null && me.mine.length > 0;
@@ -91,6 +93,7 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
         </section>
       )}
       {pin === null ? null : <Press icon="key-round" onClick={() => void go({ to: under(ME, 'about', 'pin') })}>{pin.set ? t('me.pin.other', 'Set another PIN') : t('me.pin.title', 'Set my PIN')}</Press>}
+      {mails.rows[0] === undefined || mails.asOf !== null ? null : <Mails t={t} row={mails.rows[0]} onKept={mails.refetch} />}
       <section className="srm-card list">
         <h2 style={{ padding: 14 }}>{t('me.kept', 'What is kept about you')}</h2>
         <ul className="srm-lines" style={{ borderTop: '1px solid var(--border-strong)' }}>

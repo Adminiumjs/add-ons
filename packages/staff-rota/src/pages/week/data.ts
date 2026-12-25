@@ -5,7 +5,7 @@
  */
 import type { WorkNumbers } from '../../shared/numbers.ts';
 import { workNumbers, type Values as SettingValues } from '../../shared/numbers.ts';
-import { addDays, dayAt, dayIn, momentOf, weekOf, type WeekStart } from '../../shared/time.ts';
+import { addDays, dayAt, dayIn, hereZone, momentOf, weekOf, type WeekStart } from '../../shared/time.ts';
 import type { Absence, CannotWork, PlannedShift } from '../../rules/index.ts';
 import { absenceIn } from '../shared/away.ts';
 import type { DataFilter, DataRow } from '../shared/host.ts';
@@ -156,7 +156,7 @@ const words = (value: unknown): string => (typeof value === 'string' ? value : v
 const yes = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true';
 const number = (value: unknown): number => (Number.isFinite(Number(value)) ? Number(value) : 0);
 
-export const placeIn = (row: DataRow): Place => ({ id: String(row['id']), name: words(row['name']), zone: words(row['time_zone']) || 'UTC', starts: (['mon', 'sat', 'sun'] as const).find((one) => one === row['week_starts']) ?? 'mon' });
+export const placeIn = (row: DataRow): Place => ({ id: String(row['id']), name: words(row['name']), zone: words(row['time_zone']) || hereZone(), starts: (['mon', 'sat', 'sun'] as const).find((one) => one === row['week_starts']) ?? 'mon' });
 
 export function shiftIn(row: DataRow, zoneOf: (placeId: string) => string): Shift {
   const placeId = String(row['place_id']);

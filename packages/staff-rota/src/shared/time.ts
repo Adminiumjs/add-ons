@@ -126,5 +126,8 @@ export function dayBegins(zone: string, day: string): number {
 }
 
 /** A moment to its whole minute, as every screen shows it: what is shown adds up to what is counted. */
+/** The clock of a place that names none: the one of whoever looks, which is where the business is. */
+export const hereZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
 export const toMinute = (at: number): number => Math.floor(at / MINUTE) * MINUTE;
 export const minutesBetween = (from: number, to: number): number => Math.round((toMinute(to) - toMinute(from)) / MINUTE);

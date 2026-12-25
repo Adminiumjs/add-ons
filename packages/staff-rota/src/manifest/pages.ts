@@ -35,7 +35,7 @@ const list = (name: string, title: string, icon: string, order: number, table: s
   bindings: { rows: table },
 });
 
-export const LISTS: readonly Doc[] = [list('places', 'Places', 'store', 85, 'places'), list('jobs', 'Jobs', 'tag', 86, 'jobs'), list('shift-templates', 'Shift templates', 'copy', 87, 'shift_templates')];
+export const LISTS: readonly Doc[] = [list('places', 'Places', 'store', 85, 'places'), list('jobs', 'Jobs', 'tag', 86, 'jobs'), list('shift-templates', 'Shift templates', 'copy', 87, 'shift_templates'), list('messages', 'Messages', 'mail', 88, 'messages')];
 
 const GROUP = 'Staff rota';
 export const NAV_GROUPS: readonly Doc[] = [{ key: 'staff-rota', label: words(GROUP), order: 42 }];

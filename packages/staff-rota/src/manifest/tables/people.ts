@@ -3,7 +3,7 @@
  * place, and everything that is theirs hangs on that row: what they are at
  * one place says nothing about another.
  */
-import { account, bool, clockTime, date, empty, fk, follows, int, madeAt, moment, one, personal, pk, receiptOf, text, words, type Doc } from '../words.ts';
+import { account, bool, clockTime, date, empty, fk, follows, int, madeAt, moment, one, personal, pk, receiptOf, taken, text, words, type Doc } from '../words.ts';
 
 /** Seen by the colleagues of the person's places: a short name and a colour, nothing else. */
 const people: Doc = {
@@ -109,6 +109,10 @@ const personContact: Doc = {
     fk('person_id', 'Person', 'people', { unique: true }),
     account('user_id', 'Account', follows('person_id', 'user_id')),
     text('email', 'Email', 254, { ...empty, rules: { ...personal, normalize: 'email', validation: { format: 'email' } } }),
+    // Empty: the language of this Adminium.
+    text('language', 'Language of the mails', 12, empty),
+    // What a shop has to be able to show it said goes out whatever stands here.
+    bool('mails', 'Mails about open shifts and swaps', true),
     date('started_on', 'Started on', empty),
     text('note', 'Note', 500, { ...empty, rules: personal }),
   ],
@@ -144,7 +148,13 @@ const memberJobs: Doc = {
   labelPlural: words('Trained for'),
   unique: [['member_id', 'job_id']],
   belongs: [{ via: 'member_id' }],
-  columns: [pk, fk('member_id', 'Membership', 'members'), fk('job_id', 'Job', 'jobs')],
+  columns: [pk, fk('member_id', 'Membership', 'members'), fk('job_id', 'Job', 'jobs'),
+    // The place and the job as one word, which a shift has too: whoever can be asked for it (`shifts.fits_whom`).
+    fk('place_id', 'Place', 'places', { ...empty, hidden: true, rules: taken('member_id', 'place_id') }),
+    int('place_no', 'Place, as a number', { ...empty, hidden: true, rules: taken('place_id', 'id') }),
+    int('job_no', 'Job, as a number', { ...empty, hidden: true, rules: taken('job_id', 'id') }),
+    text('fits_whom', 'Can take', 40, { ...empty, hidden: true, rules: { formula: { join: ['place_no', '-', 'job_no'] } } }),
+  ],
 };
 
 const availability: Doc = {

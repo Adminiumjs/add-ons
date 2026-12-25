@@ -341,11 +341,12 @@ export const numbersOf = (setUp: SetUp): ((personId: string, day: string) => Wor
   return (personId, day) => (under18(setUp, personId, day) ? young : adult);
 };
 
-/** The pieces a week is approved in: cut where a month ends. */
-export function piecesOf(first: string): readonly { from: string; to: string }[] {
+/** The pieces a week is approved in: cut where a month ends, unless hours were already kept across that end (a sample's are, since it does not know the day it is added on). */
+export function piecesOf(first: string, sheets: readonly Pick<Sheet, 'from' | 'to'>[] = []): readonly { from: string; to: string }[] {
   const last = addDays(first, 6);
   const end = monthEnd(first);
-  return end >= last ? [{ from: first, to: last }] : [{ from: first, to: end }, { from: addDays(end, 1), to: last }];
+  const across = sheets.some((one) => one.from >= first && one.from <= end && one.to > end && one.to <= last);
+  return end >= last || across ? [{ from: first, to: last }] : [{ from: first, to: end }, { from: addDays(end, 1), to: last }];
 }
 
 /** Everything the screens say about some days at some places. */

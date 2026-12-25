@@ -184,4 +184,7 @@ export async function know(ports: Ports, placeId: string, weekOf: string, keys: 
 }
 
 /** A reason somebody can be told: at least three words. */
-export const reasonEnough = (text: string): boolean => text.trim().split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length >= 3;
+export const reasonEnough = (text: string): boolean =>
+  text.trim().split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length >= 3 ||
+  // Chinese has no spaces between its words: four characters say as much ("forgot to clock out").
+  (text.match(/\p{Script=Han}/gu) ?? []).length >= 4;

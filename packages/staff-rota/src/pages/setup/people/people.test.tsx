@@ -72,6 +72,7 @@ describe('the list', () => {
         values: { short_name: 'Paul W.' },
         children: {
           person_private: [{ values: { full_name: 'Paul Weber' } }],
+          person_contact: [{ values: {} }],
           members: [1, 2].map((place) => ({ values: { place_id: place }, children: { member_private: [{ values: place === 1 ? { hours_week: 20 } : {} }], member_jobs: [{ values: { job_id: 2 } }] } })),
         },
       },

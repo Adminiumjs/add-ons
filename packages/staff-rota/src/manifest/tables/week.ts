@@ -101,6 +101,10 @@ const shifts: Doc = {
     shown,
     // How many ask for it: a number, so that nobody learns who.
     int('asked', 'Asked for by', { ...empty, rules: { rollup: { from: 'requests', via: 'shift_id', count: true, where: { column: 'state', eq: 'asked' } } } }),
+    // Who can be asked for it, as one word: the same one stands on whoever is trained for this job at this place (`member_jobs`).
+    int('place_no', 'Place, as a number', { ...empty, hidden: true, rules: taken('place_id', 'id') }),
+    int('job_no', 'Job, as a number', { ...empty, hidden: true, rules: follows('job_id', 'id') }),
+    text('fits_whom', 'Who can take it', 40, { ...empty, hidden: true, rules: { formula: { join: ['place_no', '-', 'job_no'] } } }),
   ].map((column) => (column === pk ? column : quietly(column))),
 };
 
@@ -118,6 +122,8 @@ const shifts: Doc = {
  * who leads one place would else read what the lead of another wrote about
  * them.
  */
+const HOURS_AHEAD = 18;
+const soonAt = (column: string): Doc => ({ and: [{ gte: [{ coalesce: [{ hoursBetween: ['created_at', column] }, -1] }, 0] }, { lte: [{ coalesce: [{ hoursBetween: ['created_at', column] }, 999] }, HOURS_AHEAD] }] });
 const shiftNotes: Doc = {
   ref: 'shift_notes',
   label: words('Note'),
@@ -141,6 +147,9 @@ const shiftNotes: Doc = {
     moment('was_ends', 'End before the change', empty),
     text('was_job', 'Job before the change', 60, empty),
     int('was_break', 'Break before the change, minutes', empty),
+    // Whether the change is about a shift of the next hours: such a one is told at night too, and at once.
+    moment('begins_at', 'Shift begins', { ...empty, hidden: true, rules: taken('shift_id', 'starts_at') }),
+    int('soon', 'Of the next hours', { ...empty, hidden: true, rules: { formula: { if: [{ or: [soonAt('was_starts'), soonAt('begins_at')] }, 1, 0] } } }),
     { ...madeAt, nullable: true },
   ],
 };

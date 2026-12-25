@@ -32,6 +32,8 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
     expected = resolveSample(bundle, { now, zone: 'Europe/Berlin', locale: 'en-US' });
     expect(await held()).toEqual(Object.fromEntries(Object.entries(expected).map(([ref, rows]) => [ref, rows.length])));
     const [shifts, stints, sheets, members] = [await world.rows('shifts'), await world.rows('stints'), await world.rows('sheets'), await world.rows('members')];
+    // Everybody was there before their hours were, or a press that came late would be asked about.
+    for (const member of members) expect(momentOf(member['created_at'])!).toBeLessThan(now - 700 * 86_400_000);
     const shown = (rows: readonly Row[]): unknown[] => rows.map((row) => [dayIn(row['day']), momentOf(row['starts_at'] ?? row['in_at']), momentOf(row['ends_at'] ?? row['out_at'] ?? null), Number(row['minutes'] ?? 0), row['state'] ?? 'assigned']);
     expect(shown(shifts)).toEqual(shown(expected['shifts']!));
     expect(shown(stints)).toEqual(shown(expected['stints']!));
@@ -55,6 +57,10 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
 
   beforeAll(async () => {
     world = await openWorld({ engine, file: FILE, now: WEDNESDAY });
+    // Every call names the copy it is about.
+    const { addOns } = ok(await world.root.send<{ addOns: { key: string; installId?: string }[] }>('GET', '/api/v1/add-ons'));
+    world.root.install = addOns.find((one) => one.key === 'staff-rota')!.installId!;
+    expect(world.root.install).toBeTruthy();
   }, 300_000);
   afterAll(async () => world?.close(), 60_000);
 

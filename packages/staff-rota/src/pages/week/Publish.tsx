@@ -5,10 +5,10 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { useLocaleTag, useNavigate, type AddOnTranslate, type DataError } from '../shared/host.ts';
+import { useLiveTable, useLocaleTag, useNavigate, useRecords, type AddOnTranslate, type DataError } from '../shared/host.ts';
 import { arrow } from '../shared/marks.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
-import { under, WEEK } from '../shared/paths.ts';
+import { MESSAGES, under, WEEK } from '../shared/paths.ts';
 import { dayOfMoment, passWarnings, publishWeek } from './acts.ts';
 import { useBusy } from './busy.ts';
 import { differencesIn, gapsIn, minutesOf, warningsIn } from './check.ts';
@@ -64,6 +64,14 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
   const at = data?.weeks[0];
   const warnings = useMemo(() => (setUp === null || data === null || at === undefined ? [] : warningsIn({ setUp, data, at, now })), [setUp, data, at, now]);
 
+  // Whom a mail reaches stands by their address, which only whoever sets up the rota reads. A lead goes by who has an account.
+  const planner = setUp?.reader.planner === true;
+  const isOut = planner && at?.week !== undefined && at.week !== null && at.week.state !== 'draft';
+  const persons = [...new Set((at?.shifts ?? []).flatMap((shift) => setUp?.members.find((member) => member.id === shift.memberId)?.personId ?? []))];
+  const contacts = useRecords('person_contact', { filter: [{ column: 'person_id', op: 'in', value: persons }], pageSize: 199, enabled: planner && persons.length > 0 });
+  const missed = useRecords('messages', { filter: [{ column: 'week_id', op: 'eq', value: weekId }, { column: 'status', op: 'in', value: ['skipped', 'failed'] }], pageSize: 199, enabled: isOut });
+  useLiveTable('messages', { enabled: isOut });
+
   const title = t('week.title', 'Week');
   const frame = { t, title, width: 'wide' as const, status: said, testId: 'staff-rota-publish' };
   if (signedError !== null) return <PageFrame {...frame} error={signedError} onRetry={again} />;
@@ -83,7 +91,10 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
   const changed = own.filter((member) => differences.some((one) => one.memberId === member.id));
   const others = people.filter((member) => !changed.includes(member)).length;
   const paperOnly = (out && !just ? changed : people).filter((member) => member.userId === null);
-  const told = people.filter((member) => member.userId !== null).length;
+  const written = new Set(contacts.rows.filter((row) => typeof row['email'] === 'string' && row['email'] !== '').map((row) => String(row['person_id'])));
+  const told = people.filter((member) => (planner ? written.has(member.personId) : member.userId !== null)).length;
+  const reaches = planner && told === 0 ? t('week.publish.noMail', 'Nobody here has a mail address to get a message.') : t('week.publish.each', '{count, plural, =0 {Nobody here has an account to get a message.} one {# person gets a message.} other {# people get one message each.}}', { count: told });
+  const unsent = own.filter((member) => missed.rows.some((row) => String(row['person_id']) === member.personId));
   const face = (memberId: string): number => own.findIndex((member) => member.id === memberId);
   const back = (): void => void navigate({ to: WEEK, search: { week: at.weekOf, place: place.id } });
   const publish = (): void => {
@@ -132,7 +143,7 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
         )}
         {just && out ? (
           <Banner tone="pos" icon="check" title={t('week.publish.done', 'The week is published.')}>
-            {t('week.publish.each', '{count, plural, =0 {Nobody here has an account to get a message.} one {# person gets a message.} other {# people get one message each.}}', { count: told })}
+            {reaches}
           </Banner>
         ) : null}
 
@@ -241,6 +252,16 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
                 </div>
               </Banner>
             )}
+            {unsent.length === 0 ? null : (
+              <Banner tone="warn" icon="triangle-alert" title={t('week.unsent', '{count, plural, one {No mail reached # person.} other {No mail reached # people.}}', { count: unsent.length })}>
+                {t('week.unsent.who', 'Tell them in another way: {names}', { names: say.list(unsent.map((member) => member.name)) })}
+                <div style={{ marginTop: 8 }}>
+                  <button type="button" className="srw-btn low" onClick={() => void navigate({ to: MESSAGES })}>
+                    {t('week.unsent.all', 'All messages')}
+                  </button>
+                </div>
+              </Banner>
+            )}
             {out ? (
               <div className="srw-card srw-pad">
                 <p className="srw-sub" style={{ margin: 0 }}>
@@ -249,7 +270,7 @@ export function Publish({ t, weekId }: { t: AddOnTranslate; weekId: string }): R
               </div>
             ) : (
               <section className="srw-card srw-pad" aria-label={t('week.publish', 'Publish')}>
-                <h3>{t('week.publish.each', '{count, plural, =0 {Nobody here has an account to get a message.} one {# person gets a message.} other {# people get one message each.}}', { count: told })}</h3>
+                <h3>{reaches}</h3>
                 {waiting > 0 ? (
                   <p id="srw-first" className="srw-sub" style={{ margin: '0 0 8px' }}>
                     {t('week.publish.first', '{count, plural, one {Look at the warning first.} other {Look at the # warnings first.}}', { count: waiting })}

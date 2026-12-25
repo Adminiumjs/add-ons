@@ -1376,5 +1376,18 @@
   "me.wrong.which": "Který den?",
   "me.yourShift": "Vaše směna",
   "me.yourShift.line": "Vaše směna {time}, {where}",
-  "me.yourWeek": "Váš týden"
+  "me.yourWeek": "Váš týden",
+  "week.publish.noMail": "Nikdo tu nemá e-mailovou adresu, na kterou by přišla zpráva.",
+  "week.unsent": "{count, plural, one {E-mail nedostal # člověk.} few {E-mail nedostali # lidé.} many {E-mail nedostalo # lidí.} other {E-mail nedostalo # lidí.}}",
+  "week.unsent.all": "Všechny zprávy",
+  "week.unsent.who": "Dejte vědět jinak: {names}",
+  "setup.messages": "Zprávy",
+  "setup.messages.sent": "Kdo dostal jakou zprávu",
+  "setup.messages.what": "A komu žádný e-mail přijít nemohl.",
+  "me.mails": "E-maily o volných směnách, výměnách a odpovědích",
+  "me.mails.always": "Když se zveřejní týden, změní se vaše směna nebo ve vašich hodinách něco chybí, přijde vám e-mail vždy. Chodí v jazyce, ve kterém Adminium používáte.",
+  "me.mails.failed": "Neuložilo se to. Zkuste to znovu.",
+  "me.mails.no": "Ne",
+  "me.mails.none": "Vaše adresa tu zatím není. Řekněte to vedení.",
+  "me.mails.yes": "Ano"
 }

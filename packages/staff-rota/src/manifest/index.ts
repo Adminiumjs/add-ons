@@ -3,7 +3,7 @@
  * `npm run manifest` (and by every build). Nobody edits the JSON by hand; a
  * test fails when it is behind.
  */
-import { EMAIL_TEMPLATES, OUTBOX } from '../messages/index.ts';
+import { AUTOMATIONS, EMAIL_TEMPLATES, OUTBOX } from '../messages/index.ts';
 import { LEDGERS } from './ledgers.ts';
 import { LISTS, NAV_GROUPS, SCREEN_GROUPS, SCREENS } from './pages.ts';
 import { ROLES } from './roles.ts';
@@ -37,8 +37,10 @@ export function buildManifest(version: string): Doc {
     pages: LISTS,
     // One row of numbers from the first day: the planner looks at them and changes them, nobody has to make them.
     seeds: [{ table: 'settings', rows: [{ texts_on: false }] }],
+    sampleData: { file: 'seeds/staff-rota.sample.json' },
     ...(OUTBOX === null ? {} : { outbox: OUTBOX }),
     ...(EMAIL_TEMPLATES.length === 0 ? {} : { emailTemplates: EMAIL_TEMPLATES }),
+    ...(AUTOMATIONS.length === 0 ? {} : { automations: AUTOMATIONS }),
     addOn: {
       attaches: [{ app: '*' }],
       connect: { kind: 'none' },

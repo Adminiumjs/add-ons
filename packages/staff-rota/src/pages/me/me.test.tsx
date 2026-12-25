@@ -392,6 +392,20 @@ describe('what is told and asked', () => {
     expect(text()).toContain('You have answered.');
   });
 
+  it('mails: some can be switched off, and they come in the language of the person', async () => {
+    seed('person_contact', [{ id: 4, person_id: 2, email: 'tom@example.com', mails: true, language: null }]);
+    world.locale = 'de-DE';
+    await show();
+    await waitFor(() => expect(world.tables['person_contact']).toMatchObject([{ id: 4, language: 'de-DE', mails: true }]));
+    cleanup();
+    world.locale = 'en-US';
+    await show('/about');
+    expect(text()).toContain('you always get one');
+    await act(async () => void fireEvent.click(screen.getByRole('radio', { name: 'No' })));
+    await waitFor(() => expect(world.tables['person_contact']).toMatchObject([{ mails: false }]));
+    expect(text()).not.toContain('no address of yours');
+  });
+
   it('what is kept about them, and nothing about a PIN where there is none', async () => {
     seed('member_private', [{ id: 1, member_id: 2, hours_week: '20' }]);
     seed('settings', [{ id: 1, keep_years: 3 }]);

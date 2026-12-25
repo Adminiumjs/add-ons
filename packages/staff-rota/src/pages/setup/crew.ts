@@ -163,7 +163,8 @@ export const addPerson = (ports: SetupPorts, person: NewPerson): Promise<DataRow
     values: { short_name: person.short, ...(person.userId === undefined || person.userId === null ? {} : { user_id: person.userId }) },
     children: {
       person_private: [{ values: { full_name: person.full } }],
-      ...(person.email === undefined || person.email === '' ? {} : { person_contact: [{ values: { email: person.email } }] }),
+      // Without an address too: then the list of messages names whoever could not be told.
+      person_contact: [{ values: person.email === undefined || person.email === '' ? {} : { email: person.email } }],
       members: person.at.map((line) => memberNode(person, line)),
     },
   });
