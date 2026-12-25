@@ -69,6 +69,7 @@ const CSS = `
 .srh th,.srh td{padding:9px 8px;text-align:start;vertical-align:middle;font-weight:400}
 .srh th:first-child,.srh td:first-child{padding-inline-start:18px}.srh th:last-child,.srh td:last-child{padding-inline-end:18px}
 .srh thead th{background:var(--surface-2);font-size:12.5px;font-weight:700;color:var(--fg-muted);white-space:nowrap}
+@media (max-width:480px){.srh-scroll thead th{white-space:normal;vertical-align:bottom}.srh-scroll :is(th,td){padding-inline:6px}.srh-scroll :is(th,td):first-child{padding-inline-start:14px}.srh-scroll :is(th,td):last-child{padding-inline-end:14px}}
 .srh tbody th,.srh tbody td{border-top:1px solid var(--border)}
 .srh tr.sum>*{background:var(--surface-2);font-weight:700;border-top-color:var(--border-strong)}
 .srh .srh-end{text-align:end;white-space:nowrap}

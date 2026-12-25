@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 
 import { useNavigate, type AddOnTranslate, type DataError } from '../shared/host.ts';
 import { comma } from '../shared/marks.ts';
-import { PageFrame } from '../shared/PageFrame.tsx';
+import { LongTitle, PageFrame } from '../shared/PageFrame.tsx';
 import { ME, under } from '../shared/paths.ts';
 import { Icon } from '../week/parts.tsx';
 import { clockAt } from '../week/when.ts';
@@ -208,6 +208,7 @@ export function Screen({ t, title, read, back = true, foot, over, loading, error
       t={t}
       title={title}
       width="content"
+      ownTitle={!waits && failed === null}
       testId="staff-rota-me"
       loading={waits && failed === null}
       error={failed}
@@ -233,7 +234,10 @@ export function Screen({ t, title, read, back = true, foot, over, loading, error
             </span>
           </div>
         )}
-        <div className="srm-body">{children}</div>
+        <div className="srm-body">
+          <LongTitle title={title} />
+          {children}
+        </div>
         {foot === undefined || foot === null ? null : <div className="srm-foot">{foot}</div>}
       </div>
       {over}

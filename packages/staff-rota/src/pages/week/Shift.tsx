@@ -396,7 +396,7 @@ export function ShiftPanel({ t, say, ports, setUp, data, at, now, shift, start, 
           <hr className="srw-rule" style={{ margin: '2px 0' }} />
           {notesFromStaff(data.notes, shift).map((note) => (
             <Banner key={note.id} tone="info" icon="message-square" title={t('week.note.from', '{name} wrote:', { name: setUp.members.find((one) => one.id === note.memberId)?.name ?? '' })}>
-              {note.text}
+              <bdi>{note.text}</bdi>
             </Banner>
           ))}
           <Note label={t('week.note.person', 'For the person')} icon="message-square" placeholder={t('week.note.personHint', 'Stands on the phone with the shift')} value={own('person')} onSave={(text) => onNote(shift, 'person', text)} />

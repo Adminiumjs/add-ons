@@ -28,12 +28,12 @@ export interface PageFrameProps {
   status?: string;
   width?: 'page' | 'wide' | 'content';
   testId?: string;
+  /** The page sets a title the bar cuts itself. */
+  ownTitle?: boolean;
   children?: ReactNode;
 }
 
-export function PageFrame({ t, title, subtitle, backTo, adornment, actions, loading, refused, error, onRetry, status, width = 'page', testId, children }: PageFrameProps): ReactNode {
-  // Cut in the bar, it stands once more at the head of the page, whole.
-  const cut = useCut(title);
+export function PageFrame({ t, title, subtitle, backTo, adornment, actions, loading, refused, error, onRetry, status, width = 'page', testId, ownTitle, children }: PageFrameProps): ReactNode {
   let body: ReactNode = children;
   if (refused === true) {
     body = <EmptyState title={t('shared.refused.title', 'You do not have permission to open this')} body={t('shared.refused.body', 'Ask a manager if you need it.')} />;
@@ -64,12 +64,10 @@ export function PageFrame({ t, title, subtitle, backTo, adornment, actions, load
       <PageActions title={title} documentTitle={title} {...(subtitle === undefined ? {} : { subtitle })} {...(backTo === undefined ? {} : { backTo })} {...(adornment === undefined ? {} : { titleAdornment: adornment })}>
         {actions}
       </PageActions>
-      {cut ? (
-        <p aria-hidden="true" data-part="long-title" className="print:hidden" style={{ margin: '0 0 12px', fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-          {title}
-        </p>
-      ) : null}
-      <Stack gap="lg">{body}</Stack>
+      <Stack gap="lg">
+        {ownTitle === true ? null : <LongTitle title={title} />}
+        {body}
+      </Stack>
       <div role="status" aria-live="polite" className="sr-only" data-part="staff-rota-status">
         {status ?? ''}
       </div>
@@ -77,23 +75,38 @@ export function PageFrame({ t, title, subtitle, backTo, adornment, actions, load
   );
 }
 
-/** Whether the dashboard's bar cuts the title: on a small phone it has little room beside its buttons, less in some languages. */
-function useCut(title: string): boolean {
+/**
+ * The title once more, whole, where the dashboard's bar cuts it: on a small
+ * phone the bar has little room beside its buttons, less in some languages.
+ * Only for the eye: the bar's own heading says it in full to a reader.
+ */
+export function LongTitle({ title }: { title: string }): ReactNode {
   const [cut, setCut] = useState(false);
   useLayoutEffect(() => {
-    const look = (): void => setCut([...document.querySelectorAll('h1')].some((head) => head.textContent === title && head.scrollWidth > head.clientWidth + 1));
+    const heads = [...document.querySelectorAll('h1')];
+    let there = true;
+    const look = (): void => {
+      if (there) setCut(heads.some((head) => head.textContent === title && head.scrollWidth > head.clientWidth + 1));
+    };
     look();
-    if (typeof ResizeObserver === 'undefined') return;
-    // The bar takes the title after this page has drawn, and gives it other room when the phone is turned.
-    const seen = new ResizeObserver(look);
-    for (const head of document.querySelectorAll('h1')) seen.observe(head);
-    const later = setTimeout(look, 300);
+    // The bar takes the title after this page has drawn; its letters may arrive later still; and a phone can be turned.
+    const [words, room] = [new MutationObserver(look), typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look)];
+    for (const head of heads) {
+      words.observe(head, { childList: true, characterData: true, subtree: true });
+      room?.observe(head);
+    }
+    void (document as Partial<Document>).fonts?.ready.then(look);
     return () => {
-      clearTimeout(later);
-      seen.disconnect();
+      there = false;
+      words.disconnect();
+      room?.disconnect();
     };
   }, [title]);
-  return cut;
+  return cut ? (
+    <p aria-hidden="true" data-part="long-title" className="print:hidden" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+      {title}
+    </p>
+  ) : null;
 }
 
 /**

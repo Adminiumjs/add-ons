@@ -316,7 +316,7 @@ function LeadNote({ t, text }: { t: AddOnTranslate; text: string | null }): Reac
         <p className="srm-grow">
           <b>{t('me.lead', 'Your lead')}</b>
           <br />
-          {text}
+          <bdi>{text}</bdi>
         </p>
       </div>
     </section>

@@ -6,7 +6,7 @@ const MARK = /[“”„«»‘→←‹›，、。：；؛،]|[,;:]\s|^\s*[.!]
 /** Between two tags the space after it may stand on the next line. `${hours}:${minutes}` is a time, and the same in every language. */
 const MARK_AT_THE_END = /[,;:]$/;
 /** What a piece of JSX is called when it is the name of somebody or something people named. */
-const NAME = /(^|\.|\?\.|!\.)(name|short|full|jobName|tablet\.label|reason|why)!?(\s*\?\?\s*''\s*)?$|^(nameOf|placeOf|placeName|jobNameOf|whoIs|nameIn)\(/;
+const NAME = /(^|\.|\?\.|!\.)(name|short|full|jobName|note\.text|tablet\.label|reason|why)!?(\s*\?\?\s*''\s*)?$|^(nameOf|placeOf|placeName|jobNameOf|whoIs|nameIn)\(/;
 
 export interface Found {
   line: number;
