@@ -3,6 +3,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { joined } from '../../shared/marks.ts';
+import { roundName } from '../../shared/names.ts';
 import * as acts from '../common/acts.ts';
 import { AnswerBox } from '../common/AnswerBox.tsx';
 import { loadStop, type OneStop } from '../common/load.ts';
@@ -11,7 +13,7 @@ import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Num, Over, Refused
 import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
 import { inDoubt, inOrder, isOver, numbersOf, rides, takesBack, type Shop, type Stop } from '../common/rows.ts';
-import { driverName, firstName, nameOf, useAmounts, useSay, type Say } from '../common/say.ts';
+import { damagedWords, driverName, firstName, missingWords, nameOf, useAmounts, useSay, type Say } from '../common/say.ts';
 import { addDays, dayAt, momentIn, timeAt } from '../common/time.ts';
 import { refusalOf } from '../common/ports.ts';
 import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
@@ -88,7 +90,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
   const day = stop.runDay ?? stop.againOn ?? stop.wantedDay;
   const headline =
     over && last !== null
-      ? `${saidWords(t, shop, last, stop.name, say.locale)}, ${dayAt(say.zone, last.saidAt) === today ? say.time(last.saidAt) : say.moment(last.saidAt)}`
+      ? joined(t, saidWords(t, shop, last, stop.name, say.locale), dayAt(say.zone, last.saidAt) === today ? say.time(last.saidAt) : say.moment(last.saidAt))
       : doubted
         ? t('stop.inDoubt', 'The driver took “handed over” back. Until you say what happened it is not delivered, for the customer either.')
         : ended
@@ -123,9 +125,9 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
       }
       setLink(made);
     });
-  const row = (name: string, value: ReactNode, action?: ReactNode): ReactNode => (
+  const row = (label: string, value: ReactNode, action?: ReactNode): ReactNode => (
     <div>
-      <dt>{name}</dt>
+      <dt>{label}</dt>
       <dd className="dvo-any">
         {value}
         {action}
@@ -152,7 +154,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
           {doubted ? (
             <>
               <Btn look="p" icon="check" disabled={busy} onClick={() => act(() => acts.wasDelivered(ports, stop), t('stop.saved', 'It is entered.'))}>
-                {t('notFinished.was', 'It was delivered')}
+                {t('shared.office.was', 'It was delivered')}
               </Btn>
               <Btn icon="clipboard-check" disabled={busy} onClick={() => setOpen('answer')}>
                 {t('stop.enter', 'Enter what happened')}
@@ -208,7 +210,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
               </Btn>
             }
           >
-            {stop.pinNote}
+            <bdi>{stop.pinNote}</bdi>
           </Note>
         ) : null}
         <div className={`dvo-stopgrid${size === 'mid' ? ' mid' : ''}`}>
@@ -223,7 +225,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                     <bdi>{words}</bdi>
                   </span>
                 ))}
-                <Num>{stop.postcode}</Num> <bdi>{stop.town}</bdi>
+                <bdi>{[stop.postcode, stop.town].filter((words) => words !== '').join(' ')}</bdi>
               </p>
               {stop.sourceTable !== null ? (
                 <p className="dvo-row dvo-mut" style={{ gap: 8, alignItems: 'flex-start', marginBottom: 12 }}>
@@ -240,14 +242,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
               <dl className="dvo-facts">
                 {row(
                   t('stop.window', 'Window'),
-                  <>
-                    {day === null ? t('stop.window.noDay', 'no day yet') : say.day(day)}
-                    {window === null ? (day === null ? null : `, ${t('shared.office.noWindow', 'no window')}`) : (
-                      <>
-                        , <Num>{window}</Num>
-                      </>
-                    )}
-                  </>,
+                  joined(t, day === null ? t('stop.window.noDay', 'no day yet') : say.day(day), window ?? (day === null ? '' : t('shared.office.noWindow', 'no window'))),
                   ended ? null : edit(t('stop.change', 'Change'), 'window'),
                 )}
                 {row(
@@ -263,7 +258,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                           go(roundPath(round.id));
                         }}
                       >
-                        {round.name}
+                        <bdi>{roundName(t, round)}</bdi>
                       </a>
                       {number === undefined ? null : (
                         <>
@@ -282,16 +277,16 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                       : t('stop.parcels', '{count, plural, one {# parcel} other {# parcels}}', { count: stop.parcels })
                     : one.items.map((item) => (
                         <span key={item.id} style={{ display: 'block', ...(item.gone ? { textDecoration: 'line-through' } : {}) }}>
-                          <Num>{say.number(Number(item.quantity))}</Num> {item.unit} {item.name}
-                          {item.damaged > 0 ? <span className="dvo-in-warn"> {t('stop.damaged', '{count} damaged', { count: say.number(item.damaged) })}</span> : null}
-                          {item.short > 0 ? <span className="dvo-in-warn"> {t('stop.short', '{count} missing', { count: say.number(item.short) })}</span> : null}
+                          <Num>{say.number(Number(item.quantity))}</Num> {item.unit === '' ? '×' : <bdi>{item.unit}</bdi>} <bdi>{item.name}</bdi>
+                          {item.damaged > 0 ? <span className="dvo-in-warn"> {damagedWords(t, item.damaged)}</span> : null}
+                          {item.short > 0 ? <span className="dvo-in-warn"> {missingWords(t, item.short)}</span> : null}
                         </span>
                       )),
                 )}
                 {stop.open === null || Number(stop.open) === 0
                   ? null
                   : row(
-                      t('stop.open', 'Open amount'),
+                      t('stop.open', 'Still to collect'),
                       <>
                         <b>{amounts.of(stop)}</b>
                         <span className="dvo-mut" style={{ display: 'block' }}>
@@ -310,7 +305,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                 )}
                 {row(t('stop.mail', 'Mail'), stop.email === '' ? t('stop.mail.none', 'None. No messages go out.') : <bdi dir="ltr">{stop.email}</bdi>)}
                 {row(t('stop.pin', 'Pin'), stop.place === null ? t('stop.pin.none', 'None yet') : stop.place.by === 'town' ? t('stop.pin.town', 'Only the town') : t('stop.pin.set', 'Set'), ended ? null : edit(stop.place === null ? t('stop.setPin', 'Set the pin') : t('stop.change', 'Change'), 'pin'))}
-                {stop.note === '' ? null : row(t('stop.note', 'Note'), stop.note)}
+                {stop.note === '' ? null : row(t('stop.note', 'Note'), <bdi>{stop.note}</bdi>)}
               </dl>
             </section>
             {anonymous ? null : (
@@ -384,7 +379,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                               </Btn>
                             ) : null}
                             <Btn disabled={busy} onClick={() => act(() => acts.seen(ports, event.late!), t('stop.leftAsIs', 'It stays as it is.'))}>
-                              {t('stop.leave', 'Leave it as it is')}
+                              {t('stop.leave', 'Do not count it')}
                             </Btn>
                           </div>
                         ) : null}
@@ -445,7 +440,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
               {open === 'forget' && !ended ? <p className="dvo-in-warn">{t('stop.forget.open', 'It is not delivered yet: without an address nobody can bring it.')}</p> : null}
             </div>
             <footer>
-              <Btn onClick={() => setOpen(null)}>{t('shared.office.cancel', 'Leave it')}</Btn>
+              <Btn onClick={() => setOpen(null)}>{t('shared.office.cancel', 'Go back')}</Btn>
               {open === 'forget' ? (
                 <Btn look="d" icon="eraser" disabled={busy} onClick={() => act(() => acts.forget(ports, stop, one), t('stop.forgotten', 'The details are removed.'))}>
                   {t('stop.forget.now', 'Remove them')}
@@ -475,7 +470,7 @@ function ProofCard({ t, say, stop, shop, last, proofs }: { t: AddOnTranslate; sa
       </h2>
       {name === '' || last.what === 'try' ? null : (
         <p>
-          {t('stop.proof.name', 'The name of the person who took it.')} <b className="dvo-any">{name}</b>
+          {t('stop.proof.name', 'The name of the person who took it.')} <b className="dvo-any"><bdi>{name}</bdi></b>
         </p>
       )}
       {proofs.map((proof) => (
@@ -527,16 +522,16 @@ function AddressBox({ t, stop, busy, onSave, onClose }: { t: AddOnTranslate; sto
             <Text label={t('stop.name', 'Name')} value={next.name} onText={set('name')} maxLength={120} wide autoFocus />
             <Text label={t('stop.street', 'Street and number')} value={next.line1} onText={set('line1')} maxLength={200} wide />
             <Text label={t('stop.line2', 'Floor, entrance, company')} value={next.line2} onText={set('line2')} maxLength={200} wide />
-            <Text label={t('stop.postcode', 'Postcode')} value={next.postcode} onText={set('postcode')} maxLength={20} />
+            <Text label={t('stop.postcode', 'Postcode')} value={next.postcode} onText={set('postcode')} maxLength={20} dir="ltr" />
             <Text label={t('stop.town', 'Town')} value={next.town} onText={set('town')} maxLength={120} />
-            <Text label={t('stop.phone', 'Phone')} value={next.phone} onText={set('phone')} maxLength={40} inputMode="tel" />
-            <Text label={t('stop.mail', 'Mail')} value={next.email} onText={set('email')} maxLength={254} inputMode="email" />
+            <Text label={t('stop.phone', 'Phone')} value={next.phone} onText={set('phone')} maxLength={40} inputMode="tel" dir="ltr" />
+            <Text label={t('stop.mail', 'Mail')} value={next.email} onText={set('email')} maxLength={254} inputMode="email" dir="ltr" />
             <Text label={t('stop.note.driver', 'Note for the driver')} value={next.note} onText={set('note')} maxLength={500} wide area />
           </div>
           <p className="dvo-mut">{t('stop.address.hint', 'Another street or town needs a new pin. If the round is let out, the driver sees that it changed.')}</p>
         </div>
         <footer>
-          <Btn onClick={onClose}>{t('shared.office.cancel', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.office.cancel', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon="check" disabled={busy || next.line1.trim() === ''}>
             {t('shared.office.save', 'Save')}
           </Btn>
@@ -568,7 +563,7 @@ function WindowBox({ t, say, stop, day, fixed, told, busy, onSave, onClose }: { 
           {told ? <p>{t('stop.window.told', 'The customer knows the old one, and gets a mail with the new one.')}</p> : null}
         </div>
         <footer>
-          <Btn onClick={onClose}>{t('shared.office.cancel', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.office.cancel', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon="check" disabled={busy || !ready || on === ''}>
             {t('shared.office.save', 'Save')}
           </Btn>

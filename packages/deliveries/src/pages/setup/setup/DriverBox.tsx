@@ -1,4 +1,6 @@
 /** One driver: how to reach them, when they are not there, and what has to be settled when they leave. */
+import { comma, dotted } from '../../shared/marks.ts';
+import { roundName } from '../../shared/names.ts';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Btn, Check, Note, Over, Refused, Text, To } from '../../vans/common/parts.tsx';
@@ -62,7 +64,7 @@ export function DriverBox({ t, say, ports, data, busy, trouble, run, sayIt, go, 
           ) : null}
           <div className="dvv-two">
             <Text label={t('setup.driver.name', 'Name')} value={typed.name} onText={(value) => set('name', value)} maxLength={120} />
-            <Text label={t('setup.driver.phone', 'Phone')} hint={t('setup.driver.phoneWhy', 'Only the office sees it, to reach them on the way.')} value={typed.phone} onText={(value) => set('phone', value)} maxLength={40} inputMode="tel" />
+            <Text label={t('setup.driver.phone', 'Phone')} hint={t('setup.driver.phoneWhy', 'Only the office sees it, to reach them on the way.')} value={typed.phone} onText={(value) => set('phone', value)} maxLength={40} inputMode="tel" dir="ltr" />
           </div>
           {keeps ? (
             <>
@@ -85,20 +87,20 @@ export function DriverBox({ t, say, ports, data, busy, trouble, run, sayIt, go, 
           <Check label={keeps ? t('setup.driver.drives', 'Drives for us now') : t('setup.driver.drives.off', 'Drives for us now. Take the tick away while they are ill or away.')} checked={typed.active && !leaving} onCheck={(on) => (setLeaving(false), set('active', on))} />
           {leaving ? (
             <Note tone="warn" icon="log-out" title={t('setup.driver.leaves', '{name} no longer drives here.', { name: driver.name })}>
-              {people === null ? t('setup.driver.leaves.owner', 'Their name stays on the rounds they drove. The owner still has to take their account away under Settings, Team.') : t('setup.driver.leaves.body', 'Their name stays on the rounds they drove. They see no round any more. The account itself stays, and is closed under Settings, Team.')}
+              {people === null ? t('setup.driver.leaves.owner', 'Their name stays on the rounds they drove. The owner still has to take their account away under Settings, People.') : t('setup.driver.leaves.body', 'Their name stays on the rounds they drove. They see no round any more. The account itself stays, and is closed under Settings, People.')}
             </Note>
           ) : null}
           {lost.length === 0 ? null : (
             <div className="dvv-note refused" role="status">
               <div className="dvv-grow dvv-col" style={{ gap: 4 }}>
-                <b>{lost.length === 1 ? t('setup.driver.lost.one', '1 round then needs another driver:') : t('setup.driver.lost', '{n} rounds then need another driver:', { n: say.number(lost.length) })}</b>
+                <b>{t('setup.driver.lost', '{n, plural, one {# round then needs another driver:} other {# rounds then need another driver:}}', { n: lost.length })}</b>
                 {lost.map((round) => (
                   <span key={round.id}>
                     <To to={roundPath(round.id)} go={go}>
-                      {round.name === '' ? t('setup.round', 'Round') : round.name}
+                      <bdi>{roundName(t, round)}</bdi>
                     </To>
-                    , {say.day(round.day)}
-                    {round.state === 'out' ? ` · ${t('setup.round.out', 'on the road now')}` : ''}
+                    {comma(t)}
+                    {dotted(say.day(round.day), round.state === 'out' ? t('setup.round.out', 'on the road now') : '')}
                   </span>
                 ))}
               </div>
@@ -117,7 +119,7 @@ export function DriverBox({ t, say, ports, data, busy, trouble, run, sayIt, go, 
               {t('setup.driver.leave', 'Has left')}
             </Btn>
           ) : null}
-          <Btn onClick={onClose}>{t('shared.setup.leave', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.setup.leave', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon="check" disabled={busy}>
             {t('shared.setup.save', 'Save')}
           </Btn>

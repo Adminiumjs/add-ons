@@ -2,12 +2,12 @@
 import { useRef } from 'react';
 
 import * as acts from './acts.ts';
+import type { NoProof } from '../../shared/doorstep.ts';
 import { isoOf } from './clock.ts';
 import type { NewLine } from './kept/offline.ts';
 import { lackOf, type Handed, type Lack, type Lacking } from './acts.ts';
 import type { StepProps } from './Stop.tsx';
 import { toHand, type Stop } from './round.ts';
-import { failedWords, handedWords } from './words.ts';
 
 export interface Picture {
   kind: 'signature' | 'photo';
@@ -20,9 +20,11 @@ export interface HandDraft {
   how: Handed | null;
   lacks: Record<string, { amount: number; why: Lacking }>;
   note: string;
+  /** Not all of the money was there. */
+  shortPaid?: boolean;
 }
 
-export function useSave({ t, driver, finished }: StepProps, stop: Stop) {
+export function useSave({ driver, finished }: StepProps, stop: Stop) {
   const busy = useRef(false);
   const { phone } = driver;
   const once = async (line: (at: number) => NewLine, table: 'handovers' | 'tries', picture: Picture | null, before: readonly NewLine[] = []): Promise<void> => {
@@ -46,21 +48,21 @@ export function useSave({ t, driver, finished }: StepProps, stop: Stop) {
     lacksOf,
     /** Left somewhere is said on a page of its own: what was put in on the one before it goes along. */
     left: async (how: Handed, picture: Picture | null = null) => {
-      const draft = (await phone.drafts.read<HandDraft>(`hand:${stop.id}`)) ?? { lacks: {}, note: '' };
-      return save.hand({ ...how, kind: 'left', note: [draft.note, how.note].filter(Boolean).join('. ') }, { picture, lacks: lacksOf(draft) });
+      const draft = (await phone.drafts.read<HandDraft>(`hand:${stop.id}`)) ?? { lacks: {}, note: '', shortPaid: false };
+      return save.hand({ ...how, kind: 'left', note: draft.note, shortPaid: draft.shortPaid === true }, { picture, lacks: lacksOf(draft) });
     },
     hand: (how: Handed, { picture = null, lacks = [] }: { picture?: Picture | null; lacks?: readonly Lack[] } = {}) => {
       const changed = lacks.filter((one) => {
         const was = lackOf(one.goods);
         return was.amount !== one.amount || (one.amount > 0 && was.why !== one.why);
       });
-      return once((at) => acts.handedOver(stop, how, at, handedWords(t, stop, how)), 'handovers', picture, changed.map((one) => acts.goodsLack(stop, one, one.goods.name)));
+      return once((at) => acts.handedOver(stop, how, at), 'handovers', picture, changed.map((one) => acts.goodsLack(stop, one)));
     },
-    fail: (reasonId: string, reason: string, note: string, picture: Picture | null) => once((at) => acts.notDelivered(stop, { reasonId, note }, at, failedWords(t, reason)), 'tries', picture),
+    fail: (reasonId: string, note: string, picture: Picture | null, noProof: NoProof | null = null) => once((at) => acts.notDelivered(stop, { reasonId, note, noProof }, at), 'tries', picture),
     mistake: async () => {
       if (busy.current) return;
       busy.current = true;
-      await phone.say(acts.pressedByMistake(stop, Date.now(), t('myRound.said.mistake', 'Not handed over after all')));
+      await phone.say(acts.pressedByMistake(stop, Date.now()));
       busy.current = false;
     },
     goods,

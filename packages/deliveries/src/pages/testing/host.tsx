@@ -566,7 +566,7 @@ export function format(message: string, args: Record<string, unknown> = {}): str
     else {
       const count = Number(args[body.slice(0, comma).trim()]);
       const branches = [...body.matchAll(/(=\d+|\w+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((match) => [match[1], match[2]] as const);
-      const pick = branches.find(([name]) => name === `=${String(count)}`) ?? (count === 1 ? branches.find(([name]) => name === 'one') : undefined) ?? branches.find(([name]) => name === 'other');
+      const pick = branches.find(([name]) => name === `=${String(count)}`) ?? branches.find(([name]) => name === new Intl.PluralRules(world.locale).select(count)) ?? branches.find(([name]) => name === 'other');
       out += format((pick?.[1] ?? '').replaceAll('#', String(count)), args);
     }
     i = j;

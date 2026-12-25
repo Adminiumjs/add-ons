@@ -63,7 +63,9 @@ export const faultIn = (row: DataRow): Fault => ({
 export type RunState = 'planning' | 'ready' | 'out' | 'done' | 'closed' | 'dropped';
 export interface Round {
   id: string;
+  /** Empty until somebody gives it one: `roundName` says what it is called. */
   name: string;
+  number: number | null;
   day: string;
   state: RunState;
   vanId: string | null;
@@ -73,6 +75,7 @@ export interface Round {
 export const roundIn = (row: DataRow): Round => ({
   id: text(row['id']),
   name: text(row['name']),
+  number: number(row['number']),
   day: day(row['day']) ?? '',
   state: text(row['state']) as RunState,
   vanId: row['vehicle_id'] === null || row['vehicle_id'] === undefined ? null : text(row['vehicle_id']),

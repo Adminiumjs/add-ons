@@ -45,12 +45,17 @@ export function VansAndDrivers(props: BodyProps): ReactNode {
     <li key={one.id} className={one.active ? '' : 'off'}>
       <Icon name="user-round" />
       <span className="dvv-grow dvv-any">
-        <b>{one.name}</b>
+        <b>
+          <bdi>{one.name}</bdi>
+        </b>
       </span>
       {one.active ? stateOf(one) : <span>{t('setup.driver.notNow', 'does not drive now')}</span>}
       <Btn look="g" onClick={() => show({ what: 'driver', driver: one })}>
         {t('setup.change', 'Change')}
-        <span className="dvv-hide"> {one.name}</span>
+        <span className="dvv-hide">
+          {' '}
+          <bdi>{one.name}</bdi>
+        </span>
       </Btn>
     </li>
   );
@@ -71,7 +76,7 @@ export function VansAndDrivers(props: BodyProps): ReactNode {
                   <Icon name="truck" />
                   <span className="dvv-grow dvv-any">
                     <To to={vanPath(van.id)} go={go}>
-                      {van.name}
+                      <bdi>{van.name}</bdi>
                     </To>
                   </span>
                   {van.barred ? (
@@ -176,7 +181,7 @@ export function VansAndDrivers(props: BodyProps): ReactNode {
               <li>{t('setup.agree.photos', 'Photos of parcels are taken from inside Adminium. Where the phone keeps a copy in its own gallery, the driver deletes it the same day.')}</li>
               <li>{t('setup.agree.lock', 'The phone locks itself with a code, and nobody else in the family uses it for this.')}</li>
               <li>{t('setup.agree.pays', 'Who pays for data and calls, and what happens when it breaks on a round.')}</li>
-              <li>{t('setup.agree.lost', 'A lost phone is reported at once. You then sign it out under Settings, Team.')}</li>
+              <li>{t('setup.agree.lost', 'A lost phone is reported at once. You then sign it out under Settings, People.')}</li>
               <li>{t('setup.agree.choice', 'Nobody has to use their own phone. Whoever does not want to gets one from you.')}</li>
             </ul>
             <p className="dvv-mut">{t('setup.agree.law', 'What else belongs in it differs from country to country. Your chamber or trade association often has a sample.')}</p>

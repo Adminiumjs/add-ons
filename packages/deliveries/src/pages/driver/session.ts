@@ -89,7 +89,7 @@ const TOLD: Readonly<Record<string, string>> = { start: 'start', finish: 'finish
  * what the driver wanted, nothing was lost and nobody is told.
  */
 export async function afterRefused(line: QueueLine, session: QueueSession): Promise<FollowUp | null> {
-  const { run, stop, words } = metaOf(line);
+  const { run, stop } = metaOf(line);
   const kind = TOLD[line.kind];
   if (kind === undefined || line.kind === 'late') return null;
   let why: Why = 'other';
@@ -109,11 +109,13 @@ export async function afterRefused(line: QueueLine, session: QueueSession): Prom
     if (why === 'other' && stop !== undefined && (await session.get('stops', stop)) === null) why = 'moved';
     if (why === 'other' && round['state'] === 'done') why = 'over';
   }
-  const values: Row = { run_ref: Number(run), kind, why, words: (words ?? '').slice(0, 500), said_at: line.op.values?.['said_at'] ?? line.op.values?.['left_said_at'] ?? line.op.values?.['back_said_at'] ?? line.madeAt };
+  const values: Row = { run_ref: Number(run), kind, why, said_at: line.op.values?.['said_at'] ?? line.op.values?.['left_said_at'] ?? line.op.values?.['back_said_at'] ?? line.madeAt };
   if (stop !== undefined) values['stop_ref'] = Number(stop);
-  // What was entered, in parts too: the office can then count it as it was meant.
-  const { kind: how, by_customer, to_name, left_where, reason_id } = line.op.values ?? {};
-  if (line.kind === 'handover') Object.assign(values, { how, by_customer: by_customer === true, ...(to_name === undefined ? {} : { to_name }), ...(left_where === undefined ? {} : { left_where }) });
+  // What was entered, in its parts: the office can then count it as it was meant, and reads it in its own language.
+  const { kind: how, by_customer, short_paid, reason_id, note, ...parts } = line.op.values ?? {};
+  if (note !== undefined) values['words'] = note;
+  for (const one of ['no_proof', ...(line.kind === 'handover' ? ['to_name', 'left_at', 'left_where'] : [])]) if (parts[one] !== undefined) values[one] = parts[one];
+  if (line.kind === 'handover') Object.assign(values, { how, by_customer: by_customer === true, short_paid: short_paid === true });
   if (line.kind === 'try' && reason_id !== undefined) values['reason_ref'] = Number(reason_id);
   return { meta: { why, ...found }, lines: [{ kind: 'late', op: { type: 'create', table: 'late_acts', values, key: newKey() }, meta: { run, ...(stop === undefined ? {} : { stop }), of: line.id }, quiet: true }] };
 }

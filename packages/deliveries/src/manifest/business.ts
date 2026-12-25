@@ -40,7 +40,8 @@ export const depots: Doc = {
   keyField: 'name',
   columns: [
     pk,
-    text('name', 'Name', 120),
+    // Empty until somebody gives it one: most shops have one depot, and call it that.
+    text('name', 'Name', 120, empty),
     text('line1', 'Street and number', 200, empty),
     text('postcode', 'Postcode', 20, empty),
     text('town', 'Town', 120, empty),
@@ -53,8 +54,8 @@ export const depots: Doc = {
 
 export const vehicles: Doc = {
   ref: 'vehicles',
-  label: en('Vehicle'),
-  labelPlural: en('Vehicles'),
+  label: en('Van'),
+  labelPlural: en('Vans'),
   keyField: 'name',
   columns: [
     pk,
@@ -82,7 +83,7 @@ export const vehicleFaults: Doc = {
   states: { column: 'state', initial: 'open', moves: { open: [{ to: 'fixed', roles: ['planner'] }], fixed: [{ to: 'open', roles: ['planner'] }] } },
   columns: [
     pk,
-    fk('vehicle_id', 'Vehicle', 'vehicles'),
+    fk('vehicle_id', 'Van', 'vehicles'),
     text('text', 'What is wrong', 500),
     text('photo', 'Photo', 64, { nullable: true, rules: picture(10) }),
     bool('stops_use', 'The van must not drive', false),
@@ -90,7 +91,7 @@ export const vehicleFaults: Doc = {
     choice('state', 'State', { open: 'Open', fixed: 'Fixed' }, { default: 'open' }),
     text('raised_by', 'Reported by', 36, { nullable: true, rules: { staff: true, stamp: { set: 'user-id', on: 'create' } } }),
     text('raised_name', 'Reported by', 120, stamped('user-name', 'create')),
-    moment('fixed_at', 'Fixed', stamped('now', becomes('state', 'fixed'))),
+    moment('fixed_at', 'Fixed on', stamped('now', becomes('state', 'fixed'))),
     text('fixed_name', 'Answered by', 120, stamped('user-name', becomes('state', 'fixed'))),
     // The office's answer: the driver who reported it reads it, and the name of who gave it.
     text('fixed_note', 'Answer from the office', 500, empty),
@@ -124,7 +125,7 @@ export const windows: Doc = {
   label: en('Time window'),
   labelPlural: en('Time windows'),
   keyField: 'starts',
-  columns: [pk, text('starts', 'From', 5), text('ends', 'To', 5)],
+  columns: [pk, text('starts', 'From', 5), text('ends', 'Until', 5)],
 };
 
 export const closedDays: Doc = {

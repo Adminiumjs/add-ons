@@ -64,7 +64,7 @@ export function AnswerBox({ t, say, shop, stop, title, day, at, busy, first = 'c
           <p className="dvo-mut">{t('shared.office.answer.marked', 'It is marked as entered by the office. What was said before stays.')}</p>
         </div>
         <footer>
-          <Btn onClick={onClose}>{t('shared.office.cancel', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.office.cancel', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon="check" disabled={busy || !ready}>
             {t('shared.office.save', 'Save')}
           </Btn>

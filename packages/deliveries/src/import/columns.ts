@@ -86,6 +86,13 @@ const HEADINGS: Readonly<Record<Field, string>> = {
 const MEANS = new Map<string, Field>();
 for (const [field, names] of Object.entries(HEADINGS) as [Field, string][]) for (const name of names.split(',')) if (bare(name) !== '' && !MEANS.has(bare(name))) MEANS.set(bare(name), field);
 
+/** The words of the page that name a column. */
+const FIELD = 'setup.field.';
+/** More names for the columns: what the page itself calls them, in every language, so that a list made after its names is read without a question. A name that means something already keeps it. */
+export function alsoCalled(words: Readonly<Record<string, string>>): void {
+  for (const [field, name] of Object.entries(words).flatMap(([key, name]) => (key.startsWith(FIELD) ? [[key.slice(FIELD.length) as Field, name] as const] : []))) if (bare(name) !== '' && !MEANS.has(bare(name))) MEANS.set(bare(name), field);
+}
+
 /** A list from a shop has two addresses beside each other. The one the van drives to counts. */
 const OF_DELIVERY = /^(shipping|delivery|deliver|shipto|ship|recipient|receiver|lieferung|liefer|lieferadresse|empfanger|versand|livraison|levering|doruceni|dodani|entrega|bezorg|aflever)/;
 const OF_DELIVERY_AT_END = /(shipping|delivery|lieferung|versand|lieferadresse|livraison|levering|entrega)$/;

@@ -4,6 +4,8 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { helps } from '../../../order/suggest.ts';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { joined, listed, sentences } from '../../shared/marks.ts';
+import { roundName } from '../../shared/names.ts';
 import * as acts from '../common/acts.ts';
 import { loadDay, loadRound, type Day, type OneRound } from '../common/load.ts';
 import { Look } from '../common/look.tsx';
@@ -14,7 +16,7 @@ import { heedsOf } from '../common/heed.ts';
 import { Heeds } from '../common/Heeds.tsx';
 import { ReleaseBox, whyNot } from '../common/Release.tsx';
 import { inOrder, isOver, type Round, type Stop } from '../common/rows.ts';
-import { driverName, firstName, nameOf, outcomeOf, useAmounts, useSay } from '../common/say.ts';
+import { damagedWords, driverName, firstName, missingWords, nameOf, outcomeOf, useAmounts, useSay } from '../common/say.ts';
 import { Sketch } from '../common/Sketch.tsx';
 import { dayAt, HOUR, isDay, iso, momentIn, timeAt } from '../common/time.ts';
 import { useBusy, useOffice, usePlaces } from '../common/use-office.ts';
@@ -53,7 +55,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
   const one = data?.one ?? null;
   const round = one?.round ?? null;
   const line = useMemo(() => (shop === null || one === null ? null : lineOf(shop, one.round, one.stops)), [shop, one]);
-  const name = round === null ? t('round.title', 'Round') : round.name === '' ? t('round.nameless', 'Round {number}', { number: round.id }) : round.name;
+  const name = round === null ? t('round.title', 'Round') : roundName(t, round);
   const frame = { t, title: name, status: said, width: 'wide' as const, testId: 'deliveries-round', backTo: round === null ? dayPath() : dayPath(round.day) };
   if (read.error !== null) return <PageFrame {...frame} error={read.error} onRetry={read.retry} />;
   if (data !== null && one === null) {
@@ -93,7 +95,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
   const wanting = [...noPin, ...rough];
   const late = outside(line.way);
   const last = [...line.way.stops].reverse().find((there) => there.at !== null)?.at ?? null;
-  const why = whyNot(t, shop, round, line.open.length);
+  const missing = whyNot(t, shop, round, line.open.length);
   const driver = driverName(shop, round.driverId);
   const more = van !== undefined && van.maxStops !== null ? all - van.maxStops : 0;
   const after = round.releasedAt === null ? [] : line.open.filter((stop) => stop.releasedAt !== null && stop.releasedAt > round.releasedAt! + 60_000);
@@ -211,7 +213,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
                 <Btn icon="route" aria-expanded={offered !== null} disabled={busy || line.open.length < 2 || noPin.length === line.open.length} onClick={() => (offered === null ? ask() : setOffer(null))}>
                   {t('round.suggest', 'Suggested order')}
                 </Btn>
-                <Btn look={why === null ? 'p' : ''} icon="send" aria-disabled={why !== null || busy} aria-describedby="round-why" aria-expanded={open === 'release'} onClick={() => setOpen(open === 'release' ? null : 'release')}>
+                <Btn look={missing === null ? 'p' : ''} icon="send" aria-disabled={missing !== null || busy} aria-describedby="round-why" aria-expanded={open === 'release'} onClick={() => setOpen(open === 'release' ? null : 'release')}>
                   {t('shared.office.release', 'Release')}
                 </Btn>
                 {open === 'release' ? (
@@ -244,9 +246,9 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
               </Btn>
             ) : null}
             {out || state === 'done' ? (
-              <span style={{ position: 'relative' }}>
+              <span className="dvo-row dvo-wrap" style={{ position: 'relative' }}>
                 {out && line.open.length > 1 ? (
-                  <Btn icon="route" disabled={busy} aria-expanded={offered !== null} style={{ marginInlineEnd: 10 }} onClick={() => (offered === null ? ask() : setOffer(null))}>
+                  <Btn icon="route" disabled={busy} aria-expanded={offered !== null} onClick={() => (offered === null ? ask() : setOffer(null))}>
                     {t('round.suggest', 'Suggested order')}
                   </Btn>
                 ) : null}
@@ -298,9 +300,9 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
               </>
             )}
           </p>
-          {planning && why !== null ? (
+          {planning && missing !== null ? (
             <p id="round-why" className="dvo-mut">
-              {why}
+              {missing}
             </p>
           ) : null}
           {round.note === '' ? null : <p className="dvo-any dvo-mut">{t('round.note', 'Note for the driver: {note}', { note: round.note })}</p>}
@@ -373,7 +375,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
         ) : null}
         {state === 'ready' && round.releasedAt !== null ? (
           <Note tone="info" icon="bell" title={t('round.releasedAt', 'Released: {time}.', { time: say.moment(round.releasedAt) })}>
-            {after.map((stop) => t('round.after', 'Stop {number} came after that.', { number: say.number(line.numbers.get(stop.id)!) })).join(' ')}
+            {sentences(t, ...after.map((stop) => t('round.after', 'Stop {number} came after that.', { number: say.number(line.numbers.get(stop.id)!) })))}
           </Note>
         ) : null}
         {out ? (
@@ -419,11 +421,11 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
                               const there = data.day!.stops.filter((held) => held.runId === other.id);
                               const { missed } = await acts.putStops(ports, other, there, [stop], { zone: say.zone, now: Date.now() });
                               if (missed[0] !== undefined) throw acts.movedOn(missed[0].error) ? new acts.Meanwhile('stop') : new Error(missed[0].error.message);
-                              setDone({ words: t('round.movedTo', '{name} is on “{round}” now.', { name: nameOf(t, stop), round: other.name }) });
+                              setDone({ words: t('round.movedTo', '{name} is on “{round}” now.', { name: nameOf(t, stop), round: roundName(t, other) }) });
                             });
                           }}
                         >
-                          {t('round.moveTo', 'To “{round}”', { round: other.name })}
+                          {t('round.moveTo', 'To “{round}”', { round: roundName(t, other) })}
                         </PickRow>
                       ))
               }
@@ -490,14 +492,14 @@ function CloseTalk({ t, left, busy, onLeave, onClose }: { t: AddOnTranslate; lef
         <p>
           <b>{left === 0 ? t('round.close.ask', 'Close this round?') : t('round.close.open', '{count, plural, one {# stop has no answer yet.} other {# stops have no answer yet.}}', { count: left })}</b>
           <br />
-          {left === 0 ? t('round.close.body', 'It goes from the driver’s phone.') : t('round.close.openBody', 'The round goes from the driver’s phone. The stops wait under “Not finished” until somebody says what became of them.')}
+          {left === 0 ? t('round.close.body', 'It disappears from the driver’s phone.') : t('round.close.openBody', 'The round disappears from the driver’s phone. The stops wait under “Not finished” until somebody says what became of them.')}
         </p>
         {left === 0 ? null : <Text label={t('round.close.why', 'Why it ends now')} value={reason} onText={setReason} maxLength={300} autoFocus />}
         <div className="dvo-row dvo-wrap">
           <Btn look="p" icon="lock" disabled={busy || (left > 0 && reason.trim() === '')} onClick={() => onClose(reason.trim())}>
             {t('round.close.now', 'Close it')}
           </Btn>
-          <Btn onClick={onLeave}>{t('shared.office.cancel', 'Leave it')}</Btn>
+          <Btn onClick={onLeave}>{t('shared.office.cancel', 'Go back')}</Btn>
         </div>
       </div>
     </Pop>
@@ -506,25 +508,27 @@ function CloseTalk({ t, left, busy, onLeave, onClose }: { t: AddOnTranslate; lef
 
 function EditBox({ t, zone, round, busy, onClose, onSave }: { t: AddOnTranslate; zone: string; round: Round; busy: boolean; onClose: () => void; onSave: (values: acts.RoundChange) => void }): ReactNode {
   const [name, setName] = useState(round.name);
+  // Without a name of its own it is called by its number again.
+  const called = roundName(t, { ...round, name: '' });
   const [note, setNote] = useState(round.note);
   const [back, setBack] = useState(timeAt(zone, round.endsAt));
   const save = (event: FormEvent): void => {
     event.preventDefault();
     const typed = isDay(round.day) && /^\d{2}:\d{2}$/.test(back) ? momentIn(zone, round.day, back) : round.endsAt;
     const end = typed <= round.startsAt ? typed + 24 * HOUR : typed;
-    onSave({ ...(name.trim() === '' || name === round.name ? {} : { name: name.trim() }), ...(note === round.note ? {} : { note: note.trim() === '' ? null : note.trim() }), ...(back === timeAt(zone, round.endsAt) ? {} : { ends_at: iso(end) }) });
+    onSave({ ...(name.trim() === round.name ? {} : { name: name.trim() === '' ? null : name.trim() }), ...(note === round.note ? {} : { note: note.trim() === '' ? null : note.trim() }), ...(back === timeAt(zone, round.endsAt) ? {} : { ends_at: iso(end) }) });
   };
   return (
     <Over title={t('round.edit', 'Name, note and times')} closeLabel={t('shared.office.close', 'Close')} onClose={onClose}>
       <form onSubmit={save}>
         <div className="body">
-          <Text label={t('round.name', 'Name')} value={name} onText={setName} maxLength={80} autoFocus />
+          <Text label={t('round.name', 'Name')} value={name} onText={setName} maxLength={80} placeholder={called} autoFocus />
           <Text label={t('round.noteFor', 'Note for the driver')} value={note} onText={setNote} maxLength={500} area />
           <Text label={t('round.backBy', 'Back by')} value={back} onText={setBack} type="time" />
           <p className="dvo-mut">{t('round.backBy.hint', 'Until then the van and the driver are taken.')}</p>
         </div>
         <footer>
-          <Btn onClick={onClose}>{t('shared.office.cancel', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.office.cancel', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon="check" disabled={busy}>
             {t('shared.office.save', 'Save')}
           </Btn>
@@ -565,22 +569,22 @@ function CameBack({ t, say, one, shop, onGo }: { t: AddOnTranslate; say: ReturnT
       <ul>
         {stops.map((stop) => (
           <li key={stop.id} className="dvo-row" style={{ padding: '8px 18px', borderTop: '1px solid var(--border)' }}>
-            <span className="dvo-grow">
+            <span className="dvo-grow dvo-any">
               {link(stop)}
-              <span className="dvo-mut"> {one.items.filter((item) => item.stopId === stop.id && !item.gone).map((item) => item.name).join(', ') || (stop.parcels === null ? '' : t('round.parcels', '{count, plural, one {# parcel} other {# parcels}}', { count: stop.parcels }))}</span>
+              <span className="dvo-mut"> {listed(t, one.items.filter((item) => item.stopId === stop.id && !item.gone).map((item) => item.name)) || (stop.parcels === null ? '' : t('round.parcels', '{count, plural, one {# parcel} other {# parcels}}', { count: stop.parcels }))}</span>
             </span>
-            <span className="dvo-end">{stop.state === 'failed' && !stop.recalled ? outcomeOf(t, shop, stop, say.locale) : t('shared.office.stop.withdrawn', 'Taken back')}</span>
+            <span className="dvo-end">{stop.state === 'failed' && !stop.recalled ? outcomeOf(t, shop, stop, say.locale) : t('shared.office.stop.withdrawn', 'Called back')}</span>
           </li>
         ))}
         {broken.map((item) => (
           <li key={`item ${item.id}`} className="dvo-row" style={{ padding: '8px 18px', borderTop: '1px solid var(--border)' }}>
             <span className="dvo-grow">
               {link(one.stops.find((stop) => stop.id === item.stopId))}
-              <span className="dvo-mut"> {item.name}</span>
+              <span className="dvo-mut"> <bdi>{item.name}</bdi></span>
             </span>
             <span className="dvo-end">
-              {[item.damaged > 0 ? t('round.damaged', '{count} damaged', { count: say.number(item.damaged) }) : '', item.short > 0 ? t('round.short', '{count} missing', { count: say.number(item.short) }) : ''].filter((words) => words !== '').join(', ')}
-              {item.note === '' ? null : <span className="dvo-mut"> {item.note}</span>}
+              {joined(t, item.damaged > 0 ? damagedWords(t, item.damaged) : '', item.short > 0 ? missingWords(t, item.short) : '')}
+              {item.note === '' ? null : <span className="dvo-mut"> <bdi>{item.note}</bdi></span>}
             </span>
           </li>
         ))}

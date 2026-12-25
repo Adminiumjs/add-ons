@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { dotted } from '../../shared/marks.ts';
 import type { Ports } from '../common/ports.ts';
 import { Btn, Chip, Empty, Icon, Num, Pick, Pop, StopChip } from '../common/parts.tsx';
 import { dayFor, type Round, type Stop } from '../common/rows.ts';
@@ -138,7 +139,7 @@ export function WaitingList(props: WaitingProps): ReactNode {
           />
         </div>
         <span style={{ width: 148, flexShrink: 0 }}>
-          <Pick label={t('day.town', 'Town')} value={town} onPick={setTown} options={[{ value: '', label: t('day.town.all', 'All towns') }, ...towns.map(([name, count]) => ({ value: name, label: `${name} (${say.number(count)})` }))]} />
+          <Pick label={t('day.town', 'Town')} value={town} onPick={setTown} options={[{ value: '', label: t('day.town.all', 'All towns') }, ...towns.map(([name, count]) => ({ value: name, label: t('day.town.count', '{town} ({count})', { town: name, count: say.number(count) }) }))]} />
         </span>
       </div>
       <div className={`scroll${compact ? ' dvo-compact' : ''}`} onKeyDown={walk}>
@@ -158,11 +159,9 @@ export function WaitingList(props: WaitingProps): ReactNode {
                       onGo(stopPath(one.id));
                     }}
                   >
-                    {nameOf(t, one)}
+                    <bdi>{nameOf(t, one)}</bdi>
                   </a>
-                  <span className="dvo-mut dvo-small">
-                    {one.reference} {one.runDay === null ? '' : say.day(one.runDay)}
-                  </span>
+                  <span className="dvo-mut dvo-small">{dotted(one.reference, one.runDay === null ? '' : say.day(one.runDay))}</span>
                   <StopChip t={t} state={one.state} recalled={one.recalled} />
                 </li>
               ))}
@@ -217,20 +216,20 @@ export function WaitingList(props: WaitingProps): ReactNode {
                           <input type="checkbox" data-tick className="dvo-box" checked={isOn} onChange={(event) => tick(one.id, event.target.checked, shift.current)} />
                           {compact ? (
                             <span style={{ minWidth: 0 }}>
-                              <span className="dvo-cut" style={{ display: 'block', fontWeight: 600 }}>
+                              <span className="dvo-cut dvo-own" dir="auto" style={{ display: 'block', fontWeight: 600 }}>
                                 <bdi>{nameOf(t, one)}</bdi>
                               </span>
-                              <span className="dvo-mut dvo-small dvo-cut" style={{ display: 'block' }}>
-                                <Num>{one.postcode}</Num> <bdi>{one.town}</bdi>
+                              <span className="dvo-mut dvo-small dvo-cut dvo-own" dir="auto" style={{ display: 'block' }}>
+                                <bdi>{townOf(one)}</bdi>
                               </span>
                             </span>
                           ) : (
                             <>
-                              <span className="dvo-cut" style={{ fontWeight: 600 }}>
+                              <span className="dvo-cut dvo-own" dir="auto" style={{ fontWeight: 600 }}>
                                 <bdi>{nameOf(t, one)}</bdi>
                               </span>
-                              <span className="dvo-mut dvo-cut">
-                                <Num>{one.postcode}</Num> <bdi>{one.town}</bdi>
+                              <span className="dvo-mut dvo-cut dvo-own" dir="auto">
+                                <bdi>{townOf(one)}</bdi>
                               </span>
                             </>
                           )}
@@ -262,8 +261,8 @@ export function WaitingList(props: WaitingProps): ReactNode {
       {ticked.size === 0 ? null : (
         <div className="dvo-foot" data-part="put">
           <b className="dvo-grow">
-            {t('day.ticked', '{count} ticked', { count: say.number(ticked.size) })}
-            {shownTicks === ticked.size ? null : <span className="dvo-mut dvo-small"> {t('day.ticked.hidden', '({count} not shown)', { count: say.number(ticked.size - shownTicks) })}</span>}
+            {t('day.ticked', '{count, plural, one {# ticked} other {# ticked}}', { count: ticked.size })}
+            {shownTicks === ticked.size ? null : <span className="dvo-mut dvo-small"> {t('day.ticked.hidden', '{count, plural, one {(# not shown)} other {(# not shown)}}', { count: ticked.size - shownTicks })}</span>}
           </b>
           <Btn look="g" onClick={() => onTick(new Set())}>
             {t('day.untick', 'Untick')}

@@ -95,6 +95,7 @@ const CSS = `
 .drv-map{min-height:22rem}
 .drv-spin{animation:drv-spin 1.1s linear infinite}
 @keyframes drv-spin{to{transform:rotate(360deg)}}
+[dir="rtl"] .drv-flip{transform:scaleX(-1)}
 @media (max-height:700px){.drv .drv-huge{font-size:1.5rem}.drv-btn.hh{min-height:72px}.drv-btn.t{min-height:56px}.drv-body{gap:10px}.drv-body.tight .drv-tall{display:none}.drv-items{font-size:1.0625rem}}
 @media (min-width:700px){.drv-foot{margin-inline:0;border:1px solid var(--border-strong);border-bottom:0;border-radius:14px 14px 0 0;padding-inline:16px}.drv-edge{margin-inline:0}.drv-top{margin-top:0}}
 @media (prefers-reduced-motion:reduce){.drv-spin{animation:none}}

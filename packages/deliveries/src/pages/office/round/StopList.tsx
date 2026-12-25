@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { addressed, listed } from '../../shared/marks.ts';
 import { Chip, Icon, IconBtn, isTouch, Num, PickRow, Pop, StopChip } from '../common/parts.tsx';
 import type { Item, Round, Stop } from '../common/rows.ts';
 import { nameOf, type Say } from '../common/say.ts';
@@ -170,14 +171,14 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
     const there = line.way.stops.find((one) => one.id === stop.id);
     const late = !over && !ended && (there?.late ?? 0) > 0;
     const window = stop.from === null || stop.to === null ? t('shared.office.noWindow', 'no window') : <Num>{say.span(stop.from, stop.to)}</Num>;
-    const things = items.filter((one) => one.stopId === stop.id && !one.gone).map((one) => one.name).join(', ');
+    const things = items.filter((one) => one.stopId === stop.id && !one.gone).map((one) => one.name);
     return (
       <>
         <Num strong>{at === null ? '' : say.number(at)}</Num>
         <span style={{ minWidth: 0, lineHeight: 1.4 }}>
           {name(stop)}
           <span className="dvo-mut dvo-small dvo-any" style={{ display: 'block' }}>
-            <bdi>{[stop.line1, stop.town].filter((one) => one !== '').join(', ')}</bdi>
+            <bdi>{addressed(stop.line1, stop.town)}</bdi>
           </span>
           {narrow ? <span className="dvo-mut dvo-small">{window}</span> : null}
           {late ? (
@@ -188,7 +189,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
           {!over && stop.place?.by === 'town' ? <Chip tone="warn" icon="map-pin">{t('shared.office.townOnly', 'Town only')}</Chip> : null}
           {!over && stop.changedAt !== null && !stop.recalled ? <Chip tone="info" icon="pencil">{t('shared.office.changed', 'Changed {time}', { time: say.time(stop.changedAt) })}</Chip> : null}
         </span>
-        {goods ? <span className="dvo-mut dvo-cut">{things}</span> : null}
+        {goods ? <span className="dvo-mut dvo-cut">{listed(t, things)}</span> : null}
         {narrow ? null : <span className="dvo-mut dvo-small">{window}</span>}
         <span className="dvo-row" style={{ gap: 4, justifyContent: 'flex-end', position: 'relative' }}>
           {over || stop.recalled || stop.state === 'on_way' ? (

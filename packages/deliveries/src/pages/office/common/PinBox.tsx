@@ -3,6 +3,7 @@ import dataKit from '@adminium/add-on-contracts/runtime/data';
 import { useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { addressed } from '../../shared/marks.ts';
 import { Btn, Over, Text } from './parts.tsx';
 import { depotOf, type Round, type Shop, type Stop } from './rows.ts';
 import { nameOf } from './say.ts';
@@ -25,15 +26,15 @@ export function PinBox({ t, shop, round, stop, busy, more, onSave, onClose }: { 
       <form onSubmit={save}>
         <div className="body">
           <p>
-            <b className="dvo-any">{[stop.line1, [stop.postcode, stop.town].filter((one) => one !== '').join(' ')].filter((one) => one !== '').join(', ')}</b>
+            <b className="dvo-any"><bdi>{addressed(stop.line1, [stop.postcode, stop.town].filter((one) => one !== '').join(' '))}</bdi></b>
             {more === undefined ? null : <span className="dvo-mut"> {more}</span>}
           </p>
           {stop.pinWrong ? (
             <p className="dvo-in-warn">
-              {t('shared.office.pin.wrong', 'The driver says this pin is wrong.')} {stop.pinNote}
+              {t('shared.office.pin.wrong', 'The driver says this pin is wrong.')} <bdi>{stop.pinNote}</bdi>
             </p>
           ) : null}
-          <Text label={t('shared.office.pin.text', 'A link from a map, or two numbers')} value={typed} onText={setTyped} placeholder="51.6612, 9.6354" autoFocus />
+          <Text label={t('shared.office.pin.text', 'A link from a map, or two numbers')} value={typed} onText={setTyped} placeholder="51.6612, 9.6354" dir="ltr" autoFocus />
           {MapView === undefined || first === null ? null : !map ? (
             <div>
               {/* Nobody outside is asked for anything until somebody wants a map. */}
@@ -55,7 +56,7 @@ export function PinBox({ t, shop, round, stop, busy, more, onSave, onClose }: { 
           <p className="dvo-mut">{t('shared.office.pin.once', 'It is kept for this address, so it is set once.')}</p>
         </div>
         <footer>
-          <Btn onClick={onClose}>{t('shared.office.cancel', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.office.cancel', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon="map-pin" disabled={busy || where === null}>
             {t('shared.office.pin.save', 'Keep this pin')}
           </Btn>

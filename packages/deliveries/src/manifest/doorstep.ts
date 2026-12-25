@@ -8,6 +8,7 @@
  * years ahead would otherwise keep a picture of somebody's door for years.
  */
 import { all, any, becomes, bool, choice, createdAt, empty, en, eq, fk, int, isLate, moment, personal, picture, pk, sentOnce, stamped, text, worked, yes, type Doc } from './build.ts';
+import { LEFT_AT, NO_PROOF } from '../shared/doorstep.ts';
 import { LATE_WHY, TAKES_BACK } from '../shared/late.ts';
 import { STOP_KEPT_DAYS, STOP_STATES } from './stops.ts';
 
@@ -43,6 +44,10 @@ const keptFrom = (): Doc[] => [
 ];
 /** Written by a removal alone. What the row says of the delivery still counts; that something was taken out of it can be seen, and not what. */
 const emptied = bool('emptied', 'A person’s details were removed', false);
+/** One press on the phone, kept as what it is and never as a sentence: the office may read another language than the driver. */
+const leftAt = choice('left_at', 'Place it was left at', LEFT_AT, empty);
+const noProof = choice('no_proof', 'Why there is no signature or photo', NO_PROOF, empty);
+const shortPaid = bool('short_paid', 'Not all of the money was paid', false);
 /** The kinds of hand-over. */
 export const HOW = { door: 'At the door', neighbour: 'To a neighbour', left: 'Left somewhere', counter: 'At the counter' };
 const ofTheRound: Doc[] = [{ via: 'run_id' }];
@@ -66,9 +71,12 @@ export const handovers: Doc = {
     bool('by_customer', 'The customer took it', false),
     text('to_name', 'Who took it', 120, personal({ requiredWhen: { column: 'needs_name', in: [1] } })),
     yes('needs_name', 'Needs a name', all(eq('emptied', false), any(eq('kind', 'neighbour'), all(eq('kind', 'door'), eq('by_customer', false))))),
+    leftAt,
     text('left_where', 'Left where', 200, personal({ requiredWhen: { column: 'needs_where', in: [1] } })),
-    yes('needs_where', 'Needs a place', all(eq('emptied', false), eq('kind', 'left'))),
+    yes('needs_where', 'Needs a place', all(eq('emptied', false), eq('kind', 'left'), { isNull: 'left_at' })),
     text('note', 'Note', 500, personal()),
+    noProof,
+    shortPaid,
     emptied,
     bool('by_office', 'Entered by the office', false),
     ...once('handovers'),
@@ -95,6 +103,7 @@ export const tries: Doc = {
     runCopied,
     fk('reason_id', 'Reason', 'fail_reasons'),
     text('note', 'Note', 500, personal()),
+    noProof,
     emptied,
     bool('by_office', 'Entered by the office', false),
     // A new row moves its stop whoever adds it, so who may take "delivered" back is asked of the row: only the office does with a try, a driver says it beside the stop.
@@ -145,12 +154,15 @@ export const lateActs: Doc = {
     int('run_ref', 'Number of the round', empty),
     choice('kind', 'What the driver did', { handover: 'Handed over', try: 'Could not deliver', start: 'Started the round', finish: 'Finished the round' }),
     moment('said_at', 'When, as the phone says'),
-    text('words', 'What was entered', 500, personal()),
-    // The same in parts, so that the office can count it as it was meant.
+    text('words', 'What the driver wrote', 500, personal()),
+    // What was pressed, in parts, so that the office can count it as it was meant.
     choice('how', 'How', HOW, empty),
     bool('by_customer', 'The customer took it', false),
     text('to_name', 'Who took it', 120, personal()),
+    leftAt,
     text('left_where', 'Left where', 200, personal()),
+    noProof,
+    shortPaid,
     int('reason_ref', 'Number of the reason', empty),
     choice('why', 'Why it stands here', LATE_WHY, empty),
     choice('state', 'State', { open: 'Open', settled: 'Settled' }, { default: 'open' }),

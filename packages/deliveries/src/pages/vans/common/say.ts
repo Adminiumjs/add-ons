@@ -54,12 +54,11 @@ export function useSay(): Say {
 export const daysUntil = (day: string, from: string): number => Math.round((Date.parse(day) - Date.parse(from)) / DAY);
 
 /** "in 9 days", "today", "3 days over". */
-export function untilWords(t: AddOnTranslate, days: number, say: Say): string {
+export function untilWords(t: AddOnTranslate, days: number): string {
   if (days === 0) return t('shared.setup.today', 'today');
   if (days === 1) return t('shared.setup.tomorrow', 'tomorrow');
-  if (days > 1) return t('shared.setup.inDays', 'in {n} days', { n: say.number(days) });
-  if (days === -1) return t('shared.setup.oneOver', '1 day over');
-  return t('shared.setup.daysOver', '{n} days over', { n: say.number(-days) });
+  if (days > 1) return t('shared.setup.inDays', '{n, plural, one {in # day} other {in # days}}', { n: days });
+  return t('shared.setup.daysOver', '{n, plural, one {# day over} other {# days over}}', { n: -days });
 }
 /** The first day of the week where the reader lives, 1 for Monday. */
 export function weekStart(locale: string): number {

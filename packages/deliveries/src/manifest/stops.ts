@@ -26,8 +26,8 @@ export const STOP_KEPT_DAYS = 400;
 /** A stop nobody delivered and nobody took out is let go so long after its day. */
 export const LYING_DAYS = 60;
 
-export const STOP_STATES = { waiting: 'Not on a round yet', planned: 'On a round', on_way: 'On its way', in_doubt: 'Being checked', delivered: 'Delivered', failed: 'Not delivered', withdrawn: 'Taken back', cancelled: 'Cancelled' };
-export const RUN_STATES_COPIED = { planning: 'Being put together', ready: 'Ready', out: 'On the road', done: 'Back', closed: 'Closed', dropped: 'Dropped' };
+export const STOP_STATES = { waiting: 'Not on a round yet', planned: 'On a round', on_way: 'On its way', in_doubt: 'Being checked', delivered: 'Delivered', failed: 'Not delivered', withdrawn: 'Called back', cancelled: 'Cancelled' };
+export const RUN_STATES_COPIED = { planning: 'Being put together', ready: 'Ready', out: 'On the road', done: 'Finished', closed: 'Closed', dropped: 'Dropped' };
 
 const office = ['planner'];
 const ON_A_ROUND = ['planned', 'on_way', 'in_doubt', 'delivered', 'failed'];
@@ -131,7 +131,7 @@ export const stops: Doc = {
     text('source_table', 'Comes from', 96, { nullable: true, rules: { tableRef: true } }),
     text('source_row', 'Row it comes from', 64, empty),
     fk('receipt_id', 'Posting', 'stop_receipts', empty),
-    int('turn', 'Time it was handed over', { default: 1 }),
+    int('turn', 'How often the shop has handed it over', { default: 1 }),
     // A line of a list brought in, by its number, door and day: two people who bring the same list make each stop once.
     text('import_key', 'Line of a list', 255, { ...personal(), unique: true }),
     moment('changed_at', 'Changed while the van was out', empty),
@@ -166,7 +166,7 @@ export const stops: Doc = {
     // Told the day within the half hour before the van left, or since: that mail has said it.
     worked('left_told', 'The day was told just now', { if: [any({ lt: [{ hoursBetween: ['told_at', 'left_news_at'] }, 0.5] }, { gte: [{ hoursBetween: ['left_news_at', 'told_at'] }, 0] }), 1, 0] }),
     moment('on_way_said_at', 'On its way, as the phone says', empty),
-    moment('on_way_at', 'On its way', stamped('now', becomes('state', 'on_way'))),
+    moment('on_way_at', 'On its way since', stamped('now', becomes('state', 'on_way'))),
     worked('on_way_fresh', 'Heard within the hour', isLate('on_way_said_at', 'on_way_at', 60, 0, 1)),
     bool('pin_wrong', 'The place on the map is wrong', false),
     text('pin_note', 'What the driver says about the place', 300, personal()),
@@ -227,7 +227,7 @@ export const stopItems: Doc = {
     // The stop and the place in its line of a list brought in: made once, whoever brings it.
     text('import_key', 'Line of a list', 40, { nullable: true, unique: true }),
     fk('receipt_id', 'Posting', 'stop_receipts', empty),
-    bool('gone', 'Taken back', false),
+    bool('gone', 'Taken out of the order', false),
     amount('short', 'Missing', { nullable: true, rules: { validation: { min: 0 } } }),
     amount('damaged', 'Damaged', { nullable: true, rules: { validation: { min: 0 } } }),
     bool('not_wanted', 'Not taken by the customer', false),

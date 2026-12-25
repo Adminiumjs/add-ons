@@ -177,7 +177,7 @@ describe('what was not finished', () => {
       stop(4, 'Sent away', on(1, 4, { ...ended, state: 'failed', outcome: 'refused', ended_at: at('12:00', '2027-03-11'), tries_count: 1 })),
     ]);
     seed('tries', [{ id: 1, stop_id: 3, run_id: 1, reason_id: 1, said_at: at('11:00', '2027-03-11') }, { id: 2, stop_id: 4, run_id: 1, reason_id: 2, said_at: at('12:00', '2027-03-11') }]);
-    seed('late_acts', [{ id: 1, stop_ref: 1, run_ref: 1, kind: 'handover', words: 'Said late', how: 'door', by_customer: true, why: 'over', state: 'open', said_at: at('17:30', '2027-03-11'), received_at: at('07:00'), by_name: 'Ali Kaya' }]);
+    seed('late_acts', [{ id: 1, stop_ref: 1, run_ref: 1, kind: 'handover', words: null, how: 'door', by_customer: true, why: 'over', state: 'open', said_at: at('17:30', '2027-03-11'), received_at: at('07:00'), by_name: 'Ali Kaya' }]);
   });
 
   it('asks about what was said too late, and ticks only what the shop brings again', async () => {
@@ -203,11 +203,11 @@ describe('what was not finished', () => {
     seed('stops', [stop(5, 'Taken back', on(1, 5, { run_state: 'done', run_day: '2027-03-11', state: 'in_doubt' }))]);
     const said = { stop_ref: 5, run_ref: 1, kind: 'try', state: 'open', received_at: at('07:00'), by_name: 'Ali Kaya' };
     seed('late_acts', [
-      { ...said, id: 8, words: 'Not handed over after all', why: 'mistake', said_at: at('11:00', '2027-03-11') },
-      { ...said, id: 9, words: 'Could not deliver: Nobody there', why: 'not_after_all', reason_ref: 1, said_at: at('11:05', '2027-03-11') },
+      { ...said, id: 8, words: null, why: 'mistake', said_at: at('11:00', '2027-03-11') },
+      { ...said, id: 9, words: null, why: 'not_after_all', reason_ref: 1, said_at: at('11:05', '2027-03-11') },
     ]);
     render(<NotFinishedPage />);
-    expect((await part('doubt')).textContent).toContain('Ali said: Could not deliver: Nobody there');
+    expect((await part('doubt')).textContent).toContain('Ali said: Nobody there');
   });
 });
 

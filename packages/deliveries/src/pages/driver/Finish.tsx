@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { bracketed, dotted } from '../shared/marks.ts';
+import { roundName } from '../shared/names.ts';
 import * as acts from './acts.ts';
 import { clockOf } from './clock.ts';
 import { amountOf, Icon, Own, Press, Refuse, Screen } from './parts.tsx';
@@ -30,7 +32,7 @@ function Sums({ t, delivered, failed, recalled = 0, checked = 0, open = 0 }: { t
       </Sum>
       {recalled === 0 ? null : (
         <Sum icon="undo-2" tone="drv-warn" n={recalled}>
-          {t('myRound.sum.recalled', 'taken back')}
+          {t('myRound.sum.recalled', 'called back')}
         </Sum>
       )}
       {checked === 0 ? null : (
@@ -60,19 +62,19 @@ export function FinishRound(props: StepProps): ReactNode {
   const open = stops.filter(isOpen);
   const van = driver.van(round.vanId);
   const why = (one: ComesBack): string =>
-    one.because === 'recalled' ? t('myRound.back.recalled', 'Taken back by the shop') : one.because === 'damaged' ? t('myRound.back.damaged', 'Damaged, not handed over') : one.because === 'notTaken' ? t('myRound.back.notTaken', 'Not taken by the customer') : (driver.reason(one.stop.last?.reasonId ?? null)?.name ?? t('myRound.said.failed', 'Could not deliver'));
+    one.because === 'recalled' ? t('myRound.back.recalled', 'Called back by the shop') : one.because === 'damaged' ? t('myRound.back.damaged', 'Damaged, not handed over') : one.because === 'notTaken' ? t('myRound.back.notTaken', 'Not taken by the customer') : (driver.reason(one.stop.last?.reasonId ?? null)?.name ?? t('myRound.said.failed', 'Could not deliver'));
   const finish = (): void => {
     if (busy.current) return;
     busy.current = true;
-    void driver.phone.say(acts.finishRound(round, Date.now(), t('myRound.said.finish', 'Round finished'))).then(() => go({ to: to.round(round.id), replace: true }));
+    void driver.phone.say(acts.finishRound(round, Date.now())).then(() => go({ to: to.round(round.id), replace: true }));
   };
   const back = comesBack(stops);
   return (
     <Screen
       t={t}
       driver={driver}
-      title={[round.name, van?.name].filter(Boolean).join(' · ')}
-      sub={stops.length === 1 ? t('myRound.oneStop', '1 stop') : t('myRound.stops', '{n} stops', { n: stops.length })}
+      title={dotted(roundName(t, round), van?.name)}
+      sub={t('myRound.stops', '{n, plural, one {# stop} other {# stops}}', { n: stops.length })}
       back={to.round(round.id)}
       over={over}
       foot={
@@ -82,7 +84,7 @@ export function FinishRound(props: StepProps): ReactNode {
       }
     >
       {open.length === 0 ? null : (
-        <Refuse title={open.length === 1 ? t('myRound.finish.openOne', '1 stop is still open.') : t('myRound.finish.open', '{n} stops are still open.', { n: open.length })}>
+        <Refuse title={t('myRound.finish.open', '{n, plural, one {# stop is still open.} other {# stops are still open.}}', { n: open.length })}>
           {t('myRound.finish.how', 'Hand them over or say why not.')}
           <div className="drv-col" style={{ marginTop: 10 }}>
             {open.slice(0, 8).map((stop) => (
@@ -123,8 +125,8 @@ export function FinishRound(props: StepProps): ReactNode {
                       <b style={{ fontSize: '1.125rem' }}>
                         {one.goods.map((goods, line) => (
                           <span key={line} style={{ display: 'block' }}>
-                            {amountOf(goods.quantity, driver.locale)} <Own>{goods.name}</Own>
-                            {goods.unit === '' ? null : <> ({goods.unit})</>}
+                            {amountOf(goods.quantity, driver.locale)} × <Own>{goods.name}</Own>
+                            {goods.unit === '' ? null : <> <Own>{bracketed(t, goods.unit)}</Own></>}
                           </span>
                         ))}
                       </b>
@@ -159,8 +161,8 @@ export function Finished({ t, driver, round, over }: { t: AddOnTranslate; driver
     <Screen
       t={t}
       driver={driver}
-      title={[round.name, van?.name].filter(Boolean).join(' · ')}
-      {...(stops.length > 1 ? { sub: t('myRound.stops', '{n} stops', { n: stops.length }) } : {})}
+      title={dotted(roundName(t, round), van?.name)}
+      {...(stops.length > 1 ? { sub: t('myRound.stops', '{n, plural, one {# stop} other {# stops}}', { n: stops.length }) } : {})}
       back={false}
       over={over}
       foot={
@@ -175,7 +177,7 @@ export function Finished({ t, driver, round, over }: { t: AddOnTranslate; driver
         <Icon name={left === 0 ? 'circle-check' : 'smartphone'} size={34} className={left === 0 ? 'drv-pos' : 'drv-warn'} />
         <div>
           <h2 className="drv-huge">{round.backAt === null ? t('myRound.end', 'Finished') : t('myRound.end.at', 'Finished {time}', { time: clockOf(round.backAt, locale) })}</h2>
-          <p style={{ marginTop: 6 }}>{left === 0 ? t('myRound.end.sent', 'Everything is sent. You can put the phone away.') : left === 1 ? t('myRound.end.waitsOne', '1 thing is still being sent. Keep the phone on.') : t('myRound.end.waits', '{n} things are still being sent. Keep the phone on.', { n: left })}</p>
+          <p style={{ marginTop: 6 }}>{left === 0 ? t('myRound.end.sent', 'Everything is sent. You can put the phone away.') : t('myRound.end.waits', '{n, plural, one {# thing is still being sent.} other {# things are still being sent.}} Keep the phone on.', { n: left })}</p>
         </div>
       </div>
       <NotTaken t={t} driver={driver} lines={refused} />

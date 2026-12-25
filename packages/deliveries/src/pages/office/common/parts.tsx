@@ -5,7 +5,7 @@ import { lucideByName, type AddOnTranslate } from '../../shared/host.ts';
 import type { RunState, StopState } from './rows.ts';
 
 const icons = new Map<string, ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>>();
-const FLIPS = new Set(['chevron-left', 'chevron-right', 'undo-2', 'arrow-left', 'navigation', 'panel-left-open']);
+const FLIPS = new Set(['chevron-left', 'chevron-right', 'undo-2', 'arrow-left', 'arrow-right', 'navigation', 'panel-left-open']);
 export function Icon({ name, size = 16 }: { name: string; size?: number }): ReactNode {
   let Drawn = icons.get(name);
   if (Drawn === undefined) {
@@ -39,7 +39,7 @@ export function RunChip({ t, state }: { t: AddOnTranslate; state: RunState }): R
     case 'out':
       return <Chip tone="accent" icon="truck">{t('shared.office.run.out', 'Out')}</Chip>;
     case 'done':
-      return <Chip tone="pos" icon="flag">{t('shared.office.run.done', 'Done')}</Chip>;
+      return <Chip tone="pos" icon="flag">{t('shared.office.run.done', 'Finished')}</Chip>;
     case 'closed':
       return <Chip icon="lock">{t('shared.office.run.closed', 'Closed')}</Chip>;
     case 'dropped':
@@ -60,12 +60,12 @@ export function StopChip({ t, state, recalled = false, small = false }: { t: Add
   );
 }
 function drawn(t: AddOnTranslate, state: StopState, recalled: boolean): ReactElement<ChipProps> {
-  if (recalled && state !== 'delivered') return <Chip tone="warn" icon="undo-2">{t('shared.office.stop.withdrawn', 'Taken back')}</Chip>;
+  if (recalled && state !== 'delivered') return <Chip tone="warn" icon="undo-2">{t('shared.office.stop.withdrawn', 'Called back')}</Chip>;
   switch (state) {
     case 'waiting':
       return <Chip icon="inbox">{t('shared.office.stop.waiting', 'Not on a round yet')}</Chip>;
     case 'planned':
-      return <Chip icon="calendar">{t('shared.office.stop.planned', 'Planned')}</Chip>;
+      return <Chip icon="calendar">{t('shared.office.stop.planned', 'On a round')}</Chip>;
     case 'on_way':
       return <Chip tone="info" icon="navigation">{t('shared.office.stop.onWay', 'On its way')}</Chip>;
     case 'in_doubt':
@@ -75,7 +75,7 @@ function drawn(t: AddOnTranslate, state: StopState, recalled: boolean): ReactEle
     case 'failed':
       return <Chip tone="danger" icon="x">{t('shared.office.stop.failed', 'Not delivered')}</Chip>;
     case 'withdrawn':
-      return <Chip tone="warn" icon="undo-2">{t('shared.office.stop.withdrawn', 'Taken back')}</Chip>;
+      return <Chip tone="warn" icon="undo-2">{t('shared.office.stop.withdrawn', 'Called back')}</Chip>;
     case 'cancelled':
       return <Chip icon="ban">{t('shared.office.stop.cancelled', 'Cancelled')}</Chip>;
   }
@@ -130,7 +130,7 @@ export function Pick({ icon, label, value, options, warn, disabled, onPick }: { 
   );
 }
 
-export function Text({ label, value, onText, type = 'text', wide, area, ...rest }: { label: string; value: string; onText: (value: string) => void; type?: string; wide?: boolean; area?: boolean; placeholder?: string; maxLength?: number; autoFocus?: boolean; required?: boolean; inputMode?: 'decimal' | 'numeric' | 'tel' | 'email' }): ReactNode {
+export function Text({ label, value, onText, type = 'text', wide, area, ...rest }: { label: string; value: string; onText: (value: string) => void; type?: string; wide?: boolean; area?: boolean; placeholder?: string; maxLength?: number; autoFocus?: boolean; required?: boolean; inputMode?: 'decimal' | 'numeric' | 'tel' | 'email'; dir?: 'ltr' }): ReactNode {
   return (
     <label className={`dvo-field${wide === true ? ' all' : ''}`}>
       <span>{label}</span>

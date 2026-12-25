@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { sentences } from '../../shared/marks.ts';
 import { windowsFor, withoutWindow, type Window } from './acts.ts';
 import { heedsOf } from './heed.ts';
 import { Heeds } from './Heeds.tsx';
@@ -26,8 +27,8 @@ export function tells(t: AddOnTranslate, shop: Shop, round: Round, stops: readon
   const name = driverName(shop, round.driverId);
   const who = name === null ? t('shared.office.release.driver', 'The driver sees it on the phone.') : t('shared.office.release.named', '{name} sees it on the phone.', { name: firstName(name) });
   const count = stops.filter((one) => one.email !== '').length;
-  if (!shop.settings.tellPlanned || count === 0) return `${who} ${t('shared.office.release.nobody', 'No customer is told.')}`;
-  return `${who} ${t('shared.office.release.tells', '{count, plural, one {It tells the # customer with a mail address.} other {It tells the # customers with a mail address.}}', { count })}`;
+  if (!shop.settings.tellPlanned || count === 0) return sentences(t, who, t('shared.office.release.nobody', 'No customer is told.'));
+  return sentences(t, who, t('shared.office.release.tells', '{count, plural, one {It tells the # customer with a mail address.} other {It tells the # customers with a mail address.}}', { count }));
 }
 
 export function ReleaseBox({ t, say, shop, round, line, busy, onRelease, onClose }: { t: AddOnTranslate; say: Say; shop: Shop; round: Round; line: Line; busy: boolean; onRelease: (windows: readonly Window[]) => void; onClose: () => void }): ReactNode {

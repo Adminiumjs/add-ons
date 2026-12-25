@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { Cards, Icon, To } from '../../vans/common/parts.tsx';
-import { setupPath } from '../../vans/common/where.ts';
+import { importPath } from '../../vans/common/where.ts';
 import { setMaps } from '../common/acts.ts';
 import type { BodyProps } from './props.ts';
 
@@ -39,7 +39,7 @@ export function Maps({ t, ports, data, busy, run, go, foot, sayIt }: BodyProps):
         </ul>
         <p>
           {t('setup.search.why', 'Until an address has a pin, the middle of its town is used. Adminium knows the towns itself: no address leaves your server.')}{' '}
-          <To to={setupPath('import')} go={go}>
+          <To to={importPath()} go={go}>
             {t('setup.search.list', 'Bring a list of addresses with their pins')}
           </To>
         </p>

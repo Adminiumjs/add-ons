@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAtt
 import { lucideByName } from '../../shared/host.ts';
 
 const icons = new Map<string, ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>>();
-const FLIPS = new Set(['chevron-left', 'chevron-right', 'undo-2', 'arrow-left', 'navigation', 'panel-left-open']);
+const FLIPS = new Set(['chevron-left', 'chevron-right', 'undo-2', 'arrow-left', 'arrow-right', 'navigation', 'panel-left-open']);
 export function Icon({ name, size = 16 }: { name: string; size?: number }): ReactNode {
   let Drawn = icons.get(name);
   if (Drawn === undefined) {
@@ -73,7 +73,7 @@ export function Pick({ icon, label, value, options, warn, disabled, onPick }: { 
   );
 }
 
-export function Text({ label, value, onText, type = 'text', wide, area, hint, ...rest }: { label: string; hint?: ReactNode; onBlur?: () => void; list?: string; autoComplete?: string; disabled?: boolean; value: string; onText: (value: string) => void; type?: string; wide?: boolean; area?: boolean; placeholder?: string; maxLength?: number; autoFocus?: boolean; required?: boolean; inputMode?: 'decimal' | 'numeric' | 'tel' | 'email' }): ReactNode {
+export function Text({ label, value, onText, type = 'text', wide, area, hint, ...rest }: { label: string; hint?: ReactNode; onBlur?: () => void; list?: string; autoComplete?: string; disabled?: boolean; value: string; onText: (value: string) => void; type?: string; wide?: boolean; area?: boolean; placeholder?: string; maxLength?: number; autoFocus?: boolean; required?: boolean; inputMode?: 'decimal' | 'numeric' | 'tel' | 'email'; dir?: 'ltr' }): ReactNode {
   const help = useId();
   const more = hint === undefined ? {} : { 'aria-describedby': help };
   return (

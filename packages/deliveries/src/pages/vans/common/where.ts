@@ -5,6 +5,7 @@ const at = (ref: string, ...parts: readonly string[]): string => [`/add-ons/deli
 export const vansPath = (): string => at('vans');
 export const vanPath = (id: string): string => at('vans', id);
 export const setupPath = (step?: string): string => (step === undefined ? at('setup') : at('setup', step));
+export const importPath = (): string => at('import');
 export const roundPath = (id: string): string => at('round', id);
 export const dayPath = (day?: string): string => (day === undefined ? at('day') : at('day', day));
 

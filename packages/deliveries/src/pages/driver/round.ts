@@ -11,6 +11,7 @@
 import type { DataRow } from '../shared/host.ts';
 import { isHeld, type QueueLine } from './kept/offline.ts';
 import { heardIn, sorted } from '../../shared/order-of-acts.ts';
+import { leftAtOf, noProofOf, type LeftAt, type NoProof } from '../../shared/doorstep.ts';
 import { momentOf } from './clock.ts';
 
 export type HandKind = 'door' | 'neighbour' | 'left' | 'counter';
@@ -24,7 +25,9 @@ export type Why = 'already' | 'moved' | 'over' | 'other' | 'mistake' | 'not_afte
 
 export interface Round {
   id: string;
+  /** Empty until somebody gives it one: `roundName` says what it is called. */
   name: string;
+  number: number | null;
   day: string;
   state: 'ready' | 'out' | 'done';
   vanId: string | null;
@@ -64,8 +67,11 @@ export interface Act {
   kind: HandKind | null;
   byCustomer: boolean;
   who: string;
+  leftAt: LeftAt | null;
   where: string;
   note: string;
+  noProof: NoProof | null;
+  shortPaid: boolean;
   reasonId: string | null;
   byName: string;
   heard: boolean;
@@ -144,8 +150,6 @@ export interface Meta {
   stop?: string;
   n?: number;
   who?: string;
-  /** What was said, in the driver's own words: what the lists show, and what the office reads if it is refused. */
-  words?: string;
   /** The reason of a stop not delivered. */
   reason?: string;
   /** Written once a line is refused: why, and who was there first. */
@@ -165,14 +169,16 @@ const counts = (line: QueueLine): boolean => line.state !== 'refused' && line.ki
 
 type Told = Pick<Act, 'rowId' | 'lineId' | 'heard' | 'late'>;
 const handoverOf = (row: Record<string, unknown>, more: Told): Act => ({
-  type: 'handover', at: momentOf(row['said_at']) ?? 0, kind: (idOf(row['kind']) as HandKind | null) ?? null, byCustomer: yes(row['by_customer']), who: text(row['to_name']), where: text(row['left_where']), note: text(row['note']), reasonId: null, byName: text(row['by_name']), ...more,
+  type: 'handover', at: momentOf(row['said_at']) ?? 0, kind: (idOf(row['kind']) as HandKind | null) ?? null, byCustomer: yes(row['by_customer']), who: text(row['to_name']), leftAt: leftAtOf(row['left_at']), where: text(row['left_where']), note: text(row['note']), noProof: noProofOf(row['no_proof']), shortPaid: yes(row['short_paid']), reasonId: null, byName: text(row['by_name']), ...more,
 });
 const tryOf = (row: Record<string, unknown>, more: Told): Act => ({
-  type: 'try', at: momentOf(row['said_at']) ?? 0, kind: null, byCustomer: false, who: '', where: '', note: text(row['note']), reasonId: idOf(row['reason_id']), byName: text(row['by_name']), ...more,
+  type: 'try', at: momentOf(row['said_at']) ?? 0, kind: null, byCustomer: false, who: '', leftAt: null, where: '', note: text(row['note'] ?? row['words']), noProof: noProofOf(row['no_proof']), shortPaid: false, reasonId: idOf(row['reason_id']), byName: text(row['by_name']), ...more,
 });
 const mistakeOf = (row: Record<string, unknown>, more: Told): Act => ({
-  type: 'mistake', at: momentOf(row['said_at']) ?? 0, kind: null, byCustomer: false, who: '', where: '', note: '', reasonId: null, byName: '', ...more,
+  type: 'mistake', at: momentOf(row['said_at']) ?? 0, kind: null, byCustomer: false, who: '', leftAt: null, where: '', note: '', noProof: null, shortPaid: false, reasonId: null, byName: '', ...more,
 });
+/** What a hand-over of the waiting list says. */
+export const saidIn = (line: QueueLine): Act => handoverOf(valuesOf(line), { rowId: null, lineId: line.id, heard: line.state === 'sent', late: false });
 
 const ACT_KINDS = new Set(['handover', 'try', 'mistake']);
 
@@ -222,7 +228,7 @@ export function roundsOf(rows: Rows, lines: readonly QueueLine[]): Round[] {
       const [start, finish] = [said('start'), said('finish')];
       const state = finish !== undefined || row['state'] === 'done' ? 'done' : start !== undefined || row['state'] === 'out' ? 'out' : 'ready';
       return {
-        id, name: text(row['name']), day: text(row['day']).slice(0, 10), state,
+        id, name: text(row['name']), number: idOf(row['number']) === null ? null : count(row['number']), day: text(row['day']).slice(0, 10), state,
         vanId: idOf(row['vehicle_id']), startsAt: momentOf(row['starts_at']), note: text(row['note']),
         leftAt: momentOf(row['left_said_at']) ?? momentOf(row['left_at']) ?? momentOf(start === undefined ? null : valuesOf(start)['left_said_at']),
         backAt: momentOf(row['back_said_at']) ?? momentOf(row['back_at']) ?? momentOf(finish === undefined ? null : valuesOf(finish)['back_said_at']),

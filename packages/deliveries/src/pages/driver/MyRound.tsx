@@ -2,6 +2,8 @@
 import { useState, type ReactNode } from 'react';
 
 import { hasMap, MapView, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { colon, comma, dotted, kept } from '../shared/marks.ts';
+import { roundName } from '../shared/names.ts';
 import { clockOf, dayOf, todayOf } from './clock.ts';
 import { DriveThere, type StepProps } from './Stop.tsx';
 import { Address, Chip, End, Icon, N, Own, Press, Say, Screen, Window } from './parts.tsx';
@@ -35,7 +37,9 @@ function StopRow({ t, driver, stop, fresh, changed, onOpen }: { t: AddOnTranslat
           </span>
           {isEnded(stop) && stop.last !== null ? (
             <span className="drv-small" style={{ display: 'block' }}>
-              {actWords(t, stop, stop.last, driver.reason)}, <N>{clockOf(stop.last.at, driver.locale)}</N>
+              {actWords(t, stop, stop.last, driver.reason)}
+              {comma(t)}
+              <N>{clockOf(stop.last.at, driver.locale)}</N>
             </span>
           ) : null}
           {stop.recalled && !isEnded(stop) ? (
@@ -91,9 +95,9 @@ export function RoundScreen(props: StepProps): ReactNode {
   const rest = stops.filter((stop) => !isEnded(stop) && stop !== next);
   const done = stops.filter(isEnded).reverse();
   const fresh = stops.filter((stop) => seen.isNew(stop) && !isEnded(stop));
-  const title = [round.name === '' ? t('myRound.title', 'My round') : round.name, van?.name].filter(Boolean).join(' · ');
-  const sub = stops.length === 0 ? '' : count.ended === 0 ? (stops.length === 1 ? t('myRound.oneStop', '1 stop') : t('myRound.stops', '{n} stops', { n: stops.length })) : t('myRound.stopsDone', '{n} stops, {done} done', { n: stops.length, done: count.ended });
-  const pins = stops.flatMap((stop) => (isEnded(stop) || stop.place === null ? [] : [{ id: stop.id, label: `${String(stop.n)} ${stop.name}`, lat: stop.place.lat, lng: stop.place.lng, tone: stop.recalled ? 'danger' : 'accent' }]));
+  const title = dotted(roundName(t, round), van?.name);
+  const sub = stops.length === 0 ? '' : count.ended === 0 ? t('myRound.stops', '{n, plural, one {# stop} other {# stops}}', { n: stops.length }) : t('myRound.stopsDone', '{n, plural, one {# stop} other {# stops}}, {done} done', { n: stops.length, done: count.ended });
+  const pins = stops.flatMap((stop) => (isEnded(stop) || stop.place === null ? [] : [{ id: stop.id, label: `${String(stop.n)} ${kept(stop.name)}`, lat: stop.place.lat, lng: stop.place.lng, tone: stop.recalled ? 'danger' : 'accent' }]));
   const canMap = hasMap && pins.length > 0;
   const top = (
     <>
@@ -144,14 +148,14 @@ export function RoundScreen(props: StepProps): ReactNode {
     <Screen {...frame}>
       {fresh.length === 0 ? null : (
         <button type="button" className="drv-bare" onClick={open(fresh[0]!)}>
-          <Say icon="list-plus" title={`${t('myRound.news', 'Your round has changed')}:`}>
-            {fresh.length === 1 ? t('myRound.news.one', '1 stop is new.') : t('myRound.news.many', '{n} stops are new.', { n: fresh.length })} <span style={{ textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 700 }}>{t('myRound.news.show', 'Show it')}</span>
+          <Say icon="list-plus" title={`${t('myRound.news', 'Your round has changed')}${colon(t)}`}>
+            {t('myRound.news.many', '{n, plural, one {# stop is new.} other {# stops are new.}}', { n: fresh.length })} <span style={{ textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 700 }}>{t('myRound.news.show', 'Show it')}</span>
           </Say>
         </button>
       )}
       {seen.gone === 0 ? null : (
-        <Say icon="list-minus" title={`${t('myRound.news', 'Your round has changed')}:`}>
-          {seen.gone === 1 ? t('myRound.news.goneOne', '1 stop was taken off it.') : t('myRound.news.goneMany', '{n} stops were taken off it.', { n: seen.gone })}{' '}
+        <Say icon="list-minus" title={`${t('myRound.news', 'Your round has changed')}${colon(t)}`}>
+          {t('myRound.news.goneMany', '{n, plural, one {# stop was taken off it.} other {# stops were taken off it.}}', { n: seen.gone })}{' '}
           <Press look="q s" onClick={seen.settle}>
             {t('myRound.ok', 'OK')}
           </Press>
@@ -242,7 +246,7 @@ export function RoundScreen(props: StepProps): ReactNode {
       <section>
         {before || rest.length > 0 ? (
           <>
-            <h2 style={{ padding: '4px 0 6px' }}>{before ? t('myRound.all', 'All stops') : next === null ? t('myRound.bringBack', 'Bring back') : rest.length === 1 ? t('myRound.moreOne', '1 more after that') : t('myRound.more', '{n} more after that', { n: rest.length })}</h2>
+            <h2 style={{ padding: '4px 0 6px' }}>{before ? t('myRound.all', 'All stops') : next === null ? t('myRound.bringBack', 'Bring back') : t('myRound.more', '{n, plural, one {# more after that} other {# more after that}}', { n: rest.length })}</h2>
             <ul className="drv-list">
               {(before ? stops : rest).map((stop) => (
                 <StopRow key={stop.id} t={t} driver={driver} stop={stop} fresh={seen.isNew(stop)} changed={seen.isChanged(stop)} onOpen={open(stop)} />
@@ -283,7 +287,7 @@ export function RoundScreen(props: StepProps): ReactNode {
 export function Rounds({ t, driver, rounds }: { t: AddOnTranslate; driver: Driver; rounds: readonly Round[] }): ReactNode {
   const go = useNavigate();
   return (
-    <Screen t={t} driver={driver} title={t('myRound.rounds', 'My rounds')} sub={t('myRound.rounds.n', '{n} rounds', { n: rounds.length })} back={false}>
+    <Screen t={t} driver={driver} title={t('myRound.rounds', 'My rounds')} sub={t('myRound.rounds.n', '{n, plural, one {# round} other {# rounds}}', { n: rounds.length })} back={false}>
       {rounds.map((round) => {
         const stops = driver.stopsOf(round.id);
         const [next, count] = [nextOf(stops), sums(stops)];
@@ -292,7 +296,7 @@ export function Rounds({ t, driver, rounds }: { t: AddOnTranslate; driver: Drive
           <button key={round.id} type="button" className="drv-bare drv-card" style={{ padding: '18px 16px' }} onClick={() => void go({ to: to.round(round.id) })}>
             <span className="drv-row">
               <span className="drv-big drv-grow">
-                <Own>{round.name}</Own>
+                <Own>{roundName(t, round)}</Own>
               </span>
               <Chip tone="info" icon={out ? 'truck' : 'clipboard-check'}>
                 {out ? t('myRound.out', 'On the road') : t('myRound.ready', 'Ready')}
@@ -300,7 +304,7 @@ export function Rounds({ t, driver, rounds }: { t: AddOnTranslate; driver: Drive
             </span>
             <span className="drv-row" style={{ marginTop: 6 }}>
               <span className="drv-grow">
-                {[driver.van(round.vanId)?.name, out ? t('myRound.stopsDone', '{n} stops, {done} done', { n: stops.length, done: count.ended }) : stops.length === 1 ? t('myRound.oneStop', '1 stop') : t('myRound.stops', '{n} stops', { n: stops.length })].filter(Boolean).join(' · ')}
+                {dotted(driver.van(round.vanId)?.name, out ? t('myRound.stopsDone', '{n, plural, one {# stop} other {# stops}}, {done} done', { n: stops.length, done: count.ended }) : t('myRound.stops', '{n, plural, one {# stop} other {# stops}}', { n: stops.length }))}
                 <br />
                 <span className="drv-mut">{out ? (next === null ? t('myRound.allDone', 'All stops are done') : t('myRound.nextIs', 'Next: {name}', { name: next.name })) : startsWords(t, round, driver.now, driver.locale)}</span>
               </span>

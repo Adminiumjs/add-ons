@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api, resetWorld, seed, world } from '../testing/host.tsx';
+import ImportPage from './import/index.tsx';
 import SetupPage from './setup/index.tsx';
 
 type Row = Record<string, string | number | boolean | null>;
@@ -168,8 +169,8 @@ describe('the set-up', () => {
 
 describe('a list brought in', () => {
   const give = async (text: string, name = 'orders.csv'): Promise<void> => {
-    at('import');
-    render(<SetupPage />);
+    world.splat = 'deliveries-import';
+    render(<ImportPage />);
     const input = await waitFor(() => {
       const found = document.querySelector<HTMLInputElement>('input[type="file"]');
       if (found === null) throw new Error('no file input yet');

@@ -145,7 +145,7 @@ describe.each(ENGINES)('a morning of the office and three drivers, on %s', (engi
       await phone.look();
       expect(phone.rounds().map((one) => one.id)).toEqual([rounds[i]!.id]);
       expect(phone.stops(rounds[i]!.id)).toHaveLength(20);
-      await phone.say(says.startRound(phone.round(rounds[i]!.id), phone.at, 'Round started'));
+      await phone.say(says.startRound(phone.round(rounds[i]!.id), phone.at));
       await phone.sent();
     }));
     const day = await loadDay(office, TODAY, TODAY);
@@ -175,13 +175,13 @@ describe.each(ENGINES)('a morning of the office and three drivers, on %s', (engi
         await ali.sent();
       })(),
       (async () => {
-        for (const stop of mia.stops(rounds[1]!.id)) await (stop.id === failed!.id ? mia.say(says.notDelivered(stop, { reasonId: reasons['nobody_there']! }, mia.at, 'Nobody there')) : mia.hand(stop));
+        for (const stop of mia.stops(rounds[1]!.id)) await (stop.id === failed!.id ? mia.say(says.notDelivered(stop, { reasonId: reasons['nobody_there']! }, mia.at)) : mia.hand(stop));
         await mia.sent();
       })(),
       (async () => {
         for (const stop of tom.stops(rounds[2]!.id)) await tom.hand(stop);
         await tom.sent();
-        await tom.say(says.pressedByMistake(tom.stops(rounds[2]!.id).find((one) => one.id === mistaken!.id)!, tom.at, 'Not handed over after all'));
+        await tom.say(says.pressedByMistake(tom.stops(rounds[2]!.id).find((one) => one.id === mistaken!.id)!, tom.at));
         await tom.sent();
       })(),
     ]);
@@ -202,7 +202,7 @@ describe.each(ENGINES)('a morning of the office and three drivers, on %s', (engi
 
   it('the three rounds end, and the office reads what is left: one failed, one in doubt, one taken back', async () => {
     await Promise.all(phones.map(async (phone, i) => {
-      await phone.say(says.finishRound(phone.round(rounds[i]!.id), phone.at, 'Round finished'));
+      await phone.say(says.finishRound(phone.round(rounds[i]!.id), phone.at));
       await phone.sent();
     }));
     expect(phones.map((phone) => phone.refused())).toEqual([[], [], []]);
@@ -255,9 +255,9 @@ describe.each(ENGINES)('a morning of the office and three drivers, on %s', (engi
     await acts.release(office, round, await loadStopsOf(office, [round]));
     await mia.look();
     expect(mia.stops(round.id)).toMatchObject([{ id: failed!.id, now: 'open' }]);
-    await mia.say(says.startRound(mia.round(round.id), mia.at, 'Round started'));
+    await mia.say(says.startRound(mia.round(round.id), mia.at));
     await mia.hand(mia.stop(round.id, 1));
-    await mia.say(says.finishRound(mia.round(round.id), mia.at, 'Round finished'));
+    await mia.say(says.finishRound(mia.round(round.id), mia.at));
     await mia.sent();
     expect(mia.refused()).toEqual([]);
     const [state, word, here, last] = await both(mia, { ...failed!, runId: round.id });

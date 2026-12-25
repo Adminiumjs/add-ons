@@ -28,10 +28,10 @@ export function NewStop({ t, day, windowMinutes, busy, amount, onClose, onSave }
           <div className="dvo-two">
             <Text label={t('day.stop.name', 'Name')} value={typed.name} onText={set('name')} maxLength={120} autoFocus wide />
             <Text label={t('day.stop.street', 'Street and number')} value={typed.line1} onText={set('line1')} maxLength={200} wide />
-            <Text label={t('day.stop.postcode', 'Postcode')} value={typed.postcode} onText={set('postcode')} maxLength={20} />
+            <Text label={t('day.stop.postcode', 'Postcode')} value={typed.postcode} onText={set('postcode')} maxLength={20} dir="ltr" />
             <Text label={t('day.stop.town', 'Town')} value={typed.town} onText={set('town')} maxLength={120} />
-            <Text label={t('day.stop.phone', 'Phone')} value={typed.phone} onText={set('phone')} maxLength={40} inputMode="tel" />
-            <Text label={t('day.stop.mail', 'Mail')} value={typed.email} onText={set('email')} maxLength={254} inputMode="email" />
+            <Text label={t('day.stop.phone', 'Phone')} value={typed.phone} onText={set('phone')} maxLength={40} inputMode="tel" dir="ltr" />
+            <Text label={t('day.stop.mail', 'Mail')} value={typed.email} onText={set('email')} maxLength={254} inputMode="email" dir="ltr" />
             <Text label={t('day.stop.reference', 'Reference')} value={typed.reference} onText={set('reference')} maxLength={80} />
             <Text label={t('day.stop.parcels', 'Parcels')} value={typed.parcels} onText={(value) => set('parcels')(value.replace(/\D/g, ''))} inputMode="numeric" />
             <Text label={t('day.stop.day', 'Wanted on')} value={typed.day} onText={set('day')} type="date" />
@@ -39,7 +39,7 @@ export function NewStop({ t, day, windowMinutes, busy, amount, onClose, onSave }
               <Text label={t('day.stop.from', 'From')} value={typed.from} onText={start} type="time" />
               <Text label={t('day.stop.to', 'To')} value={typed.to} onText={set('to')} type="time" />
             </div>
-            {amount ? <Text label={t('day.stop.open', 'Open amount')} value={typed.open} onText={(value) => set('open')(value.replace(/[^\d.,]/g, ''))} inputMode="decimal" /> : null}
+            {amount ? <Text label={t('day.stop.open', 'Still to collect')} value={typed.open} onText={(value) => set('open')(value.replace(/[^\d.,]/g, ''))} inputMode="decimal" /> : null}
             <Text label={t('day.stop.note', 'Note for the driver')} value={typed.note} onText={set('note')} maxLength={500} wide area />
           </div>
           {missing ? (
@@ -49,7 +49,7 @@ export function NewStop({ t, day, windowMinutes, busy, amount, onClose, onSave }
           ) : null}
         </div>
         <footer>
-          <Btn onClick={onClose}>{t('shared.office.cancel', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.office.cancel', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon="plus" disabled={busy}>
             {t('day.stop.save', 'Add the stop')}
           </Btn>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { Shut } from '../../../shared/days.ts';
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { listed } from '../../shared/marks.ts';
 import type { Heed } from './heed.ts';
 import { Note } from './parts.tsx';
 import { firstName, type Say } from './say.ts';
@@ -32,7 +33,7 @@ export function heedWords(t: AddOnTranslate, say: Say, day: string, heed: Heed):
     case 'notNow':
       return t('shared.office.heed.notNow', '{name} does not drive at the moment.', { name: firstName(heed.driver) });
     case 'areaDay':
-      return t('shared.office.heed.areaDay', '{count, plural, one {# stop is in an area you do not usually drive to on this day: {areas}.} other {# stops are in areas you do not usually drive to on this day: {areas}.}}', { count: heed.count, areas: heed.areas.join(', ') });
+      return t('shared.office.heed.areaDay', '{count, plural, one {# stop is in an area you do not usually drive to on this day: {areas}.} other {# stops are in areas you do not usually drive to on this day: {areas}.}}', { count: heed.count, areas: listed(t, heed.areas) });
     case 'noArea':
       return t('shared.office.heed.noArea', '{count, plural, one {# stop is outside your areas.} other {# stops are outside your areas.}}', { count: heed.count });
   }

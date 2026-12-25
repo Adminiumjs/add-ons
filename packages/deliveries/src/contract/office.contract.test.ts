@@ -94,9 +94,10 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     const parts = [waiting.filter((one) => one.town === 'Uslar'), waiting.filter((one) => one.town === 'Bodenfelde' || one.town === 'Adelebsen').slice(0, 18), []] as Stop[][];
     parts[2] = waiting.filter((one) => !parts[0]!.includes(one) && !parts[1]!.includes(one));
     for (const [i, part] of parts.entries()) {
-      const round = await acts.newRound(planner!, shop, mornings, TODAY, `Round ${String(i + 1)}`, NOW + HOUR);
+      const round = await acts.newRound(planner!, shop, mornings, TODAY, '', NOW + HOUR);
       expect(mornings.map((one) => one.vanId)).not.toContain(round.vanId);
-      expect(round).toMatchObject({ state: 'planning', driverId: null });
+      // It has no name, only which of its day it is: each reader sees that in their own language.
+      expect(round).toMatchObject({ state: 'planning', driverId: null, name: '', number: i + 1 });
       expect(round.vanId).not.toBeNull();
       mornings.push(round);
       const { on, missed } = await acts.putStops(planner!, round, [], part, when);
@@ -272,7 +273,7 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     const round = await leave(await roundWith(TODAY, NOW + 10 * HOUR, b.aliId, stops));
     await acts.endRound(planner!, round, 'The phone does not answer');
     const late = (stop: Stop, kind: string, words: string, more: Row): Promise<Row> => b.as(b.ali).make('late_acts', { stop_ref: Number(stop.id), run_ref: Number(round.id), kind, words, ...more, why: 'over', said_at: iso(NOW + 10.5 * HOUR) });
-    await late(stops[0]!, 'handover', 'Took it', { how: 'door', by_customer: true });
+    await late(stops[0]!, 'handover', 'Took it', { how: 'door', by_customer: true, no_proof: 'cannot_sign', short_paid: true });
     await late(stops[1]!, 'handover', 'Did not', { how: 'neighbour', to_name: 'K. Kolbe' });
     await late(stops[2]!, 'try', 'Niemand da', { reason_ref: Number(shop.reasons.find((one) => one.code === 'nobody_there')!.id) });
     await acts.closeRound(planner!, (await loadRound(planner!, round.id))!.round);
@@ -291,7 +292,7 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     await acts.believe(planner!, shop, of(stops[2]!), await stopNow(stops[2]!.id));
     expect((await Promise.all(stops.map((one) => stopNow(one.id)))).map((one) => one.state)).toEqual(['delivered', 'waiting', 'failed']);
     const told = (await loadStop(planner!, stops[0]!.id))!.said[0]!;
-    expect(told).toMatchObject({ what: 'handover', byOffice: true, byCustomer: true, saidAt: NOW + 10.5 * HOUR });
+    expect(told).toMatchObject({ what: 'handover', byOffice: true, byCustomer: true, noProof: 'cannot_sign', shortPaid: true, saidAt: NOW + 10.5 * HOUR });
     expect((await loadUnfinished(planner!, TODAY)).lates).toEqual([]);
     // Somebody who looks at the same list a moment later changes nothing twice.
     expect(await said(acts.seen(second!, of(stops[1]!)))).not.toBe('done');

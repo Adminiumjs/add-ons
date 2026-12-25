@@ -55,8 +55,8 @@ export function Messages({ t, say, now, data, save, foot }: BodyProps): ReactNod
       </div>
       <div className="dvv-part">
         <h3>{t('setup.early', 'How early does “On its way” go out?')}</h3>
-        <Cards label={t('setup.early', 'How early does “On its way” go out?')} name="next" value={String(settings.nextMinutes)} options={[...new Set([...NEXT, settings.nextMinutes])].sort((a, b) => a - b).map((one) => ({ value: String(one), title: t('setup.minutes', '{n} minutes', { n: say.number(one) }) }))} disabled={!settings.tell.next} onPick={(value) => void save({ next_minutes: Number(value) })} />
-        <p>{t('setup.early.why', 'This is what the customer is told when the driver taps “On my way” for their stop.')}</p>
+        <Cards label={t('setup.early', 'How early does “On its way” go out?')} name="next" value={String(settings.nextMinutes)} options={[...new Set([...NEXT, settings.nextMinutes])].sort((a, b) => a - b).map((one) => ({ value: String(one), title: t('setup.minutes', '{n, plural, one {# minute} other {# minutes}}', { n: one }) }))} disabled={!settings.tell.next} onPick={(value) => void save({ next_minutes: Number(value) })} />
+        <p>{t('setup.early.why', 'This is what the customer is told when the driver taps “Drive there” at their stop.')}</p>
       </div>
       <div className="dvv-two">
         <Text wide label={t('setup.reply', 'Replies go to')} type="email" hint={t('setup.reply.why', 'Empty: whoever answers a mail reaches the address it was sent from.')} value={reply} onText={setReply} onBlur={() => void commit()} maxLength={254} inputMode="email" autoComplete="email" />

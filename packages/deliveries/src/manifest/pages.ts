@@ -26,7 +26,8 @@ export const SCREENS: readonly Screen[] = [
   { ref: 'deliveries-vans', file: 'vans/vans', title: 'Vans', icon: 'truck', order: 30, detail: true },
   { ref: 'deliveries-my-round', file: 'driver/my-round', title: 'My round', icon: 'navigation', order: 40, detail: true },
   { ref: 'deliveries-where', file: 'office/where', title: 'Where is it', icon: 'search', order: 50 },
-  { ref: 'deliveries-setup', file: 'setup/setup', title: 'Deliveries setup', icon: 'sliders-horizontal', order: 60 },
+  { ref: 'deliveries-setup', file: 'setup/setup', title: 'Set-up', icon: 'sliders-horizontal', order: 60 },
+  { ref: 'deliveries-import', file: 'setup/import', title: 'Bring a list', icon: 'upload', order: 61, hidden: true },
 ];
 
 /** `office/not-finished` is built to `dist/pages/not-finished.js`. */

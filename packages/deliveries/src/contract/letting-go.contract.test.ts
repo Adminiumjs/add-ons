@@ -104,6 +104,8 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     await night(NOW + 89 * DAY, () => true, 'nothing');
     expect(await left()).toMatchObject({ proofs: 3, late_acts: 1 });
     await night(NOW + 92 * DAY, (rows) => rows['proofs'] === undefined && rows['late_acts'] === undefined && rows['messages'] === undefined, 'the pictures to go');
+    // What nobody ever delivered is called off by another of Adminium's nightly jobs: either may be done first.
+    await until(async () => ((await b.world.rows(T('stops'))).every((row) => ['delivered', 'cancelled', 'withdrawn'].includes(String(row['state']))) ? true : undefined), 'the stops nobody delivered', 90_000).catch(() => undefined);
     expect((await b.world.rows(T('stops'))).map((row) => [row['reference'], row['state']])).toEqual([
       ['delivered', 'delivered'], ['failed', 'cancelled'], ['never', 'cancelled'], ['corrected', 'cancelled'], ['waiting', 'cancelled'], ['cancelled', 'cancelled'], ['taken-back', 'withdrawn'], ['idle', 'cancelled'],
     ]);

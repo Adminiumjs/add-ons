@@ -23,11 +23,16 @@ import { useCallback, useMemo, useRef } from 'react';
 import router from '@adminium/add-on-contracts/runtime/router';
 import uiKit from '@adminium/add-on-contracts/runtime/ui';
 
-import { useLocaleTag } from '@adminium/add-on-contracts/runtime/app';
+import { useLocaleTag as useTag } from '@adminium/add-on-contracts/runtime/app';
 
-export { ApiError, PageActions, PageSurface, api, lucideByName, registerMessages, useAppToasts, useLocaleTag } from '@adminium/add-on-contracts/runtime/app';
+import { tagForDates } from './marks.ts';
+
+export { ApiError, PageActions, PageSurface, api, lucideByName, registerMessages, useAppToasts } from '@adminium/add-on-contracts/runtime/app';
 export type { AddOnTranslate } from '@adminium/add-on-contracts/runtime/app';
 export type { DataError, DataFilter, DataRow, DataValue, EachResult, UseAccessResult, WriteResult } from '@adminium/add-on-contracts/runtime';
+
+/** The reader's language, with one kind of digits: what `Intl` writes and what a sentence counts stand beside each other. */
+export const useLocaleTag = (): string => tagForDates(useTag());
 
 export type Tone = 'neutral' | 'accent' | 'pos' | 'warn' | 'danger' | 'info';
 

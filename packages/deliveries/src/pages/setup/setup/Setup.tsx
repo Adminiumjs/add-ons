@@ -9,7 +9,7 @@ import type { Values } from '../../vans/common/ports.ts';
 import { today, useSay } from '../../vans/common/say.ts';
 import { useBusy, useLoad } from '../../vans/common/use-load.ts';
 import { usePorts } from '../../vans/common/use-ports.ts';
-import { dayPath, setupPath, useGo } from '../../vans/common/where.ts';
+import { dayPath, importPath, setupPath, useGo } from '../../vans/common/where.ts';
 import { AT, lacks, loadSetup, saveSettings, stepOf, STEPS, type Lack, type Step } from '../common/acts.ts';
 import type { StepProps } from './props.ts';
 import { Business } from './Business.tsx';
@@ -148,7 +148,7 @@ export function SetupPage({ t, asked }: { t: AddOnTranslate; asked: string | nul
                 <span className="w">{stepName(t, 'days')}</span>
               </button>
             )}
-            <button type="button" aria-label={t('setup.bringList', 'Bring a list')} onClick={() => go(setupPath('import'))}>
+            <button type="button" aria-label={t('setup.bringList', 'Bring a list')} onClick={() => go(importPath())}>
               <i>
                 <Icon name="upload" size={14} />
               </i>

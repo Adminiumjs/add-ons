@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { colon, joined, kept, sentences, stop } from '../../shared/marks.ts';
 import { dueSoon, loadVans, saveVan, setDue, type Due } from '../common/acts.ts';
 import { DateBox } from '../common/DateBox.tsx';
 import { Look } from '../common/look.tsx';
@@ -32,14 +33,14 @@ function DateCell({ t, say, van, which, now, busy, open, onOpen, onSave }: { t: 
   const button = useRef<HTMLButtonElement>(null);
   return (
     <div className="cell" style={{ position: 'relative' }}>
-      <button ref={button} type="button" className="dvv-date" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title}, ${van.name}: ${day === null ? t('vans.noDate', 'No date yet') : `${say.day(day)}, ${untilWords(t, days, say)}`}`} onClick={() => onOpen(!open)}>
+      <button ref={button} type="button" className="dvv-date" aria-haspopup="dialog" aria-expanded={open} aria-label={`${joined(t, title, van.name)}${colon(t)}${day === null ? t('vans.noDate', 'No date yet') : joined(t, say.day(day), untilWords(t, days))}`} onClick={() => onOpen(!open)}>
         {day === null ? (
           <span className="dvv-mut">{t('vans.noDate', 'No date yet')}</span>
         ) : (
           <>
             <b>{say.day(day)}</b>
             <span className={tone} style={days <= 30 ? { fontWeight: 700 } : undefined}>
-              {untilWords(t, days, say)}
+              {untilWords(t, days)}
             </span>
           </>
         )}
@@ -54,7 +55,7 @@ function Faults({ t, say, faults }: { t: AddOnTranslate; say: Say; faults: reado
   if (first === undefined) return <span className="dvv-mut">{t('vans.faults.none', 'None')}</span>;
   return (
     <>
-      <b>{faults.length === 1 ? t('vans.faults.one', '1 open') : t('vans.faults.some', '{n} open', { n: say.number(faults.length) })}</b>
+      <b>{t('vans.faults.some', '{n, plural, one {# open} other {# open}}', { n: faults.length })}</b>
       <span className="dvv-mut dvv-any">{t('vans.faults.since', '{text}, since {day}', { text: first.text, day: say.dayOf(first.since) })}</span>
     </>
   );
@@ -109,7 +110,7 @@ export function VansPage({ t }: { t: AddOnTranslate }): ReactNode {
   const name = (van: Van): ReactNode => (
     <>
       <To to={vanPath(van.id)} go={go}>
-        {van.name}
+        <bdi>{van.name}</bdi>
       </To>
       {van.plate === '' ? null : (
         <div>
@@ -134,13 +135,12 @@ export function VansPage({ t }: { t: AddOnTranslate }): ReactNode {
             <Icon name={first.days < 0 ? 'calendar-x' : 'calendar-clock'} size={24} />
             <div>
               <b>{t('vans.due.first', '{van}: {what} {day}', { van: first.van.name, what: dueName(t, first.which), day: say.day(first.day) })}</b>
-              {untilWords(t, first.days, say)}
-              {soon.length === 1 && first.days < 0 ? null : <>. {t('vans.due.count', 'Due in the next 30 days: {n}', { n: say.number(soon.length) })}</>}
+              {soon.length === 1 && first.days < 0 ? untilWords(t, first.days) : sentences(t, untilWords(t, first.days) + stop(t), t('vans.due.count', 'Due in the next 30 days: {n}', { n: say.number(soon.length) }))}
             </div>
           </section>
         )}
         {heavy.length === 0 ? null : (
-          <Note icon="scale" title={heavy.length === 1 ? t('vans.heavy.one', '{van} is over 2.8 t.', { van: heavy[0]!.name }) : t('vans.heavy.some', '{vans} are over 2.8 t.', { vans: say.list(heavy.map((one) => one.name)) })}>
+          <Note icon="scale" title={heavy.length === 1 ? t('vans.heavy.one', '{van} is over 2.8 t.', { van: heavy[0]!.name }) : t('vans.heavy.some', '{vans} are over 2.8 t.', { vans: say.list(heavy.map((one) => kept(one.name))) })}>
             {t('vans.heavy.ask', 'Ask which rules apply to you.')}{' '}
             <button type="button" className="dvv-link" onClick={() => setOpen('heavy')}>
               {t('vans.more', 'Read more')}

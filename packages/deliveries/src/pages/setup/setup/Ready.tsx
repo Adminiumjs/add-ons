@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { Btn, Icon } from '../../vans/common/parts.tsx';
-import { dayPath, setupPath } from '../../vans/common/where.ts';
+import { dayPath, importPath } from '../../vans/common/where.ts';
 import type { Lack } from '../common/acts.ts';
 import type { StepProps } from './props.ts';
 import { lackWords } from './Setup.tsx';
@@ -42,7 +42,7 @@ export function Ready({ t, data, go, missing, onOpen }: StepProps & { missing: r
         <Btn look="p" icon="calendar-days" onClick={() => go(dayPath())}>
           {t('setup.ready.go', 'To the deliveries of the day')}
         </Btn>
-        <Btn icon="upload" onClick={() => go(setupPath('import'))}>
+        <Btn icon="upload" onClick={() => go(importPath())}>
           {data.fed ? t('setup.ready.addresses', 'Bring addresses from a list') : t('setup.bringList', 'Bring a list')}
         </Btn>
       </div>

@@ -1,4 +1,5 @@
 /** A photo of the parcel or of the damage: taken with the phone's own camera, looked at, and only then said. */
+import type { NoProof } from '../../shared/doorstep.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Bad, Choices, Icon, Press, Screen, type ScreenProps } from './parts.tsx';
@@ -14,7 +15,7 @@ interface PhotoProps extends Pick<StepProps, 't' | 'driver'> {
   title: string;
   onSave: (photo: Blob) => Promise<void> | void;
   /** Without one, and why. */
-  onWithout: (reason: string) => Promise<void> | void;
+  onWithout: (why: NoProof) => Promise<void> | void;
 }
 
 export function TakePhoto({ t, driver, stop, frame, about, title, onSave, onWithout }: PhotoProps): ReactNode {
@@ -23,7 +24,7 @@ export function TakePhoto({ t, driver, stop, frame, about, title, onSave, onWith
   const input = useRef<HTMLInputElement | null>(null);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string; found: boolean } | null>(null);
   const [state, setState] = useState<'ready' | 'busy' | 'bad' | 'why'>('ready');
-  const [reason, setReason] = useState<string | null>(null);
+  const [reason, setReason] = useState<NoProof | null>(null);
   const show = (blob: Blob, found: boolean): void => {
     setPhoto((had) => {
       if (had !== null) URL.revokeObjectURL(had.url);
@@ -72,14 +73,18 @@ export function TakePhoto({ t, driver, stop, frame, about, title, onSave, onWith
   );
 
   if (state === 'why') {
-    const reasons = [t('myRound.photo.why.camera', 'The camera does not work'), t('myRound.photo.why.dark', 'It is too dark'), t('myRound.photo.why.people', 'Somebody stood in the picture')];
+    const reasons: { value: NoProof; label: string }[] = [
+      { value: 'no_camera', label: t('myRound.photo.why.camera', 'The camera does not work') },
+      { value: 'dark', label: t('myRound.photo.why.dark', 'It is too dark') },
+      { value: 'people', label: t('myRound.photo.why.people', 'Somebody stood in the picture') },
+    ];
     return (
       <Screen
         {...frame}
         foot={
           <>
             <p className="drv-mut drv-small">{t('myRound.photo.why.office', 'The office sees the reason.')}</p>
-            <Press look="p w" icon="check" off={reason === null} onClick={() => void onWithout(t('myRound.photo.why.note', 'No photo: {reason}', { reason: reason ?? '' }))}>
+            <Press look="p w" icon="check" off={reason === null} onClick={() => (reason === null ? undefined : void onWithout(reason))}>
               {t('myRound.save', 'Save')}
             </Press>
             <Press look="q w" icon="camera" size={20} onClick={() => setState('ready')}>
@@ -89,7 +94,7 @@ export function TakePhoto({ t, driver, stop, frame, about, title, onSave, onWith
         }
       >
         <h2 className="drv-big">{t('myRound.photo.why', 'Why is there no photo?')}</h2>
-        <Choices label={t('myRound.photo.why', 'Why is there no photo?')} value={reason} options={reasons.map((one) => ({ value: one, label: one }))} onPick={setReason} />
+        <Choices label={t('myRound.photo.why', 'Why is there no photo?')} value={reason} options={reasons} onPick={setReason} />
       </Screen>
     );
   }
