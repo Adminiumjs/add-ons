@@ -402,7 +402,7 @@ describe('what is told and asked', () => {
     await show('/about');
     expect(text()).toContain('you always get one');
     await act(async () => void fireEvent.click(screen.getByRole('radio', { name: 'No' })));
-    await waitFor(() => expect(world.tables['person_contact']).toMatchObject([{ mails: false }]));
+    await waitFor(() => expect(world.tables['person_contact']).toMatchObject([{ mails: false, no_offers: 1, self_id: 4 }]));
     expect(text()).not.toContain('no address of yours');
   });
 

@@ -10,12 +10,12 @@ import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { breakCounted, clockNumbers, workNumbers } from '../shared/numbers.ts';
 import { addDays, dayAt, dayBegins, dayIn, HOUR, isoOf, MINUTE, momentOf, toMinute, weekOf } from '../shared/time.ts';
-import { membersOf, momentsOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, yes, type Member, type Moment, type Stint, type Tap } from './read.ts';
+import { membersOf, momentsOf, placesOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, yes, type Member, type Moment, type Stint, type Tap } from './read.ts';
 import { apart, replay, type Setting, type Stay } from './replay.ts';
 import { stands, Writing, type Times } from './write.ts';
 
 export function under18By(input: PostingInput): (day: string) => boolean {
-  const until = (input.reads['details'] ?? []).map((row) => dayIn(row['under_18_until'])).filter((day): day is string => day !== null);
+  const until = (input.reads['members'] ?? []).map((row) => dayIn(row['young_until'])).filter((day): day is string => day !== null);
   return (day) => until.some((birthday) => day < birthday);
 }
 
@@ -157,5 +157,6 @@ export function tap(input: PostingInput): PostingOutput {
     return old === undefined || print(old) !== print(stay);
   };
   sayAtTheDoor(writing, fresh, after, moved, members, about);
+  writing.clocked(placesOf(input, moment), at(fresh.memberId).placeId, about.now);
   return writing.answer();
 }

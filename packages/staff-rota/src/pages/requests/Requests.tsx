@@ -19,7 +19,7 @@ import { refusalOf } from '../week/ports.ts';
 import { sayIn, span, warningText, type Say } from '../week/say.ts';
 import { clockAt, hm } from '../week/when.ts';
 import { Answered, approve, finish, Gone, offer, refuse } from './acts.ts';
-import { cardsOf, dayOf, exchange, hoursWith, itemsIn, wouldBreak, type Item, type Loaded } from './data.ts';
+import { cardsOf, dayOf, exchange, hoursWith, itemsIn, noticeOf, wouldBreak, type Item, type Loaded } from './data.ts';
 import { Look } from './look.tsx';
 import { useRequestPorts, useRequests } from './use-requests.ts';
 
@@ -335,7 +335,7 @@ function Breaks({ t, say, setUp, breaks }: { t: AddOnTranslate; say: Say; setUp:
   );
 }
 
-function Drop({ t, say, setUp, item, busy, onGive, onOffer }: Part & { item: Item; busy: boolean; onGive: (memberId: string, name: string) => void; onOffer: () => void }): ReactNode {
+function Drop({ t, say, setUp, loaded, now, item, busy, onGive, onOffer }: Part & { item: Item; busy: boolean; onGive: (memberId: string, name: string) => void; onOffer: () => void }): ReactNode {
   const could = item.candidates.filter((one) => one.group !== 'cannot').slice(0, SHOWN);
   const acts = item.standing === 'open' || item.standing === 'unfinished';
   return (
@@ -354,7 +354,7 @@ function Drop({ t, say, setUp, item, busy, onGive, onOffer }: Part & { item: Ite
                   <b className="srq-grow"><bdi>{one.member.name}</bdi></b>
                 </div>
                 <p>{one.agreed === null ? t('requests.hours', 'That week {a}, then {b}', { a: hm(one.minutes - item.shift.minutes), b: hm(one.minutes) }) : t('requests.hoursOf', 'That week {a}, then {b} of {c} agreed', { a: hm(one.minutes - item.shift.minutes), b: hm(one.minutes), c: hm(one.agreed) })}</p>
-                <Breaks t={t} say={say} setUp={setUp} breaks={one.warnings} />
+                <Breaks t={t} say={say} setUp={setUp} breaks={[...one.warnings, ...noticeOf(setUp, loaded, item.shift, one.member, now)]} />
                 <button type="button" className="srq-btn" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onGive(one.member.id, one.member.name))}>
                   <Icon name="check" size={16} /> {t('requests.give', 'Give it to {name}', { name: one.member.name })}
                 </button>

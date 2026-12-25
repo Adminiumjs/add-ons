@@ -13,7 +13,7 @@ import type { Doc } from './words.ts';
 const day = (column: string): Doc => ({ column, from: ['input.before', 'input.on', 'input.after'] });
 /** The person's memberships, everywhere they work: the lock is on the person. */
 const MEMBERS: Doc = { as: 'members', table: 'members', by: [{ column: 'person_id', from: 'input.person' }] };
-const DETAILS: Doc = { as: 'details', table: 'member_private', by: [{ column: 'member_id', from: 'members.id' }] };
+const PLACES: Doc = { as: 'places', table: 'places', by: [{ column: 'id', from: 'members.place_id' }] };
 const PERSON_LOCK: Doc = { read: 'members', column: 'person_id', table: 'people' };
 
 /** What a stay's times are written as: the same columns when it is made and when it changes. */
@@ -27,6 +27,7 @@ const hours: Doc = {
     sheets: { insert: ['member_id', 'person_id', 'from_day', 'to_day'], update: { by: ['id'], set: ['state'] } },
     stints: { insert: ['member_id', 'person_id', ...TIMES], update: { by: ['id'], set: TIMES } },
     stint_versions: { insert: ['member_id', 'stint_id', 'version', 'state', 'day', 'in_at', 'out_at', 'break_minutes', 'minutes', 'source', 'correction_id'] },
+    places: { update: { by: ['id'], set: ['clocks_since', 'clocked_on'] } },
     members: { update: { by: ['id'], set: ['clock_state', 'since', 'ask_at', 'break_due_at', 'week_of', 'week_minutes', 'changed_day', 'changed_minutes', 'changed_why'] } },
   },
   actions: {
@@ -35,7 +36,7 @@ const hours: Doc = {
       phases: ['post'],
       reads: [
         MEMBERS,
-        DETAILS,
+        PLACES,
         { as: 'stints', table: 'stints', by: [{ column: 'person_id', from: 'input.person' }, day('began_on')] },
         { as: 'taps', table: 'taps', by: [{ column: 'person_id', from: 'input.person' }, day('said_on')] },
         { as: 'shifts', table: 'shifts', by: [{ column: 'member_id', from: 'members.id' }, day('day')], where: [{ column: 'state', eq: 'assigned' }] },
@@ -50,7 +51,7 @@ const hours: Doc = {
       phases: ['post'],
       reads: [
         MEMBERS,
-        DETAILS,
+        PLACES,
         { as: 'stints', table: 'stints', by: [{ column: 'id', from: 'input.stint' }] },
         { as: 'corrections', table: 'corrections', by: [{ column: 'id', from: 'source.row' }] },
         { as: 'shifts', table: 'shifts', by: [{ column: 'member_id', from: 'input.member' }, { column: 'day', from: 'input.day' }], where: [{ column: 'state', eq: 'assigned' }] },

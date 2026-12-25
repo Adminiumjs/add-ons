@@ -46,7 +46,7 @@ describe('the words of a mail', () => {
 
   it('name nobody, no hours, no reason, and no address of a page', () => {
     // What a mail may be filled with: days, a place, a job, and what kind of request waits. In a list for payroll also from when to when.
-    const MAY = ['appName', 'place.name', 'row.day', 'row.from_day', 'row.job_name', 'row.kind', 'row.to_day', 'shift.day.day_month', 'stint.day.day_month', 'week.place.name', 'week.week_of.day_month'];
+    const MAY = ['appName', 'offer.place.name', 'row.day', 'row.from_day', 'row.job_name', 'row.kind', 'row.to_day', 'shift.day.day_month', 'stint.day.day_month', 'week.place.name', 'week.week_of.day_month'];
     expect([...new Set(templates.flatMap((template) => fields(template['locales'])))].filter((one) => !MAY.includes(one))).toEqual([]);
     for (const [tag, said] of Object.entries(IN_EVERY_LANGUAGE)) {
       expect(leaves(said).filter((one) => /https?:|www\.|\d/.test(one)), tag).toEqual([]);
@@ -73,7 +73,9 @@ describe('who is told', () => {
 
   it('lets the night be, but for a shift of the next hours', () => {
     expect(NIGHT).toEqual({ from: '21:00', to: '07:00' });
-    expect(producers.filter((one) => one['quiet'] === undefined).map((one) => one['kind'])).toEqual(['changed-soon']);
+    expect(producers.filter((one) => one['quiet'] === undefined).map((one) => one['kind'])).toEqual(['week', 'changed-soon']);
+    // The week at once only to whoever begins in those hours.
+    expect(JSON.stringify(producers.find((one) => one['kind'] === 'week')!['each'])).toContain('"column":"soon","in":[1]');
   });
 
   it('reads a list as the person it goes to', () => {

@@ -251,6 +251,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
               {pay.bare.length === 0 ? null : (
                 <p className="srh-mut">
                   {t('pay.bare', 'Days without approved hours: {places}. Ask there whether a week is still open.', { places: say.list(pay.bare.map((one) => t('pay.bareAt', '{place} {days}', { place: placeOf(one.placeId), days: say.list(one.days.map((days) => span(days.from, days.to))) }))) })}
+                  {planner ? null : <> {t('pay.bareOther', 'On other days, too, somebody’s week may still be open.')}</>}
                 </p>
               )}
               {without.length === 0 ? null : (
@@ -262,7 +263,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                   ))}
                 </Banner>
               )}
-              {planner || nobody ? null : <p className="srh-mut">{t('pay.askPlanner', 'Whether somebody was planned and has no hours is shown to planners here.')}</p>}
+              {planner || nobody ? null : <p className="srh-mut">{t('pay.askPlanner', 'Whether somebody’s week is still open, and whether somebody was planned and has no hours, is shown to planners here.')}</p>}
               {pay.waiting.length === 0 ? null : (
                 <Banner tone="warn" icon="history" title={t('pay.waiting', 'Changed after it was approved, and not approved again:')}>
                   {pay.waiting.map((one) => (

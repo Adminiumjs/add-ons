@@ -59,6 +59,8 @@ export class Stage {
   }
   begin(locale: string): void {
     const rows: Rows = resolveSample(buildSample(), { now: this.now(), zone: this.zone, locale });
+    // Here they are the people of the shop: nothing is to be put away.
+    for (const table of Object.values(rows)) for (const row of table) delete row['sample'];
     // Whoever has an address signs in here as well. The others are the reason for a shared tablet.
     const written = new Set(rows['person_contact']!.filter((one) => one['email'] !== undefined).map((one) => one['person_id']));
     for (const row of rows['people']!) if (written.has(row['id']!)) row['user_id'] = accountOf(String(row['short_name']));

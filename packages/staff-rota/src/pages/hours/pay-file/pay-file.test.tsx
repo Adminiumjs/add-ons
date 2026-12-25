@@ -48,7 +48,7 @@ it('whoever was planned and has no hours is named to a planner, and payroll is t
   for (const table of ['members', 'taps', 'corrections', 'stint_versions', 'weeks', 'shifts', 'away', 'week_private']) world.closed.add(table);
   signIn(bakery, 'u-pat');
   render(<Page />);
-  await waitFor(() => expect(says()).toContain('Whether somebody was planned and has no hours is shown to planners here.'));
+  await waitFor(() => expect(says()).toContain('Whether somebody’s week is still open, and whether somebody was planned and has no hours, is shown to planners here.'));
   expect(says()).not.toContain('Ali');
 });
 

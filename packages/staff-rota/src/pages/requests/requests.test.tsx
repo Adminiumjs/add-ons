@@ -76,6 +76,15 @@ describe('requests', () => {
     expect(text()).toContain('Rest 8:00, at least 11:00 is set');
   });
 
+  it('says that somebody hears of their new shift too late', async () => {
+    seed('settings', [{ ...world.tables['settings']![0], notice_days: 7 }]);
+    seed('requests', [request(1, 'swap', 1, 3, { other_shift_id: 2, to_member: 4, state: 'agreed' })] as never);
+    as('u-lena');
+    await show();
+    expect(text()).toMatch(/full days? between hearing of it and the shift, 7 are set/);
+    expect(text()).not.toContain('Would break: Nothing');
+  });
+
   it('nobody answers what is about themselves, and nobody before the colleague', async () => {
     seed('requests', [request(1, 'take', 3, 1), request(2, 'swap', 1, 3, { other_shift_id: 2, to_member: 4 })] as never);
     as('u-lena');

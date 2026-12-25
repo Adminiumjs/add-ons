@@ -195,6 +195,8 @@ describe('to clear up', () => {
     expect(bakery.tables['corrections']!.length).toBe(2);
     const known = JSON.parse(String(bakery.tables['week_private']![0]!['known'])) as { key: string; by: string }[];
     expect(known).toMatchObject([{ key: expect.stringMatching(/^absent\|/) as string, by: 'u-lena' }]);
+    // The list at eight looks at one shift at a time: that one is answered, and the other is not.
+    await waitFor(() => expect(bakery.tables['shifts']!.filter((row) => String(row['person_id']) === String(bakery.tables['shifts']!.at(-1)!['person_id'])).slice(-2).map((row) => row['settled'] === true)).toEqual([true, false]));
     press(about('unclocked', /Sara/), 'Other times …');
     const row = about('unclocked', /Sara/);
     type(row, 'Out', '13:00');

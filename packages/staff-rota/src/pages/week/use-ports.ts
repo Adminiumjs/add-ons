@@ -2,6 +2,7 @@
 import { useMemo, useRef } from 'react';
 
 import { asDataError, listAll, useRead, useTreeWrite, useWrite } from '../shared/host.ts';
+import { inUse } from '../shared/in-use.ts';
 import { busyIn, Refusal, type Ports } from './ports.ts';
 
 /**
@@ -24,7 +25,7 @@ async function said<T>(act: () => Promise<T>, tries = 3): Promise<T> {
 /** The same ports on every draw: the kit hands new objects while it saves, and a screen that keyed its reading on those would read without end. */
 export function usePorts(): Ports {
   const read = useRead();
-  const at = { away: useWrite('away'), weeks: useWrite('weeks'), week_private: useWrite('week_private'), shifts: useWrite('shifts'), shift_notes: useWrite('shift_notes'), shift_answers: useWrite('shift_answers') };
+  const at = { away: useWrite('away'), weeks: useWrite('weeks'), week_private: useWrite('week_private'), shifts: useWrite('shifts'), shift_notes: useWrite('shift_notes'), shift_answers: useWrite('shift_answers'), offers: useWrite('offers') };
   const tree = useTreeWrite('weeks');
   const asks = useTreeWrite('busy_asks');
   const latest = useRef({ at, tree, asks });
@@ -32,7 +33,7 @@ export function usePorts(): Ports {
   return useMemo<Ports>(() => {
     const now = () => latest.current;
     return {
-      list: (table, filter = []) => said(() => listAll(read, table, { filter, sort: [{ column: 'id', direction: 'asc' }] })),
+      list: async (table, filter = []) => inUse(await said(() => listAll(read, table, { filter, sort: [{ column: 'id', direction: 'asc' }] })), filter),
       get: (table, key) => said(() => read.get(table, key)),
       create: async (table, values) => (await said(() => now().at[table].create(values))).row,
       createWeek: async (values, rows) => (await said(() => now().tree.create({ values, children: { shifts: rows.map((one) => ({ values: one })) } }))).row,

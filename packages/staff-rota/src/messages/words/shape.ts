@@ -28,6 +28,6 @@ export interface Said {
   missing: Mail;
   hours: Mail;
   hoursNo: Mail;
-  clearUp: Mail & { missing: string; corrections: string; requests: string; swaps: string };
+  clearUp: Mail & { missing: string; look: string; unclocked: string; corrections: string; requests: string; weeks: string };
   payFile: Mail & { file: string };
 }

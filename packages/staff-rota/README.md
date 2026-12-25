@@ -63,7 +63,8 @@ advice.
 A week that is out, a changed shift and a missing clock-out are told to the
 person they are about, always. Open shifts, swaps and answers can be switched
 off. Leads get one list in the morning when something waits, and payroll hears
-of a new pay file. Each mail goes to one person, in their language, not at
+of a new pay file; these two come in the language of the business. Each other
+mail goes to one person, in their language. None goes out at
 night unless it is about the next hours, and names a day: never the hours
 somebody worked, and never why somebody is away. `src/messages/` says all of it.
 

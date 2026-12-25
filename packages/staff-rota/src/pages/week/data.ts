@@ -17,6 +17,8 @@ export interface Place {
   name: string;
   zone: string;
   starts: WeekStart;
+  /** The first day people clocked there; null where nobody does. */
+  clocksSince?: string | null;
 }
 export interface Job {
   id: string;
@@ -156,7 +158,7 @@ const words = (value: unknown): string => (typeof value === 'string' ? value : v
 const yes = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true';
 const number = (value: unknown): number => (Number.isFinite(Number(value)) ? Number(value) : 0);
 
-export const placeIn = (row: DataRow): Place => ({ id: String(row['id']), name: words(row['name']), zone: words(row['time_zone']) || hereZone(), starts: (['mon', 'sat', 'sun'] as const).find((one) => one === row['week_starts']) ?? 'mon' });
+export const placeIn = (row: DataRow): Place => ({ id: String(row['id']), name: words(row['name']), zone: words(row['time_zone']) || hereZone(), starts: (['mon', 'sat', 'sun'] as const).find((one) => one === row['week_starts']) ?? 'mon', clocksSince: dayIn(row['clocks_since']) });
 
 export function shiftIn(row: DataRow, zoneOf: (placeId: string) => string): Shift {
   const placeId = String(row['place_id']);

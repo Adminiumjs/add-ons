@@ -125,6 +125,18 @@ export const membersOf = (input: PostingInput, moment: Moment): Member[] =>
     return { id: key, placeId, personId, zone, weekStarts, active: yes(row['active']), leftOn: dayIn(row['left_on']), clockState: String(row['clock_state'] ?? 'out'), since: moment(row['since']), weekOf: dayIn(row['week_of']), weekMinutes: whole(row['week_minutes']), changedDay: dayIn(row['changed_day']) };
   });
 
+/** Since which day people clock at a place, and when they last did, to the week. */
+export interface Clocked {
+  id: Id;
+  since: string | null;
+  last: number | null;
+}
+export const placesOf = (input: PostingInput, moment: Moment): Clocked[] =>
+  all(input.reads['places'], (row) => {
+    const key = id(row['id']);
+    return key === null ? null : { id: key, since: dayIn(row['clocks_since']), last: moment(row['clocked_on']) };
+  });
+
 export const shiftsOf = (input: PostingInput, moment: Moment): Shift[] =>
   all(input.reads['shifts'], (row) => {
     const [key, memberId, day, starts, ends] = [id(row['id']), id(row['member_id']), dayIn(row['day']), moment(row['starts_at']), moment(row['ends_at'])];

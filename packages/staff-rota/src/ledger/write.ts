@@ -1,8 +1,8 @@
 /** WHAT THE LEDGER WRITES, gathered: the sheets a day belongs to, each stay with its version, and the marks on a sheet somebody had approved. */
 import type { PlannedRow, PostingOutput } from '@adminium/add-on-contracts';
 
-import { addDays, isoOf, monthEnd, monthStart, toMinute, weekOf } from '../shared/time.ts';
-import { same, type Id, type Member, type Sheet, type Stint } from './read.ts';
+import { addDays, HOUR, isoOf, monthEnd, monthStart, toMinute, weekOf } from '../shared/time.ts';
+import { same, type Clocked, type Id, type Member, type Sheet, type Stint } from './read.ts';
 
 type Value = string | number | boolean | null;
 type Link = { '@row': string };
@@ -171,6 +171,17 @@ export class Writing {
     const last = addDays(week, 6);
     const before = this.sheets.filter((sheet) => same(sheet.memberId, member.id) && sheet.from >= week && sheet.to <= last).reduce((sum, sheet) => sum + sheet.minutes, 0);
     return before + this.moved.filter((one) => same(one.memberId, member.id) && one.day >= week && one.day <= last).reduce((sum, one) => sum + one.minutes, 0);
+  }
+
+  /** People clock at this place: since when, and once a week that they still do. */
+  clocked(places: readonly Clocked[], placeId: Id, now: number | null): void {
+    const place = places.find((one) => same(one.id, placeId));
+    const day = this.moved.map((one) => one.day).sort()[0];
+    if (place === undefined || day === undefined || now === null) return;
+    const set: Record<string, Value> = {};
+    if (place.since === null) set['clocks_since'] = day;
+    if (place.last === null || now - place.last > 6 * 24 * HOUR) set['clocked_on'] = isoOf(toMinute(now));
+    if (Object.keys(set).length > 0) this.update('places', place.id, set);
   }
 
   answer(): PostingOutput {

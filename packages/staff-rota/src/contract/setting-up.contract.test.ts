@@ -197,8 +197,9 @@ describe.each(ENGINES)('setting up: %s', (engine) => {
   it('one place less: only the shifts there are open afterwards', async () => {
     const now = await crew();
     const west = now.places[1]!;
-    const at = (await person('Mia K.')).at.find((one) => one.placeId === west.id)!;
-    expect(await leavePlace(ports.pia, week, now, at, TODAY)).toBe(1);
+    const mia = await person('Mia K.');
+    const at = mia.at.find((one) => one.placeId === west.id)!;
+    expect(await leavePlace(ports.pia, week, now, mia, at, TODAY)).toBe(1);
     const shifts = await world.rows('shifts');
     expect(shifts.filter((row) => String(row['place_id']) === west.id).map((row) => row['member_id'])).toEqual([null]);
     expect(shifts.filter((row) => String(row['member_id']) === String((now.people.find((one) => one.short === 'Mia K.')!).at[0]!.id)).length).toBe(2);

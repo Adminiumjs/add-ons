@@ -78,6 +78,34 @@ function workedIn(shift: Planned, stays: readonly Stay[], shifts: readonly Plann
   });
 }
 
+/**
+ * Shifts the list at eight would name, and this page does not ask about: their
+ * person was away, or at work at another time of that day, or somebody has
+ * answered. The list looks at one row at a time, so the page tells it.
+ */
+export function answeredFor(setUp: SetUp, places: readonly Place[], data: HoursData, now: number): readonly Planned[] {
+  const asked = new Set(unclockedIn(setUp, places, data, now).map((shift) => shift.id));
+  return places
+    .flatMap((place) => {
+      const [today, since] = [todayAt(place, now), place.clocksSince ?? null];
+      if (since === null) return [];
+      return data.shifts.filter(
+        (shift) =>
+          shift.placeId === place.id &&
+          shift.memberId !== null &&
+          shift.unclocked !== false &&
+          shift.day >= since &&
+          shift.day >= addDays(today, -ASKED_BACK) &&
+          shift.day < today &&
+          shift.endsAt <= now &&
+          !asked.has(shift.id) &&
+          !data.stays.some((stay) => stay.shiftId === shift.id) &&
+          // Asked about, and not decided: a no would bring the question back.
+          !data.corrections.some((one) => one.memberId === shift.memberId && one.stayId === null && one.day === shift.day && one.state === 'asked'),
+      );
+    });
+}
+
 /** Shifts that are over, of days before today, that nobody clocked and nobody has answered for. */
 export function unclockedIn(setUp: SetUp, places: readonly Place[], data: HoursData, now: number): readonly Planned[] {
   return places.flatMap((place) => {

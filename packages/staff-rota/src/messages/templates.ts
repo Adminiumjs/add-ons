@@ -47,9 +47,11 @@ export const templates: readonly Doc[] = [
   toOne('hours-no', (words) => words.hoursNo, theirs),
   template('clear-up', 'To clear up in the rota', (words) => words.clearUp, (words) => [
     section('missing', words.clearUp.missing, '{{row.day}}'),
+    section('look', words.clearUp.look, '{{row.day}}'),
+    section('unclocked', words.clearUp.unclocked, '{{row.day}}'),
     section('corrections', words.clearUp.corrections, '{{row.day}}'),
-    section('requests', words.clearUp.requests, '{{row.kind}}'),
-    section('swaps', words.clearUp.swaps, '{{row.kind}}'),
+    section('requests', words.clearUp.requests, '{{row.day}}'),
+    section('weeks', words.clearUp.weeks, '{{row.from_day}} – {{row.to_day}}'),
     line(words.lookClearUp),
     line(words.lookRequests),
     line(words.clearUp.text),

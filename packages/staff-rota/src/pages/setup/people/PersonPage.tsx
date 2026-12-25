@@ -211,7 +211,7 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
           onClose={() => setAsking(null)}
           clear={asking.kind === 'leave' ? (personal ? true : null) : null}
           onLeave={(last, open, clears) =>
-            void save((to) => (asking.kind === 'leave' ? leave(to, week, crew, person, last, today).then((count) => (clears ? forget(to, person).then(() => count) : count)) : leavePlace(to, week, crew, asking.at, today))).then((refused) => {
+            void save((to) => (asking.kind === 'leave' ? leave(to, week, crew, person, last, today).then((count) => (clears ? forget(to, person).then(() => count) : count)) : leavePlace(to, week, crew, person, asking.at, today))).then((refused) => {
               setTrouble(refused);
               if (refused === null) done(t('setup.leave.said', 'Saved.'), open);
               else setAsking(null);
@@ -264,7 +264,7 @@ function Leaving({ t, title, from, today, busy, count, clear, onLeave, onClose }
           {clear === null || last >= today ? null : (
             <label className="srw-check">
               <input type="checkbox" checked={clears} onChange={() => setClears(!clears)} />
-              {t('setup.leave.clear', 'Clear phone, e-mail, note, 18th birthday and the days this person can’t work. This cannot be taken back.')}
+              {t('setup.leave.clear', 'Clear phone, e-mail, note, 18th birthday, the days this person can’t work and the list of mails to them. This cannot be taken back.')}
             </label>
           )}
         </div>

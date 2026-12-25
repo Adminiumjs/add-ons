@@ -30,7 +30,7 @@ const COLLEAGUE = ['short_name', 'colour', 'active'];
 const SHIFT_SEEN = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state', 'asked'];
 const AWAY_SEEN = ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'from_time', 'to_time', 'state', 'by_hand', 'created_at'];
 /** What a planner sets on a membership; the clock's columns are the ledger's. */
-const MEMBER_SET = ['staff_no', 'lead', 'active'];
+const MEMBER_SET = ['staff_no', 'lead', 'active', 'sample'];
 
 const planner: Doc = {
   key: 'planner',
@@ -52,6 +52,7 @@ const planner: Doc = {
     ...all('weeks'),
     ...all('week_private'),
     ...all('shifts'),
+    ...may('offers', 'read', 'create'),
     ...all('shift_notes'),
     ...may('shift_answers', 'read'),
     ...may('busy_asks', 'read', 'create'),
@@ -64,7 +65,7 @@ const planner: Doc = {
     ...may('sheets', 'read', 'update'),
     ...may('exports', 'read', 'create', 'update'),
     ...may('export_lines', 'read', 'create'),
-    ...may('messages', 'read'),
+    ...may('messages', 'read', 'delete'),
     ...may('day_receipts', 'read'),
     ...may('hour_receipts', 'read'),
     ...page('week', 'requests', 'clear-up', 'hours', 'pay-file', 'people', 'tablets', 'settings', 'old-hours', 'places', 'jobs', 'shift-templates', 'messages'),
@@ -75,7 +76,8 @@ const planner: Doc = {
     requests: { writable: ['state', 'refused_why'], writableValues: { state: ['approved', 'refused', 'withdrawn'] } },
     corrections: { writable: ['state', 'refused_why'] },
     sheets: { writable: ['state'], writableValues: { state: ['approved'] } },
-    exports: { writable: ['file'] },
+    exports: { writable: ['file', 'sample'] },
+    // The address of whoever has left is cleared here too. What was sent, and when, stays as it was.
   },
 };
 
@@ -97,6 +99,7 @@ const lead: Doc = {
     ...may('weeks', 'read', 'create', 'update', 'delete'),
     ...all('week_private'),
     ...may('shifts', 'read', 'create', 'update', 'delete'),
+    ...may('offers', 'read', 'create'),
     ...all('shift_notes'),
     ...may('shift_answers', 'read'),
     ...may('busy_asks', 'read', 'create'),
@@ -122,6 +125,7 @@ const lead: Doc = {
     weeks: { rows: { read: LED, update: LED, delete: LED } },
     week_private: { rows: { read: LED, update: LED, delete: LED } },
     shifts: { readable: SHIFT_SEEN, rows: { read: LED, update: LED, delete: LED } },
+    offers: { readable: ['place_id', 'job_id', 'state', 'given_up_by', 'created_at'], rows: { read: LED } },
     busy_asks: { rows: { read: LED } },
     busy_lines: { rows: { read: LED } },
     shift_notes: { rows: { read: LED, update: LED, delete: LED } },
@@ -175,7 +179,7 @@ const staff: Doc = {
     members: { rows: { read: MINE } },
     person_private: { rows: { read: MINE } },
     // Which mails they want, and in which language. The address is the planner's to change.
-    person_contact: { rows: { read: MINE, update: MINE }, writable: ['mails', 'language'] },
+    person_contact: { rows: { read: MINE, update: MINE }, writable: ['mails', 'no_offers', 'self_id', 'language'] },
     member_private: { rows: { read: own() } },
     member_pay: { rows: { read: own() } },
     member_jobs: { rows: { read: LISTED } },

@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react';
 
 import { said } from '../hours/use-ports.ts';
 import { api, listAll, useRead, useTreeWrite, useWrite } from '../shared/host.ts';
+import { inUse } from '../shared/in-use.ts';
 import { meIn, peopleIn, SETUP_TABLES, type SetupPorts, type SetupTable } from './ports.ts';
 
 const get = (api as { get: (path: string) => Promise<unknown> }).get;
@@ -16,7 +17,7 @@ export function useSetupPorts(): SetupPorts {
   latest.current = { writes, tree };
   return useMemo<SetupPorts>(
     () => ({
-      list: (table, filter = []) => said(() => listAll(read, table, { filter, sort: [{ column: 'id', direction: 'asc' }] }, 20_000)),
+      list: async (table, filter = []) => inUse(await said(() => listAll(read, table, { filter, sort: [{ column: 'id', direction: 'asc' }] }, 20_000)), filter),
       create: async (table, values) => (await said(() => latest.current.writes[table].create(values))).row,
       update: async (table, key, values) => (await said(() => latest.current.writes[table].update(key, values))).row,
       remove: (table, key) => said(() => latest.current.writes[table].remove(key)),

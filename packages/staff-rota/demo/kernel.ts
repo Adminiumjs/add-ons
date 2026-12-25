@@ -74,6 +74,10 @@ function worked(row: Row, formula: unknown): Value {
       const [from, to] = parts().map(momentOf);
       return from == null || to == null ? null : (to - from) / 3_600_000;
     }
+    case 'daysBetween': {
+      const [from, to] = parts().map((one) => (one === null ? null : Date.parse(`${String(one).slice(0, 10)}T00:00:00Z`)));
+      return from == null || to == null ? null : Math.round((to - from) / 86_400_000);
+    }
     case 'sub':
     case 'mul':
     case 'max': {
@@ -94,6 +98,10 @@ function holds(row: Row, test: unknown): boolean {
   switch (op) {
     case 'eq':
       return String(pair()[0]) === String(pair()[1]);
+    case 'neq':
+      return pair()[0] !== null && String(pair()[0]) !== String(pair()[1]);
+    case 'gt':
+      return pair()[0] !== null && Number(pair()[0]) > Number(pair()[1]);
     case 'gte':
       return pair()[0] !== null && Number(pair()[0]) >= Number(pair()[1]);
     case 'lte':
@@ -207,13 +215,13 @@ export class Kernel {
       for (const [ref, rows] of Object.entries(this.tables)) {
         const own = columnsOf(ref).flatMap((column) => {
           const { formula, rollup } = rulesOf(column);
-          return formula === undefined && rollup === undefined ? [] : [{ name: String(column['ref']), formula, rollup: rollup as { from: string; via: string; sum?: string; where?: { column: string; eq: Value } } | undefined }];
+          return formula === undefined && rollup === undefined ? [] : [{ name: String(column['ref']), formula, rollup: rollup as { from: string; via: string; sum?: string; latest?: { of: string; by: string }; where?: { column: string; eq: Value } } | undefined }];
         });
         for (const row of rows) {
           moved = this.copied(ref, row, 'kept') || moved;
           for (const { name, formula, rollup } of own) {
             const of = rollup === undefined ? [] : this.tables[rollup.from]!.filter((one) => same(one[rollup.via], row['id']) && (rollup.where === undefined || one[rollup.where.column] === rollup.where.eq));
-            const value = rollup === undefined ? worked(row, formula) : rollup.sum === undefined ? of.length : of.reduce((sum, one) => sum + Number(one[rollup.sum!] ?? 0), 0);
+            const value = rollup === undefined ? worked(row, formula) : rollup.latest !== undefined ? ([...of].sort((a, b) => loose(a[rollup.latest!.by]).localeCompare(loose(b[rollup.latest!.by]), 'en', { numeric: true })).at(-1)?.[rollup.latest.of] ?? null) : rollup.sum === undefined ? of.length : of.reduce((sum, one) => sum + Number(one[rollup.sum!] ?? 0), 0);
             if (row[name] !== value) [row[name], moved] = [value, true];
           }
         }
@@ -399,12 +407,12 @@ export class Kernel {
   tick(): boolean {
     let moved = false;
     for (const table of TABLES) {
-      const timed = (table['states'] as { timed?: { from: string; to: string; at: { column: string; plus?: { days: number } }; set?: Row }[] } | undefined)?.timed ?? [];
+      const timed = (table['states'] as { timed?: { from: string; to: string; at: { column: string; plus?: { days?: number; minutes?: number } }; set?: Row }[] } | undefined)?.timed ?? [];
       for (const { from, to, at, set } of timed) {
         for (const row of this.tables[String(table['ref'])]!) {
           if (row['state'] !== from || row[at.column] === null) continue;
-          const day = at.plus === undefined ? null : dayIn(row[at.column]);
-          const due = day === null ? momentOf(row[at.column])! <= this.now() : addDays(day, at.plus!.days) <= dayAt(this.zone, this.now())!;
+          const day = at.plus?.days === undefined ? null : dayIn(row[at.column]);
+          const due = day === null ? momentOf(row[at.column])! + (at.plus?.minutes ?? 0) * 60_000 <= this.now() : addDays(day, at.plus!.days!) <= dayAt(this.zone, this.now())!;
           if (due) [moved] = [true, Object.assign(row, { state: to, ...(set ?? {}) })];
         }
       }

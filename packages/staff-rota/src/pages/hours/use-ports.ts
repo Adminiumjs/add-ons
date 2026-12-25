@@ -2,6 +2,7 @@
 import { useMemo, useRef } from 'react';
 
 import { api, asDataError, listAll, useRead, useTreeWrite, useUpload, useWrite, type DataFilter, type DataRow } from '../shared/host.ts';
+import { inUse } from '../shared/in-use.ts';
 import { Refusal, type FilePorts, type Ports } from './ports.ts';
 
 /** Whatever the kit throws, as a refusal with Adminium's code. Too many requests in a minute are waited out a little. */
@@ -25,7 +26,7 @@ const MOST = 100_000;
 async function whole(read: ReturnType<typeof useRead>, table: string, filter: readonly DataFilter[]): Promise<readonly DataRow[]> {
   const rows = await said(() => listAll(read, table, { filter, sort: byId }, MOST));
   if (rows.length >= MOST) throw new Refusal({ code: 'CLIENT_ERROR', message: '' });
-  return rows;
+  return inUse(rows, filter);
 }
 
 const byId = [{ column: 'id', direction: 'asc' as const }];
@@ -33,7 +34,7 @@ const byId = [{ column: 'id', direction: 'asc' as const }];
 /** The same ports on every draw: a screen that keyed its reading on the kit's own objects would read without end. */
 export function usePorts(): Ports {
   const read = useRead();
-  const at = { corrections: useWrite('corrections'), weeks: useWrite('weeks'), week_private: useWrite('week_private'), sheets: useWrite('sheets'), settings: useWrite('settings') };
+  const at = { corrections: useWrite('corrections'), weeks: useWrite('weeks'), week_private: useWrite('week_private'), sheets: useWrite('sheets'), shifts: useWrite('shifts'), settings: useWrite('settings') };
   const latest = useRef(at);
   latest.current = at;
   return useMemo<Ports>(

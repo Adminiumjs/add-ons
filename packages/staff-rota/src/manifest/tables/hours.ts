@@ -10,12 +10,14 @@
  * at the place. A test holds the manifest to it.
  */
 import { KINDS } from '../../messages/kinds.ts';
-import { account, bool, date, empty, fk, follows, int, keptFrom, madeAt, moment, one, personal, pk, receiptOf, receipts, sameDay, stamped, taken, text, words, type Doc } from '../words.ts';
+import { account, bool, date, empty, fk, follows, int, keptFrom, madeAt, moment, ofSample, one, personal, pk, receiptOf, receipts, sameDay, stamped, taken, text, words, type Doc } from '../words.ts';
 
 const HUNG = [{ via: 'member_id' }];
 const person = fk('person_id', 'Person', 'people', { ...empty, rules: taken('member_id', 'person_id') });
 /** A ledger's rows name the person themselves: the ledger writes them as it read them. */
 const personRead = fk('person_id', 'Person', 'people');
+/** Put away with its person. */
+const sampleToo = ofSample(follows('person_id', 'sample'));
 const breakMinutes = int('break_minutes', 'Break, minutes', { default: 0, rules: { validation: { min: 0, max: 1440 } } });
 
 const taps: Doc = {
@@ -105,6 +107,13 @@ const stints: Doc = {
     // A tap that came after somebody had answered: both are shown, and the answer stands.
     bool('tap_since', 'A tap came later', false),
     bool('unsure', 'The time does not fit', false),
+    // Something about its times is open although it has an end: what the page asks beside a missing one.
+    int('look', 'To look at', {
+      ...empty,
+      hidden: true,
+      rules: { formula: { if: [{ and: [{ neq: ['state', 'asks'] }, { neq: ['state', 'void'] }, { or: [{ eq: ['tap_since', true] }, { and: [{ eq: ['state', 'done'] }, { eq: ['corrected', false] }, { or: [{ eq: ['no_break_seen', true] }, { eq: ['unsure', true] }] }] }] }] }, 1, 0] } },
+    }),
+    sampleToo,
     // The end of its week, and of the other week when a correction moves it there.
     keptFrom(follows('sheet_id', 'to_day')),
     receiptOf('hour_receipts'),
@@ -191,6 +200,7 @@ const corrections: Doc = {
     moment('decided_at', 'Decided at', { ...empty, rules: stamped('now', 'state', ['applied', 'refused', 'withdrawn']) }),
     text('refused_why', 'Why not', 300, { ...empty, rules: { requiredWhen: { column: 'state', in: ['refused'] } } }),
     keptFrom(sameDay('day')),
+    sampleToo,
     text('client_key', 'Sent as', 64, { ...empty, unique: true, hidden: true, rules: { retryKey: true } }),
     madeAt,
   ],
@@ -231,6 +241,7 @@ const sheets: Doc = {
     account('approved_by', 'Approved by', stamped('user-id', 'state', ['approved'])),
     moment('approved_at', 'Approved at', { ...empty, rules: stamped('now', 'state', ['approved']) }),
     keptFrom(sameDay('to_day')),
+    sampleToo,
     receiptOf('hour_receipts'),
     madeAt,
   ],
@@ -251,6 +262,7 @@ const exportsTable: Doc = {
     int('left_out', 'Days left out', { default: 0 }),
     fk('replaces_id', 'Replaces', 'exports', empty),
     account('by_id', 'Made by', { stamp: { set: 'user-id', on: 'create', strict: true } }),
+    ofSample(),
     madeAt,
   ],
 };
@@ -271,6 +283,7 @@ const exportLines: Doc = {
     fk('stint_id', 'Stay at work', 'stints'),
     fk('person_id', 'Person', 'people', { ...empty, rules: taken('stint_id', 'person_id') }),
     keptFrom(taken('stint_id', 'kept_from')),
+    sampleToo,
     int('version', 'Version'),
     date('day', 'Day'),
     moment('in_at', 'In'),
@@ -298,11 +311,12 @@ const messages: Doc = {
     text('skip_reason', 'Why not sent', 40, empty),
     text('repeat_key', 'Once for', 120, empty),
     // Whose address it goes to, and so who is told.
-    fk('contact_id', 'Goes to', 'person_contact', empty),
+    fk('contact_id', 'Goes to', 'person_contact', { ...empty, hidden: true }),
     fk('person_id', 'Person', 'people', { ...empty, rules: taken('contact_id', 'person_id') }),
     fk('place_id', 'Place', 'places', empty),
     fk('week_id', 'Week', 'weeks', empty),
     fk('shift_id', 'Shift', 'shifts', empty),
+    fk('offer_id', 'Offer of open shifts', 'offers', { ...empty, hidden: true }),
     fk('request_id', 'Request', 'requests', empty),
     fk('correction_id', 'Correction', 'corrections', empty),
     fk('stint_id', 'Stay at work', 'stints', empty),

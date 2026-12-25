@@ -1,5 +1,5 @@
 /** The week as it is meant to be: shifts, notes on them, and what people ask of each other. Staff write no shift by any way. */
-import { account, date, empty, fk, follows, int, madeAt, moment, one, pk, quietly, stamped, taken, text, words, type Doc } from '../words.ts';
+import { account, bool, date, empty, fk, follows, int, madeAt, moment, ofSample, one, pk, quietly, stamped, taken, text, words, type Doc } from '../words.ts';
 
 const weeks: Doc = {
   ref: 'weeks',
@@ -23,6 +23,8 @@ const weeks: Doc = {
     date('week_of', 'Week from'),
     one('state', 'State', { draft: 'Draft', published: 'Published', past: 'Past' }, { default: 'draft' }),
     moment('published_at', 'Published at', { ...empty, rules: stamped('now', 'state', ['published']) }),
+    // Said by whoever publishes, beside the stamp: its shifts take it from here, and nothing can be taken from a stamp.
+    moment('out_at', 'Went out', { ...empty, hidden: true }),
     account('published_by', 'Published by', stamped('user-id', 'state', ['published'])),
     madeAt,
   ],
@@ -46,6 +48,8 @@ const weekPrivate: Doc = {
     { ref: 'known', type: 'json', nullable: true, label: words('Warnings known') },
     // The shifts as they were published: what a change is measured against.
     { ref: 'published_as', type: 'json', nullable: true, label: words('As published') },
+    // By the clock of Adminium, never by that of somebody's computer.
+    moment('went_out_at', 'Went out', { ...empty, hidden: true, rules: { stamp: { set: 'now', on: { columns: ['published_as'] }, strict: true } } }),
     madeAt,
   ],
 };
@@ -54,6 +58,71 @@ const inState = (state: string, then: unknown, other: unknown): Doc => ({ if: [{
 const seenBy = inState('open', 1, inState('assigned', 1, inState('cancelled', 2, 0)));
 /** Who of the staff reads a shift: 1 everybody at the place, 2 its own person, 0 nobody. A limit looks at one column only, so the week and the shift are one number here. */
 const shown = int('shown', 'Shown to', { ...empty, hidden: true, rules: { formula: { if: [{ eq: ['week_state', 'published'] }, seenBy, { if: [{ eq: ['week_state', 'past'] }, seenBy, 0] }] } } });
+
+/**
+ * OPEN SHIFTS OFFERED TOGETHER: those of one job at one place that open within
+ * an hour are one mail to each who could take one. The mail hangs on this row
+ * and not on a shift, so it can be looked at once more before it goes: is any
+ * of them still open, does this person still want offers.
+ * None joins in the last ten minutes: it could come after the mail.
+ */
+const offers: Doc = {
+  ref: 'offers',
+  label: words('Offer of open shifts'),
+  labelPlural: words('Offers of open shifts'),
+  indexes: [['state', 'place_id']],
+  belongs: [{ via: 'place_id' }],
+  states: {
+    column: 'state',
+    initial: 'gathering',
+    moves: { gathering: ['out'], out: [] },
+    timed: [{ from: 'gathering', to: 'out', at: { column: 'created_at', plus: { minutes: 50 } } }],
+  },
+  columns: [
+    pk,
+    fk('place_id', 'Place', 'places'),
+    fk('job_id', 'Job', 'jobs', empty),
+    one('state', 'State', { gathering: 'More can come', out: 'Out' }, { default: 'gathering' }),
+    // Who could not work them and gave them away: they are not offered to them.
+    fk('given_up_by', 'Given away by', 'people', empty),
+    fk('given_up_contact', 'How to reach them', 'person_contact', { ...empty, hidden: true, rules: { linkBy: { table: 'person_contact', on: [{ column: 'person_id', equals: 'given_up_by' }] } } }),
+    int('open', 'Still open', { ...empty, rules: { rollup: { from: 'shifts', via: 'offer_id', count: true, where: { column: 'state', eq: 'open' } } } }),
+    // Who can be asked, as one word: the same one stands on whoever is trained for this job at this place (`member_jobs`).
+    int('place_no', 'Place, as a number', { ...empty, hidden: true, rules: taken('place_id', 'id') }),
+    int('job_no', 'Job, as a number', { ...empty, hidden: true, rules: taken('job_id', 'id') }),
+    text('fits_whom', 'Who can take it', 40, { ...empty, hidden: true, rules: { formula: { join: ['place_no', '-', 'job_no'] } } }),
+    // The one row of the settings: what somebody who wants no offers names too (`person_contact.no_offers_id`).
+    int('always', 'Always', { default: 1, hidden: true }),
+    fk('settings_id', 'Rota settings', 'settings', { ...empty, hidden: true, rules: { linkBy: { table: 'settings', on: [{ column: 'only', equals: 'always' }] } } }),
+    madeAt,
+  ],
+};
+
+/** So many hours ahead of a shift nothing waits for the morning. */
+const HOURS_AHEAD = 18;
+const soonAt = (column: string, from = 'created_at'): Doc => ({ and: [{ gte: [{ coalesce: [{ hoursBetween: [from, column] }, -1] }, 0] }, { lte: [{ coalesce: [{ hoursBetween: [from, column] }, 999] }, HOURS_AHEAD] }] });
+
+/**
+ * A shift somebody has and nobody clocked, as the list at eight looks for it:
+ * the page works it out from the rows, a list can only look at one of them.
+ * Asked about where people clock, and no more in the weeks after they stopped.
+ * `settled`: a page has found that there is nothing to ask.
+ */
+const STILL_CLOCKED = 35 * 24;
+const yesNo = (...all: Doc[]): Doc => ({ formula: { if: [{ and: all }, 1, 0] } });
+const NOT_AWAY: Doc = { or: [{ isNull: 'sample' }, { neq: ['sample', 'away'] }] };
+const NOBODY_CLOCKED: readonly Doc[] = [
+  int('stays', 'Stays at work', { ...empty, hidden: true, rules: { rollup: { from: 'stints', via: 'shift_id', count: true } } }),
+  date('clocks_since', 'Clocked here since', { ...empty, hidden: true, rules: follows('place_id', 'clocks_since') }),
+  moment('clocked_before', 'Last clocked here', { ...empty, hidden: true, rules: taken('place_id', 'clocked_on') }),
+  bool('settled', 'Nothing to ask', false, { hidden: true }),
+  ofSample(follows('member_id', 'sample')),
+  int('unclocked', 'Nobody clocked it', {
+    ...empty,
+    hidden: true,
+    rules: yesNo({ eq: ['state', 'assigned'] }, NOT_AWAY, { eq: ['settled', false] }, { gte: [{ coalesce: ['shown', 0] }, 1] }, { gte: [{ coalesce: [{ daysBetween: ['clocks_since', 'day'] }, -1] }, 0] }, { lte: [{ coalesce: ['stays', 0] }, 0] }, { lte: [{ coalesce: [{ hoursBetween: ['clocked_before', 'starts_at'] }, 0] }, STILL_CLOCKED] }),
+  }),
+];
 
 /**
  * Colleagues read a shift, so nothing stands here that says it was another
@@ -101,10 +170,14 @@ const shifts: Doc = {
     shown,
     // How many ask for it: a number, so that nobody learns who.
     int('asked', 'Asked for by', { ...empty, rules: { rollup: { from: 'requests', via: 'shift_id', count: true, where: { column: 'state', eq: 'asked' } } } }),
-    // Who can be asked for it, as one word: the same one stands on whoever is trained for this job at this place (`member_jobs`).
-    int('place_no', 'Place, as a number', { ...empty, hidden: true, rules: taken('place_id', 'id') }),
-    int('job_no', 'Job, as a number', { ...empty, hidden: true, rules: follows('job_id', 'id') }),
-    text('fits_whom', 'Who can take it', 40, { ...empty, hidden: true, rules: { formula: { join: ['place_no', '-', 'job_no'] } } }),
+    // The mail about open shifts it is in.
+    fk('offer_id', 'Offered with', 'offers', { ...empty, hidden: true }),
+    // The requests about it a lead still has to answer.
+    int('to_answer', 'Requests to answer', { ...empty, hidden: true, rules: { rollup: { from: 'requests', via: 'shift_id', count: true, where: { column: 'waits', eq: 1 } } } }),
+    // It begins in the hours after its week went out: its person is told at once, at night too.
+    moment('week_out_at', 'Week went out', { ...empty, hidden: true, rules: follows('week_id', 'out_at') }),
+    int('soon', 'Of the next hours', { ...empty, hidden: true, rules: { formula: { if: [soonAt('starts_at', 'week_out_at'), 1, 0] } } }),
+    ...NOBODY_CLOCKED,
   ].map((column) => (column === pk ? column : quietly(column))),
 };
 
@@ -122,8 +195,6 @@ const shifts: Doc = {
  * who leads one place would else read what the lead of another wrote about
  * them.
  */
-const HOURS_AHEAD = 18;
-const soonAt = (column: string): Doc => ({ and: [{ gte: [{ coalesce: [{ hoursBetween: ['created_at', column] }, -1] }, 0] }, { lte: [{ coalesce: [{ hoursBetween: ['created_at', column] }, 999] }, HOURS_AHEAD] }] });
 const shiftNotes: Doc = {
   ref: 'shift_notes',
   label: words('Note'),
@@ -234,6 +305,13 @@ const requests: Doc = {
     }),
     // The start of the shift, kept in step: a request nobody answered is over when the shift begins.
     moment('begins_at', 'Shift begins', { ...empty, rules: follows('shift_id', 'starts_at') }),
+    date('day', 'Day', { ...empty, rules: follows('shift_id', 'day') }),
+    // Whoever asks is not told that a request waits.
+    fk('from_person', 'Person', 'people', { ...empty, hidden: true, rules: taken('from_member', 'person_id') }),
+    fk('from_contact', 'How to reach them', 'person_contact', { ...empty, hidden: true, rules: { linkBy: { table: 'person_contact', on: [{ column: 'person_id', equals: 'from_person' }] } } }),
+    // A lead has to say something: at once, or for a swap once the other person has said yes.
+    int('waits', 'Waits for the lead', { default: 0, hidden: true, rules: { formula: { if: [{ or: [{ eq: ['state', 'agreed'] }, { and: [{ eq: ['state', 'asked'] }, { neq: ['kind', 'swap'] }] }] }, 1, 0] } } }),
+    ofSample(follows('from_member', 'sample')),
     text('note', 'Note', 300, empty),
     account('asked_by', 'Asked by', { stamp: { set: 'user-id', on: 'create', strict: true } }),
     account('agreed_by', 'Agreed by', stamped('user-id', 'state', ['agreed'])),
@@ -290,4 +368,4 @@ const busyLines: Doc = {
   ],
 };
 
-export const WEEK: readonly Doc[] = [weeks, weekPrivate, shifts, shiftNotes, shiftAnswers, requests, busyAsks, busyLines];
+export const WEEK: readonly Doc[] = [weeks, weekPrivate, offers, shifts, shiftNotes, shiftAnswers, requests, busyAsks, busyLines];

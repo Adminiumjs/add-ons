@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useLocaleTag, useWrite, type AddOnTranslate, type DataRow } from '../shared/host.ts';
 import { EVERY_TAG } from '../../messages/kinds.ts';
+import { wanted } from '../../shared/mails.ts';
 import { Choice, Pick } from './frame.tsx';
 
 /** The language somebody reads this page in is the one they get their mails in. Kept once, and again when they change it. */
@@ -22,14 +23,14 @@ export function Mails({ t, row, onKept }: { t: AddOnTranslate; row: DataRow; onK
   const write = useWrite('person_contact');
   const [wants, setWants] = useState(row['mails'] !== false && row['mails'] !== 0);
   const [failed, setFailed] = useState(false);
-  const keep = (values: Record<string, string | boolean>): Promise<boolean> =>
+  const keep = (values: Record<string, string | number | boolean | null>): Promise<boolean> =>
     write.update(String(row['id']), values).then(
       () => (setFailed(false), onKept(), true),
       () => (setFailed(true), false),
     );
   const pick = (to: boolean): void => {
     setWants(to);
-    void keep({ mails: to }).then((done) => (done ? undefined : setWants(!to)));
+    void keep(wanted(to, Number(row['id']))).then((done) => (done ? undefined : setWants(!to)));
   };
   return (
     <section className="srm-card">

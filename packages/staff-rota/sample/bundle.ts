@@ -61,11 +61,13 @@ const comes = (shift: Shift, from: number, to: number, pause: readonly [number, 
 };
 
 // Nobody has checked the numbers: a sample cannot say that somebody did, and the page asks for it.
-const settings: Row[] = [{ '@label': 'settings', '@onlyIfEmpty': true, '@fillEmpty': true, business_name: FIRM, preset: 'de', set_up: 'done' }];
-const jobs = Object.entries(JOBS).map(([key, name], position): Row => ({ '@label': `job-${key}`, name: { '@t': name }, position }));
-const people: Row[] = [...PEOPLE.map((one): Row => ({ '@label': `person-${one.id}`, short_name: one.short })), { '@label': `person-${LEFT.id}`, short_name: LEFT.short, active: false, left_on: { '@month': -26, '@dom': 14 } }];
+/** Said of everybody and everything invented: what cannot be removed again is put away by it (`src/pages/setup/sample.ts`). */
+const invented = { sample: 'here' };
+const settings: Row[] = [{ '@label': 'settings', '@onlyIfEmpty': true, '@fillEmpty': true, ...invented, business_name: FIRM, preset: 'de', set_up: 'done' }];
+const jobs = Object.entries(JOBS).map(([key, name], position): Row => ({ '@label': `job-${key}`, name: { '@t': name }, position, ...invented }));
+const people: Row[] = [...PEOPLE.map((one): Row => ({ '@label': `person-${one.id}`, short_name: one.short, ...invented })), { '@label': `person-${LEFT.id}`, short_name: LEFT.short, ...invented, active: false, left_on: { '@month': -26, '@dom': 14 } }];
 // The clock of the place is left empty: it is the clock of the business, whichever that is.
-const places = Object.entries(PLACES).map(([key, one]): Row => ({ '@label': `place-${key}`, name: one.name, time_zone: '', contact_id: ref(`person-${one.asks}`) }));
+const places = Object.entries(PLACES).map(([key, one]): Row => ({ '@label': `place-${key}`, name: one.name, time_zone: '', contact_id: ref(`person-${one.asks}`), ...invented, clocks_since: day(-2, 0), clocked_on: { '@ago': 'PT26H' } }));
 const templates = TEMPLATES.map((one): Row => ({ place_id: ref('place-markt'), job_id: ref(`job-${one.job}`), name: { '@t': one.name }, starts: one.from, ends: one.to, break_minutes: one.pause }));
 
 /** More than two years ago, by the day of the month. */
@@ -79,7 +81,7 @@ const members: Row[] = [
   ...PEOPLE.flatMap((one) => {
     staffNo += 1;
     return placesOf(one).map((place): Row => {
-      const row = { '@label': memberOf(one.id, place), place_id: ref(`place-${place}`), person_id: ref(`person-${one.id}`), staff_no: staffNo, lead: one.lead === place, ...longHere };
+      const row = { '@label': memberOf(one.id, place), place_id: ref(`place-${place}`), person_id: ref(`person-${one.id}`), staff_no: staffNo, lead: one.lead === place, ...invented, ...longHere };
       if (one.daily === undefined) return row;
       // On a weekend the working day meant is the Monday after, which has not come: then they are out.
       const { from, to } = one.daily;
@@ -87,7 +89,7 @@ const members: Row[] = [
       return { ...row, '@byStay': { from: today(from), to: today(to), before: {}, during: { clock_state: 'in', since: today(from), ask_at: today(`${two(Number(to.slice(0, 2)) + 2)}:${to.slice(3)}`) }, after: {} } };
     });
   }),
-  { '@label': memberOf(LEFT.id, 'markt'), place_id: ref('place-markt'), person_id: ref(`person-${LEFT.id}`), staff_no: 99, active: false, ...longHere },
+  { '@label': memberOf(LEFT.id, 'markt'), place_id: ref('place-markt'), person_id: ref(`person-${LEFT.id}`), staff_no: 99, active: false, ...invented, ...longHere },
 ];
 const everybody = PEOPLE.flatMap((one) => placesOf(one).map((place) => ({ one, place })));
 const privately: Row[] = [...PEOPLE, LEFT].map((one) => ({ person_id: ref(`person-${one.id}`), full_name: one.full }));

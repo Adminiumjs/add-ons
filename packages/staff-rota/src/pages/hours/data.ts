@@ -5,6 +5,7 @@
  */
 import { counted, yes, type Kind } from '../../ledger/read.ts';
 import type { Absence } from '../../rules/index.ts';
+import { ASKED_BACK, BACK } from '../../shared/keeping.ts';
 import { workNumbers, type Values as SettingValues, type WorkNumbers } from '../../shared/numbers.ts';
 import { addDays, dayAt, dayIn, momentOf, monthEnd, weekOf } from '../../shared/time.ts';
 import { absenceIn } from '../shared/away.ts';
@@ -13,6 +14,7 @@ import { keptIn, placeIn, type Known, type Place } from '../week/data.ts';
 import { listIn, type Ports } from './ports.ts';
 
 export type { Known, Place } from '../week/data.ts';
+export { ASKED_BACK };
 
 /** One person at one place. */
 export interface Member {
@@ -154,6 +156,8 @@ export interface Planned {
   endsAt: number;
   minutes: number;
   pause: number;
+  /** Whether the list at eight names it; null for whoever may not read that. */
+  unclocked?: boolean | null;
 }
 
 /** Days somebody is away, at one place. */
@@ -286,6 +290,7 @@ export const plannedIn = (row: DataRow): Planned => ({
   endsAt: momentOf(row['ends_at']) ?? 0,
   minutes: whole(row['planned_minutes']),
   pause: whole(row['break_minutes']),
+  unclocked: row['unclocked'] === undefined || row['unclocked'] === null ? null : yes(row['unclocked']),
 });
 const awayRow = (row: DataRow): Away => ({ ...absenceIn(row), memberId: String(row['member_id']) });
 const paidFileIn = (row: DataRow): PaidFile => ({ id: String(row['id']), from: dayIn(row['from_day']) ?? '', to: dayIn(row['to_day']) ?? '', placeId: id(row['place_id']), madeAt: momentOf(row['created_at']) ?? 0 });
@@ -411,14 +416,10 @@ export async function loadHours(ports: Pick<Ports, 'list'>, setUp: SetUp, member
   return { sheets: sheets.map(sheetIn), stays: stays.map(stayIn), versions: versions.map(versionIn), corrections: asked.map(correctionIn), taps: tapsIn(setUp, taps), shifts: shifts.map(plannedIn), passed, away, files, paid: paid.map(paidIn) };
 }
 
-/** How far back open weeks are asked about; a stay without an end is asked about however old it is. */
-const BACK = 70;
 /** Whoever had a shift in so many days before a week is on the rota. */
 export const ROTA_BACK = 14;
 /** Taps are read for so many days: they say when a break was. */
 const TAPS_BACK = 16;
-/** A shift nobody clocked is asked about for so many days: until the pay of the month before is made. */
-export const ASKED_BACK = 45;
 
 const weeksOf = (place: Place, from: string, to: string): string[] => {
   const out: string[] = [];

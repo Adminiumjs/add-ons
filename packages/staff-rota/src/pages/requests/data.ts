@@ -4,7 +4,7 @@ import type { Warning } from '../../rules/index.ts';
 import type { DataRow } from '../shared/host.ts';
 import { requestIn, type Request } from '../me/mine.ts';
 import { candidatesFor, warningsIn, type Candidate } from '../week/check.ts';
-import { loadWeek, shiftIn, type Member, type Place, type PlaceWeek, type SetUp, type Shift, type WeekData } from '../week/data.ts';
+import { loadWeek, shiftIn, type Member, type Note, type Place, type PlaceWeek, type SetUp, type Shift, type WeekData } from '../week/data.ts';
 import { busyThen } from '../week/elsewhere.ts';
 import type { Ports } from '../week/ports.ts';
 
@@ -82,12 +82,17 @@ export function wouldBreak(setUp: SetUp, loaded: Loaded, moves: readonly { shift
     const elsewhere = new Set([...data.elsewhere].filter((id) => !to.has(id)));
     for (const { shift, to: member } of moves) if (loaded.busy.has(`${shift.id} ${member ?? ''}`)) elsewhere.add(shift.id);
     const before = new Set(warningsIn({ setUp, data, at, now }).map((one) => one.key));
-    const after = warningsIn({ setUp, data: { ...data, weeks, around: data.around.map(moved), elsewhere }, at: weeks.find((one) => one.place.id === at.place.id)!, now });
-    // Told too late is told too late to anybody: it says nothing about this exchange.
-    for (const one of after) if (one.personId === personId && one.rule !== 'late' && !before.has(one.key)) found.set(one.key, one);
+    // They would hear of it now: so many days of notice are left.
+    const told = moves.flatMap(({ shift, to: member }): Note[] => (member === null || shift.memberId === member ? [] : [{ id: `told ${shift.id}`, shiftId: shift.id, memberId: member, forWhom: 'person', what: 'changed', text: '', at: now, change: 'given', was: null }]));
+    const after = warningsIn({ setUp, data: { ...data, weeks, around: data.around.map(moved), elsewhere, notes: [...data.notes, ...told] }, at: weeks.find((one) => one.place.id === at.place.id)!, now });
+    // Told too late: of what changes hands here, and of nothing else.
+    for (const one of after) if (one.personId === personId && (one.rule !== 'late' || one.shiftIds.some((id) => to.has(id))) && !before.has(one.key)) found.set(one.key, one);
   }
   return [...found.values()];
 }
+
+/** What the week says of a shift given away once somebody has it, which is the same for whoever gets it: too few days of notice. */
+export const noticeOf = (setUp: SetUp, loaded: Loaded, shift: Shift, member: Member, now: number): readonly Warning[] => wouldBreak(setUp, loaded, [{ shift, to: member.id }], member.personId, now).filter((one) => one.rule === 'late');
 
 export type Standing =
   /** Theirs to answer now. */

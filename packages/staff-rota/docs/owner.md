@@ -10,7 +10,7 @@ swaps and the clock with it before anybody clocks in. In many countries it has
 a say in this, and it goes better anyway when nobody is surprised.
 
 **This is no legal advice.** The numbers for breaks, rest and long days are our
-own suggestion. Look at each one under *Settings*, change what does not fit,
+own suggestion. Look at each one under *Rota settings*, change what does not fit,
 and ask somebody who knows the rules where you are. The rota warns you when a
 number is passed. It never stops you, and it never says that something is
 allowed.
@@ -28,7 +28,7 @@ you go, and you can stop and go on another day.
 3. **Your numbers.** Check them once, and say so.
 
 Then give accounts to the people who should see their shifts on their phone.
-That happens in Adminium, under *Team*. Each account needs one of these roles:
+That happens in Adminium itself, under *People*. Each account needs one of these roles:
 
 | Role | Sees |
 |---|---|
@@ -37,7 +37,7 @@ That happens in Adminium, under *Team*. Each account needs one of these roles:
 | The one that begins with “Rota” | every place |
 | Payroll | hours, once they are approved |
 
-After that, open the person under *People* and choose their account. Without
+After that, open the person under *People* of the rota and choose their account. Without
 that step they see nothing.
 
 Somebody without an account is no problem. Print the week for them.
@@ -47,12 +47,17 @@ Somebody without an account is no problem. Print the week for them.
 A mail goes out when a week is published, when somebody's shift changes, when a
 shift is open, when a colleague asks for a swap, when a request is answered and
 when a clock-out is missing. Payroll hears when a pay file is ready. Leads get
-one list each morning of what waits for them, and none when nothing waits.
+one list each morning at eight of what waits for them: missing clock-outs,
+hours to look at, shifts nobody clocked, corrections, requests and weeks that
+are not approved. When nothing waits, there is none.
 
-- Each mail goes to one person, in their language.
+- Each mail goes to one person, in their language. The morning list and the
+  note about a pay file come in the language of your business.
 - Several changes at once make one mail.
 - Nothing goes out between nine in the evening and seven in the morning, unless
-  it is about a shift in the next hours.
+  it is about a shift in the next hours. A week that goes out in the evening is
+  told at once to whoever starts before the next evening.
+- Whoever has left gets no mail any more, and is offered no shift.
 - A mail names a day, never the hours somebody worked and never why somebody is
   away. A phone lies on the kitchen table, too.
 - People can switch off mails about open shifts, swaps and answers, under
@@ -60,12 +65,12 @@ one list each morning of what waits for them, and none when nothing waits.
   always come.
 
 For any of this Adminium needs a mail account. You find what went out, and what
-could not go out, under *Settings*, *Messages*.
+could not go out, under *Messages*.
 
 ## What is kept
 
 Every tap, every correction, who made it and why. Nothing is changed quietly.
-Hours are kept for at least two years; you set how long under *Settings*.
+Hours are kept for at least two years; you set how long under *Rota settings*.
 
 *Old hours* shows what would be old enough to go. Adminium cannot remove hours
 yet, so everything stays for now.

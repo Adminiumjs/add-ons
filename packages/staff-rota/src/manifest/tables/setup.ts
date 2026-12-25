@@ -1,5 +1,5 @@
 /** What is set up once: the numbers a warning is measured by, the places, the jobs and the shifts that come back every week. */
-import { bool, clockTime, date, empty, fk, account, hours, int, madeAt, moment, one, pk, text, words, type Doc } from '../words.ts';
+import { bool, clockTime, date, empty, fk, account, hours, int, madeAt, moment, ofSample, one, pk, text, words, type Doc } from '../words.ts';
 
 /**
  * Every number is shown and may be changed. The values here are a starting
@@ -11,6 +11,9 @@ const settings: Doc = {
   label: words('Rota settings'),
   columns: [
     pk,
+    // The same in every row there could be, and once: so there is one row, and a link can be matched to it.
+    int('only', 'The only row', { default: 1, unique: true, hidden: true }),
+    ofSample(),
     text('business_name', 'Name of the business', 80, empty),
     one('preset', 'Numbers taken from', { de: 'Germany', uk: 'United Kingdom', own: 'Our own' }, empty),
     hours('day_hours', 'Hours a day', 8),
@@ -75,6 +78,10 @@ const places: Doc = {
     bool('active', 'In use', true),
     // The lead staff see by name on their phone: of several, the planner picks one. Empty, or gone from here, it says "your lead".
     fk('contact_id', 'Whom staff ask', 'people', { ...empty, rules: { linkable: { where: [{ column: 'active', eq: true }] } } }),
+    ofSample(),
+    // Written by the ledger, the second once a week: where nobody clocks, or clocks any more, nobody is asked about a shift without hours.
+    date('clocks_since', 'Clocked here since', { ...empty, hidden: true }),
+    moment('clocked_on', 'Last clocked here', { ...empty, hidden: true }),
     madeAt,
   ],
 };
@@ -84,7 +91,7 @@ const jobs: Doc = {
   label: words('Job'),
   labelPlural: words('Jobs'),
   keyField: 'name',
-  columns: [pk, text('name', 'Name', 60), text('colour', 'Colour', 24, empty), int('position', 'Order', { default: 0 }), bool('active', 'In use', true)],
+  columns: [pk, text('name', 'Name', 60), text('colour', 'Colour', 24, empty), int('position', 'Order', { default: 0 }), bool('active', 'In use', true), ofSample()],
 };
 
 const shiftTemplates: Doc = {

@@ -44,6 +44,69 @@
             "role": "pk"
           },
           {
+            "ref": "only",
+            "type": "int",
+            "label": {
+              "en-US": "The only row",
+              "de-DE": "Die einzige Zeile",
+              "fr-FR": "La seule ligne",
+              "da-DK": "Den eneste række",
+              "cs-CZ": "Jediný řádek",
+              "ar-EG": "الصف الوحيد",
+              "zh-CN": "唯一一行",
+              "zh-TW": "唯一一列"
+            },
+            "default": 1,
+            "unique": true,
+            "hidden": true
+          },
+          {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "business_name",
             "type": "text",
             "maxLength": 80,
@@ -1198,6 +1261,84 @@
             }
           },
           {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "clocks_since",
+            "type": "date",
+            "label": {
+              "en-US": "Clocked here since",
+              "de-DE": "Hier gestempelt seit",
+              "fr-FR": "Pointage ici depuis",
+              "da-DK": "Stemplet her siden",
+              "cs-CZ": "Píchá se tu od",
+              "ar-EG": "تسجيل الحضور هنا منذ",
+              "zh-CN": "从何时起在此打卡",
+              "zh-TW": "從何時起在此打卡"
+            },
+            "nullable": true,
+            "hidden": true
+          },
+          {
+            "ref": "clocked_on",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Last clocked here",
+              "de-DE": "Zuletzt hier gestempelt",
+              "fr-FR": "Dernier pointage ici",
+              "da-DK": "Sidst stemplet her",
+              "cs-CZ": "Naposledy píchnuto tady",
+              "ar-EG": "آخر تسجيل حضور هنا",
+              "zh-CN": "最近一次在此打卡",
+              "zh-TW": "最近一次在此打卡"
+            },
+            "nullable": true,
+            "hidden": true
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "nullable": true,
@@ -1309,6 +1450,52 @@
               "ar-EG": "قيد الاستخدام",
               "zh-CN": "使用中",
               "zh-TW": "使用中"
+            }
+          },
+          {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
             }
           }
         ]
@@ -1641,6 +1828,52 @@
               "zh-TW": "最後工作日"
             },
             "nullable": true
+          },
+          {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
+            }
           },
           {
             "ref": "created_at",
@@ -2146,6 +2379,78 @@
             "nullable": true
           },
           {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "young_until",
+            "type": "date",
+            "label": {
+              "en-US": "Under 18 until",
+              "de-DE": "Unter 18 bis",
+              "fr-FR": "Moins de 18 ans jusqu’au",
+              "da-DK": "Under 18 indtil",
+              "cs-CZ": "18 let dosáhne",
+              "ar-EG": "دون 18 سنة حتى",
+              "zh-CN": "未满 18 岁，直到",
+              "zh-TW": "未滿 18 歲，直到"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "rollup": {
+                "from": "member_private",
+                "via": "member_id",
+                "latest": {
+                  "of": "under_18_until",
+                  "by": "id"
+                }
+              }
+            }
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "nullable": true,
@@ -2397,6 +2702,22 @@
             }
           },
           {
+            "ref": "no_offers",
+            "type": "int",
+            "label": {
+              "en-US": "Wants no offers, as a number",
+              "de-DE": "Möchte keine Angebote, als Zahl",
+              "fr-FR": "Ne veut pas de propositions, en nombre",
+              "da-DK": "Vil ikke have tilbud, som tal",
+              "cs-CZ": "Nechce nabídky, jako číslo",
+              "ar-EG": "لا يريد عروضًا، كرقم",
+              "zh-CN": "不想收到空缺通知（数字）",
+              "zh-TW": "不想收到空缺通知（數字）"
+            },
+            "nullable": true,
+            "hidden": true
+          },
+          {
             "ref": "started_on",
             "type": "date",
             "label": {
@@ -2428,6 +2749,87 @@
             "nullable": true,
             "rules": {
               "personal": true
+            }
+          },
+          {
+            "ref": "here",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Works here",
+              "de-DE": "Arbeitet hier",
+              "fr-FR": "Travaille ici",
+              "da-DK": "Arbejder her",
+              "cs-CZ": "Pracuje tu",
+              "ar-EG": "يعمل هنا",
+              "zh-CN": "在职",
+              "zh-TW": "在職"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "person_id",
+                "from": "active",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "self_id",
+            "type": "fk",
+            "references": "person_contact",
+            "label": {
+              "en-US": "Themselves",
+              "de-DE": "Selbst",
+              "fr-FR": "Soi-même",
+              "da-DK": "Sig selv",
+              "cs-CZ": "Tatáž osoba",
+              "ar-EG": "الشخص نفسه",
+              "zh-CN": "本人",
+              "zh-TW": "本人"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "linkable": {
+                "same": [
+                  {
+                    "column": "person_id",
+                    "as": "person_id"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "no_offers_id",
+            "type": "fk",
+            "references": "settings",
+            "label": {
+              "en-US": "Wants no offers",
+              "de-DE": "Möchte keine Angebote",
+              "fr-FR": "Ne veut pas de propositions",
+              "da-DK": "Vil ikke have tilbud",
+              "cs-CZ": "Nechce nabídky",
+              "ar-EG": "لا يريد عروضًا",
+              "zh-CN": "不想收到空缺通知",
+              "zh-TW": "不想收到空缺通知"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "linkBy": {
+                "table": "settings",
+                "on": [
+                  {
+                    "column": "only",
+                    "equals": "no_offers"
+                  }
+                ]
+              }
             }
           }
         ]
@@ -3670,6 +4072,22 @@
             }
           },
           {
+            "ref": "out_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Went out",
+              "de-DE": "Hinausgegangen",
+              "fr-FR": "Sorti",
+              "da-DK": "Gik ud",
+              "cs-CZ": "Odesláno",
+              "ar-EG": "وقت النشر",
+              "zh-CN": "发布时间",
+              "zh-TW": "發布時間"
+            },
+            "nullable": true,
+            "hidden": true
+          },
+          {
             "ref": "published_by",
             "type": "text",
             "maxLength": 36,
@@ -3799,6 +4217,380 @@
               "ar-EG": "كما نُشر",
               "zh-CN": "发布时的内容",
               "zh-TW": "發布時的內容"
+            }
+          },
+          {
+            "ref": "went_out_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Went out",
+              "de-DE": "Hinausgegangen",
+              "fr-FR": "Sorti",
+              "da-DK": "Gik ud",
+              "cs-CZ": "Odesláno",
+              "ar-EG": "وقت النشر",
+              "zh-CN": "发布时间",
+              "zh-TW": "發布時間"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "columns": [
+                    "published_as"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at",
+              "de-DE": "Angelegt am",
+              "fr-FR": "Créé le",
+              "da-DK": "Oprettet den",
+              "cs-CZ": "Vytvořeno",
+              "ar-EG": "وقت الإنشاء",
+              "zh-CN": "创建时间",
+              "zh-TW": "建立時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "offers",
+        "label": {
+          "en-US": "Offer of open shifts",
+          "de-DE": "Angebot offener Schichten",
+          "fr-FR": "Proposition de créneaux à pourvoir",
+          "da-DK": "Tilbud om ledige vagter",
+          "cs-CZ": "Nabídka volných směn",
+          "ar-EG": "عرض ورديات شاغرة",
+          "zh-CN": "空缺班次通知",
+          "zh-TW": "空缺班次通知"
+        },
+        "labelPlural": {
+          "en-US": "Offers of open shifts",
+          "de-DE": "Angebote offener Schichten",
+          "fr-FR": "Propositions de créneaux à pourvoir",
+          "da-DK": "Tilbud om ledige vagter",
+          "cs-CZ": "Nabídky volných směn",
+          "ar-EG": "عروض ورديات شاغرة",
+          "zh-CN": "空缺班次通知",
+          "zh-TW": "空缺班次通知"
+        },
+        "indexes": [
+          [
+            "state",
+            "place_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "place_id"
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "gathering",
+          "moves": {
+            "gathering": [
+              "out"
+            ],
+            "out": []
+          },
+          "timed": [
+            {
+              "from": "gathering",
+              "to": "out",
+              "at": {
+                "column": "created_at",
+                "plus": {
+                  "minutes": 50
+                }
+              }
+            }
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place",
+              "de-DE": "Standort",
+              "fr-FR": "Lieu",
+              "da-DK": "Arbejdssted",
+              "cs-CZ": "Pracoviště",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
+            }
+          },
+          {
+            "ref": "job_id",
+            "type": "fk",
+            "references": "jobs",
+            "label": {
+              "en-US": "Job",
+              "de-DE": "Bereich",
+              "fr-FR": "Poste",
+              "da-DK": "Funktion",
+              "cs-CZ": "Pozice",
+              "ar-EG": "المهمة",
+              "zh-CN": "岗位",
+              "zh-TW": "崗位"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "gathering",
+              "out"
+            ],
+            "label": {
+              "en-US": "State",
+              "de-DE": "Stand",
+              "fr-FR": "État",
+              "da-DK": "Tilstand",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
+            },
+            "default": "gathering",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "gathering": {
+                    "en-US": "More can come",
+                    "de-DE": "Es kann noch mehr dazukommen",
+                    "fr-FR": "D’autres peuvent s’ajouter",
+                    "da-DK": "Der kan komme flere",
+                    "cs-CZ": "Můžou přibýt další",
+                    "ar-EG": "قد يُضاف المزيد",
+                    "zh-CN": "还可能增加",
+                    "zh-TW": "還可能增加"
+                  },
+                  "out": {
+                    "en-US": "Out",
+                    "de-DE": "Gehen",
+                    "fr-FR": "Départ",
+                    "da-DK": "Ud",
+                    "cs-CZ": "Odchod",
+                    "ar-EG": "انصراف",
+                    "zh-CN": "下班",
+                    "zh-TW": "下班"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "given_up_by",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Given away by",
+              "de-DE": "Abgegeben von",
+              "fr-FR": "Cédé par",
+              "da-DK": "Afgivet af",
+              "cs-CZ": "Vzdal(a) se jí",
+              "ar-EG": "تنازل عنها",
+              "zh-CN": "让出者",
+              "zh-TW": "讓出者"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "given_up_contact",
+            "type": "fk",
+            "references": "person_contact",
+            "label": {
+              "en-US": "How to reach them",
+              "de-DE": "Wie man sie erreicht",
+              "fr-FR": "Comment les joindre",
+              "da-DK": "Hvordan de nås",
+              "cs-CZ": "Jak je zastihnout",
+              "ar-EG": "وسيلة التواصل",
+              "zh-CN": "联系方式",
+              "zh-TW": "聯絡方式"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "linkBy": {
+                "table": "person_contact",
+                "on": [
+                  {
+                    "column": "person_id",
+                    "equals": "given_up_by"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "open",
+            "type": "int",
+            "label": {
+              "en-US": "Still open",
+              "de-DE": "Noch offen",
+              "fr-FR": "Encore à pourvoir",
+              "da-DK": "Stadig ledige",
+              "cs-CZ": "Ještě volné",
+              "ar-EG": "ما زالت شاغرة",
+              "zh-CN": "仍空缺",
+              "zh-TW": "仍空缺"
+            },
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "shifts",
+                "via": "offer_id",
+                "count": true,
+                "where": {
+                  "column": "state",
+                  "eq": "open"
+                }
+              }
+            }
+          },
+          {
+            "ref": "place_no",
+            "type": "int",
+            "label": {
+              "en-US": "Place, as a number",
+              "de-DE": "Standort, als Zahl",
+              "fr-FR": "Lieu, en nombre",
+              "da-DK": "Arbejdssted, som tal",
+              "cs-CZ": "Pracoviště, číslem",
+              "ar-EG": "الموقع، رقمًا",
+              "zh-CN": "地点（数字）",
+              "zh-TW": "地點（數字）"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "place_id",
+                "from": "id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "job_no",
+            "type": "int",
+            "label": {
+              "en-US": "Job, as a number",
+              "de-DE": "Bereich, als Zahl",
+              "fr-FR": "Poste, en nombre",
+              "da-DK": "Funktion, som tal",
+              "cs-CZ": "Pozice, číslem",
+              "ar-EG": "المهمة، رقمًا",
+              "zh-CN": "岗位（数字）",
+              "zh-TW": "崗位（數字）"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "job_id",
+                "from": "id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "fits_whom",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Who can take it",
+              "de-DE": "Wer sie übernehmen kann",
+              "fr-FR": "Qui peut le prendre",
+              "da-DK": "Hvem der kan tage den",
+              "cs-CZ": "Kdo ji může převzít",
+              "ar-EG": "من يمكنه تولّيها",
+              "zh-CN": "谁可以接",
+              "zh-TW": "誰可以接"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "join": [
+                  "place_no",
+                  "-",
+                  "job_no"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "always",
+            "type": "int",
+            "label": {
+              "en-US": "Always",
+              "de-DE": "Immer",
+              "fr-FR": "Toujours",
+              "da-DK": "Altid",
+              "cs-CZ": "Vždy",
+              "ar-EG": "دائمًا",
+              "zh-CN": "始终",
+              "zh-TW": "一律"
+            },
+            "default": 1,
+            "hidden": true
+          },
+          {
+            "ref": "settings_id",
+            "type": "fk",
+            "references": "settings",
+            "label": {
+              "en-US": "Rota settings",
+              "de-DE": "Dienstplaneinstellungen",
+              "fr-FR": "Réglages du planning",
+              "da-DK": "Vagtplanens indstillinger",
+              "cs-CZ": "Nastavení rozpisu",
+              "ar-EG": "إعدادات الورديات",
+              "zh-CN": "排班设置",
+              "zh-TW": "排班設定"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "linkBy": {
+                "table": "settings",
+                "on": [
+                  {
+                    "column": "only",
+                    "equals": "always"
+                  }
+                ]
+              }
             }
           },
           {
@@ -4490,48 +5282,72 @@
             }
           },
           {
-            "ref": "place_no",
-            "type": "int",
+            "ref": "offer_id",
+            "type": "fk",
+            "references": "offers",
             "label": {
-              "en-US": "Place, as a number",
-              "de-DE": "Standort, als Zahl",
-              "fr-FR": "Lieu, en nombre",
-              "da-DK": "Arbejdssted, som tal",
-              "cs-CZ": "Pracoviště, číslem",
-              "ar-EG": "الموقع، رقمًا",
-              "zh-CN": "地点（数字）",
-              "zh-TW": "地點（數字）"
+              "en-US": "Offered with",
+              "de-DE": "Angeboten mit",
+              "fr-FR": "Proposé avec",
+              "da-DK": "Tilbudt med",
+              "cs-CZ": "Nabídnuto s",
+              "ar-EG": "عُرضت ضمن",
+              "zh-CN": "随哪次通知发出",
+              "zh-TW": "隨哪次通知寄出"
             },
             "nullable": true,
             "hidden": true,
             "rules": {
-              "copy": {
-                "via": "place_id",
-                "from": "id",
-                "mode": "always"
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "to_answer",
+            "type": "int",
+            "label": {
+              "en-US": "Requests to answer",
+              "de-DE": "Anfragen zu beantworten",
+              "fr-FR": "Demandes à traiter",
+              "da-DK": "Anmodninger at svare på",
+              "cs-CZ": "Žádosti k vyřízení",
+              "ar-EG": "طلبات بانتظار الرد",
+              "zh-CN": "待答复的申请",
+              "zh-TW": "待答覆的申請"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "rollup": {
+                "from": "requests",
+                "via": "shift_id",
+                "count": true,
+                "where": {
+                  "column": "waits",
+                  "eq": 1
+                }
               },
               "history": "audit"
             }
           },
           {
-            "ref": "job_no",
-            "type": "int",
+            "ref": "week_out_at",
+            "type": "timestamptz",
             "label": {
-              "en-US": "Job, as a number",
-              "de-DE": "Bereich, als Zahl",
-              "fr-FR": "Poste, en nombre",
-              "da-DK": "Funktion, som tal",
-              "cs-CZ": "Pozice, číslem",
-              "ar-EG": "المهمة، رقمًا",
-              "zh-CN": "岗位（数字）",
-              "zh-TW": "崗位（數字）"
+              "en-US": "Week went out",
+              "de-DE": "Woche hinausgegangen",
+              "fr-FR": "Semaine sortie",
+              "da-DK": "Ugen gik ud",
+              "cs-CZ": "Týden odeslán",
+              "ar-EG": "وقت نشر الأسبوع",
+              "zh-CN": "周排班发布时间",
+              "zh-TW": "週班表發布時間"
             },
             "nullable": true,
             "hidden": true,
             "rules": {
               "copy": {
-                "via": "job_id",
-                "from": "id",
+                "via": "week_id",
+                "from": "out_at",
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
@@ -4540,27 +5356,316 @@
             }
           },
           {
-            "ref": "fits_whom",
-            "type": "text",
-            "maxLength": 40,
+            "ref": "soon",
+            "type": "int",
             "label": {
-              "en-US": "Who can take it",
-              "de-DE": "Wer sie übernehmen kann",
-              "fr-FR": "Qui peut le prendre",
-              "da-DK": "Hvem der kan tage den",
-              "cs-CZ": "Kdo ji může převzít",
-              "ar-EG": "من يمكنه تولّيها",
-              "zh-CN": "谁可以接",
-              "zh-TW": "誰可以接"
+              "en-US": "Of the next hours",
+              "de-DE": "In den nächsten Stunden",
+              "fr-FR": "Dans les prochaines heures",
+              "da-DK": "I de næste timer",
+              "cs-CZ": "V nejbližších hodinách",
+              "ar-EG": "في الساعات القادمة",
+              "zh-CN": "接下来几小时",
+              "zh-TW": "接下來幾小時"
             },
             "nullable": true,
             "hidden": true,
             "rules": {
               "formula": {
-                "join": [
-                  "place_no",
-                  "-",
-                  "job_no"
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "gte": [
+                          {
+                            "coalesce": [
+                              {
+                                "hoursBetween": [
+                                  "week_out_at",
+                                  "starts_at"
+                                ]
+                              },
+                              -1
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "lte": [
+                          {
+                            "coalesce": [
+                              {
+                                "hoursBetween": [
+                                  "week_out_at",
+                                  "starts_at"
+                                ]
+                              },
+                              999
+                            ]
+                          },
+                          18
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              },
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "stays",
+            "type": "int",
+            "label": {
+              "en-US": "Stays at work",
+              "de-DE": "Anwesenheiten",
+              "fr-FR": "Présences",
+              "da-DK": "Arbejdsperioder",
+              "cs-CZ": "Úseky práce",
+              "ar-EG": "فترات العمل",
+              "zh-CN": "出勤时段",
+              "zh-TW": "出勤時段"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "rollup": {
+                "from": "stints",
+                "via": "shift_id",
+                "count": true
+              },
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "clocks_since",
+            "type": "date",
+            "label": {
+              "en-US": "Clocked here since",
+              "de-DE": "Hier gestempelt seit",
+              "fr-FR": "Pointage ici depuis",
+              "da-DK": "Stemplet her siden",
+              "cs-CZ": "Píchá se tu od",
+              "ar-EG": "تسجيل الحضور هنا منذ",
+              "zh-CN": "从何时起在此打卡",
+              "zh-TW": "從何時起在此打卡"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "place_id",
+                "from": "clocks_since",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "clocked_before",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Last clocked here",
+              "de-DE": "Zuletzt hier gestempelt",
+              "fr-FR": "Dernier pointage ici",
+              "da-DK": "Sidst stemplet her",
+              "cs-CZ": "Naposledy píchnuto tady",
+              "ar-EG": "آخر تسجيل حضور هنا",
+              "zh-CN": "最近一次在此打卡",
+              "zh-TW": "最近一次在此打卡"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "place_id",
+                "from": "clocked_on",
+                "mode": "always"
+              },
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "settled",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Nothing to ask",
+              "de-DE": "Nichts zu fragen",
+              "fr-FR": "Rien à demander",
+              "da-DK": "Intet at spørge om",
+              "cs-CZ": "Není na co se ptát",
+              "ar-EG": "لا شيء للسؤال عنه",
+              "zh-CN": "无需询问",
+              "zh-TW": "無需詢問"
+            },
+            "hidden": true,
+            "rules": {
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "member_id",
+                "from": "sample",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              },
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "unclocked",
+            "type": "int",
+            "label": {
+              "en-US": "Nobody clocked it",
+              "de-DE": "Niemand hat gestempelt",
+              "fr-FR": "Personne n’a pointé",
+              "da-DK": "Ingen stemplede",
+              "cs-CZ": "Nikdo nepíchl",
+              "ar-EG": "لم يسجل أحد حضوره",
+              "zh-CN": "没有人打卡",
+              "zh-TW": "沒有人打卡"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "state",
+                          "assigned"
+                        ]
+                      },
+                      {
+                        "or": [
+                          {
+                            "isNull": "sample"
+                          },
+                          {
+                            "neq": [
+                              "sample",
+                              "away"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "settled",
+                          false
+                        ]
+                      },
+                      {
+                        "gte": [
+                          {
+                            "coalesce": [
+                              "shown",
+                              0
+                            ]
+                          },
+                          1
+                        ]
+                      },
+                      {
+                        "gte": [
+                          {
+                            "coalesce": [
+                              {
+                                "daysBetween": [
+                                  "clocks_since",
+                                  "day"
+                                ]
+                              },
+                              -1
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "lte": [
+                          {
+                            "coalesce": [
+                              "stays",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "lte": [
+                          {
+                            "coalesce": [
+                              {
+                                "hoursBetween": [
+                                  "clocked_before",
+                                  "starts_at"
+                                ]
+                              },
+                              0
+                            ]
+                          },
+                          840
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
                 ]
               },
               "history": "audit"
@@ -5776,6 +6881,185 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day",
+              "de-DE": "Tag",
+              "fr-FR": "Jour",
+              "da-DK": "Dag",
+              "cs-CZ": "Den",
+              "ar-EG": "اليوم",
+              "zh-CN": "日期",
+              "zh-TW": "日期"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "shift_id",
+                "from": "day",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
+            "ref": "from_person",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person",
+              "de-DE": "Person",
+              "fr-FR": "Personne",
+              "da-DK": "Person",
+              "cs-CZ": "Osoba",
+              "ar-EG": "الموظف",
+              "zh-CN": "员工",
+              "zh-TW": "員工"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "from_member",
+                "from": "person_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "from_contact",
+            "type": "fk",
+            "references": "person_contact",
+            "label": {
+              "en-US": "How to reach them",
+              "de-DE": "Wie man sie erreicht",
+              "fr-FR": "Comment les joindre",
+              "da-DK": "Hvordan de nås",
+              "cs-CZ": "Jak je zastihnout",
+              "ar-EG": "وسيلة التواصل",
+              "zh-CN": "联系方式",
+              "zh-TW": "聯絡方式"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "linkBy": {
+                "table": "person_contact",
+                "on": [
+                  {
+                    "column": "person_id",
+                    "equals": "from_person"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "waits",
+            "type": "int",
+            "label": {
+              "en-US": "Waits for the lead",
+              "de-DE": "Wartet auf die Leitung",
+              "fr-FR": "Attend la personne responsable",
+              "da-DK": "Venter på lederen",
+              "cs-CZ": "Čeká na vedoucího",
+              "ar-EG": "بانتظار المسؤول",
+              "zh-CN": "等待负责人",
+              "zh-TW": "等待負責人"
+            },
+            "default": 0,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "state",
+                          "agreed"
+                        ]
+                      },
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "state",
+                              "asked"
+                            ]
+                          },
+                          {
+                            "neq": [
+                              "kind",
+                              "swap"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "from_member",
+                "from": "sample",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
               }
             }
           },
@@ -7423,6 +8707,141 @@
             }
           },
           {
+            "ref": "look",
+            "type": "int",
+            "label": {
+              "en-US": "To look at",
+              "de-DE": "Anzusehen",
+              "fr-FR": "À regarder",
+              "da-DK": "Skal ses på",
+              "cs-CZ": "K prohlédnutí",
+              "ar-EG": "للمراجعة",
+              "zh-CN": "待查看",
+              "zh-TW": "待查看"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "neq": [
+                          "state",
+                          "asks"
+                        ]
+                      },
+                      {
+                        "neq": [
+                          "state",
+                          "void"
+                        ]
+                      },
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "tap_since",
+                              true
+                            ]
+                          },
+                          {
+                            "and": [
+                              {
+                                "eq": [
+                                  "state",
+                                  "done"
+                                ]
+                              },
+                              {
+                                "eq": [
+                                  "corrected",
+                                  false
+                                ]
+                              },
+                              {
+                                "or": [
+                                  {
+                                    "eq": [
+                                      "no_break_seen",
+                                      true
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "unsure",
+                                      true
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "person_id",
+                "from": "sample",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "kept_from",
             "type": "date",
             "label": {
@@ -8444,6 +9863,59 @@
             }
           },
           {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "person_id",
+                "from": "sample",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "client_key",
             "type": "text",
             "maxLength": 64,
@@ -8960,6 +10432,59 @@
             }
           },
           {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "person_id",
+                "from": "sample",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "receipt_id",
             "type": "fk",
             "references": "hour_receipts",
@@ -9186,6 +10711,52 @@
             }
           },
           {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "nullable": true,
@@ -9356,6 +10927,59 @@
                 "via": "stint_id",
                 "from": "kept_from",
                 "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "sample",
+            "type": "enum",
+            "enum": [
+              "here",
+              "away"
+            ],
+            "label": {
+              "en-US": "Of the sample",
+              "de-DE": "Aus den Beispieldaten",
+              "fr-FR": "Des données d’exemple",
+              "da-DK": "Fra eksempeldataene",
+              "cs-CZ": "Z ukázkových dat",
+              "ar-EG": "من البيانات التجريبية",
+              "zh-CN": "来自示例数据",
+              "zh-TW": "來自範例資料"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "person_id",
+                "from": "sample",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Of the sample",
+                    "de-DE": "Aus den Beispieldaten",
+                    "fr-FR": "Des données d’exemple",
+                    "da-DK": "Fra eksempeldataene",
+                    "cs-CZ": "Z ukázkových dat",
+                    "ar-EG": "من البيانات التجريبية",
+                    "zh-CN": "来自示例数据",
+                    "zh-TW": "來自範例資料"
+                  },
+                  "away": {
+                    "en-US": "Put away",
+                    "de-DE": "Weggelegt",
+                    "fr-FR": "Écarté",
+                    "da-DK": "Lagt væk",
+                    "cs-CZ": "Odloženo",
+                    "ar-EG": "مخفي",
+                    "zh-CN": "已收起",
+                    "zh-TW": "已收起"
+                  }
+                }
               }
             }
           },
@@ -9823,7 +11447,8 @@
               "zh-CN": "收件人",
               "zh-TW": "收件人"
             },
-            "nullable": true
+            "nullable": true,
+            "hidden": true
           },
           {
             "ref": "person_id",
@@ -9895,6 +11520,23 @@
               "zh-TW": "班次"
             },
             "nullable": true
+          },
+          {
+            "ref": "offer_id",
+            "type": "fk",
+            "references": "offers",
+            "label": {
+              "en-US": "Offer of open shifts",
+              "de-DE": "Angebot offener Schichten",
+              "fr-FR": "Proposition de créneaux à pourvoir",
+              "da-DK": "Tilbud om ledige vagter",
+              "cs-CZ": "Nabídka volných směn",
+              "ar-EG": "عرض ورديات شاغرة",
+              "zh-CN": "空缺班次通知",
+              "zh-TW": "空缺班次通知"
+            },
+            "nullable": true,
+            "hidden": true
           },
           {
             "ref": "request_id",
@@ -10605,6 +12247,8 @@
         "table:@shifts:create",
         "table:@shifts:update",
         "table:@shifts:delete",
+        "table:@offers:read",
+        "table:@offers:create",
         "table:@shift_notes:read",
         "table:@shift_notes:create",
         "table:@shift_notes:update",
@@ -10631,6 +12275,7 @@
         "table:@export_lines:read",
         "table:@export_lines:create",
         "table:@messages:read",
+        "table:@messages:delete",
         "table:@day_receipts:read",
         "table:@hour_receipts:read",
         "page:@staff-rota-week:view",
@@ -10654,12 +12299,14 @@
             "person_id",
             "staff_no",
             "lead",
-            "active"
+            "active",
+            "sample"
           ],
           "writable": [
             "staff_no",
             "lead",
-            "active"
+            "active",
+            "sample"
           ]
         },
         "away": {
@@ -10708,7 +12355,8 @@
         },
         "exports": {
           "writable": [
-            "file"
+            "file",
+            "sample"
           ]
         }
       }
@@ -10747,6 +12395,8 @@
         "table:@shifts:create",
         "table:@shifts:update",
         "table:@shifts:delete",
+        "table:@offers:read",
+        "table:@offers:create",
         "table:@shift_notes:read",
         "table:@shift_notes:create",
         "table:@shift_notes:update",
@@ -11047,6 +12697,27 @@
               }
             },
             "delete": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "offers": {
+          "readable": [
+            "place_id",
+            "job_id",
+            "state",
+            "given_up_by",
+            "created_at"
+          ],
+          "rows": {
+            "read": {
               "reach": "own",
               "listedWhile": {
                 "table": "members",
@@ -11370,6 +13041,8 @@
           },
           "writable": [
             "mails",
+            "no_offers",
+            "self_id",
             "language"
           ]
         },
@@ -11867,6 +13540,7 @@
     "links": {
       "contact": "contact_id",
       "person": "person_id",
+      "offer": "offer_id",
       "place": "place_id",
       "week": "week_id",
       "shift": "shift_id",
@@ -11915,10 +13589,52 @@
       {
         "kind": "week",
         "link": "week_id",
-        "quiet": {
-          "from": "21:00",
-          "to": "07:00"
+        "onChange": {
+          "table": "weeks",
+          "column": "state",
+          "to": "published"
         },
+        "each": {
+          "from": "id",
+          "through": [
+            {
+              "table": "shifts",
+              "from": "week_id",
+              "to": "person_id",
+              "where": [
+                {
+                  "column": "state",
+                  "in": [
+                    "assigned"
+                  ]
+                },
+                {
+                  "column": "soon",
+                  "in": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "table": "person_contact",
+              "from": "person_id",
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "week",
+        "link": "week_id",
         "onChange": {
           "table": "weeks",
           "column": "state",
@@ -11943,9 +13659,21 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
+        },
+        "quiet": {
+          "from": "21:00",
+          "to": "07:00"
         }
       },
       {
@@ -11975,7 +13703,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12012,7 +13748,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12020,12 +13764,33 @@
       },
       {
         "kind": "open",
-        "link": "place_id",
+        "link": "offer_id",
+        "onCreate": {
+          "table": "offers"
+        },
+        "holdSeconds": 3600,
         "quiet": {
           "from": "21:00",
           "to": "07:00"
         },
-        "batchMinutes": 60,
+        "dropWhen": [
+          {
+            "column": "open",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "except": [
+          {
+            "is": "given_up_contact"
+          },
+          {
+            "table": "person_contact",
+            "person": "self_id",
+            "other": "no_offers_id",
+            "is": "settings_id"
+          }
+        ],
         "each": {
           "from": "fits_whom",
           "through": [
@@ -12048,27 +13813,25 @@
                 {
                   "column": "user_id",
                   "empty": false
+                },
+                {
+                  "column": "left_on",
+                  "empty": true
                 }
               ]
             },
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
-            }
-          ]
-        },
-        "onCreate": {
-          "table": "shifts",
-          "via": "place_id",
-          "where": [
-            {
-              "column": "week_state",
-              "eq": "published"
-            },
-            {
-              "column": "state",
-              "eq": "open"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12076,12 +13839,33 @@
       },
       {
         "kind": "open",
-        "link": "place_id",
+        "link": "offer_id",
+        "onCreate": {
+          "table": "offers"
+        },
+        "holdSeconds": 3600,
         "quiet": {
           "from": "21:00",
           "to": "07:00"
         },
-        "batchMinutes": 60,
+        "dropWhen": [
+          {
+            "column": "open",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "except": [
+          {
+            "is": "given_up_contact"
+          },
+          {
+            "table": "person_contact",
+            "person": "self_id",
+            "other": "no_offers_id",
+            "is": "settings_id"
+          }
+        ],
         "each": {
           "from": "fits_whom",
           "through": [
@@ -12104,25 +13888,27 @@
                 {
                   "column": "user_id",
                   "empty": false
+                },
+                {
+                  "column": "left_on",
+                  "notBefore": "today"
                 }
               ]
             },
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
-        },
-        "onChange": {
-          "table": "shifts",
-          "column": "state",
-          "to": "open",
-          "via": "place_id",
-          "where": {
-            "column": "week_state",
-            "eq": "published"
-          }
         },
         "optIn": true
       },
@@ -12164,7 +13950,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12178,6 +13972,18 @@
           "to": "07:00"
         },
         "batchMinutes": 10,
+        "dropWhen": [
+          {
+            "column": "to_answer",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "except": [
+          {
+            "is": "from_contact"
+          }
+        ],
         "each": {
           "from": "shift_id",
           "through": [
@@ -12208,7 +14014,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12233,6 +14047,18 @@
           "to": "07:00"
         },
         "batchMinutes": 10,
+        "dropWhen": [
+          {
+            "column": "to_answer",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "except": [
+          {
+            "is": "from_contact"
+          }
+        ],
         "each": {
           "from": "shift_id",
           "through": [
@@ -12263,7 +14089,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12298,7 +14132,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12331,7 +14173,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12360,7 +14210,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12393,7 +14251,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12408,7 +14274,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12453,7 +14327,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -12505,7 +14387,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -12530,7 +14420,15 @@
             {
               "table": "person_contact",
               "from": "person_id",
-              "to": "id"
+              "to": "id",
+              "where": [
+                {
+                  "column": "here",
+                  "in": [
+                    true
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -13546,16 +15444,16 @@
         "zh-TW": "有空班"
       },
       "vars": [
-        "place.name"
+        "offer.place.name"
       ],
       "locales": {
         "en-US": {
-          "subject": "A shift is open at {{place.name}}",
+          "subject": "A shift is open at {{offer.place.name}}",
           "blocks": [
             {
               "block": "email.heading",
               "data": {
-                "text": "Somebody is still needed at {{place.name}}"
+                "text": "Somebody is still needed at {{offer.place.name}}"
               }
             },
             {
@@ -13580,12 +15478,12 @@
           "footer": "{{appName}}"
         },
         "de-DE": {
-          "subject": "In {{place.name}} ist eine Schicht offen",
+          "subject": "In {{offer.place.name}} ist eine Schicht offen",
           "blocks": [
             {
               "block": "email.heading",
               "data": {
-                "text": "In {{place.name}} fehlt noch jemand"
+                "text": "In {{offer.place.name}} fehlt noch jemand"
               }
             },
             {
@@ -13610,12 +15508,12 @@
           "footer": "{{appName}}"
         },
         "fr-FR": {
-          "subject": "Un créneau est à pourvoir à {{place.name}}",
+          "subject": "Un créneau est à pourvoir à {{offer.place.name}}",
           "blocks": [
             {
               "block": "email.heading",
               "data": {
-                "text": "Il manque encore quelqu’un à {{place.name}}"
+                "text": "Il manque encore quelqu’un à {{offer.place.name}}"
               }
             },
             {
@@ -13640,12 +15538,12 @@
           "footer": "{{appName}}"
         },
         "cs-CZ": {
-          "subject": "{{place.name}}: je volná směna",
+          "subject": "{{offer.place.name}}: je volná směna",
           "blocks": [
             {
               "block": "email.heading",
               "data": {
-                "text": "{{place.name}}: ještě někdo chybí"
+                "text": "{{offer.place.name}}: ještě někdo chybí"
               }
             },
             {
@@ -13670,12 +15568,12 @@
           "footer": "{{appName}}"
         },
         "da-DK": {
-          "subject": "En vagt er ledig i {{place.name}}",
+          "subject": "En vagt er ledig i {{offer.place.name}}",
           "blocks": [
             {
               "block": "email.heading",
               "data": {
-                "text": "Der mangler stadig nogen i {{place.name}}"
+                "text": "Der mangler stadig nogen i {{offer.place.name}}"
               }
             },
             {
@@ -13700,12 +15598,12 @@
           "footer": "{{appName}}"
         },
         "ar-EG": {
-          "subject": "وردية شاغرة في {{place.name}}",
+          "subject": "وردية شاغرة في {{offer.place.name}}",
           "blocks": [
             {
               "block": "email.heading",
               "data": {
-                "text": "ما زلنا بحاجة إلى شخص في {{place.name}}"
+                "text": "ما زلنا بحاجة إلى شخص في {{offer.place.name}}"
               }
             },
             {
@@ -13730,12 +15628,12 @@
           "footer": "{{appName}}"
         },
         "zh-CN": {
-          "subject": "{{place.name}}有一个空缺班次",
+          "subject": "{{offer.place.name}}有一个空缺班次",
           "blocks": [
             {
               "block": "email.heading",
               "data": {
-                "text": "{{place.name}}还缺人"
+                "text": "{{offer.place.name}}还缺人"
               }
             },
             {
@@ -13760,12 +15658,12 @@
           "footer": "{{appName}}"
         },
         "zh-TW": {
-          "subject": "{{place.name}}有一個空班",
+          "subject": "{{offer.place.name}}有一個空班",
           "blocks": [
             {
               "block": "email.heading",
               "data": {
-                "text": "{{place.name}}還缺人"
+                "text": "{{offer.place.name}}還缺人"
               }
             },
             {
@@ -15863,6 +17761,28 @@
             },
             {
               "block": "email.rows",
+              "id": "rows-look",
+              "data": {
+                "section": "look",
+                "row": {
+                  "title": "Hours to look at",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-unclocked",
+              "data": {
+                "section": "unclocked",
+                "row": {
+                  "title": "A shift nobody clocked",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
               "id": "rows-corrections",
               "data": {
                 "section": "corrections",
@@ -15879,18 +17799,18 @@
                 "section": "requests",
                 "row": {
                   "title": "A request about a shift",
-                  "meta": "{{row.kind}}"
+                  "meta": "{{row.day}}"
                 }
               }
             },
             {
               "block": "email.rows",
-              "id": "rows-swaps",
+              "id": "rows-weeks",
               "data": {
-                "section": "swaps",
+                "section": "weeks",
                 "row": {
-                  "title": "A swap both agreed to",
-                  "meta": "{{row.kind}}"
+                  "title": "Hours of a week are not approved yet",
+                  "meta": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },
@@ -15936,6 +17856,28 @@
             },
             {
               "block": "email.rows",
+              "id": "rows-look",
+              "data": {
+                "section": "look",
+                "row": {
+                  "title": "Zeiten zum Ansehen",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-unclocked",
+              "data": {
+                "section": "unclocked",
+                "row": {
+                  "title": "Eine Schicht ohne gestempelte Zeiten",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
               "id": "rows-corrections",
               "data": {
                 "section": "corrections",
@@ -15952,18 +17894,18 @@
                 "section": "requests",
                 "row": {
                   "title": "Eine Anfrage zu einer Schicht",
-                  "meta": "{{row.kind}}"
+                  "meta": "{{row.day}}"
                 }
               }
             },
             {
               "block": "email.rows",
-              "id": "rows-swaps",
+              "id": "rows-weeks",
               "data": {
-                "section": "swaps",
+                "section": "weeks",
                 "row": {
-                  "title": "Ein Tausch, bei dem beide ja gesagt haben",
-                  "meta": "{{row.kind}}"
+                  "title": "Stunden einer Woche sind noch nicht freigegeben",
+                  "meta": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },
@@ -16009,6 +17951,28 @@
             },
             {
               "block": "email.rows",
+              "id": "rows-look",
+              "data": {
+                "section": "look",
+                "row": {
+                  "title": "Des heures à regarder",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-unclocked",
+              "data": {
+                "section": "unclocked",
+                "row": {
+                  "title": "Un créneau que personne n’a pointé",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
               "id": "rows-corrections",
               "data": {
                 "section": "corrections",
@@ -16025,18 +17989,18 @@
                 "section": "requests",
                 "row": {
                   "title": "Une demande sur un créneau",
-                  "meta": "{{row.kind}}"
+                  "meta": "{{row.day}}"
                 }
               }
             },
             {
               "block": "email.rows",
-              "id": "rows-swaps",
+              "id": "rows-weeks",
               "data": {
-                "section": "swaps",
+                "section": "weeks",
                 "row": {
-                  "title": "Un échange accepté par les deux",
-                  "meta": "{{row.kind}}"
+                  "title": "Les heures d’une semaine ne sont pas encore validées",
+                  "meta": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },
@@ -16082,6 +18046,28 @@
             },
             {
               "block": "email.rows",
+              "id": "rows-look",
+              "data": {
+                "section": "look",
+                "row": {
+                  "title": "Hodiny k posouzení",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-unclocked",
+              "data": {
+                "section": "unclocked",
+                "row": {
+                  "title": "Směna, kterou nikdo nenapíchal",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
               "id": "rows-corrections",
               "data": {
                 "section": "corrections",
@@ -16098,18 +18084,18 @@
                 "section": "requests",
                 "row": {
                   "title": "Žádost o směnu",
-                  "meta": "{{row.kind}}"
+                  "meta": "{{row.day}}"
                 }
               }
             },
             {
               "block": "email.rows",
-              "id": "rows-swaps",
+              "id": "rows-weeks",
               "data": {
-                "section": "swaps",
+                "section": "weeks",
                 "row": {
-                  "title": "Výměna, se kterou oba souhlasí",
-                  "meta": "{{row.kind}}"
+                  "title": "Hodiny jednoho týdne ještě nejsou schválené",
+                  "meta": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },
@@ -16155,6 +18141,28 @@
             },
             {
               "block": "email.rows",
+              "id": "rows-look",
+              "data": {
+                "section": "look",
+                "row": {
+                  "title": "Timer at se på",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-unclocked",
+              "data": {
+                "section": "unclocked",
+                "row": {
+                  "title": "En vagt, ingen har stemplet",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
               "id": "rows-corrections",
               "data": {
                 "section": "corrections",
@@ -16171,18 +18179,18 @@
                 "section": "requests",
                 "row": {
                   "title": "En anmodning om en vagt",
-                  "meta": "{{row.kind}}"
+                  "meta": "{{row.day}}"
                 }
               }
             },
             {
               "block": "email.rows",
-              "id": "rows-swaps",
+              "id": "rows-weeks",
               "data": {
-                "section": "swaps",
+                "section": "weeks",
                 "row": {
-                  "title": "Et bytte, begge har sagt ja til",
-                  "meta": "{{row.kind}}"
+                  "title": "Timerne for en uge er ikke godkendt endnu",
+                  "meta": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },
@@ -16228,6 +18236,28 @@
             },
             {
               "block": "email.rows",
+              "id": "rows-look",
+              "data": {
+                "section": "look",
+                "row": {
+                  "title": "ساعات للمراجعة",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-unclocked",
+              "data": {
+                "section": "unclocked",
+                "row": {
+                  "title": "وردية لم يسجّلها أحد",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
               "id": "rows-corrections",
               "data": {
                 "section": "corrections",
@@ -16244,18 +18274,18 @@
                 "section": "requests",
                 "row": {
                   "title": "طلب بخصوص وردية",
-                  "meta": "{{row.kind}}"
+                  "meta": "{{row.day}}"
                 }
               }
             },
             {
               "block": "email.rows",
-              "id": "rows-swaps",
+              "id": "rows-weeks",
               "data": {
-                "section": "swaps",
+                "section": "weeks",
                 "row": {
-                  "title": "تبديل وافق عليه الطرفان",
-                  "meta": "{{row.kind}}"
+                  "title": "ساعات أسبوع لم تُعتمد بعد",
+                  "meta": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },
@@ -16301,6 +18331,28 @@
             },
             {
               "block": "email.rows",
+              "id": "rows-look",
+              "data": {
+                "section": "look",
+                "row": {
+                  "title": "一段待查看的工时",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-unclocked",
+              "data": {
+                "section": "unclocked",
+                "row": {
+                  "title": "一个没有人打卡的班次",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
               "id": "rows-corrections",
               "data": {
                 "section": "corrections",
@@ -16317,18 +18369,18 @@
                 "section": "requests",
                 "row": {
                   "title": "一个关于班次的申请",
-                  "meta": "{{row.kind}}"
+                  "meta": "{{row.day}}"
                 }
               }
             },
             {
               "block": "email.rows",
-              "id": "rows-swaps",
+              "id": "rows-weeks",
               "data": {
-                "section": "swaps",
+                "section": "weeks",
                 "row": {
-                  "title": "双方都已同意的换班",
-                  "meta": "{{row.kind}}"
+                  "title": "有一周的工时还没有批准",
+                  "meta": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },
@@ -16374,6 +18426,28 @@
             },
             {
               "block": "email.rows",
+              "id": "rows-look",
+              "data": {
+                "section": "look",
+                "row": {
+                  "title": "一段待查看的工時",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
+              "id": "rows-unclocked",
+              "data": {
+                "section": "unclocked",
+                "row": {
+                  "title": "一個沒有人打卡的班次",
+                  "meta": "{{row.day}}"
+                }
+              }
+            },
+            {
+              "block": "email.rows",
               "id": "rows-corrections",
               "data": {
                 "section": "corrections",
@@ -16390,18 +18464,18 @@
                 "section": "requests",
                 "row": {
                   "title": "一個關於班次的申請",
-                  "meta": "{{row.kind}}"
+                  "meta": "{{row.day}}"
                 }
               }
             },
             {
               "block": "email.rows",
-              "id": "rows-swaps",
+              "id": "rows-weeks",
               "data": {
-                "section": "swaps",
+                "section": "weeks",
                 "row": {
-                  "title": "雙方都已同意的換班",
-                  "meta": "{{row.kind}}"
+                  "title": "有一週的工時還沒有核准",
+                  "meta": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },
@@ -16781,10 +18855,90 @@
                       },
                       "op": "is",
                       "right": "asks"
+                    },
+                    {
+                      "left": {
+                        "field": "sample"
+                      },
+                      "op": "is_not",
+                      "right": "away"
                     }
                   ],
                   "orderBy": {
                     "column": "day"
+                  }
+                },
+                {
+                  "key": "look",
+                  "table": "stints",
+                  "reach": "readable",
+                  "limit": 20,
+                  "where": [
+                    {
+                      "left": {
+                        "field": "look"
+                      },
+                      "op": "is",
+                      "right": 1
+                    },
+                    {
+                      "left": {
+                        "field": "sample"
+                      },
+                      "op": "is_not",
+                      "right": "away"
+                    }
+                  ],
+                  "orderBy": {
+                    "column": "day"
+                  }
+                },
+                {
+                  "key": "unclocked",
+                  "table": "shifts",
+                  "reach": "readable",
+                  "limit": 20,
+                  "where": [
+                    {
+                      "left": {
+                        "field": "unclocked"
+                      },
+                      "op": "is",
+                      "right": 1
+                    },
+                    {
+                      "left": {
+                        "field": "day"
+                      },
+                      "op": "more_than_ago",
+                      "right": {
+                        "amount": 1,
+                        "unit": "hours"
+                      }
+                    },
+                    {
+                      "left": {
+                        "field": "ends_at"
+                      },
+                      "op": "more_than_ago",
+                      "right": {
+                        "amount": 1,
+                        "unit": "minutes"
+                      }
+                    },
+                    {
+                      "left": {
+                        "field": "ends_at"
+                      },
+                      "op": "within_last",
+                      "right": {
+                        "amount": 45,
+                        "unit": "days"
+                      }
+                    }
+                  ],
+                  "orderBy": {
+                    "column": "starts_at"
                   }
                 },
                 {
@@ -16799,6 +18953,13 @@
                       },
                       "op": "is",
                       "right": "asked"
+                    },
+                    {
+                      "left": {
+                        "field": "sample"
+                      },
+                      "op": "is_not",
+                      "right": "away"
                     }
                   ],
                   "orderBy": {
@@ -16813,10 +18974,10 @@
                   "where": [
                     {
                       "left": {
-                        "field": "state"
+                        "field": "waits"
                       },
                       "op": "is",
-                      "right": "asked"
+                      "right": 1
                     }
                   ],
                   "orderBy": {
@@ -16824,21 +18985,55 @@
                   }
                 },
                 {
-                  "key": "swaps",
-                  "table": "requests",
+                  "key": "weeks",
+                  "table": "sheets",
                   "reach": "readable",
-                  "limit": 20,
+                  "limit": 1,
                   "where": [
                     {
                       "left": {
                         "field": "state"
                       },
-                      "op": "is",
-                      "right": "agreed"
+                      "op": "is_not",
+                      "right": "approved"
+                    },
+                    {
+                      "left": {
+                        "field": "minutes"
+                      },
+                      "op": "gt",
+                      "right": 0
+                    },
+                    {
+                      "left": {
+                        "field": "to_day"
+                      },
+                      "op": "more_than_ago",
+                      "right": {
+                        "amount": 1,
+                        "unit": "hours"
+                      }
+                    },
+                    {
+                      "left": {
+                        "field": "to_day"
+                      },
+                      "op": "within_last",
+                      "right": {
+                        "amount": 70,
+                        "unit": "days"
+                      }
+                    },
+                    {
+                      "left": {
+                        "field": "sample"
+                      },
+                      "op": "is_not",
+                      "right": "away"
                     }
                   ],
                   "orderBy": {
-                    "column": "begins_at"
+                    "column": "from_day"
                   }
                 }
               ]
@@ -17039,6 +19234,17 @@
               "correction_id"
             ]
           },
+          "places": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "clocks_since",
+                "clocked_on"
+              ]
+            }
+          },
           "members": {
             "update": {
               "by": [
@@ -17083,12 +19289,12 @@
                 ]
               },
               {
-                "as": "details",
-                "table": "member_private",
+                "as": "places",
+                "table": "places",
                 "by": [
                   {
-                    "column": "member_id",
-                    "from": "members.id"
+                    "column": "id",
+                    "from": "members.place_id"
                   }
                 ]
               },
@@ -17208,12 +19414,12 @@
                 ]
               },
               {
-                "as": "details",
-                "table": "member_private",
+                "as": "places",
+                "table": "places",
                 "by": [
                   {
-                    "column": "member_id",
-                    "from": "members.id"
+                    "column": "id",
+                    "from": "members.place_id"
                   }
                 ]
               },

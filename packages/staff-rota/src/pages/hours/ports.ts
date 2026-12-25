@@ -15,7 +15,7 @@ export interface Ports {
   create: (table: 'corrections' | 'weeks' | 'week_private', values: Values) => Promise<DataRow>;
   update: (table: 'week_private' | 'settings', key: string, values: Values) => Promise<DataRow>;
   /** Each row in a save of its own, and only from the state it was seen in. */
-  changeEach: (table: 'corrections' | 'sheets', keys: readonly string[], values: Values, from: string) => Promise<readonly Changed[]>;
+  changeEach: (table: 'corrections' | 'sheets' | 'shifts', keys: readonly string[], values: Values, from: string) => Promise<readonly Changed[]>;
 }
 
 /** What the pay file asks besides. */

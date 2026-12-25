@@ -16,9 +16,10 @@ import { refusal } from '../../shared/refusal.ts';
 import { Icon, useWidth } from '../../week/parts.tsx';
 import { Look } from '../../week/look.tsx';
 import { clockAt, hm } from '../../week/when.ts';
-import { correct, know, Meanwhile, sayNo, sayYes } from '../acts.ts';
+import { correct, know, Meanwhile, nothingToAsk, sayNo, sayYes } from '../acts.ts';
 import { isOwn, loadHistory, loadOpen, placeOf, todayAt, type Correction, type HoursData, type Place, type SetUp, type Stay, type Version } from '../data.ts';
 import type { Tablet } from '../../shared/pin-door.ts';
+import { answeredFor } from '../doubt.ts';
 import { useDoors, type Noted } from '../doors.ts';
 import { HoursLook } from '../look.tsx';
 import { Btn, FaceOf, Num, QuestionRow, rich, slot } from '../parts.tsx';
@@ -100,6 +101,16 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
   const places = setUp === null ? [] : pickPlaces(setUp, where);
   const found = setUp === null || read === null ? null : questionsIn(setUp, places, read.data, now, read.noted);
   const questions = (found?.questions ?? []).flatMap((one) => (apart.has(one.key) ? oneByOne(one) : [one])).sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at);
+
+  // What needs no answer here is not named in the list at eight either: said to Adminium in passing, and again the next time where that fails.
+  const quiet = useRef(new Set<string>());
+  useEffect(() => {
+    if (setUp === null || read === null) return;
+    const ids = answeredFor(setUp, places, read.data, now).map((shift) => shift.id).filter((id) => !quiet.current.has(id)).slice(0, 50);
+    if (ids.length === 0) return;
+    for (const id of ids) quiet.current.add(id);
+    void nothingToAsk(ports, ids);
+  }, [read]);
 
   // What somebody's own tap answered while the page was open: said once, so that a row does not just go.
   useEffect(() => {

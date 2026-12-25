@@ -5,7 +5,7 @@ You see the places you lead, and no others.
 ## Each morning
 
 If something waits for you, you get one mail at eight with a list. The same
-things stand under *To clear up* and *Requests*:
+things stand under *To clear up*, *Requests* and *Hours of the week*:
 
 - **A clock-out is missing.** The page shows when the shift should have ended.
   Ask the person, then choose that time or *Another time …*. No end is ever
@@ -21,10 +21,11 @@ things stand under *To clear up* and *Requests*:
   so. Nothing is taken off for a break nobody took.
 - **Somebody wants a shift, or a swap.** Look at the week, then decide. The
   first shift must not have begun.
+- **A week is not approved yet.** The oldest one is named.
 
 ## Approve the hours
 
-Go to *Hours* once a week. **Approve all without questions** does most of it.
+Go to *Hours of the week* once a week. **Approve all without questions** does most of it.
 What is left has a question to answer first.
 
 Approved hours can go to payroll. If something changes later, the week shows it
@@ -38,7 +39,7 @@ lead or whoever sets up the rota does that. It is the same for everybody.
 
 ## Good to know
 
-- Somebody without a phone or an account: under *Hours*, open the person and
+- Somebody without a phone or an account: under *Hours of the week*, open the person and
   press **Add hours …**. Write why. They can read it on paper.
 - Somebody is away: you see that, and until when. Why is not in the rota. Please
   do not write it into a note either.

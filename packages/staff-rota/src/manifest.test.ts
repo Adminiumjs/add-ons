@@ -121,14 +121,14 @@ describe('what a shift and a week give away', () => {
   });
 
   it('nothing on a shift says that it was another one before', () => {
-    expect(refs('shifts').sort()).toEqual(['id', ...seen, 'user_id', 'backwards', 'shown', 'place_no', 'job_no', 'fits_whom'].sort());
+    expect(refs('shifts').sort()).toEqual(['id', ...seen, 'user_id', 'backwards', 'shown', 'offer_id', 'to_answer', 'week_out_at', 'soon', 'stays', 'clocks_since', 'clocked_before', 'settled', 'sample', 'unclocked'].sort());
     // Whoever leads one place reads another as staff: columns add up, so both have the same list.
     for (const key of ['lead', 'staff']) expect(role(key).limits['shifts']!['readable']).toEqual(seen);
     for (const one of columns('shifts').slice(1)) expect((one['rules'] as Doc)['history'], String(one['ref'])).toBe('audit');
   });
 
   it('nothing on a week says what is wrong with it', () => {
-    expect(refs('weeks')).toEqual(['id', 'place_id', 'week_of', 'state', 'published_at', 'published_by', 'created_at']);
+    expect(refs('weeks')).toEqual(['id', 'place_id', 'week_of', 'state', 'published_at', 'out_at', 'published_by', 'created_at']);
     expect(ROLES.filter((one) => (one['permissions'] as string[]).some((may) => may.includes('@week_private:'))).map((one) => one['key'])).toEqual(['planner', 'lead']);
   });
 

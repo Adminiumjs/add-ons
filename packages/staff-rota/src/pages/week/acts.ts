@@ -9,7 +9,7 @@
  * nothing that says it was another one before.
  */
 import { addDays, dayAt, dayNumber } from '../../shared/time.ts';
-import type { DataRow, DataValue } from '../shared/host.ts';
+import type { DataFilter, DataRow, DataValue } from '../shared/host.ts';
 import { memberOf, signatureOf } from './check.ts';
 import { keptIn, shiftIn, weekIn, type ChangeKind, type Known, type Note, type Place, type Sent, type SetUp, type Shift, type Week } from './data.ts';
 import { Refusal, refusalOf, type Ports, type Values } from './ports.ts';
@@ -101,7 +101,7 @@ export interface Saved {
 export async function addShift(ports: Ports, place: Place, weekOf: string, seen: Week | null, draft: Draft): Promise<Saved> {
   const week = await theWeek(ports, place, weekOf, seen);
   const out = week.state !== 'draft';
-  const values: Values = { week_id: key(week.id), place_id: key(place.id), ...valuesOf(draft), ...(out ? { state: draft.memberId === null ? 'open' : 'assigned' } : {}) };
+  const values: Values = { week_id: key(week.id), place_id: key(place.id), ...valuesOf(draft), ...(!out ? {} : draft.memberId !== null ? { state: 'assigned' } : { state: 'open', ...(await offerOf(ports, place.id, draft.jobId, null)) }) };
   const shift = fresh(await ports.create('shifts', values), place.zone);
   return { shift, told: out ? await tellThem(ports, shift.id, null, draft) : true };
 }
@@ -122,14 +122,46 @@ async function one(ports: Ports, table: 'shifts' | 'weeks', id: string, values: 
   throw new Refusal(result?.error ?? { code: 'CLIENT_ERROR', message: '' });
 }
 
-export async function changeShift(ports: Ports, week: Week, seen: Shift, edit: Edit, notes: readonly Note[] = []): Promise<Saved> {
+/**
+ * The mail an open shift of a week that is out is told with: one for those of
+ * a job that open within the hour, and another where somebody gave it away.
+ * Without one it is open all the same, and stands on the phones.
+ */
+async function offerOf(ports: Ports, placeId: string, jobId: string | null, givenUpBy: DataValue): Promise<{ offer_id: DataValue } | Record<string, never>> {
+  if (jobId === null) return {};
+  const filter = (column: string, value: DataValue): DataFilter => (value === null ? { column, op: 'empty' } : { column, op: 'eq', value });
+  try {
+    const had = await ports.list('offers', [filter('state', 'gathering'), filter('place_id', key(placeId)), filter('job_id', key(jobId)), filter('given_up_by', givenUpBy)]);
+    const offer = had.at(-1) ?? (await ports.create('offers', { place_id: key(placeId), job_id: key(jobId), given_up_by: givenUpBy, always: 1 }));
+    return { offer_id: offer['id'] as DataValue };
+  } catch {
+    return {};
+  }
+}
+
+/** Whoever said they cannot work it, and was told yes: it is not offered to them. Unknown where the requests cannot be read. */
+async function cannotWork(ports: Ports, shift: Pick<Shift, 'id' | 'memberId'>): Promise<DataValue> {
+  if (shift.memberId === null) return null;
+  const filter: DataFilter[] = [
+    { column: 'shift_id', op: 'eq', value: key(shift.id) },
+    { column: 'from_member', op: 'eq', value: key(shift.memberId) },
+    { column: 'kind', op: 'eq', value: 'drop' },
+    { column: 'state', op: 'eq', value: 'approved' },
+  ];
+  const [asked] = await ports.list('requests', filter).catch(() => []);
+  return asked === undefined ? null : ((asked['from_person'] as DataValue | undefined) ?? null);
+}
+
+/** `givenUpBy`: the person it is taken from because they will not be here; else it is looked up. */
+export async function changeShift(ports: Ports, week: Week, seen: Shift, edit: Edit, notes: readonly Note[] = [], givenUpBy: string | null = null): Promise<Saved> {
   await asSeen(ports, seen, week);
   const before = draftOf(seen);
   const after: Draft = { ...before, ...edit };
   const out = week.state !== 'draft';
   // In a week that is not out every shift is a draft; in one that is, a shift is somebody's or open to be asked for.
   const state = seen.state === 'draft' && (!out || after.memberId === null) ? 'draft' : after.memberId === null ? 'open' : 'assigned';
-  await one(ports, 'shifts', seen.id, { ...valuesOf(edit), ...(state === seen.state ? {} : { state }) }, seen.state);
+  const offer = state !== 'open' || seen.state === 'open' ? {} : await offerOf(ports, week.placeId, after.jobId, key(givenUpBy) ?? (await cannotWork(ports, seen)));
+  await one(ports, 'shifts', seen.id, { ...valuesOf(edit), ...(state === seen.state ? {} : { state }), ...offer }, seen.state);
   // What was written for whoever gets an open shift is now for the one who has it.
   if (before.memberId === null && after.memberId !== null) {
     for (const note of notes) if (note.shiftId === seen.id && note.forWhom === 'person' && note.memberId === null) await ports.update('shift_notes', note.id, { member_id: key(after.memberId) }).catch(() => undefined);
@@ -141,7 +173,7 @@ export async function changeShift(ports: Ports, week: Week, seen: Shift, edit: E
 /** A gap in a week that is out, shown to those who can ask for it. */
 export async function offerShift(ports: Ports, week: Week, seen: Shift): Promise<void> {
   await asSeen(ports, seen, week);
-  if (seen.state === 'draft') await one(ports, 'shifts', seen.id, { state: 'open' }, 'draft');
+  if (seen.state === 'draft') await one(ports, 'shifts', seen.id, { state: 'open', ...(week.state === 'published' ? await offerOf(ports, week.placeId, seen.jobId, null) : {}) }, 'draft');
 }
 
 /** Out of a week nobody has seen a shift goes for good; out of one that is out it stays, called off, and its person is told. */
@@ -300,8 +332,9 @@ export async function publishWeek(ports: Ports, { place, week, shifts, offer, on
   const sent = stored.filter((shift) => shift.memberId !== null && shift.state !== 'cancelled').map((shift): Sent => ({ id: shift.id, member: shift.memberId!, from: shift.startsAt, to: shift.endsAt, job: shift.jobId, pause: shift.breakMinutes }));
   // Before the week itself: once it is out, every change is measured against this.
   await keep(ports, week.id, { published_as: JSON.stringify(sent) });
+  const outAt = (await keptRow(ports, week.id))?.['went_out_at'] as DataValue | undefined;
   try {
-    await one(ports, 'weeks', week.id, { state: 'published' }, 'draft');
+    await one(ports, 'weeks', week.id, { state: 'published', out_at: outAt ?? null }, 'draft');
   } catch (caught) {
     if (caught instanceof Meanwhile) throw new Meanwhile('published', (await weekRow(ports, place.id, week.weekOf)) ?? undefined);
     throw caught;

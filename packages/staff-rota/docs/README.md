@@ -8,5 +8,5 @@ Four short guides, one for each person at work:
 - [For everybody who works here](at-work.md): your shifts, your clock, your hours.
 
 Want to look around first? Add the sample from the add-on's page in Adminium.
-It is an invented bakery with two shops, and it goes as a whole when you have
-seen enough. [What is in it](../sample/README.md).
+It is an invented bakery with two shops, and you can get rid of all of it when
+you have seen enough. [What is in it](../sample/README.md).

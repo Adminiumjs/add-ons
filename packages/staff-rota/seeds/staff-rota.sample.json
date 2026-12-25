@@ -4,33 +4,33 @@
   "weekAnchor": "thu",
   "tables": [
     { "ref": "settings", "rows": [
-      {"@label":"settings","@onlyIfEmpty":true,"@fillEmpty":true,"business_name":"Bäckerei Ostwind","preset":"de","set_up":"done"}
+      {"@label":"settings","@onlyIfEmpty":true,"@fillEmpty":true,"sample":"here","business_name":"Bäckerei Ostwind","preset":"de","set_up":"done"}
     ] },
     { "ref": "jobs", "rows": [
-      {"@label":"job-counter","name":{"@t":{"en-US":"Counter","de-DE":"Theke","fr-FR":"Comptoir","cs-CZ":"Prodejna","da-DK":"Butik","ar-EG":"المنضدة","zh-CN":"柜台","zh-TW":"櫃檯"}},"position":0},
-      {"@label":"job-bake","name":{"@t":{"en-US":"Bakehouse","de-DE":"Backstube","fr-FR":"Fournil","cs-CZ":"Pekárna","da-DK":"Bageri","ar-EG":"المخبز","zh-CN":"烘焙间","zh-TW":"烘焙間"}},"position":1},
-      {"@label":"job-cafe","name":{"@t":{"en-US":"Café","de-DE":"Café","fr-FR":"Café","cs-CZ":"Kavárna","da-DK":"Café","ar-EG":"المقهى","zh-CN":"咖啡区","zh-TW":"咖啡區"}},"position":2}
+      {"@label":"job-counter","name":{"@t":{"en-US":"Counter","de-DE":"Theke","fr-FR":"Comptoir","cs-CZ":"Prodejna","da-DK":"Butik","ar-EG":"المنضدة","zh-CN":"柜台","zh-TW":"櫃檯"}},"position":0,"sample":"here"},
+      {"@label":"job-bake","name":{"@t":{"en-US":"Bakehouse","de-DE":"Backstube","fr-FR":"Fournil","cs-CZ":"Pekárna","da-DK":"Bageri","ar-EG":"المخبز","zh-CN":"烘焙间","zh-TW":"烘焙間"}},"position":1,"sample":"here"},
+      {"@label":"job-cafe","name":{"@t":{"en-US":"Café","de-DE":"Café","fr-FR":"Café","cs-CZ":"Kavárna","da-DK":"Café","ar-EG":"المقهى","zh-CN":"咖啡区","zh-TW":"咖啡區"}},"position":2,"sample":"here"}
     ] },
     { "ref": "people", "rows": [
-      {"@label":"person-lena","short_name":"Lena H."},
-      {"@label":"person-mia","short_name":"Mia K."},
-      {"@label":"person-jon","short_name":"Jon P."},
-      {"@label":"person-ali","short_name":"Ali D."},
-      {"@label":"person-nora","short_name":"Nora L."},
-      {"@label":"person-tom","short_name":"Tom R."},
-      {"@label":"person-sara","short_name":"Sara C."},
-      {"@label":"person-olga","short_name":"Olga P."},
-      {"@label":"person-viktor","short_name":"Viktor M."},
-      {"@label":"person-kai","short_name":"Kai B."},
-      {"@label":"person-ben","short_name":"Ben W."},
-      {"@label":"person-hasan","short_name":"Hasan Y."},
-      {"@label":"person-rita","short_name":"Rita B."},
-      {"@label":"person-emmy","short_name":"Emmy J."},
-      {"@label":"person-frieda","short_name":"Frieda L.","active":false,"left_on":{"@month":-26,"@dom":14}}
+      {"@label":"person-lena","short_name":"Lena H.","sample":"here"},
+      {"@label":"person-mia","short_name":"Mia K.","sample":"here"},
+      {"@label":"person-jon","short_name":"Jon P.","sample":"here"},
+      {"@label":"person-ali","short_name":"Ali D.","sample":"here"},
+      {"@label":"person-nora","short_name":"Nora L.","sample":"here"},
+      {"@label":"person-tom","short_name":"Tom R.","sample":"here"},
+      {"@label":"person-sara","short_name":"Sara C.","sample":"here"},
+      {"@label":"person-olga","short_name":"Olga P.","sample":"here"},
+      {"@label":"person-viktor","short_name":"Viktor M.","sample":"here"},
+      {"@label":"person-kai","short_name":"Kai B.","sample":"here"},
+      {"@label":"person-ben","short_name":"Ben W.","sample":"here"},
+      {"@label":"person-hasan","short_name":"Hasan Y.","sample":"here"},
+      {"@label":"person-rita","short_name":"Rita B.","sample":"here"},
+      {"@label":"person-emmy","short_name":"Emmy J.","sample":"here"},
+      {"@label":"person-frieda","short_name":"Frieda L.","sample":"here","active":false,"left_on":{"@month":-26,"@dom":14}}
     ] },
     { "ref": "places", "rows": [
-      {"@label":"place-markt","name":"Markt","time_zone":"","contact_id":{"@ref":"person-lena"}},
-      {"@label":"place-west","name":"Weststadt","time_zone":"","contact_id":{"@ref":"person-kai"}}
+      {"@label":"place-markt","name":"Markt","time_zone":"","contact_id":{"@ref":"person-lena"},"sample":"here","clocks_since":{"@day":-17,"@week":true},"clocked_on":{"@ago":"PT26H"}},
+      {"@label":"place-west","name":"Weststadt","time_zone":"","contact_id":{"@ref":"person-kai"},"sample":"here","clocks_since":{"@day":-17,"@week":true},"clocked_on":{"@ago":"PT26H"}}
     ] },
     { "ref": "shift_templates", "rows": [
       {"place_id":{"@ref":"place-markt"},"job_id":{"@ref":"job-counter"},"name":{"@t":{"en-US":"Early counter","de-DE":"Theke früh","fr-FR":"Comptoir du matin","cs-CZ":"Prodejna ráno","da-DK":"Butik, morgen","ar-EG":"المنضدة صباحًا","zh-CN":"柜台早班","zh-TW":"櫃檯早班"}},"starts":"06:00","ends":"12:00","break_minutes":0},
@@ -39,22 +39,22 @@
       {"place_id":{"@ref":"place-markt"},"job_id":{"@ref":"job-bake"},"name":{"@t":{"en-US":"Bakehouse","de-DE":"Backstube","fr-FR":"Fournil","cs-CZ":"Pekárna","da-DK":"Bageri","ar-EG":"المخبز","zh-CN":"烘焙间","zh-TW":"烘焙間"}},"starts":"02:00","ends":"10:00","break_minutes":30}
     ] },
     { "ref": "members", "rows": [
-      {"@label":"at-lena-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-lena"},"staff_no":101,"lead":true,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"},"@byStay":{"from":{"@day":0,"@time":"06:00","@workdays":true},"to":{"@day":0,"@time":"14:30","@workdays":true},"before":{},"during":{"clock_state":"in","since":{"@day":0,"@time":"06:00","@workdays":true},"ask_at":{"@day":0,"@time":"16:30","@workdays":true}},"after":{}}},
-      {"@label":"at-mia-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-mia"},"staff_no":102,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-mia-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-mia"},"staff_no":102,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-jon-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-jon"},"staff_no":103,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-ali-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-ali"},"staff_no":104,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-nora-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-nora"},"staff_no":105,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-tom-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-tom"},"staff_no":106,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-sara-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-sara"},"staff_no":107,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-olga-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-olga"},"staff_no":108,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"},"@byStay":{"from":{"@day":0,"@time":"09:30","@workdays":true},"to":{"@day":0,"@time":"15:30","@workdays":true},"before":{},"during":{"clock_state":"in","since":{"@day":0,"@time":"09:30","@workdays":true},"ask_at":{"@day":0,"@time":"17:30","@workdays":true}},"after":{}}},
-      {"@label":"at-viktor-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-viktor"},"staff_no":109,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"},"@byStay":{"from":{"@day":0,"@time":"02:00","@workdays":true},"to":{"@day":0,"@time":"10:00","@workdays":true},"before":{},"during":{"clock_state":"in","since":{"@day":0,"@time":"02:00","@workdays":true},"ask_at":{"@day":0,"@time":"12:00","@workdays":true}},"after":{}}},
-      {"@label":"at-kai-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-kai"},"staff_no":110,"lead":true,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"},"@byStay":{"from":{"@day":0,"@time":"06:00","@workdays":true},"to":{"@day":0,"@time":"14:30","@workdays":true},"before":{},"during":{"clock_state":"in","since":{"@day":0,"@time":"06:00","@workdays":true},"ask_at":{"@day":0,"@time":"16:30","@workdays":true}},"after":{}}},
-      {"@label":"at-ben-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-ben"},"staff_no":111,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-hasan-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-hasan"},"staff_no":112,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-rita-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-rita"},"staff_no":113,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-emmy-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-emmy"},"staff_no":114,"lead":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
-      {"@label":"at-frieda-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-frieda"},"staff_no":99,"active":false,"created_at":{"@month":-26,"@dom":1,"@time":"08:00"}}
+      {"@label":"at-lena-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-lena"},"staff_no":101,"lead":true,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"},"@byStay":{"from":{"@day":0,"@time":"06:00","@workdays":true},"to":{"@day":0,"@time":"14:30","@workdays":true},"before":{},"during":{"clock_state":"in","since":{"@day":0,"@time":"06:00","@workdays":true},"ask_at":{"@day":0,"@time":"16:30","@workdays":true}},"after":{}}},
+      {"@label":"at-mia-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-mia"},"staff_no":102,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-mia-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-mia"},"staff_no":102,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-jon-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-jon"},"staff_no":103,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-ali-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-ali"},"staff_no":104,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-nora-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-nora"},"staff_no":105,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-tom-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-tom"},"staff_no":106,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-sara-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-sara"},"staff_no":107,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-olga-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-olga"},"staff_no":108,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"},"@byStay":{"from":{"@day":0,"@time":"09:30","@workdays":true},"to":{"@day":0,"@time":"15:30","@workdays":true},"before":{},"during":{"clock_state":"in","since":{"@day":0,"@time":"09:30","@workdays":true},"ask_at":{"@day":0,"@time":"17:30","@workdays":true}},"after":{}}},
+      {"@label":"at-viktor-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-viktor"},"staff_no":109,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"},"@byStay":{"from":{"@day":0,"@time":"02:00","@workdays":true},"to":{"@day":0,"@time":"10:00","@workdays":true},"before":{},"during":{"clock_state":"in","since":{"@day":0,"@time":"02:00","@workdays":true},"ask_at":{"@day":0,"@time":"12:00","@workdays":true}},"after":{}}},
+      {"@label":"at-kai-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-kai"},"staff_no":110,"lead":true,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"},"@byStay":{"from":{"@day":0,"@time":"06:00","@workdays":true},"to":{"@day":0,"@time":"14:30","@workdays":true},"before":{},"during":{"clock_state":"in","since":{"@day":0,"@time":"06:00","@workdays":true},"ask_at":{"@day":0,"@time":"16:30","@workdays":true}},"after":{}}},
+      {"@label":"at-ben-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-ben"},"staff_no":111,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-hasan-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-hasan"},"staff_no":112,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-rita-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-rita"},"staff_no":113,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-emmy-west","place_id":{"@ref":"place-west"},"person_id":{"@ref":"person-emmy"},"staff_no":114,"lead":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}},
+      {"@label":"at-frieda-markt","place_id":{"@ref":"place-markt"},"person_id":{"@ref":"person-frieda"},"staff_no":99,"active":false,"sample":"here","created_at":{"@month":-26,"@dom":1,"@time":"08:00"}}
     ] },
     { "ref": "person_private", "rows": [
       {"person_id":{"@ref":"person-lena"},"full_name":"Lena Hartmann"},

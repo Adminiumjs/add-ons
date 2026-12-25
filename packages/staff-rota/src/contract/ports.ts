@@ -1,5 +1,6 @@
 /** What the pages ask through, over HTTP: the same rows and the same refusals as the dashboard's own data kit hands them. */
 import type { TreeNode } from '../pages/shared/host.ts';
+import { inUse } from '../pages/shared/in-use.ts';
 import { meIn, peopleIn, type SetupPorts } from '../pages/setup/ports.ts';
 import { busyIn, Refusal, type Changed, type Ports } from '../pages/week/ports.ts';
 import type { Caller, Reply, Row, World } from './harness.ts';
@@ -29,7 +30,7 @@ export function portsOf(world: World, caller: Caller): Ports {
       for (;;) {
         const { data } = read(await caller.send<{ data: Row[] }>('GET', `${world.at(table)}?limit=200&offset=${String(all.length)}&order=${encodeURIComponent('id.asc')}${where.length === 0 ? '' : `&where=${encodeURIComponent(JSON.stringify(where.length === 1 ? where[0] : { and: where }))}`}`));
         all.push(...data);
-        if (data.length < 200) return all as never;
+        if (data.length < 200) return inUse(all as never, filter) as never;
       }
     },
     get: async (table, key) => {

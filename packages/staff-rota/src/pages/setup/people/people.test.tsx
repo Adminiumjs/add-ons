@@ -206,11 +206,14 @@ describe('one person', () => {
     // Before the last day is over all of it is still needed.
     expect(screen.queryByRole('checkbox', { name: /^Clear phone/ })).toBeNull();
     type('Last day at work', '2027-05-01');
+    seed('messages', [{ id: 1, contact_id: 1, status: 'sent', to_address: 'mia@example.org' }, { id: 2, contact_id: 2, status: 'sent', to_address: 'lena@example.org' }]);
     fireEvent.click(await screen.findByRole('checkbox', { name: /^Clear phone/ }));
     await screen.findByText('There are no shifts after that day.');
     await press('Has left');
     await waitFor(() => expect(rowsOf('availability').map((row) => row['id'])).toEqual([2]));
     expect([one('member_private', 1), one('person_contact', 1)]).toMatchObject([{ phone: null, under_18_until: null, hours_week: 14 }, { email: null, note: null }]);
+    // The address stood in what was sent to them, too.
+    expect(rowsOf('messages').map((row) => row['id'])).toEqual([2]);
     expect(one('person_private', 1)['full_name']).toBe('Mia Keller');
     await waitFor(() => expect(document.querySelector('[data-part="forget"]')).toBeNull());
   });
@@ -292,6 +295,38 @@ describe('one person', () => {
   it('a person who is not there says so', async () => {
     await open('/99');
     expect(text()).toContain('This is not there any more.');
+  });
+});
+
+describe('what is left of the sample', () => {
+  it('is said, and is put away for good: but whoever is real stays', async () => {
+    for (const table of ['places', 'jobs', 'people', 'members']) for (const row of rowsOf(table)) row['sample'] = 'here';
+    seed('settings', [{ ...rowsOf('settings')[0], id: 1, sample: 'here', set_up: 'done' }]);
+    seed('weeks', [{ id: 1, place_id: 1, week_of: '2027-05-03', state: 'published' }]);
+    // Of one who goes, at a shop where somebody real works too, and of one who stays.
+    seed('shifts', [shift(1, 1, '2027-05-04'), shift(2, 3, '2027-05-04')]);
+    seed('exports', [{ id: 1, state: 'ready', sample: null }]);
+    seed('export_lines', [{ id: 1, export_id: 1, member_id: 1, sample: 'away' }]);
+    seed('requests', [{ id: 1, kind: 'take', shift_id: 1, from_member: 1, state: 'asked', sample: 'away' }]);
+    seed('messages', []);
+    await open();
+    expect(document.querySelector('[data-part="invented"]')!.textContent).toBe('2 people here are invented and came with the sample.');
+    await press('Put the sample away …');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Lena H.' }));
+    await press('Put it away');
+    await waitFor(() => expect(text()).toContain('The sample is put away.'));
+    expect([one('people', 1), one('people', 2)]).toMatchObject([{ sample: 'away', active: false, user_id: null }, { sample: null, active: true, user_id: 'u-lena' }]);
+    expect(rowsOf('members').map((row) => [row['sample'], row['active']])).toEqual([['away', false], ['away', false], [null, true]]);
+    // The shop where nobody real works goes with them, and what nobody does.
+    expect(rowsOf('places').map((row) => [row['sample'], row['active']])).toEqual([[null, true], ['away', false]]);
+    expect([one('exports', 1)['sample'], one('requests', 1)['state'], one('settings', 1)['set_up']]).toEqual(['away', 'refused', 'done']);
+    expect(rowsOf('shifts').map((row) => row['state'])).toEqual(['cancelled', 'assigned']);
+    await waitFor(() => expect(document.querySelector('[data-part="invented"]')).toBeNull());
+  });
+
+  it('is said of nobody who was typed in', async () => {
+    await open();
+    expect(document.querySelector('[data-part="invented"]')).toBeNull();
   });
 });
 

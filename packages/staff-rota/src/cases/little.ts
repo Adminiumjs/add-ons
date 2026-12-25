@@ -63,6 +63,7 @@ export function littleStage(built: PostingRowsProvider, clock?: string): Little 
     return row;
   };
   const settle = (): void => {
+    for (const member of rows['members']!) member['young_until'] = rows['member_private']!.filter((one) => one['member_id'] === member['id']).at(-1)?.['under_18_until'] ?? null;
     for (const sheet of rows['sheets']!) {
       const own = rows['stints']!.filter((stint) => stint['sheet_id'] === sheet['id']);
       sheet['minutes'] = own.reduce((sum, stint) => sum + Number(stint['minutes']), 0);

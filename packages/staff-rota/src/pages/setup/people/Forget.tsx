@@ -44,7 +44,7 @@ export function Forget({ t, read, person }: { t: AddOnTranslate; read: CrewRead;
           <DialogHeader title={t('setup.forget.ask', 'Clear what is not needed of {name}?', { name: person.short })} closeLabel={t('setup.close', 'Close')} />
           <DialogBody>
             <div className="srh srs-stack">
-              <p>{t('setup.forget.what', 'Phone, e-mail, note, 18th birthday and the days this person can’t work are gone then. This cannot be taken back.')}</p>
+              <p>{t('setup.forget.what', 'Phone, e-mail, note, 18th birthday, the days this person can’t work and the list of mails to them are gone then. This cannot be taken back.')}</p>
               <p className="srh-mut">{t('setup.forget.stays', 'The name, the payroll number and the hours stay.')}</p>
             </div>
           </DialogBody>

@@ -28,15 +28,17 @@ evening. Open it and you read what it is and which number it is held against.
 You decide. If it is fine this once, press **I know**. That stays with the week,
 with your name.
 
-The numbers come from *Settings*. They are a suggestion and no legal advice.
+The numbers come from *Rota settings*. They are a suggestion and no legal advice.
 
 ## Publish
 
 **Publish** shows you once more what is marked, what is open and who has no
-account. Then everybody with a mail address and a shift gets one mail.
+account. Then everybody with a mail address and a shift gets one mail. In the
+evening it waits until seven, but whoever starts in the next hours is told at
+once.
 
-Tell the others yourself, or print the week. The page names them, and *Messages*,
-under *Settings*, shows everybody who has no mail address.
+Tell the others yourself, or print the week. The page names them, and *Messages*
+shows everybody who has no mail address.
 
 ## Change a week that is out
 
@@ -53,15 +55,18 @@ People ask for open shifts and swap with each other. You find that under
 
 Before you say yes, the page shows what it would do to the week.
 
-**Approve** gives an open shift to one person, and the others are thanked. With
-a swap, look at the week afterwards: if the page says it is not changed yet, it
+An open shift goes to one person with **Give it to …**. The others hear that it
+did not work out this time. **Approve** is for the other requests. After a swap,
+look at the week afterwards: if the page says it is not changed yet, it
 still shows the old names, and you move the two shifts yourself.
 
 ## Somebody leaves
 
-Open them under *People* and write down the last day. Their shifts after it are
-open again. Their hours stay, and whoever has an account can still read their
-own. You can clear phone, mail address and note then; that cannot be taken back.
+Open them under *People*, press *Has left* and write down the last day. Their
+shifts after it are open again and are offered to the others, not to them. Once
+the day is over they get no mail any more. Their hours stay, and whoever has an account can still read their
+own. You can clear phone, mail address, note and the list of mails to them then; that
+cannot be taken back.
 
 ## The pay file
 

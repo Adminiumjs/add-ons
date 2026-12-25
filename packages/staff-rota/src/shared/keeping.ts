@@ -6,6 +6,11 @@
  */
 import { addDays } from './time.ts';
 
+/** A shift nobody clocked is asked about for so many days: until the pay of the month before is made. */
+export const ASKED_BACK = 45;
+/** How far back open weeks are asked about; a stay without an end is asked about however old it is. */
+export const BACK = 70;
+
 /** Whether this add-on's old hours go by themselves yet: only once the manifest says how long they are kept. */
 export const REMOVES = false;
 /** From the yes to the first night in which something goes. */

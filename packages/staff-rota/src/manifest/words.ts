@@ -52,6 +52,9 @@ export const keptFrom = (rules: Doc): Doc => date('kept_from', 'Kept from', { nu
 /** A day of the row itself. */
 export const sameDay = (day: string): Doc => ({ stamp: { set: { addDays: { date: day, days: 0 } }, on: 'create', strict: true } });
 export const personal = { personal: true } as const;
+/** Invented by the sample, and once somebody has put them away, in no list any more. Empty on everything real. */
+export const OF_SAMPLE = { here: 'Of the sample', away: 'Put away' } as const;
+export const ofSample = (rules?: Doc): Doc => one('sample', 'Of the sample', OF_SAMPLE, { nullable: true, hidden: true, ...(rules === undefined ? {} : { rules }) });
 
 /** The receipts of one ledger: exactly the columns Adminium writes, and no other. */
 export const receipts = (ref: string, label: string, plural: string): Doc => ({

@@ -16,6 +16,8 @@ export interface Job {
   id: string;
   name: string;
   order: number;
+  /** It came with the sample. */
+  sample?: boolean;
 }
 /** Somebody at one place. */
 export interface AtPlace {
@@ -48,11 +50,14 @@ export interface Person {
   email: string;
   /** What a planner noted of them. */
   note: string;
+  /** Invented: they came with the sample. */
+  sample?: boolean;
   at: readonly AtPlace[];
 }
 export interface CrewPlace extends Place {
   /** Whom staff ask there. */
   contactId: string | null;
+  sample?: boolean;
 }
 export interface Crew {
   settings: DataRow | null;
@@ -80,8 +85,8 @@ export async function loadCrew(ports: SetupPorts): Promise<Crew> {
   const fullOf = new Map(full!.map((row) => [text(row['person_id']), row]));
   return {
     settings: settings![0] ?? null,
-    places: places!.filter((row) => yes(row['active'])).map((row): CrewPlace => ({ ...placeIn(row), contactId: id(row['contact_id']) })).sort((a, b) => a.name.localeCompare(b.name)),
-    jobs: jobs!.filter((row) => yes(row['active'])).map((row) => ({ id: String(row['id']), name: text(row['name']), order: Number(row['position'] ?? 0) })).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)),
+    places: places!.filter((row) => yes(row['active'])).map((row): CrewPlace => ({ ...placeIn(row), contactId: id(row['contact_id']), sample: row['sample'] === 'here' })).sort((a, b) => a.name.localeCompare(b.name)),
+    jobs: jobs!.filter((row) => yes(row['active'])).map((row) => ({ id: String(row['id']), name: text(row['name']), order: Number(row['position'] ?? 0), sample: row['sample'] === 'here' })).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)),
     people: people!
       .map((row): Person => {
         const own = fullOf.get(String(row['id']));
@@ -99,6 +104,7 @@ export async function loadCrew(ports: SetupPorts): Promise<Crew> {
           contactId: contact === undefined ? null : String(contact['id']),
           email: text(contact?.['email']),
           note: text(contact?.['note']),
+          sample: row['sample'] === 'here',
           at: (ofPerson.get(String(row['id'])) ?? []).map((member): AtPlace => {
             const detail = detailOf.get(String(member['id']));
             const pay = payOf.get(String(member['id']));
@@ -236,44 +242,49 @@ export async function shiftsAfter(week: WeekPorts, places: readonly Place[], mem
   const weeks = new Map((await week.list('weeks', [{ column: 'id', op: 'in', value: [...new Set(shifts.map((shift) => shift.weekId))] }])).map((row) => [String(row['id']), weekIn(row)]));
   return shifts.flatMap((shift) => (weeks.has(shift.weekId) ? [{ shift, week: weeks.get(shift.weekId)! }] : []));
 }
-const openUp = async (week: WeekPorts, freed: readonly Freed[]): Promise<void> => {
-  for (const one of freed) await changeShift(week, one.week, one.shift, { memberId: null });
+const openUp = async (week: WeekPorts, freed: readonly Freed[], personId: string): Promise<void> => {
+  for (const one of freed) await changeShift(week, one.week, one.shift, { memberId: null }, [], personId);
 };
 
 /**
  * Somebody's last day. The day first, so that nobody gives them another shift
- * meanwhile; then the shifts after it are open; and once the day is over, no
- * place and no PIN are theirs here. Their own hours they go on reading. Cut short, it goes on where it
- * stopped when it is pressed again.
+ * meanwhile. Once it is over, no place and no PIN are theirs here, and no mail
+ * goes to them any more: that before their shifts are open, or they would be
+ * offered them. Their own hours they go on reading. Cut short, it goes on
+ * where it stopped when it is pressed again.
  */
 export async function leave(ports: SetupPorts, week: WeekPorts, crew: Crew, person: Person, day: string, today: string): Promise<number> {
   if (person.leftOn !== day) await ports.update('people', person.id, { left_on: day });
   const freed = await shiftsAfter(week, crew.places, person.at, day);
-  await openUp(week, freed);
   if (day < today) await close(ports, person);
+  await openUp(week, freed, person.id);
   return freed.length;
 }
 export const close = (ports: SetupPorts, person: Pick<Person, 'id' | 'at'>): Promise<void> =>
   letGo({ members: (id, values) => ports.update('members', id, values), people: (id, values) => ports.update('people', id, values) }, { personId: person.id, members: here(person).map((one) => one.id) });
 /** What is kept of somebody and is needed for nothing once they have left. The hours stay, and so do the name and the number payroll knows them by. */
-export type Personal = { what: readonly ('phone' | 'email' | 'note' | 'birthday' | 'cannot')[]; cannot: readonly string[] };
+export type Personal = { what: readonly ('phone' | 'email' | 'note' | 'birthday' | 'cannot')[]; cannot: readonly string[]; /** Mails that went to them: each says where, and what was sent stays as it was sent or goes. */ mails: readonly string[] };
 export async function personalOf(ports: Pick<SetupPorts, 'list'>, person: Person): Promise<Personal> {
   const cannot = person.at.length === 0 ? [] : (await ports.list('availability', [{ column: 'member_id', op: 'in', value: person.at.map((one) => key(one.id)) }])).map((row) => String(row['id']));
+  const mails = person.contactId === null ? [] : (await ports.list('messages', [{ column: 'contact_id', op: 'eq', value: key(person.contactId) }])).map((row) => String(row['id']));
   return {
     what: [
       ...(person.at.some((one) => one.phone !== '') ? ['phone' as const] : []),
-      ...(person.email === '' ? [] : ['email' as const]),
+      ...(person.email === '' && mails.length === 0 ? [] : ['email' as const]),
       ...(person.note === '' ? [] : ['note' as const]),
       ...(person.at.some((one) => one.under18Until !== null) ? ['birthday' as const] : []),
       ...(cannot.length === 0 ? [] : ['cannot' as const]),
     ],
     cannot,
+    mails,
   };
 }
 export async function forget(ports: SetupPorts, person: Person): Promise<void> {
   for (const at of person.at) if (at.detailId !== null && (at.phone !== '' || at.under18Until !== null)) await ports.update('member_private', at.detailId, { phone: null, under_18_until: null });
   if (person.contactId !== null && (person.email !== '' || person.note !== '')) await ports.update('person_contact', person.contactId, { email: null, note: null });
-  for (const id of (await personalOf(ports, person)).cannot) await ports.remove('availability', id);
+  const { cannot, mails } = await personalOf(ports, person);
+  for (const id of cannot) await ports.remove('availability', id);
+  for (const id of mails) await ports.remove('messages', id);
 }
 /** Whose last day is over and who is still here: said once, on the next look at the list. */
 export const overdue = (crew: Crew, today: string): readonly Person[] => crew.people.filter((one) => one.active && one.leftOn !== null && one.leftOn < today);
@@ -282,9 +293,9 @@ export async function isBack(ports: SetupPorts, person: Person, placeIds: readon
   for (const at of person.at) if (!at.active && placeIds.includes(at.placeId)) await ports.update('members', at.id, { active: true });
 }
 /** Not at this place any more, from today on: what is still to come there is open. */
-export async function leavePlace(ports: SetupPorts, week: WeekPorts, crew: Crew, at: AtPlace, today: string): Promise<number> {
+export async function leavePlace(ports: SetupPorts, week: WeekPorts, crew: Crew, person: Person, at: AtPlace, today: string): Promise<number> {
   const freed = await shiftsAfter(week, crew.places, [at], today);
   await ports.update('members', at.id, { active: false });
-  await openUp(week, freed);
+  await openUp(week, freed, person.id);
   return freed.length;
 }

@@ -3,7 +3,7 @@
  * place, and everything that is theirs hangs on that row: what they are at
  * one place says nothing about another.
  */
-import { account, bool, clockTime, date, empty, fk, follows, int, madeAt, moment, one, personal, pk, receiptOf, taken, text, words, type Doc } from '../words.ts';
+import { account, bool, clockTime, date, empty, fk, follows, int, madeAt, moment, ofSample, one, personal, pk, receiptOf, taken, text, words, type Doc } from '../words.ts';
 
 /** Seen by the colleagues of the person's places: a short name and a colour, nothing else. */
 const people: Doc = {
@@ -30,6 +30,7 @@ const people: Doc = {
     bool('active', 'Works here', true),
     // The planner's to read: a lead reads it of the people at their place, in `members`.
     date('left_on', 'Last day at work', empty),
+    ofSample(),
     madeAt,
   ],
 };
@@ -74,6 +75,9 @@ const members: Doc = {
     date('changed_day', 'Day a lead changed', empty),
     int('changed_minutes', 'Minutes that day', empty),
     text('changed_why', 'Why it was changed', 200, empty),
+    ofSample(),
+    // Beside the person for the ledger, which reads the place in its stead: it takes a break and a day from it.
+    date('young_until', 'Under 18 until', { ...empty, hidden: true, rules: { rollup: { from: 'member_private', via: 'member_id', latest: { of: 'under_18_until', by: 'id' } } } }),
     madeAt,
   ],
 };
@@ -113,8 +117,21 @@ const personContact: Doc = {
     text('language', 'Language of the mails', 12, empty),
     // What a shop has to be able to show it said goes out whatever stands here.
     bool('mails', 'Mails about open shifts and swaps', true),
+    // The same said as a number, 1 or nothing: what a link can be matched by.
+    int('no_offers', 'Wants no offers, as a number', { ...empty, hidden: true }),
     date('started_on', 'Started on', empty),
     text('note', 'Note', 500, { ...empty, rules: personal }),
+    // Whoever has left is told nothing any more.
+    bool('here', 'Works here', true, { nullable: true, hidden: true, rules: follows('person_id', 'active') }),
+    /*
+     * An offer that waits for the morning looks once more whether somebody
+     * still wants it. Adminium leaves a person out where a link of theirs and
+     * a link of the offer name the same row: the one row of the settings,
+     * which an offer always names, and a person only while they want no offers.
+     * `self_id` is written with it, and can name nobody else.
+     */
+    fk('self_id', 'Themselves', 'person_contact', { ...empty, hidden: true, rules: { linkable: { same: [{ column: 'person_id', as: 'person_id' }] } } }),
+    fk('no_offers_id', 'Wants no offers', 'settings', { ...empty, hidden: true, rules: { linkBy: { table: 'settings', on: [{ column: 'only', equals: 'no_offers' }] } } }),
   ],
 };
 
@@ -149,7 +166,7 @@ const memberJobs: Doc = {
   unique: [['member_id', 'job_id']],
   belongs: [{ via: 'member_id' }],
   columns: [pk, fk('member_id', 'Membership', 'members'), fk('job_id', 'Job', 'jobs'),
-    // The place and the job as one word, which a shift has too: whoever can be asked for it (`shifts.fits_whom`).
+    // The place and the job as one word, which an offer of open shifts has too: whoever can be asked (`offers.fits_whom`).
     fk('place_id', 'Place', 'places', { ...empty, hidden: true, rules: taken('member_id', 'place_id') }),
     int('place_no', 'Place, as a number', { ...empty, hidden: true, rules: taken('place_id', 'id') }),
     int('job_no', 'Job, as a number', { ...empty, hidden: true, rules: taken('job_id', 'id') }),

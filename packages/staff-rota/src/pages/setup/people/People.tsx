@@ -15,6 +15,7 @@ import { Chip } from '../parts.tsx';
 import { useCrew } from '../use-crew.ts';
 import { BringList } from './BringList.tsx';
 import { FaceOf, SetupFrame } from './frame.tsx';
+import { Invented } from './Invented.tsx';
 import { NewPerson } from './NewPerson.tsx';
 
 const MANY = 15;
@@ -97,6 +98,7 @@ export function People({ t }: { t: AddOnTranslate }): ReactNode {
         return (
           <>
             {closed.length === 0 ? null : <Banner icon="log-out">{t('setup.closed', 'The last day is over for {names}. They have no place and no PIN here any more; their hours stay, and they can still read them.', { names: listed(t, closed) })}</Banner>}
+            <Invented t={t} read={read} crew={all} onSaid={speak} />
             {waiting === 0 ? null : (
               <Banner icon="circle-question-mark" action={<Btn onClick={() => void go({ to: under(PEOPLE, 'away') })}>{t('setup.who', 'Say who it is')}</Btn>}>
                 {t('setup.waiting', '{count, plural, one {Somebody is away whom nobody here is linked to yet.} other {# people are away whom nobody here is linked to yet.}}', { count: waiting })}

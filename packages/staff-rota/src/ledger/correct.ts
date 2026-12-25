@@ -6,7 +6,7 @@
 import type { PostingInput, PostingOutput, PostingReason } from '@adminium/add-on-contracts';
 
 import { dayAt, HOUR, isoOf, MINUTE, momentOf, weekOf, addDays } from '../shared/time.ts';
-import { membersOf, momentsOf, same, sheetsOf, shiftsOf, stintsOf, type Id } from './read.ts';
+import { membersOf, momentsOf, placesOf, same, sheetsOf, shiftsOf, stintsOf, type Id } from './read.ts';
 import { lengthOf, shiftFor } from './replay.ts';
 import { under18By } from './tap.ts';
 import { Writing, type Times } from './write.ts';
@@ -63,5 +63,6 @@ export function correct(input: PostingInput): PostingOutput {
     }
     if (Object.keys(set).length > 0) writing.update('members', one.id, set);
   }
+  writing.clocked(placesOf(input, moment), member.placeId, momentOf(input.now));
   return writing.answer();
 }
