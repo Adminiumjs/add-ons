@@ -158,7 +158,7 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     const [, two, three] = mornings as [Round, Round, Round];
     const stops = await Promise.all([1, 2, 3, 4].map((n) => typed({ name: `Both ${String(n)}`, line1: `Am Markt ${String(n)}` })));
     const [a, c] = await Promise.all([acts.putStops(planner!, two, [], stops, when), acts.putStops(second!, three, [], stops, when)]);
-    expect(a.on.length + c.on.length).toBe(4);
+    expect(a.on.length + c.on.length, JSON.stringify([...a.missed, ...c.missed].map((one) => [one.stop.id, one.error.code]))).toBe(4);
     expect([...a.missed, ...c.missed].map((one) => acts.movedOn(one.error))).toEqual([true, true, true, true]);
     const now = await stopsNow(stops.map((one) => one.id));
     for (const stop of a.on) expect(now.find((one) => one.id === stop.id)!.runId).toBe(two.id);

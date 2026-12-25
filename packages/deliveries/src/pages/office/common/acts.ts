@@ -24,12 +24,16 @@ export class Meanwhile extends Error {
 const MOVED = new Set(['STATE_MOVE_REFUSED', 'ROW_CHANGED', 'WRITE_CONFLICT', 'NOT_FOUND', 'CONFLICT']);
 export const movedOn = (error: DataError | undefined): boolean => error !== undefined && MOVED.has(error.code);
 
-/** One change of one row, made only while the row is in the state it was seen in. */
+const TURNS = 4;
+/** One change of one row, made only while the row is in the state it was seen in. Two saves that only stood in each other's way wrote nothing: they are made again, or a stop two people wanted would end up with neither. */
 async function change(ports: Ports, table: 'stops' | 'runs' | 'late_acts', id: string, values: Values, from: string): Promise<void> {
-  const [done] = await ports.changeEach(table, [id], values, from);
-  if (done?.ok === true) return;
-  if (done?.error === undefined) throw new Refusal({ code: 'RATE_LIMITED', message: '' });
-  throw new Refusal(done.error);
+  for (let turn = 1; ; turn += 1) {
+    const [done] = await ports.changeEach(table, [id], values, from);
+    if (done?.ok === true) return;
+    if (done?.error === undefined) throw new Refusal({ code: 'RATE_LIMITED', message: '' });
+    if (done.error.code !== 'WRITE_CONFLICT' || turn === TURNS) throw new Refusal(done.error);
+    await new Promise((go) => setTimeout(go, turn * (40 + Math.random() * 80)));
+  }
 }
 
 /** Many at once, a few beside each other. */

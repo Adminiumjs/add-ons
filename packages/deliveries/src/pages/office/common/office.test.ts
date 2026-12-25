@@ -124,6 +124,19 @@ describe('what is asked of Adminium', () => {
     await acts.setOrder(ports, [1, 2, 3].map((id) => stop(id, { position: id, state: 'planned' })), ['1', '3', '2']);
     expect(saves.map((one) => [one.keys[0], one.values['position']])).toEqual([['3', 2], ['2', 3]]);
   });
+  it('makes a save again that only stood in another one’s way, and gives up in the end', async () => {
+    const said = (times: number): { ports: Ports; count: () => number } => {
+      let turn = 0;
+      return { count: () => turn, ports: asked({ changeEach: async (_table, keys) => keys.map((key) => ((turn += 1) <= times ? { key, ok: false, error: { code: 'WRITE_CONFLICT', message: '' } as never } : { key, ok: true })) }).ports };
+    };
+    const round = roundIn({ id: 1, name: 'Round 1', day: '2027-03-11', state: 'planning', starts_at: '2027-03-11T08:00:00Z' });
+    const when = { zone: 'Europe/Berlin', now: Date.parse('2027-03-11T06:00:00Z') };
+    const [soon, never] = [said(2), said(99)];
+    expect((await acts.putStops(soon.ports, round, [], [stop(1)], when)).on).toHaveLength(1);
+    expect(soon.count()).toBe(3);
+    expect((await acts.putStops(never.ports, round, [], [stop(1)], when)).missed.map((one) => one.error.code)).toEqual(['WRITE_CONFLICT']);
+    expect(never.count()).toBe(4);
+  });
   it('says that somebody else was there first', async () => {
     const { ports } = asked({ changeEach: async (_table, keys) => keys.map((key) => ({ key, ok: false, error: { code: 'STATE_MOVE_REFUSED', message: '' } as never })) });
     await expect(acts.setOrder(ports, [stop(1, { position: 1 }), stop(2, { position: 2 })], ['2', '1'])).rejects.toBeInstanceOf(acts.Meanwhile);
