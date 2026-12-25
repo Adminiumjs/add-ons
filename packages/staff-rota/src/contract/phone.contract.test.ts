@@ -391,7 +391,7 @@ describe.each(ENGINES)('the phone: %s', (engine) => {
     expect(after).toMatchObject([{ outAt: later, minutes: stay!.minutes + 25, corrected: true }]);
     const versions = versionsIn(await ports.ask(ask.versions(everyId(me), [stay!.id])));
     expect(beforeOf(versions, applied!)).toMatchObject({ outAt: stay!.outAt, minutes: stay!.minutes });
-    expect(differenceText(((_key: string, text: string, given: Record<string, string>) => text.replace('{change}', given['change'] ?? '')) as never, ZONE, beforeOf(versions, applied!), applied!)).toBe('Out 15:50 → 16:15');
+    expect(differenceText(((_key: string, text: string, given: Record<string, string>) => text.replace(/\{(\w+)\}/g, (all, name: string) => given[name] ?? all)) as never, ZONE, beforeOf(versions, applied!), applied!)).toBe('Out 15:50 → 16:15');
     const pieces = piecesOf(WEEK, await ports.ask(ask.sheets(everyId(me), WEEK)), after, [applied!]);
     expect(pieces).toMatchObject([{ state: 'open', minutes: stay!.minutes + 25 }]);
   });
