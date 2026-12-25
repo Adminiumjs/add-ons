@@ -7,7 +7,8 @@
  * move, so all of it is out of the driver's reach at once; `drove_id` keeps
  * for the office who it was.
  */
-import { choice, createdAt, day, empty, en, fk, int, isLate, moment, pk, stamped, becomes, text, worked, type Doc } from './build.ts';
+import { HAS_GONE } from '../shared/stages.ts';
+import { all, choice, createdAt, day, empty, en, fk, int, isLate, moment, pk, stamped, becomes, text, worked, type Doc } from './build.ts';
 
 /** Hours after which a finished round leaves the driver's phone, and after which a forgotten one is closed. */
 export const CLOSED_AFTER_HOURS = 12;
@@ -81,6 +82,18 @@ export const runs: Doc = {
     int('stops_failed', 'Not delivered', { nullable: true, rules: { rollup: { from: 'stops', via: 'run_id', count: true, where: { column: 'state', eq: 'failed' } } } }),
     text('end_reason', 'Ended before every stop was answered for, because', 300, empty),
     worked('may_end', 'May be ended', { if: [{ gt: [{ coalesce: ['stops_open', 0] }, 0] }, { if: [{ isNull: 'end_reason' }, 0, 1] }, 1] }),
+    /**
+     * What its driver was told last, written as the mail to them has gone: a round planned back and forth writes to
+     * nobody twice, and one that goes back to somebody who had it before is news again. The day of the round while a mail is due, `HAS_GONE` once it went.
+     */
+    day('driver_mail', 'Mail to the driver', stamped({ addDays: { date: 'starts_at', days: 0 } }, { columns: ['state', 'driver_id', 'vehicle_id', 'starts_at'] })),
+    text('told_driver', 'Driver who was told', 36, { nullable: true, rules: { staff: true, stamp: { set: { copy: 'driver_id' }, on: becomes('driver_mail', HAS_GONE) } } }),
+    fk('told_vehicle', 'Vehicle the driver was told', 'vehicles', stamped({ copy: 'vehicle_id' }, becomes('driver_mail', HAS_GONE))),
+    moment('told_start', 'Start the driver was told', stamped({ copy: 'starts_at' }, becomes('driver_mail', HAS_GONE))),
+    // 0 for nothing, 1 for a round that is new to its driver, 2 for one with another van or another start.
+    worked('driver_news', 'Not told to the driver yet', {
+      if: [{ same: ['told_driver', 'driver_id'] }, { if: [all({ same: ['told_vehicle', 'vehicle_id'] }, { lte: [{ hoursBetween: ['told_start', 'starts_at'] }, 0] }), 0, 2] }, 1],
+    }),
     { ref: 'route', type: 'json', nullable: true, label: en('Way, as last worked out') },
     createdAt,
   ],

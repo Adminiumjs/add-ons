@@ -38,12 +38,12 @@ const milk = line({ name: 'Milk', quantity: '2', unit: 'l', note: null }, { line
 const inserted = (more: Row): PostingOutput['rows'][number] => ({ op: 'insert', table: 'stops', line: '', values: { reference: '1042', language: null, currency: null, package_count: null, source_table: 'counter:orders', source_row: '7', turn: 1, state: 'waiting', needs_look: false, ...more } });
 const changed = (set: Row, table = 'stops', id = 11, of = ''): PostingOutput['rows'][number] => ({ op: 'update', table, line: of, key: { id }, set });
 
-const round = (what: string, stops: Row[], more: Row = {}, state = 'out'): PostingInput => base('rounds', 'round', { source: { table: 'deliveries:runs', row: '3' }, lines: [line({ what })], reads: { run: [run(state, more)], stops } });
+const round = (what: string, stops: Row[], more: Row = {}, state = 'out'): PostingInput => base('rounds', 'round', { source: { table: 'deliveries:runs', row: '3' }, lines: [line({ what })], reads: { run: [run(state, more)], stops, set: [{ id: 1, show_ahead: true }] } });
 const ended = (inputs: PostingLine['inputs'], reads: PostingInput['reads']): PostingInput => base('rounds', 'end', { source: { table: 'deliveries:handovers', row: '5' }, lines: [line({ stop: 11, how: null, reason: null, ...inputs })], reads: { stop: [stop({ state: 'delivered' })], handover: [], attempt: [], reason: [], ...reads } });
 
 const HAND: Row = { id: 5, by_id: 'ali', by_office: false, said_at: '2027-03-04T09:10:00.000Z', received_at: '2027-03-04T09:10:02.000Z' };
 const doubted = (of: Row | null, act: Row = {}, handovers: Row[] = [HAND]): PostingInput => base('rounds', 'doubt', { source: { table: 'deliveries:late_acts', row: '9' }, lines: [line({ stop: 11 })], reads: { act: [{ id: 9, stop_ref: 11, by_id: 'ali', said_at: '2027-03-04T09:19:00.000Z', received_at: NOW, ...act }], stop: of === null ? [] : [of], handovers: of === null ? [] : handovers } });
-const IN_DOUBT = changed({ state: 'in_doubt', ended_at: null, outcome: null });
+const IN_DOUBT = changed({ state: 'in_doubt', ended_at: null, outcome: null, ended_how: null });
 
 export const CASES: readonly Case[] = [
   { name: 'an order packed is a stop nobody has yet', input: handOver({ language: 'de-DE', currency: 'eur', package_count: 2 }, []), expect: { rows: [inserted({ language: 'de-DE', currency: 'EUR', package_count: 2 })] } },
@@ -77,8 +77,29 @@ export const CASES: readonly Case[] = [
 
   { name: 'let out: each stop is told once', input: round('released', [stop({ state: 'planned' }), stop({ id: 12, state: 'planned', released_at: '2027-03-03T10:00:00.000Z' }), stop({ id: 13, state: 'withdrawn' })], {}, 'ready'), expect: { rows: [changed({ released_at: NOW })] } },
   { name: 'taken back into the yard: who was told stays told', input: { ...round('released', [stop({ state: 'planned', released_at: NOW })], {}, 'planning'), phase: 'reverse' }, expect: { rows: [] } },
-  { name: 'left: each stop is on the van and its customer hears it', input: round('left', [stop({ state: 'planned' }), stop({ id: 12, state: 'planned', recalled: true })]), expect: { rows: [changed({ loaded_at: NOW, left_news_at: NOW })] } },
-  { name: 'left more than an hour ago, says a phone that had no line: on the van, and no message', input: round('left', [stop({ state: 'planned' })], { left_fresh: 0 }), expect: { rows: [changed({ loaded_at: NOW })] } },
+  { name: 'left: each stop is on the van and its customer hears it', input: round('left', [stop({ state: 'planned' }), stop({ id: 12, state: 'planned', recalled: true })]), expect: { rows: [changed({ loaded_at: NOW, left_news_at: NOW, before: 0 })] } },
+  {
+    name: 'left: each customer reads how many come first, and nobody a number above eleven',
+    input: round('left', [stop({ id: 40, state: 'planned', position: 2 }), stop({ id: 41, state: 'planned', position: 1 }), stop({ id: 42, state: 'planned', position: 3, recalled: true }), ...Array.from({ length: 12 }, (_, at) => stop({ id: 50 + at, state: 'planned', position: 4 + at }))]),
+    expect: { rows: [[40, 1], [41, 0], ...Array.from({ length: 12 }, (_, at) => [50 + at, Math.min(2 + at, 11)])].map(([id, before]) => changed({ loaded_at: NOW, left_news_at: NOW, before: before! }, 'stops', id)) },
+  },
+  { name: 'left more than an hour ago, says a phone that had no line: on the van, and no message', input: round('left', [stop({ state: 'planned' })], { left_fresh: 0 }), expect: { rows: [changed({ loaded_at: NOW, before: 0 })] } },
+  { name: 'let out again before the day went out, or with another window: told then', input: round('released', [stop({ state: 'planned', released_at: '2027-03-03T10:00:00.000Z', day_news: 1 }), stop({ id: 12, state: 'planned', released_at: '2027-03-03T10:00:00.000Z', day_news: 0 })], {}, 'ready'), expect: { rows: [changed({ released_at: NOW })] } },
+  {
+    name: 'handed over: only those whose number moves are written, and none that stands before',
+    input: ended({ how: 'door' }, {
+      stop: [stop({ state: 'delivered', run_id: 3, run_state: 'out', position: 2 })],
+      handover: [{ id: 5, said_at: '2027-03-04T09:19:00.000Z' }],
+      set: [{ id: 1, show_ahead: 1 }],
+      stops: [stop({ state: 'delivered', position: 2, before: 1 }), stop({ id: 12, state: 'planned', position: 1, before: 0 }), stop({ id: 13, state: 'on_way', position: 3, before: 2 }), ...Array.from({ length: 11 }, (_, at) => stop({ id: 20 + at, state: 'planned', position: 4 + at, before: Math.min(3 + at, 11) }))],
+    }),
+    expect: { rows: [changed({ ended_at: '2027-03-04T09:19:00.000Z', outcome: 'door', ended_how: 'door' }), changed({ before: 1 }, 'stops', 13), ...Array.from({ length: 8 }, (_, at) => changed({ before: 2 + at }, 'stops', 20 + at)), changed({ before: 10 }, 'stops', 28)] },
+  },
+  {
+    name: 'a shop that does not show how many come first keeps no number',
+    input: ended({ how: 'door' }, { stop: [stop({ state: 'delivered', run_state: 'out', position: 1 })], handover: [], set: [{ id: 1, show_ahead: false }], stops: [stop({ id: 12, state: 'planned', position: 2, before: 1 }), stop({ id: 13, state: 'planned', position: 3, before: null })] }),
+    expect: { rows: [changed({ ended_at: NOW, outcome: 'door', ended_how: 'door' }), changed({ before: null }, 'stops', 12)] },
+  },
   { name: 'back: what was called back is with the shop again', input: round('over', [stop({ state: 'planned', recalled: true }), stop({ id: 12, state: 'failed', recalled: true }), stop({ id: 13, state: 'delivered', recalled: true }), stop({ id: 14, state: 'failed' })], {}, 'done'), expect: { rows: [changed({ state: 'withdrawn' }), changed({ state: 'withdrawn' }, 'stops', 12)] } },
 
   {
@@ -112,8 +133,8 @@ export const CASES: readonly Case[] = [
   { name: 'the office had answered already', input: doubted(stop({ state: 'failed' })), expect: { rows: [] } },
   { name: 'a number that is no stop', input: doubted(null), expect: { rows: [] } },
 
-  { name: 'handed over: when the phone says, and how', input: ended({ how: 'neighbour' }, { handover: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'neighbour' })] } },
-  { name: 'a phone ahead of its time is not believed', input: ended({ how: 'door' }, { handover: [{ id: 5, said_at: '2031-01-01T00:00:00.000Z', ahead: 1 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'door' })] } },
-  { name: 'not delivered: the reason, by its short name', input: ended({ reason: 2 }, { attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], handover: [{ id: 5, said_at: '2027-01-01T00:00:00.000Z', ahead: 0 }], reason: [{ id: 2, code: 'no_access', name: 'Could not get in' }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'no_access' })] } },
-  { name: 'not delivered: a reason the shop wrote itself', input: ended({ reason: 9 }, { attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], reason: [{ id: 9, code: null, name: 'Dog in the yard' }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'Dog in the yard' })] } },
+  { name: 'handed over: when the phone says, and how', input: ended({ how: 'neighbour' }, { handover: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'neighbour', ended_how: 'neighbour' })] } },
+  { name: 'a phone ahead of its time is not believed', input: ended({ how: 'door' }, { handover: [{ id: 5, said_at: '2031-01-01T00:00:00.000Z', ahead: 1 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'door', ended_how: 'door' })] } },
+  { name: 'not delivered: the reason, by its short name', input: ended({ reason: 2 }, { attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], handover: [{ id: 5, said_at: '2027-01-01T00:00:00.000Z', ahead: 0 }], reason: [{ id: 2, code: 'no_access', name: 'Could not get in' }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'no_access', ended_how: 'no_access' })] } },
+  { name: 'not delivered: a reason the shop wrote itself', input: ended({ reason: 9 }, { attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], reason: [{ id: 9, code: null, name: 'Dog in the yard' }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'Dog in the yard', ended_how: 'other' })] } },
 ];

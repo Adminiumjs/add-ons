@@ -144,7 +144,8 @@ export async function setOrder(ports: Ports, stops: readonly Stop[], ids: readon
     const stop = stops.find((one) => one.id === id);
     if (stop === undefined || stop.position === places[at]) return;
     try {
-      await change(ports, 'stops', stop.id, { position: places[at]! }, stop.state);
+      // How many come before it is counted anew at the next door.
+      await change(ports, 'stops', stop.id, { position: places[at]!, ...(stop.runState === 'out' ? { before: null } : {}) }, stop.state);
     } catch (caught) {
       if (!movedOn(refusalOf(caught))) throw caught;
       lost = true;
@@ -354,7 +355,7 @@ export async function changeAddress(ports: Ports, stop: Stop, next: Pick<Typed, 
 export const changeWindow = (ports: Ports, stop: Stop, from: number | null, to: number | null, now: number): Promise<unknown> =>
   ports.update('stops', stop.id, { window_from: from === null ? null : iso(from), window_to: to === null ? null : iso(to), ...(stop.releasedAt === null ? {} : { released_at: iso(now), changed_at: iso(now) }) });
 /** The mail with the day and the link goes out once more. */
-export const tellAgain = (ports: Ports, stop: Stop, now: number): Promise<unknown> => ports.update('stops', stop.id, { released_at: iso(now) });
+export const tellAgain = (ports: Ports, stop: Stop, now: number): Promise<unknown> => ports.update('stops', stop.id, { asked_at: iso(now) });
 export const cancelStop = (ports: Ports, stop: Stop): Promise<void> => change(ports, 'stops', stop.id, { state: 'cancelled' }, stop.state);
 
 export interface Answer {

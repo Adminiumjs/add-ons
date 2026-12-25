@@ -14,7 +14,7 @@ describe('putting a stop on a round, and taking it off', () => {
   it('takes the state back before the round, and leaves nothing of the round behind', () => {
     const [first, second] = takeOff({ state: 'planned' }, { wanted_day: '2027-03-05' });
     expect(first).toEqual({ state: 'waiting' });
-    expect(second).toEqual({ run_id: null, position: null, released_at: null, loaded_at: null, left_news_at: null, on_way_said_at: null, told_delivered: false, ended_at: null, outcome: null, wanted_day: '2027-03-05' });
+    expect(second).toEqual({ run_id: null, position: null, released_at: null, loaded_at: null, left_news_at: null, before: null, on_way_said_at: null, told_delivered: false, ended_at: null, outcome: null, ended_how: null, wanted_day: '2027-03-05' });
     expect(takeOff({ state: 'waiting' })).toHaveLength(1);
     expect(moveTo({ state: 'planned' }, { id: 4, state: 'out' }, 1, NOW)).toHaveLength(4);
   });

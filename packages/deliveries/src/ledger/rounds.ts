@@ -6,10 +6,27 @@
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { HOLDS_PEOPLE, MARKED } from '../shared/forget.ts';
+import { MANY_AHEAD } from '../shared/stages.ts';
 import { heardIn, inOrder, lastOf } from '../shared/order-of-acts.ts';
-import { isYes, type Read, safely, same } from './book.ts';
+import { ENDS } from '../status/news.ts';
+import { type Book, isYes, type Read, safely, same } from './book.ts';
 
 const isOpen = (stop: Read): boolean => (stop['state'] === 'planned' || stop['state'] === 'on_way') && !isYes(stop['recalled']);
+
+/**
+ * How many stops of the round come before each, for the customer's page: the
+ * open ones that stand earlier, and never a number above "more than ten", so
+ * that no more is written than is shown. One called back or in doubt holds
+ * nobody up. A shop that does not show it keeps none.
+ */
+function ahead(book: Book, stops: Read[], over?: Read): Map<Read, number | null> {
+  const shown = isYes(book.read('set')[0]?.['show_ahead']);
+  const open = stops.filter((stop) => isOpen(stop) && !(over !== undefined && same(stop['id'], over['id'])));
+  const place = (stop: Read): number => (stop['position'] === null || stop['position'] === undefined ? Infinity : Number(stop['position']));
+  open.sort((a, b) => (place(a) === place(b) ? Number(a['id']) - Number(b['id']) : place(a) < place(b) ? -1 : 1));
+  return new Map(open.map((stop, at) => [stop, shown ? Math.min(at, MANY_AHEAD) : null]));
+}
+const isNews = (stop: Read, before: number | null): boolean => !same(stop['before'], before);
 
 export function round(input: PostingInput): PostingOutput {
   // Taken back into the yard: who was told the day keeps it. A stop whose day or window changes has `released_at` emptied by the page that changes it.
@@ -19,10 +36,12 @@ export function round(input: PostingInput): PostingOutput {
     const run = book.read('run')[0];
     if (line === undefined || run === undefined) return;
     const what = String(line.inputs['what']);
+    const before = what === 'left' ? ahead(book, book.read('stops')) : new Map<Read, number | null>();
     for (const stop of book.read('stops')) {
-      if (what === 'released' && isOpen(stop) && (stop['released_at'] ?? null) === null) book.update(line, 'stops', stop, { released_at: input.now });
+      // Not let out yet, or taken back into the yard before its customer heard of it, or with another window since.
+      if (what === 'released' && isOpen(stop) && ((stop['released_at'] ?? null) === null || isYes(stop['day_news']))) book.update(line, 'stops', stop, { released_at: input.now });
       if (what === 'left' && isOpen(stop) && (stop['loaded_at'] ?? null) === null) {
-        book.update(line, 'stops', stop, { loaded_at: input.now, ...(Number(run['left_fresh'] ?? 1) === 1 ? { left_news_at: input.now } : {}) });
+        book.update(line, 'stops', stop, { loaded_at: input.now, ...(Number(run['left_fresh'] ?? 1) === 1 ? { left_news_at: input.now } : {}), ...(isNews(stop, before.get(stop) ?? null) ? { before: before.get(stop) ?? null } : {}) });
       }
       // Back in the yard: what was called back out there is now with the shop.
       if (what === 'over' && isYes(stop['recalled']) && ['planned', 'on_way', 'in_doubt', 'failed'].includes(String(stop['state']))) book.update(line, 'stops', stop, { state: 'withdrawn' });
@@ -40,10 +59,10 @@ export function end(input: PostingInput): PostingOutput {
     const reason = book.read('reason')[0];
     // The phone's moment, unless its clock runs ahead of everybody's.
     const said = row === undefined || isYes(row['ahead']) ? null : (row['said_at'] ?? null);
-    book.update(line, 'stops', stop, {
-      ended_at: said ?? input.now,
-      outcome: how === null ? String(reason?.['code'] ?? reason?.['name'] ?? '') || null : String(how as string),
-    });
+    const outcome = how === null ? String(reason?.['code'] ?? reason?.['name'] ?? '') || null : String(how as string);
+    book.update(line, 'stops', stop, { ended_at: said ?? input.now, outcome, ended_how: outcome !== null && Object.hasOwn(ENDS, outcome) ? outcome : 'other' });
+    if (stop['run_state'] !== 'out') return;
+    for (const [other, before] of ahead(book, book.read('stops'), stop)) if (isNews(other, before)) book.update(line, 'stops', other, { before });
   });
 }
 
@@ -80,6 +99,6 @@ export function doubt(input: PostingInput): PostingOutput {
     if (isYes(last['by_office']) || (last['by_id'] ?? null) === null || !same(last['by_id'], act['by_id'])) return;
     const [then, now] = [heardIn(last), heardIn(act)];
     if (inOrder(then, now) > 0 || now.receivedAt - then.receivedAt > DOUBTED_WITHIN_DAYS * 86_400_000) return;
-    book.update(line, 'stops', stop, { state: 'in_doubt', ended_at: null, outcome: null });
+    book.update(line, 'stops', stop, { state: 'in_doubt', ended_at: null, outcome: null, ended_how: null });
   });
 }

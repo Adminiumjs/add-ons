@@ -1616,6 +1616,146 @@
             }
           },
           {
+            "ref": "driver_mail",
+            "type": "date",
+            "label": {
+              "en-US": "Mail to the driver"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "starts_at",
+                    "days": 0
+                  }
+                },
+                "on": {
+                  "columns": [
+                    "state",
+                    "driver_id",
+                    "vehicle_id",
+                    "starts_at"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "told_driver",
+            "type": "text",
+            "maxLength": 36,
+            "label": {
+              "en-US": "Driver who was told"
+            },
+            "nullable": true,
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": {
+                  "copy": "driver_id"
+                },
+                "on": {
+                  "column": "driver_mail",
+                  "values": [
+                    "1970-01-01"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "told_vehicle",
+            "type": "fk",
+            "references": "vehicles",
+            "label": {
+              "en-US": "Vehicle the driver was told"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "vehicle_id"
+                },
+                "on": {
+                  "column": "driver_mail",
+                  "values": [
+                    "1970-01-01"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "told_start",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Start the driver was told"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "starts_at"
+                },
+                "on": {
+                  "column": "driver_mail",
+                  "values": [
+                    "1970-01-01"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "driver_news",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Not told to the driver yet"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "same": [
+                      "told_driver",
+                      "driver_id"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "same": [
+                              "told_vehicle",
+                              "vehicle_id"
+                            ]
+                          },
+                          {
+                            "lte": [
+                              {
+                                "hoursBetween": [
+                                  "told_start",
+                                  "starts_at"
+                                ]
+                              },
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  1
+                ]
+              }
+            }
+          },
+          {
             "ref": "route",
             "type": "json",
             "nullable": true,
@@ -2502,6 +2642,14 @@
             "nullable": true
           },
           {
+            "ref": "before",
+            "type": "int",
+            "label": {
+              "en-US": "Stops before this one"
+            },
+            "nullable": true
+          },
+          {
             "ref": "run_state",
             "type": "enum",
             "enum": [
@@ -2627,6 +2775,258 @@
               "en-US": "Customer to hear that it left"
             },
             "nullable": true
+          },
+          {
+            "ref": "asked_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Link asked for again"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "day_mail",
+            "type": "date",
+            "label": {
+              "en-US": "Mail with the day"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "released_at",
+                    "days": 0
+                  }
+                },
+                "on": {
+                  "columns": [
+                    "released_at"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "told_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Told the day"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "day_mail",
+                  "values": [
+                    "1970-01-01"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "told_day",
+            "type": "date",
+            "label": {
+              "en-US": "Day it was told"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "run_day"
+                },
+                "on": {
+                  "column": "day_mail",
+                  "values": [
+                    "1970-01-01"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "told_from",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Window it was told, from"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "window_from"
+                },
+                "on": {
+                  "column": "day_mail",
+                  "values": [
+                    "1970-01-01"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "told_to",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Window it was told, to"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "window_to"
+                },
+                "on": {
+                  "column": "day_mail",
+                  "values": [
+                    "1970-01-01"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "day_news",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Day not told yet"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "hoursBetween": [
+                          "window_to",
+                          "released_at"
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "lte": [
+                              {
+                                "daysBetween": [
+                                  "told_day",
+                                  "run_day"
+                                ]
+                              },
+                              0
+                            ]
+                          },
+                          {
+                            "or": [
+                              {
+                                "lte": [
+                                  {
+                                    "hoursBetween": [
+                                      "told_from",
+                                      "window_from"
+                                    ]
+                                  },
+                                  0
+                                ]
+                              },
+                              {
+                                "and": [
+                                  {
+                                    "isNull": "told_from"
+                                  },
+                                  {
+                                    "isNull": "window_from"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "or": [
+                              {
+                                "lte": [
+                                  {
+                                    "hoursBetween": [
+                                      "told_to",
+                                      "window_to"
+                                    ]
+                                  },
+                                  0
+                                ]
+                              },
+                              {
+                                "and": [
+                                  {
+                                    "isNull": "told_to"
+                                  },
+                                  {
+                                    "isNull": "window_to"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      0,
+                      1
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "left_told",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "The day was told just now"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "lt": [
+                          {
+                            "hoursBetween": [
+                              "told_at",
+                              "left_news_at"
+                            ]
+                          },
+                          0.5
+                        ]
+                      },
+                      {
+                        "gte": [
+                          {
+                            "hoursBetween": [
+                              "left_news_at",
+                              "told_at"
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
           },
           {
             "ref": "on_way_said_at",
@@ -2779,6 +3179,122 @@
               "en-US": "How it ended"
             },
             "nullable": true
+          },
+          {
+            "ref": "ended_how",
+            "type": "enum",
+            "enum": [
+              "door",
+              "neighbour",
+              "left",
+              "counter",
+              "nobody_there",
+              "wrong_address",
+              "refused",
+              "damaged",
+              "no_access",
+              "out_of_time",
+              "called_back",
+              "other"
+            ],
+            "label": {
+              "en-US": "How it ended, as its customer reads it"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "door": {
+                    "en-US": "Handed over at the door"
+                  },
+                  "neighbour": {
+                    "en-US": "Left with a neighbour"
+                  },
+                  "left": {
+                    "en-US": "Left at your address"
+                  },
+                  "counter": {
+                    "en-US": "Collected at the counter"
+                  },
+                  "nobody_there": {
+                    "en-US": "Nobody opened the door"
+                  },
+                  "wrong_address": {
+                    "en-US": "We could not find the address"
+                  },
+                  "refused": {
+                    "en-US": "It was not accepted"
+                  },
+                  "damaged": {
+                    "en-US": "Something was damaged, so we did not hand it over"
+                  },
+                  "no_access": {
+                    "en-US": "We could not get in"
+                  },
+                  "out_of_time": {
+                    "en-US": "We did not get to you in time"
+                  },
+                  "called_back": {
+                    "en-US": "The business called it back"
+                  },
+                  "other": {
+                    "en-US": "It could not be handed over"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "ended_heard_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Heard that it ended"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "delivered",
+                    "failed"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "ref": "ended_old",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Heard half a day late"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "mul": [
+                          {
+                            "hoursBetween": [
+                              "ended_at",
+                              "ended_heard_at"
+                            ]
+                          },
+                          60
+                        ]
+                      },
+                      720
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
           },
           {
             "ref": "again_on",
@@ -3171,6 +3687,358 @@
             }
           },
           {
+            "ref": "news",
+            "type": "text",
+            "maxLength": 24,
+            "label": {
+              "en-US": "What its customer reads"
+            },
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "stage",
+                      0
+                    ]
+                  },
+                  {
+                    "join": [
+                      "stage",
+                      "-s"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "stage",
+                              2
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "run_state",
+                              "out"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "isNull": "before"
+                          },
+                          {
+                            "join": [
+                              "stage",
+                              "-s"
+                            ]
+                          },
+                          {
+                            "join": [
+                              "before",
+                              "-b"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "or": [
+                              {
+                                "or": [
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "door"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "neighbour"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "left"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "counter"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "or": [
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "nobody_there"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "wrong_address"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "refused"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "damaged"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "no_access"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "out_of_time"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "outcome",
+                                      "called_back"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "join": [
+                              "outcome",
+                              "!"
+                            ]
+                          },
+                          {
+                            "if": [
+                              {
+                                "or": [
+                                  {
+                                    "eq": [
+                                      "state",
+                                      "delivered"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "state",
+                                      "failed"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "join": [
+                                  "stage",
+                                  "-s"
+                                ]
+                              },
+                              {
+                                "join": [
+                                  "outcome",
+                                  "!"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "values": [
+                  {
+                    "value": "0-b",
+                    "label": {
+                      "en-US": "Yours is the next stop"
+                    }
+                  },
+                  {
+                    "value": "1-b",
+                    "label": {
+                      "en-US": "1 stop before yours"
+                    }
+                  },
+                  {
+                    "value": "2-b",
+                    "label": {
+                      "en-US": "2 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "3-b",
+                    "label": {
+                      "en-US": "3 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "4-b",
+                    "label": {
+                      "en-US": "4 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "5-b",
+                    "label": {
+                      "en-US": "5 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "6-b",
+                    "label": {
+                      "en-US": "6 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "7-b",
+                    "label": {
+                      "en-US": "7 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "8-b",
+                    "label": {
+                      "en-US": "8 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "9-b",
+                    "label": {
+                      "en-US": "9 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "10-b",
+                    "label": {
+                      "en-US": "10 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "11-b",
+                    "label": {
+                      "en-US": "More than 10 stops before yours"
+                    }
+                  },
+                  {
+                    "value": "0-s",
+                    "label": {
+                      "en-US": "The business called it off"
+                    }
+                  },
+                  {
+                    "value": "2-s",
+                    "label": {
+                      "en-US": "On the van"
+                    }
+                  },
+                  {
+                    "value": "4-s",
+                    "label": {
+                      "en-US": "Handed over"
+                    }
+                  },
+                  {
+                    "value": "5-s",
+                    "label": {
+                      "en-US": "It could not be handed over"
+                    }
+                  },
+                  {
+                    "value": "door!",
+                    "label": {
+                      "en-US": "Handed over at the door"
+                    }
+                  },
+                  {
+                    "value": "neighbour!",
+                    "label": {
+                      "en-US": "Left with a neighbour"
+                    }
+                  },
+                  {
+                    "value": "left!",
+                    "label": {
+                      "en-US": "Left at your address"
+                    }
+                  },
+                  {
+                    "value": "counter!",
+                    "label": {
+                      "en-US": "Collected at the counter"
+                    }
+                  },
+                  {
+                    "value": "nobody_there!",
+                    "label": {
+                      "en-US": "Nobody opened the door"
+                    }
+                  },
+                  {
+                    "value": "wrong_address!",
+                    "label": {
+                      "en-US": "We could not find the address"
+                    }
+                  },
+                  {
+                    "value": "refused!",
+                    "label": {
+                      "en-US": "It was not accepted"
+                    }
+                  },
+                  {
+                    "value": "damaged!",
+                    "label": {
+                      "en-US": "Something was damaged, so we did not hand it over"
+                    }
+                  },
+                  {
+                    "value": "no_access!",
+                    "label": {
+                      "en-US": "We could not get in"
+                    }
+                  },
+                  {
+                    "value": "out_of_time!",
+                    "label": {
+                      "en-US": "We did not get to you in time"
+                    }
+                  },
+                  {
+                    "value": "called_back!",
+                    "label": {
+                      "en-US": "The business called it back"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
             "ref": "has_mail",
             "type": "int",
             "nullable": true,
@@ -3411,6 +4279,60 @@
                 "from": "state",
                 "mode": "always",
                 "follow": true
+              }
+            }
+          },
+          {
+            "ref": "gone_mark",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Is not coming"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "gone",
+                      true
+                    ]
+                  },
+                  1,
+                  {
+                    "div": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "page_note",
+            "type": "text",
+            "maxLength": 8,
+            "label": {
+              "en-US": "What its customer reads"
+            },
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "join": [
+                  "gone_mark",
+                  "-gone"
+                ]
+              },
+              "options": {
+                "values": [
+                  {
+                    "value": "1-gone",
+                    "label": {
+                      "en-US": "Not coming"
+                    }
+                  }
+                ]
               }
             }
           },
@@ -5763,7 +6685,10 @@
             "state",
             "ended_at",
             "outcome",
-            "again_on"
+            "again_on",
+            "before",
+            "asked_at",
+            "ended_how"
           ],
           "creatable": [
             "name",
@@ -5800,6 +6725,9 @@
             "ended_at",
             "outcome",
             "again_on",
+            "before",
+            "asked_at",
+            "ended_how",
             "import_key"
           ]
         }
@@ -7468,7 +8396,9 @@
                 "left_news_at",
                 "ended_at",
                 "outcome",
+                "ended_how",
                 "state",
+                "before",
                 "name",
                 "phone",
                 "email",
@@ -7551,6 +8481,16 @@
                   }
                 ],
                 "limit": 500
+              },
+              {
+                "as": "set",
+                "table": "settings",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "setting.id"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -7613,9 +8553,35 @@
                     "from": "input.reason"
                   }
                 ]
+              },
+              {
+                "as": "stops",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "run_id",
+                    "from": "stop.run_id"
+                  }
+                ],
+                "limit": 500
+              },
+              {
+                "as": "set",
+                "table": "settings",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "setting.id"
+                  }
+                ]
               }
             ],
             "locks": [
+              {
+                "read": "stop",
+                "column": "run_id",
+                "table": "runs"
+              },
               {
                 "read": "stop",
                 "column": "id",

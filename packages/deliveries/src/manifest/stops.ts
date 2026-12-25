@@ -19,7 +19,8 @@
  */
 import { all, amount, any, becomes, bool, choice, createdAt, day, empty, en, eq, fk, int, isLate, moment, money, oneOf, personal, pk, stamped, text, worked, yes, type Doc } from './build.ts';
 import { WHOLE_ADDRESS } from '../shared/address.ts';
-import { STAGE } from '../shared/stages.ts';
+import { HAS_GONE, STAGE } from '../shared/stages.ts';
+import { dayNews, ENDS, NEWS, news, OTHER_END } from '../status/news.ts';
 
 export const STOP_KEPT_DAYS = 400;
 /** A stop nobody delivered and nobody took out is let go so long after its day. */
@@ -139,6 +140,8 @@ export const stops: Doc = {
     // On a round.
     fk('run_id', 'Round', 'runs', { nullable: true, rules: { requiredWhen: { column: 'state', in: ['planned', 'on_way'] }, changes: [{ while: { column: 'held', in: [0] } }] } }),
     int('position', 'Place in the round', empty),
+    // Written by the ledger as the van leaves and at each door, never above eleven: how many of its round come first.
+    int('before', 'Stops before this one', empty),
     choice('run_state', 'State of the round', RUN_STATES_COPIED, { nullable: true, rules: { copy: { via: 'run_id', from: 'state', mode: 'always', follow: true, clearsWithLink: true } } }),
     day('run_day', 'Day of the round', { nullable: true, rules: { copy: { via: 'run_id', from: 'day', mode: 'always', follow: true, clearsWithLink: true } } }),
     text('placed_name', 'Put on its round by', 120, stamped('user-name', becomes('state', 'planned'))),
@@ -148,6 +151,20 @@ export const stops: Doc = {
     moment('loaded_at', 'Left with the van', empty),
     // The same moment, written only while it is still news: a start heard an hour late is no message to anybody.
     moment('left_news_at', 'Customer to hear that it left', empty),
+    // The office asked for the mail with the day and the link once more.
+    moment('asked_at', 'Link asked for again', empty),
+    /**
+     * What the customer was told last: written as the mail with the day has gone, so that a round planned back and
+     * forth writes to nobody twice, and one dropped before it went is no reason to stay silent. The day it was let out while the mail is due, `HAS_GONE` once it went.
+     */
+    day('day_mail', 'Mail with the day', stamped({ addDays: { date: 'released_at', days: 0 } }, { columns: ['released_at'] })),
+    moment('told_at', 'Told the day', stamped('now', becomes('day_mail', HAS_GONE))),
+    day('told_day', 'Day it was told', stamped({ copy: 'run_day' }, becomes('day_mail', HAS_GONE))),
+    moment('told_from', 'Window it was told, from', stamped({ copy: 'window_from' }, becomes('day_mail', HAS_GONE))),
+    moment('told_to', 'Window it was told, to', stamped({ copy: 'window_to' }, becomes('day_mail', HAS_GONE))),
+    worked('day_news', 'Day not told yet', dayNews),
+    // Told the day within the half hour before the van left, or since: that mail has said it.
+    worked('left_told', 'The day was told just now', { if: [any({ lt: [{ hoursBetween: ['told_at', 'left_news_at'] }, 0.5] }, { gte: [{ hoursBetween: ['left_news_at', 'told_at'] }, 0] }), 1, 0] }),
     moment('on_way_said_at', 'On its way, as the phone says', empty),
     moment('on_way_at', 'On its way', stamped('now', becomes('state', 'on_way'))),
     worked('on_way_fresh', 'Heard within the hour', isLate('on_way_said_at', 'on_way_at', 60, 0, 1)),
@@ -159,6 +176,10 @@ export const stops: Doc = {
     choice('state', 'State', STOP_STATES, { default: 'waiting' }),
     moment('ended_at', 'Ended', empty),
     text('outcome', 'How it ended', 120, empty),
+    // The same as the customer is told it: a mail says a choice in the reader's language, and a text as it stands.
+    choice('ended_how', 'How it ended, as its customer reads it', { ...ENDS, ...OTHER_END }, empty),
+    moment('ended_heard_at', 'Heard that it ended', stamped('now', becomes('state', 'delivered', 'failed'))),
+    worked('ended_old', 'Heard half a day late', isLate('ended_at', 'ended_heard_at', 720, 1, 0)),
     day('again_on', 'Comes again on', empty),
     int('tries_count', 'Tries', { nullable: true, rules: { rollup: { from: 'tries', via: 'stop_id', count: true } } }),
     moment('closes_at', 'Kept from', stamped('now', becomes('state', 'delivered', 'withdrawn', 'cancelled'))),
@@ -175,6 +196,8 @@ export const stops: Doc = {
         { if: [eq('state', 'delivered'), STAGE.delivered, { if: [eq('state', 'failed'), STAGE.failed, { if: [oneOf('state', 'on_way', 'in_doubt'), STAGE.onWay, { if: [eq('state', 'planned'), { if: [{ isNull: 'loaded_at' }, STAGE.planned, STAGE.onVan] }, STAGE.planned] }] }] }] },
       ],
     }),
+    // The one line of the customer's page that says more than its steps.
+    text('news', 'What its customer reads', 24, { nullable: true, rules: { formula: news, options: { values: Object.entries(NEWS).map(([value, label]) => ({ value, label: en(label) })) } } }),
     // What a driver may know of the customer's mail address: whether there is one.
     worked('has_mail', 'Hears by mail', { if: [{ isNull: 'email' }, 0, 1] }, { rules: { personal: true } }),
     createdAt,
@@ -208,6 +231,9 @@ export const stopItems: Doc = {
     bool('not_wanted', 'Not taken by the customer', false),
     text('item_note', 'Note', 300, empty),
     choice('stop_state', 'State of the stop', STOP_STATES, { nullable: true, rules: { copy: { via: 'stop_id', from: 'state', mode: 'always', follow: true } } }),
+    // Said beside its name on the customer's page: a line taken back is not coming. Nothing divided by nothing is empty.
+    worked('gone_mark', 'Is not coming', { if: [eq('gone', true), 1, { div: [0, 0] }] }),
+    text('page_note', 'What its customer reads', 8, { nullable: true, rules: { formula: { join: ['gone_mark', '-gone'] }, options: { values: [{ value: '1-gone', label: en('Not coming') }] } } }),
     yes('stop_lives', 'Its stop is still open', oneOf('stop_state', 'waiting', 'planned', 'on_way', 'in_doubt', 'failed')),
     createdAt,
   ],

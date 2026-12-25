@@ -103,7 +103,7 @@ export const ledgers: Doc[] = [
     receipts: 'stop_receipts',
     refusal: 'value',
     writes: {
-      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'state', ...HOLDS_PEOPLE.stops, 'emptied'] } },
+      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'ended_how', 'state', 'before', ...HOLDS_PEOPLE.stops, 'emptied'] } },
       handovers: { update: { by: ['id'], set: [...HOLDS_PEOPLE.handovers, 'emptied'] } },
       tries: { update: { by: ['id'], set: [...HOLDS_PEOPLE.tries, 'emptied'] } },
       late_acts: { update: { by: ['id'], set: [...HOLDS_PEOPLE.late_acts] } },
@@ -112,7 +112,7 @@ export const ledgers: Doc[] = [
       round: {
         inputs: { what: 'text' },
         phases: ['post', 'reverse'],
-        reads: [{ as: 'run', table: 'runs', by: [{ column: 'id', from: 'source.row' }] }, { as: 'stops', table: 'stops', by: [{ column: 'run_id', from: 'run.id' }], limit: 500 }],
+        reads: [{ as: 'run', table: 'runs', by: [{ column: 'id', from: 'source.row' }] }, { as: 'stops', table: 'stops', by: [{ column: 'run_id', from: 'run.id' }], limit: 500 }, settings],
         locks: [{ read: 'run', column: 'id', table: 'runs' }],
         writes: ['stops'],
       },
@@ -125,8 +125,12 @@ export const ledgers: Doc[] = [
           { as: 'handover', table: 'handovers', by: [{ column: 'id', from: 'source.row' }] },
           { as: 'attempt', table: 'tries', by: [{ column: 'id', from: 'source.row' }] },
           { as: 'reason', table: 'fail_reasons', by: [{ column: 'id', from: 'input.reason' }] },
+          // The rest of its round: each of them has one stop fewer before it.
+          { as: 'stops', table: 'stops', by: [{ column: 'run_id', from: 'stop.run_id' }], limit: 500 },
+          settings,
         ],
-        locks: [{ read: 'stop', column: 'id', table: 'stops' }],
+        // The round first: two doors of one round wait for each other there, not on each other's stops.
+        locks: [{ read: 'stop', column: 'run_id', table: 'runs' }, { read: 'stop', column: 'id', table: 'stops' }],
         writes: ['stops'],
       },
       /** A driver takes their own hand-over back, beside the stop: until the office answers it is not delivered, and not failed either. */

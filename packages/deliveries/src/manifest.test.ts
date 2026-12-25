@@ -99,7 +99,8 @@ describe('what is deleted, and when', () => {
   it('lets a row go before the row it points at', () => {
     const days = (ref: string): number => table(ref).expire?.days ?? Infinity;
     for (const { ref, columns, expire } of tables) {
-      if (expire === undefined) continue;
+      // A message never holds the row it is about: Adminium takes the link out of it as the row goes.
+      if (expire === undefined || ref === 'messages') continue;
       for (const column of columns.filter((one) => one.type === 'fk' && one.references !== ref)) expect(days(ref), `${ref}.${column.ref}`).toBeLessThan(days(column.references!));
     }
   });
