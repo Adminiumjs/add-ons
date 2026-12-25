@@ -17,7 +17,7 @@ import type { PostingInput, PostingLine, PostingOutput } from '@adminium/add-on-
 import { amount, type Book, day, isYes, letters, type Read, safely, same, type Values, words } from './book.ts';
 import { LENGTHS } from './lengths.ts';
 
-const OPEN = ['waiting', 'planned', 'on_way', 'failed'];
+const OPEN = ['waiting', 'planned', 'on_way', 'in_doubt', 'failed'];
 const isOpen = (stop: Read): boolean => OPEN.includes(String(stop['state'])) && !isYes(stop['recalled']);
 
 /** The order's stop that counts: the last it was given. */

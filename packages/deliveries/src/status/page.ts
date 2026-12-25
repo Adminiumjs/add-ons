@@ -11,7 +11,7 @@ export const statusPages: Doc[] = [
       path: [
         { in: ['waiting'], label: en('Being prepared') },
         { in: ['planned'], label: en('Has a day'), at: 'released_at' },
-        { in: ['on_way'], label: en('On its way to you'), at: 'on_way_at' },
+        { in: ['on_way', 'in_doubt'], label: en('On its way to you'), at: 'on_way_at' },
         { in: ['delivered'], label: en('Delivered'), at: 'ended_at' },
       ],
       stopped: [

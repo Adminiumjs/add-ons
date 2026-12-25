@@ -182,7 +182,7 @@ describe('at a door', () => {
     // And one that did not happen at all.
     await press('Wrong? Correct it');
     await press(/pressed by mistake/);
-    expect(table('late_acts')).toMatchObject([{ why: 'Pressed by mistake', stop_ref: 11 }]);
+    expect(table('late_acts')).toMatchObject([{ why: 'mistake', stop_ref: 11 }]);
     expect(button('Hand over')).toBeTruthy();
   });
 
@@ -194,7 +194,7 @@ describe('at a door', () => {
     expect(text()).toContain('1 of 2 not taken');
     await press('Now: who took it?');
     await press('Anna Berger took it');
-    expect(table('stop_items')[0]).toMatchObject({ short: 1, damaged: 0, item_note: 'Not taken by the customer' });
+    expect(table('stop_items')[0]).toMatchObject({ short: 1, damaged: 0, not_wanted: true });
     expect(phone.adminium.heard).toEqual(['stop_items:111', 'handovers:11']);
   });
 

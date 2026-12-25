@@ -1,5 +1,5 @@
 /** The business itself: how it delivers, where from, with what, and who drives. */
-import { bool, choice, createdAt, day, empty, en, fk, int, moment, personal, picture, pk, stamped, becomes, eq, text, worked, yes, all, type Doc } from './build.ts';
+import { bool, choice, createdAt, day, empty, en, fk, int, moment, personal, picture, pk, sentOnce, stamped, becomes, eq, text, worked, yes, all, type Doc } from './build.ts';
 
 export const settings: Doc = {
   ref: 'settings',
@@ -90,6 +90,7 @@ export const vehicleFaults: Doc = {
     text('fixed_name', 'Answered by', 120, stamped('user-name', becomes('state', 'fixed'))),
     // The office's answer: the driver who reported it reads it, and the name of who gave it.
     text('fixed_note', 'Answer from the office', 500, empty),
+    sentOnce,
     createdAt,
   ],
 };

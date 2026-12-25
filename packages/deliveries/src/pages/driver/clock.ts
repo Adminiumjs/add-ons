@@ -1,13 +1,7 @@
 /** Moments, as the tables hold them and as a driver reads them: always 06:00 to 24:00, in the time of the phone. */
 
-/** A moment out of a row: one database writes a zone, another none and means UTC. */
-export function momentOf(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value === 'number') return value;
-  const text = String(value);
-  const at = Date.parse(/([zZ]|[+-]\d{2}:?\d{2})$/.test(text) ? text : `${text.replace(' ', 'T')}Z`);
-  return Number.isNaN(at) ? null : at;
-}
+export { momentOf } from '../../shared/times.ts';
+
 export const isoOf = (at: number): string => new Date(at).toISOString();
 
 export function clockOf(at: number, locale: string): string {

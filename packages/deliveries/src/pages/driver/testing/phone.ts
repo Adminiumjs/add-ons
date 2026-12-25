@@ -50,9 +50,3 @@ Object.assign(dataKit as object, {
     };
   },
 });
-
-// A fault goes through the host's plain save: it keeps no key.
-const plainWrite = (dataKit as unknown as { useWrite: (table: string) => Record<string, unknown> }).useWrite;
-Object.assign(dataKit as object, {
-  useWrite: (table: string) => (table === 'vehicle_faults' ? { ...plainWrite(table), create: async (values: Row) => after(Promise.resolve({ row: adminium.put(table, { state: 'open', ...values }) })) } : plainWrite(table)),
-});

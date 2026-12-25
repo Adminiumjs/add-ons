@@ -37,6 +37,10 @@ const changed = (set: Row, table = 'stops', id = 11, of = ''): PostingOutput['ro
 const round = (what: string, stops: Row[], more: Row = {}, state = 'out'): PostingInput => base('rounds', 'round', { source: { table: 'deliveries:runs', row: '3' }, lines: [line({ what })], reads: { run: [run(state, more)], stops } });
 const ended = (inputs: PostingLine['inputs'], reads: PostingInput['reads']): PostingInput => base('rounds', 'end', { source: { table: 'deliveries:handovers', row: '5' }, lines: [line({ stop: 11, how: null, reason: null, ...inputs })], reads: { stop: [stop({ state: 'delivered' })], handover: [], attempt: [], reason: [], ...reads } });
 
+const HAND: Row = { id: 5, by_id: 'ali', by_office: false, said_at: '2027-03-04T09:10:00.000Z', received_at: '2027-03-04T09:10:02.000Z' };
+const doubted = (of: Row | null, act: Row = {}, handovers: Row[] = [HAND]): PostingInput => base('rounds', 'doubt', { source: { table: 'deliveries:late_acts', row: '9' }, lines: [line({ stop: 11 })], reads: { act: [{ id: 9, stop_ref: 11, by_id: 'ali', said_at: '2027-03-04T09:19:00.000Z', received_at: NOW, ...act }], stop: of === null ? [] : [of], handovers: of === null ? [] : handovers } });
+const IN_DOUBT = changed({ state: 'in_doubt', ended_at: null, outcome: null });
+
 export const CASES: readonly Case[] = [
   { name: 'an order packed is a stop nobody has yet', input: handOver({ language: 'de-DE', currency: 'eur', package_count: 2 }, []), expect: { rows: [inserted({ language: 'de-DE', currency: 'EUR', package_count: 2 })] } },
   { name: 'handed over again is a second stop', input: handOver({}, [stop({ state: 'withdrawn' })]), expect: { rows: [inserted({ turn: 2 })] } },
@@ -71,6 +75,16 @@ export const CASES: readonly Case[] = [
   { name: 'left: each stop is on the van and its customer hears it', input: round('left', [stop({ state: 'planned' }), stop({ id: 12, state: 'planned', recalled: true })]), expect: { rows: [changed({ loaded_at: NOW, left_news_at: NOW })] } },
   { name: 'left more than an hour ago, says a phone that had no line: on the van, and no message', input: round('left', [stop({ state: 'planned' })], { left_fresh: 0 }), expect: { rows: [changed({ loaded_at: NOW })] } },
   { name: 'back: what was called back is with the shop again', input: round('over', [stop({ state: 'planned', recalled: true }), stop({ id: 12, state: 'failed', recalled: true }), stop({ id: 13, state: 'delivered', recalled: true }), stop({ id: 14, state: 'failed' })], {}, 'done'), expect: { rows: [changed({ state: 'withdrawn' }), changed({ state: 'withdrawn' }, 'stops', 12)] } },
+
+  { name: 'pressed by mistake: in doubt, and no end any more', input: doubted(stop({ state: 'delivered' })), expect: { rows: [IN_DOUBT] } },
+  { name: 'only the last hand-over is taken back', input: doubted(stop({ state: 'delivered' }), {}, [HAND, { ...HAND, id: 6, by_id: 'mia', said_at: '2027-03-04T09:11:00.000Z', received_at: '2027-03-04T09:11:30.000Z' }]), expect: { rows: [] } },
+  { name: 'a hand-over of somebody else is not theirs to take back', input: doubted(stop({ state: 'delivered' }), { by_id: 'mia' }), expect: { rows: [] } },
+  { name: 'nor one the office put in', input: doubted(stop({ state: 'delivered' }), {}, [{ ...HAND, by_office: 1 }]), expect: { rows: [] } },
+  { name: 'nor one nobody is named on', input: doubted(stop({ state: 'delivered' }), { by_id: null }, [{ ...HAND, by_id: null }]), expect: { rows: [] } },
+  { name: 'said before the hand-over that counts, and heard in the same second', input: doubted(stop({ state: 'delivered' }), { said_at: '2027-03-04T09:12:00.000Z', received_at: '2027-03-04 09:20:00' }, [HAND, { ...HAND, id: 6, said_at: '2027-03-04T09:13:00.000Z', received_at: '2027-03-04 09:20:00' }]), expect: { rows: [] } },
+  { name: 'days after it, it is for the office to read', input: doubted(stop({ state: 'delivered' }), {}, [{ ...HAND, received_at: '2027-03-01T09:00:00.000Z' }]), expect: { rows: [] } },
+  { name: 'the office had answered already', input: doubted(stop({ state: 'failed' })), expect: { rows: [] } },
+  { name: 'a number that is no stop', input: doubted(null), expect: { rows: [] } },
 
   { name: 'handed over: when the phone says, and how', input: ended({ how: 'neighbour' }, { handover: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'neighbour' })] } },
   { name: 'a phone ahead of its time is not believed', input: ended({ how: 'door' }, { handover: [{ id: 5, said_at: '2031-01-01T00:00:00.000Z', ahead: 1 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'door' })] } },

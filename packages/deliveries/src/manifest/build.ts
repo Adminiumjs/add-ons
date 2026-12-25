@@ -51,4 +51,6 @@ export const isLate = (said: string, heard: string, minutes: number, then: numbe
 
 /** A picture taken with a phone or a scan of a page, its camera data taken out as every upload's is. */
 export const picture = (maxMiB: number): Doc => ({ file: { accept: ['png', 'jpeg'], maxBytes: maxMiB * 1024 * 1024 } });
+/** Sent beside the values as `clientKey` (22 to 64 letters, digits, - or _), never as a column: the server keeps a hash of it and answers the first row again. */
+export const sentOnce: Doc = { ref: 'client_key', type: 'text', maxLength: 64, nullable: true, unique: true, label: en('Sent once'), rules: { retryKey: true } };
 export const createdAt: Doc = { ref: 'created_at', type: 'timestamptz', default: 'now', label: en('Added') };

@@ -2,11 +2,20 @@
  * The messages: the table that holds them until they go, what makes one, and
  * the words of each. Service mails about a delivery somebody waits for;
  * nothing here advertises.
+ *
+ * WHAT BECAME OF A STOP WAITS TWO MINUTES. A wrong press is noticed at once:
+ * what is put right within them never goes out, and Adminium looks at the stop
+ * again before it sends. Where "delivered" had gone already and is in doubt
+ * now, a second mail says so; the stop itself keeps whether it had
+ * (`told_delivered`), written as the mail goes, so that the two cannot miss
+ * each other when the doubt and the mail meet.
  */
+import { STOP_STATES } from '../manifest/stops.ts';
 import { choice, createdAt, empty, en, fk, moment, personal, pk, text, type Doc } from '../manifest/build.ts';
 
 export const MESSAGE_KEPT_DAYS = 90;
-export const KINDS = { planned: 'Day and window', left: 'The van has left', next: 'On its way to you', done: 'Delivered', missed: 'Not delivered', new_day: 'A new day' };
+export const SETTLES_MINUTES = 2;
+export const KINDS = { planned: 'Day and window', left: 'The van has left', next: 'On its way to you', done: 'Delivered', undone: 'Not delivered after all', missed: 'Not delivered', new_day: 'A new day' };
 
 export const messages: Doc = {
   ref: 'messages',
@@ -35,7 +44,11 @@ export const messages: Doc = {
 const template = (kind: string): string => `deliveries-${kind.replace('_', '-')}`;
 const gate = (column: string): Doc => ({ gate: { setting: { table: 'settings', column } } });
 const written = (column: string, where?: Doc): Doc => ({ link: 'stop_id', onChange: { table: 'stops', columns: [column], changed: true, ...(where === undefined ? {} : { where }) } });
-const becomes = (to: string, where?: Doc): Doc => ({ link: 'stop_id', onChange: { table: 'stops', column: 'state', to, ...(where === undefined ? {} : { where }) } });
+const turns = (column: string, to: string | boolean, where?: Doc): Doc => ({ link: 'stop_id', onChange: { table: 'stops', column, to, ...(where === undefined ? {} : { where }) } });
+const becomes = (to: string, where?: Doc): Doc => turns('state', to, where);
+/** Held for a moment, dropped where the stop is no longer what the mail says, and one for all that was said of it meanwhile. */
+const settles = (state: string, ...drop: Doc[]): Doc => ({ batchMinutes: SETTLES_MINUTES, dropWhen: [{ column: 'state', in: Object.keys(STOP_STATES).filter((one) => one !== state), reason: 'no-longer-needed' }, ...drop] });
+const told = (value: boolean): Doc => ({ table: 'stops', set: { told_delivered: value } });
 
 export const outbox: Doc = {
   table: 'messages',
@@ -45,14 +58,17 @@ export const outbox: Doc = {
   settings: { table: 'settings', name: 'business_name', phone: 'phone', replyTo: 'reply_to' },
   kinds: Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, template(kind)])),
   classes: Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, 'service'])),
-  statusLinks: ['planned', 'left', 'next', 'missed', 'new_day'].map((kind) => ({ kind, page: 'stop', link: 'stop', orWithout: true })),
+  statusLinks: ['planned', 'left', 'next', 'undone', 'missed', 'new_day'].map((kind) => ({ kind, page: 'stop', link: 'stop', orWithout: true })),
   producers: [
     { kind: 'planned', repeat: true, ...gate('tell_planned'), ...written('released_at', { column: 'released_at', isNull: false }) },
     { kind: 'left', repeat: true, ...gate('tell_left'), ...written('left_news_at', { column: 'left_news_at', isNull: false }) },
     // An hour-old "on the way" from a phone that had no line helps nobody.
     { kind: 'next', repeat: true, ...gate('tell_next'), ...becomes('on_way', { column: 'on_way_fresh', eq: 1 }) },
-    { kind: 'done', repeat: true, ...gate('tell_done'), ...becomes('delivered') },
-    { kind: 'missed', repeat: true, ...gate('tell_missed'), ...becomes('failed') },
+    { kind: 'done', ...gate('tell_done'), ...settles('delivered', { column: 'told_delivered', eq: true, reason: 'no-longer-needed' }), ...becomes('delivered', { column: 'told_delivered', eq: false }), onSent: told(true) },
+    // Doubted after the mail had gone, or the mail gone in the moment it was doubted. No switch turns this off: it takes back what was said.
+    { kind: 'undone', ...settles('in_doubt'), ...becomes('in_doubt', { column: 'told_delivered', eq: true }), onSent: told(false) },
+    { kind: 'undone', ...settles('in_doubt'), ...turns('told_delivered', true, { column: 'state', eq: 'in_doubt' }), onSent: told(false) },
+    { kind: 'missed', ...gate('tell_missed'), ...settles('failed'), ...becomes('failed'), onSent: told(false) },
     { kind: 'new_day', repeat: true, ...gate('tell_missed'), ...written('again_on', { column: 'again_on', isNull: false }) },
   ],
 };
@@ -78,6 +94,7 @@ export const emailTemplates: Doc[] = [
   letter('left', 'Delivery: the van has left', 'Your delivery {{stop.reference}} is on the van', [heading('Your delivery is on the van'), line(WINDOW, 'stop.window_from')], true),
   letter('next', 'Delivery: on its way', 'Your delivery {{stop.reference}} is on its way to you', [heading('The driver is on the way to you')], true),
   letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived')], false),
+  letter('undone', 'Delivery: not delivered after all', 'Your delivery {{stop.reference}} has not arrived yet', [heading('Your delivery has not arrived yet'), line('We told you too early that it was delivered. We are checking, and will write to you again.')], true),
   letter('missed', 'Delivery: not delivered', 'We could not deliver {{stop.reference}}', [heading('We could not deliver today'), line('We will tell you when we come again.')], true),
   letter('new_day', 'Delivery: a new day', 'Your delivery {{stop.reference}} comes on {{stop.again_on}}', [heading('We come again on {{stop.again_on}}')], true),
 ];

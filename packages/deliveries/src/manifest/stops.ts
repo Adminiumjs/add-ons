@@ -6,6 +6,11 @@
  * pin is wrong, and why) and nothing else: what became of a stop is a row of
  * its own, a hand-over or a try, and that row moves the stop.
  *
+ * IN DOUBT. A driver who says that a hand-over of theirs was pressed by
+ * mistake cannot undo it, and nobody may go on reading "delivered": the stop
+ * is in doubt until a hand-over or a try answers it. Until then it is on its
+ * way for whoever asks from outside.
+ *
  * WHILE THE VAN IS OUT NO STOP IS TAKEN OFF IT. A phone with no signal cannot
  * hear it, and its "delivered" an hour later must still land. So putting a
  * stop on a round is one save while that round still stands in the yard, and
@@ -19,14 +24,16 @@ export const STOP_KEPT_DAYS = 400;
 /** A stop nobody delivered and nobody took out is let go so long after its day. */
 export const LYING_DAYS = 60;
 
-export const STOP_STATES = { waiting: 'Not on a round yet', planned: 'On a round', on_way: 'On its way', delivered: 'Delivered', failed: 'Not delivered', withdrawn: 'Taken back', cancelled: 'Cancelled' };
+export const STOP_STATES = { waiting: 'Not on a round yet', planned: 'On a round', on_way: 'On its way', in_doubt: 'Being checked', delivered: 'Delivered', failed: 'Not delivered', withdrawn: 'Taken back', cancelled: 'Cancelled' };
 export const RUN_STATES_COPIED = { planning: 'Being put together', ready: 'Ready', out: 'On the road', done: 'Back', closed: 'Closed', dropped: 'Dropped' };
 
 const office = ['planner'];
+const ON_A_ROUND = ['planned', 'on_way', 'in_doubt', 'delivered', 'failed'];
 const inTheYard = ['planning', 'ready'];
 const ended = ['done', 'closed'];
-const handed = { requires: { children: { handovers: 1 } } };
-const tried = { requires: { children: { tries: 1 } } };
+/** Made by the new hand-over or try itself, whoever may add one. By hand only the office makes it: an older hand-over is there to be counted too, and would let a driver answer their own doubt with no word. */
+const delivered: Doc = { to: 'delivered', roles: office, requires: { children: { handovers: 1 } } };
+const failed: Doc = { to: 'failed', roles: office, requires: { children: { tries: 1 } } };
 const byLedger = (to: string): Doc => ({ to, planned: true });
 const where = (column: string, values: string[]): Doc => ({ requires: { where: [{ column, in: values }] } });
 const lying = (column: string): Doc => ({ column, plus: { days: LYING_DAYS } });
@@ -52,38 +59,40 @@ export const stops: Doc = {
         { to: 'planned', roles: office, requires: { where: [{ column: 'run_id', isNull: false }, { column: 'run_state', in: [...inTheYard, 'out'] }] } },
         byLedger('withdrawn'),
         { to: 'cancelled', roles: office },
-        { to: 'delivered', roles: office, ...handed },
+        delivered,
       ],
       planned: [
         { to: 'waiting', roles: office, ...where('run_state', [...inTheYard, ...ended]) },
         { to: 'on_way', ...where('run_state', ['out']) },
-        { to: 'delivered', ...handed },
-        { to: 'failed', ...tried },
+        delivered,
+        failed,
         byLedger('withdrawn'),
         { to: 'cancelled', roles: office, ...where('run_state', [...inTheYard, ...ended]) },
       ],
       on_way: [
-        { to: 'delivered', ...handed },
-        { to: 'failed', ...tried },
+        delivered,
+        failed,
         { to: 'waiting', roles: office, ...where('run_state', ended) },
         byLedger('withdrawn'),
         { to: 'cancelled', roles: office, ...where('run_state', ended) },
       ],
-      failed: [{ to: 'delivered', ...handed }, { to: 'waiting', roles: office }, byLedger('withdrawn'), { to: 'cancelled', roles: office }],
-      // The wrong stop was tapped: the office says so with a try of its own.
-      delivered: [{ to: 'failed', roles: office, ...tried }],
-      withdrawn: [{ to: 'delivered', roles: office, ...handed }],
-      cancelled: [{ to: 'delivered', roles: office, ...handed }],
+      failed: [delivered, { to: 'waiting', roles: office }, byLedger('withdrawn'), { to: 'cancelled', roles: office }],
+      // The wrong stop was tapped: the office says so with a try of its own, a driver beside the stop.
+      delivered: [failed, byLedger('in_doubt')],
+      in_doubt: [delivered, failed, byLedger('withdrawn'), { to: 'cancelled', roles: office }],
+      withdrawn: [delivered],
+      cancelled: [delivered],
     },
     timed: [
       { from: 'waiting', to: 'cancelled', at: { ...lyingDay('wanted_day'), or: [lying('created_at')] } },
       { from: 'planned', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
       { from: 'on_way', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
       { from: 'failed', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
+      { from: 'in_doubt', to: 'cancelled', at: { ...lyingDay('run_day'), or: [lying('created_at')] } },
     ],
     children: {
       handovers: { via: 'stop_id', createIn: Object.keys(STOP_STATES), moveOnCreate: 'delivered' },
-      tries: { via: 'stop_id', createIn: ['planned', 'on_way', 'failed', 'delivered'], moveOnCreate: 'failed' },
+      tries: { via: 'stop_id', createIn: ['planned', 'on_way', 'failed', 'delivered', 'in_doubt'], moveOnCreate: 'failed' },
     },
   },
   columns: [
@@ -134,6 +143,8 @@ export const stops: Doc = {
     worked('on_way_fresh', 'Heard within the hour', isLate('on_way_said_at', 'on_way_at', 60, 0, 1)),
     bool('pin_wrong', 'The place on the map is wrong', false),
     text('pin_note', 'What the driver says about the place', 300, personal()),
+    // Set as the mail "delivered" has gone, taken out as another one put it right.
+    bool('told_delivered', 'Customer was told it is delivered', false),
     // What became of it.
     choice('state', 'State', STOP_STATES, { default: 'waiting' }),
     moment('ended_at', 'Ended', empty),
@@ -142,16 +153,16 @@ export const stops: Doc = {
     int('tries_count', 'Tries', { nullable: true, rules: { rollup: { from: 'tries', via: 'stop_id', count: true } } }),
     moment('closes_at', 'Kept from', stamped('now', becomes('state', 'delivered', 'withdrawn', 'cancelled'))),
     // Worked out.
-    yes('on_round', 'Counts for its round', oneOf('state', 'planned', 'on_way', 'delivered', 'failed')),
+    yes('on_round', 'Counts for its round', oneOf('state', ...ON_A_ROUND)),
     // One called back is not waited for: the driver brings it along and may end the round.
     yes('is_open', 'Still open', all(oneOf('state', 'planned', 'on_way'), eq('recalled', false))),
-    yes('on_phone', 'On the driver’s phone', all(oneOf('run_state', 'ready', 'out', 'done'), oneOf('state', 'planned', 'on_way', 'delivered', 'failed'))),
-    yes('held', 'Stays on its round', any(oneOf('state', 'on_way', 'delivered', 'failed'), all(eq('state', 'planned'), eq('run_state', 'out')))),
+    yes('on_phone', 'On the driver’s phone', all(oneOf('run_state', 'ready', 'out', 'done'), oneOf('state', ...ON_A_ROUND))),
+    yes('held', 'Stays on its round', any(oneOf('state', 'on_way', 'in_doubt', 'delivered', 'failed'), all(eq('state', 'planned'), eq('run_state', 'out')))),
     worked('stage', 'How far it is', {
       if: [
         any(oneOf('state', 'withdrawn', 'cancelled'), all(eq('recalled', true), { neq: ['state', 'delivered'] })),
         STAGE.stopped,
-        { if: [eq('state', 'delivered'), STAGE.delivered, { if: [eq('state', 'failed'), STAGE.failed, { if: [eq('state', 'on_way'), STAGE.onWay, { if: [eq('state', 'planned'), { if: [{ isNull: 'loaded_at' }, STAGE.planned, STAGE.onVan] }, STAGE.planned] }] }] }] },
+        { if: [eq('state', 'delivered'), STAGE.delivered, { if: [eq('state', 'failed'), STAGE.failed, { if: [oneOf('state', 'on_way', 'in_doubt'), STAGE.onWay, { if: [eq('state', 'planned'), { if: [{ isNull: 'loaded_at' }, STAGE.planned, STAGE.onVan] }, STAGE.planned] }] }] }] },
       ],
     }),
     // What a driver may know of the customer's mail address: whether there is one.
@@ -182,9 +193,10 @@ export const stopItems: Doc = {
     bool('gone', 'Taken back', false),
     amount('short', 'Missing', { nullable: true, rules: { validation: { min: 0 } } }),
     amount('damaged', 'Damaged', { nullable: true, rules: { validation: { min: 0 } } }),
+    bool('not_wanted', 'Not taken by the customer', false),
     text('item_note', 'Note', 300, empty),
     choice('stop_state', 'State of the stop', STOP_STATES, { nullable: true, rules: { copy: { via: 'stop_id', from: 'state', mode: 'always', follow: true } } }),
-    yes('stop_lives', 'Its stop is still open', oneOf('stop_state', 'waiting', 'planned', 'on_way', 'failed')),
+    yes('stop_lives', 'Its stop is still open', oneOf('stop_state', 'waiting', 'planned', 'on_way', 'in_doubt', 'failed')),
     createdAt,
   ],
 };

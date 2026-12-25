@@ -121,6 +121,17 @@ export const ledgers: Doc[] = [
         ],
         locks: [{ read: 'stop', column: 'id', table: 'stops' }],
       },
+      /** A driver takes their own hand-over back, beside the stop: until the office answers it is not delivered, and not failed either. */
+      doubt: {
+        inputs: { stop: 'number?' },
+        phases: ['post'],
+        reads: [
+          { as: 'act', table: 'late_acts', by: [{ column: 'id', from: 'source.row' }] },
+          { as: 'stop', table: 'stops', by: [{ column: 'id', from: 'input.stop' }] },
+          { as: 'handovers', table: 'handovers', by: [{ column: 'stop_id', from: 'stop.id' }], limit: 100 },
+        ],
+        locks: [{ read: 'stop', column: 'id', table: 'stops' }],
+      },
     },
   },
 ];

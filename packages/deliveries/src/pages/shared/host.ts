@@ -230,6 +230,23 @@ export const useWrite = hooks.useWrite as (table: string) => Writes;
 export const useTreeWrite = hooks.useTreeWrite;
 export const useStateMove = hooks.useStateMove;
 export const useAccess = hooks.useAccess;
+/** Draws again as rows of a table change, whoever changes them. An Adminium without it draws on the next read. */
+export const useLiveTable = (data as unknown as { useLiveTable?: (table: string, options?: { enabled?: boolean }) => unknown }).useLiveTable ?? (() => undefined);
+
+/* ── the data kit: the map ─────────────────────────────────────────────── */
+
+export interface MapViewProps {
+  pins: readonly { id: string; label: string; lat: number; lng: number; tone?: string }[];
+  selected?: string | null;
+  onSelect?: (id: string) => void;
+  route?: boolean;
+  'aria-label'?: string;
+  listLabel?: string;
+  emptyLabel?: string;
+}
+/** An Adminium without a map has none: ask `hasMap` first, and show the list alone. */
+export const MapView = part<MapViewProps>(data, 'MapView');
+export const hasMap = data['MapView'] !== undefined;
 
 /**
  * Reads made when something happens — a scan, a post — and not while the

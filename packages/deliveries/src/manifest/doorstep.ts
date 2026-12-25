@@ -7,11 +7,23 @@
  * heard it at. Everything is let go by the server's: a phone whose clock is
  * years ahead would otherwise keep a picture of somebody's door for years.
  */
-import { bool, choice, createdAt, empty, en, fk, int, isLate, moment, personal, picture, pk, stamped, becomes, text, worked, type Doc } from './build.ts';
-import { STOP_KEPT_DAYS } from './stops.ts';
+import { bool, choice, createdAt, empty, en, fk, int, isLate, moment, personal, picture, pk, sentOnce, stamped, becomes, text, worked, type Doc } from './build.ts';
+import { STOP_KEPT_DAYS, STOP_STATES } from './stops.ts';
 
 export const PROOF_KEPT_DAYS = 90;
 export const LATE_ACT_KEPT_DAYS = 90;
+
+/** Why a phone's message stands beside the stop and not on it. The first four are refusals. */
+export const LATE_WHY = {
+  already: 'Somebody else had said what became of this stop',
+  moved: 'The round or the stop was no longer with this driver',
+  over: 'The round had ended',
+  other: 'Adminium did not take it',
+  mistake: 'Handed over was pressed by mistake',
+  not_after_all: 'Not handed over after all',
+};
+/** The two that take the driver's own hand-over back: the stop is in doubt until the office answers. */
+export const TAKES_BACK = ['mistake', 'not_after_all'] as const;
 
 const by = (): Doc[] => [
   text('by_id', 'Entered by', 36, { nullable: true, rules: { staff: true, stamp: { set: 'user-id', on: 'create' } } }),
@@ -40,8 +52,6 @@ const keptFrom = (): Doc[] => [
   // Now, or the stop's end where that is earlier. Not worked out from `received_at`: a moment is found before the row's other stamps are written, and an empty one would keep the row for good.
   moment('kept_from', 'Kept from', stamped({ addMinutes: { minutes: 0, notAfter: { column: 'stop_closed_at' } } }, 'create')),
 ];
-/** Sent beside the values as `clientKey` (22 to 64 letters, digits, - or _), never as a column: the server keeps a hash of it and answers the first row again. */
-const key: Doc = { ref: 'client_key', type: 'text', maxLength: 64, nullable: true, unique: true, label: en('Sent once'), rules: { retryKey: true } };
 const ofTheRound: Doc[] = [{ via: 'run_id' }];
 const runCopied = fk('run_id', 'Round', 'runs', { nullable: true, rules: { copy: { via: 'stop_id', from: 'run_id', mode: 'always' } } });
 
@@ -69,7 +79,7 @@ export const handovers: Doc = {
     ...once('handovers'),
     ...said(),
     ...by(),
-    key,
+    sentOnce,
     ...keptFrom(),
     createdAt,
   ],
@@ -91,10 +101,13 @@ export const tries: Doc = {
     fk('reason_id', 'Reason', 'fail_reasons'),
     text('note', 'Note', 500, personal()),
     bool('by_office', 'Entered by the office', false),
+    // A new row moves its stop whoever adds it, so who may take "delivered" back is asked of the row: only the office does with a try, a driver says it beside the stop.
+    choice('stop_was', 'The stop was', STOP_STATES, { nullable: true, rules: { copy: { via: 'stop_id', from: 'state', mode: 'always' } } }),
+    worked('allowed', 'May say so', { if: [{ and: [{ or: [{ eq: ['stop_was', 'delivered'] }, { eq: ['stop_was', 'in_doubt'] }] }, { eq: ['by_office', false] }] }, 0, 1] }, { rules: { validation: { min: 1 } } }),
     ...once('tries'),
     ...said(),
     ...by(),
-    key,
+    sentOnce,
     ...keptFrom(),
     createdAt,
   ],
@@ -116,7 +129,7 @@ export const proofs: Doc = {
     text('file', 'File', 64, { nullable: true, rules: { personal: true, ...picture(5) } }),
     moment('said_at', 'When, as the phone says'),
     moment('received_at', 'Heard', stamped('now', 'create')),
-    key,
+    sentOnce,
   ],
 };
 
@@ -127,6 +140,7 @@ export const lateActs: Doc = {
   indexes: [['by_id'], ['state'], ['stop_ref']],
   belongs: [{ column: 'by_id' }],
   expire: { after: 'received_at', days: LATE_ACT_KEPT_DAYS },
+  postings: [{ id: 'doubt', into: { addOn: 'deliveries', ledger: 'rounds', action: 'doubt' }, only: { column: 'why', in: [...TAKES_BACK] }, post: { on: { create: true } }, map: { stop: 'stop_ref' } }],
   states: { column: 'state', initial: 'open', moves: { open: [{ to: 'settled', roles: ['planner'] }], settled: [{ to: 'open', roles: ['planner'] }] } },
   columns: [
     pk,
@@ -136,12 +150,12 @@ export const lateActs: Doc = {
     choice('kind', 'What the driver did', { handover: 'Handed over', try: 'Could not deliver', start: 'Started the round', finish: 'Finished the round' }),
     moment('said_at', 'When, as the phone says'),
     text('words', 'What was entered', 500, personal()),
-    text('why', 'Why it was not taken', 300, empty),
+    choice('why', 'Why it stands here', LATE_WHY, empty),
     choice('state', 'State', { open: 'Open', settled: 'Settled' }, { default: 'open' }),
     moment('received_at', 'Heard', stamped('now', 'create')),
     ...by(),
     text('settled_name', 'Settled by', 120, stamped('user-name', becomes('state', 'settled'))),
-    key,
+    sentOnce,
   ],
 };
 

@@ -9,13 +9,12 @@
  * to a screen.
  */
 import dataKit from '@adminium/add-on-contracts/runtime/data';
-import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
-import { asDataError, useWrite, type DataValue } from '../shared/host.ts';
 import { besideStore, openDrafts, type Drafts } from './draft.ts';
 import { phoneStore, type NewLine, type Queue, type QueueLine, type QueueSession } from './kept/offline.ts';
 import { type Lists, openLists, waits, written } from './lists.ts';
-import { sessionFor, type Plain } from './session.ts';
+import { sessionFor } from './session.ts';
 
 /** The host's session with the name of the store; not in the contract's types this package is built with. */
 interface QueueSessionResult extends QueueSession {
@@ -27,21 +26,15 @@ export const canKeep = queueSession !== undefined;
 
 interface Kept extends Lists {
   drafts: Drafts;
-  plain: { current: Plain };
 }
 const open = new Map<string, Kept>();
 
-function listsFor(host: QueueSessionResult, plain: Plain): Kept {
+function listsFor(host: QueueSessionResult): Kept {
   const had = open.get(host.storeName);
-  if (had !== undefined) {
-    had.plain.current = plain;
-    return had;
-  }
-  const latest = { current: plain };
-  const session = sessionFor(host, () => latest.current, asDataError);
+  if (had !== undefined) return had;
   const stores = { acts: phoneStore(host.storeName), pictures: phoneStore(besideStore(host.storeName, 'pictures')) };
-  const lists = openLists(session, stores);
-  const kept: Kept = { ...lists, drafts: openDrafts(besideStore(host.storeName, 'drafts')), plain: latest };
+  const lists = openLists(sessionFor(host), stores);
+  const kept: Kept = { ...lists, drafts: openDrafts(besideStore(host.storeName, 'drafts')) };
   open.set(host.storeName, kept);
   const ends = [lists.stop, lists.acts.watch(), lists.pictures.watch()];
   // Signed out in another tab: what was kept is gone, and the next person or the next sign-in begins anew.
@@ -80,11 +73,7 @@ export interface Phone {
 
 export function usePhone(): Phone {
   const session = queueSession!();
-  const faults = useWrite('vehicle_faults');
-  const latest = useRef(faults);
-  latest.current = faults;
-  const plain = useCallback<Plain>(async (_table, values) => (await latest.current.create(values as Record<string, DataValue>)).row as Record<string, unknown>, []);
-  const { acts, pictures, drafts } = listsFor(session, plain);
+  const { acts, pictures, drafts } = listsFor(session);
   const lines = useSyncExternalStore(acts.subscribe, acts.lines);
   const photos = useSyncExternalStore(pictures.subscribe, pictures.lines);
   const offline = useSyncExternalStore(acts.subscribe, acts.offline);

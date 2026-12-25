@@ -127,7 +127,7 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
     foot = (
       <>
         {stop.recalled ? null : (
-          <p className="drv-mut drv-small">{stop.hasMail ? t('myRound.drive.noNew', 'Opens your map app. {name} gets no new message.', { name: stop.name }) : t('myRound.drive.opens', 'Drive there opens your map app.')}</p>
+          <p className="drv-mut drv-small">{stop.hasMail && driver.shop.tellsNext ? t('myRound.drive.noNew', 'Opens your map app. {name} gets no new message.', { name: stop.name }) : t('myRound.drive.opens', 'Drive there opens your map app.')}</p>
         )}
         {stop.recalled ? null : two}
         {correct}
@@ -143,7 +143,7 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
     foot = (
       <>
         {way ? null : (
-          <p className="drv-mut drv-small">{!stop.hasMail ? t('myRound.drive.opens', 'Drive there opens your map app.') : asOf !== null ? t('myRound.drive.waits', 'The message to {name} waits for a connection.', { name: stop.name }) : t('myRound.drive.tellsThere', 'Drive there tells {name} you are coming.', { name: stop.name })}</p>
+          <p className="drv-mut drv-small">{!stop.hasMail || !driver.shop.tellsNext ? t('myRound.drive.opens', 'Drive there opens your map app.') : asOf !== null ? t('myRound.drive.waits', 'The message to {name} waits for a connection.', { name: stop.name }) : t('myRound.drive.tellsThere', 'Drive there tells {name} you are coming.', { name: stop.name })}</p>
         )}
         {two}
         <Press look="q w" onClick={() => void go({ to: to.stop(round.id, stop.id, 'fail') })}>

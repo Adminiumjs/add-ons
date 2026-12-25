@@ -1,5 +1,4 @@
 /** How what the phone keeps reaches Adminium: once, in order, and with a word to the office about what was not taken. */
-import type { DataError } from '../shared/host.ts';
 import type { OfAct } from './acts.ts';
 import { momentOf } from './clock.ts';
 import type { FollowUp, QueueLine, QueueSaved, QueueSession, Row } from './kept/offline.ts';
@@ -25,27 +24,8 @@ const LATER = new Set(['planner-failed', 'add-on-unavailable']);
 const later = (saved: QueueSaved): QueueSaved =>
   saved.state === 'refused' && (saved.error.code === 'WRITE_CONFLICT' || LATER.has(String((saved.error.details as Readonly<Record<string, unknown>> | undefined)?.['reason']))) ? { state: 'unknown' } : saved;
 
-/** A save of a table that keeps no key. */
-export type Plain = (table: string, values: Row) => Promise<Row>;
-
-const same = (a: unknown, b: unknown): boolean => String(a ?? '') === String(b ?? '') || (typeof b === 'boolean' && String(Number(a)) === String(Number(b)));
-
-/** A fault keeps no key of what was sent, so the open ones of that van are looked through first. */
-async function reportFault(host: QueueSession, plain: Plain, errorOf: (caught: unknown) => DataError, values: Row): Promise<QueueSaved> {
-  try {
-    const { rows } = await inTime(host.list('vehicle_faults', { where: { column: 'vehicle_id', op: 'eq', value: values['vehicle_id'] }, limit: 200 }), PATIENCE.save);
-    const had = rows.find((row) => row['state'] !== 'fixed' && ['text', 'stops_use'].every((column) => same(row[column], values[column])));
-    if (had !== undefined) return { state: 'saved', row: had };
-    return { state: 'saved', row: await inTime(plain('vehicle_faults', values), PATIENCE.save) };
-  } catch (caught) {
-    if (unheard(caught)) return { state: 'unknown' };
-    const status = Number((caught as { status?: unknown } | null)?.status);
-    return { state: 'refused', error: { status: Number.isFinite(status) ? status : 400, ...errorOf(caught) } };
-  }
-}
-
-/** The host's session with patience, and with the one table that has no key looked through first. */
-export function sessionFor(host: QueueSession, plain: () => Plain, errorOf: (caught: unknown) => DataError): QueueSession {
+/** The host's session with patience. */
+export function sessionFor(host: QueueSession): QueueSession {
   const heard = async (call: Promise<QueueSaved>): Promise<QueueSaved> => {
     try {
       return later(await inTime(call, PATIENCE.save));
@@ -57,7 +37,7 @@ export function sessionFor(host: QueueSession, plain: () => Plain, errorOf: (cau
   return {
     connectionId: host.connectionId,
     now: () => host.now(),
-    create: (table, values, key) => (table === 'vehicle_faults' ? reportFault(host, plain(), errorOf, values) : heard(host.create(table, values, key))),
+    create: (table, values, key) => heard(host.create(table, values, key)),
     update: (table, id, values, more) => heard(host.update(table, id, values, more)),
     act: (table, id, action, from, more) => heard(host.act(table, id, action, from, more)),
     get: (table, id) => inTime(host.get(table, id), PATIENCE.save),
@@ -100,13 +80,6 @@ export function pictureSession(session: QueueSession, acts: () => readonly Queue
   };
 }
 
-/** What the office reads beside the driver's own words. */
-export const WHY: Readonly<Record<Why, string>> = {
-  already: 'Somebody else had said what became of this stop',
-  moved: 'The round or the stop was no longer with this driver',
-  over: 'The round had ended',
-  other: 'Adminium did not take it',
-};
 const TOLD: Readonly<Record<string, string>> = { start: 'start', finish: 'finish', handover: 'handover', try: 'try', mistake: 'try', goods: 'handover' };
 
 /**
@@ -136,7 +109,7 @@ export async function afterRefused(line: QueueLine, session: QueueSession): Prom
     if (why === 'other' && stop !== undefined && (await session.get('stops', stop)) === null) why = 'moved';
     if (why === 'other' && round['state'] === 'done') why = 'over';
   }
-  const values: Row = { run_ref: Number(run), kind, why: WHY[why], words: (words ?? '').slice(0, 500), said_at: line.op.values?.['said_at'] ?? line.op.values?.['left_said_at'] ?? line.op.values?.['back_said_at'] ?? line.madeAt };
+  const values: Row = { run_ref: Number(run), kind, why, words: (words ?? '').slice(0, 500), said_at: line.op.values?.['said_at'] ?? line.op.values?.['left_said_at'] ?? line.op.values?.['back_said_at'] ?? line.madeAt };
   if (stop !== undefined) values['stop_ref'] = Number(stop);
   return { meta: { why, ...found }, lines: [{ kind: 'late', op: { type: 'create', table: 'late_acts', values, key: newKey() }, meta: { run, ...(stop === undefined ? {} : { stop }), of: line.id }, quiet: true }] };
 }

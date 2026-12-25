@@ -1,8 +1,7 @@
 /** The round: how far it is, the one stop that is next, and all the others under it. */
-import dataKit from '@adminium/add-on-contracts/runtime/data';
-import { useState, type ComponentType, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
-import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { hasMap, MapView, useNavigate, type AddOnTranslate } from '../shared/host.ts';
 import { clockOf, dayOf, todayOf } from './clock.ts';
 import { DriveThere, type StepProps } from './Stop.tsx';
 import { Address, Chip, End, Icon, N, Own, Press, Say, Screen, Window } from './parts.tsx';
@@ -65,17 +64,6 @@ function StopRow({ t, driver, stop, fresh, changed, onOpen }: { t: AddOnTranslat
   );
 }
 
-interface MapProps {
-  pins: readonly { id: string; label: string; lat: number; lng: number; tone?: string }[];
-  selected?: string | null;
-  onSelect?: (id: string) => void;
-  route?: boolean;
-  'aria-label'?: string;
-  listLabel?: string;
-  emptyLabel?: string;
-}
-const MapView = (dataKit as unknown as { MapView?: ComponentType<MapProps> }).MapView;
-
 export function Tabs({ t, tab, onPick }: { t: AddOnTranslate; tab: 'list' | 'map'; onPick: (tab: 'list' | 'map') => void }): ReactNode {
   return (
     <div role="tablist" className="drv-tabs">
@@ -106,7 +94,7 @@ export function RoundScreen(props: StepProps): ReactNode {
   const title = [round.name === '' ? t('myRound.title', 'My round') : round.name, van?.name].filter(Boolean).join(' · ');
   const sub = stops.length === 0 ? '' : count.ended === 0 ? (stops.length === 1 ? t('myRound.oneStop', '1 stop') : t('myRound.stops', '{n} stops', { n: stops.length })) : t('myRound.stopsDone', '{n} stops, {done} done', { n: stops.length, done: count.ended });
   const pins = stops.flatMap((stop) => (isEnded(stop) || stop.place === null ? [] : [{ id: stop.id, label: `${String(stop.n)} ${stop.name}`, lat: stop.place.lat, lng: stop.place.lng, tone: stop.recalled ? 'danger' : 'accent' }]));
-  const canMap = MapView !== undefined && pins.length > 0;
+  const canMap = hasMap && pins.length > 0;
   const top = (
     <>
       <div role="progressbar" aria-label={sub} aria-valuemin={0} aria-valuemax={stops.length} aria-valuenow={count.ended} className="drv-bar">
@@ -245,7 +233,7 @@ export function RoundScreen(props: StepProps): ReactNode {
             <>
               <DriveThere {...props} stop={next} look="p w" />
               <p className="drv-mut drv-small" style={{ marginTop: 9 }}>
-                {!next.hasMail ? t('myRound.drive.opens', 'Drive there opens your map app.') : asOf !== null ? t('myRound.drive.waits', 'The message to {name} waits for a connection.', { name: next.name }) : t('myRound.drive.tells', 'Tells {name} that you are coming.', { name: next.name })}
+                {!next.hasMail || !driver.shop.tellsNext ? t('myRound.drive.opens', 'Drive there opens your map app.') : asOf !== null ? t('myRound.drive.waits', 'The message to {name} waits for a connection.', { name: next.name }) : t('myRound.drive.tells', 'Tells {name} that you are coming.', { name: next.name })}
               </p>
             </>
           )}

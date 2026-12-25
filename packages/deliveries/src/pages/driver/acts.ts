@@ -6,7 +6,7 @@
  */
 import { isoOf } from './clock.ts';
 import type { NewLine, Row } from './kept/offline.ts';
-import { BY_MISTAKE, correctsOf, type Goods, type HandKind, isHandedOver, type Meta, NOT_AFTER_ALL, NOT_TAKEN, type Round, type Stop } from './round.ts';
+import { correctsOf, type Goods, type HandKind, isHandedOver, type Meta, type Round, type Stop, type Why } from './round.ts';
 import { newKey } from './ports.ts';
 
 const keyIn = (id: string): string | number => (/^\d+$/.test(id) ? Number(id) : id);
@@ -46,7 +46,7 @@ export const lackOf = (goods: Goods): Lack => (goods.damaged > 0 ? { goods, amou
 /** Hidden from the list of what waits: it belongs to the hand-over sent right behind it. */
 export const goodsLack = (stop: Stop, { goods, amount, why }: Lack, words: string): NewLine => ({
   kind: 'goods',
-  op: { type: 'update', table: 'stop_items', id: keyIn(goods.id), values: { short: why === 'damaged' ? 0 : amount, damaged: why === 'damaged' ? amount : 0, item_note: why === 'notTaken' && amount > 0 ? NOT_TAKEN : null } },
+  op: { type: 'update', table: 'stop_items', id: keyIn(goods.id), values: { short: why === 'damaged' ? 0 : amount, damaged: why === 'damaged' ? amount : 0, not_wanted: why === 'notTaken' && amount > 0 } },
   meta: about(stop, { words }),
   quiet: true,
 });
@@ -80,18 +80,18 @@ export const handedOver = (stop: Stop, how: Handed, at: number, words: string): 
 });
 
 /** Said beside the stop, because Adminium has it as handed over and takes no other word on it from a driver. */
-const beside = (stop: Stop, why: string, at: number, words: string): NewLine['op'] => ({
+const beside = (stop: Stop, why: Why, at: number, words: string): NewLine['op'] => ({
   type: 'create',
   table: 'late_acts',
   values: { stop_ref: keyIn(stop.id), run_ref: keyIn(stop.runId), kind: 'try', why, words: words.slice(0, 500), said_at: isoOf(at) },
   key: newKey(),
 });
-export const pressedByMistake = (stop: Stop, at: number, words: string): NewLine => ({ kind: 'mistake', op: beside(stop, BY_MISTAKE, at, words), meta: about(stop, { words }) });
+export const pressedByMistake = (stop: Stop, at: number, words: string): NewLine => ({ kind: 'mistake', op: beside(stop, 'mistake', at, words), meta: about(stop, { words }) });
 
 export const notDelivered = (stop: Stop, how: { reasonId: string; note?: string }, at: number, words: string): NewLine => ({
   kind: 'try',
   op: isHandedOver(stop)
-    ? beside(stop, NOT_AFTER_ALL, at, [words, how.note?.trim() ?? ''].filter(Boolean).join('. '))
+    ? beside(stop, 'not_after_all', at, [words, how.note?.trim() ?? ''].filter(Boolean).join('. '))
     : { type: 'create', table: 'tries', values: { stop_id: keyIn(stop.id), reason_id: keyIn(how.reasonId), said_at: isoOf(at), ...filled({ note: how.note?.trim().slice(0, 500) }), ...replaces(stop, 'try') }, key: newKey() },
   meta: about(stop, { words, reason: how.reasonId }),
 });

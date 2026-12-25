@@ -688,6 +688,19 @@
             "nullable": true
           },
           {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "unique": true,
+            "label": {
+              "en-US": "Sent once"
+            },
+            "rules": {
+              "retryKey": true
+            }
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "default": "now",
@@ -1590,6 +1603,9 @@
               },
               {
                 "to": "delivered",
+                "roles": [
+                  "planner"
+                ],
                 "requires": {
                   "children": {
                     "handovers": 1
@@ -1598,6 +1614,9 @@
               },
               {
                 "to": "failed",
+                "roles": [
+                  "planner"
+                ],
                 "requires": {
                   "children": {
                     "tries": 1
@@ -1631,6 +1650,9 @@
             "on_way": [
               {
                 "to": "delivered",
+                "roles": [
+                  "planner"
+                ],
                 "requires": {
                   "children": {
                     "handovers": 1
@@ -1639,6 +1661,9 @@
               },
               {
                 "to": "failed",
+                "roles": [
+                  "planner"
+                ],
                 "requires": {
                   "children": {
                     "tries": 1
@@ -1687,6 +1712,9 @@
             "failed": [
               {
                 "to": "delivered",
+                "roles": [
+                  "planner"
+                ],
                 "requires": {
                   "children": {
                     "handovers": 1
@@ -1721,6 +1749,44 @@
                     "tries": 1
                   }
                 }
+              },
+              {
+                "to": "in_doubt",
+                "planned": true
+              }
+            ],
+            "in_doubt": [
+              {
+                "to": "delivered",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "children": {
+                    "handovers": 1
+                  }
+                }
+              },
+              {
+                "to": "failed",
+                "roles": [
+                  "planner"
+                ],
+                "requires": {
+                  "children": {
+                    "tries": 1
+                  }
+                }
+              },
+              {
+                "to": "withdrawn",
+                "planned": true
+              },
+              {
+                "to": "cancelled",
+                "roles": [
+                  "planner"
+                ]
               }
             ],
             "withdrawn": [
@@ -1826,6 +1892,25 @@
                   }
                 ]
               }
+            },
+            {
+              "from": "in_doubt",
+              "to": "cancelled",
+              "at": {
+                "column": "run_day",
+                "time": "23:59",
+                "plus": {
+                  "days": 60
+                },
+                "or": [
+                  {
+                    "column": "created_at",
+                    "plus": {
+                      "days": 60
+                    }
+                  }
+                ]
+              }
             }
           ],
           "children": {
@@ -1835,6 +1920,7 @@
                 "waiting",
                 "planned",
                 "on_way",
+                "in_doubt",
                 "delivered",
                 "failed",
                 "withdrawn",
@@ -1848,7 +1934,8 @@
                 "planned",
                 "on_way",
                 "failed",
-                "delivered"
+                "delivered",
+                "in_doubt"
               ],
               "moveOnCreate": "failed"
             }
@@ -2327,12 +2414,21 @@
             }
           },
           {
+            "ref": "told_delivered",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Customer was told it is delivered"
+            }
+          },
+          {
             "ref": "state",
             "type": "enum",
             "enum": [
               "waiting",
               "planned",
               "on_way",
+              "in_doubt",
               "delivered",
               "failed",
               "withdrawn",
@@ -2353,6 +2449,9 @@
                   },
                   "on_way": {
                     "en-US": "On its way"
+                  },
+                  "in_doubt": {
+                    "en-US": "Being checked"
                   },
                   "delivered": {
                     "en-US": "Delivered"
@@ -2453,6 +2552,12 @@
                         "eq": [
                           "state",
                           "on_way"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "state",
+                          "in_doubt"
                         ]
                       },
                       {
@@ -2568,6 +2673,12 @@
                           {
                             "eq": [
                               "state",
+                              "in_doubt"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
                               "delivered"
                             ]
                           },
@@ -2605,6 +2716,12 @@
                             "eq": [
                               "state",
                               "on_way"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "state",
+                              "in_doubt"
                             ]
                           },
                           {
@@ -2713,9 +2830,19 @@
                           {
                             "if": [
                               {
-                                "eq": [
-                                  "state",
-                                  "on_way"
+                                "or": [
+                                  {
+                                    "eq": [
+                                      "state",
+                                      "on_way"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "state",
+                                      "in_doubt"
+                                    ]
+                                  }
                                 ]
                               },
                               3,
@@ -2913,6 +3040,14 @@
             }
           },
           {
+            "ref": "not_wanted",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Not taken by the customer"
+            }
+          },
+          {
             "ref": "item_note",
             "type": "text",
             "maxLength": 300,
@@ -2928,6 +3063,7 @@
               "waiting",
               "planned",
               "on_way",
+              "in_doubt",
               "delivered",
               "failed",
               "withdrawn",
@@ -2948,6 +3084,9 @@
                   },
                   "on_way": {
                     "en-US": "On its way"
+                  },
+                  "in_doubt": {
+                    "en-US": "Being checked"
                   },
                   "delivered": {
                     "en-US": "Delivered"
@@ -2999,6 +3138,12 @@
                         "eq": [
                           "stop_state",
                           "on_way"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "stop_state",
+                          "in_doubt"
                         ]
                       },
                       {
@@ -3630,6 +3775,104 @@
             }
           },
           {
+            "ref": "stop_was",
+            "type": "enum",
+            "enum": [
+              "waiting",
+              "planned",
+              "on_way",
+              "in_doubt",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "label": {
+              "en-US": "The stop was"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "waiting": {
+                    "en-US": "Not on a round yet"
+                  },
+                  "planned": {
+                    "en-US": "On a round"
+                  },
+                  "on_way": {
+                    "en-US": "On its way"
+                  },
+                  "in_doubt": {
+                    "en-US": "Being checked"
+                  },
+                  "delivered": {
+                    "en-US": "Delivered"
+                  },
+                  "failed": {
+                    "en-US": "Not delivered"
+                  },
+                  "withdrawn": {
+                    "en-US": "Taken back"
+                  },
+                  "cancelled": {
+                    "en-US": "Cancelled"
+                  }
+                }
+              },
+              "copy": {
+                "via": "stop_id",
+                "from": "state",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "allowed",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "May say so"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "stop_was",
+                              "delivered"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "stop_was",
+                              "in_doubt"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "by_office",
+                          false
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              },
+              "validation": {
+                "min": 1
+              }
+            }
+          },
+          {
             "ref": "replaces_id",
             "type": "fk",
             "references": "tries",
@@ -4022,6 +4265,31 @@
           "after": "received_at",
           "days": 90
         },
+        "postings": [
+          {
+            "id": "doubt",
+            "into": {
+              "addOn": "deliveries",
+              "ledger": "rounds",
+              "action": "doubt"
+            },
+            "only": {
+              "column": "why",
+              "in": [
+                "mistake",
+                "not_after_all"
+              ]
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "stop": "stop_ref"
+            }
+          }
+        ],
         "states": {
           "column": "state",
           "initial": "open",
@@ -4118,12 +4386,43 @@
           },
           {
             "ref": "why",
-            "type": "text",
-            "maxLength": 300,
+            "type": "enum",
+            "enum": [
+              "already",
+              "moved",
+              "over",
+              "other",
+              "mistake",
+              "not_after_all"
+            ],
             "label": {
-              "en-US": "Why it was not taken"
+              "en-US": "Why it stands here"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "already": {
+                    "en-US": "Somebody else had said what became of this stop"
+                  },
+                  "moved": {
+                    "en-US": "The round or the stop was no longer with this driver"
+                  },
+                  "over": {
+                    "en-US": "The round had ended"
+                  },
+                  "other": {
+                    "en-US": "Adminium did not take it"
+                  },
+                  "mistake": {
+                    "en-US": "Handed over was pressed by mistake"
+                  },
+                  "not_after_all": {
+                    "en-US": "Not handed over after all"
+                  }
+                }
+              }
+            }
           },
           {
             "ref": "state",
@@ -4348,6 +4647,7 @@
               "left",
               "next",
               "done",
+              "undone",
               "missed",
               "new_day"
             ],
@@ -4368,6 +4668,9 @@
                   },
                   "done": {
                     "en-US": "Delivered"
+                  },
+                  "undone": {
+                    "en-US": "Not delivered after all"
                   },
                   "missed": {
                     "en-US": "Not delivered"
@@ -4818,6 +5121,7 @@
       },
       "permissions": [
         "table:@settings:read",
+        "table:@settings:read_pii",
         "table:@fail_reasons:read",
         "table:@vehicles:read",
         "table:@vehicle_faults:read",
@@ -4849,7 +5153,9 @@
             "phone",
             "proof_door",
             "proof_left",
-            "amount_shown"
+            "amount_shown",
+            "tell_left",
+            "tell_next"
           ]
         },
         "fail_reasons": {
@@ -5027,11 +5333,13 @@
             "gone",
             "short",
             "damaged",
+            "not_wanted",
             "item_note"
           ],
           "writable": [
             "short",
             "damaged",
+            "not_wanted",
             "item_note"
           ]
         },
@@ -5343,6 +5651,7 @@
       "left": "deliveries-left",
       "next": "deliveries-next",
       "done": "deliveries-done",
+      "undone": "deliveries-undone",
       "missed": "deliveries-missed",
       "new_day": "deliveries-new-day"
     },
@@ -5351,6 +5660,7 @@
       "left": "service",
       "next": "service",
       "done": "service",
+      "undone": "service",
       "missed": "service",
       "new_day": "service"
     },
@@ -5369,6 +5679,12 @@
       },
       {
         "kind": "next",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
+      },
+      {
+        "kind": "undone",
         "page": "stop",
         "link": "stop",
         "orWithout": true
@@ -5453,34 +5769,155 @@
       },
       {
         "kind": "done",
-        "repeat": true,
         "gate": {
           "setting": {
             "table": "settings",
             "column": "tell_done"
           }
         },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "waiting",
+              "planned",
+              "on_way",
+              "in_doubt",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "told_delivered",
+            "eq": true,
+            "reason": "no-longer-needed"
+          }
+        ],
         "link": "stop_id",
         "onChange": {
           "table": "stops",
           "column": "state",
-          "to": "delivered"
+          "to": "delivered",
+          "where": {
+            "column": "told_delivered",
+            "eq": false
+          }
+        },
+        "onSent": {
+          "table": "stops",
+          "set": {
+            "told_delivered": true
+          }
+        }
+      },
+      {
+        "kind": "undone",
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "waiting",
+              "planned",
+              "on_way",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "column": "state",
+          "to": "in_doubt",
+          "where": {
+            "column": "told_delivered",
+            "eq": true
+          }
+        },
+        "onSent": {
+          "table": "stops",
+          "set": {
+            "told_delivered": false
+          }
+        }
+      },
+      {
+        "kind": "undone",
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "waiting",
+              "planned",
+              "on_way",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "column": "told_delivered",
+          "to": true,
+          "where": {
+            "column": "state",
+            "eq": "in_doubt"
+          }
+        },
+        "onSent": {
+          "table": "stops",
+          "set": {
+            "told_delivered": false
+          }
         }
       },
       {
         "kind": "missed",
-        "repeat": true,
         "gate": {
           "setting": {
             "table": "settings",
             "column": "tell_missed"
           }
         },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "waiting",
+              "planned",
+              "on_way",
+              "in_doubt",
+              "delivered",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
         "link": "stop_id",
         "onChange": {
           "table": "stops",
           "column": "state",
           "to": "failed"
+        },
+        "onSent": {
+          "table": "stops",
+          "set": {
+            "told_delivered": false
+          }
         }
       },
       {
@@ -5647,6 +6084,44 @@
       }
     },
     {
+      "key": "deliveries-undone",
+      "name": {
+        "en-US": "Delivery: not delivered after all"
+      },
+      "vars": [
+        "stop.reference",
+        "status_link"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your delivery {{stop.reference}} has not arrived yet",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Your delivery has not arrived yet"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "We told you too early that it was delivered. We are checking, and will write to you again."
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
       "key": "deliveries-missed",
       "name": {
         "en-US": "Delivery: not delivered"
@@ -5747,7 +6222,8 @@
           },
           {
             "in": [
-              "on_way"
+              "on_way",
+              "in_doubt"
             ],
             "label": {
               "en-US": "On its way to you"
@@ -6373,6 +6849,54 @@
                     "from": "input.reason"
                   }
                 ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "stop",
+                "column": "id",
+                "table": "stops"
+              }
+            ]
+          },
+          "doubt": {
+            "inputs": {
+              "stop": "number?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "act",
+                "table": "late_acts",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
+                "as": "stop",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.stop"
+                  }
+                ]
+              },
+              {
+                "as": "handovers",
+                "table": "handovers",
+                "by": [
+                  {
+                    "column": "stop_id",
+                    "from": "stop.id"
+                  }
+                ],
+                "limit": 100
               }
             ],
             "locks": [

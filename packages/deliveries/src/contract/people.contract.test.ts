@@ -184,7 +184,7 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     expect(await b.as(third).rows('stops')).toHaveLength(5);
     expect(await b.as(b.ali).tryMake('handovers', handedOver(mine.stops[2]!, NOW))).not.toBe('ok');
     // What the first one had already done, and the phone sent too late, still reaches the office.
-    const act = await b.as(b.ali).make('late_acts', { stop_ref: mine.stops[2]!['id'], kind: 'handover', words: 'Mrs Berger took it', said_at: iso(NOW), why: 'The round was given to somebody else' });
+    const act = await b.as(b.ali).make('late_acts', { stop_ref: mine.stops[2]!['id'], kind: 'handover', words: 'Mrs Berger took it', said_at: iso(NOW), why: 'moved' });
     expect((await b.as(b.ali).rows('late_acts'))[0]).not.toHaveProperty('words');
     expect((await b.as(third).rows('late_acts'))).toEqual([]);
     expect((await office.rows('late_acts'))[0]).toMatchObject({ words: 'Mrs Berger took it', by_id: b.aliId });

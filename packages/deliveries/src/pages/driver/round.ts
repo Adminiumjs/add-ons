@@ -10,18 +10,17 @@
  */
 import type { DataRow } from '../shared/host.ts';
 import { isHeld, type QueueLine } from './kept/offline.ts';
+import { heardIn, sorted } from '../../shared/order-of-acts.ts';
 import { momentOf } from './clock.ts';
 
 export type HandKind = 'door' | 'neighbour' | 'left' | 'counter';
-/** The words that mark a line of goods the customer did not take; the office reads them as they are. */
-export const NOT_TAKEN = 'Not taken by the customer';
 /**
- * Two late messages that are the driver's own and answer no refusal. Only the
- * office takes a hand-over back, so a driver who pressed it by mistake says so
- * beside it, and what came of the stop after that the same way.
+ * Why a message stands beside a stop: the first four after a refusal; the last
+ * two are the driver's own. Only the office takes a hand-over back, so a driver
+ * who pressed it by mistake says so beside it, and what came of the stop after
+ * that the same way. The stop is in doubt until the office answers.
  */
-export const BY_MISTAKE = 'Pressed by mistake';
-export const NOT_AFTER_ALL = 'Not handed over after all';
+export type Why = 'already' | 'moved' | 'over' | 'other' | 'mistake' | 'not_after_all';
 
 export interface Round {
   id: string;
@@ -157,8 +156,6 @@ export interface Meta {
   bytes?: number;
   act?: string;
 }
-/** Why something said on the phone was not taken. */
-export type Why = 'already' | 'moved' | 'over' | 'other';
 export const metaOf = (line: QueueLine): Meta => line.meta as unknown as Meta;
 const valuesOf = (line: QueueLine): Record<string, unknown> => line.op.values ?? {};
 /** A line that says something of the round; what the list wrote by itself after a refusal does not. */
@@ -175,15 +172,6 @@ const mistakeOf = (row: Record<string, unknown>, more: Told): Act => ({
   type: 'mistake', at: momentOf(row['said_at']) ?? 0, kind: null, byCustomer: false, who: '', where: '', note: '', reasonId: null, byName: '', ...more,
 });
 
-/**
- * The order things reached Adminium in. MySQL keeps whole seconds, and a phone
- * sends what it kept several to the second: within one they go by the time of
- * the press, and what puts a hand-over right comes after it. Numbers tell only
- * two rows of one table apart.
- */
-const byHeard = (a: DataRow, b: DataRow): number =>
-  (momentOf(a['received_at']) ?? 0) - (momentOf(b['received_at']) ?? 0) || (momentOf(a['said_at']) ?? 0) - (momentOf(b['said_at']) ?? 0) || Number('stop_ref' in a) - Number('stop_ref' in b) || count(a['id']) - count(b['id']);
-
 const ACT_KINDS = new Set(['handover', 'try', 'mistake']);
 
 /** Everything said about the stops of a round, by stop: first what Adminium has, then what only this phone has. */
@@ -196,12 +184,12 @@ function actsOf(runId: string, rows: Rows, lines: readonly QueueLine[]): Map<str
   const heard: [DataRow, Act['type']][] = [
     ...rows.handovers.filter((row) => mine(row)).map((row): [DataRow, Act['type']] => [row, 'handover']),
     ...rows.tries.filter((row) => mine(row)).map((row): [DataRow, Act['type']] => [row, 'try']),
-    ...rows.lateActs.filter((row) => mine(row, 'run_ref') && row['why'] === BY_MISTAKE).map((row): [DataRow, Act['type']] => [row, 'mistake']),
-    ...rows.lateActs.filter((row) => mine(row, 'run_ref') && row['why'] === NOT_AFTER_ALL).map((row): [DataRow, Act['type']] => [row, 'try']),
+    ...rows.lateActs.filter((row) => mine(row, 'run_ref') && row['why'] === 'mistake').map((row): [DataRow, Act['type']] => [row, 'mistake']),
+    ...rows.lateActs.filter((row) => mine(row, 'run_ref') && row['why'] === 'not_after_all').map((row): [DataRow, Act['type']] => [row, 'try']),
   ];
   const there = new Set(heard.map(([row, type]) => `${'stop_ref' in row ? 'late' : type}:${text(row['id'])}`));
   const make = { handover: handoverOf, try: tryOf, mistake: mistakeOf };
-  for (const [row, type] of heard.sort(([a], [b]) => byHeard(a, b))) {
+  for (const [row, type] of sorted(heard, ([row]) => heardIn(row))) {
     // A late message is no row a correction could name.
     const late = 'stop_ref' in row;
     add(idOf(late ? row['stop_ref'] : row['stop_id']), make[type](row, { rowId: late ? null : idOf(row['id']), lineId: null, heard: true, late }));
@@ -220,7 +208,7 @@ function actsOf(runId: string, rows: Rows, lines: readonly QueueLine[]): Map<str
 
 const goodsOf = (row: DataRow, line: QueueLine | undefined): Goods => {
   const said = { ...row, ...(line === undefined ? {} : valuesOf(line)) };
-  return { id: text(row['id']), name: text(row['name']), quantity: count(row['quantity']), unit: text(row['unit']), gone: yes(row['gone']), short: count(said['short']), damaged: count(said['damaged']), notTaken: said['item_note'] === NOT_TAKEN };
+  return { id: text(row['id']), name: text(row['name']), quantity: count(row['quantity']), unit: text(row['unit']), gone: yes(row['gone']), short: count(said['short']), damaged: count(said['damaged']), notTaken: yes(said['not_wanted']) };
 };
 
 export function roundsOf(rows: Rows, lines: readonly QueueLine[]): Round[] {
@@ -259,7 +247,9 @@ export function stopsOf(runId: string, rows: Rows, lines: readonly QueueLine[]):
     const pin = latest('pin', (line) => metaOf(line).stop === id && metaOf(line).run === runId);
     const state = text(row['state']);
     const onWayAt = momentOf(row['on_way_said_at']) ?? momentOf(row['on_way_at']) ?? momentOf(drive === undefined ? null : valuesOf(drive)['on_way_said_at']);
-    const now = last === null
+    // A hand-over somebody else drove this round with took back: their word on it is not this phone's to read, the state is.
+    const doubted = state === 'in_doubt' && last?.type === 'handover' && last.lineId === null;
+    const now = last === null || doubted
       ? state === 'delivered' || state === 'failed' ? state : state === 'on_way' || drive !== undefined ? 'way' : 'open'
       : last.type === 'handover' ? 'delivered' : last.type === 'try' ? 'failed' : 'open';
     return {
@@ -270,7 +260,7 @@ export function stopsOf(runId: string, rows: Rows, lines: readonly QueueLine[]):
       from: momentOf(row['window_from']), to: momentOf(row['window_to']),
       recalled: yes(row['recalled']), changedAt: momentOf(row['changed_at']), hasMail: yes(row['has_mail']), pinWrong: yes(row['pin_wrong']) || pin !== undefined, onWayAt,
       goods: rows.items.filter((item) => idOf(item['stop_id']) === id).map((item) => goodsOf(item, latest('goods', (line) => line.op.type === 'update' && String(line.op.id) === text(item['id'])))),
-      acts: about, now, last,
+      acts: about, now, last: doubted ? null : last,
     };
   });
 }

@@ -2,7 +2,7 @@
 import dataKit from '@adminium/add-on-contracts/runtime/data';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { useLocaleTag, useRecords, type DataError, type DataRow } from '../shared/host.ts';
+import { useLiveTable, useLocaleTag, useRecords, type DataError, type DataRow } from '../shared/host.ts';
 import { idOf, type Round, type Rows, roundsOf, type Stop, stopsOf, text, yes } from './round.ts';
 import { momentOf } from './clock.ts';
 import { ask, NAMED, type Question } from './ports.ts';
@@ -75,8 +75,6 @@ function useKeptRows(name: string, question: Question | null, ends: boolean): Li
 }
 const useRows = useKept === undefined ? usePlain : useKeptRows;
 
-const useLive = (dataKit as unknown as { useLiveTable?: (table: string, options?: { enabled?: boolean }) => unknown }).useLiveTable ?? (() => undefined);
-
 export interface Van {
   id: string;
   name: string;
@@ -109,6 +107,9 @@ export interface Shop {
   door: 'name' | 'signature' | 'none';
   left: 'photo' | 'note';
   amounts: boolean;
+  /** Whether the shop's mails go at all: that the van has left, that the driver is on the way. */
+  tellsLeft: boolean;
+  tellsNext: boolean;
 }
 
 /** A reason in the reader's language, else as the shop calls it. */
@@ -171,7 +172,7 @@ export function useDriver(): Driver {
   const faults = useRows('vehicle_faults', vanIds.length === 0 ? null : ask.faults(vanIds), false);
   const reasons = useRows('fail_reasons', useMemo(ask.reasons, []), false);
   const shop = useRows('settings', useMemo(ask.shop, []), false);
-  for (const table of ['runs', 'stops', 'vehicle_faults', 'vehicles']) useLive(table);
+  for (const table of ['runs', 'stops', 'vehicle_faults', 'vehicles']) useLiveTable(table);
 
   const all = [runs, stops, items, handovers, tries, lateActs, vans, faults];
   const refetch = (): void => {
@@ -217,7 +218,7 @@ export function useDriver(): Driver {
         .map((row) => ({ id: text(row['id']), vanId: text(row['vehicle_id']), text: text(row['text']), mustStop: yes(row['stops_use']), fixed: row['state'] === 'fixed', since: momentOf(row['created_at']), by: text(row['raised_name']), answerBy: text(row['fixed_name']), answer: text(row['fixed_note']) })),
     reasons: made,
     reason: (id) => made.find((one) => one.id === id) ?? (every.some((one) => one.id === id) ? { ...every.find((one) => one.id === id)!, code: '', again: false, needsPhoto: false } : null),
-    shop: { name: text(said['business_name']), phone: text(said['phone']), door: (idOf(said['proof_door']) as Shop['door'] | null) ?? 'name', left: said['proof_left'] === 'note' ? 'note' : 'photo', amounts: said['amount_shown'] === undefined || yes(said['amount_shown']) },
+    shop: { name: text(said['business_name']), phone: text(said['phone']), door: (idOf(said['proof_door']) as Shop['door'] | null) ?? 'name', left: said['proof_left'] === 'note' ? 'note' : 'photo', amounts: said['amount_shown'] === undefined || yes(said['amount_shown']), tellsLeft: said['tell_left'] === undefined || yes(said['tell_left']), tellsNext: said['tell_next'] === undefined || yes(said['tell_next']) },
     asOf: silent ? (runs.asOf?.getTime() ?? heard.current) : null,
     loading: runs.loading,
     error: runs.rows.length === 0 ? runs.error : null,

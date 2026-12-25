@@ -116,7 +116,8 @@ describe('who sees what', () => {
     expect(personal('stops').filter((column) => limits!['stops']!.readable!.includes(column)).sort()).toEqual(['has_mail', 'line1', 'line2', 'name', 'note', 'phone', 'pin_note', 'place', 'postcode']);
     for (const column of ['email', 'address_key', 'source_table', 'source_row', 'receipt_id']) expect(limits!['stops']!.readable, column).not.toContain(column);
     expect(limits!['stops']!.writable).toEqual(['state', 'on_way_said_at', 'pin_wrong', 'pin_note']);
-    expect(limits!['settings']!.readable).not.toContain('reply_to');
+    // It may read what Adminium holds back of the settings, so the list is all that keeps the rest from it.
+    expect(limits!['settings']!.readable).toEqual(['business_name', 'phone', 'proof_door', 'proof_left', 'amount_shown', 'tell_left', 'tell_next']);
     expect(limits!['late_acts']!.readable).not.toContain('words');
   });
   it('gives a driver only rows of their own round, wherever a row is somebody’s', () => {
@@ -155,8 +156,8 @@ describe('who moves a stop', () => {
         if (typeof move === 'string') throw new Error(`${from} to ${move} says nobody`);
         if (move.to === 'delivered') expect(move.requires?.children, from).toEqual({ handovers: 1 });
         if (move.to === 'failed') expect(move.requires?.children, from).toEqual({ tries: 1 });
-        if (move.to === 'withdrawn') expect(move.planned, from).toBe(true);
-        if (['waiting', 'planned', 'cancelled'].includes(move.to)) expect(move.roles, `${from} to ${move.to}`).toEqual(['planner']);
+        if (['withdrawn', 'in_doubt'].includes(move.to)) expect(move.planned, from).toBe(true);
+        if (['waiting', 'planned', 'cancelled', 'delivered', 'failed'].includes(move.to)) expect(move.roles, `${from} to ${move.to}`).toEqual(['planner']);
       }
     }
   });

@@ -268,7 +268,7 @@ export function StartRound(props: StepProps): ReactNode {
   const bar = barOf(props);
   const other = driver.rounds.find((one) => one.id !== round.id && one.state === 'out');
   const first = stops.find((stop) => !stop.recalled);
-  const mails = stops.filter((stop) => stop.hasMail && !stop.recalled).length;
+  const mails = driver.shop.tellsLeft ? stops.filter((stop) => stop.hasMail && !stop.recalled).length : 0;
   const amount = stops.length === 1 ? t('myRound.oneStop', '1 stop') : t('myRound.stops', '{n} stops', { n: stops.length });
   const frame = { t, driver, title: t('myRound.start', 'Start round'), sub: [round.name, van?.name].filter(Boolean).join(' · '), back: to.round(round.id), over };
   const start = (): void => {

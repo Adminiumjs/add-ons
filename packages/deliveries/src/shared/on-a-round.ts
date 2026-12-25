@@ -19,7 +19,7 @@ export interface RoundNow {
 }
 
 /** Everything a stop has only while it is on a round. */
-const OFF: Save = { run_id: null, position: null, released_at: null, loaded_at: null, left_news_at: null, on_way_said_at: null };
+const OFF: Save = { run_id: null, position: null, released_at: null, loaded_at: null, left_news_at: null, on_way_said_at: null, told_delivered: false };
 
 /** `now` is an ISO moment; a round already let out, or already gone, has told its customers, so this one is told now. */
 export function putOn(round: RoundNow, position: number, now: string): Save[] {

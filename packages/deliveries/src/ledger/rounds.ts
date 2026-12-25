@@ -5,7 +5,8 @@
  */
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
-import { isYes, type Read, safely } from './book.ts';
+import { heardIn, inOrder, lastOf } from '../shared/order-of-acts.ts';
+import { isYes, type Read, safely, same } from './book.ts';
 
 const isOpen = (stop: Read): boolean => (stop['state'] === 'planned' || stop['state'] === 'on_way') && !isYes(stop['recalled']);
 
@@ -23,7 +24,7 @@ export function round(input: PostingInput): PostingOutput {
         book.update(line, 'stops', stop, { loaded_at: input.now, ...(Number(run['left_fresh'] ?? 1) === 1 ? { left_news_at: input.now } : {}) });
       }
       // Back in the yard: what was called back out there is now with the shop.
-      if (what === 'over' && isYes(stop['recalled']) && ['planned', 'on_way', 'failed'].includes(String(stop['state']))) book.update(line, 'stops', stop, { state: 'withdrawn' });
+      if (what === 'over' && isYes(stop['recalled']) && ['planned', 'on_way', 'in_doubt', 'failed'].includes(String(stop['state']))) book.update(line, 'stops', stop, { state: 'withdrawn' });
     }
   });
 }
@@ -42,5 +43,26 @@ export function end(input: PostingInput): PostingOutput {
       ended_at: said ?? input.now,
       outcome: how === null ? String(reason?.['code'] ?? reason?.['name'] ?? '') || null : String(how as string),
     });
+  });
+}
+
+/** So long after a hand-over was heard its driver may still take it back by themselves. */
+export const DOUBTED_WITHIN_DAYS = 3;
+
+/**
+ * "Pressed by mistake", or "not handed over after all". The message names the
+ * stop by its number, which anybody could make up. So it counts only from the
+ * one whose own hand-over is the last word on that stop; any other is a line
+ * for the office to read, and changes nothing.
+ */
+export function doubt(input: PostingInput): PostingOutput {
+  return safely(input, (book) => {
+    const [line] = input.lines;
+    const [stop, act, last] = [book.read('stop')[0], book.read('act')[0], lastOf(book.read('handovers'), heardIn)];
+    if (line === undefined || stop === undefined || act === undefined || last === null || stop['state'] !== 'delivered') return;
+    if (isYes(last['by_office']) || (last['by_id'] ?? null) === null || !same(last['by_id'], act['by_id'])) return;
+    const [then, now] = [heardIn(last), heardIn(act)];
+    if (inOrder(then, now) > 0 || now.receivedAt - then.receivedAt > DOUBTED_WITHIN_DAYS * 86_400_000) return;
+    book.update(line, 'stops', stop, { state: 'in_doubt', ended_at: null, outcome: null });
   });
 }

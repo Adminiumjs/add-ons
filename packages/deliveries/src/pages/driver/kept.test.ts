@@ -8,8 +8,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as acts from './acts.ts';
 import { memoryStore, type NewLine, type QueueLine, type QueueStore } from './kept/offline.ts';
 import { type Lists, openLists, written } from './lists.ts';
-import { BY_MISTAKE, comesBack, isOpen, metaOf, NOT_AFTER_ALL, NOT_TAKEN, type Round, type Rows, roundsOf, type Stop, stopsOf, sums } from './round.ts';
-import { sessionFor, WHY } from './session.ts';
+import { comesBack, isOpen, metaOf, type Round, type Rows, roundsOf, type Stop, stopsOf, sums } from './round.ts';
+import { sessionFor } from './session.ts';
 import { type Line, SmallAdminium } from './testing/small-adminium.ts';
 
 const START = Date.UTC(2027, 2, 11, 8, 0, 0);
@@ -25,12 +25,7 @@ class Phone {
     this.lists = this.start();
   }
   private start(): Lists {
-    const host = this.adminium.session();
-    return openLists(sessionFor(host, () => async (table, values) => {
-      const saved = await host.create(table, values, `plain-${String(Math.random())}`);
-      if (saved.state === 'saved') return saved.row;
-      throw saved.state === 'unknown' ? new TypeError('no line') : Object.assign(new Error(), saved.error);
-    }, (caught) => ({ code: String((caught as { code?: unknown }).code), message: '' })), this.stores);
+    return openLists(sessionFor(this.adminium.session()), this.stores);
   }
   line(line: Line): void {
     this.adminium.line = line;
@@ -163,7 +158,7 @@ const CASES: Case[] = [
     waits: ['goods', 'handover'],
     heard: ['stop_items:111', 'handovers:11'],
     then: (p) => {
-      expect(p.adminium.rows('stop_items')[0]).toMatchObject({ short: 1, damaged: 0, item_note: NOT_TAKEN });
+      expect(p.adminium.rows('stop_items')[0]).toMatchObject({ short: 1, damaged: 0, not_wanted: true });
       expect(comesBack(p.stops())).toMatchObject([{ because: 'notTaken', goods: [{ name: 'Box', quantity: 1 }] }]);
     },
   },
@@ -199,7 +194,7 @@ const CASES: Case[] = [
     does: async (p) => (await out(p), await p.hand(1), await p.settle(), await p.say(acts.pressedByMistake(p.stop(1), p.at, 'It was not handed over')), expect(isOpen(p.stop(1))).toBe(true), await p.settle(), expect(isOpen(p.stop(1))).toBe(true), await p.hand(1, { kind: 'counter' })),
     heard: ['handovers:11', 'late_acts:11', 'handovers:11'],
     then: (p) => {
-      expect(p.adminium.rows('late_acts')[0]).toMatchObject({ why: BY_MISTAKE, kind: 'try' });
+      expect(p.adminium.rows('late_acts')[0]).toMatchObject({ why: 'mistake', kind: 'try' });
       expect(p.adminium.rows('handovers')[1]).toMatchObject({ replaces_id: p.adminium.rows('handovers')[0]!['id'] });
       expect(p.stop(1)).toMatchObject({ now: 'delivered', last: { kind: 'counter' } });
     },
@@ -209,7 +204,7 @@ const CASES: Case[] = [
     does: async (p) => (await out(p), await p.hand(1), await p.say(acts.pressedByMistake(p.stop(1), p.at, 'It was not handed over')), await p.fail(1)),
     heard: ['handovers:11', 'late_acts:11', 'late_acts:11'],
     then: (p) => {
-      expect(p.adminium.rows('late_acts')[1]).toMatchObject({ why: NOT_AFTER_ALL, words: 'Nobody there' });
+      expect(p.adminium.rows('late_acts')[1]).toMatchObject({ why: 'not_after_all', words: 'Nobody there' });
       expect(p.stop(1).now).toBe('failed');
       expect(p.refused()).toEqual([]);
     },
@@ -254,7 +249,7 @@ describe('what is not taken', () => {
     phone.known = null;
     await phone.settle();
     expect(phone.refused().map((one) => metaOf(one))).toMatchObject([{ why: 'already', by: 'Selin', n: 1, who: 'Customer 1' }]);
-    expect(lateOf(phone)).toMatchObject([{ stop_ref: 11, run_ref: 1, kind: 'handover', words: 'They took it', why: WHY.already, said_at: line.op.values?.['said_at'] }]);
+    expect(lateOf(phone)).toMatchObject([{ stop_ref: 11, run_ref: 1, kind: 'handover', words: 'They took it', why: 'already', said_at: line.op.values?.['said_at'] }]);
     // The next one goes on, the picture of what was not taken goes nowhere.
     expect(phone.adminium.heard).toEqual(['handovers:11', 'late_acts:11', 'handovers:12']);
     expect(phone.lists.pictures.lines()).toEqual([]);
@@ -271,7 +266,7 @@ describe('what is not taken', () => {
     phone.line('on');
     await phone.settle();
     expect(phone.refused().map((one) => [one.kind, metaOf(one).why])).toEqual([['drive', undefined], ['handover', 'moved'], ['try', 'moved']]);
-    expect(lateOf(phone).map((row) => [row['stop_ref'], row['kind'], row['words'], row['why']])).toEqual([[11, 'handover', 'They took it', WHY.moved], [12, 'try', 'Nobody there', WHY.moved]]);
+    expect(lateOf(phone).map((row) => [row['stop_ref'], row['kind'], row['words'], row['why']])).toEqual([[11, 'handover', 'They took it', 'moved'], [12, 'try', 'Nobody there', 'moved']]);
   });
 
   it('the round was ended by the office already: nobody is told what is so anyway', async () => {
@@ -367,7 +362,7 @@ describe('a database that keeps whole seconds', () => {
     const rows: Rows = {
       ...phone.rows(),
       handovers: [row(8, '10:00', { stop_id: 11, run_id: 1, kind: 'door' })] as never,
-      lateActs: [row(1, '11:00', { stop_ref: 11, run_ref: 1, kind: 'try', why: BY_MISTAKE })] as never,
+      lateActs: [row(1, '11:00', { stop_ref: 11, run_ref: 1, kind: 'try', why: 'mistake' })] as never,
     };
     expect(stopsOf('1', rows, [])[0]!.now).toBe('open');
     const after: Rows = { ...rows, handovers: [...rows.handovers, row(9, '12:00', { stop_id: 11, run_id: 1, kind: 'neighbour', replaces_id: 8 }) as never] };

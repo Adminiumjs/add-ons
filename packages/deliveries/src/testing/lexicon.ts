@@ -105,6 +105,13 @@ export const ALLOWED_TOKENS: readonly string[] = [
    */
   '__client_internals_do_not_use_or_warn_users_they_cannot_upgrade',
   /**
+   * `onupgradeneeded` — the BROWSER's name for the event in which a store of
+   * its own is laid out (`IDBOpenDBRequest`). The driver's page keeps what a
+   * phone without a line has to send there. Nobody reads it, and it has no
+   * other name.
+   */
+  'onupgradeneeded',
+  /**
    * `nonprofit` — ENGLISH, and a KEY NAME rather than copy.
    *
    * The page's starter gallery groups its twelve starters by topic, and one of

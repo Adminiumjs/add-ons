@@ -62,7 +62,7 @@ export function shopBundle(version = '1.0.0'): Bundle {
             text('note', 900),
             { ref: 'open', type: 'decimal', scale: 2, ...nullable },
             { ref: 'van_receipt', type: 'int', nullable: true },
-            { ref: 'delivery_state', type: 'enum', enum: ['waiting', 'planned', 'on_way', 'delivered', 'failed', 'withdrawn', 'cancelled'], ...nullable },
+            { ref: 'delivery_state', type: 'enum', enum: ['waiting', 'planned', 'on_way', 'in_doubt', 'delivered', 'failed', 'withdrawn', 'cancelled'], ...nullable },
             { ref: 'delivery_stage', type: 'int', ...nullable },
             { ref: 'delivered_at', type: 'timestamptz', ...nullable },
             text('delivery_note', 120),

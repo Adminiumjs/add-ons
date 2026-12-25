@@ -59,7 +59,8 @@ export const roles: Doc[] = [
     name: 'Driver',
     names: en('Driver'),
     permissions: [
-      ...all('settings', 'read'),
+      // The shop's number to call: Adminium holds back any column called "phone" without it. The list below is what is read of it.
+      ...all('settings', 'read', 'read_pii'),
       ...all('fail_reasons', 'read'),
       ...all('vehicles', 'read'),
       ...all('vehicle_faults', 'read', 'create'),
@@ -73,7 +74,7 @@ export const roles: Doc[] = [
       ...pages('deliveries-my-round'),
     ],
     limits: {
-      settings: { readable: ['business_name', 'phone', 'proof_door', 'proof_left', 'amount_shown'] },
+      settings: { readable: ['business_name', 'phone', 'proof_door', 'proof_left', 'amount_shown', 'tell_left', 'tell_next'] },
       fail_reasons: { readable: ['code', 'name', 'names', 'again', 'needs_photo', 'position', 'active'] },
       vehicles: { readable: ['name', 'plate', 'has_bar', 'active'] },
       vehicle_faults: { readable: ['vehicle_id', 'text', 'photo', 'stops_use', 'state', 'raised_name', 'fixed_at', 'fixed_name', 'fixed_note', 'created_at'], creatable: ['vehicle_id', 'text', 'photo', 'stops_use'] },
@@ -89,8 +90,8 @@ export const roles: Doc[] = [
       },
       stop_items: {
         rows: both({ reach: 'own' }),
-        readable: ['stop_id', 'name', 'quantity', 'unit', 'gone', 'short', 'damaged', 'item_note'],
-        writable: ['short', 'damaged', 'item_note'],
+        readable: ['stop_id', 'name', 'quantity', 'unit', 'gone', 'short', 'damaged', 'not_wanted', 'item_note'],
+        writable: ['short', 'damaged', 'not_wanted', 'item_note'],
       },
       handovers: {
         rows: { read: { reach: 'own', via: 'run_id', by: 'driver_id' } },

@@ -11,8 +11,8 @@ import { momentOf } from '../pages/driver/clock.ts';
 import { memoryStore, type NewLine, type QueueLine, type QueueSaved, type QueueSession, type QueueStore, type Row } from '../pages/driver/kept/offline.ts';
 import { type Lists, openLists, written } from '../pages/driver/lists.ts';
 import { ask, type Question } from '../pages/driver/ports.ts';
-import { BY_MISTAKE, comesBack, metaOf, NOT_AFTER_ALL, type Round, type Rows, roundsOf, type Stop, stopsOf, sums } from '../pages/driver/round.ts';
-import { sessionFor, WHY } from '../pages/driver/session.ts';
+import { comesBack, metaOf, type Round, type Rows, roundsOf, type Stop, stopsOf, sums } from '../pages/driver/round.ts';
+import { sessionFor } from '../pages/driver/session.ts';
 import { type Caller, ENGINES, ok, type Reply, until } from './harness.ts';
 import { type Business, dayOf, HOUR, iso, NOW, open, put, round, T, typed, van, yes } from './world.ts';
 
@@ -81,12 +81,7 @@ class Phone {
     } as unknown as QueueSession;
   }
   private start(): Lists {
-    const plain = async (table: string, values: Row): Promise<Row> => {
-      const saved = await this.save('POST', this.path(table), { values });
-      if (saved.state === 'saved') return saved.row as Row;
-      throw saved.state === 'unknown' ? lost() : Object.assign(new Error(saved.error.code), saved.error);
-    };
-    return openLists(sessionFor(this.host(), () => plain, (caught) => ({ code: String((caught as { code?: unknown }).code), message: '' })), this.stores, () => true);
+    return openLists(sessionFor(this.host()), this.stores, () => true);
   }
   /** The battery died; the phone is on again. */
   async dies(): Promise<void> {
@@ -196,7 +191,13 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     ]);
     expect(await ali.asked(ask.vans([String(vehicle['id'])]))).toMatchObject([{ plate: vehicle['plate'] }]);
     expect(await ali.asked(ask.faults([String(vehicle['id'])]))).toEqual([]);
-    expect(await ali.asked(ask.shop())).toMatchObject([{ proof_door: 'name', proof_left: 'photo' }]);
+    // The shop's number to call, and of the settings nothing else of anybody.
+    const [settings] = await office().rows('settings');
+    await office().set('settings', settings!['id'], { business_name: 'Sollinger Kiste', phone: '+49 8631 111111', reply_to: 'kiste@day-guests.dev' });
+    const [shop] = await ali.asked(ask.shop());
+    expect(Object.keys(shop!).sort()).toEqual(['amount_shown', 'business_name', 'id', 'phone', 'proof_door', 'proof_left', 'tell_left', 'tell_next']);
+    expect(shop).toMatchObject({ business_name: 'Sollinger Kiste', phone: '+49 8631 111111', proof_door: 'name', proof_left: 'photo' });
+    expect(JSON.stringify(await ali.asked({ table: 'settings', filter: [{ column: 'reply_to', op: 'eq', value: 'kiste@day-guests.dev' }] as never }).catch((error: unknown) => String(error)))).not.toContain('Sollinger');
     const [runs, all] = [[String(run['id'])], stops.map((stop) => String(stop['id']))];
     for (const question of [ask.runs(b.aliId), ask.runs(b.miaId), ask.stops(runs), ask.items(all), ask.handovers(runs), ask.tries(runs), ask.lateActs(runs)]) expect(await mia.asked(question), question.table).toEqual([]);
     // Somebody at the counter says nothing at a door.
@@ -279,8 +280,40 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     expect(ali.refused().map((line) => [line.kind, line.refusal])).toEqual([]);
     expect(ali.stops(run['id']).map((one) => one.now)).toEqual(['delivered', 'delivered', 'failed']);
     const late = (await b.as(b.planner).rows('late_acts')).filter((row) => String(row['run_ref']) === String(run['id']));
-    expect(late.map((row) => [String(row['stop_ref']), row['why'], row['words']])).toEqual([[String(stops[0]!['id']), BY_MISTAKE, 'Pressed by mistake'], [String(stops[2]!['id']), NOT_AFTER_ALL, 'Refused']]);
+    expect(late.map((row) => [String(row['stop_ref']), row['why'], row['words']])).toEqual([[String(stops[0]!['id']), 'mistake', 'Pressed by mistake'], [String(stops[2]!['id']), 'not_after_all', 'Refused']]);
     await end(ali, run);
+  });
+
+  it('several words on a stop within a second: the phone, the office and the stop say the same', async () => {
+    const { run, stops } = await letOut(ali, ['K1', 'K2', 'K3']);
+    await begin(ali, run);
+    const stop = (n: number): Stop => ali.stop(run['id'], n);
+    ali.line = 'off';
+    for (const n of [1, 2]) {
+      await ali.hand(stop(n));
+      await ali.say(acts.pressedByMistake(stop(n), ali.at, 'Pressed by mistake'));
+      await ali.hand(stop(n), { kind: 'neighbour', who: 'Kolbe' });
+    }
+    await ali.say(acts.pressedByMistake(stop(2), ali.at, 'Pressed by mistake'));
+    await ali.hand(stop(3));
+    await ali.say(acts.notDelivered(stop(3), { reasonId: reasons['refused']! }, ali.at, 'Refused'));
+    ali.line = 'on';
+    await ali.sent();
+    expect(ali.refused().map((line) => [line.kind, line.refusal])).toEqual([]);
+    // From Adminium's rows alone.
+    await ali.lists.acts.clear();
+    expect(ali.stops(run['id']).map((one) => one.now)).toEqual(['delivered', 'open', 'failed']);
+    expect((await Promise.all(stops.map((one) => office().row('stops', one['id'])))).map((row) => [row['state'], row['outcome']])).toEqual([['delivered', 'neighbour'], ['in_doubt', null], ['in_doubt', null]]);
+    // The one who takes the round over reads nothing of what the first one wrote beside the stops, and still sees what is to be done.
+    await office().set('runs', run['id'], { driver_id: b.miaId });
+    await mia.look();
+    expect(mia.stops(run['id']).map((one) => one.now)).toEqual(['delivered', 'open', 'open']);
+    mia.at = ali.at;
+    await mia.hand(mia.stop(run['id'], 2), { kind: 'counter' });
+    await mia.sent();
+    expect(mia.refused().map((line) => [line.kind, line.refusal])).toEqual([]);
+    expect(await office().row('stops', stops[1]!['id'])).toMatchObject({ state: 'delivered', outcome: 'counter' });
+    await end(mia, run);
   });
 
   it('called back while the van is out: seen, not owed any more, and what was done all the same counts', async () => {
@@ -324,7 +357,7 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     expect(metaOf(refused!)).toMatchObject({ why: 'moved' });
     expect(ali.rounds().filter((one) => one.id === String(run['id']))).toEqual([]);
     const late = (await office().rows('late_acts')).filter((row) => String(row['run_ref']) === String(run['id']));
-    expect(late).toMatchObject([{ kind: 'handover', why: WHY.moved, words: 'They took it' }]);
+    expect(late).toMatchObject([{ kind: 'handover', why: 'moved', words: 'They took it' }]);
     expect(momentOf(late[0]!['said_at'])).toBe(momentOf(refused!.op.values!['said_at']));
     // The second driver has the rest of it, and sees what was done before.
     await mia.look();
@@ -348,7 +381,7 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     const [refused] = ali.refused();
     expect(metaOf(refused!)).toMatchObject({ why: 'already', by: 'Delivery planner person' });
     expect(ali.stop(run['id'], 1)).toMatchObject({ now: 'delivered', last: { kind: 'counter' } });
-    expect((await office().rows('late_acts')).filter((row) => String(row['run_ref']) === String(run['id']))).toMatchObject([{ why: WHY.already }]);
+    expect((await office().rows('late_acts')).filter((row) => String(row['run_ref']) === String(run['id']))).toMatchObject([{ why: 'already' }]);
     // What came after it is not held up.
     await ali.hand(ali.stop(run['id'], 2));
     await ali.sent();
