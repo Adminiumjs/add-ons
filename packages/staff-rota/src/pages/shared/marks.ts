@@ -65,4 +65,4 @@ const filled = (parts: readonly (string | null | undefined)[]): string[] => part
 /** `Mon 14 Jun, 08:00–12:00, Counter`: whatever of it there is. */
 export const joined = (t: AddOnTranslate, ...parts: readonly (string | null | undefined)[]): string => filled(parts).join(comma(t));
 /** `Counter, Café, Bakehouse` */
-export const listed = (t: AddOnTranslate, parts: readonly string[]): string => filled(parts).join(listComma(t));
+export const listed = (t: AddOnTranslate, parts: readonly string[]): string => filled(parts).map(kept).join(listComma(t));

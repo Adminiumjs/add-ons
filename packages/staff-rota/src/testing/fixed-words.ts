@@ -46,7 +46,14 @@ export function marksIn(file: string, code: string): Found[] {
   return out;
 }
 
-/** Names drawn as bare text: in a line from right to left "Tom R." shows its point on the wrong side. */
+/** A key of React's, the marker of a place in a sentence, or words that are only looked through. */
+function isAside(node: ts.Node): boolean {
+  if (ts.isTemplateExpression(node.parent) && node.parent.head.text === '⟦') return true;
+  for (let at: ts.Node | undefined = node; at !== undefined && !ts.isStatement(at); at = at.parent) if ((ts.isJsxAttribute(at) && at.name.getText() === 'key') || (ts.isCallExpression(at) && at.expression.getText() === 'plain')) return true;
+  return false;
+}
+
+/** Names drawn as bare text, or put into a stretch of words without `kept`: in a line from right to left "Tom R." shows its point on the wrong side. */
 export function bareNamesIn(file: string, code: string): Found[] {
   const source = parse(file, code);
   const out: Found[] = [];
@@ -57,6 +64,7 @@ export function bareNamesIn(file: string, code: string): Found[] {
       if (around !== 'bdi' && around !== 'option' && around !== 'style')
         for (const value of values(node.expression)) if (/^name$|^names$/.test(value.getText()) || NAME.test(value.getText())) out.push({ line: lineOf(source, value), text: value.getText().slice(0, 60) });
     }
+    if (ts.isTemplateSpan(node) && NAME.test(node.expression.getText()) && !isAside(node)) out.push({ line: lineOf(source, node), text: node.expression.getText().slice(0, 60) });
     ts.forEachChild(node, walk);
   };
   walk(source);

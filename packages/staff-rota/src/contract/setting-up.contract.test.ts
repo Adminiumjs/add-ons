@@ -66,12 +66,13 @@ describe.each(ENGINES)('setting up: %s', (engine) => {
     await addPerson(ports.pia, { full: 'Lena Hartmann', short: 'Lena H.', email: 'lena@example.com', userId: who.lena.id, phone: '0170 1', jobIds: [jobs[0]!.id], at: [{ placeId, agreed: 2400, lead: true }] });
     await addPerson(ports.pia, { full: 'Mia Keller', short: 'Mia K.', email: 'mia@example.com', userId: who.mia.id, phone: '0170 2', staffNo: 12, under18Until: '2028-02-14', jobIds: jobs.map((one) => one.id), at: [{ placeId, agreed: 860 }] });
     await addPerson(ports.pia, { full: 'Jon Petersen', short: 'Jon P.', userId: who.jon.id, phone: '0170 3', jobIds: [], at: [{ placeId, agreed: 440 }] });
-    await addPerson(ports.pia, { full: 'Olga Petrova', short: 'Olga P.', jobIds: [], at: [{ placeId, agreed: null }] });
+    await addPerson(ports.pia, { full: 'Olga Petrova', short: 'Olga P.', payrollNo: 'L-7', jobIds: [], at: [{ placeId, agreed: null }] });
     const now = await crew();
     expect(now.places[0]!.contactId).toBe(String(pia['id']));
     expect(now.people.length).toBe(5);
     expect(now.people.find((one) => one.short === 'Mia K.')).toMatchObject({ full: 'Mia Keller', email: 'mia@example.com', userId: who.mia.id, active: true, leftOn: null, at: [{ active: true, lead: false, staffNo: 12, agreed: 860, under18Until: '2028-02-14', phone: '0170 2' }] });
     expect((await person('Mia K.')).at[0]!.jobs.length).toBe(2);
+    expect((await person('Olga P.')).at[0]!.payrollNo).toBe('L-7');
     // 7:20 a week is still 7:20 when it comes back.
     expect((await person('Jon P.')).at[0]!.agreed).toBe(440);
   });

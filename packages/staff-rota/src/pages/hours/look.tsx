@@ -61,7 +61,8 @@ const CSS = `
 .srh-time .dot i{flex:none;display:block;width:12px;height:12px;border-radius:50%;margin:11px 0 9px;background:var(--fg);border:2px solid var(--surface);box-sizing:border-box}
 .srh-time .dot.noted i{background:var(--surface);border:2px dashed var(--warn)}
 .srh-time .dot span{position:relative}
-.srh-time .dot.before>span{align-self:flex-end;margin-inline-end:-6px}.srh-time .dot.after>span{align-self:flex-start;margin-inline-start:-6px}
+.srh-time .dot.before>span{align-self:flex-end}.srh-time .dot.after>span{align-self:flex-start}
+.srh-time .endword.late{justify-content:flex-end;margin-inline-start:22px}
 .srh-time .end{top:20px;height:28px;border-inline-start:2px solid var(--fg-subtle)}
 .srh-time .endword{top:68px;width:0;display:flex;justify-content:center;white-space:nowrap;font-size:12px;line-height:16px;color:var(--fg-muted)}
 .srh-scroll{overflow-x:auto}

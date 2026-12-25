@@ -65,7 +65,8 @@ export function PageFrame({ t, title, subtitle, backTo, adornment, actions, load
         {actions}
       </PageActions>
       <Stack gap="lg">
-        {ownTitle === true ? null : <LongTitle title={title} />}
+        {/* Looked at again once the page is itself: while it loads, the bar may still hold another heading. */}
+        {ownTitle === true ? null : <LongTitle key={loading === true ? 'loading' : 'there'} title={title} />}
         {body}
       </Stack>
       <div role="status" aria-live="polite" className="sr-only" data-part="staff-rota-status">
@@ -86,7 +87,7 @@ export function LongTitle({ title }: { title: string }): ReactNode {
     const heads = [...document.querySelectorAll('h1')];
     let there = true;
     const look = (): void => {
-      if (there) setCut(heads.some((head) => head.textContent === title && head.scrollWidth > head.clientWidth + 1));
+      if (there) setCut([...document.querySelectorAll('h1')].some((head) => head.textContent === title && head.scrollWidth > head.clientWidth + 1));
     };
     look();
     // The bar takes the title after this page has drawn; its letters may arrive later still; and a phone can be turned.

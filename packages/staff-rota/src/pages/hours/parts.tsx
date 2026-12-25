@@ -102,7 +102,7 @@ export function Timeline({ t, zone, inAt, outAt, breaks, shift, noted, until, qu
         </span>
       ))}
       {shift === null || quiet === true ? null : (
-        <span className="endword" style={{ insetInlineStart: at(shift.endsAt) }}>
+        <span className={(shift.endsAt - from) / length > 0.7 ? 'endword late' : 'endword'} style={{ insetInlineStart: at(shift.endsAt) }}>
           {t('hours.plannedEnd', 'Planned end {time}', { time: time(shift.endsAt) })}
         </span>
       )}

@@ -105,6 +105,7 @@ describe('what stands between the words comes from the language', () => {
     for (const code of ['“{x}”', '{a}, {b}', '{a}: <b>{b}</b>', '{`${a}, ${b}`}', "{list.join(', ')}", '{a} → {b}', "{`${a}.`}"]) expect(marks(code), code).toBeGreaterThan(0);
     for (const code of ["{t('week.x', 'One, two: “three”')}", '{`${h}:${m}`}', '{a} · {b}', '{a}–{b}']) expect(marks(code), code).toBe(0);
     expect(bareNamesIn('one.tsx', 'const a = <b>{who === null ? null : member.name}</b>;')).toHaveLength(1);
+    expect(bareNamesIn('one.tsx', 'const a = `${member.name} ${day}`;')).toHaveLength(1);
     expect(bareNamesIn('one.tsx', 'const a = <b><bdi>{member.name}</bdi></b>;')).toEqual([]);
   });
 });

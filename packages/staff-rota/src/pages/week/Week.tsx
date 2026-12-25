@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Warning } from '../../rules/index.ts';
 import { addDays, dayBegins, weekOf } from '../../shared/time.ts';
 import { useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../shared/host.ts';
-import { stop } from '../shared/marks.ts';
+import { kept, stop } from '../shared/marks.ts';
 import { leaversIn } from '../shared/leaving.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { SETTINGS, SHIFT_TEMPLATES, under, WEEK } from '../shared/paths.ts';
@@ -603,7 +603,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
                         <Icon name="triangle-alert" size={14} />
                         <span>
                           <b>{t('week.line.warnings', '{warnings}:', { warnings: warningsWord(t, warningCount) })}</b>{' '}
-                          {judged.flatMap(({ at, warnings }) => warnings.filter((one) => !isKnown(at, one)).map((one) => [setUp.members.find((other) => other.personId === one.personId)?.name ?? '', say.short(one.until)].filter((part) => part !== '').join(' '))).slice(0, 4).join(' · ')}
+                          {judged.flatMap(({ at, warnings }) => warnings.filter((one) => !isKnown(at, one)).map((one) => [kept(setUp.members.find((other) => other.personId === one.personId)?.name ?? ''), say.short(one.until)].filter((part) => part !== '').join(' '))).slice(0, 4).join(' · ')}
                         </span>
                       </div>
                     )}
@@ -611,7 +611,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
                       <div className="srw-warn gap">
                         <Icon name="circle-dashed" size={14} />
                         <span>
-                          <b>{t('week.line.warnings', '{warnings}:', { warnings: gapsWord(t, gapCount) })}</b> {judged.flatMap(({ at }) => gapsIn(at).map((shift) => `${say.short(shift.day)} ${jobNameOf(setUp, shift)}`.trim())).slice(0, 4).join(' · ')}
+                          <b>{t('week.line.warnings', '{warnings}:', { warnings: gapsWord(t, gapCount) })}</b> {judged.flatMap(({ at }) => gapsIn(at).map((shift) => `${say.short(shift.day)} ${kept(jobNameOf(setUp, shift))}`.trim())).slice(0, 4).join(' · ')}
                         </span>
                       </div>
                     )}

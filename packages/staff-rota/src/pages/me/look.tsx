@@ -53,7 +53,7 @@ const CSS = `
 .srm-lines>li[aria-current]{background:var(--accent-soft)}
 .srm-line{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:52px;padding:10px 14px;text-align:start}
 [dir=rtl] .srm :is(.lucide-arrow-left,.lucide-arrow-right,.lucide-chevron-left,.lucide-chevron-right,.lucide-log-in,.lucide-log-out){transform:scaleX(-1)}
-.srm-line .day{width:5.2rem;flex-shrink:0;font-weight:700;line-height:1.3}
+.srm-line .day{width:5.2rem;white-space:nowrap;flex-shrink:0;font-weight:700;line-height:1.3}
 .srm-link{min-height:56px;padding:6px 14px;gap:12px}
 .srm-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:1rem;font-weight:700;background:var(--surface-3);color:var(--fg-muted);white-space:nowrap}
 .srm-chip.info{background:var(--info-soft);color:var(--info)}.srm-chip.pos{background:var(--pos-soft);color:var(--pos)}.srm-chip.warn{background:var(--warn-soft);color:var(--warn)}

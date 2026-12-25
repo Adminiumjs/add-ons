@@ -106,7 +106,7 @@ export function MyWeek({ t }: { t: AddOnTranslate }): ReactNode {
   const dayCell = (day: string): ReactNode => (
     <span className="day">
       {say.head(day)}
-      {day === today ? <span className="srm-small" style={{ display: 'block' }}>{t('me.today', 'Today')}</span> : null}
+      {day === today ? <span style={{ display: 'block', fontSize: '0.875rem', whiteSpace: 'nowrap' }}>{t('me.today', 'Today')}</span> : null}
     </span>
   );
 
