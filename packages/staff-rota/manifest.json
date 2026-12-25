@@ -7483,7 +7483,8 @@
       "nav": {
         "group": "manifest:staff-rota",
         "icon": "store",
-        "order": 85
+        "order": 85,
+        "offRail": true
       },
       "bindings": {
         "rows": "places"
@@ -7502,7 +7503,8 @@
       "nav": {
         "group": "manifest:staff-rota",
         "icon": "tag",
-        "order": 86
+        "order": 86,
+        "offRail": true
       },
       "bindings": {
         "rows": "jobs"
@@ -7521,7 +7523,8 @@
       "nav": {
         "group": "manifest:staff-rota",
         "icon": "copy",
-        "order": 87
+        "order": 87,
+        "offRail": true
       },
       "bindings": {
         "rows": "shift_templates"

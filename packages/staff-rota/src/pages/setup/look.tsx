@@ -11,6 +11,8 @@ const CSS = `
 .srs-field small.bad{color:var(--danger);font-weight:600}
 .srs .srw-in,.srs-sheet .srw-in{font-size:14px;min-height:40px}
 .srs .srw-in.srw-n{font-size:13px}
+.srs-stack input[type=file]{font:inherit;color:var(--fg-muted);max-width:100%}
+.srs-stack input[type=file]::file-selector-button{min-height:40px;margin-inline-end:10px;padding:0 13px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 .srs-pick{display:flex;flex-wrap:wrap;gap:8px}
 .srs-pick .srw-btn[aria-checked=true],.srs-pick .srw-btn[aria-pressed=true]{border:2px solid var(--accent);color:var(--accent)}
 .srs-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface-3);color:var(--fg-muted);white-space:nowrap}

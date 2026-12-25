@@ -116,8 +116,16 @@ describe('today', () => {
 
   it('nobody on the rota, and somebody who has left, are told so', async () => {
     phone.person = 'u-new';
+    world.cannot.add('create:places');
     await show();
-    expect(text()).toContain('You are not on the rota yet.');
+    expect(text()).toContain('You are not on the rota yet.Ask your lead to add you.');
+    expect(screen.queryByRole('button', { name: /Open the week/ })).toBeNull();
+    cleanup();
+    // Whoever makes the rota has no lead to ask: often it is the first screen they see.
+    world.cannot.delete('create:places');
+    await show();
+    expect(text()).toContain('You make the rota.');
+    screen.getByRole('button', { name: /Open the week/ });
     cleanup();
     phone.person = 'u-jon';
     seed('members', world.tables['members']!.map((row) => (row['id'] === 3 ? { ...row, active: false } : row)));

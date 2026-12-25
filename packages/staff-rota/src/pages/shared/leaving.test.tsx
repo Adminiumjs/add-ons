@@ -29,6 +29,20 @@ it('without a place a planner is shown where to begin, and nobody else is', asyn
   await screen.findByText('You do not have permission to open this');
 });
 
+it('whoever stopped on the way finds the way back on the week, until everything is set', async () => {
+  seed('places', [place]);
+  Object.assign(rowsOf('settings')[0]!, { set_up: 'people' });
+  render(<Page />);
+  await screen.findByText('Setting up is not finished.');
+  fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+  expect(world.navigated.at(-1)!.to).toBe('/add-ons/staff-rota/staff-rota-settings/first-run');
+  cleanup();
+  Object.assign(rowsOf('settings')[0]!, { set_up: 'done' });
+  render(<Page />);
+  await screen.findByText('Start with the first shift: click a cell.');
+  expect(screen.queryByText('Setting up is not finished.')).toBeNull();
+});
+
 it('the very first week offers no last week to copy; the next one does', async () => {
   seed('places', [place]);
   render(<Page />);

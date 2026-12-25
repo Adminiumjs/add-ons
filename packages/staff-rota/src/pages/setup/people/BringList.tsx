@@ -1,7 +1,8 @@
 /** Many people at once: pasted, or out of a file. What was understood is shown before anything is saved, and each line is a save of its own. */
 import { useMemo, useState, type ReactNode } from 'react';
 
-import type { AddOnTranslate } from '../../shared/host.ts';
+import { useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
+import { spanIn } from '../../hours/say.ts';
 import { Btn, Num } from '../../hours/parts.tsx';
 import { Banner } from '../../week/parts.tsx';
 import { hm } from '../../week/when.ts';
@@ -19,6 +20,7 @@ export interface BringListProps {
 }
 
 export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode {
+  const span = spanIn(useLocaleTag());
   const [typed, setTyped] = useState('');
   const [placeId, setPlaceId] = useState<string | null>(crew.places[0]?.id ?? null);
   /** By the line's name: the same person, or somebody else. */
@@ -33,6 +35,15 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
   const elsewhere = [...new Set(rows.map((row) => row.line.place).filter((name) => name !== '' && !crew.places.some((place) => place.name.toLowerCase() === name.toLowerCase())))];
   const newJobs = [...new Map(rows.flatMap((row) => row.line.jobs).filter((name) => !crew.jobs.some((job) => job.name.toLowerCase() === name.toLowerCase())).map((name) => [name.toLowerCase(), name])).values()];
 
+  const joined = (row: Row): boolean => row.same !== null && answers[row.line.full] === 'same';
+  /** What else was read beside a name: all of it is saved, so all of it is shown. Somebody who is here already keeps what stands on their page. */
+  const beside = (row: Row): string => {
+    const { email, phone, staffNo, under18Until } = row.line;
+    if (joined(row)) return t('setup.list.here', 'here already, stays as it is');
+    return [phone, email, staffNo === null ? '' : t('setup.list.staffNo', 'number {number}', { number: String(staffNo) }), under18Until === null ? '' : t('setup.list.under18', 'under 18 until {day}', { day: span(under18Until, under18Until, true) })].filter((one) => one !== '').join(' · ');
+  };
+  const agreed = (row: Row): number | null => (joined(row) ? (row.same!.at.find((one) => one.placeId === row.placeId)?.agreed ?? row.line.agreed) : row.line.agreed);
+
   const save = async (): Promise<void> => {
     setKept(rows);
     setBad(null);
@@ -43,7 +54,7 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
       for (const row of rows.slice(0)) {
         const jobIds = row.line.jobs.map((name) => jobs.get(name.toLowerCase())).filter((id): id is string => id !== undefined);
         const at = { placeId: row.placeId!, agreed: row.line.agreed };
-        if (row.same !== null && answers[row.line.full] === 'same') await addToPlace(read.ports, row.same, at);
+        if (joined(row)) await addToPlace(read.ports, row.same!, at);
         else await addPerson(read.ports, { full: row.line.full, short: row.short, email: row.line.email, phone: row.line.phone, staffNo: row.line.staffNo, under18Until: row.line.under18Until, jobIds: [...new Set(jobIds)], at: [at] });
         done += 1;
         setProgress({ done, of: rows.length });
@@ -104,10 +115,13 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
               <tbody>
                 {rows.map((row, index) => (
                   <tr key={`${row.line.full} ${String(index)}`} data-part="line">
-                    <td>{row.line.full}</td>
-                    <td>{row.same !== null && answers[row.line.full] === 'same' ? row.same.short : row.short}</td>
+                    <td>
+                      {row.line.full}
+                      {beside(row) === '' ? null : <div className="srh-mut">{beside(row)}</div>}
+                    </td>
+                    <td>{joined(row) ? row.same!.short : row.short}</td>
                     <td>{row.line.jobs.join(', ')}</td>
-                    <td className="srh-end">{row.line.agreed === null ? null : <Num>{hm(row.line.agreed)}</Num>}</td>
+                    <td className="srh-end">{agreed(row) === null ? null : <Num>{hm(agreed(row)!)}</Num>}</td>
                   </tr>
                 ))}
               </tbody>

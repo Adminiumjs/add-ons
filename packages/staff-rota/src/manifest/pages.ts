@@ -25,12 +25,13 @@ export const SCREENS: readonly Doc[] = [
   screen('old-hours', 'Old hours', 'archive', null),
 ];
 
+/** Opened from the settings and from the week: in the menu they would stand before the screens, and the first of them would be the first thing anybody sees. */
 const list = (name: string, title: string, icon: string, order: number, table: string): Doc => ({
   ref: `staff-rota-${name}`,
   template: 'page-crud',
   title: message(`page.${name}`, title),
   titles: words(title),
-  nav: { group: 'manifest:staff-rota', icon, order },
+  nav: { group: 'manifest:staff-rota', icon, order, offRail: true },
   bindings: { rows: table },
 });
 

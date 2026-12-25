@@ -86,6 +86,8 @@ it('from nothing to everything set, and each time it opens where somebody stoppe
   await press('Connect the tablet');
   await press('Make the first week');
   expect(world.navigated.map((one) => one.to)).toEqual(['/add-ons/staff-rota/staff-rota-tablets', '/add-ons/staff-rota/staff-rota-week']);
+  // Set up on a Sunday: the week that begins tomorrow, not the one that ends tonight.
+  expect(world.navigated.at(-1)).toMatchObject({ search: { week: '2027-05-03' } });
 });
 
 describe('what may go wrong on the way', () => {

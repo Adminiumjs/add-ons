@@ -2,8 +2,8 @@
 import { useState, type ReactNode } from 'react';
 
 import { addDays, dayAt, HOUR, MINUTE } from '../../shared/time.ts';
-import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
-import { ME, under } from '../shared/paths.ts';
+import { useAccess, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { ME, under, WEEK } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { span } from '../week/say.ts';
@@ -31,6 +31,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
   const read = useMe(t);
   const { me, now, today, say, placeName, phone, asOf } = read;
   const go = useNavigate();
+  const planner = useAccess().canCreate('places');
   const [said, tell] = useSaid();
   const own = useShifts(read);
   const the = useClock(read);
@@ -106,13 +107,14 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
       <Screen t={t} title={t('me.today.title', 'My shifts')} read={read} back={false} said={said}>
         {me.all.length === 0 ? (
           <End icon="calendar-days" title={t('me.none.title', 'You are not on the rota yet.')}>
-            {t('me.none.body', 'Ask your lead to add you. Your shifts then stand here.')}
+            {planner ? t('me.none.planner', 'You make the rota. If you work here too, add yourself under People.') : t('me.none.body', 'Ask your lead to add you. Your shifts then stand here.')}
           </End>
         ) : (
           <End icon="calendar-days" title={t('me.left.gone', 'You do not work here any more.')}>
             {t('me.left.goneBody', 'What you worked stays here for you to read.')}
           </End>
         )}
+        {me.all.length === 0 && planner ? <Press icon="calendar-days" onClick={() => void go({ to: WEEK })}>{t('me.none.week', 'Open the week')}</Press> : null}
         <Unsent t={t} the={the} zone={zone} memory={phone.queue.kept() === 'memory'} onSend={() => void phone.queue.send()} onDrop={(one) => void phone.queue.remove(one.lineId)} />
         {me.all.length === 0 ? null : <Press icon="clock" onClick={() => void go({ to: under(ME, 'hours') })}>{t('me.hours.title', 'My hours')}</Press>}
       </Screen>

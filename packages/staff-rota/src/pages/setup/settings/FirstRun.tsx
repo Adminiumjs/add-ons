@@ -9,6 +9,7 @@ import { useLocaleTag, useNavigate, type AddOnTranslate } from '../../shared/hos
 import { useSaid } from '../../shared/PageFrame.tsx';
 import { SETTINGS, TABLETS, WEEK } from '../../shared/paths.ts';
 import { hasTablets } from '../../shared/pin-door.ts';
+import { addDays, weekOf } from '../../../shared/time.ts';
 import { Btn, Num } from '../../hours/parts.tsx';
 import { spanIn } from '../../hours/say.ts';
 import { Banner, Icon, Over } from '../../week/parts.tsx';
@@ -379,16 +380,18 @@ function TabletStep({ t, read, crew, go }: StepProps): ReactNode {
   );
 }
 
-function Done({ t, crew, go }: StepProps): ReactNode {
+function Done({ t, read, crew, go }: StepProps): ReactNode {
   const to = useNavigate();
   const tablet = yes(crew.settings?.['tablet']);
+  // The week that runs is half over, on a Sunday nearly all of it: the first one made is the next.
+  const first = addDays(weekOf(read.today, crew.places[0]!.starts), 7);
   return (
     <div className="srs-stack srs-mid" style={{ gap: 14, padding: '18px 0' }}>
       <Icon name="circle-check" size={30} />
       <Head>{t('setup.all', 'Everything is set.')}</Head>
       <p>{t('setup.all.what', 'Now make the first week. Nobody sees it before you publish it.')}</p>
       <div className="srh-row" style={{ justifyContent: 'center' }}>
-        <Btn main icon="calendar-days" onClick={() => void to({ to: WEEK })}>
+        <Btn main icon="calendar-days" onClick={() => void to({ to: WEEK, search: { week: first } })}>
           {t('setup.firstWeek', 'Make the first week')}
         </Btn>
         {tablet ? (

@@ -148,6 +148,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
     return (
       <PageFrame {...frame}>
         <Look />
+        <div className="srw">
         <Banner
           icon="calendar-days"
           title={t('week.noPlace.title', 'There is no rota yet.')}
@@ -159,6 +160,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
         >
           {t('week.noPlace.body', 'A place, the people, your numbers: it takes a few minutes, and you can stop and go on.')}
         </Banner>
+        </div>
       </PageFrame>
     );
   if (setUp !== null && setUp.places.length === 0) return <PageFrame {...frame} refused />;
@@ -166,6 +168,8 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
 
   const places = pick(setUp);
   const several = places.length > 1;
+  // Stopped on the way: the empty week alone would not say that the people are still missing.
+  const unfinished = setUp.reader.planner && setUp.settings['set_up'] !== 'done' && ((setUp.settings['set_up'] ?? '') !== '' || setUp.members.length === 0);
   const from = weekOf(day, places[0]!.starts);
   const phone = width < 620;
   const wide = width >= 1000;
@@ -516,6 +520,19 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
           </div>
         </div>
 
+        {unfinished ? (
+          <Banner
+            icon="list-checks"
+            title={t('week.unfinished.title', 'Setting up is not finished.')}
+            action={
+              <button type="button" className="srw-btn" onClick={() => void navigate({ to: under(SETTINGS, 'first-run') })}>
+                {t('week.unfinished.do', 'Go on')}
+              </button>
+            }
+          >
+            {t('week.unfinished.body', 'You go on where you stopped.')}
+          </Banner>
+        ) : null}
         {found === 'gone' ? <Banner tone="info" icon="info">{t('week.shiftGone', 'This shift is not there any more.')}</Banner> : null}
         {trouble_}
         {moving === null ? null : (
