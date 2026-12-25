@@ -14,7 +14,7 @@ import { Muted, Strong } from '../shared/Rich.tsx';
 import { useRole } from '../shared/role.ts';
 import { levelTone } from '../points/Levels.tsx';
 import { Enroll } from './Dialogs.tsx';
-import { FIRST, Face, mobileOf, nameOf, numberOf, text } from './words.tsx';
+import { FIRST, Face, mobileOf, nameOf, numberOf, rowOf, text } from './words.tsx';
 
 const SIZE = 10;
 /** The days a round of many orders is shown for. */
@@ -28,8 +28,8 @@ export function searched(typed: string, addresses: boolean): DataFilter[] {
   const plain = typed.trim();
   if (plain === '') return [];
   if (plain.includes('@')) return addresses ? [{ column: 'email', op: 'contains', value: plain.toLowerCase() }] : [];
-  if (/^\d{5}$/.test(plain) && Number(plain) > FIRST) return [{ column: 'id', op: 'eq', value: Number(plain) - FIRST }];
-  if (/^\+?[\d\s()/.-]{3,}$/.test(plain)) return addresses ? [{ column: 'mobile', op: 'contains', value: mobileOf(plain) }] : [{ column: 'id', op: 'eq', value: Math.max(0, Number(plain.replace(/\D/g, '').slice(0, 9)) - FIRST) }];
+  if (/^\d{5}$/.test(plain) && Number(plain) > FIRST) return [{ column: 'id', op: 'eq', value: rowOf(plain, FIRST) }];
+  if (/^\+?[\d\s()/.-]{3,}$/.test(plain)) return addresses ? [{ column: 'mobile', op: 'contains', value: mobileOf(plain) }] : [{ column: 'id', op: 'eq', value: rowOf(plain.replace(/\D/g, ''), FIRST) }];
   return [{ column: 'name', op: 'contains', value: plain }];
 }
 

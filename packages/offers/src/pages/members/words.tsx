@@ -9,6 +9,10 @@ export const text = (value: unknown): string => (value === null || value === und
 
 /** The number a guest says: ten thousand and the row's own, so it never looks like the third guest of the shop. */
 export const FIRST = 10_000;
+/** The largest number a row can have: a mobile typed in full is larger, and some databases refuse the whole question over it. */
+const LARGEST = 2_147_483_647;
+/** The row a typed or opened number stands for, asked for by its own key; one that no row can have is nobody's, and is asked for as nought. */
+export const rowOf = (typed: string, first = 0): number => (/^\d{1,15}$/.test(typed) && Number(typed) - first <= LARGEST ? Math.max(0, Number(typed) - first) : 0);
 export const numberOf = (row: DataRow): string => String(FIRST + Number(row['id'] ?? 0));
 /** A name that Adminium blots out for this reader is no name to show: the number says who it is. */
 export const nameOf = (t: AddOnTranslate, row: DataRow): string => (/^[•*]+$/.test(text(row['name'])) ? '' : text(row['name'])) || t('members.numbered', 'Member {number}', { number: numberOf(row) });

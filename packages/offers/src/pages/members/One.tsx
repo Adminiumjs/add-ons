@@ -1,17 +1,18 @@
 /** ONE MEMBER: what they have, every point that came and went, when points end, their rewards, and the yes they gave. */
 import { useState, type ReactNode } from 'react';
 
-import { Alert, Button, Card, DataTable, EmptyState, Grid, KeyValueList, Pagination, ProgressBar, Stack, StatusPill, Tag, lucideByName, useAccess, useAppToasts, useLocaleTag, useNavigate, useRecord, useRecords, type AddOnTranslate, type DataRow, type TableColumn } from '../shared/host.ts';
+import { Alert, Button, Card, DataTable, EmptyState, Grid, KeyValueList, Pagination, ProgressBar, Stack, StatusPill, Tag, lucideByName, useAccess, useAppToasts, useLocaleTag, useNavigate, useRecord, useRecords, api, asDataError, type AddOnTranslate, type DataRow, type TableColumn } from '../shared/host.ts';
 import { appNamed } from '../shared/apps.ts';
 import { cash, change, count, dayOf, momentOf, today } from '../shared/cash.ts';
 import { useFigures } from '../shared/figures.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { MEMBERS } from '../shared/paths.ts';
+import { connectionOf } from '../shared/things.ts';
 import { Muted, Strong, Roomy, Yielding } from '../shared/Rich.tsx';
 import { useRole } from '../shared/role.ts';
 import { levelTone } from '../points/Levels.tsx';
 import { Adjust, Join, Leave, Undo } from './Dialogs.tsx';
-import { Face, happened, nameOf, numberOf, text, whereOf } from './words.tsx';
+import { Face, happened, nameOf, numberOf, rowOf, saidOf, text, whereOf } from './words.tsx';
 
 const SIZE = 25;
 type Open = null | 'adjust' | 'leave' | 'join' | { undo: DataRow };
@@ -24,8 +25,9 @@ export function One({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
   const navigate = useNavigate();
   const [said, say] = useSaid();
   const [open, setOpen] = useState<Open>(null);
+  const [lifting, setLifting] = useState(false);
   const [page, setPage] = useState(1);
-  const key = /^\d+$/.test(id) ? Number(id) : id;
+  const key = rowOf(id);
   const mine = { column: 'member_id', op: 'eq' as const, value: key };
   const member = useRecord('points_members', key);
   const entries = useRecords('points_entries', { filter: [mine], sort: [{ column: 'id', direction: 'desc' }], page, pageSize: SIZE });
@@ -68,6 +70,22 @@ export function One({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
     for (const read of [member, entries, lots, vouchers]) read.refetch();
     toasts.push({ variant: 'success', title: words });
     say(words);
+  };
+  // Too many wrong digits at the till, and Adminium takes no more for this member: whoever reads their details lets them try again.
+  const lift = async (): Promise<void> => {
+    if (lifting) return;
+    setLifting(true);
+    try {
+      const { lifted } = await api.post<{ lifted: boolean }>('/api/v1/ledgers/offers/points/proofs/lift', { connectionId: await connectionOf(), action: 'points-swap', person: { member: Number(row['id']) } });
+      const words = lifted ? t('members.again.done', 'They can try again now') : t('members.again.none', 'There were no wrong tries');
+      toasts.push({ variant: lifted ? 'success' : 'info', title: words });
+      say(words);
+    } catch (caught) {
+      const words = saidOf(t, asDataError(caught));
+      toasts.push({ variant: 'error', title: words });
+      say(words);
+    }
+    setLifting(false);
   };
   // Each row's "then" is what was left once it was written: counted back from the balance of now.
   let running = page === 1 ? balance : figures === null || figures.later === null ? null : balance - figures.later;
@@ -130,6 +148,12 @@ export function One({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
                   })}
                 </Stack>
               )}
+              {role.adjustPoints && role.readsMemberAddress ? (
+                <Stack gap="xs" align="start">
+                  <Muted>{t('members.again.hint', 'After ten wrong numbers or emails in a day, no more are taken for this member.')}</Muted>
+                  <Button variant="link" size="sm" loading={lifting} onClick={() => void lift()}>{t('members.again', 'Let them try again')}</Button>
+                </Stack>
+              ) : null}
             </Card>
             <Card title={t('members.yes.title', 'The yes')}>
               <Stack gap="md" align="start">

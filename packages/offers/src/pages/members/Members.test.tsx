@@ -51,6 +51,10 @@ describe('finding a member', () => {
     expect(searched('Dana@', true)).toEqual([{ column: 'email', op: 'contains', value: 'dana@' }]);
     expect(searched('0209 120-132', true)).toEqual([{ column: 'mobile', op: 'contains', value: '0209120132' }]);
     expect(searched('Dana', true)).toEqual([{ column: 'name', op: 'contains', value: 'Dana' }]);
+    // A mobile typed in full is no member's number: larger than any row's, it is nobody, and never asked for.
+    for (const typed of ['+4915550000042', '015550000042', '2147493648', '999999999999999999999']) expect(searched(typed, false), typed).toEqual([{ column: 'id', op: 'eq', value: 0 }]);
+    expect(searched('2147493647', false)).toEqual([{ column: 'id', op: 'eq', value: 2_147_483_647 }]);
+    expect(searched('10002', false)).toEqual([{ column: 'id', op: 'eq', value: 2 }]);
     expect(searched('  ', true)).toEqual([]);
     // Who may not read an address does not search by one: the server would refuse the whole list.
     expect(searched('dana@', false).every((filter) => !['email', 'mobile'].includes(filter.column))).toBe(true);
@@ -175,6 +179,24 @@ describe('one member', () => {
     await waitFor(() => expect(made('points_actions').at(-1)).toMatchObject({ kind: 'leave', member_id: 2 }));
   });
 
+  it('whoever manages points lets a member try again after too many wrong tries, and nobody else is offered it', async () => {
+    let lifted = true;
+    const kit = world.api!;
+    world.api = (method, path, payload) => (path.endsWith('/proofs/lift') ? { lifted } : path === '/api/v1/add-ons/offers/kit' ? { connectionId: 'shop' } : kit(method, path, payload));
+    show(2);
+    fireEvent.click(await screen.findByRole('button', { name: 'Let them try again' }));
+    await waitFor(() => expect(world.toasts.at(-1)).toEqual({ variant: 'success', title: 'They can try again now' }));
+    expect(world.calls.filter((call) => call.kind === 'api' && call.table.endsWith('/proofs/lift'))).toEqual([{ kind: 'api', table: 'post /api/v1/ledgers/offers/points/proofs/lift', values: { connectionId: 'shop', action: 'points-swap', person: { member: 2 } } }]);
+    lifted = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Let them try again' }));
+    await waitFor(() => expect(world.toasts.at(-1)).toEqual({ variant: 'info', title: 'There were no wrong tries' }));
+    cleanup();
+    desk();
+    show(2);
+    expect(await screen.findByRole('button', { name: 'Let them leave' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Let them try again' })).toBeNull();
+  });
+
   it('two members are joined into the one that is open, once the other is picked', async () => {
     show(2);
     fireEvent.click(await screen.findByRole('button', { name: 'Join two members' }));
@@ -209,6 +231,11 @@ describe('one member', () => {
     cleanup();
     show(6);
     expect(await screen.findByText('Nobody is here any more')).toBeTruthy();
+    // An address nobody can have, typed by hand: no such member, and no question the database refuses.
+    cleanup();
+    show(4915550000042);
+    expect(await screen.findByText('Nobody is here any more')).toBeTruthy();
+    expect(JSON.stringify(world.calls)).not.toContain('4915550000042');
   });
 
   it('leads from the one who was joined to the one who stays', async () => {
