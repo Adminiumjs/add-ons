@@ -188,14 +188,27 @@ describe.each(ENGINES)('who is told, and who is not: %s', (engine) => {
     const setUp = await loadHoursSetUp(pia as never, { userId: crew.pia.id, planner: true });
     // Everything the list knows is answered.
     for (const row of await world.rows('requests')) if (row['state'] === 'asked') await world.change('requests', row['id'], { state: 'refused' }, crew.pia);
-    await move(at('2027-03-17', '07:50'));
+    await move(at('2027-03-17', '07:36'));
     const data = await loadHours(pia as never, setUp, setUp.members, W1, '2027-03-21');
     const { questions } = questionsIn(setUp, setUp.places, data, now);
     expect.soft(questions.map((one) => `${one.member.name} ${one.kind}`)).toEqual(['Mia K. unclocked']);
     await new Promise((done) => setTimeout(done, 3000));
     const before = (await lists()).length;
+    // Written down before eight, looked at once more, and read at eight by the planner and by whoever leads the place.
+    await until(async () => ((await world.rows('missed')).length > 0 ? true : undefined), 'the shift of Monday, written down', 120_000);
+    await move(at('2027-03-17', '07:46'));
+    await until(async () => ((await world.rows('missed')).some((row) => row['asked_on'] !== null) ? true : undefined), 'the shift of Monday, still asked', 120_000);
     await move(at('2027-03-17', '08:00'));
-    await new Promise((done) => setTimeout(done, 75_000));
-    expect.soft((await lists()).length - before, 'mails at eight').toBeGreaterThan(0);
+    const both = async (): Promise<string[]> => (await lists()).slice(before);
+    await until(async () => {
+      const all = await both();
+      return [crew.pia, crew.lena].every(({ address }) => all.includes(address)) ? true : undefined;
+    }, 'the lists', 120_000);
+    const named = (await world.mails()).filter((mail) => mail.to[0] === crew.lena.address && subject('clear-up').test(mail.subject)).at(-1)!.text;
+    expect(named).toContain('A shift nobody clocked');
+    // It is written where only leads look: never reads it, nor somebody who leads another place.
+    expect((await crew.jon.send('GET', world.at('missed'))).status).toBe(403);
+    expect(await world.rows('missed', crew.kai)).toEqual([]);
+    for (const who of [crew.mia, crew.kai]) expect(Object.keys((await world.rows('shifts', who))[0]!).filter((one) => ['unclocked', 'missed', 'missed_at', 'settled', 'stays'].includes(one))).toEqual([]);
   });
 });

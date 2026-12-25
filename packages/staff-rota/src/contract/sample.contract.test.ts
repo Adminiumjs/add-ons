@@ -118,6 +118,9 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
     const [ports, week] = [setupPortsOf(world, pia), portsOf(world, pia)];
     const person = (await world.rows('people')).filter((one) => one['short_name'] === 'Mia K.').at(-1)!;
     ok(await world.change('people', person['id'], { user_id: mia.id }, pia));
+    // A morning goes by with it: what Adminium writes down about it goes with it, too.
+    await world.clock(Date.parse('2028-03-28T05:36:00Z'));
+    await until(async () => ((await world.rows('missed')).length > 0 ? true : undefined), 'the shifts nobody clocked', 120_000);
     let approved = 0;
     for (const sheet of await world.rows('sheets')) if (sheet['state'] === 'open' && Number(sheet['questions']) === 0 && Number(sheet['running']) === 0 && (await world.change('sheets', sheet['id'], { state: 'approved' }, pia)).status === 200) approved += 1;
     expect(approved).toBeGreaterThan(3);
@@ -132,8 +135,9 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
     const invented = inventedIn(before)!;
     expect(invented.people.length).toBeGreaterThan(5);
     expect((await ports.list('exports')).length).toBe(1);
+    expect(await world.rows('missed')).toEqual([]);
 
-    await putAway(ports, week, before, new Set(), '2028-03-27');
+    await putAway(ports, week, before, new Set(), '2028-03-28');
     const after = await loadCrew(ports);
     expect([after.people, after.places, after.jobs, inventedIn(after)]).toEqual([[], [], [], null]);
     for (const table of ['people', 'members', 'places', 'jobs', 'stints', 'sheets', 'exports', 'export_lines', 'corrections', 'requests'] as const) expect(await ports.list(table as never), table).toEqual([]);

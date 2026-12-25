@@ -106,11 +106,13 @@ const soonAt = (column: string, from = 'created_at'): Doc => ({ and: [{ gte: [{ 
  * A shift somebody has and nobody clocked, as the list at eight looks for it:
  * the page works it out from the rows, a list can only look at one of them.
  * Asked about where people clock, and no more in the weeks after they stopped.
- * `settled`: a page has found that there is nothing to ask.
+ * `settled`: a page has found that there is nothing to ask. None of it is
+ * for colleagues, and who leads a place reads a shift as they do: the list
+ * reads it where only leads look (`missed`).
  */
 const STILL_CLOCKED = 35 * 24;
-const yesNo = (...all: Doc[]): Doc => ({ formula: { if: [{ and: all }, 1, 0] } });
 const NOT_AWAY: Doc = { or: [{ isNull: 'sample' }, { neq: ['sample', 'away'] }] };
+const yesNo = (...all: Doc[]): Doc => ({ formula: { if: [{ and: all }, 1, 0] } });
 const NOBODY_CLOCKED: readonly Doc[] = [
   int('stays', 'Stays at work', { ...empty, hidden: true, rules: { rollup: { from: 'stints', via: 'shift_id', count: true } } }),
   date('clocks_since', 'Clocked here since', { ...empty, hidden: true, rules: follows('place_id', 'clocks_since') }),
@@ -179,6 +181,25 @@ const shifts: Doc = {
     int('soon', 'Of the next hours', { ...empty, hidden: true, rules: { formula: { if: [soonAt('starts_at', 'week_out_at'), 1, 0] } } }),
     ...NOBODY_CLOCKED,
   ].map((column) => (column === pk ? column : quietly(column))),
+};
+
+/**
+ * SHIFTS NOBODY CLOCKED, for the list at eight and for nobody but leads.
+ * Adminium writes one down on the morning after, and says each morning
+ * whether it still asks (`asked_on`, `summaries.ts`).
+ */
+const missed: Doc = {
+  ref: 'missed',
+  label: words('Shift nobody clocked'),
+  labelPlural: words('Shifts nobody clocked'),
+  belongs: [{ via: 'place_id' }],
+  columns: [
+    pk,
+    fk('shift_id', 'Shift', 'shifts', { unique: true }),
+    fk('place_id', 'Place', 'places', { ...empty, rules: taken('shift_id', 'place_id') }),
+    date('day', 'Day', { ...empty, rules: taken('shift_id', 'day') }),
+    moment('asked_on', 'Still asked on', empty),
+  ],
 };
 
 /**
@@ -368,4 +389,4 @@ const busyLines: Doc = {
   ],
 };
 
-export const WEEK: readonly Doc[] = [weeks, weekPrivate, offers, shifts, shiftNotes, shiftAnswers, requests, busyAsks, busyLines];
+export const WEEK: readonly Doc[] = [weeks, weekPrivate, offers, shifts, missed, shiftNotes, shiftAnswers, requests, busyAsks, busyLines];

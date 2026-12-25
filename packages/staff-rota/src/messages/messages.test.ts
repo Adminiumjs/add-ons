@@ -79,7 +79,7 @@ describe('who is told', () => {
   });
 
   it('reads a list as the person it goes to', () => {
-    for (const rule of summaries) for (const section of ((rule['graph'] as { nodes: { action?: { sections: Doc[] } }[] }).nodes.at(-1)!.action!.sections)) expect(section['reach']).toBe('readable');
+    for (const rule of summaries) for (const section of ((rule['graph'] as { nodes: { action?: { sections: Doc[] } }[] }).nodes.at(-1)!.action!.sections ?? [])) expect(section['reach']).toBe('readable');
   });
 
   it('is written to a table that has the columns it names', () => {

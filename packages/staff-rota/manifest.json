@@ -5674,6 +5674,117 @@
         ]
       },
       {
+        "ref": "missed",
+        "label": {
+          "en-US": "Shift nobody clocked",
+          "de-DE": "Schicht, die niemand gestempelt hat",
+          "fr-FR": "Créneau sans pointage",
+          "da-DK": "Vagt, ingen stemplede",
+          "cs-CZ": "Směna, na které nikdo nepíchl",
+          "ar-EG": "وردية بلا تسجيل حضور",
+          "zh-CN": "无人打卡的班次",
+          "zh-TW": "無人打卡的班次"
+        },
+        "labelPlural": {
+          "en-US": "Shifts nobody clocked",
+          "de-DE": "Schichten, die niemand gestempelt hat",
+          "fr-FR": "Créneaux sans pointage",
+          "da-DK": "Vagter, ingen stemplede",
+          "cs-CZ": "Směny, na kterých nikdo nepíchl",
+          "ar-EG": "ورديات بلا تسجيل حضور",
+          "zh-CN": "无人打卡的班次",
+          "zh-TW": "無人打卡的班次"
+        },
+        "belongs": [
+          {
+            "via": "place_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "shift_id",
+            "type": "fk",
+            "references": "shifts",
+            "label": {
+              "en-US": "Shift",
+              "de-DE": "Schicht",
+              "fr-FR": "Créneau",
+              "da-DK": "Vagt",
+              "cs-CZ": "Směna",
+              "ar-EG": "الوردية",
+              "zh-CN": "班次",
+              "zh-TW": "班次"
+            },
+            "unique": true
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place",
+              "de-DE": "Standort",
+              "fr-FR": "Lieu",
+              "da-DK": "Arbejdssted",
+              "cs-CZ": "Pracoviště",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "shift_id",
+                "from": "place_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day",
+              "de-DE": "Tag",
+              "fr-FR": "Jour",
+              "da-DK": "Dag",
+              "cs-CZ": "Den",
+              "ar-EG": "اليوم",
+              "zh-CN": "日期",
+              "zh-TW": "日期"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "shift_id",
+                "from": "day",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "asked_on",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Still asked on",
+              "de-DE": "Zuletzt offen am",
+              "fr-FR": "Encore demandé le",
+              "da-DK": "Stadig uafklaret den",
+              "cs-CZ": "Ještě nevyřešeno dne",
+              "ar-EG": "ما زال مطروحًا في",
+              "zh-CN": "仍待核实的日期",
+              "zh-TW": "仍待釐清的日期"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
         "ref": "shift_notes",
         "label": {
           "en-US": "Note",
@@ -12249,6 +12360,7 @@
         "table:@shifts:delete",
         "table:@offers:read",
         "table:@offers:create",
+        "table:@missed:read",
         "table:@shift_notes:read",
         "table:@shift_notes:create",
         "table:@shift_notes:update",
@@ -12397,6 +12509,7 @@
         "table:@shifts:delete",
         "table:@offers:read",
         "table:@offers:create",
+        "table:@missed:read",
         "table:@shift_notes:read",
         "table:@shift_notes:create",
         "table:@shift_notes:update",
@@ -12716,6 +12829,20 @@
             "given_up_by",
             "created_at"
           ],
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "missed": {
           "rows": {
             "read": {
               "reach": "own",
@@ -18784,6 +18911,220 @@
   ],
   "automations": [
     {
+      "key": "nobody-clocked",
+      "name": {
+        "en-US": "Shifts nobody clocked",
+        "de-DE": "Schichten, die niemand gestempelt hat",
+        "fr-FR": "Créneaux sans pointage",
+        "da-DK": "Vagter, ingen stemplede",
+        "cs-CZ": "Směny, na kterých nikdo nepíchl",
+        "ar-EG": "ورديات بلا تسجيل حضور",
+        "zh-CN": "无人打卡的班次",
+        "zh-TW": "無人打卡的班次"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "daily",
+          "time": "07:35"
+        },
+        "forEach": {
+          "table": "shifts",
+          "where": [
+            {
+              "left": {
+                "field": "unclocked"
+              },
+              "op": "is",
+              "right": 1
+            },
+            {
+              "left": {
+                "field": "day"
+              },
+              "op": "more_than_ago",
+              "right": {
+                "amount": 1,
+                "unit": "hours"
+              }
+            },
+            {
+              "left": {
+                "field": "ends_at"
+              },
+              "op": "more_than_ago",
+              "right": {
+                "amount": 1,
+                "unit": "minutes"
+              }
+            },
+            {
+              "left": {
+                "field": "ends_at"
+              },
+              "op": "within_last",
+              "right": {
+                "amount": 45,
+                "unit": "days"
+              }
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "Shifts nobody clocked",
+              "de-DE": "Schichten, die niemand gestempelt hat",
+              "fr-FR": "Créneaux sans pointage",
+              "da-DK": "Vagter, ingen stemplede",
+              "cs-CZ": "Směny, na kterých nikdo nepíchl",
+              "ar-EG": "ورديات بلا تسجيل حضور",
+              "zh-CN": "无人打卡的班次",
+              "zh-TW": "無人打卡的班次"
+            }
+          },
+          {
+            "id": "send",
+            "kind": "action",
+            "title": {
+              "en-US": "Shifts nobody clocked",
+              "de-DE": "Schichten, die niemand gestempelt hat",
+              "fr-FR": "Créneaux sans pointage",
+              "da-DK": "Vagter, ingen stemplede",
+              "cs-CZ": "Směny, na kterých nikdo nepíchl",
+              "ar-EG": "ورديات بلا تسجيل حضور",
+              "zh-CN": "无人打卡的班次",
+              "zh-TW": "無人打卡的班次"
+            },
+            "action": {
+              "kind": "record.create",
+              "table": "missed",
+              "values": {
+                "shift_id": "{{record.id}}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "still-asked",
+      "name": {
+        "en-US": "Shifts nobody clocked: still asked",
+        "de-DE": "Schichten, die niemand gestempelt hat: noch offen",
+        "fr-FR": "Créneaux sans pointage : encore demandés",
+        "da-DK": "Vagter, ingen stemplede: stadig uafklaret",
+        "cs-CZ": "Směny, na kterých nikdo nepíchl: ještě nevyřešeno",
+        "ar-EG": "ورديات بلا تسجيل حضور: ما زالت مطروحة",
+        "zh-CN": "无人打卡的班次：仍待核实",
+        "zh-TW": "無人打卡的班次：仍待釐清"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "daily",
+          "time": "07:45"
+        },
+        "forEach": {
+          "table": "missed",
+          "where": [
+            {
+              "left": {
+                "field": "day"
+              },
+              "op": "within_last",
+              "right": {
+                "amount": 45,
+                "unit": "days"
+              }
+            }
+          ],
+          "once": false
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "Shifts nobody clocked: still asked",
+              "de-DE": "Schichten, die niemand gestempelt hat: noch offen",
+              "fr-FR": "Créneaux sans pointage : encore demandés",
+              "da-DK": "Vagter, ingen stemplede: stadig uafklaret",
+              "cs-CZ": "Směny, na kterých nikdo nepíchl: ještě nevyřešeno",
+              "ar-EG": "ورديات بلا تسجيل حضور: ما زالت مطروحة",
+              "zh-CN": "无人打卡的班次：仍待核实",
+              "zh-TW": "無人打卡的班次：仍待釐清"
+            }
+          },
+          {
+            "id": "only",
+            "kind": "condition",
+            "title": {
+              "en-US": "Shifts nobody clocked: still asked",
+              "de-DE": "Schichten, die niemand gestempelt hat: noch offen",
+              "fr-FR": "Créneaux sans pointage : encore demandés",
+              "da-DK": "Vagter, ingen stemplede: stadig uafklaret",
+              "cs-CZ": "Směny, na kterých nikdo nepíchl: ještě nevyřešeno",
+              "ar-EG": "ورديات بلا تسجيل حضور: ما زالت مطروحة",
+              "zh-CN": "无人打卡的班次：仍待核实",
+              "zh-TW": "無人打卡的班次：仍待釐清"
+            },
+            "condition": {
+              "left": {
+                "count": {
+                  "table": "shifts",
+                  "matchColumn": "id",
+                  "equalsField": "shift_id",
+                  "where": {
+                    "left": {
+                      "field": "unclocked"
+                    },
+                    "op": "is",
+                    "right": 1
+                  }
+                }
+              },
+              "op": "is",
+              "right": 1
+            }
+          },
+          {
+            "id": "send",
+            "kind": "action",
+            "title": {
+              "en-US": "Shifts nobody clocked: still asked",
+              "de-DE": "Schichten, die niemand gestempelt hat: noch offen",
+              "fr-FR": "Créneaux sans pointage : encore demandés",
+              "da-DK": "Vagter, ingen stemplede: stadig uafklaret",
+              "cs-CZ": "Směny, na kterých nikdo nepíchl: ještě nevyřešeno",
+              "ar-EG": "ورديات بلا تسجيل حضور: ما زالت مطروحة",
+              "zh-CN": "无人打卡的班次：仍待核实",
+              "zh-TW": "無人打卡的班次：仍待釐清"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "asked_on": {
+                  "now": true
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "key": "to-clear-up",
       "name": {
         "en-US": "To clear up in the rota",
@@ -18895,50 +19236,23 @@
                 },
                 {
                   "key": "unclocked",
-                  "table": "shifts",
+                  "table": "missed",
                   "reach": "readable",
                   "limit": 20,
                   "where": [
                     {
                       "left": {
-                        "field": "unclocked"
+                        "field": "asked_on"
                       },
-                      "op": "is",
-                      "right": 1
-                    },
-                    {
-                      "left": {
-                        "field": "day"
-                      },
-                      "op": "more_than_ago",
+                      "op": "within_last",
                       "right": {
                         "amount": 1,
                         "unit": "hours"
                       }
-                    },
-                    {
-                      "left": {
-                        "field": "ends_at"
-                      },
-                      "op": "more_than_ago",
-                      "right": {
-                        "amount": 1,
-                        "unit": "minutes"
-                      }
-                    },
-                    {
-                      "left": {
-                        "field": "ends_at"
-                      },
-                      "op": "within_last",
-                      "right": {
-                        "amount": 45,
-                        "unit": "days"
-                      }
                     }
                   ],
                   "orderBy": {
-                    "column": "starts_at"
+                    "column": "day"
                   }
                 },
                 {

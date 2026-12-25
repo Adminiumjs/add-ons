@@ -98,6 +98,10 @@ export class Caller {
     return { frames, answer, stop: () => socket.close() };
   }
   /** Signed in still, or again: a clock that moved may have ended the session. */
+  /** Where the mails of their account go. */
+  get address(): string {
+    return this.email;
+  }
   async stay(): Promise<void> {
     if ((await this.send('GET', '/api/v1/bootstrap')).status !== 200) await this.signIn();
   }
