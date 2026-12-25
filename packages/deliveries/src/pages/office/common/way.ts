@@ -1,0 +1,41 @@
+/** A round as the van drives it: its stops as doors, from its depot and back. */
+import { suggest } from '../../../order/suggest.ts';
+import { walk, type Door, type Start, type Way } from '../../../order/way.ts';
+import { depotOf, inOrder, isOver, numbersOf, type Round, type Shop, type Stop } from './rows.ts';
+
+export const doorOf = (stop: Stop): Door => ({ id: stop.id, place: stop.place, door: stop.door, from: stop.from, to: stop.to });
+
+export interface Line {
+  /** Done or given up: they stay where they are. */
+  over: readonly Stop[];
+  /** Still to be driven to, in their order. */
+  open: readonly Stop[];
+  numbers: ReadonlyMap<string, number>;
+  start: Start;
+  way: Way;
+}
+
+/** Those that ride along, the open ones walked from where the van is: the yard, or the last door somebody answered for. */
+export function lineOf(shop: Shop, round: Round, stops: readonly Stop[]): Line {
+  const line = stops.filter((one) => one.state === 'planned' || one.state === 'on_way' || isOver(one)).sort(inOrder);
+  const over = line.filter(isOver).sort((a, b) => (a.endedAt ?? 0) - (b.endedAt ?? 0));
+  const open = line.filter((one) => !isOver(one));
+  const home = depotOf(shop, round)?.place ?? null;
+  const last = over.filter((one) => one.place !== null).at(-1);
+  const start: Start = round.state === 'out' ? { place: last?.place ?? home, at: last?.endedAt ?? round.leftAt ?? round.startsAt, home } : { place: home, at: round.startsAt };
+  return { over, open, numbers: numbersOf(round, round.state === 'out' ? line : [...over, ...open]), start, way: walk(start, open.map(doorOf)) };
+}
+/** The open stops in the order suggested, by id. */
+export const suggested = (line: Line): string[] => suggest(line.start, line.open.map(doorOf));
+export const walked = (line: Line, ids: readonly string[]): Way => walk(line.start, ids.map((id) => doorOf(line.open.find((one) => one.id === id)!)));
+export const outside = (way: Way): number => way.stops.filter((one) => one.late > 0).length;
+/** Sums of money in whole cents: what decimals add up to is not left to chance. */
+export function sumOf(amounts: readonly (string | null)[]): string | null {
+  const cents = amounts.flatMap((one) => {
+    const found = one === null ? null : /^(-?)(\d+)(?:\.(\d{1,2}))?\d*$/.exec(one);
+    return found === null ? [] : [(found[1] === '-' ? -1 : 1) * (Number(found[2]) * 100 + Number((found[3] ?? '').padEnd(2, '0')))];
+  });
+  if (cents.length === 0) return null;
+  const sum = cents.reduce((all, one) => all + one, 0);
+  return `${sum < 0 ? '-' : ''}${String(Math.floor(Math.abs(sum) / 100))}.${String(Math.abs(sum) % 100).padStart(2, '0')}`;
+}

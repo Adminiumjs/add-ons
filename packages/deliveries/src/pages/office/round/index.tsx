@@ -1,12 +1,19 @@
-/** One round: its stops in order, the map, and letting it out. Not built yet: this stub holds its address, its words' section and its place. */
+/** `deliveries-round/12`: one round. */
 import type { ReactNode } from 'react';
 
 import { wordsFor } from '../../shared/messages.ts';
-import { NotYet } from '../../shared/NotYet.tsx';
 import { ROUND, SHARED } from '../../strings/index.ts';
+import { Gate } from '../common/Gate.tsx';
+import { useWhere } from '../common/where.ts';
+import { RoundScreen } from './Round.tsx';
 
 const t = wordsFor(SHARED, ROUND);
 
 export default function RoundPage(): ReactNode {
-  return <NotYet t={t} title={t('round.title', 'Round')} />;
+  const [id] = useWhere();
+  return (
+    <Gate t={t} title={t('round.title', 'Round')} testId="deliveries-round" may="change">
+      {() => <RoundScreen key={id} t={t} id={/^\d+$/.test(id ?? '') ? id! : '0'} />}
+    </Gate>
+  );
 }
