@@ -138,6 +138,16 @@ export const CASES: readonly Case[] = [
 
   { name: 'handed over: when the phone says, and how', input: ended({ how: 'neighbour' }, { handover: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'neighbour', ended_how: 'neighbour' })] } },
   { name: 'a phone ahead of its time is not believed', input: ended({ how: 'door' }, { handover: [{ id: 5, said_at: '2031-01-01T00:00:00.000Z', ahead: 1 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'door', ended_how: 'door' })] } },
+  {
+    name: 'handed over, it no longer follows the shop’s number',
+    input: ended({ how: 'door' }, { stop: [stop({ state: 'delivered', settings_id: 1 })], handover: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], set: [{ id: 1, show_ahead: true }] }),
+    expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'door', ended_how: 'door', settings_id: null })] },
+  },
+  {
+    name: 'not delivered after all, it follows it again',
+    input: ended({ reason: 2 }, { stop: [stop({ state: 'failed', settings_id: null })], attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], reason: [{ id: 2, code: 'no_access', name: 'Could not get in' }], set: [{ id: 1, show_ahead: true }] }),
+    expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'no_access', ended_how: 'no_access', settings_id: 1 })] },
+  },
   { name: 'not delivered: the reason, by its short name', input: ended({ reason: 2 }, { attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], handover: [{ id: 5, said_at: '2027-01-01T00:00:00.000Z', ahead: 0 }], reason: [{ id: 2, code: 'no_access', name: 'Could not get in' }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'no_access', ended_how: 'no_access' })] } },
   { name: 'not delivered: a reason the shop wrote itself', input: ended({ reason: 9 }, { attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], reason: [{ id: 9, code: null, name: 'Dog in the yard' }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'Dog in the yard', ended_how: 'other' })] } },
 ];
