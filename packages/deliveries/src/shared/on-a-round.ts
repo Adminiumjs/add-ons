@@ -23,7 +23,7 @@ const OFF: Save = { run_id: null, position: null, released_at: null, loaded_at: 
 
 /** `now` is an ISO moment; a round already let out, or already gone, has told its customers, so this one is told now. */
 export function putOn(round: RoundNow, position: number, now: string): Save[] {
-  const place = { run_id: round.id, position };
+  const place = { run_id: round.id, position, again_said: null };
   if (round.state === 'out') return [place, { state: 'planned', released_at: now, loaded_at: now, left_news_at: now }];
   return [{ ...place, state: 'planned', ...(round.state === 'ready' ? { released_at: now } : {}) }];
 }

@@ -90,7 +90,9 @@ export async function putStops(ports: Ports, round: Round, there: readonly Stop[
   await each(stops, async (stop, at) => {
     try {
       const saves = stop.state === 'waiting' ? putOn(round, place + at, iso(now)) : moveTo(stop, round, place + at, iso(now));
-      await through(ports, stop, saves, stop.state === 'waiting' ? withDay(stop, round.day, zone) : {});
+      const first = stop.state === 'waiting' ? withDay(stop, round.day, zone) : {};
+      // A new day is written for the customer's page too, which reads the day of the round from now on.
+      await through(ports, stop, 'again_on' in first ? [...saves, { again_said: null }] : saves, first);
       on.push(stop);
     } catch (caught) {
       const error = refusalOf(caught);

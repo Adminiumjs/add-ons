@@ -5,11 +5,11 @@ import { comesOff, moveTo, putOn, takeOff } from './on-a-round.ts';
 const NOW = '2027-03-04T09:20:00.000Z';
 describe('putting a stop on a round, and taking it off', () => {
   it('is one save while the round is put together, and tells the customer where it was let out already', () => {
-    expect(putOn({ id: 3, state: 'planning' }, 4, NOW)).toEqual([{ run_id: 3, position: 4, state: 'planned' }]);
-    expect(putOn({ id: 3, state: 'ready' }, 4, NOW)).toEqual([{ run_id: 3, position: 4, state: 'planned', released_at: NOW }]);
+    expect(putOn({ id: 3, state: 'planning' }, 4, NOW)).toEqual([{ run_id: 3, position: 4, again_said: null, state: 'planned' }]);
+    expect(putOn({ id: 3, state: 'ready' }, 4, NOW)).toEqual([{ run_id: 3, position: 4, again_said: null, state: 'planned', released_at: NOW }]);
   });
   it('is two saves on a round that is running: the round first, then the state', () => {
-    expect(putOn({ id: 3, state: 'out' }, 4, NOW)).toEqual([{ run_id: 3, position: 4 }, { state: 'planned', released_at: NOW, loaded_at: NOW, left_news_at: NOW }]);
+    expect(putOn({ id: 3, state: 'out' }, 4, NOW)).toEqual([{ run_id: 3, position: 4, again_said: null }, { state: 'planned', released_at: NOW, loaded_at: NOW, left_news_at: NOW }]);
   });
   it('takes the state back before the round, and leaves nothing of the round behind', () => {
     const [first, second] = takeOff({ state: 'planned' }, { wanted_day: '2027-03-05' });

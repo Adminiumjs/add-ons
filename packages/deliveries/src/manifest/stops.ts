@@ -181,6 +181,8 @@ export const stops: Doc = {
     moment('ended_heard_at', 'Heard that it ended', stamped('now', becomes('state', 'delivered', 'failed'))),
     worked('ended_old', 'Heard half a day late', isLate('ended_at', 'ended_heard_at', 720, 1, 0)),
     day('again_on', 'Comes again on', empty),
+    // The same for its customer's page, and only until it is on a round again: from then on the day of the round says it.
+    day('again_said', 'New day its customer reads', stamped({ addDays: { date: 'again_on', days: 0 } }, { columns: ['again_on'] })),
     int('tries_count', 'Tries', { nullable: true, rules: { rollup: { from: 'tries', via: 'stop_id', count: true } } }),
     moment('closes_at', 'Kept from', stamped('now', becomes('state', 'delivered', 'withdrawn', 'cancelled'))),
     // Worked out.

@@ -3305,6 +3305,29 @@
             "nullable": true
           },
           {
+            "ref": "again_said",
+            "type": "date",
+            "label": {
+              "en-US": "New day its customer reads"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "again_on",
+                    "days": 0
+                  }
+                },
+                "on": {
+                  "columns": [
+                    "again_on"
+                  ]
+                }
+              }
+            }
+          },
+          {
             "ref": "tries_count",
             "type": "int",
             "label": {
@@ -3747,123 +3770,9 @@
                         ]
                       },
                       {
-                        "if": [
-                          {
-                            "or": [
-                              {
-                                "or": [
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "door"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "neighbour"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "left"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "counter"
-                                    ]
-                                  }
-                                ]
-                              },
-                              {
-                                "or": [
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "nobody_there"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "wrong_address"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "refused"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "damaged"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "no_access"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "out_of_time"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "outcome",
-                                      "called_back"
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          {
-                            "join": [
-                              "outcome",
-                              "!"
-                            ]
-                          },
-                          {
-                            "if": [
-                              {
-                                "or": [
-                                  {
-                                    "eq": [
-                                      "state",
-                                      "delivered"
-                                    ]
-                                  },
-                                  {
-                                    "eq": [
-                                      "state",
-                                      "failed"
-                                    ]
-                                  }
-                                ]
-                              },
-                              {
-                                "join": [
-                                  "stage",
-                                  "-s"
-                                ]
-                              },
-                              {
-                                "join": [
-                                  "outcome",
-                                  "!"
-                                ]
-                              }
-                            ]
-                          }
+                        "join": [
+                          "ended_how",
+                          "!"
                         ]
                       }
                     ]
@@ -3957,18 +3866,6 @@
                     }
                   },
                   {
-                    "value": "4-s",
-                    "label": {
-                      "en-US": "Handed over"
-                    }
-                  },
-                  {
-                    "value": "5-s",
-                    "label": {
-                      "en-US": "It could not be handed over"
-                    }
-                  },
-                  {
                     "value": "door!",
                     "label": {
                       "en-US": "Handed over at the door"
@@ -4032,6 +3929,12 @@
                     "value": "called_back!",
                     "label": {
                       "en-US": "The business called it back"
+                    }
+                  },
+                  {
+                    "value": "other!",
+                    "label": {
+                      "en-US": "It could not be handed over"
                     }
                   }
                 ]
@@ -6739,7 +6642,8 @@
             "again_on",
             "before",
             "asked_at",
-            "ended_how"
+            "ended_how",
+            "again_said"
           ],
           "creatable": [
             "name",
@@ -6779,6 +6683,7 @@
             "before",
             "asked_at",
             "ended_how",
+            "again_said",
             "import_key"
           ]
         }
@@ -8067,7 +7972,8 @@
             {
               "block": "email.text",
               "data": {
-                "text": "We write to you again when the van leaves."
+                "text": "Its page always shows how it stands.",
+                "onlyWith": "status_link"
               }
             },
             {
@@ -8258,7 +8164,7 @@
             {
               "block": "email.text",
               "data": {
-                "text": "We told you too early that it was delivered. We are checking, and will write to you again."
+                "text": "We told you too early that it was delivered. We are checking what happened."
               }
             },
             {
@@ -8312,7 +8218,8 @@
             {
               "block": "email.text",
               "data": {
-                "text": "We tell you when we know what happens next."
+                "text": "Its page shows the new day as soon as there is one.",
+                "onlyWith": "status_link"
               }
             },
             {
@@ -8422,7 +8329,7 @@
             {
               "block": "email.text",
               "data": {
-                "text": "Its page shows how far it is.",
+                "text": "Its page always shows how it stands.",
                 "onlyWith": "status_link"
               }
             },
@@ -8665,8 +8572,7 @@
             ],
             "label": {
               "en-US": "Has a day"
-            },
-            "at": "released_at"
+            }
           },
           {
             "in": [
@@ -8684,8 +8590,7 @@
             ],
             "label": {
               "en-US": "Delivered"
-            },
-            "at": "ended_at"
+            }
           }
         ],
         "stopped": [
@@ -8695,8 +8600,7 @@
             ],
             "label": {
               "en-US": "Not delivered"
-            },
-            "at": "ended_at"
+            }
           },
           {
             "in": [
@@ -8717,6 +8621,12 @@
           }
         },
         {
+          "column": "ended_at",
+          "label": {
+            "en-US": "When"
+          }
+        },
+        {
           "column": "run_day",
           "label": {
             "en-US": "Day"
@@ -8730,7 +8640,7 @@
           }
         },
         {
-          "column": "again_on",
+          "column": "again_said",
           "label": {
             "en-US": "Comes again on"
           }

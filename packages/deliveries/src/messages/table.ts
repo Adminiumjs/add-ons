@@ -142,14 +142,14 @@ const SHOP = 'Open “Not finished” in Deliveries to answer it.';
 
 /** One subject each: whoever keeps their mails in threads reads two of one name as one. No name, address or amount stands in any. */
 export const emailTemplates: Doc[] = [
-  letter('planned', 'Delivery: day and window', 'Your delivery {{stop.reference}} comes on {{stop.run_day}}', [heading('We deliver on {{stop.run_day}}'), window, line('We write to you again when the van leaves.')]),
+  letter('planned', 'Delivery: day and window', 'Your delivery {{stop.reference}} comes on {{stop.run_day}}', [heading('We deliver on {{stop.run_day}}'), window, line('Its page always shows how it stands.', 'status_link')]),
   letter('left', 'Delivery: the van has left', 'Your delivery {{stop.reference}} is on the van', [heading('Your delivery is on the van'), window]),
   letter('next', 'Delivery: on its way', 'Your delivery {{stop.reference}} is on its way to you', [heading('The driver is on the way to you'), line('Expected in the next {{practice.next_minutes}} minutes.')]),
   letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived'), line('{{stop.ended_how.label}}, {{stop.ended_at.time}}.', 'stop.ended_at')]),
-  letter('undone', 'Delivery: not delivered after all', 'Your delivery {{stop.reference}} has not arrived yet', [heading('Your delivery has not arrived yet'), line('We told you too early that it was delivered. We are checking, and will write to you again.')]),
-  letter('missed', 'Delivery: not delivered', 'We could not deliver {{stop.reference}}', [heading('We could not hand over your delivery'), line('{{stop.ended_how.label}}.', 'stop.ended_how'), line('We tell you when we know what happens next.')]),
+  letter('undone', 'Delivery: not delivered after all', 'Your delivery {{stop.reference}} has not arrived yet', [heading('Your delivery has not arrived yet'), line('We told you too early that it was delivered. We are checking what happened.')]),
+  letter('missed', 'Delivery: not delivered', 'We could not deliver {{stop.reference}}', [heading('We could not hand over your delivery'), line('{{stop.ended_how.label}}.', 'stop.ended_how'), line('Its page shows the new day as soon as there is one.', 'status_link')]),
   letter('new_day', 'Delivery: a new day', 'We bring {{stop.reference}} again on {{stop.again_on}}', [heading('We come again on {{stop.again_on}}'), line('The time follows once the round is planned.')]),
-  letter('link', 'Delivery: the link once more', 'Where your delivery {{stop.reference}} is', [heading('Your delivery {{stop.reference}}'), line('It comes on {{stop.run_day}}.', 'stop.run_day'), window, line('Its page shows how far it is.', 'status_link')]),
+  letter('link', 'Delivery: the link once more', 'Where your delivery {{stop.reference}} is', [heading('Your delivery {{stop.reference}}'), line('It comes on {{stop.run_day}}.', 'stop.run_day'), window, line('Its page always shows how it stands.', 'status_link')]),
   letter('run_new', 'Driver: a round for you', 'Your round on {{run.day}}', [heading('You have a round on {{run.day}}'), line('It starts at {{run.starts_at.time}}.'), line('Van: {{van.name}}', 'van.name'), line('You find it in Deliveries, under “My round”.')], null),
   letter('run_changed', 'Driver: the round has changed', 'Your round on {{run.day}} has changed', [heading('Your round on {{run.day}} has changed'), line('It starts at {{run.starts_at.time}} now.'), line('Van: {{van.name}}', 'van.name')], null),
   letter('fault', 'Office: a van must not drive', 'A van must not drive: {{van.name}}', [heading('{{van.name}} must not drive'), line('{{fault.text}}'), line('No round leaves with it until the fault is fixed.')], null),

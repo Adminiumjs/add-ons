@@ -9,7 +9,7 @@
  * whose, not where, not how it ended, nor whether one was called off. Above
  * ten it does not move at all, and before the van has left there is none.
  */
-import { all, eq, oneOf, type Doc } from '../manifest/build.ts';
+import { all, eq, type Doc } from '../manifest/build.ts';
 import { MANY_AHEAD, STAGE } from '../shared/stages.ts';
 
 /** How a stop ended, as its customer reads it: by how it was handed over, or by the reason it was not. */
@@ -36,26 +36,17 @@ export const NEWS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Array.from({ length: MANY_AHEAD + 1 }, (_, count) => [`${count}-b`, ahead(count)])),
   [`${STAGE.stopped}-s`]: 'The business called it off',
   [`${STAGE.onVan}-s`]: 'On the van',
-  [`${STAGE.delivered}-s`]: 'Handed over',
-  [`${STAGE.failed}-s`]: OTHER_END.other,
-  ...Object.fromEntries(Object.entries(ENDS).map(([how, words]) => [`${how}!`, words])),
+  ...Object.fromEntries(Object.entries({ ...ENDS, ...OTHER_END }).map(([how, words]) => [`${how}!`, words])),
 };
 
 const stage: Doc = { join: ['stage', '-s'] };
-const ended: Doc = { join: ['outcome', '!'] };
-// A condition takes eight at most.
-const known: Doc = { or: [oneOf('outcome', 'door', 'neighbour', 'left', 'counter'), oneOf('outcome', ...Object.keys(ENDS).slice(4))] };
+// Never from `outcome`: that may be a reason in the shop's own words, for its own people.
+const ended: Doc = { join: ['ended_how', '!'] };
 export const news: Doc = {
   if: [
     eq('stage', STAGE.stopped),
     stage,
-    {
-      if: [
-        all(eq('stage', STAGE.onVan), eq('run_state', 'out')),
-        { if: [{ isNull: 'before' }, stage, { join: ['before', '-b'] }] },
-        { if: [known, ended, { if: [oneOf('state', 'delivered', 'failed'), stage, ended] }] },
-      ],
-    },
+    { if: [all(eq('stage', STAGE.onVan), eq('run_state', 'out')), { if: [{ isNull: 'before' }, stage, { join: ['before', '-b'] }] }, ended] },
   ],
 };
 

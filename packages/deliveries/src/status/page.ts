@@ -19,22 +19,24 @@ export const statusPages: Doc[] = [
     title: en('Your delivery'),
     steps: {
       column: 'state',
+      // No time beside a day that is only planned: it would be read as the time of the delivery. And none beside the last step, which a stop that failed has not reached: when it ended stands below.
       path: [
         { in: ['waiting'], label: en('Being prepared') },
-        { in: ['planned'], label: en('Has a day'), at: 'released_at' },
+        { in: ['planned'], label: en('Has a day') },
         { in: ['on_way', 'in_doubt'], label: en('On its way to you'), at: 'on_way_at' },
-        { in: ['delivered'], label: en('Delivered'), at: 'ended_at' },
+        { in: ['delivered'], label: en('Delivered') },
       ],
       stopped: [
-        { in: ['failed'], label: en('Not delivered'), at: 'ended_at' },
+        { in: ['failed'], label: en('Not delivered') },
         { in: ['withdrawn', 'cancelled'], label: en('Will not be delivered') },
       ],
     },
     show: [
       { column: 'news', label: en('How it stands') },
+      { column: 'ended_at', label: en('When') },
       { column: 'run_day', label: en('Day') },
       { column: 'window_from', to: 'window_to', label: en('Planned for') },
-      { column: 'again_on', label: en('Comes again on') },
+      { column: 'again_said', label: en('Comes again on') },
       { column: 'reference', label: en('Number') },
     ],
     lines: { table: 'stop_items', via: 'stop_id', show: [{ column: 'name', label: en('What is in it') }, { column: 'page_note', label: en('Note') }] },

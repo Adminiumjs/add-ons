@@ -85,7 +85,11 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     expect(await wanted('failed')).toEqual(['left', 'missed', 'planned']);
     expect(await wanted('never')).toEqual(['left', 'planned']);
     expect(await wanted('corrected')).toEqual(['done', 'left', 'missed', 'planned']);
-    await until(async () => ((await b.world.mails()).filter((mail) => mail.to.includes('never@day-guests.dev')).length >= 2 ? true : undefined), 'the mails', 120_000).catch(async (error: unknown) => {
+    // Let out and gone in one breath: the mail with the day says it, and none follows that the van has left.
+    await b.world.clock(NOW + HOUR / 15);
+    await until(async () => ((await b.world.mails()).some((mail) => mail.to.includes('never@day-guests.dev')) ? true : undefined), 'the mail with the day', 120_000);
+    await b.world.clock(NOW + HOUR / 6);
+    await until(async () => ((await b.world.rows(T('messages'))).every((row) => row['status'] !== 'queued') && (await b.world.mails()).filter((mail) => mail.to.includes('never@day-guests.dev')).length === 1 ? true : undefined), 'the mails', 120_000).catch(async (error: unknown) => {
       const rows = (await b.world.rows(T('messages'))).map((row) => [row['kind'], row['status'], row['to_email'], row['due'], row['error'], row['skip_reason']]);
       throw new Error(`${String(error)}; written: ${JSON.stringify(rows)}; sent: ${JSON.stringify((await b.world.mails()).map((one) => [one.to, one.subject]))}`);
     });
