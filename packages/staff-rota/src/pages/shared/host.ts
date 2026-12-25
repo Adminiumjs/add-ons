@@ -244,6 +244,7 @@ export const useStateMove = hooks.useStateMove;
 /** Reads a table's lists again whenever a row of it changes, on any device. Not there on an older dashboard: a screen is then as fresh as its last read. */
 export const useLiveTable: (table: string, options?: { enabled?: boolean }) => unknown = (data as unknown as { useLiveTable?: (table: string, options?: { enabled?: boolean }) => unknown }).useLiveTable ?? ((): undefined => undefined);
 export const useAccess = hooks.useAccess;
+export const useUpload = hooks.useUpload;
 export const useLookUp = hooks.useLookUp;
 export const useDocument = hooks.useDocument;
 export const useExport = hooks.useExport;

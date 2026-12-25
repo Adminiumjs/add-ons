@@ -57,16 +57,35 @@ function changesOf(zone) {
   return out.join(' ');
 }
 
+/**
+ * The changes in short, where a zone goes back and forth between two offsets
+ * by the week: `first other start shift weeks`. Each letter of `weeks` is how
+ * many weeks (base 36) there are to the next change, and `shift` the minutes
+ * the first of these comes later than that, the second earlier, and so on.
+ * What does not fit stays as it is.
+ */
+export function short(long) {
+  const [first, ...changes] = long.split(' ');
+  const at = changes.map((one) => parseInt(one.split(':')[0], 36));
+  const [other] = changes.map((one) => one.split(':')[1]);
+  if (changes.length < 6 || changes.some((one, i) => one.split(':')[1] !== (i % 2 === 0 ? other : first))) return long;
+  const steps = at.slice(1).map((minute, i) => minute - at[i]);
+  const shift = steps[0] - Math.round(steps[0] / 10_080) * 10_080;
+  const weeks = steps.map((step, i) => (step - (i % 2 === 0 ? shift : -shift)) / 10_080);
+  if (weeks.some((one) => !Number.isInteger(one) || one < 1 || one > 35)) return long;
+  return [first, other, at[0].toString(36), shift, weeks.map((one) => one.toString(36)).join('')].join(' ');
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rows = new Map();
   for (const zone of names()) {
     const changes = changesOf(zone);
     rows.set(changes, [...(rows.get(changes) ?? []), zone]);
   }
-  const lines = [...rows].map(([changes, zones]) => `  [${JSON.stringify(zones.join(' ').replaceAll('/', '~'))}, ${JSON.stringify(changes)}],`);
+  const lines = [...rows].map(([changes, zones]) => `  [${JSON.stringify(zones.join(' ').replaceAll('/', '~'))}, ${JSON.stringify(short(changes))}],`);
   writeFileSync(
     fileURLToPath(new URL('../src/shared/zones.ts', import.meta.url)),
-    `/** Written by \`npm run zones\`: zones (a \`~\` for the slash, which a sweep for price words would trip over), then minutes from UTC at the start of 2024 and each change to 2050 (its minute since 1970 in base 36, and the minutes from UTC from then on). */\nexport const ZONES: readonly (readonly [string, string])[] = [\n${lines.join('\n')}\n];\n`,
+    `/** Written by \`npm run zones\`: zones (a \`~\` for the slash, which a sweep for price words would trip over), then minutes from UTC at the start of 2024 and each change to 2050 (its minute since 1970 in base 36, and the minutes from UTC from then on). A row of five parts is a zone that goes back and forth by the week: see \`short\` in scripts/zones.mjs. */\nexport const ZONES: readonly (readonly [string, string])[] = [\n${lines.join('\n')}\n];\n`,
   );
   console.log(`${String([...rows.values()].flat().length)} zones in ${String(rows.size)} rows`);
 }

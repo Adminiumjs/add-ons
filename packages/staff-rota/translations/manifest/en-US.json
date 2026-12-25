@@ -39,6 +39,9 @@
   "The tablet shows the names": "The tablet shows the names",
   "The tablet shows who is in": "The tablet shows who is in",
   "Keep hours for years": "Keep hours for years",
+  "Old hours may go after years": "Old hours may go after years",
+  "Said by": "Said by",
+  "Said at": "Said at",
   "Send text messages": "Send text messages",
   "Place": "Place",
   "Places": "Places",
@@ -208,6 +211,7 @@
   "Lead": "Lead",
   "Start code": "Start code",
   "Sent by": "Sent by",
+  "Kept from": "Kept from",
   "Stay at work": "Stay at work",
   "Stays at work": "Stays at work",
   "Hours of the week": "Hours of the week",
@@ -284,7 +288,6 @@
   "Staff rota": "Staff rota",
   "My shifts": "My shifts",
   "To clear up": "To clear up",
-  "Hours": "Hours",
   "Tablets and start codes": "Tablets and start codes",
   "Old hours": "Old hours"
 }

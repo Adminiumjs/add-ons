@@ -47,6 +47,10 @@ export const taken = (via: string, from: string): Doc => ({ copy: { via, from, m
 export const quietly = (column: Doc): Doc => ({ ...column, rules: { ...((column['rules'] as Doc | undefined) ?? {}), history: 'audit' } });
 /** Who did it, or when: written by Adminium when the state changes, and by nobody else. */
 export const stamped = (set: 'now' | 'user-id', column: string, values: readonly string[]): Doc => ({ stamp: { set, on: { column, values: [...values] }, strict: true } });
+/** The day the years a row is kept are counted from. One name on every table of hours, so that all of a week goes in one night. */
+export const keptFrom = (rules: Doc): Doc => date('kept_from', 'Kept from', { nullable: true, hidden: true, rules });
+/** A day of the row itself. */
+export const sameDay = (day: string): Doc => ({ stamp: { set: { addDays: { date: day, days: 0 } }, on: 'create', strict: true } });
 export const personal = { personal: true } as const;
 
 /** The receipts of one ledger: exactly the columns Adminium writes, and no other. */

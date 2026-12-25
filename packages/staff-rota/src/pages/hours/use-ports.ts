@@ -1,9 +1,7 @@
 /** The ports over the dashboard's own data kit. */
-import dataKit from '@adminium/add-on-contracts/runtime/data';
-import type { AddOnDataHooks } from '@adminium/add-on-contracts/runtime';
 import { useMemo, useRef } from 'react';
 
-import { api, asDataError, listAll, useRead, useTreeWrite, useWrite, type DataFilter, type DataRow } from '../shared/host.ts';
+import { api, asDataError, listAll, useRead, useTreeWrite, useUpload, useWrite, type DataFilter, type DataRow } from '../shared/host.ts';
 import { Refusal, type FilePorts, type Ports } from './ports.ts';
 
 /** Whatever the kit throws, as a refusal with Adminium's code. Too many requests in a minute are waited out a little. */
@@ -35,7 +33,7 @@ const byId = [{ column: 'id', direction: 'asc' as const }];
 /** The same ports on every draw: a screen that keyed its reading on the kit's own objects would read without end. */
 export function usePorts(): Ports {
   const read = useRead();
-  const at = { corrections: useWrite('corrections'), weeks: useWrite('weeks'), week_private: useWrite('week_private'), sheets: useWrite('sheets') };
+  const at = { corrections: useWrite('corrections'), weeks: useWrite('weeks'), week_private: useWrite('week_private'), sheets: useWrite('sheets'), settings: useWrite('settings') };
   const latest = useRef(at);
   latest.current = at;
   return useMemo<Ports>(
@@ -51,13 +49,11 @@ export function usePorts(): Ports {
   );
 }
 
-const useUpload = (dataKit as unknown as Partial<AddOnDataHooks>).useUpload;
 const post = (api as { post: (path: string, payload: unknown) => Promise<unknown> }).post;
 
 export function useFilePorts(): FilePorts {
   const read = useRead();
-  // Absent outside Adminium: a page's own tests stand in for it.
-  const now = { tree: useTreeWrite('exports'), lines: useWrite('export_lines'), file: useUpload?.('exports', 'file') };
+  const now = { tree: useTreeWrite('exports'), lines: useWrite('export_lines'), file: useUpload('exports', 'file') };
   const latest = useRef(now);
   latest.current = now;
   return useMemo<FilePorts>(
@@ -69,7 +65,7 @@ export function useFilePorts(): FilePorts {
         for (const one of results) if ('error' in one) throw new Refusal(one.error);
         return lines.filter((_line, index) => results[index]?.ok !== true);
       },
-      keepFile: async (exportId, name, text) => void (await said(() => latest.current.file!.upload(exportId, new Blob([text], { type: 'text/csv' }), { name }))),
+      keepFile: async (exportId, name, text) => void (await said(() => latest.current.file.upload(exportId, new Blob([text], { type: 'text/csv' }), { name }))),
       addressOf: async (ref) => {
         const { data } = (await said(() => post('/api/v1/files/resolve', { refs: [ref] }))) as { data?: Record<string, { id?: unknown } | null> };
         const id = data?.[ref]?.id;

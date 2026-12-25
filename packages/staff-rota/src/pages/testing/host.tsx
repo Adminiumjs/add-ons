@@ -52,7 +52,7 @@ export class Refused extends Error {
 }
 
 export interface Call {
-  kind: 'create' | 'update' | 'remove' | 'updateEach' | 'createEach' | 'tree' | 'dryRun' | 'move' | 'list' | 'get' | 'look-up' | 'document' | 'export' | 'download' | 'api';
+  kind: 'create' | 'update' | 'remove' | 'updateEach' | 'createEach' | 'tree' | 'dryRun' | 'move' | 'list' | 'get' | 'look-up' | 'document' | 'export' | 'download' | 'upload' | 'api';
   table: string;
   key?: string;
   values?: unknown;
@@ -284,7 +284,7 @@ interface Tree {
 }
 
 /** The column a child table points at its parent with, as the manifest names it. */
-const VIA: Record<string, string> = { shifts: 'week_id', shift_notes: 'shift_id', busy_lines: 'ask_id' };
+const VIA: Record<string, string> = { shifts: 'week_id', shift_notes: 'shift_id', busy_lines: 'ask_id', export_lines: 'export_id' };
 
 function treeWrites(table: string) {
   return {
@@ -309,6 +309,21 @@ function treeWrites(table: string) {
     error: null,
   };
 }
+
+/** A file into a file column: its text is kept with the call, and its reference in the row. */
+const uploads = (table: string, column: string) => ({
+  upload: async (key: string | number, file: Blob, options?: { name?: string }) => {
+    world.calls.push({ kind: 'upload', table, key: String(key), values: { column, text: await file.text() }, options });
+    world.before?.('upload', table, { key: String(key), column });
+    const row = find(table, key);
+    if (row === undefined) throw new Refused('NOT_FOUND');
+    row[column] = `file-${String((world.nextId += 1))}`;
+    changed();
+    return { ref: row[column], row: shown(table, row) };
+  },
+  uploading: false,
+  error: null,
+});
 
 function useStateMove(table: string) {
   return async (key: string | number, to: string, values?: Values) => {
@@ -783,6 +798,7 @@ installAddOnRuntime({
       useRead: () => ({ ...reads }),
       useWrite: writes,
       useTreeWrite: treeWrites,
+      useUpload: uploads,
       useStateMove,
       useAccess,
       useLookUp: () => ({

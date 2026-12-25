@@ -9,7 +9,7 @@
  * read through a listing of its own: then "own" would mean everybody listed
  * at the place. A test holds the manifest to it.
  */
-import { account, bool, date, empty, fk, follows, int, madeAt, moment, one, personal, pk, receiptOf, receipts, stamped, taken, text, words, type Doc } from '../words.ts';
+import { account, bool, date, empty, fk, follows, int, keptFrom, madeAt, moment, one, personal, pk, receiptOf, receipts, sameDay, stamped, taken, text, words, type Doc } from '../words.ts';
 
 const HUNG = [{ via: 'member_id' }];
 const person = fk('person_id', 'Person', 'people', { ...empty, rules: taken('member_id', 'person_id') });
@@ -50,6 +50,7 @@ const taps: Doc = {
     text('device', 'Tablet', 80, empty),
     int('code_round', 'Start code', empty),
     account('by_id', 'Sent by', { stamp: { set: 'user-id', on: 'create', strict: true } }),
+    keptFrom(sameDay('said_on')),
     // A tap sent twice is one tap.
     text('client_key', 'Sent as', 64, { ...empty, unique: true, hidden: true, rules: { retryKey: true } }),
   ],
@@ -103,6 +104,8 @@ const stints: Doc = {
     // A tap that came after somebody had answered: both are shown, and the answer stands.
     bool('tap_since', 'A tap came later', false),
     bool('unsure', 'The time does not fit', false),
+    // The end of its week, and of the other week when a correction moves it there.
+    keptFrom(follows('sheet_id', 'to_day')),
     receiptOf('hour_receipts'),
     madeAt,
   ],
@@ -119,6 +122,10 @@ const stintVersions: Doc = {
     pk,
     fk('member_id', 'Membership', 'members'),
     fk('stint_id', 'Stay at work', 'stints'),
+    // Whose it was, for whoever keeps one person's hours longer.
+    fk('person_id', 'Person', 'people', { ...empty, rules: taken('stint_id', 'person_id') }),
+    // As the stay had it then: one that moves to another week gets a new version there.
+    keptFrom(taken('stint_id', 'kept_from')),
     int('version', 'Version'),
     one('state', 'State', { running: 'At work', done: 'Done', asks: 'Question', void: 'Not work' }),
     date('day', 'Day'),
@@ -182,6 +189,7 @@ const corrections: Doc = {
     account('decided_by', 'Decided by', stamped('user-id', 'state', ['applied', 'refused', 'withdrawn'])),
     moment('decided_at', 'Decided at', { ...empty, rules: stamped('now', 'state', ['applied', 'refused', 'withdrawn']) }),
     text('refused_why', 'Why not', 300, { ...empty, rules: { requiredWhen: { column: 'state', in: ['refused'] } } }),
+    keptFrom(sameDay('day')),
     madeAt,
   ],
 };
@@ -220,6 +228,7 @@ const sheets: Doc = {
     account('account_then', 'Account at the time', taken('person_id', 'user_id')),
     account('approved_by', 'Approved by', stamped('user-id', 'state', ['approved'])),
     moment('approved_at', 'Approved at', { ...empty, rules: stamped('now', 'state', ['approved']) }),
+    keptFrom(sameDay('to_day')),
     receiptOf('hour_receipts'),
     madeAt,
   ],
@@ -256,6 +265,8 @@ const exportLines: Doc = {
     // From the stay: payroll reads no membership, which holds the clock.
     fk('member_id', 'Membership', 'members', { ...empty, rules: taken('stint_id', 'member_id') }),
     fk('stint_id', 'Stay at work', 'stints'),
+    fk('person_id', 'Person', 'people', { ...empty, rules: taken('stint_id', 'person_id') }),
+    keptFrom(taken('stint_id', 'kept_from')),
     int('version', 'Version'),
     date('day', 'Day'),
     moment('in_at', 'In'),

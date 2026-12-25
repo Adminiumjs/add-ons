@@ -539,6 +539,60 @@
             }
           },
           {
+            "ref": "keep_agreed",
+            "type": "int",
+            "label": {
+              "en-US": "Old hours may go after years"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 2,
+                "max": 30
+              }
+            }
+          },
+          {
+            "ref": "keep_agreed_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Said by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "columns": [
+                    "keep_agreed"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "keep_agreed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Said at"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "columns": [
+                    "keep_agreed"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
             "ref": "texts_on",
             "type": "bool",
             "default": false,
@@ -3840,6 +3894,27 @@
             }
           },
           {
+            "ref": "kept_from",
+            "type": "date",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "said_on",
+                    "days": 0
+                  }
+                },
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
             "ref": "client_key",
             "type": "text",
             "maxLength": 64,
@@ -4217,6 +4292,24 @@
             }
           },
           {
+            "ref": "kept_from",
+            "type": "date",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "sheet_id",
+                "from": "to_day",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
+          },
+          {
             "ref": "receipt_id",
             "type": "fk",
             "references": "hour_receipts",
@@ -4281,6 +4374,38 @@
             "references": "stints",
             "label": {
               "en-US": "Stay at work"
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stint_id",
+                "from": "person_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "kept_from",
+            "type": "date",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "stint_id",
+                "from": "kept_from",
+                "mode": "always"
+              }
             }
           },
           {
@@ -4810,6 +4935,27 @@
             }
           },
           {
+            "ref": "kept_from",
+            "type": "date",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "day",
+                    "days": 0
+                  }
+                },
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "nullable": true,
@@ -5144,6 +5290,27 @@
             }
           },
           {
+            "ref": "kept_from",
+            "type": "date",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "to_day",
+                    "days": 0
+                  }
+                },
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
             "ref": "receipt_id",
             "type": "fk",
             "references": "hour_receipts",
@@ -5345,6 +5512,38 @@
             "references": "stints",
             "label": {
               "en-US": "Stay at work"
+            }
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stint_id",
+                "from": "person_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "kept_from",
+            "type": "date",
+            "label": {
+              "en-US": "Kept from"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "stint_id",
+                "from": "kept_from",
+                "mode": "always"
+              }
             }
           },
           {
@@ -6553,8 +6752,7 @@
                 "in": [
                   true
                 ]
-              },
-              "notBy": "member_id.user_id"
+              }
             }
           },
           "writable": [
@@ -7634,7 +7832,7 @@
         "titles": {
           "en-US": "To clear up"
         },
-        "icon": "circle-help",
+        "icon": "circle-question-mark",
         "client": "dist/pages/clear-up.js",
         "nav": {
           "group": "staff-rota",
@@ -7645,10 +7843,10 @@
         "ref": "staff-rota-hours",
         "title": {
           "key": "addon.staff-rota.page.hours",
-          "fallback": "Hours"
+          "fallback": "Hours of the week"
         },
         "titles": {
-          "en-US": "Hours"
+          "en-US": "Hours of the week"
         },
         "icon": "clock",
         "client": "dist/pages/hours.js",

@@ -92,7 +92,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
   const download = async (file: MadeFile): Promise<void> => {
     try {
       const address = await ports.addressOf(file.file);
-      if (address === null) return setTold({ tone: 'danger', text: t('hours.pay.noFile', 'This file cannot be fetched.') });
+      if (address === null) return setTold({ tone: 'danger', text: t('pay.noFile', 'This file cannot be fetched.') });
       const link = document.createElement('a');
       link.href = address;
       link.download = `hours-${file.from}-${file.to}.csv`;
@@ -119,18 +119,18 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
       text: csvOf(
         lines,
         {
-          number: t('hours.pay.number', 'Staff number'),
+          number: t('pay.number', 'Staff number'),
           name: t('hours.head.name', 'Name'),
           place: t('hours.place', 'Place'),
           day: t('hours.head.day', 'Day'),
-          start: t('hours.pay.start', 'Start'),
-          end: t('hours.pay.end', 'End'),
+          start: t('pay.start', 'Start'),
+          end: t('pay.end', 'End'),
           pause: t('hours.break', 'Break'),
           hours: t('hours.head.hours', 'Hours'),
-          minutes: t('hours.pay.minutes', 'Minutes'),
-          change: t('hours.pay.change', 'Since the last file'),
-          before: t('hours.pay.before', 'Hours before'),
-          kinds: { new: t('hours.pay.new', 'new'), changed: t('hours.pay.changed', 'changed'), removed: t('hours.pay.removed', 'removed') },
+          minutes: t('pay.minutes', 'Minutes'),
+          change: t('pay.change', 'Since the last file'),
+          before: t('pay.before', 'Hours before'),
+          kinds: { new: t('pay.new', 'new'), changed: t('pay.changed', 'changed'), removed: t('pay.removed', 'removed') },
         },
         names,
         separator,
@@ -145,15 +145,15 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
         const id = await makeFile(ports, range, read!.data, Date.now(), planner, write);
         await load();
         setMade(id);
-        speak(t('hours.pay.made', 'The file is made.'));
+        speak(t('pay.made', 'The file is made.'));
       } catch (caught) {
         await load();
         setTold(
           caught instanceof Moved
-            ? { tone: 'warn', text: t('hours.pay.moved', 'The hours changed while this page was open. No file was made. Look at the figures and make it once more.') }
+            ? { tone: 'warn', text: t('pay.moved', 'The hours changed while this page was open. No file was made. Look at the figures and make it once more.') }
             : caught instanceof Unsound
-              ? { tone: 'danger', text: t('hours.pay.broken', 'An approved week does not add up to its stays. No file was made.') }
-              : { tone: 'danger', text: `${t('hours.pay.failed', 'The file was not made.')} ${refusal(t, refusalOf(caught)).message}` },
+              ? { tone: 'danger', text: t('pay.broken', 'An approved week does not add up to its stays. No file was made.') }
+              : { tone: 'danger', text: `${t('pay.failed', 'The file was not made.')} ${refusal(t, refusalOf(caught)).message}` },
         );
       } finally {
         setMaking(false);
@@ -174,7 +174,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
       </button>
     );
     const monthName = (by: number): string => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${monthAround(today, by).from}T00:00:00Z`));
-    const madeBy = (file: MadeFile): string => (file.by === signed?.userId ? t('hours.who.you', 'You') : (people.accounts.get(file.by ?? '') ?? (planner ? t('hours.pay.office', 'The office') : '')));
+    const madeBy = (file: MadeFile): string => (file.by === signed?.userId ? t('hours.who.you', 'You') : (people.accounts.get(file.by ?? '') ?? (planner ? t('pay.office', 'The office') : '')));
     const openWords = pay.open.map((one) => span(one.from, one.to));
 
     return (
@@ -182,8 +182,8 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
         <Look />
         <HoursLook />
         {justMade === undefined ? null : (
-          <Banner tone="pos" icon="check" title={t('hours.pay.made', 'The file is made.')} action={<Btn icon="download" onClick={() => void download(justMade)}>{t('hours.pay.download', 'Download')}</Btn>}>
-            {t('hours.pay.check', 'Please check the first one with your payroll office.')}
+          <Banner tone="pos" icon="check" title={t('pay.made', 'The file is made.')} action={<Btn icon="download" onClick={() => void download(justMade)}>{t('pay.download', 'Download')}</Btn>}>
+            {t('pay.check', 'Please check the first one with your payroll office.')}
           </Banner>
         )}
         {told === null ? null : (
@@ -196,15 +196,15 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
             <div className="srh-row" role="radiogroup" aria-label={t('hours.person.days', 'Which days')}>
               {chip('last', monthName(-1))}
               {chip('this', monthName(0))}
-              {chip('other', t('hours.pay.other', 'Other days'))}
+              {chip('other', t('pay.other', 'Other days'))}
             </div>
             <div className="srh-form">
               <label className="srw-field" style={{ width: 160 }}>
-                {t('hours.pay.from', 'From')}
+                {t('pay.from', 'From')}
                 <input type="date" className="srw-in" value={days.from} max={days.to} onChange={(event) => change(() => (setPick('other'), setOther({ ...days, from: event.target.value })))} />
               </label>
               <label className="srw-field" style={{ width: 160 }}>
-                {t('hours.pay.to', 'To')}
+                {t('pay.to', 'To')}
                 <input type="date" className="srw-in" value={days.to} min={days.from} onChange={(event) => change(() => (setPick('other'), setOther({ ...days, to: event.target.value })))} />
               </label>
               <label className="srw-field" style={{ minWidth: 170 }}>
@@ -221,11 +221,11 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
             </div>
             <div data-part="says" style={{ borderTop: '1px solid var(--border-strong)', paddingTop: 14, display: 'grid', gap: 10 }}>
               {!good ? (
-                <p className="srw-bad">{t('hours.pay.days', 'The last day is before the first one.')}</p>
+                <p className="srw-bad">{t('pay.days', 'The last day is before the first one.')}</p>
               ) : nobody ? (
                 <>
                   <p style={{ fontSize: 15 }}>
-                    <b>{t('hours.pay.nothing', 'Nothing is approved in these days.')}</b> {openWords.length === 0 ? null : t('hours.pay.stillOpen', '{days}: still open.', { days: say.list(openWords) })}
+                    <b>{t('pay.nothing', 'Nothing is approved in these days.')}</b> {openWords.length === 0 ? null : t('pay.stillOpen', '{days}: still open.', { days: say.list(openWords) })}
                   </p>
                   {planner ? (
                     <div>
@@ -237,64 +237,64 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                 </>
               ) : (
                 <p style={{ fontSize: 15 }}>
-                  <b><Nums>{t('hours.pay.sum', '{people, plural, one {# person} other {# people}}, {hours}.', { people: pay.people, hours: hm(pay.minutes) })}</Nums></b>{' '}
+                  <b><Nums>{t('pay.sum', '{people, plural, one {# person} other {# people}}, {hours}.', { people: pay.people, hours: hm(pay.minutes) })}</Nums></b>{' '}
                   {pay.open.length > 0
-                    ? t('hours.pay.leftOut', 'Left out: {days}, not approved yet ({people, plural, one {# person} other {# people}}).', { days: say.list(openWords), people: pay.openPeople })
+                    ? t('pay.leftOut', 'Left out: {days}, not approved yet ({people, plural, one {# person} other {# people}}).', { days: say.list(openWords), people: pay.openPeople })
                     : pay.bare.length > 0
                       ? null
                       : pay.waiting.length === 0
-                        ? t('hours.pay.nothingLeft', 'Nothing is left out.')
+                        ? t('pay.nothingLeft', 'Nothing is left out.')
                         : null}
                 </p>
               )}
               {pay.bare.length === 0 ? null : (
                 <p className="srh-mut">
-                  {t('hours.pay.bare', 'Days without approved hours: {places}. Ask there whether a week is still open.', { places: say.list(pay.bare.map((one) => t('hours.pay.bareAt', '{place} {days}', { place: placeOf(one.placeId), days: say.list(one.days.map((days) => span(days.from, days.to))) }))) })}
+                  {t('pay.bare', 'Days without approved hours: {places}. Ask there whether a week is still open.', { places: say.list(pay.bare.map((one) => t('pay.bareAt', '{place} {days}', { place: placeOf(one.placeId), days: say.list(one.days.map((days) => span(days.from, days.to))) }))) })}
                 </p>
               )}
               {pay.waiting.length === 0 ? null : (
-                <Banner tone="warn" icon="history" title={t('hours.pay.waiting', 'Changed after it was approved, and not approved again:')}>
+                <Banner tone="warn" icon="history" title={t('pay.waiting', 'Changed after it was approved, and not approved again:')}>
                   {pay.waiting.map((one) => (
                     <div key={`${one.memberId} ${one.from}`}>
-                      {nameOf(one.personId)}, {span(one.from, one.to)}: {one.sent === null ? <><Num>{hm(one.now)}</Num>. {t('hours.pay.waitingOut', 'Left out of the file.')}</> : <><Change t={t} from={hm(one.sent)} to={hm(one.now)} />. {t('hours.pay.waitingKept', 'The file keeps what was sent.')}</>}
+                      {nameOf(one.personId)}, {span(one.from, one.to)}: {one.sent === null ? <><Num>{hm(one.now)}</Num>. {t('pay.waitingOut', 'Left out of the file.')}</> : <><Change t={t} from={hm(one.sent)} to={hm(one.now)} />. {t('pay.waitingKept', 'The file keeps what was sent.')}</>}
                     </div>
                   ))}
                 </Banner>
               )}
               {changedDays.size === 0 ? null : (
-                <Banner tone="warn" icon="history" title={pay.against === null ? t('hours.pay.since', '{count, plural, one {# day has changed since the last files.} other {# days have changed since the last files.}}', { count: changedDays.size }) : t('hours.pay.sinceOne', '{count, plural, one {# day has changed since the file of {date}.} other {# days have changed since the file of {date}.}}', { count: changedDays.size, date: dateOf(pay.against) })}>
+                <Banner tone="warn" icon="history" title={pay.against === null ? t('pay.since', '{count, plural, one {# day has changed since the last files.} other {# days have changed since the last files.}}', { count: changedDays.size }) : t('pay.sinceOne', '{count, plural, one {# day has changed since the file of {date}.} other {# days have changed since the file of {date}.}}', { count: changedDays.size, date: dateOf(pay.against) })}>
                   {[...changedDays.values()].slice(0, 12).map((day) => (
                     <div key={`${day[0]!.personId} ${day[0]!.day}`}>
                       {nameOf(day[0]!.personId)}, {say.day(day[0]!.day)}: <Change t={t} from={hm(day.reduce((all, line) => all + (line.before ?? 0), 0))} to={hm(day.reduce((all, line) => all + line.minutes, 0))} />
                     </div>
                   ))}
-                  {changedDays.size > 12 ? <div>{t('hours.pay.sinceMore', 'and {count} more, each marked in the file', { count: changedDays.size - 12 })}</div> : null}
+                  {changedDays.size > 12 ? <div>{t('pay.sinceMore', 'and {count} more, each marked in the file', { count: changedDays.size - 12 })}</div> : null}
                 </Banner>
               )}
               {numberless.length === 0 ? null : (
-                <Banner tone="warn" icon="user-x" title={t('hours.pay.noNumber', 'No staff number:')}>
-                  {t('hours.pay.noNumberBody', '{names} (in the file with the name alone)', { names: say.list(numberless.map(nameOf)) })}
+                <Banner tone="warn" icon="user-x" title={t('pay.noNumber', 'No staff number:')}>
+                  {t('pay.noNumberBody', '{names} (in the file with the name alone)', { names: say.list(numberless.map(nameOf)) })}
                 </Banner>
               )}
               {twoNumbers.length === 0 ? null : (
-                <Banner tone="warn" icon="users" title={t('hours.pay.twoNumbers', 'More than one staff number:')}>
-                  {say.list(twoNumbers.map((id) => t('hours.pay.twoNumbersOne', '{name} stands under {number}', { name: nameOf(id), number: names.staffNumber(id) })))}
+                <Banner tone="warn" icon="users" title={t('pay.twoNumbers', 'More than one staff number:')}>
+                  {say.list(twoNumbers.map((id) => t('pay.twoNumbersOne', '{name} stands under {number}', { name: nameOf(id), number: names.staffNumber(id) })))}
                 </Banner>
               )}
               {pay.broken ? (
                 <Banner tone="danger" icon="triangle-alert">
-                  {t('hours.pay.broken', 'An approved week does not add up to its stays. No file was made.')}
+                  {t('pay.broken', 'An approved week does not add up to its stays. No file was made.')}
                 </Banner>
               ) : null}
               {justMade !== undefined || nobody ? null : pay.replaces !== null ? (
-                <p className="srh-mut">{t('hours.pay.replaces', '{days} is in the file of {date} already. The new one replaces it.', { days: span(pay.replaces.from, pay.replaces.to), date: dateOf(pay.replaces) })}</p>
+                <p className="srh-mut">{t('pay.replaces', '{days} is in the file of {date} already. The new one replaces it.', { days: span(pay.replaces.from, pay.replaces.to), date: dateOf(pay.replaces) })}</p>
               ) : pay.overlaps !== null ? (
-                <p className="srh-mut">{t('hours.pay.overlaps', 'Some of these days are in the file of {date} already ({days}). That file stays.', { days: span(pay.overlaps.from, pay.overlaps.to), date: dateOf(pay.overlaps) })}</p>
+                <p className="srh-mut">{t('pay.overlaps', 'Some of these days are in the file of {date} already ({days}). That file stays.', { days: span(pay.overlaps.from, pay.overlaps.to), date: dateOf(pay.overlaps) })}</p>
               ) : null}
             </div>
             <div>
               <Btn main tall icon="file-spreadsheet" disabled={nobody || !good || pay.broken || making} onClick={() => void make()}>
-                {making ? t('hours.pay.making', 'Making the file …') : t('hours.pay.make', 'Make the file')}
+                {making ? t('pay.making', 'Making the file …') : t('pay.make', 'Make the file')}
               </Btn>
             </div>
           </div>
@@ -302,18 +302,18 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
         {list.length === 0 ? null : (
           <section className="srh-card">
             <h2 className="srh-h2" style={{ padding: '14px 18px' }}>
-              {t('hours.pay.files', 'Files made')}
+              {t('pay.files', 'Files made')}
             </h2>
             <div className="srh-scroll">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">{t('hours.pay.head.days', 'Days')}</th>
-                    <th scope="col" className="srh-end">{t('hours.pay.head.people', 'People')}</th>
+                    <th scope="col">{t('pay.head.days', 'Days')}</th>
+                    <th scope="col" className="srh-end">{t('pay.head.people', 'People')}</th>
                     <th scope="col" className="srh-end">{t('hours.head.hours', 'Hours')}</th>
-                    {small ? null : <th scope="col">{t('hours.pay.head.by', 'Made by')}</th>}
+                    {small ? null : <th scope="col">{t('pay.head.by', 'Made by')}</th>}
                     <th scope="col">
-                      <span className="sr-only">{t('hours.pay.download', 'Download')}</span>
+                      <span className="sr-only">{t('pay.download', 'Download')}</span>
                     </th>
                   </tr>
                 </thead>
@@ -327,7 +327,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                         <th scope="row">
                           <b>{span(file.from, file.to)}</b>
                           {file.placeId === null ? null : <>, {placeOf(file.placeId)}</>}
-                          {newer !== null ? <div className="srh-mut">{t('hours.pay.replaced', 'replaced')}</div> : older === undefined ? null : <div className="srh-mut">{t('hours.pay.replacesOne', 'replaces the one of {date}', { date: dateOf(older) })}</div>}
+                          {newer !== null ? <div className="srh-mut">{t('pay.replaced', 'replaced')}</div> : older === undefined ? null : <div className="srh-mut">{t('pay.replacesOne', 'replaces the one of {date}', { date: dateOf(older) })}</div>}
                           {small ? <div className="srh-mut">{by}</div> : null}
                         </th>
                         <td className="srh-end">{file.people}</td>
@@ -338,8 +338,8 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                         </td>
                         {small ? null : <td>{by}</td>}
                         <td className="srh-end">
-                          <Btn icon="download" label={t('hours.pay.downloadOne', 'Download {days}', { days: span(file.from, file.to) })} onClick={() => void download(file)}>
-                            {small ? null : t('hours.pay.download', 'Download')}
+                          <Btn icon="download" label={t('pay.downloadOne', 'Download {days}', { days: span(file.from, file.to) })} onClick={() => void download(file)}>
+                            {small ? null : t('pay.download', 'Download')}
                           </Btn>
                         </td>
                       </tr>
@@ -353,22 +353,22 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
         {nobody ? null : (
           <section className="srh-card" data-part="view">
             <div className="srh-row" style={{ padding: '14px 18px' }}>
-              <h2 className="srh-h2">{t('hours.pay.view', 'What stands in the file')}</h2>
-              <span className="srh-mut srh-grow">{t('hours.pay.each', 'One line for each stay')}</span>
+              <h2 className="srh-h2">{t('pay.view', 'What stands in the file')}</h2>
+              <span className="srh-mut srh-grow">{t('pay.each', 'One line for each stay')}</span>
               <span className="srh-mut">{t('hours.shown', '{from}–{to} of {all}', { from: 1, to: Math.min(rows, lines.length), all: lines.length })}</span>
             </div>
             <div className="srh-scroll">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">{t('hours.pay.number', 'Staff number')}</th>
+                    <th scope="col">{t('pay.number', 'Staff number')}</th>
                     <th scope="col">{t('hours.head.name', 'Name')}</th>
                     <th scope="col">{t('hours.head.day', 'Day')}</th>
-                    <th scope="col" className="srh-end">{t('hours.pay.start', 'Start')}</th>
-                    <th scope="col" className="srh-end">{t('hours.pay.end', 'End')}</th>
+                    <th scope="col" className="srh-end">{t('pay.start', 'Start')}</th>
+                    <th scope="col" className="srh-end">{t('pay.end', 'End')}</th>
                     <th scope="col" className="srh-end">{t('hours.break', 'Break')}</th>
                     <th scope="col" className="srh-end">{t('hours.head.hours', 'Hours')}</th>
-                    {pay.changes.length === 0 ? null : <th scope="col">{t('hours.pay.change', 'Since the last file')}</th>}
+                    {pay.changes.length === 0 ? null : <th scope="col">{t('pay.change', 'Since the last file')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -381,7 +381,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                       <td className="srh-end"><Num>{at(line, line.outAt)}</Num></td>
                       <td className="srh-end"><Num>{hm(line.pause)}</Num></td>
                       <td className="srh-end"><Num>{hm(line.minutes)}</Num></td>
-                      {pay.changes.length === 0 ? null : <td>{line.change === '' ? '' : line.change === 'new' ? t('hours.pay.new', 'new') : line.change === 'changed' ? <>{t('hours.pay.changed', 'changed')}, {t('hours.pay.was', 'was {hours}', { hours: hm(line.before ?? 0) })}</> : <>{t('hours.pay.removed', 'removed')}, {t('hours.pay.was', 'was {hours}', { hours: hm(line.before ?? 0) })}</>}</td>}
+                      {pay.changes.length === 0 ? null : <td>{line.change === '' ? '' : line.change === 'new' ? t('pay.new', 'new') : line.change === 'changed' ? <>{t('pay.changed', 'changed')}, {t('pay.was', 'was {hours}', { hours: hm(line.before ?? 0) })}</> : <>{t('pay.removed', 'removed')}, {t('pay.was', 'was {hours}', { hours: hm(line.before ?? 0) })}</>}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -396,7 +396,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
             )}
           </section>
         )}
-        <p className="srh-mut">{t('hours.pay.foot', 'The file holds start, end, break and hours, no pay. Please check the first one with your payroll office.')}</p>
+        <p className="srh-mut">{t('pay.foot', 'The file holds start, end, break and hours, no pay. Please check the first one with your payroll office.')}</p>
       </div>
     );
   };
@@ -405,7 +405,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
   const shown = read !== null && (read.key === key || !good) ? read.data : null;
   const failed = signedError ?? error;
   return (
-    <PageFrame t={t} title={t('hours.pay.title', 'Pay file')} width="wide" loading={!access.ready || (allowed && shown === null)} refused={access.ready && !allowed} error={shown === null ? failed : null} onRetry={() => (again(), setError(null), setTurn((one) => one + 1))} status={said} testId="staff-rota-pay-file">
+    <PageFrame t={t} title={t('pay.title', 'Pay file')} width="wide" loading={!access.ready || (allowed && shown === null)} refused={access.ready && !allowed} error={shown === null ? failed : null} onRetry={() => (again(), setError(null), setTurn((one) => one + 1))} status={said} testId="staff-rota-pay-file">
       {shown === null ? null : content(shown)}
     </PageFrame>
   );

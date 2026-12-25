@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 
-import { validateManifest } from '@adminiumjs/manifest';
+import { recordClassIssues, validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error a plain script, read as the build runs it
@@ -13,10 +13,11 @@ import { manifestFiles } from '../scripts/manifest.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
 import { OUTPUT } from '../vite.config.ts';
 import { TABLES } from './manifest/index.ts';
-import { CLOCK_DOOR, PENDING } from './manifest/pending.ts';
+import { CLOCK_DOOR, HOURS_KEPT, PENDING } from './manifest/pending.ts';
 import { SCREENS } from './manifest/pages.ts';
 import { ROLES } from './manifest/roles.ts';
 import type { Doc } from './manifest/words.ts';
+import { REMOVES } from './shared/keeping.ts';
 
 const table = (ref: string): Doc => TABLES.find((one) => one['ref'] === ref)!;
 const columns = (ref: string): Doc[] => table(ref)['columns'] as Doc[];
@@ -49,6 +50,32 @@ describe('the file', () => {
     }
     for (const name of Object.values(CLOCK_DOOR['writes'] as Doc).map((one) => (typeof one === 'string' ? one : String((one as Doc)['column'])))) expect(column('taps', name), name).toBeDefined();
     for (const name of Object.values(CLOCK_DOOR['settings'] as Doc)) expect(column('settings', String(name)), String(name)).toBeDefined();
+  });
+});
+
+describe('how long hours are kept', () => {
+  /** The class with a law today's Adminium knows: everything else about it is held to the same rules. */
+  const known = { ...HOURS_KEPT, law: 'tax' };
+
+  it('all hours of a week go on one day, and each row says whose it is', () => {
+    expect(recordClassIssues([known] as never, TABLES as never)).toEqual([]);
+    expect([...(HOURS_KEPT['tables'] as string[])].sort()).toEqual([...HOURS, 'export_lines'].sort());
+    for (const ref of HOURS_KEPT['tables'] as string[]) {
+      expect(column(ref, 'person_id')['references'], ref).toBe('people');
+      expect((column(ref, 'kept_from')['rules'] as Doc)[['stints', 'stint_versions', 'export_lines'].includes(ref) ? 'copy' : 'stamp'], ref).toBeDefined();
+    }
+    // Never shorter than the least the settings take.
+    const { validation } = column('settings', 'keep_years')['rules'] as { validation: { min: number } };
+    expect((HOURS_KEPT['keep'] as Doc)['n']).toBe(validation.min);
+  });
+
+  it('the page asks for a yes only once something goes', () => {
+    expect(REMOVES).toBe(JSON.stringify(manifest).includes('"recordClasses"'));
+  });
+
+  // Red the day an add-on may say it: then the class moves out of `pending.ts`, and `REMOVES` goes to true with the word that waits for a yes.
+  it.fails('Adminium takes the class from an add-on, with the law on working time', () => {
+    expect(validateManifest({ ...manifest, recordClasses: [HOURS_KEPT] }).ok).toBe(true);
   });
 });
 
@@ -128,6 +155,9 @@ describe('no hour changes without a trace', () => {
       expect(rule!['notBy']).toEqual(['member_id.user_id', 'account_then']);
       expect(rule!['to']).toContain(ref === 'sheets' ? 'approved' : 'applied');
     }
+    // Here and not on the lead's reach: Adminium holds a new row to that too, and a lead could not even ask.
+    expect((column('corrections', 'state')['rules'] as { changes: Doc[] }).changes[0]!['to']).toEqual(['applied', 'refused']);
+    expect(rowsOf('lead', 'corrections', 'update')).not.toHaveProperty('notBy');
   });
 
   it('a tap from a phone is the person’s own', () => {

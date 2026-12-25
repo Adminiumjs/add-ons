@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
 import react from '@vitejs/plugin-react';
-import { build, type Plugin } from 'vite';
+import { build, transformWithEsbuild, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 import { wordSections } from '../../scripts/words/vite-plugin.mjs';
@@ -50,8 +50,54 @@ const FOLDERS: Readonly<Record<keyof typeof OUTPUT.pages, string>> = {
   'staff-rota-old-hours': 'hours/old-hours',
 };
 
+/** Where the build goes: `dist`, or a folder of its own for a build that is only weighed. */
+const OUT = process.env['OUT_DIR'] ?? 'dist';
+
 /** Every file the build writes, as the manifest names them. */
 export const BUILT_FILES: readonly string[] = [OUTPUT.server, ...Object.values(OUTPUT.pages)];
+
+/**
+ * A section with each key once. Eight languages would carry every key eight
+ * times, and a key is half as long as its sentence. `MADE_UP_LANGUAGES` adds
+ * that many languages nobody speaks, each sentence twice the bytes of the
+ * English one (the longest language here comes to 1.9): what the screens weigh
+ * once they are translated is measured before they are.
+ */
+function keysOnce(): Plugin {
+  const madeUp = Number(process.env['MADE_UP_LANGUAGES'] ?? 0);
+  return {
+    name: 'add-on-staff-rota:keys-once',
+    apply: 'build',
+    transform(code, id) {
+      if (!id.endsWith('.section')) return null;
+      const words = JSON.parse(code.replace(/^export default /, '').replace(/;\s*$/, '')) as Record<string, Record<string, string>>;
+      const keys = Object.keys(words['en-US']!);
+      const texts = Object.fromEntries(Object.entries(words).map(([tag, said]) => [tag, keys.map((key) => said[key] ?? null)]));
+      for (let i = 0; i < madeUp; i += 1) texts[`x-${String(i)}`] = keys.map((key) => [...words['en-US']![key]!].map((letter, at) => String.fromCharCode(0x0621 + ((letter.charCodeAt(0) + at + i) % 26))).join(''));
+      // Marked as doing nothing else, so that a section no screen shows still falls out of its file.
+      return { code: `export default /* @__PURE__ */ ((keys, texts) => Object.fromEntries(Object.entries(texts).map(([tag, said]) => [tag, Object.fromEntries(keys.flatMap((key, i) => (said[i] === null ? [] : [[key, said[i]]])))])))(${JSON.stringify(keys)}, ${JSON.stringify(texts)});\n`, map: null };
+    },
+  };
+}
+/**
+ * The spaces out. A library build in ES form keeps every line break and every
+ * indent, and that was a third of a screen's bytes. The finished file goes
+ * through esbuild once more. Names stay as they are by then: a renamer could
+ * make one of them a word the release refuses.
+ */
+function spaceless(): Plugin {
+  return {
+    name: 'add-on-staff-rota:spaceless',
+    apply: 'build',
+    enforce: 'post',
+    async generateBundle(_options, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        chunk.code = (await transformWithEsbuild(chunk.code, chunk.fileName, { loader: 'js', format: 'esm', target: 'es2022', minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: false, charset: 'utf8', legalComments: 'none' })).code;
+      }
+    },
+  };
+}
 
 /**
  * THE SCREENS, ONE FILE EACH, built after the server file in the same
@@ -74,7 +120,7 @@ function screens(): Plugin {
         await build({
           configFile: false,
           logLevel: 'warn',
-          plugins: [react(), wordSections()],
+          plugins: [react(), wordSections(), keysOnce(), spaceless()],
           resolve: {
             alias: [
               { find: /^react\/jsx-dev-runtime$/, replacement: shim('jsx-runtime') },
@@ -86,7 +132,7 @@ function screens(): Plugin {
           build: {
             // The server file is already in `dist/`: it stays.
             emptyOutDir: false,
-            outDir: 'dist/pages',
+            outDir: `${OUT}/pages`,
             lib: { entry: `src/pages/${FOLDERS[ref as keyof typeof OUTPUT.pages]}/index.tsx`, formats: ['es'], fileName: () => file.slice('dist/pages/'.length) },
             rollupOptions: { external: [], output: { inlineDynamicImports: true } },
             target: 'es2022',
@@ -102,6 +148,7 @@ export default defineConfig({
   // A suite that only runs the file that decides builds only that one, and leaves the screens where they are.
   plugins: [...(process.env['SERVER_ONLY'] === undefined ? [screens()] : []), wordSections()],
   build: {
+    outDir: OUT,
     emptyOutDir: process.env['SERVER_ONLY'] === undefined,
     lib: { entry: 'src/server.ts', formats: ['cjs'], fileName: () => 'server.js' },
     rollupOptions: { external: [], output: { exports: 'default' } },

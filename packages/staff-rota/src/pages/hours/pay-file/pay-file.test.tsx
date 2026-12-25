@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openFull, signIn } from '../../../cases/bakery-page.ts';
 import { BAKERY_NOW, wall, type Bakery } from '../../../cases/bakery.ts';
 import { resetWorld, world } from '../../testing/host.tsx';
-import OldHours from '../old-hours/index.tsx';
 import Page from './index.tsx';
 
 let bakery: Bakery;
@@ -71,10 +70,19 @@ it('changed and not approved again: the file keeps what was sent, and says so', 
   expect(says()).toContain('Jon Petersen, May 31: 7:27  becomes  7:52. The file keeps what was sent.');
 });
 
-it('old hours: what is kept, and from when it need not be', async () => {
+it('makes the file: the lines first, the bytes last, and what is in them is what was on the screen', async () => {
   signIn(bakery, 'u-selin', true);
-  render(<OldHours />);
-  await waitFor(() => expect(screen.getByTestId('staff-rota-old-hours').textContent).toContain('Hours from before June 2025 need not be kept any more. 0 today.'));
-  const [row] = [...document.querySelectorAll('tbody tr')].map((one) => [...one.children].map((cell) => cell.textContent));
-  expect([row![0], row![3]]).toEqual(['2027', 'July 1, 2029']);
+  const settle = world.decide;
+  world.decide = (table, row): typeof row => (table === 'exports' ? { by_id: 'u-selin', created_at: new Date(BAKERY_NOW).toISOString(), file: null, ...row } : table === 'export_lines' ? { ...row, member_id: bakery.tables['stints']!.find((one) => one['id'] === row['stint_id'])!['member_id'] as number } : settle(table, row));
+  render(<Page />);
+  await waitFor(() => expect(says()).toBe('2 people, 13:27. Nothing is left out.'));
+  fireEvent.click(screen.getByRole('button', { name: 'Make the file' }));
+  await waitFor(() => expect(world.calls.some((one) => one.kind === 'upload')).toBe(true));
+  const [file] = bakery.tables['exports']!;
+  const lines = bakery.tables['export_lines']!;
+  expect(lines.map((one) => [one['export_id'], one['minutes']])).toEqual([[file!['id'], 447], [file!['id'], 360]]);
+  expect(String(file!['file'])).toMatch(/^file-/);
+  const saves = world.calls.filter((one) => ['tree', 'createEach', 'upload'].includes(one.kind));
+  expect(saves.map((one) => `${one.kind} ${one.table}`)).toEqual(['tree exports', 'upload exports']);
+  expect((saves[1]!.values as { text: string }).text).toContain('107,Olga Petrova,Markt,2027-05-31,2027-05-31 09:30,2027-05-31 15:30,0:00,6:00,360');
 });

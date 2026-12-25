@@ -14,7 +14,7 @@ import { loadHours, loadOpen, loadSetUp, type SetUp } from '../pages/hours/data.
 import { addAll, loadPay, makeFile, Moved, type PayRead, type Range } from '../pages/hours/pay.ts';
 import { Refusal, type Changed, type FilePorts, type Ports } from '../pages/hours/ports.ts';
 import { questionsIn } from '../pages/hours/questions.ts';
-import { loadOld } from '../pages/hours/old-hours/old.ts';
+import { agree, loadOld } from '../pages/hours/old-hours/old.ts';
 import { piecesIn, type Line } from '../pages/hours/weeks/rows.ts';
 import { clockAt } from '../pages/week/when.ts';
 import { crewOf, type At, type Crew } from './crew.ts';
@@ -309,6 +309,37 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
   it('what is kept of old hours is what the weeks come to', async () => {
     const read = await loadOld(ports.pia, NOW);
     const all = (await ports.pia.list('sheets')).reduce((sum, row) => sum + Number(row['minutes']), 0);
-    expect([read.years.map((one) => [one.year, one.minutes, one.old]), read.minutes]).toEqual([[['2027', all, 0]], 0]);
+    expect([read.years.map((one) => [one.year, one.minutes]), read.next, read.agreed]).toEqual([[['2027', all]], [], null]);
+  });
+
+  it('every row of hours says whose it is and from when it is kept, all of a week from the same day', async () => {
+    const day = (value: unknown): string => String(value).slice(0, 10);
+    const by = async (table: string) => new Map((await world.rows(table)).map((row) => [String(row['id']), row]));
+    const [sheets, stints, versions, lines, corrections, taps] = await Promise.all(['sheets', 'stints', 'stint_versions', 'export_lines', 'corrections', 'taps'].map(by));
+    for (const row of sheets!.values()) expect(day(row['kept_from'])).toBe(day(row['to_day']));
+    for (const row of stints!.values()) expect(day(row['kept_from'])).toBe(day(sheets!.get(String(row['sheet_id']))!['to_day']));
+    for (const row of [...versions!.values(), ...lines!.values()]) {
+      const stay = stints!.get(String(row['stint_id']))!;
+      expect([day(row['kept_from']), row['person_id']]).toEqual([day(stay['kept_from']), stay['person_id']]);
+    }
+    for (const row of corrections!.values()) expect([day(row['kept_from']), row['person_id'] === null]).toEqual([day(row['day']), false]);
+    for (const row of taps!.values()) expect([day(row['kept_from']), row['person_id'] === null]).toEqual([day(row['said_on']), false]);
+    expect([versions!.size, lines!.size, corrections!.size, taps!.size].every((size) => size > 0)).toBe(true);
+  });
+
+  it('the yes to old hours is a planner’s, with who and when, and nobody writes either by hand', async () => {
+    const { settingsId } = await loadOld(ports.pia, NOW);
+    for (const name of ['lena', 'pat', 'mia'] as const) expect(await outcome(agree(ports[name], settingsId!, 2)), name).toMatch(/FORBIDDEN/);
+    expect(await outcome(agree(ports.pia, settingsId!, 1))).not.toBe('done');
+    await agree(ports.pia, settingsId!, 2);
+    const said = await loadOld(ports.pia, NOW);
+    expect([said.inForce, said.agreed?.years, Math.abs(said.agreed!.at! - NOW) < 3_600_000]).toEqual([true, 2, true]);
+    expect(String((await world.row('settings', settingsId!))['keep_agreed_by'])).toBe(crew.pia.id);
+    expect(await outcome(ports.pia.update('settings', settingsId!, { keep_agreed_by: crew.lena.id }))).not.toBe('done');
+    // Other years: the yes was not to those.
+    await ports.pia.update('settings', settingsId!, { keep_years: 4 });
+    expect((await loadOld(ports.pia, NOW)).inForce).toBe(false);
+    await agree(ports.pia, settingsId!, null);
+    expect((await loadOld(ports.pia, NOW)).agreed).toBeNull();
   });
 });

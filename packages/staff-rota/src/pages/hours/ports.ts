@@ -13,7 +13,7 @@ export interface Ports {
   list: (table: string, filter?: readonly DataFilter[]) => Promise<readonly DataRow[]>;
   get: (table: string, key: string) => Promise<DataRow | null>;
   create: (table: 'corrections' | 'weeks' | 'week_private', values: Values) => Promise<DataRow>;
-  update: (table: 'week_private', key: string, values: Values) => Promise<DataRow>;
+  update: (table: 'week_private' | 'settings', key: string, values: Values) => Promise<DataRow>;
   /** Each row in a save of its own, and only from the state it was seen in. */
   changeEach: (table: 'corrections' | 'sheets', keys: readonly string[], values: Values, from: string) => Promise<readonly Changed[]>;
 }

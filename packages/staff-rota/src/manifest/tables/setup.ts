@@ -1,5 +1,5 @@
 /** What is set up once: the numbers a warning is measured by, the places, the jobs and the shifts that come back every week. */
-import { bool, clockTime, date, empty, fk, account, hours, int, madeAt, one, pk, text, words, type Doc } from '../words.ts';
+import { bool, clockTime, date, empty, fk, account, hours, int, madeAt, moment, one, pk, text, words, type Doc } from '../words.ts';
 
 /**
  * Every number is shown and may be changed. The values here are a starting
@@ -47,6 +47,10 @@ const settings: Doc = {
     bool('tablet_names', 'The tablet shows the names', true),
     bool('who_is_in', 'The tablet shows who is in', true),
     int('keep_years', 'Keep hours for years', { default: 2, rules: { validation: { min: 2, max: 30 } } }),
+    // The years somebody has said yes to: hours go only while this is the number above. Changed, or emptied, nothing goes until somebody says yes again.
+    int('keep_agreed', 'Old hours may go after years', { ...empty, rules: { validation: { min: 2, max: 30 } } }),
+    account('keep_agreed_by', 'Said by', { stamp: { set: 'user-id', on: { columns: ['keep_agreed'] }, strict: true } }),
+    moment('keep_agreed_at', 'Said at', { ...empty, rules: { stamp: { set: 'now', on: { columns: ['keep_agreed'] }, strict: true } } }),
     bool('texts_on', 'Send text messages', false),
   ],
 };

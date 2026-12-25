@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { wall } from '../../cases/stage.ts';
-import { loadOld, goesFrom } from './old-hours/old.ts';
+import { goesFrom, goesOn } from '../../shared/keeping.ts';
+import { addDays, dayNumber, dayOf } from '../../shared/time.ts';
+import { loadOld } from './old-hours/old.ts';
 import { lastBefore, nearestTo, nextAfter, problemIn, readTyped, type Typed } from './typed.ts';
 import { clockMoved, lengthIf } from './work.ts';
 
@@ -51,13 +53,44 @@ it('a length shown before a save is worked out as the ledger does', () => {
 
 describe('old hours', () => {
   const rows: Record<string, Record<string, unknown>[]> = {
-    settings: [{ id: 1, keep_years: 2 }],
-    places: [{ id: 1, time_zone: ZONE }],
+    people: [{ id: 1, short_name: 'Ada', user_id: 'u-1' }, { id: 2, short_name: 'Bo', user_id: null }],
     sheets: [['1', '2025-05-26', '2025-05-31', 480], ['1', '2025-06-01', '2025-06-01', 60], ['2', '2025-05-26', '2025-05-31', 300], ['1', '2027-05-31', '2027-05-31', 420]].map(([person, from, to, minutes], i) => ({ id: i + 1, person_id: person, member_id: person, from_day: from, to_day: to, minutes, state: 'approved', questions: 0, running: 0 })),
   };
-  it('whole months, by the day at the place', async () => {
-    const read = await loadOld({ list: async (table) => rows[table] as never }, at('2027-06-01 00:30'));
-    expect(read).toEqual({ keep: 2, before: '2025-06-01', people: 2, minutes: 780, years: [{ year: '2025', people: 2, minutes: 840, old: 780, last: '2025-06-01' }, { year: '2027', people: 1, minutes: 420, old: 0, last: '2027-05-31' }] });
-    expect([goesFrom('2027-05-31', 2), goesFrom('2027-12-05', 3)]).toEqual(['2029-06-01', '2031-01-01']);
+  const read = (settings: Record<string, unknown>, now: string) => loadOld({ list: async (table) => (table === 'settings' ? [{ id: 1, keep_years: 2, ...settings }] : (rows[table] ?? [])) as never }, Date.parse(now));
+
+  it('go on the day after so many years, and never before a week after somebody said yes', async () => {
+    const unsaid = await read({}, '2027-05-31T22:30:00Z');
+    expect([unsaid.keep, unsaid.agreed, unsaid.inForce]).toEqual([2, null, false]);
+    // Nobody has said yes: the days are those they would go on if somebody did today.
+    expect(unsaid.next).toEqual([
+      { personId: '1', name: 'Ada', from: '2025-05-26', to: '2025-06-01', weeks: 2, minutes: 540, on: '2027-06-08' },
+      { personId: '2', name: 'Bo', from: '2025-05-26', to: '2025-05-31', weeks: 1, minutes: 300, on: '2027-06-08' },
+    ]);
+    expect(unsaid.years).toEqual([{ year: '2025', people: 2, minutes: 840, goes: ['2027-06-08', '2027-06-08'] }, { year: '2027', people: 1, minutes: 420, goes: ['2029-06-01', '2029-06-01'] }]);
+    const said = await read({ keep_agreed: 2, keep_agreed_by: 'u-1', keep_agreed_at: '2027-01-04T09:00:00.000Z' }, '2027-05-20T10:00:00Z');
+    expect([said.inForce, said.agreed?.who, said.next.map((one) => [one.name, one.to, one.on])]).toEqual([true, 'Ada', [['Ada', '2025-05-31', '2027-06-01'], ['Bo', '2025-05-31', '2027-06-01'], ['Ada', '2025-06-01', '2027-06-02']]]);
+  });
+
+  it('a yes is to the years that were set: with others nothing goes', async () => {
+    const other = await read({ keep_years: 3, keep_agreed: 2, keep_agreed_at: '2027-01-04T09:00:00.000Z' }, '2027-05-20T10:00:00Z');
+    expect([other.agreed?.years, other.inForce, other.next]).toEqual([2, false, []]);
+  });
+
+  it('the day is the first on which Adminium’s calendar has the years behind it', () => {
+    expect([goesFrom('2027-05-31', 2), goesFrom('2027-12-31', 3), goesFrom('2028-02-28', 2), goesFrom('2026-02-28', 2)]).toEqual(['2029-06-01', '2031-01-01', '2030-03-01', '2028-03-01']);
+    expect([goesOn('2025-05-31', 2, '2027-05-30'), goesOn('2025-05-31', 2, '2027-01-04')]).toEqual(['2027-06-07', '2027-06-01']);
+    // Against the rule itself: removed in the first night whose cutoff, so many years back, is past the day.
+    const cutoff = (day: string, years: number): string => {
+      const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+      const last = new Date(Date.UTC(y - years, m, 0)).getUTCDate();
+      return new Date(Date.UTC(y - years, m - 1, Math.min(d, last))).toISOString().slice(0, 10);
+    };
+    for (let kept = dayNumber('2026-01-01'); kept < dayNumber('2030-01-01'); kept += 1) {
+      for (const years of [2, 3, 4]) {
+        const goes = goesFrom(dayOf(kept), years);
+        expect(dayOf(kept) < cutoff(goes, years), goes).toBe(true);
+        expect(dayOf(kept) < cutoff(addDays(goes, -1), years), goes).toBe(false);
+      }
+    }
   });
 });

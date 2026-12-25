@@ -4,6 +4,8 @@
  */
 import hoursWords from '../../../translations/staff/hours.section';
 import meWords from '../../../translations/staff/me.section';
+import oldWords from '../../../translations/staff/old.section';
+import payWords from '../../../translations/staff/pay.section';
 import weekWords from '../../../translations/staff/week.section';
 import refusalWords from '../../../translations/staff/refusal.section';
 import requestsWords from '../../../translations/staff/requests.section';
@@ -20,6 +22,8 @@ export const REFUSAL: InEveryLanguage = refusalWords;
 export const WEEK: InEveryLanguage = weekWords;
 export const REQUESTS: InEveryLanguage = requestsWords;
 export const HOURS: InEveryLanguage = hoursWords;
+export const PAY: InEveryLanguage = payWords;
+export const OLD: InEveryLanguage = oldWords;
 export const SETUP: InEveryLanguage = setupWords;
 export const TABLETS: InEveryLanguage = tabletsWords;
 export const ME: InEveryLanguage = meWords;

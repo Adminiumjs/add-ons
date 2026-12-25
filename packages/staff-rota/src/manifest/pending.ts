@@ -43,6 +43,25 @@ export const CLOCK_DOOR: Doc = {
   settings: { on: 'tablet', digits: 'digits', names: 'tablet_names', here: 'who_is_in' },
 };
 
+/**
+ * How old hours go: Adminium's nightly pass removes what is older than the
+ * law asks for, and leaves whoever is on hold. One class, so that every row of
+ * a week goes in the same night: `kept_from` is the end of the week on the
+ * week, its stays, their versions and what a pay file says of them, and the
+ * day itself on a tap and a correction, which wait for the stay they made. A
+ * pay file and its bytes are not among them.
+ */
+export const HOURS_KEPT: Doc = {
+  key: 'hours-worked',
+  label: words('Hours worked'),
+  what: words('Taps, stays at work with every version, corrections, the hours of each week and the lines of pay files. The pay files stay.'),
+  tables: ['sheets', 'stints', 'stint_versions', 'export_lines', 'corrections', 'taps'],
+  person: { sheets: 'person_id', stints: 'person_id', stint_versions: 'person_id', export_lines: 'person_id', corrections: 'person_id', taps: 'person_id' },
+  keep: { n: 2, unit: 'years', from: ['kept_from'] },
+  then: 'delete',
+  law: 'working-time',
+};
+
 export interface Pending {
   /** The word, as the manifest will write it. */
   word: string;
@@ -63,6 +82,8 @@ export const PENDING: readonly Pending[] = [
   // Whoever may answer a correction, and never `may: 'create'`: every member of staff may ask for a correction, and would work out other people's hours.
   { word: 'again', place: 'ledger `hours`, action `tap`; and on the clearing-up page (src/pages/hours/clear-up) a list of the taps without a stay, each with "Work out now"', value: { table: 'corrections', may: 'update' }, until: 'The person’s next tap makes the stays that are missing. A list of such taps can be shown, but has no button.' },
   { word: 'a posting on a leave request', place: 'ledger `days`, action `away`: the caller is another app', until: 'Absences are written by hand, or by an app that saves a request as a plain row.' },
+  { word: 'recordClasses', place: 'the manifest, beside `roles`: today only an app may have it, and the nightly pass and the page "Record keeping" read apps alone. With it `REMOVES` in src/shared/keeping.ts goes to true', value: [HOURS_KEPT], until: 'Hours stay for ever. The page "Old hours" says so, and names the days they would go on.' },
+  { word: 'a class that waits for a yes', place: 'the class `hours-worked`: its years are `settings.keep_years`, and nothing goes unless `settings.keep_agreed` is the same number', value: { table: 'settings', years: 'keep_years', agreed: 'keep_agreed', since: 'keep_agreed_at' }, until: 'As above. `recordClasses` alone must not be switched on without it: the first night after an update would count, and a week later remove, with nobody asked.' },
   { word: "keep: 'working-time'", place: 'who a person is for the tools that find, export and erase (`people`)', value: 'working-time', until: 'Hours are not offered for erasing there.' },
   { word: 'an invitation for somebody an add-on lists', place: '`people.user_id`', until: 'The planner picks an account that is there already; it is not in `belongs`, so it gives no rows by itself.' },
   // `shifts` never posts into a ledger with its `member_id` mapped: a row with an open receipt keeps what it posted, and every swap would be refused.

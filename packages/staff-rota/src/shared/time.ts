@@ -70,17 +70,44 @@ export function isoOf(at: number): string {
 /** The day a row or a door gives, whatever stands behind it. */
 export const dayIn = (value: unknown): string | null => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null);
 
+/** What a row of the list says: the offset at the start, and each change with its moment. */
+type Changes = readonly [number, readonly (readonly [number, number])[]];
+const read = new Map<string, Changes>();
+function changesIn(row: string): Changes {
+  const known = read.get(row);
+  if (known !== undefined) return known;
+  const [first = '0', ...rest] = row.split(' ');
+  const changes: [number, number][] = [];
+  if (rest.length === 4 && !row.includes(':')) {
+    // Back and forth between two offsets, so many weeks apart (`short` in scripts/zones.mjs).
+    const [other = '0', start = '0', shift = '0', weeks = ''] = rest;
+    let minute = parseInt(start, 36);
+    changes.push([minute * MINUTE, Number(other)]);
+    [...weeks].forEach((letter, i) => {
+      minute += parseInt(letter, 36) * 10_080 + (i % 2 === 0 ? 1 : -1) * Number(shift);
+      changes.push([minute * MINUTE, Number(i % 2 === 0 ? first : other)]);
+    });
+  } else {
+    for (const change of rest) {
+      const [minute = '', next = '0'] = change.split(':');
+      changes.push([parseInt(minute, 36) * MINUTE, Number(next)]);
+    }
+  }
+  const out: Changes = [Number(first), changes];
+  read.set(row, out);
+  return out;
+}
+
 /** Minutes a zone is ahead of UTC at a moment; null for a zone this list does not have. */
 export function offsetAt(zone: string, at: number): number | null {
   const name = zone.split('/').join('~');
   const row = name === '' || name.includes(' ') ? undefined : ZONES.find(([names]) => ` ${names} `.includes(` ${name} `));
   if (row === undefined) return null;
-  const [first = '0', ...changes] = row[1].split(' ');
-  let offset = Number(first);
-  for (const change of changes) {
-    const [minute = '', next = '0'] = change.split(':');
-    if (parseInt(minute, 36) * MINUTE > at) break;
-    offset = Number(next);
+  const [first, changes] = changesIn(row[1]);
+  let offset = first;
+  for (const [from, next] of changes) {
+    if (from > at) break;
+    offset = next;
   }
   return offset;
 }

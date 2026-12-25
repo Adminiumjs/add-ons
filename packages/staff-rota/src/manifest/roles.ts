@@ -125,7 +125,8 @@ const lead: Doc = {
     taps: { rows: { read: LED } },
     stints: { rows: { read: LED } },
     stint_versions: { rows: { read: LED } },
-    corrections: { rows: { read: LED, update: { ...LED, notBy: 'member_id.user_id' } }, writable: ['state', 'refused_why'] },
+    // Asking for a correction of their own hours is theirs like anybody's. Saying yes or no to it never is, and that stands on the column `state`.
+    corrections: { rows: { read: LED, update: LED }, writable: ['state', 'refused_why'] },
     sheets: { rows: { read: LED, update: { ...LED, notBy: 'member_id.user_id' } }, writable: ['state'], writableValues: { state: ['approved'] } },
   },
 };
