@@ -10,8 +10,8 @@ const fk = (ref: string, references: string, more: Doc = {}): Doc => ({ ref, typ
 const link = (ref: string, table: string, rules: Doc = {}): Doc => ({ ref, type: 'int', nullable: true, rules: { addOnLink: { addOn: 'offers', table }, ...rules } });
 const nullable = { nullable: true };
 
-/** `points: false` is the shop as it was before Offers had points. `change` makes one table of it another shop's. */
-export function shopBundle(points: boolean, version = '1.0.0', change?: (table: (ref: string) => any) => void): Bundle {
+/** `points: false` is the shop as it was before Offers had points. `change` makes one table of it another shop's; `customers` gives it a page its customers sign in to by mail. */
+export function shopBundle(points: boolean, version = '1.0.0', change?: (table: (ref: string) => any) => void, customers = false): Bundle {
   const manifest = {
     kind: 'app',
     manifestVersion: 1,
@@ -25,6 +25,7 @@ export function shopBundle(points: boolean, version = '1.0.0', change?: (table: 
     compatibility: { minAdminiumVersion: '0.4.0', engines: ['postgres', 'mysql', 'sqlite'] },
     pages: [{ ref: 'counter-orders', template: 'page-crud', title: { key: 'mft.counter.orders', fallback: 'Orders' }, nav: { group: 'manage', icon: 'list', order: 1 }, bindings: { main: 'orders' } }],
     frontends: [{ side: 'staff', kind: 'spa' }],
+    ...(customers ? { publicAccess: [{ table: 'customers', methods: ['GET'], select: ['id'], claim: { verify: 'email-link', email: 'email' }, humanCheck: true }] } : {}),
     addOns: {
       suggests: [{ key: 'offers', range: '>=1.0.0', reason: { 'en-US': 'Codes, gift cards and points.' } }],
       features: [{ id: 'offers', label: { 'en-US': 'Offers' }, requires: ['offers'] }],

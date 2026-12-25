@@ -37,6 +37,9 @@ if (CONTRACT_SEED) {
   await createFirstSuperAdmin(runtime.metaStore.meta, { email: CONTRACT_EMAIL, name: 'Contract', passwordHash: await hashPassword(CONTRACT_PASSWORD) });
   // Nothing here asks adminium.dev for anything.
   for (const key of ['addOns.catalogEnabled', 'apps.catalogEnabled', 'templates.catalogEnabled']) await settingsRepo(runtime.metaStore.meta).set(key, false, { updatedBy: null, at: Date.now() });
+  // A customer's own page is answered, and the links in its mails lead back here.
+  await settingsRepo(runtime.metaStore.meta).set('publicApi.enabled', true, { updatedBy: null, at: Date.now() });
+  await settingsRepo(runtime.metaStore.meta).set('system.publicOrigin', `http://${host}:${port}`, { updatedBy: null, at: Date.now() });
 }
 
 // ── the post box ──

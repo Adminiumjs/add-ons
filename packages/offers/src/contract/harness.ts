@@ -9,7 +9,7 @@
  * starts from.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -22,7 +22,11 @@ export type Engine = 'sqlite' | 'postgres' | 'mysql';
 export type Row = Record<string, unknown>;
 
 export const REPO = process.env['ADMINIUM_REPO'] ?? '';
-export const PACKAGE = fileURLToPath(new URL('../..', import.meta.url));
+/** The add-on under test: this package, or another folder of it (its manifest without a word the Adminium under test does not know). */
+export const PACKAGE = process.env['OFFERS_PACKAGE'] ?? fileURLToPath(new URL('../..', import.meta.url));
+const tested = JSON.stringify(JSON.parse(readFileSync(join(PACKAGE, 'manifest.json'), 'utf8')));
+/** What the add-on under test says to Adminium: a test of a word it leaves out is left out too. */
+export const SAYS = { proof: tested.includes('"proof":{'), unheld: tested.includes('"unheld":'), customers: tested.includes('"table":"points_actions","methods":["POST"]') };
 const only = (process.env['CONTRACT_ENGINES'] ?? '').split(',').filter((one) => one !== '');
 const reach: Record<Engine, boolean> = { sqlite: true, postgres: (process.env['TEST_POSTGRES_URL'] ?? '') !== '', mysql: (process.env['TEST_MYSQL_URL'] ?? '') !== '' };
 export const ENGINES = (['sqlite', 'postgres', 'mysql'] as const).filter((engine) => (only.length === 0 || only.includes(engine)) && reach[engine]);
@@ -154,8 +158,39 @@ async function serve(env: Record<string, string>): Promise<{ base: string; clock
 
 export type World = Awaited<ReturnType<typeof open>>;
 
+/** The small sum a page works out to show it is no flood: the number whose hash with the salt starts with so many noughts. */
+function solved(salt: string, difficulty: number): string {
+  for (let n = 0; ; n += 1) {
+    const hash = createHash('sha256').update(`${salt}${String(n)}`).digest();
+    if (hash.readUInt32BE(0) >>> (32 - difficulty) === 0) return String(n);
+  }
+}
+
+/** A customer's browser on the app's own page. */
+export class Visitor {
+  session = '';
+  private readonly base: string;
+  private readonly key: string;
+  constructor(base: string, key: string) {
+    this.base = base;
+    this.key = key;
+  }
+  async send<T = Row>(method: string, path: string, body?: unknown, more: Record<string, string> = {}): Promise<Reply<T>> {
+    const response = await fetch(`${this.base}/api/v1/public${path}`, {
+      method,
+      headers: { origin: this.base, authorization: `Bearer ${this.key}`, ...(this.session === '' ? {} : { 'x-adminium-public-session': this.session }), ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...more },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const said = (await response.json().catch(() => ({}))) as T & { error?: { code?: string; details?: Row } };
+    return { status: response.status, body: said, code: said.error?.code, details: said.error?.details ?? {} };
+  }
+  /** What the add-on shows this person of one of its tables. */
+  reads = (table: string): Promise<Reply<{ data: Row[] }>> => this.send('GET', `/records/${table}`);
+  asks = (values: Row): Promise<Reply<{ data: Row; replayed?: boolean }>> => this.send('POST', '/records/offers_points_actions_verified', { values });
+}
+
 /** One business: its database, its server (two of them where the test is about two at once), this add-on and the app. */
-type Options = { engine: Engine; file: number; now: number; addOn?: Bundle; app: Bundle; twoServers?: boolean };
+type Options = { engine: Engine; file: number; now: number; addOn?: Bundle; app: Bundle; twoServers?: boolean; /** The app has a page for its customers, and the owner lets both answer them. */ customers?: boolean };
 
 export async function openWorld(options: Options) {
   const started: { stop(): Promise<void> }[] = [];
@@ -214,8 +249,10 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
   const what = { key: options.app.key, version: options.app.version, connectionId: connection };
   const { plan } = ok(await root.send<{ plan: { checksum: string; installable: boolean } }>('POST', '/api/v1/apps/plan', what));
   if (!plan.installable) throw new Error(`the app cannot be installed: ${JSON.stringify(plan).slice(0, 3000)}`);
-  const installed = ok(await root.send<{ rules: { skipped: unknown[] } }>('POST', '/api/v1/apps/install', { ...what, planChecksum: plan.checksum, addOns: [{ key: addOn.key, version: addOn.version }] }));
+  const installed = ok(await root.send<{ rules: { skipped: unknown[] }; publicAccess?: { keyId: string } }>('POST', '/api/v1/apps/install', { ...what, planChecksum: plan.checksum, addOns: [{ key: addOn.key, version: addOn.version }], ...(options.customers === true ? { publicAccess: true } : {}) }));
   if (installed.rules.skipped.length > 0) throw new Error(`rules left out: ${JSON.stringify(installed.rules.skipped)}`);
+
+  const key = options.customers === true ? ok(await root.send<{ token: string }>('GET', `/api/v1/public-keys/${installed.publicAccess!.keyId}/reveal`)).token : '';
 
   let ids: Record<string, string> = {};
   const readTables = async (): Promise<void> => {
@@ -246,6 +283,7 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
   const save = (table: string, values: Row, children?: Record<string, Row[]>, caller: Caller = root): Promise<Reply<{ data: Row }>> =>
     caller.send('POST', at(table), { values, ...(children === undefined ? {} : { children: Object.fromEntries(Object.entries(children).map(([key, list]) => [key, list.map((one) => ({ values: one }))])) }) });
   const change = (table: string, id: unknown, values: Row, caller: Caller = root): Promise<Reply<{ data: Row }>> => caller.send('PATCH', `${at(table)}/${String(id)}`, { values });
+  const letters = async (): Promise<{ to: string[]; subject: string; html: string; text: string }[]> => (await fetch(`http://127.0.0.1:${String(port + 2)}`)).json() as never;
   return {
     engine,
     connection,
@@ -276,10 +314,21 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
       ok(await root.send('POST', `/api/v1/apps/${bundle.key}/update`, { planChecksum: next.checksum, publicAccess: true, roleTables: true }));
       await readTables();
     },
-    mails: async (): Promise<{ to: string[]; subject: string; html: string; text: string }[]> => (await fetch(`http://127.0.0.1:${String(port + 2)}`)).json() as never,
+    mails: letters,
     clock: async (moment: number): Promise<void> => {
       for (const one of servers) await one.clock(moment);
       for (const caller of [root, second]) await caller.signIn(PERSON.email, PERSON.password);
+    },
+    /** Somebody on the app's own page for customers: nobody in particular, or whoever reads the mail of this address. */
+    visitor: async (address?: string): Promise<Visitor> => {
+      const visitor = new Visitor(first.base, key);
+      if (address === undefined) return visitor;
+      const before = (await letters()).length;
+      const { id, salt, difficulty } = ok(await visitor.send<{ data: { id: string; salt: string; difficulty: number } }>('GET', '/challenge?purpose=claim')).data;
+      ok(await visitor.send('POST', '/claim/link', { email: address }, { 'x-adminium-proof': `${id}.${solved(salt, difficulty)}` }));
+      const token = await until(async () => (await letters()).slice(before).filter((one) => one.to.some((to) => to.includes(address))).map((one) => /\/c#([A-Za-z0-9_-]{43})/.exec(one.text + one.html)?.[1]).find(Boolean), 'the link to sign in');
+      visitor.session = ok(await visitor.send<{ data: { session: string } }>('POST', '/claim/link/verify', { token })).data.session;
+      return visitor;
     },
     /** A person with one role, or several, signed in. */
     hire: async (...names: string[]): Promise<Caller> => {

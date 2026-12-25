@@ -5,8 +5,8 @@ import type { Bundle } from './pack.ts';
 export const START = Date.UTC(2026, 11, 1, 9);
 export type Till = Awaited<ReturnType<typeof openTill>>;
 
-export async function openTill(engine: Engine, file: number, app: Bundle, twoServers = false) {
-  const w = await openWorld({ engine, file, now: START, app, twoServers });
+export async function openTill(engine: Engine, file: number, app: Bundle, twoServers = false, customers = false) {
+  const w = await openWorld({ engine, file, now: START, app, twoServers, customers });
   const [settings] = await w.rows('offers_settings');
   const set = (values: Row): Promise<Row> => w.set('offers_settings', settings!['id'], values);
   await set({ points_state: 'on', points_terms: 'Points are kept for 36 months.', points_terms_version: '1' });
