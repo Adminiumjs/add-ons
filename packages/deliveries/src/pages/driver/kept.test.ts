@@ -358,3 +358,19 @@ describe('when the round is over', () => {
     for (const store of Object.values(phone.stores)) expect([await store.lines(), await store.fileIds()]).toEqual([[], []]);
   });
 });
+
+describe('a database that keeps whole seconds', () => {
+  it('shows what was said last, whichever table it is in', () => {
+    phone = new Phone(1);
+    const heard = '2027-03-11 08:00:01';
+    const row = (id: number, said: string, more: Record<string, unknown>) => ({ id, received_at: heard, said_at: `2027-03-11 07:${said}`, ...more });
+    const rows: Rows = {
+      ...phone.rows(),
+      handovers: [row(8, '10:00', { stop_id: 11, run_id: 1, kind: 'door' })] as never,
+      lateActs: [row(1, '11:00', { stop_ref: 11, run_ref: 1, kind: 'try', why: BY_MISTAKE })] as never,
+    };
+    expect(stopsOf('1', rows, [])[0]!.now).toBe('open');
+    rows.handovers.push(row(9, '12:00', { stop_id: 11, run_id: 1, kind: 'neighbour', replaces_id: 8 }) as never);
+    expect(stopsOf('1', rows, [])[0]).toMatchObject({ now: 'delivered', last: { kind: 'neighbour' } });
+  });
+});

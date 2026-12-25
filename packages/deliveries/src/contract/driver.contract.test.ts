@@ -250,7 +250,8 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     expect(await mine('tries')).toHaveLength(1);
     const proofs = (await b.world.rows(T('proofs'))).filter((row) => String(row['handover_id']) === String(said[4]!['id']));
     expect(proofs).toMatchObject([{ kind: 'photo' }]);
-    expect(await b.world.row(T('stop_items'), damaged.id)).toMatchObject({ damaged: 1, short: 0 });
+    const line = await b.world.row(T('stop_items'), damaged.id);
+    expect([Number(line['damaged']), Number(line['short'])]).toEqual([1, 0]);
     expect(await b.world.row(T('runs'), run['id'])).toMatchObject({ state: 'done', stops_done: 4, stops_failed: 1 });
     // The page draws the same from Adminium's rows alone.
     await ali.lists.acts.clear();

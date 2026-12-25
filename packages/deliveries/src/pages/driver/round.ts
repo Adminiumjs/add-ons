@@ -175,8 +175,14 @@ const mistakeOf = (row: Record<string, unknown>, more: Told): Act => ({
   type: 'mistake', at: momentOf(row['said_at']) ?? 0, kind: null, byCustomer: false, who: '', where: '', note: '', reasonId: null, byName: '', ...more,
 });
 
-/** The order things reached Adminium in; two of one moment by their number. */
-const byHeard = (a: DataRow, b: DataRow): number => (momentOf(a['received_at']) ?? 0) - (momentOf(b['received_at']) ?? 0) || count(a['id']) - count(b['id']);
+/**
+ * The order things reached Adminium in. MySQL keeps whole seconds, and a phone
+ * sends what it kept several to the second: within one they go by the time of
+ * the press, and what puts a hand-over right comes after it. Numbers tell only
+ * two rows of one table apart.
+ */
+const byHeard = (a: DataRow, b: DataRow): number =>
+  (momentOf(a['received_at']) ?? 0) - (momentOf(b['received_at']) ?? 0) || (momentOf(a['said_at']) ?? 0) - (momentOf(b['said_at']) ?? 0) || Number('stop_ref' in a) - Number('stop_ref' in b) || count(a['id']) - count(b['id']);
 
 const ACT_KINDS = new Set(['handover', 'try', 'mistake']);
 
