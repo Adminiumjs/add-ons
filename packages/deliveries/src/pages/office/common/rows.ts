@@ -1,0 +1,366 @@
+/** The rows the office reads, as the screens use them. What a reader may not see is empty here, never an error. */
+import type { Place } from '../../../order/way.ts';
+import { stageOf, type Stage } from '../../../shared/stages.ts';
+import type { DataRow } from '../../shared/host.ts';
+import { momentOf } from './time.ts';
+
+const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
+const count = (value: unknown): number => Number(value ?? 0) || 0;
+const some = (value: unknown): number | null => (value === null || value === undefined || value === '' || Number.isNaN(Number(value)) ? null : Number(value));
+export const yes = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true';
+const idOf = (value: unknown): string | null => (value === null || value === undefined || value === '' ? null : String(value));
+const dayOf = (value: unknown): string | null => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null);
+
+export function placeOf(value: unknown): Place | null {
+  let held: unknown = value;
+  if (typeof held === 'string') {
+    try {
+      held = JSON.parse(held);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof held !== 'object' || held === null) return null;
+  const { lat, lng, by } = held as { lat?: unknown; lng?: unknown; by?: unknown };
+  const at = [Number(lat), Number(lng)] as const;
+  if (lat === null || lng === null || lat === undefined || lng === undefined || Number.isNaN(at[0]) || Number.isNaN(at[1])) return null;
+  return { lat: at[0], lng: at[1], by: by === 'town' ? 'town' : 'exact' };
+}
+
+export type StopState = 'waiting' | 'planned' | 'on_way' | 'delivered' | 'failed' | 'withdrawn' | 'cancelled';
+export type RunState = 'planning' | 'ready' | 'out' | 'done' | 'closed' | 'dropped';
+
+export interface Stop {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  line1: string;
+  line2: string;
+  postcode: string;
+  town: string;
+  country: string;
+  language: string;
+  place: Place | null;
+  /** The address in short: two stops with the same one are one door. */
+  door: string;
+  reference: string;
+  note: string;
+  open: string | null;
+  currency: string;
+  parcels: number | null;
+  wantedDay: string | null;
+  againOn: string | null;
+  from: number | null;
+  to: number | null;
+  sourceTable: string | null;
+  sourceRow: string | null;
+  changedAt: number | null;
+  recalled: boolean;
+  needsLook: boolean;
+  runId: string | null;
+  position: number | null;
+  runState: RunState | null;
+  runDay: string | null;
+  releasedAt: number | null;
+  loadedAt: number | null;
+  onWayAt: number | null;
+  onWaySaidAt: number | null;
+  state: StopState;
+  stage: Stage | null;
+  endedAt: number | null;
+  outcome: string;
+  tries: number;
+  pinWrong: boolean;
+  pinNote: string;
+  createdAt: number | null;
+  /** Who put it on its round, and when, where Adminium keeps that. */
+  placedBy: string;
+  placedAt: number | null;
+}
+
+export const stopIn = (row: DataRow): Stop => ({
+  id: text(row['id']),
+  name: text(row['name']),
+  phone: text(row['phone']),
+  email: text(row['email']),
+  line1: text(row['line1']),
+  line2: text(row['line2']),
+  postcode: text(row['postcode']),
+  town: text(row['town']),
+  country: text(row['country']),
+  language: text(row['language']),
+  place: placeOf(row['place']),
+  door: text(row['address_key']),
+  reference: text(row['reference']),
+  note: text(row['note']),
+  open: some(row['amount_open']) === null ? null : text(row['amount_open']),
+  currency: text(row['currency']),
+  parcels: some(row['package_count']),
+  wantedDay: dayOf(row['wanted_day']),
+  againOn: dayOf(row['again_on']),
+  from: momentOf(row['window_from']),
+  to: momentOf(row['window_to']),
+  sourceTable: idOf(row['source_table']),
+  sourceRow: idOf(row['source_row']),
+  changedAt: momentOf(row['changed_at']),
+  recalled: yes(row['recalled']),
+  needsLook: yes(row['needs_look']),
+  runId: idOf(row['run_id']),
+  position: some(row['position']),
+  runState: idOf(row['run_state']) as RunState | null,
+  runDay: dayOf(row['run_day']),
+  releasedAt: momentOf(row['released_at']),
+  loadedAt: momentOf(row['loaded_at']),
+  onWayAt: momentOf(row['on_way_at']),
+  onWaySaidAt: momentOf(row['on_way_said_at']),
+  state: text(row['state']) as StopState,
+  stage: stageOf(row['stage']),
+  endedAt: momentOf(row['ended_at']),
+  outcome: text(row['outcome']),
+  tries: count(row['tries_count']),
+  pinWrong: yes(row['pin_wrong']),
+  pinNote: text(row['pin_note']),
+  createdAt: momentOf(row['created_at']),
+  placedBy: text(row['placed_name']),
+  placedAt: momentOf(row['placed_at']),
+});
+
+export interface Round {
+  id: string;
+  day: string;
+  name: string;
+  vanId: string | null;
+  /** Whoever drives it now, as they sign in; empty once it is closed. */
+  driverId: string | null;
+  droveId: string | null;
+  depotId: string | null;
+  startsAt: number;
+  endsAt: number;
+  state: RunState;
+  note: string;
+  releasedAt: number | null;
+  leftAt: number | null;
+  backAt: number | null;
+  backSaidAt: number | null;
+  all: number;
+  open: number;
+  done: number;
+  failed: number;
+  endReason: string;
+}
+
+export const roundIn = (row: DataRow): Round => ({
+  id: text(row['id']),
+  day: dayOf(row['day']) ?? '',
+  name: text(row['name']),
+  vanId: idOf(row['vehicle_id']),
+  driverId: idOf(row['driver_id']),
+  droveId: idOf(row['drove_id']),
+  depotId: idOf(row['depot_id']),
+  startsAt: momentOf(row['starts_at']) ?? 0,
+  endsAt: momentOf(row['ends_at']) ?? 0,
+  state: text(row['state']) as RunState,
+  note: text(row['note']),
+  releasedAt: momentOf(row['released_at']),
+  leftAt: momentOf(row['left_said_at']) ?? momentOf(row['left_at']),
+  backAt: momentOf(row['back_at']),
+  backSaidAt: momentOf(row['back_said_at']),
+  all: count(row['stops_all']),
+  open: count(row['stops_open']),
+  done: count(row['stops_done']),
+  failed: count(row['stops_failed']),
+  endReason: text(row['end_reason']),
+});
+
+export interface Van {
+  id: string;
+  name: string;
+  maxStops: number | null;
+  depotId: string | null;
+  active: boolean;
+  barred: boolean;
+  fault: { text: string; since: number | null } | null;
+}
+export interface Driver {
+  userId: string;
+  name: string;
+  active: boolean;
+}
+export interface Depot {
+  id: string;
+  name: string;
+  place: Place | null;
+  active: boolean;
+}
+export interface Reason {
+  id: string;
+  code: string;
+  name: string;
+  names: Readonly<Record<string, string>>;
+  again: boolean;
+  active: boolean;
+}
+export interface Settings {
+  businessName: string;
+  windowMinutes: number;
+  proofDoor: string;
+  amountShown: boolean;
+  tellPlanned: boolean;
+  tellLeft: boolean;
+}
+
+export interface Item {
+  id: string;
+  stopId: string;
+  name: string;
+  quantity: string;
+  unit: string;
+  gone: boolean;
+  short: number;
+  damaged: number;
+  note: string;
+}
+export const itemIn = (row: DataRow): Item => ({ id: text(row['id']), stopId: text(row['stop_id']), name: text(row['name']), quantity: text(row['quantity']), unit: text(row['unit']), gone: yes(row['gone']), short: count(row['short']), damaged: count(row['damaged']), note: text(row['item_note']) });
+
+export interface Said {
+  id: string;
+  what: 'handover' | 'try';
+  stopId: string;
+  runId: string | null;
+  kind: string;
+  byCustomer: boolean;
+  toName: string;
+  leftWhere: string;
+  reasonId: string | null;
+  note: string;
+  byOffice: boolean;
+  replaces: string | null;
+  saidAt: number;
+  receivedAt: number;
+  byId: string | null;
+  byName: string;
+}
+const saidIn = (what: Said['what'], row: DataRow): Said => ({
+  id: text(row['id']),
+  what,
+  stopId: text(row['stop_id']),
+  runId: idOf(row['run_id']),
+  kind: text(row['kind']),
+  byCustomer: yes(row['by_customer']),
+  toName: text(row['to_name']),
+  leftWhere: text(row['left_where']),
+  reasonId: idOf(row['reason_id']),
+  note: text(row['note']),
+  byOffice: yes(row['by_office']),
+  replaces: idOf(row['replaces_id']),
+  saidAt: momentOf(row['said_at']) ?? 0,
+  receivedAt: momentOf(row['received_at']) ?? momentOf(row['said_at']) ?? 0,
+  byId: idOf(row['by_id']),
+  byName: text(row['by_name']),
+});
+export const handoverIn = (row: DataRow): Said => saidIn('handover', row);
+export const tryIn = (row: DataRow): Said => saidIn('try', row);
+
+export interface LateAct {
+  id: string;
+  stopId: string | null;
+  runId: string | null;
+  kind: 'handover' | 'try' | 'start' | 'finish';
+  saidAt: number;
+  receivedAt: number;
+  words: string;
+  why: string;
+  open: boolean;
+  byId: string | null;
+  byName: string;
+  settledBy: string;
+}
+export const lateIn = (row: DataRow): LateAct => ({
+  id: text(row['id']),
+  stopId: idOf(row['stop_ref']),
+  runId: idOf(row['run_ref']),
+  kind: text(row['kind']) as LateAct['kind'],
+  saidAt: momentOf(row['said_at']) ?? 0,
+  receivedAt: momentOf(row['received_at']) ?? 0,
+  words: text(row['words']),
+  why: text(row['why']),
+  open: text(row['state']) !== 'settled',
+  byId: idOf(row['by_id']),
+  byName: text(row['by_name']),
+  settledBy: text(row['settled_name']),
+});
+
+export interface Message {
+  id: string;
+  kind: string;
+  status: string;
+  to: string;
+  at: number;
+  why: string;
+}
+export const messageIn = (row: DataRow): Message => ({ id: text(row['id']), kind: text(row['kind']), status: text(row['status']), to: text(row['to_email']) || text(row['to_phone']), at: momentOf(row['sent_at']) ?? momentOf(row['created_at']) ?? 0, why: text(row['error']) || text(row['skip_reason']) });
+
+export interface Proof {
+  id: string;
+  of: string;
+  kind: string;
+  file: string;
+  saidAt: number;
+  receivedAt: number;
+}
+export const proofIn = (row: DataRow): Proof => ({ id: text(row['id']), of: idOf(row['handover_id']) === null ? `try ${text(row['try_id'])}` : `handover ${text(row['handover_id'])}`, kind: text(row['kind']), file: text(row['file']), saidAt: momentOf(row['said_at']) ?? 0, receivedAt: momentOf(row['received_at']) ?? 0 });
+
+/** The day a stop that waits is for: the new one it was given, or the one it was wished for. */
+export const dayFor = (stop: Stop): string | null => stop.againOn ?? stop.wantedDay;
+/** By their place in the round; one that has none stands after the others. */
+export const inOrder = (a: Stop, b: Stop): number => (a.position ?? 1e9) - (b.position ?? 1e9) || Number(a.id) - Number(b.id);
+/** The number each stop is called by. Once a round is let out it is the number the driver's phone shows, so that both ends of a call mean the same door; before that they are counted through. */
+export function numbersOf(round: Pick<Round, 'state'>, line: readonly Stop[]): ReadonlyMap<string, number> {
+  const places = line.map((one) => one.position ?? 0);
+  const kept = round.state !== 'planning' && places.every((one) => one > 0) && new Set(places).size === places.length;
+  return new Map(line.map((one, at) => [one.id, kept ? one.position! : at + 1] as const));
+}
+export const isOver = (stop: Stop): boolean => stop.state === 'delivered' || stop.state === 'failed';
+/** Counts for its round: one taken back or cancelled does not. */
+export const rides = (stop: Stop): boolean => ['planned', 'on_way', 'delivered', 'failed'].includes(stop.state);
+
+export interface Shop {
+  settings: Settings;
+  vans: readonly Van[];
+  drivers: readonly Driver[];
+  depots: readonly Depot[];
+  reasons: readonly Reason[];
+}
+
+export function shopIn(rows: { settings: DataRow | null; vehicles: readonly DataRow[]; faults: readonly DataRow[]; drivers: readonly DataRow[]; depots: readonly DataRow[]; reasons: readonly DataRow[] }): Shop {
+  const set = rows.settings ?? {};
+  const flag = (column: string): boolean => (set[column] === undefined || set[column] === null ? true : yes(set[column]));
+  return {
+    settings: { businessName: text(set['business_name']), windowMinutes: count(set['window_minutes']) || 120, proofDoor: text(set['proof_door']) || 'name', amountShown: flag('amount_shown'), tellPlanned: flag('tell_planned'), tellLeft: flag('tell_left') },
+    vans: rows.vehicles.map((row) => {
+      const fault = rows.faults.find((one) => String(one['vehicle_id']) === String(row['id']) && yes(one['stops_use']) && one['state'] === 'open');
+      return { id: text(row['id']), name: text(row['name']), maxStops: some(row['max_stops']), depotId: idOf(row['depot_id']), active: yes(row['active']), barred: yes(row['has_bar']), fault: fault === undefined ? null : { text: text(fault['text']), since: momentOf(fault['created_at']) } };
+    }),
+    drivers: rows.drivers.filter((row) => idOf(row['user_id']) !== null).map((row) => ({ userId: text(row['user_id']), name: text(row['name']), active: yes(row['active']) })),
+    depots: rows.depots.map((row) => ({ id: text(row['id']), name: text(row['name']), place: placeOf(row['place']), active: yes(row['active']) })),
+    reasons: rows.reasons.map((row) => {
+      let names: unknown = row['names'];
+      if (typeof names === 'string') {
+        try {
+          names = JSON.parse(names);
+        } catch {
+          names = {};
+        }
+      }
+      return { id: text(row['id']), code: text(row['code']), name: text(row['name']), names: (typeof names === 'object' && names !== null ? names : {}) as Record<string, string>, again: yes(row['again']), active: yes(row['active']) };
+    }),
+  };
+}
+
+/** Where a round starts and ends: its own depot, its van's, or the first in use. */
+export function depotOf(shop: Shop, round: Round): Depot | null {
+  const van = shop.vans.find((one) => one.id === round.vanId);
+  const wanted = round.depotId ?? van?.depotId ?? null;
+  return shop.depots.find((one) => one.id === wanted) ?? shop.depots.find((one) => one.active) ?? null;
+}
