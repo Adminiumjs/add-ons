@@ -17,5 +17,26 @@ customer hears the day, the way and the handover.
 
 It never asks a phone where it is.
 
+**[How to use it](docs/README.md)**: what to agree with your drivers first, how to
+set it up, how to put a day together, one page for drivers, and what customers see.
+There is also [a sample](sample/README.md) to look around in, an invented firm with
+two vans, and [a demo](demo/README.md) of the pages that runs in a browser alone.
+
+## Not yet
+
+- **Opening *My round* without a signal.** A page that is open works on without one.
+- **Text messages.** Customers are told by mail.
+- **Finding an address by itself.** Until somebody sets the pin, a stop stands in the
+  middle of its town.
+- **Money taken at the door** is shown to the driver and not recorded.
+
+## No legal advice
+
+What the pages and guides say about vans, phones and photos are reminders. They say
+where to ask; they do not say what the law is.
+
+## Building
+
 `manifest.json` and the English words are written by scripts:
-`node scripts/manifest.mjs`, `node scripts/page-strings.mjs`.
+`node scripts/manifest.mjs`, `node scripts/page-strings.mjs`. The sample is written
+by `npm run sample`, and `npm run demo` opens the demo.
