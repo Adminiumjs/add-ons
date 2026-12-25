@@ -63,12 +63,15 @@ describe.skipIf(REPO === '' || !SAYS.customers).each(ENGINES)('a member on their
 
   it('swaps with no proof but their sign-in, once however often the press arrives, and undoes only their own', async () => {
     const [one, two] = [await joined(), await joined()];
-    expect((await one.page.asks(press({ kind: 'swap', reward_id: coffee['id'] }))).details['reason']).toBe('empty');
+    const early = await one.page.asks(press({ kind: 'swap', reward_id: coffee['id'] }));
+    // A customer is told no more than that: a page compares the balance with the price itself.
+    expect([early.status, early.code]).toEqual([409, 'PUBLIC_CARD_REFUSED']);
     await k.finished(one.row, '160.00');
     const same = press({ kind: 'swap', reward_id: coffee['id'] });
     const both = await Promise.all([one.page.asks(same), one.page.asks(same)]);
     expect(both.filter((reply) => reply.status === 201), JSON.stringify(both)).toHaveLength(1);
-    expect(ok(await one.page.asks(same))).toMatchObject({ replayed: true });
+    // Sent again later it is refused, for the row kept no address to know its person by: it counts no second time.
+    expect((await one.page.asks(same)).status).toBe(400);
     expect([await k.agreed(one.row), (await k.vouchers(one.row)).length]).toEqual([110, 1]);
     const [mine] = ok(await one.page.reads('offers_vouchers_verified')).data;
     expect(mine).toMatchObject({ public_name: 'Coffee', points_spent: 50 });

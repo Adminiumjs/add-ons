@@ -28,7 +28,7 @@ const { hashPassword } = await dist('auth/passwords.js');
 const { firstRun, createFirstSuperAdmin, settingsRepo } = await load(createRequire(join(serverRoot, 'package.json')).resolve('@adminium/meta'));
 
 const env = loadCliEnv(
-  { ADMINIUM_SECRET: CONTRACT_SECRET, ADMINIUM_PUBLIC_API_ORIGINS: 'self', ...(CONTRACT_META ? { ADMINIUM_META_URL: CONTRACT_META } : {}) },
+  { ADMINIUM_SECRET: CONTRACT_SECRET, ADMINIUM_PUBLIC_API_ORIGINS: 'self', ADMINIUM_TRUST_PROXY: 'on', ...(CONTRACT_META ? { ADMINIUM_META_URL: CONTRACT_META } : {}) },
   { port, host, dataDir: CONTRACT_DATA },
 );
 const runtime = await openRuntime(env, { blockLoopback: false });

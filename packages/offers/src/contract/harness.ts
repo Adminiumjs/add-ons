@@ -171,6 +171,8 @@ export class Visitor {
   session = '';
   private readonly base: string;
   private readonly key: string;
+  /** Each from an address of their own, as customers are: Adminium counts requests by it. */
+  private from = 0;
   constructor(base: string, key: string) {
     this.base = base;
     this.key = key;
@@ -178,7 +180,7 @@ export class Visitor {
   async send<T = Row>(method: string, path: string, body?: unknown, more: Record<string, string> = {}): Promise<Reply<T>> {
     const response = await fetch(`${this.base}/api/v1/public${path}`, {
       method,
-      headers: { origin: this.base, authorization: `Bearer ${this.key}`, ...(this.session === '' ? {} : { 'x-adminium-public-session': this.session }), ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...more },
+      headers: { origin: this.base, authorization: `Bearer ${this.key}`, 'x-forwarded-for': `10.${String(randomBytes(1)[0])}.${String(randomBytes(1)[0])}.${String((this.from += 1) % 250)}`, ...(this.session === '' ? {} : { 'x-adminium-public-session': this.session }), ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...more },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const said = (await response.json().catch(() => ({}))) as T & { error?: { code?: string; details?: Row } };
@@ -325,7 +327,7 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
       if (address === undefined) return visitor;
       const before = (await letters()).length;
       const { id, salt, difficulty } = ok(await visitor.send<{ data: { id: string; salt: string; difficulty: number } }>('GET', '/challenge?purpose=claim')).data;
-      ok(await visitor.send('POST', '/claim/link', { email: address }, { 'x-adminium-proof': `${id}.${solved(salt, difficulty)}` }));
+      ok(await visitor.send('POST', '/claim/link', { email: address }, { 'x-adminium-proof': `${id}.${solved(salt, difficulty)}` }), 202);
       const token = await until(async () => (await letters()).slice(before).filter((one) => one.to.some((to) => to.includes(address))).map((one) => /\/c#([A-Za-z0-9_-]{43})/.exec(one.text + one.html)?.[1]).find(Boolean), 'the link to sign in');
       visitor.session = ok(await visitor.send<{ data: { session: string } }>('POST', '/claim/link/verify', { token })).data.session;
       return visitor;

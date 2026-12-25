@@ -89,9 +89,10 @@ describe.skipIf(REPO === '' || !SAYS.proof).each(ENGINES)('wrong proofs, and peo
     expect(await k.agreed(who)).toBe(10);
     expect((await k.swap(who, coffee, manager, null)).status).toBe(409);
     expect(await k.member(other)).toMatchObject({ name: 'Bo Other', mobile: other['mobile'] });
-    // And whoever has both is erased by the mobile too.
+    // Whoever gave an address as well is theirs by the address: the mobile takes the mobile alone.
     await privacy('phone/erase', { phone: other['mobile'], confirm: other['mobile'] });
-    expect((await k.saying(other['mobile'], 'Bo Other')).filter((row) => row.startsWith('offers_points'))).toEqual([]);
+    expect(await k.saying(other['mobile'])).toEqual([]);
+    expect(await k.member(other)).toMatchObject({ name: 'Bo Other', email: other['email'], mobile: null });
   });
 
   it('two people joined into one member: a copy for either holds their own row and nothing of the other', async () => {

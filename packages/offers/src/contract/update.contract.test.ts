@@ -8,12 +8,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ENGINES, ok, openWorld, REPO, until, type Caller, type Row, type World } from './harness.ts';
+import { ENGINES, ok, openWorld, PACKAGE, REPO, SAYS, until, type Caller, type Row, type World } from './harness.ts';
 import { packAddOn } from './pack.ts';
 import { shopBundle } from './shop.ts';
 
 const BEFORE = process.env['OFFERS_BEFORE'] ?? '';
-const PACKAGE = new URL('../..', import.meta.url).pathname;
 
 describe.skipIf(REPO === '' || BEFORE === '').each(ENGINES)('the update on %s', (engine) => {
   let w: World;
@@ -137,5 +136,37 @@ describe.skipIf(REPO === '' || BEFORE === '').each(ENGINES)('the update on %s', 
     // An order from before the update, finished now, with nobody named on it: nobody's points.
     await w.set('counter_orders', at['paid']!['id'], { status: 'done' });
     expect(await w.rows('offers_points_entries')).toHaveLength(1);
+  });
+});
+
+describe.skipIf(REPO === '' || BEFORE === '' || !SAYS.customers).each(ENGINES)('the same update of a shop whose customers sign in on %s', (engine) => {
+  let w: World;
+  beforeAll(async () => {
+    w = await openWorld({ engine, file: 10, now: Date.UTC(2026, 11, 1, 9), addOn: packAddOn(BEFORE), app: shopBundle(false, '1.0.0', undefined, true), customers: true });
+  });
+  afterAll(async () => {
+    await w?.close();
+  });
+
+  it('opens nothing new to them before the owner says yes, and then lets them act for themselves', async () => {
+    const email = 'dana@day-guests.dev';
+    await w.make('counter_customers', { name: 'Dana', email });
+    await w.make('offers_vouchers', { worth: 'amount', value: '5.00', public_name: '5.00 off', holder_email: email });
+    const page = await w.visitor(email);
+    const held = async (): Promise<Row> => ok(await page.reads('offers_vouchers_verified')).data[0]!;
+    const seen = await held();
+    const next = packAddOn(PACKAGE, '1.0.99');
+    await w.upload('add-ons', next);
+    const plan = ok(await w.root.send<Row>('POST', '/api/v1/add-ons/offers/update/plan', { to: next.version }));
+    const unasked = await w.root.send('POST', '/api/v1/add-ons/offers/update', { to: next.version, planChecksum: plan['checksum'], roleTables: true });
+    expect([unasked.status, unasked.details['reason']]).toEqual([422, 'PUBLIC_WIDER']);
+    expect(await held()).toEqual(seen);
+    expect((await page.asks({ kind: 'join', client_key: 'first' })).status).toBe(404);
+    await w.update(next);
+    expect(await held()).toMatchObject({ ...seen, points_spent: null });
+    const [settings] = await w.rows('offers_settings');
+    await w.set('offers_settings', settings!['id'], { points_state: 'on', points_terms: 'Points are kept for 36 months.', points_terms_version: '1' });
+    ok(await page.asks({ kind: 'join', client_key: 'second' }));
+    expect((await w.rows('offers_points_members')).map((row) => row['email'])).toEqual([email]);
   });
 });
