@@ -58,6 +58,7 @@ const CSS = `
 .srw-shift[draggable=true]{cursor:grab}
 .srw-shift.lifted{opacity:.45}
 .srw-sign{position:absolute;inset-block-end:4px;inset-inline-end:4px;color:var(--warn);display:inline-flex;gap:3px;background:inherit}
+.narrow .srw-sign{position:static;display:flex;justify-content:flex-end;background:none}
 .srw-sign.seen{color:var(--fg-muted)}
 .srw-add{display:flex;flex:1 1 auto;align-items:center;justify-content:center;width:100%;min-height:44px;border:0;background:none;border-radius:8px;color:var(--fg-muted);cursor:pointer}
 .srw-add svg{opacity:0}
