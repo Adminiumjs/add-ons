@@ -21,6 +21,9 @@ const FIRST = Date.parse('2027-01-01T00:30:00Z');
 const on = (now: number, zone: string, locale = 'en-US'): Rows => resolveSample(bundle, { now, zone, locale });
 const nobody = { id: 'tablet', roles: [] };
 
+/** These take long: the runner is let in between, so that it knows the test is alive. */
+const breath = (): Promise<void> => new Promise((done) => setImmediate(done));
+
 describe('the sample', () => {
   it('is the file that is shipped', () => {
     expect(readFileSync(TARGET, 'utf8')).toBe(written(bundle));
@@ -33,8 +36,9 @@ describe('the sample', () => {
     }
   });
 
-  it('can be added on any day for two years, at any hour, in any zone', () => {
+  it('can be added on any day for two years, at any hour, in any zone', async () => {
     for (let days = 0; days < 731; days += 1) {
+      if (days % 30 === 0) await breath();
       const zone = ZONES[days % ZONES.length]!;
       const now = FIRST + (days * 24 + ((days * 7) % 24)) * HOUR;
       const rows = on(now, zone);
@@ -52,8 +56,9 @@ describe('the sample', () => {
     }
   });
 
-  it('always has something to do: requests, questions, a week to approve, one to send to payroll, one to publish', () => {
+  it('always has something to do: requests, questions, a week to approve, one to send to payroll, one to publish', async () => {
     for (let days = 0; days < 366; days += 1) {
+      if (days % 30 === 0) await breath();
       const rows = on(FIRST + days * 24 * HOUR + (days % 24) * HOUR, 'Europe/Berlin');
       expect(rows['requests']!.filter((one) => ['asked', 'agreed'].includes(String(one['state']))).length).toBeGreaterThanOrEqual(3);
       expect(rows['stints']!.filter((one) => one['state'] === 'asks').length).toBe(2);
@@ -73,7 +78,8 @@ describe('the sample', () => {
     [Date.parse('2027-06-09T05:45:00Z'), 'Asia/Shanghai'] as const,
   ];
   // One test a moment: each replays every tap of the sample.
-  it.each(moments.map(([now, zone]) => [new Date(now).toISOString(), zone, now] as const))('says the hours the ledger makes of its taps: %s, %s', (_said, zone, now) => {
+  it.each(moments.map(([now, zone]) => [new Date(now).toISOString(), zone, now] as const))('says the hours the ledger makes of its taps: %s, %s', async (_said, zone, now) => {
+    await breath();
     const rows = on(now, zone);
     let clock = 0;
     const { taps, sheets: _sheets, stints, corrections, stint_versions: versions, ...rest } = rows;

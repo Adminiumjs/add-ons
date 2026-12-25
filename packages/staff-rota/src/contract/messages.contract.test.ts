@@ -277,13 +277,16 @@ describe.each(ENGINES)('who is told what: %s', (engine) => {
     await move(at('2027-03-18', '08:00'));
     // Adminium looks once a minute: where the clock jumped over the morning before, that morning's list came at its next look. Only this morning's counts.
     const readAt = (mail: { text: string }): string => /^Figures read on .*$/m.exec(mail.text)?.[0] ?? 'no line';
-    const ofToday = async (): Promise<{ to: string[]; text: string }[]> => (await lists('clear-up')).filter((mail) => /March 18, 2027 at 7:/.test(readAt(mail)));
-    await until(async () => ((await ofToday()).length >= 3 ? true : undefined), 'the summary', 150_000);
+    const ofToday = async (): Promise<{ to: string[]; text: string }[]> => (await lists('clear-up')).filter((mail) => /March 18, 2027 at 8:/.test(readAt(mail)));
+    const said = async (): Promise<string> => (await lists('clear-up')).map((mail) => `${mail.to[0]!}: ${readAt(mail)}`).join('\n');
+    await until(async () => ((await ofToday()).length >= 3 ? true : undefined), 'the summary', 150_000).catch(async (error: unknown) => {
+      throw new Error(`${String(error)}\n${await said()}\n${world.log().slice(-1500)}`);
+    });
     // A second one to the same person would come right behind.
     await new Promise((done) => setTimeout(done, 2500));
     const found = await ofToday();
     // Whoever installed it sets up the rota as well. Kai leads the harbour, where nothing waits.
-    expect(found.map((mail) => mail.to[0]).sort(), (await lists('clear-up')).map((mail) => `${mail.to[0]!}: ${readAt(mail)}`).join('\n')).toEqual(['contract@early-shift.dev', await addressOf(crew.lena), await addressOf(crew.pia)].sort());
+    expect(found.map((mail) => mail.to[0]).sort(), await said()).toEqual(['contract@early-shift.dev', await addressOf(crew.lena), await addressOf(crew.pia)].sort());
     // Adminium's own last line says when it looked; a time of somebody's work is in none.
     for (const mail of found) expect(mail.text.replace(/^Figures read on .*$/m, '')).not.toMatch(/Jon|Mia|\d:\d\d|\{\{/);
   });
