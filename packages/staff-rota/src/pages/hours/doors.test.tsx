@@ -1,0 +1,66 @@
+// @vitest-environment happy-dom
+/** The two doors of a newer Adminium, on doubles that answer as they do; and nothing at all where they are missing. */
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { openEmpty, signIn } from '../../cases/bakery-page.ts';
+import { BAKERY_NOW, type Bakery } from '../../cases/bakery.ts';
+import { resetWorld, world } from '../testing/host.tsx';
+import Page from './clear-up/index.tsx';
+import { DOORS } from './doors.ts';
+
+let bakery: Bakery;
+beforeEach(async () => {
+  resetWorld();
+  bakery = await openEmpty();
+  vi.useFakeTimers({ now: BAKERY_NOW, toFake: ['Date'] });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+const press = (id: string, more: Record<string, unknown> = {}) => ({ id, device: { id: 'd1', label: 'Counter' }, place: bakery.tables['places']![0]!['id'], person: { row: bakery.tables['members']!.find((row) => row['short_name'] === 'Jon P.')!['id'], name: 'Jon P.' }, act: 'in', saidAt: '2027-06-09T04:00:00Z', receivedAt: '2027-06-09T04:00:01Z', why: 'pin', fits: true, ...more });
+
+describe('presses a tablet kept', () => {
+  it('without a tablet nobody asks for them', async () => {
+    expect(await DOORS.noted({ reader: { userId: '1', planner: true }, settings: { tablet: false }, places: [], members: [] })).toEqual({ presses: [], more: false });
+    expect(world.calls.filter((one) => JSON.stringify(one).includes('pin-noted'))).toEqual([]);
+  });
+
+  it('an Adminium without the door shows the page all the same', async () => {
+    bakery.tables['settings']![0]!['tablet'] = true;
+    signIn(bakery, 'u-lena');
+    const rest = world.api!;
+    world.api = (method, path, payload) => {
+      if (path.includes('/pin-')) throw Object.assign(new Error(''), { code: 'NOT_FOUND', status: 404 });
+      return rest(method, path, payload);
+    };
+    render(<Page />);
+    await waitFor(() => expect(document.body.textContent).toContain('Everything is clear.'));
+  });
+
+  it('one press is counted by its own button, and nothing is counted by itself', async () => {
+    bakery.tables['settings']![0]!['tablet'] = true;
+    const asked: { path: string; payload: unknown }[] = [];
+    signIn(bakery, 'u-lena');
+    const rest = world.api!;
+    world.api = (method, path, payload) => {
+      if (method.toUpperCase() !== 'GET') asked.push({ path, payload });
+      if (path.startsWith('/api/v1/pin-noted?')) return { data: asked.length === 0 ? [press('n1')] : [], more: false };
+      if (path.startsWith('/api/v1/pin-devices')) return { data: [{ id: 'd1', label: 'Counter', place: bakery.tables['places']![0]!['id'], state: 'on' }] };
+      return path.includes('/pin-') ? {} : rest(method, path, payload);
+    };
+    render(<Page />);
+    const row = await waitFor(() => {
+      const found = document.querySelector('[data-kind="noted"]');
+      expect(found, document.body.textContent ?? '').not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(asked).toEqual([]);
+    expect(row.textContent).toContain('Jon P.');
+    fireEvent.click(within(row).getAllByRole('button')[0]!);
+    await waitFor(() => expect(asked.length).toBe(1));
+    expect(asked[0]).toEqual({ path: '/api/v1/pin-noted/n1/settle', payload: { count: true } });
+    expect(screen.queryAllByRole('alert').length).toBe(0);
+  });
+});
