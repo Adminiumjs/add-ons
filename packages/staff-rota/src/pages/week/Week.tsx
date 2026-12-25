@@ -46,6 +46,8 @@ const today = (): string => {
   return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+const cellOf = (id: string): HTMLElement | null => [...document.querySelectorAll<HTMLElement>('[data-shift]')].find((one) => one.dataset['shift'] === id) ?? null;
+
 export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): ReactNode {
   const ports = usePorts();
   const access = useAccess();
@@ -109,11 +111,12 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
   const { busy, trouble, clear, run } = useBusy(t, read);
   // What was pressed is gone with its list: the keyboard goes on at the shift it was about.
   useEffect(() => {
-    if (goOn === null) return;
+    const there = goOn === null ? null : cellOf(goOn);
+    if (there === null) return;
     setGoOn(null);
     const at = document.activeElement;
-    if (at === null || at === document.body || !at.isConnected) document.querySelector<HTMLElement>(`[data-shift="${CSS.escape(goOn)}"]`)?.focus({ preventScroll: true });
-  }, [goOn]);
+    if (at === null || at === document.body || !at.isConnected) there.focus({ preventScroll: true });
+  }, [goOn, data]);
 
   const judged = useMemo((): readonly Judgement[] => (setUp === null || data === null ? [] : data.weeks.map((at) => ({ at, warnings: warningsIn({ setUp, data, at, now }) }))), [setUp, data, now]);
   const jobName = (id: string): string => setUp?.jobs.find((job) => job.id === id)?.name ?? '';
@@ -152,7 +155,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
     const id = panel?.shiftId;
     setPanel(null);
     clear();
-    if (id !== null && id !== undefined) document.querySelector<HTMLElement>(`[data-shift="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    if (id !== null && id !== undefined) cellOf(id)?.focus({ preventScroll: true });
   };
   const openShift = (at: PlaceWeek, id: string, ask = false): void => {
     setPopped(null);
