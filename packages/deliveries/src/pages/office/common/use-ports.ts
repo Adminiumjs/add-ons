@@ -30,6 +30,7 @@ export function usePorts(): Ports {
     addresses: useWrite('addresses'),
     proofs: useWrite('proofs'),
     removals: useWrite('removals'),
+    messages: useWrite('messages'),
   };
   const latest = useRef(at);
   latest.current = at;

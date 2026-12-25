@@ -9,67 +9,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import * as acts from '../pages/office/common/acts.ts';
 import { findStops, loadDay, loadRound, loadShop, loadStop, loadStopsOf, loadUnfinished } from '../pages/office/common/load.ts';
-import { Refusal, refusalOf, type Changed, type Ports } from '../pages/office/common/ports.ts';
+import { refusalOf, type Ports, type Values } from '../pages/office/common/ports.ts';
 import { inOrder, stopIn, type Round, type Shop, type Stop } from '../pages/office/common/rows.ts';
 import { momentIn, timeAt } from '../pages/office/common/time.ts';
 import { lineOf, suggested, walked } from '../pages/office/common/way.ts';
-import { Caller, ENGINES, ok, type Reply, type Row, until } from './harness.ts';
+import { Caller, ENGINES, type Row, until } from './harness.ts';
+import { portsOf, said } from './ports.ts';
 import { type Business, DAY, dayOf, handedOver, HOUR, iso, NOW, open, T, yes } from './world.ts';
 
 const ZONE = 'Europe/Berlin';
 const [TODAY, TOMORROW] = [dayOf(NOW), dayOf(NOW + DAY)];
 const when = { zone: ZONE, now: NOW };
-
-/** The ports as the dashboard's data kit makes them, for somebody signed in over HTTP. */
-function portsOf(b: Business, caller: Caller): Ports {
-  const read = <R>(reply: Reply<R>): R => {
-    if (reply.status >= 200 && reply.status < 300) return reply.body;
-    throw new Refusal({ code: reply.code ?? String(reply.status), message: JSON.stringify(reply.body).slice(0, 600) } as never);
-  };
-  const OPS: Record<string, string> = { empty: 'is_null', notEmpty: 'not_null' };
-  let ids: Record<string, string> | null = null;
-  const at = async (ref: string): Promise<string> => {
-    ids ??= Object.fromEntries(ok(await b.world.root.send<{ model: { tables: { id: string; name: string }[] } }>('GET', `/api/v1/connections/${b.world.connection}/schema`)).model.tables.map((table) => [table.name, table.id]));
-    return `/api/v1/data/${b.world.connection}/${encodeURIComponent(ids[T(ref)]!)}`;
-  };
-  const ask = async (ref: string, filter: Parameters<Ports['list']>[1], order: string, limit: number, offset: number): Promise<Row[]> => {
-    const where = (filter ?? []).map(({ column, op, value }) => op === 'contains' ? { column, op: 'ilike', value: `%${String(value)}%` } : ({ column, op: OPS[op] ?? op, ...(value === undefined ? {} : { value }) }));
-    const asked = where.length === 0 ? '' : `&where=${encodeURIComponent(JSON.stringify(where.length === 1 ? where[0] : { and: where }))}`;
-    return read(await caller.send<{ data: Row[] }>('GET', `${await at(ref)}?limit=${String(limit)}&offset=${String(offset)}&order=${encodeURIComponent(order)}${asked}`)).data;
-  };
-  return {
-    list: async (ref, filter) => {
-      const all: Row[] = [];
-      for (;;) {
-        const page = await ask(ref, filter, 'id.asc', 200, all.length);
-        all.push(...page);
-        if (page.length < 200) return all as never;
-      }
-    },
-    few: async (ref, filter, sort, count) => (await ask(ref, filter, `${sort.column}.${sort.direction}`, count, 0)) as never,
-    get: async (ref, key) => {
-      const reply = await caller.send<{ data: Row }>('GET', `${await at(ref)}/${key}`);
-      return reply.status === 404 ? null : (read(reply).data as never);
-    },
-    create: async (ref, values) => read(await caller.send<{ data: Row }>('POST', await at(ref), { values })).data as never,
-    update: async (ref, key, values) => read(await caller.send<{ data: Row }>('PATCH', `${await at(ref)}/${key}`, { values })).data as never,
-    changeEach: async (ref, keys, values, from) => {
-      const { results } = read(await caller.send<{ results: { ok: boolean; error?: { code: string; message?: string } }[] }>('POST', `${await at(ref)}/one-by-one`, { ids: keys, values, from }));
-      return keys.map((key, i): Changed => {
-        const result = results[i];
-        return result?.ok === true ? { key, ok: true } : { key, ok: false, ...(result?.error === undefined || result.error.code === 'NOT_RUN' ? {} : { error: { code: result.error.code, message: result.error.message ?? '' } as never }) };
-      });
-    },
-    remove: async (ref, key) => void read(await caller.send('DELETE', `${await at(ref)}/${key}?confirm=true`)),
-    towns: async (items) => read(await caller.send<{ data: readonly ({ id: number } | null)[] }>('POST', '/api/v1/geo/places/match', { items })).data.map((one) => one?.id ?? null),
-    link: async (stopId) => {
-      const kit = read(await caller.send<{ connectionId: string; tables: Record<string, { id: string }> }>('GET', '/api/v1/add-ons/deliveries/kit'));
-      return read(await caller.send<{ data: { link: string } }>('POST', '/api/v1/status-links', { connection: kit.connectionId, table: kit.tables['stops']!.id, row: stopId, page: 'stop' })).data.link;
-    },
-  };
-}
-/** What came of an act: "done", "meanwhile stop", or the code of the refusal. */
-const said = (act: Promise<unknown>): Promise<string> => act.then(() => 'done', (caught: unknown) => (caught instanceof acts.Meanwhile ? `meanwhile ${caught.what}` : refusalOf(caught).code));
 
 const TOWNS: readonly [string, string, number][] = [['37170', 'Uslar', 24], ['37194', 'Bodenfelde', 12], ['37181', 'Hardegsen', 12], ['37139', 'Adelebsen', 12]];
 
@@ -321,10 +271,10 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     const stops = await Promise.all(['Took it', 'Did not', 'Not there'].map((name, i) => typed({ name, line1: `Spätweg ${String(i + 1)}` })));
     const round = await leave(await roundWith(TODAY, NOW + 10 * HOUR, b.aliId, stops));
     await acts.endRound(planner!, round, 'The phone does not answer');
-    const late = (stop: Stop, kind: string, words: string): Promise<Row> => b.as(b.ali).make('late_acts', { stop_ref: Number(stop.id), run_ref: Number(round.id), kind, words, why: 'The round had ended', said_at: iso(NOW + 10.5 * HOUR) });
-    await late(stops[0]!, 'handover', 'Took it');
-    await late(stops[1]!, 'handover', 'Did not');
-    await late(stops[2]!, 'try', 'Niemand da');
+    const late = (stop: Stop, kind: string, words: string, more: Row): Promise<Row> => b.as(b.ali).make('late_acts', { stop_ref: Number(stop.id), run_ref: Number(round.id), kind, words, ...more, why: 'over', said_at: iso(NOW + 10.5 * HOUR) });
+    await late(stops[0]!, 'handover', 'Took it', { how: 'door', by_customer: true });
+    await late(stops[1]!, 'handover', 'Did not', { how: 'neighbour', to_name: 'K. Kolbe' });
+    await late(stops[2]!, 'try', 'Niemand da', { reason_ref: Number(shop.reasons.find((one) => one.code === 'nobody_there')!.id) });
     await acts.closeRound(planner!, (await loadRound(planner!, round.id))!.round);
     const asked = await loadUnfinished(planner!, TODAY);
     expect(asked.lates).toHaveLength(3);
@@ -434,15 +384,69 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     expect((await stopNow(stop!.id)).runId).toBe(round!.id);
   });
 
-  it('removes what says who somebody is, and keeps what was done', async () => {
+  it('leaves an order’s address to its order, whoever of the office asks, and a stop of one’s own to the office', async () => {
+    const [stop] = (await planner!.list('stops', [{ column: 'source_table', op: 'notEmpty' }, { column: 'state', op: 'in', value: ['waiting', 'planned'] }])).map(stopIn);
+    const { id } = stop!;
+    const before = await stopNow(id);
+    const own = await typed({ name: 'Own stop', line1: 'Mühlweg 9' });
+    for (const values of [{ line1: 'Am Anger 1' }, { line2: '2nd floor' }, { postcode: '37181' }, { town: 'Hardegsen' }, { country: 'AT' }, { line1: null, line2: null, postcode: null, town: null, country: null }] as Values[]) {
+      for (const [who, ports] of [['planner', planner], ['the second planner', second], ['driver', driver], ['reader', reader]] as const) expect(await said(ports!.update('stops', id, values)), `${who} ${JSON.stringify(values)}`).not.toBe('done');
+      expect(await said(planner!.update('stops', own.id, values)), JSON.stringify(values)).toBe('done');
+    }
+    // Nor by first cutting the stop from its order, or by saying the order had said so.
+    for (const values of [{ source_table: null, source_row: null }, { address_given: null }, { address_given: 'Am Anger 1', line1: 'Am Anger 1' }, { emptied: true }] as Values[]) expect(await said(planner!.update('stops', id, values)), JSON.stringify(values)).toBe('COLUMN_FORBIDDEN');
+    expect(await stopNow(id)).toEqual(before);
+    // What is the office's to say about it stays the office's.
+    expect(await said(planner!.update('stops', id, { note: 'Second door', place: { lat: 51.66, lng: 9.64 } as never }))).toBe('done');
+    // And the shop still corrects it.
+    await b.world.set('counter_orders', Number(orders.get(stop!.reference)!['id']), { address_line1: 'Am Anger 1' });
+    expect(await stopNow(id)).toMatchObject({ line1: 'Am Anger 1', postcode: before.postcode });
+    expect(await said(planner!.update('stops', id, { line1: before.line1 }))).not.toBe('done');
+  });
+
+  it('removes what says who somebody is, from everything said about it, and keeps what was done', async () => {
     const [stop] = (await planner!.list('stops', [{ column: 'name', op: 'eq', value: 'Took it' }])).map(stopIn);
-    const one = (await loadStop(planner!, stop!.id))!;
-    expect(one.lates[0]!.words).toBe('Took it');
-    await acts.forget(planner!, one.stop, one.proofs, one.lates);
-    const after = (await loadStop(planner!, stop!.id))!;
-    expect(after.stop).toMatchObject({ state: 'delivered', name: '', phone: '', email: '', line1: '', postcode: '', place: null });
-    expect(after.lates[0]!.words).toBe('');
-    expect(after.proofs).toEqual([]);
+    // An order's stop, with a neighbour's name, a note at a try and the mails that went.
+    const order = await b.world.make('counter_orders', { number: 'GONE1', ship_name: 'Renate Ohlsen', address_line1: 'Ohlsenweg 7', zip: '37170', city: 'Uslar', ship_country: 'DE', phone: '05571 9876', email: 'ohlsen@day-guests.dev', note: 'Ohlsen rings' });
+    await b.world.make('counter_order_lines', { order_id: order['id'], label: 'Box', qty: 1 });
+    await b.world.set('counter_orders', order['id'], { status: 'packed' });
+    const [theirs] = (await planner!.list('stops', [{ column: 'reference', op: 'eq', value: 'GONE1' }])).map(stopIn);
+    const round = await leave(await roundWith(TODAY, NOW + 16 * HOUR, b.aliId, [theirs!]));
+    const ali = b.as(b.ali);
+    await ali.make('tries', { stop_id: Number(theirs!.id), reason_id: Number(shop.reasons[0]!.id), note: 'Ohlsen not in', said_at: iso(NOW) });
+    const first = await ali.make('handovers', { stop_id: Number(theirs!.id), kind: 'neighbour', to_name: 'Karl Ohlsen jun.', note: 'Ohlsen upstairs', said_at: iso(NOW) });
+    await ali.make('handovers', { stop_id: Number(theirs!.id), kind: 'left', left_where: 'Ohlsen barn', replaces_id: first['id'], said_at: iso(NOW) });
+    await ali.make('late_acts', { stop_ref: Number(theirs!.id), run_ref: Number(round.id), kind: 'handover', words: 'Ohlsen took it', how: 'neighbour', to_name: 'Ohlsen', left_where: 'Ohlsen porch', why: 'already', said_at: iso(NOW) });
+    const file = await b.world.picture(T('proofs'), 'file', b.ali);
+    expect(file.status).toBeLessThan(300);
+    await ali.make('proofs', { handover_id: first['id'], kind: 'photo', file: file.body.data['id'], said_at: iso(NOW) });
+
+    for (const [who, one] of [['a typed stop', stop!], ['an order’s', theirs!]] as const) {
+      const held = (await loadStop(planner!, one.id))!;
+      expect(held.lates[0]!.words, who).not.toBe('');
+      await acts.forget(planner!, held.stop, held);
+      const after = (await loadStop(planner!, one.id))!;
+      expect(after.stop, who).toMatchObject({ state: 'delivered', emptied: true, name: '', phone: '', email: '', line1: '', postcode: '', place: null });
+      expect(after.said.map((word) => [word.what, word.kind, word.saidAt, word.byName]), who).toEqual(held.said.map((word) => [word.what, word.kind, word.saidAt, word.byName]));
+      expect(after.said.every((word) => word.toName === '' && word.leftWhere === '' && word.note === ''), who).toBe(true);
+      expect([after.lates[0]!.words, after.lates[0]!.toName, after.proofs, after.messages], who).toEqual(['', '', [], []]);
+      // That something was removed can be seen, by whom and when, and not what.
+      expect(after.removals, who).toMatchObject([{ byName: 'Delivery planner person' }]);
+    }
+    for (const table of b.world.tables().filter((name) => name.startsWith('deliveries_'))) expect(JSON.stringify(await b.world.rows(table)), table).not.toMatch(/ohlsen/i);
+    const marks = async (table: string): Promise<unknown[]> => (await b.world.rows(T(table))).filter((row) => String(row['stop_id']) === theirs!.id).map((row) => yes(row['emptied']));
+    expect([await marks('handovers'), await marks('tries')]).toEqual([[true, true], [true]]);
+    // The planner writes a removal, and nothing of what others said.
+    for (const [table, key] of [['handovers', first['id']], ['removals', 1]] as const) expect(await said(planner!.update(table, String(key), { by_name: 'x' })), table).not.toBe('done');
+    for (const [who, ports] of [['driver', driver], ['reader', reader]] as const) expect(await said(ports!.create('removals', { stop_id: Number(theirs!.id) })), who).not.toBe('done');
+    // One that is still to come is emptied too, and its order does not write the person into it again.
+    const later = await b.world.make('counter_orders', { number: 'GONE2', ship_name: 'Renate Ohlsen', address_line1: 'Ohlsenweg 7', zip: '37170', city: 'Uslar', ship_country: 'DE' });
+    await b.world.set('counter_orders', later['id'], { status: 'packed' });
+    const [open_] = (await planner!.list('stops', [{ column: 'reference', op: 'eq', value: 'GONE2' }])).map(stopIn);
+    await acts.forget(planner!, open_!, (await loadStop(planner!, open_!.id))!);
+    await b.world.set('counter_orders', later['id'], { address_line1: 'Ohlsenweg 8' });
+    expect(await stopNow(open_!.id)).toMatchObject({ state: 'waiting', name: '', line1: '', emptied: true });
+    await finish(round);
   });
 
   it('gives the link of a stop’s page, or says why there is none', async () => {
