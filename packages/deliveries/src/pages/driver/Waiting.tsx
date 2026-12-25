@@ -183,7 +183,7 @@ export function StoreEmptied({ t, driver, at, onSeen }: { t: AddOnTranslate; dri
 /** What has just been done, and where it stands. Saved: Adminium has it. Kept: only this phone has it. */
 export function Result({ t, driver, lineId, stop, onCorrect, onClose }: { t: AddOnTranslate; driver: Driver; lineId: string; stop: string | null; onCorrect: (stopId: string) => void; onClose: () => void }): ReactNode {
   const line = driver.phone.lines.find((one) => one.id === lineId);
-  // Ten seconds to correct it; after that the list is free again, and the stop under "Done" does the same. What was not taken stays.
+  // Ten seconds to correct it; after that it makes room for the list, and the stop under "Done" does the same. What was not taken stays.
   const close = useRef(onClose);
   close.current = onClose;
   const settled = line?.state === 'sent' || (line !== undefined && line.state !== 'refused' && driver.phone.offline);
