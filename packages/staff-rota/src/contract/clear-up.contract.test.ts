@@ -335,7 +335,9 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
     const said = await loadOld(ports.pia, NOW);
     expect([said.inForce, said.agreed?.years, Math.abs(said.agreed!.at! - NOW) < 3_600_000]).toEqual([true, 2, true]);
     expect(String((await world.row('settings', settingsId!))['keep_agreed_by'])).toBe(crew.pia.id);
-    expect(await outcome(ports.pia.update('settings', settingsId!, { keep_agreed_by: crew.lena.id }))).not.toBe('done');
+    // A name or a day that is typed is left aside.
+    await outcome(ports.pia.update('settings', settingsId!, { keep_agreed_by: crew.lena.id, keep_agreed_at: '2020-01-01T00:00:00.000Z' }));
+    expect([String((await world.row('settings', settingsId!))['keep_agreed_by']), (await loadOld(ports.pia, NOW)).agreed!.at]).toEqual([crew.pia.id, said.agreed!.at]);
     // Other years: the yes was not to those.
     await ports.pia.update('settings', settingsId!, { keep_years: 4 });
     expect((await loadOld(ports.pia, NOW)).inForce).toBe(false);
