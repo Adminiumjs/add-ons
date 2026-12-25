@@ -232,7 +232,7 @@ describe.each(ENGINES)('a morning of the office and three drivers, on %s', (engi
     };
     const want = Object.fromEntries(numbers.map((number) => [number, number === calledOff!.reference ? [] : number === failed!.reference ? ['missed'] : ['arrived']]));
     let last: Record<string, string[]> = {};
-    await until(async () => ((last = await told()), JSON.stringify(last) === JSON.stringify(want) && (await b.world.rows(T('messages'))).every((row) => row['status'] !== 'queued') ? true : undefined), 'the mails', 240_000).catch(() => undefined);
+    await until(async () => ((last = await told()), JSON.stringify(last) === JSON.stringify(want) && (await b.world.rows(T('messages'))).every((row) => row['status'] !== 'queued' || Date.parse(String(row['due'])) > now) ? true : undefined), 'the mails', 240_000).catch(() => undefined);
     expect(last).toEqual(want);
   });
 

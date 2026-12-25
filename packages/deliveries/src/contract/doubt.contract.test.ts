@@ -46,12 +46,12 @@ describe.each(ENGINES)('a hand-over in doubt, on %s', (engine) => {
     ok(await b.world.root.send('PUT', '/api/v1/settings/email', { publicOrigin: 'https://shop.day-guests.dev' }));
     const { model } = ok(await b.world.root.send<{ model: { tables: { id: string; name: string }[] } }>('GET', `/api/v1/connections/${b.world.connection}/schema`));
     const { data } = ok(await b.world.root.send<{ data: { link: string } }>('POST', '/api/v1/status-links', { connection: b.world.connection, table: model.tables.find((table) => table.name === T('stops'))!.id, row: String(stop['id']) }));
-    /** Where the page says it is, and the moment beside "Delivered". */
+    /** Where the page says it is, and when it ended. */
     const page = async (): Promise<unknown[]> => {
-      const { status } = ok(await new Caller(b.world.root.base).send<{ status: { steps: { label: string; state: string; at: unknown }[] } }>('POST', '/x/status/api/open', { token: data.link.split('#')[1] }));
-      return [status.steps.find((step) => step.state === 'now')?.label, status.steps.find((step) => step.label === 'Delivered')?.at ?? null];
+      const { status } = ok(await new Caller(b.world.root.base).send<{ status: { steps: { label: string; state: string }[]; show: { label: string; value: { value: unknown } }[] } }>('POST', '/x/status/api/open', { token: data.link.split('#')[1] }));
+      return [status.steps.find((step) => step.state === 'now')?.label, status.show.find((one) => one.label === 'When')?.value.value ?? null];
     };
-    expect(await page()).toEqual(['Delivered', { kind: 'moment', value: iso(now) }]);
+    expect(await page()).toEqual(['Delivered', iso(now)]);
 
     await wrong(stop, { run_ref: run['id'] });
     expect(await office.row('stops', stop['id'])).toMatchObject({ state: 'in_doubt', ended_at: null, outcome: null, stage: 3 });
@@ -101,7 +101,7 @@ describe.each(ENGINES)('a hand-over in doubt, on %s', (engine) => {
     const settled = async (want: Partial<Record<(typeof names)[number], string[]>>): Promise<void> => {
       now += (SETTLES_MINUTES * 60 + 30) * 1000;
       await b.world.clock(now);
-      const is = async (): Promise<boolean> => (await b.world.rows(T('messages'))).every((row) => row['status'] !== 'queued') && Object.entries(want).every(([name, mails]) => JSON.stringify(last[name]) === JSON.stringify(mails));
+      const is = async (): Promise<boolean> => (await b.world.rows(T('messages'))).every((row) => row['status'] !== 'queued' || Date.parse(String(row['due'])) > now) && Object.entries(want).every(([name, mails]) => JSON.stringify(last[name]) === JSON.stringify(mails));
       let last: Record<string, string[]> = {};
       await until(async () => ((last = await asked()), (await is()) ? true : undefined), 'the mails', 150_000).catch(async (error: unknown) => {
         const rows = (await b.world.rows(T('messages'))).filter((row) => ['done', 'undone', 'missed'].includes(String(row['kind'])));
