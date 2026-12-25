@@ -165,6 +165,25 @@ describe('the demo', () => {
     await waitFor(() => expect(Number(north()['stops_done'])).toBe(before + 1), WAIT);
   });
 
+  it('what lacked at a door is brought as a stop of its own', async () => {
+    const selma = () => stage.kernel.tables['stops']!.filter((one) => one['name'] === 'Selma Quast');
+    host.setState({ part: 'planner', path: '/add-ons/deliveries/deliveries-not-finished' });
+    render(app());
+    await screen.findByText('Selma Quast', {}, WAIT);
+    await press('Bring the rest');
+    await waitFor(() => expect(selma()).toHaveLength(2), WAIT);
+    const [had, rest] = selma();
+    await waitFor(() => expect(had!['rest_open']).toBe(0), WAIT);
+    expect(rest!['state']).toBe('waiting');
+    expect(stage.kernel.tables['stop_items']!.filter((one) => one['stop_id'] === rest!['id']).map((one) => Number(one['quantity']))).toEqual([2]);
+  });
+
+  it('a round is let out: customers read the clock the visitor reads', async () => {
+    host.setState({ part: 'planner', path: `/add-ons/deliveries/deliveries-setup` });
+    render(app());
+    await waitFor(() => expect(main().textContent).toMatch(/Your customers read times in/), WAIT);
+  });
+
   it('a press on a phone number leads nowhere', async () => {
     host.setState({ part: 'driver', path: VISITORS.driver.pages[0]! });
     render(app());

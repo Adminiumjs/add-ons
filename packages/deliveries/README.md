@@ -12,8 +12,8 @@ customer hears the day, the way and the handover.
 - **What happened at the door** is a row that is only ever added: a correction
   names the row it corrects.
 - **Deleted by age:** signatures, photos and messages after 90 days, stops and
-  what was handed over after 400 days, an address after two years without a
-  delivery.
+  what was handed over after 400 days, a van's fault 400 days after it was fixed,
+  an address after two years without a delivery.
 
 It never asks a phone where it is.
 

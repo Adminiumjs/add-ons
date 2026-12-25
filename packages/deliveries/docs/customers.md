@@ -10,7 +10,8 @@ order where it has one. You can switch off each one in the set-up.
 | The day is fixed | you release the round, or change the day or the window |
 | The van has left | the driver starts the round |
 | On its way | the driver presses *Drive there* at their stop |
-| Delivered | it is handed over; says to whom, or where it lies |
+| Delivered | it is handed over; says to whom, or where it lies, and how much of it if it was not all |
+| Nobody comes that day | you call a stop off or take it off its round after its day was told; has the same switch as *The day is fixed* |
 | We missed you today | it could not be delivered; names the new day once you set one |
 
 Somebody without a mail address hears nothing. Call them.
@@ -19,8 +20,8 @@ Somebody without a mail address hears nothing. Call them.
 
 Each mail has a link. It opens a page with four steps: being prepared, has a day,
 on its way, delivered. It says the day and the time window, how many stops come
-before theirs, what is in it, and your phone number. It changes while the van is
-out.
+before theirs, what is in it and how much of it was handed over, and your phone
+number. It changes while the van is out.
 
 It shows no name and no address of the customer, nothing about other customers, no
 name of the driver, no place where the van is, no photo and no amount. If a parcel
@@ -37,7 +38,8 @@ the link**. Good for somebody on the phone who has lost the mail.
 ## “Where is my order?”
 
 At the counter, open **Where is it** and type the number of the order. You read the
-same as the customer, and no name or address.
+same as the customer, and no name or address. A stop without an order number has
+one of its own that begins with S-.
 
 ## A text for your privacy notice
 
@@ -58,9 +60,10 @@ through another company, say so.
 ## Somebody wants their details removed
 
 Open their stop and press **Remove this person's details**. Name, address, phone,
-mail, notes, pictures and signatures go for good. What was delivered and when stays.
-Do it for each of their stops. The order in your shop keeps its own copy: remove it
-there too.
+mail, notes, pictures and signatures go for good, and so does the address book's
+note and pin for that door, unless another open stop needs them. What was
+delivered and when stays. Do it for each of their stops. The order in your shop
+keeps its own copy: remove it there too.
 
 ## What goes by itself
 
@@ -70,3 +73,4 @@ there too.
 | A stop, with name, address and who took it | 400 days |
 | A stop that was never delivered | it is called off after 60 days, then as above |
 | The address book: pin and note, no name | 2 years without a delivery |
+| A fault of a van, with who reported it | 400 days after it was fixed |

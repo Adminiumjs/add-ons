@@ -154,11 +154,14 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
       tell(t('day.made', '“{round}” is there.', { round: roundName(round) }));
     });
   };
+  // One round has one copy on a day; one whose copy broke off is offered again, and gone on with.
+  const before = acts.toCopy(data?.before ?? [], data?.rounds ?? [], day);
+  const goesOn = (data?.rounds ?? []).some((round) => round.copying && round.state === 'planning');
   const copy = (): void => {
     if (data === null || shop === null) return;
     void run(async () => {
-      const last = await loadStopsOf(ports, data.before);
-      const made = await acts.copyRounds(ports, shop, data.before, last, data.waiting, [...data.rounds, ...data.now], day, at);
+      const last = await loadStopsOf(ports, before);
+      const made = await acts.copyRounds(ports, shop, before, last, data.waiting, [...data.rounds, ...data.now], day, at);
       const count = made.matched + made.made;
       setDone({ words: t('day.copied', '{count, plural, one {# round is copied.} other {# rounds are copied.}}', { count: made.rounds.length }), more: t('day.copied.stops', '{count, plural, =0 {No order for the same doors waits yet.} one {# stop for the same door is on it.} other {# stops for the same doors are on them.}}', { count }) });
     });
@@ -168,8 +171,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
     go(dayPath(next), true);
   };
 
-  const before = data?.before ?? [];
-  const copyWords = t('day.copy', '{count, plural, one {Copy last {weekday}’s round} other {Copy last {weekday}’s rounds}}', { count: before.length, weekday: say.weekday(day) });
+  const copyWords = goesOn ? t('day.copy.goOn', 'Go on copying') : t('day.copy', '{count, plural, one {Copy last {weekday}’s round} other {Copy last {weekday}’s rounds}}', { count: before.length, weekday: say.weekday(day) });
   const actions = (
     <div className="dvo-row" style={{ gap: size === 'narrow' ? 6 : 10, flexShrink: 0 }}>
       <Look />
@@ -403,7 +405,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
                   onVan={(id) => void run(() => acts.changeRound(ports, round, { vehicle_id: id }))}
                   onDriver={(id) =>
                     void run(async () => {
-                      await acts.changeRound(ports, round, { driver_id: id });
+                      await acts.giveDriver(ports, shop, round, id);
                       const name = driverName(shop, id);
                       if (round.state !== 'planning' && name !== null) setDone({ words: t('shared.office.handed', '{name} has this round now.', { name: firstName(name) }), more: t('shared.office.handed.body', 'It is gone from the other phone. What is done stays done.') });
                     })

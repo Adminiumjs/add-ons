@@ -15,6 +15,8 @@ const CSS = `
 .dvo-row{display:flex;align-items:center;gap:10px}.dvo-wrap{flex-wrap:wrap}.dvo-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .dvo-grow{flex:1;min-width:0}.dvo-mut{color:var(--fg-muted)}.dvo-sub{color:var(--fg-subtle)}.dvo-small{font-size:12.5px}
 .dvo-cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvo-any{overflow-wrap:anywhere}.dvo-end{text-align:end}.dvo-nw{white-space:nowrap}
+/* A window over midnight names both its days: longer than a phone is wide. */
+.dvo-wraps .dvo-n{white-space:normal}
 .dvo-hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dvo-card{background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;box-shadow:var(--shadow);min-width:0}
 .dvo-card.strong{border:2px solid var(--accent)}.dvo-card.warn{border:2px solid var(--warn)}

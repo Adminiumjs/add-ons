@@ -92,6 +92,8 @@ export interface Stop {
   tries: number;
   pinWrong: boolean;
   pinNote: string;
+  /** Which copy of a round it was typed again for, and from which stop. */
+  copied: string | null;
   /** A person's details were removed from it. */
   emptied: boolean;
   createdAt: number | null;
@@ -124,6 +126,7 @@ export const stopIn = (row: DataRow): Stop => ({
   to: momentOf(row['window_to']) ?? momentOf(row['kept_to']),
   noWindow: momentOf(row['window_from']) === null && momentOf(row['kept_from']) !== null,
   sourceTable: idOf(row['source_table']),
+  copied: text(row['import_key']).startsWith('copy-') ? text(row['import_key']) : null,
   sourceRow: idOf(row['source_row']),
   changedAt: momentOf(row['changed_at']),
   recalled: yes(row['recalled']),
@@ -180,6 +183,9 @@ export interface Round {
   done: number;
   failed: number;
   endReason: string;
+  /** Which round it is a copy of, for which day; and whether that copy is not finished. */
+  copyKey: string | null;
+  copying: boolean;
 }
 
 export const roundIn = (row: DataRow): Round => ({
@@ -204,6 +210,8 @@ export const roundIn = (row: DataRow): Round => ({
   done: count(row['stops_done']) + count(row['stops_late']),
   failed: count(row['stops_failed']) + count(row['stops_left']),
   endReason: text(row['end_reason']),
+  copyKey: idOf(row['copy_key']),
+  copying: yes(row['copying']),
 });
 
 export interface Van {
@@ -413,6 +421,8 @@ export interface Shop {
   settings: Settings;
   vans: readonly Van[];
   drivers: readonly Driver[];
+  /** On the list by name alone: nobody signs in as them yet, so no round can be theirs. */
+  unsigned: readonly { id: string; name: string }[];
   depots: readonly Depot[];
   reasons: readonly Reason[];
   /** The days, windows and areas the shop keeps to. */
@@ -433,6 +443,7 @@ export function shopIn(rows: { clock?: MailClock;  settings: DataRow | null; veh
       return { id: text(row['id']), name: text(row['name']), maxStops: some(row['max_stops']), depotId: idOf(row['depot_id']), active: yes(row['active']), barred: yes(row['has_bar']), fault: fault === undefined ? null : { text: text(fault['text']), since: momentOf(fault['created_at']) } };
     }),
     drivers: rows.drivers.filter((row) => idOf(row['user_id']) !== null).map((row) => ({ userId: text(row['user_id']), name: text(row['name']), active: yes(row['active']), days: text(row['days']), awayFrom: dayOf(row['away_from']), awayTo: dayOf(row['away_to']) })),
+    unsigned: rows.drivers.filter((row) => idOf(row['user_id']) === null && yes(row['active'])).map((row) => ({ id: text(row['id']), name: text(row['name']) })),
     depots: rows.depots.map((row) => ({ id: text(row['id']), name: text(row['name']), place: placeOf(row['place']), active: yes(row['active']) })),
     reasons: rows.reasons.map((row) => {
       let names: unknown = row['names'];

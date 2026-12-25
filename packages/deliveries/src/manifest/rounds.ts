@@ -8,7 +8,7 @@
  * for the office who it was.
  */
 import { HAS_GONE } from '../shared/stages.ts';
-import { all, choice, createdAt, day, empty, en, fk, int, isLate, moment, pk, stamped, becomes, text, worked, type Doc } from './build.ts';
+import { all, bool, choice, createdAt, day, empty, en, fk, int, isLate, moment, pk, stamped, becomes, text, worked, type Doc } from './build.ts';
 
 /** Hours after which a finished round leaves the driver's phone, and after which a forgotten one is closed. */
 export const CLOSED_AFTER_HOURS = 12;
@@ -85,6 +85,9 @@ export const runs: Doc = {
     // Missed or left open here, and off this round since: they were on it all the same.
     int('stops_left', 'Not delivered, and off it since', { nullable: true, rules: { rollup: { from: 'stops', via: 'left_run_id', sum: 'left_missed' } } }),
     int('stops_late', 'Delivered, as was said once it was over', { nullable: true, rules: { rollup: { from: 'stops', via: 'left_run_id', sum: 'left_done' } } }),
+    // A round of last week has one copy on a day, and one that broke off half way is gone on with.
+    text('copy_key', 'Copy of', 64, { nullable: true, unique: true }),
+    bool('copying', 'Not copied to the end', false),
     text('end_reason', 'Ended before every stop was answered for, because', 300, empty),
     worked('may_end', 'May be ended', { if: [{ gt: [{ coalesce: ['stops_open', 0] }, 0] }, { if: [{ isNull: 'end_reason' }, 0, 1] }, 1] }),
     /**

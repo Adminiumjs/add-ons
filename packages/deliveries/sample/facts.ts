@@ -98,7 +98,7 @@ export function pinOf(line1: string, postcode: string): { lat: number; lng: numb
 
 /** How a stop ended, or that it has not. `ago`: minutes before the sample is added; on a day long past, minutes after the van left. */
 export type End =
-  | { how: 'door' | 'neighbour' | 'counter'; at: number; to?: string; heard?: number }
+  | { how: 'door' | 'neighbour' | 'counter'; at: number; to?: string; heard?: number; lacks?: { good: Good; amount: number } }
   | { how: 'left'; at: number; place?: 'garage' | 'terrace' | 'shed'; where?: Words }
   | { how: 'failed'; at: number; reason: string; note?: Words; then?: { how: 'door' | 'counter'; at: number } | 'cancelled' }
   /** Handed over, and taken back by its driver a few minutes later. */
@@ -107,7 +107,7 @@ export interface Stop {
   name: string;
   line1: string;
   postcode: string;
-  /** The number of the order; a firm without one is called by its name. */
+  /** The number of the order. */
   ref: string;
   things: readonly (readonly [number, Good])[];
   /** Hours of the day, where a time was agreed; for the round on the road, hours from now. */
@@ -133,30 +133,30 @@ export const NORTH: readonly Stop[] = [
   stop('Greta Feldhus', 'Salbeiweg 3', '37170', 1021, '1*small 1*bread', door(312)),
   stop('Familie Osterkamp', 'Salbeiweg 18', '37170', 1022, '1*big 1*eggs', door(289)),
   stop('Nils Brackmann', 'Minzweg 5', '37194', 1024, '1*small', { end: { how: 'left', at: 261, place: 'garage' } }),
-  stop('Hofladen Kettler', 'Am Kressebach 1', '37194', 'Kettler', '4*apples', { mail: false, open: '46.00', ...door(224, 'Herr Tiede') }),
+  stop('Hofladen Kettler', 'Am Kressebach 1', '37194', 1025, '4*apples', { mail: false, open: '46.00', ...door(224, 'Herr Tiede') }),
   stop('Sofie Lindhorst', 'Kornradenweg 9', '37194', 1026, '1*small 1*cheese', door(190)),
   stop('Familie Özkan', 'Thymianweg 12', '37170', 1028, '1*big 6*juice', door(158)),
   stop('Tom Reinders', 'Thymianweg 31', '37170', 1029, '1*small 1*honey', { end: { how: 'left', at: 120, where: SAID.bench } }),
   stop('Jana Pohl', 'Erbsenpfad 4', '37170', 1031, '1*small 1*bread', { end: { how: 'failed', at: 91, reason: 'nobody_there' } }),
   stop('Familie Reuter', 'Erbsenpfad 22', '37170', 1033, '1*big 1*potatoes', { end: { how: 'neighbour', at: 75, to: 'Herr Kolbe', heard: 48 } }),
   stop('Karin Stolte', 'Bohnenstieg 6', '37170', 1035, '1*small 1*eggs', door(38)),
-  stop('Kita Regenbogen', 'Lerchenbogen 2', '37170', 'Regenbogen', '3*apples 2*potatoes', { mail: false, ...door(9, 'Frau Senger') }),
+  stop('Kita Regenbogen', 'Lerchenbogen 2', '37170', 1036, '3*apples 2*potatoes', { mail: false, ...door(9, 'Frau Senger') }),
   stop('Anna Berger', 'Ahornbogen 7', '37170', 1042, '1*big 1*eggs 6*juice', { note: SAID.bell, onWay: true }),
   stop('Oliver Brandt', 'Dinkelbogen 15', '37170', 1047, '1*small 1*bread', { note: SAID.garage }),
-  stop('Café Morgenrot', 'Alte Kelterei 3', '37170', 'Morgenrot', '3*apples 1*leeks', { mail: false, open: '38.40' }),
+  stop('Café Morgenrot', 'Alte Kelterei 3', '37170', 1048, '3*apples 1*leeks', { mail: false, open: '38.40' }),
   stop('Mira Novak', 'Am Bienenstand 11', '37170', 1051, '1*small 1*bread', { window: [0, 2] }),
   stop('Yusuf Demir', 'Möhrenkamp 8', '37170', 1053, '1*big', { phone: false }),
   stop('Peter Lang', 'Möhrenkamp 27', '37170', 1039, '1*big 1*honey', { called: true }),
   stop('Familie Sander', 'Am Schlehenhang 5', '37181', 1055, '1*big 1*eggs 1*bread', { window: [1, 3] }),
   stop('Ida Wessel', 'Zum Apfelgarten 14', '37181', 1056, '1*small'),
-  stop('Teestube Sandkorn', 'Mühlgrabenstieg 1', '37181', 'Sandkorn', '1*apples 6*juice', { mail: false }),
+  stop('Teestube Sandkorn', 'Mühlgrabenstieg 1', '37181', 1057, '1*apples 6*juice', { mail: false }),
   stop('Bruno Falk', 'Mühlgrabenstieg 19', '37181', 1058, '1*small 1*cheese', { window: [1, 3] }),
   stop('Hanne Dierks', 'Rhabarberweg 3', '37181', 1059, '1*small 1*bread'),
   stop('Familie Kowalski', 'Selleriestieg 10', '37170', 1061, '1*big 1*eggs', { window: [2, 4] }),
-  stop('Genossenschaft für gemeinsames Wohnen am Sollingrand Uslar eG', 'Bürgermeister-Quittenbaum-Chaussee 118', '37170', 'Sollingrand', '2*big 12*juice 5*potatoes', { mail: false, note: SAID.common }),
+  stop('Genossenschaft für gemeinsames Wohnen am Sollingrand Uslar eG', 'Bürgermeister-Quittenbaum-Chaussee 118', '37170', 1060, '2*big 12*juice 5*potatoes', { mail: false, note: SAID.common }),
 ];
 
-/** Back in the yard: two not delivered, one its driver took back, one the office had called back. */
+/** Back in the yard: two not delivered, one that lacked two bottles, one its driver took back, one the office had called back. */
 export const SOUTH_LEFT = 352;
 export const SOUTH_BACK = 52;
 export const SOUTH: readonly Stop[] = [
@@ -170,7 +170,7 @@ export const SOUTH: readonly Stop[] = [
   stop('Karl Ebeling', 'Bohnenstieg 9', '37176', 1069, '1*small', door(214)),
   stop('Rieke Probst', 'Möhrenkamp 14', '37176', 1070, '1*big 1*eggs', { end: { how: 'doubt', at: 199, back: 192, words: SAID.wrongDoor } }),
   stop('Anton Uhde', 'Thymianweg 25', '37176', 1071, '1*small 1*bread', { end: { how: 'neighbour', at: 183, to: 'Frau Gerke' } }),
-  stop('Selma Quast', 'Dinkelbogen 29', '37186', 1072, '1*big', door(162)),
+  stop('Selma Quast', 'Dinkelbogen 29', '37186', 1072, '1*big 6*juice', { end: { how: 'door', at: 162, lacks: { good: 'juice', amount: 2 } } }),
   stop('Gero Lohse', 'Erbsenpfad 34', '37186', 1073, '1*small 1*honey', { end: { how: 'failed', at: 146, reason: 'wrong_address', note: SAID.moved } }),
   stop('Tilda Hillebrecht', 'Am Bienenstand 6', '37186', 1074, '1*big 1*potatoes', { end: { how: 'left', at: 129, place: 'shed' } }),
   stop('Malik Jordan', 'Ahornbogen 19', '37186', 1075, '1*small 1*eggs', { called: true }),
@@ -187,7 +187,7 @@ export const NEXT: readonly Stop[] = [
   stop('Jan Mertens', 'Am Kressebach 12', '37194', 1089, '1*big 6*juice'),
   stop('Ralf Kessler', 'Selleriestieg 4', '37139', 1092, '1*small 1*bread'),
   stop('Cem Aksoy', 'Rhabarberweg 14', '37170', 1086, '1*small 1*bread', { window: [8, 10] }),
-  stop('Hofcafé Drei Birnen', 'Kornradenweg 2', '37194', 'Drei Birnen', '1*small 1*potatoes', { mail: false, open: '27.60' }),
+  stop('Hofcafé Drei Birnen', 'Kornradenweg 2', '37194', 1090, '1*small 1*potatoes', { mail: false, open: '27.60' }),
   stop('Familie Nguyen', 'Thymianweg 8', '37139', 1093, '1*big 1*eggs'),
   stop('Swantje Rabe', 'Am Schlehenhang 16', '37181', 1094, '1*small 1*cheese', { window: [9, 11] }),
   stop('Doris Pape', 'Lerchenbogen 9', '37170', 1087, '1*big 1*eggs'),
@@ -200,7 +200,7 @@ export const WAITING: readonly Stop[] = [
   stop('Familie Çelik', 'Minzweg 41', '37170', 1098, '1*small 1*bread', { day: 'next' }),
   stop('Hartmut Dreyer', 'Erbsenpfad 13', '37170', 1099, '1*big', { day: 'next', pin: 'town' }),
   stop('Ina Eggers', 'Am Rübenacker 5', '37170', 1100, '1*small 1*cheese', { day: 'next' }),
-  stop('Weinstube Rebgarten', 'Alte Kelterei 12', '37176', 'Rebgarten', '2*apples 1*leeks', { day: 'next', mail: false }),
+  stop('Weinstube Rebgarten', 'Alte Kelterei 12', '37176', 1101, '2*apples 1*leeks', { day: 'next', mail: false }),
   stop('Joost Fehling', 'Dinkelbogen 2', '37176', 1102, '1*small', { day: 'next' }),
   stop('Mona Grewe', 'Lerchenbogen 33', '37181', 1103, '1*small 1*potatoes', { day: 'next', pin: 'none' }),
   stop('Familie Hoang', 'Möhrenkamp 16', '37181', 1104, '1*big 6*juice', { day: 'next' }),
@@ -209,7 +209,7 @@ export const WAITING: readonly Stop[] = [
   stop('Anke Lüders', 'Am Bienenstand 20', '37170', 1107, '1*small 1*bread', { day: 'later' }),
   stop('Familie Mönch', 'Pastinakenweg 35', '37170', 1108, '1*big 1*eggs', { day: 'later', pin: 'town' }),
   stop('Rosa Nehring', 'Selleriestieg 28', '37176', 1109, '1*small', { day: 'later' }),
-  stop('Kita Kleine Füchse', 'Kornradenweg 24', '37181', 'Kleine Füchse', '4*apples 1*potatoes', { day: 'later', mail: false }),
+  stop('Kita Kleine Füchse', 'Kornradenweg 24', '37181', 1110, '4*apples 1*potatoes', { day: 'later', mail: false }),
   stop('Detlef Orth', 'Rhabarberweg 19', '37186', 1111, '1*small', { day: 'later', pin: 'none' }),
   stop('Samira Haddad', 'Am Schlehenhang 7', '37186', 1112, '1*big', { day: 'later', window: [14, 17] }),
   stop('Familie Petzold', 'Mühlgrabenstieg 22', '37586', 1113, '1*big 1*honey', { day: 'later', pin: 'town' }),

@@ -10,12 +10,19 @@ Read [Agree this first](agree-first.md) before you invite a driver.
 1. **Business and depot.** The name and phone your customers read, and the
    address where the vans are loaded. Set the pin if it says that only the middle
    of the town is known. Only you see the depot.
+   **Check the time zone here once.** Mails say times by the zone set in Adminium,
+   under *Data connections*, *Regional settings*; the owner sets it. If nobody has,
+   or if it is another than the one on your computer, customers would read wrong
+   hours. So no round can be released until the two agree.
 2. **Vans and drivers.** A van needs a name. A driver needs a mail address: press
    **Invite a driver**, and they set their own password. If you drive too, press
-   **I drive myself**.
+   **I drive myself**. Somebody who is only a name on the list cannot be given a
+   round yet: invite them first. Is a driver away? Say from when until when. There
+   is no field for the reason, and the dates are cleared once they are back.
 3. **Proof.** What a driver writes down at the door: the name of whoever took it,
    or a signature. And for a parcel that is left somewhere: a photo, or a note.
-4. **Messages.** Up to five mails to a customer. Switch off what you don't want.
+4. **Messages.** Five switches for the mails to a customer. Switch off what you
+   don't want.
 5. **Maps and addresses.** With map pictures on, another company's server sees
    which part of the map somebody looks at. Off, everything still works, only
    without the picture under the pins.
@@ -50,7 +57,8 @@ three are under *Server settings*: press your picture at the top right.
 - **From a list.** *Bring a list* reads a file from your shop, your till or a
   spreadsheet. You see every line before anything is written, and the same list
   twice does no harm.
-- **By hand.** *New stop* on the day board.
+- **By hand.** *New stop* on the day board. Without an order number, a stop gets
+  one of its own, such as S-128.
 
 **Pins.** Adminium knows towns, not streets. Until an address has a pin, the
 middle of its town is used, and the stop is marked *Town only*. Set the pin once

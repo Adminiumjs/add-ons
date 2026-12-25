@@ -23,7 +23,8 @@ Look at your phone only when the van stands still.
 
 ## When something is different
 
-- **Something missing or damaged?** Say so before you tap who took it.
+- **Something missing or damaged?** Say so before you tap who took it. If nothing
+  at all is handed over, the phone does not ask who took it, only why.
 - **Tapped wrong?** Press *Wrong? Correct it* right after, or open the stop again.
 - **“Do not deliver”:** bring it back with you.
 - **The pin is wrong?** Open the stop, press *This pin is wrong* and write where it

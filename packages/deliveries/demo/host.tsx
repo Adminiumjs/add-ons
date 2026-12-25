@@ -276,7 +276,7 @@ const answers = (path: string, payload?: unknown): unknown => {
   const [at] = path.split('?');
   switch (at) {
     case '/api/v1/add-ons/deliveries/kit':
-      return { data: { connectionId: 'demo', currency: 'EUR', hosts: [], tables: { stops: { id: 'stops' } } } };
+      return { data: { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, timeZoneGuessed: false, connectionId: 'demo', currency: 'EUR', hosts: [], tables: { stops: { id: 'stops' } } } };
     case '/api/v1/bootstrap':
       return { data: { user: { id: me().id, name: me().name }, systemActions: [], maps: { enabled: true } } };
     case '/api/v1/system/info':

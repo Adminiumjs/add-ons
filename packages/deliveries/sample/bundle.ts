@@ -72,9 +72,11 @@ function base(one: Stop, created: Row): Row {
     created_at: created,
   };
 }
+const lacksOf = ({ end }: Stop): { good: string; amount: number } | undefined => (end !== undefined && 'lacks' in end ? end.lacks : undefined);
 function add(label: string, one: Stop, created: Row, more: Row): void {
   stops.push({ '@label': label, ...base(one, created), ...more });
-  for (const [quantity, good] of one.things) items.push({ stop_id: ref(label), name: say(GOODS[good]), quantity, created_at: created });
+  const lacks = lacksOf(one);
+  for (const [quantity, good] of one.things) items.push({ stop_id: ref(label), name: say(GOODS[good]), quantity, ...(lacks?.good === good ? { short: lacks.amount } : {}), created_at: created });
 }
 
 /** On a round that is out or was: `at` says when something happened, in the minutes the facts count in. */
@@ -125,11 +127,14 @@ function ride(trip: Trip, one: Stop, position: number, before: number | null): v
   const open = { settings_id: ref('settings') };
   const onWay = (at: number): Row => ({ on_way_said_at: trip.at(trip.later(at, -7)), on_way_at: trip.at(trip.later(at, -7)) });
 
+  /** What came of so many things, where it was not all of them. */
+  const all = one.things.reduce((sum, [quantity]) => sum + quantity, 0);
+  const lacks = lacksOf(one)?.amount ?? 0;
   if (one.called === true) {
     const at = trip.called;
     // It counts those before it as they stood when it was called back, and no further: nobody waits for it any more.
     const still = trip.stops.slice(0, position - 1).filter((other) => other.end === undefined || trip.isBefore(at, other.end.at)).length;
-    add(label, one, trip.created, { ...row, ...open, ...(trip.back === null ? { state: 'planned' } : { state: 'withdrawn', closes_at: trip.back }), recalled: true, changed_at: trip.at(at), before: Math.min(still, MANY_AHEAD) });
+    add(label, one, trip.created, { ...row, ...open, ...(trip.back === null ? { state: 'planned' } : { state: 'withdrawn', closes_at: trip.back }), recalled: true, told_off: 'said', changed_at: trip.at(at), before: Math.min(still, MANY_AHEAD) });
     return;
   }
   if (end === undefined) {
@@ -143,7 +148,7 @@ function ride(trip: Trip, one: Stop, position: number, before: number | null): v
   if (end.how === 'failed') {
     const missed = { outcome: end.reason, ended_how: end.reason, ended_at: at, ended_heard_at: at };
     if (end.then === undefined) add(label, one, trip.created, { ...shown, ...open, state: 'failed', ...missed });
-    else if (end.then === 'cancelled') add(label, one, trip.created, { ...shown, ...open, state: 'cancelled', ...missed, closes_at: trip.at(trip.later(end.at, 1440)) });
+    else if (end.then === 'cancelled') add(label, one, trip.created, { ...shown, ...open, state: 'cancelled', told_off: 'said', ...missed, closes_at: trip.at(trip.later(end.at, 1440)) });
     else {
       const got = trip.at(end.then.at);
       add(label, one, trip.created, { ...shown, ...open, state: 'delivered', outcome: end.then.how, ended_how: end.then.how, ended_at: got, ended_heard_at: got, closes_at: got, told_delivered: mail });
@@ -169,7 +174,7 @@ function ride(trip: Trip, one: Stop, position: number, before: number | null): v
     ...shown,
     ...open,
     state: 'delivered',
-    outcome: end.how,
+    outcome: lacks === 0 ? end.how : `${String(all - lacks)}/${String(all)}`,
     ended_how: end.how === 'left' && end.place !== undefined ? `left_${end.place}` : end.how,
     ...(end.how === 'left' && end.where !== undefined ? { left_note: say(end.where) } : {}),
     ended_at: at,
@@ -249,7 +254,7 @@ const faults: Row[] = [
   { vehicle_id: ref('van-green'), text: say(FAULTS.light), state: 'fixed', raised_by: accountOf('emre'), raised_name: DRIVERS.emre.name, fixed_at: { '@day': -16, '@time': '16:30' }, fixed_name: OFFICE, fixed_note: say(FAULTS.lightFixed), created_at: { '@day': -17, '@time': '14:05' } },
   { vehicle_id: ref('van-white'), text: say(FAULTS.door), state: 'open', raised_by: accountOf('ruth'), raised_name: DRIVERS.ruth.name, created_at: ago(SOUTH_BACK - 4) },
 ];
-const drivers = (Object.keys(DRIVERS) as Driver[]).map((who): Row => ({ user_id: accountOf(who), name: DRIVERS[who].name, phone: DRIVERS[who].phone, ...(who === 'piet' ? { away_from: { '@day': -1 }, away_to: { '@day': 3 } } : {}), ...longAgo }));
+const drivers = (Object.keys(DRIVERS) as Driver[]).map((who): Row => ({ user_id: accountOf(who), name: DRIVERS[who].name, phone: DRIVERS[who].phone, ...(who === 'piet' ? { presence: 'away', away_from: { '@day': -1 }, away_to: { '@day': 3 } } : {}), ...longAgo }));
 /** What the shop has learned of a door, for whoever types a stop there again. */
 const addresses = NORTH.filter((one) => one.note === SAID.bell || one.note === SAID.garage).map((one): Row => ({ address_key: `${one.postcode}${one.line1.replaceAll(" ", "").toUpperCase()}`, place: pinOf(one.line1, one.postcode), note: say(one.note!), set_by: OFFICE, last_used_at: LAST_NIGHT.placed }));
 

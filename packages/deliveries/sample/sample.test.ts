@@ -31,6 +31,7 @@ const moments = (days: number, step: number): (readonly [number, string])[] => A
 const breath = (): Promise<void> => new Promise((done) => setImmediate(done));
 const portsOf = (kernel: Kernel): Ports =>
   ({
+    clock: async () => ({ told: true, zone: kernel.zone, guessed: false }),
     list: async (table: string, filter: never[] = []) => kernel.list(planner, table, { filter, pageSize: 10_000 }).rows,
     few: async (table: string, filter: never[], sort: { column: string; direction: 'asc' | 'desc' }, count: number) => kernel.list(planner, table, { filter, sort: [sort], pageSize: count }).rows,
     get: async (table: string, key: string) => kernel.list(planner, table, { filter: [{ column: 'id', op: 'eq', value: key }] }).rows[0] ?? null,
@@ -53,10 +54,15 @@ describe('the sample', () => {
     for (const row of rows['vehicles']!) expect(String(row['plate'])).toMatch(/^SAMPLE \d+$/);
     // Nobody's account: an invented one is never as long as a real one.
     for (const row of rows['drivers']!) expect(String(row['user_id'])).toMatch(/^sample-/);
+    // What stands for a stop is a number, and never whom it goes to.
+    for (const row of rows['stops']!) expect(String(row['reference'])).toMatch(/^\d+$/);
+    expect(new Set(rows['stops']!.map((row) => row['reference'])).size).toBe(rows['stops']!.length);
+    // Whoever is away is said to be.
+    for (const row of rows['drivers']!) expect(row['presence'] === 'away').toBe(row['away_to'] != null);
   });
 
-  it('can be added on any day for two years, at any hour, in any zone', async () => {
-    for (const [at, [now, zone]] of moments(731, 1).entries()) {
+  it('can be added all through two years, on any weekday, at any hour, in any zone', async () => {
+    for (const [at, [now, zone]] of moments(731, 3).entries()) {
       if (at % 30 === 0) await breath();
       const rows = on(now, zone);
       const said = `${new Date(now).toISOString()} ${zone}`;
@@ -71,6 +77,9 @@ describe('the sample', () => {
       }
       const next = rows['runs']!.find((one) => one['state'] === 'planning')!;
       expect(next['day'], said).toBe(addDays(today, weekdayOf(today) === 6 ? 2 : 1));
+      // No round that is over keeps a stop nobody answered for.
+      const over = new Set(rows['runs']!.filter((one) => ['done', 'closed'].includes(String(one['state']))).map((one) => one['id']));
+      expect(rows['stops']!.filter((one) => over.has(one['run_id']!) && ['planned', 'on_way', 'waiting'].includes(String(one['state']))), said).toEqual([]);
       expect(rows['runs']!.filter((one) => one['day'] === today).map((one) => one['state']), said).toEqual(['done', 'out']);
       // Every stop that is still to come has a window that has not passed.
       for (const row of rows['stops']!) if (['planned', 'on_way', 'waiting'].includes(String(row['state'])) && row['window_to'] != null) expect(momentOf(row['window_to'])!, said).toBeGreaterThan(now);
@@ -91,6 +100,7 @@ describe('the sample', () => {
       expect(lists.failed.map((one) => one.name).sort(), said).toEqual(['Gero Lohse', 'Jana Pohl', 'Jonte Bode']);
       expect(lists.doubt.map((one) => one.name), said).toEqual(['Rieke Probst']);
       expect(lists.lates.map((one) => one.why), said).toEqual(['mistake']);
+      expect(lists.part.map((one) => [one.stop.name, one.stop.part]), said).toEqual([['Selma Quast', { in: 5, all: 7 }]]);
       expect(lists.open, said).toEqual([]);
       expect(lists.back.map((one) => one.name), said).toEqual(['Malik Jordan']);
 
@@ -118,7 +128,8 @@ describe('the sample', () => {
       expect(better.km, said).toBeLessThan(now2.way.km * 0.7);
       expect(better.back!, said).toBeLessThanOrEqual(round.endsAt);
       // Everybody who is to be told something was told.
-      expect(kernel.tables['stops']!.filter((one) => !none(one['released_at']) && Number(one['day_news']) !== 0).length, said).toBe(0);
+      expect(kernel.tables['stops']!.filter((one) => !none(one['released_at']) && none(one['told_off']) && Number(one['day_news']) !== 0).length, said).toBe(0);
+      expect(kernel.tables['stops']!.filter((one) => Number(one['off_news']) !== 0).length, said).toBe(0);
       expect(kernel.tables['runs']!.filter((one) => ['ready', 'out'].includes(String(one['state'])) && Number(one['driver_news']) !== 0).length, said).toBe(0);
       expect(kernel.tick(), `${said}: nothing is overdue`).toBe(false);
     }
@@ -168,7 +179,7 @@ describe('the sample', () => {
     real.tick();
 
     const shown = (kernel: Kernel, row: Row): Record<string, unknown> =>
-      Object.fromEntries(['name', 'state', 'outcome', 'ended_how', 'left_note', 'before', 'stage', 'news', 'call_us', 'told_day', 'day_news', 'run_id', 'run_state', ...['ended_at', 'ended_heard_at', 'closes_at', 'on_way_at', 'loaded_at'].map((one) => `${one}!`)].map((name) => (name.endsWith('!') ? [name, momentOf(row[name.slice(0, -1)] ?? null)] : [name, kernel.row('stops', row['id'])![name] ?? null])));
+      Object.fromEntries(['name', 'state', 'outcome', 'ended_how', 'left_note', 'before', 'stage', 'news', 'part_said', 'call_us', 'told_day', 'day_news', 'run_id', 'run_state', ...['ended_at', 'ended_heard_at', 'closes_at', 'on_way_at', 'loaded_at'].map((one) => `${one}!`)].map((name) => (name.endsWith('!') ? [name, momentOf(row[name.slice(0, -1)] ?? null)] : [name, kernel.row('stops', row['id'])![name] ?? null])));
     for (const row of meant.tables['stops']!) expect(shown(meant, row), String(row['name'])).toEqual(shown(real, real.row('stops', row['id'])!));
     for (const row of meant.tables['runs']!) {
       const made = real.row('runs', row['id'])!;

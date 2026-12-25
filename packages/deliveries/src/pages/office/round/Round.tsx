@@ -149,7 +149,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
   };
   const setDriver = (user: string | null): void =>
     void run(async () => {
-      await acts.changeRound(ports, round, { driver_id: user });
+      await acts.giveDriver(ports, shop, round, user);
       const next = driverName(shop, user);
       if (!planning && next !== null) setDone({ words: t('shared.office.handed', '{name} has this round now.', { name: firstName(next) }), more: t('shared.office.handed.body', 'It is gone from the other phone. What is done stays done.') });
     });

@@ -11,8 +11,8 @@ yet.
 | Page | What waits for you |
 |---|---|
 | Day board | *South* is finished, *North* is out with half its stops done; tomorrow's *Extra round* has twelve stops in a poor order; eighteen more stops have no round |
-| Extra round | press *Suggested order*: it brings every stop into its window; then *Release* |
-| Not finished | a handover nobody is sure of, three that did not work out, one order that was called back |
+| Extra round | press *Suggested order*: it brings every stop into its window; then *Release*. If Adminium's time zone is not set yet, it says so there |
+| Not finished | a handover nobody is sure of, three that did not work out, one where two bottles lacked (press *Bring the rest*), one order that was called back |
 | Vans | an inspection that is due soon, a van above 2.8 t, a sliding door that sticks |
 | Where is it | ask for number 1042: it is on its way |
 | My round | nothing, until you give yourself a round (below) |
@@ -22,7 +22,8 @@ yourself. Then open *North* on the day board, choose yourself as its driver, and
 look at *My round* on your phone.
 
 The three drivers of the sample are names without an account. They drive the rounds
-that are here, but Adminium refuses to give them another one: choose yourself.
+that are here. Give one of them another round, and the page says that they have no
+sign-in yet: choose yourself.
 
 It is one day. By the day after tomorrow its rounds are over and Adminium closes
 them. For a fresh day, remove the sample and add it again.

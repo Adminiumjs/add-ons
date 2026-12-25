@@ -9,8 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import * as acts from '../pages/office/common/acts.ts';
 import { findStops, loadDay, loadRound, loadShop, loadStop, loadStopsOf, loadUnfinished } from '../pages/office/common/load.ts';
-import { refusalOf, type Ports, type Values } from '../pages/office/common/ports.ts';
-import { inOrder, stopIn, type Round, type Shop, type Stop } from '../pages/office/common/rows.ts';
+import { Refusal, refusalOf, type Ports, type Values } from '../pages/office/common/ports.ts';
+import { inOrder, roundIn, stopIn, type Round, type Shop, type Stop } from '../pages/office/common/rows.ts';
 import { momentIn, timeAt } from '../pages/office/common/time.ts';
 import { lineOf, suggested, walked } from '../pages/office/common/way.ts';
 import { Caller, ENGINES, type Row, until } from './harness.ts';
@@ -352,6 +352,10 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     expect(next.before.map((one) => one.id)).toContain(round.id);
     const copied = await acts.copyRounds(planner!, shop, [last.round], last.stops, next.waiting.filter((one) => one.id === same.id), next.rounds, day, when);
     expect(copied).toMatchObject({ matched: 1, made: 0 });
+    // Pressed again, it is there already.
+    expect(acts.toCopy([last.round], (await loadDay(planner!, day, TODAY)).rounds, day)).toEqual([]);
+    expect(await acts.copyRounds(planner!, shop, [last.round], last.stops, [], [], day, when)).toEqual({ rounds: [], matched: 0, made: 0 });
+    await planner!.update('runs', copied.rounds[0]!.id, { copy_key: null });
     const bare = await acts.copyRounds(planner!, shop, [last.round], last.stops, [], [...next.rounds, ...copied.rounds], day, when);
     expect(bare).toMatchObject({ matched: 0, made: 1 });
     // The van and the driver are with the first copy at that hour.
@@ -359,6 +363,62 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     const made = (await loadRound(planner!, bare.rounds[0]!.id))!;
     expect(made.stops[0]).toMatchObject({ name: 'Every week', wantedDay: day, from: old.from! + 7 * DAY });
     expect(made.items.map((one) => [one.name, Number(one.quantity)])).toEqual([['Large box', 2]]);
+  });
+
+  it('goes on with a copy that broke off, and makes no second one', async () => {
+    const day = dayOf(NOW + 7 * DAY);
+    const old = [await typed({ name: 'First again', line1: 'Abbruchweg 1', day: TODAY }), await typed({ name: 'Second again', line1: 'Abbruchweg 2', day: TODAY })];
+    for (const one of old) for (const name of ['Large box', 'Bread']) await planner!.create('stop_items', { stop_id: Number(one.id), name, quantity: 1 });
+    const [last] = [(await loadRound(planner!, (await roundWith(TODAY, NOW + 30 * HOUR, null, old)).id))!];
+    /** The office's way in, gone after so many saves. */
+    const gone = (saves: number): Ports => {
+      let left = saves;
+      const through = <In extends readonly unknown[], Out>(act: (...given: In) => Promise<Out>) => async (...given: In): Promise<Out> => {
+        if ((left -= 1) < 0) throw new Refusal({ code: 'RATE_LIMITED', message: '' });
+        return act(...given);
+      };
+      return { ...planner!, create: through(planner!.create), update: through(planner!.update), changeEach: through(planner!.changeEach) };
+    };
+    const press = async (ports: Ports) => {
+      const now = await loadDay(planner!, day, TODAY);
+      return acts.copyRounds(ports, shop, [last.round], last.stops, now.waiting, now.rounds, day, when);
+    };
+    const copies = async () => (await planner!.list('runs', [{ column: 'copy_key', op: 'eq', value: `${last.round.id}|${day}` }])).map(roundIn);
+    // The round alone; a stop with one of its two things; both of them, and neither on the round.
+    for (const saves of [1, 2, 3]) {
+      expect(await said(press(gone(saves)))).toBe('RATE_LIMITED');
+      expect((await copies()).map((one) => one.copying)).toEqual([true]);
+      expect(acts.toCopy([last.round], (await loadDay(planner!, day, TODAY)).rounds, day)).toHaveLength(1);
+    }
+    expect((await press(planner!)).rounds).toHaveLength(1);
+    const [copy, ...more] = await copies();
+    expect([copy!.copying, more]).toEqual([false, []]);
+    const there = (await loadRound(planner!, copy!.id))!;
+    expect(there.stops.map((one) => [one.name, one.position]).sort()).toEqual([['First again', 1], ['Second again', 2]]);
+    expect(there.items.map((one) => one.name).sort()).toEqual(['Bread', 'Bread', 'Large box', 'Large box']);
+    expect((await loadDay(planner!, day, TODAY)).waiting.filter((one) => one.name.endsWith(' again'))).toEqual([]);
+    // Dropped, it can be copied anew.
+    await acts.takeStopsOff(planner!, there.stops);
+    await acts.dropRound(planner!, copy!);
+    expect(acts.toCopy([last.round], (await loadDay(planner!, day, TODAY)).rounds, day)).toHaveLength(1);
+  });
+
+  it('says who has no sign-in, and leaves the round as it was', async () => {
+    const round = await roundWith(TODAY, NOW + 40 * HOUR, null, []);
+    const named = await b.as(b.planner).make('drivers', { name: 'Karl' });
+    const now = await loadShop(planner!);
+    const [entry] = now.unsigned.filter((one) => one.name === 'Karl');
+    expect(entry?.id).toBe(String(named['id']));
+    await expect(acts.giveDriver(planner!, now, round, `${acts.UNSIGNED}${entry!.id}`)).rejects.toMatchObject({ name: 'NoSignIn', who: 'Karl' });
+    // One whose account is not here any more, or never was: the sample's drivers.
+    const [one] = now.drivers;
+    const left = { ...now, drivers: [...now.drivers, { ...one!, userId: 'sample-karl', name: 'Karla' }] };
+    await expect(acts.giveDriver(planner!, left, round, 'sample-karl')).rejects.toMatchObject({ name: 'NoSignIn', who: 'Karla' });
+    // A copy of a round of theirs keeps its van.
+    const again = await acts.newRound(planner!, now, [], TODAY, '', NOW + 50 * HOUR, { vanId: round.vanId, driverId: 'sample-karl' });
+    expect([again.vanId, again.driverId]).toEqual([round.vanId, null]);
+    expect((await loadRound(planner!, round.id))!.round.driverId).toBeNull();
+    for (const each of [round, again]) await acts.dropRound(planner!, each);
   });
 
   it('answers the phone without a name, an address or a number of anybody', async () => {

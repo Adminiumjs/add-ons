@@ -23,6 +23,15 @@ export class Meanwhile extends Error {
     this.name = 'Meanwhile';
   }
 }
+/** Whoever was to drive cannot sign in here: they have no account yet, or none any more. */
+export class NoSignIn extends Error {
+  readonly who: string;
+  constructor(who: string) {
+    super('no sign-in');
+    this.who = who;
+    this.name = 'NoSignIn';
+  }
+}
 const MOVED = new Set(['STATE_MOVE_REFUSED', 'ROW_CHANGED', 'WRITE_CONFLICT', 'NOT_FOUND', 'CONFLICT']);
 export const movedOn = (error: DataError | undefined): boolean => error !== undefined && MOVED.has(error.code);
 
@@ -180,17 +189,20 @@ export const nextNumber = (rounds: readonly Pick<Round, 'id' | 'day' | 'number'>
   return Math.max(there.length, ...there.map((one) => one.number ?? 0)) + 1;
 };
 /** `name` is what somebody typed; empty where nobody did. */
-export async function newRound(ports: Ports, shop: Shop, rounds: readonly Round[], day: string, name: string, startsAt: number, wanted: { vanId?: string | null; driverId?: string | null; endsAt?: number; note?: string } = {}): Promise<Round> {
+export async function newRound(ports: Ports, shop: Shop, rounds: readonly Round[], day: string, name: string, startsAt: number, wanted: { vanId?: string | null; driverId?: string | null; endsAt?: number; note?: string; copyKey?: string } = {}): Promise<Round> {
   const endsAt = wanted.endsAt ?? startsAt + ROUND_HOURS * HOUR;
-  const values = { day, name: orNull(name.slice(0, 80)), number: nextNumber(rounds, day), starts_at: iso(startsAt), ends_at: iso(endsAt), ...(wanted.note === undefined || wanted.note === '' ? {} : { note: wanted.note }) };
+  const values = { day, name: orNull(name.slice(0, 80)), number: nextNumber(rounds, day), starts_at: iso(startsAt), ends_at: iso(endsAt), ...(wanted.note === undefined || wanted.note === '' ? {} : { note: wanted.note }), ...(wanted.copyKey === undefined ? {} : { copy_key: wanted.copyKey, copying: true }) };
   const vanId = wanted.vanId === undefined ? (idleVan(shop, rounds, startsAt, endsAt)?.id ?? null) : wanted.vanId;
   const driverId = wanted.driverId ?? null;
+  const make = async (van: string | null, driver: string | null): Promise<Round> => roundIn(await ports.create('runs', { ...values, vehicle_id: van, driver_id: driver }));
   try {
-    return roundIn(await ports.create('runs', { ...values, vehicle_id: vanId, driver_id: driverId }));
+    return await make(vanId, driverId);
   } catch (caught) {
+    // Whoever drove it cannot sign in any more: the round keeps its van.
+    if (driverId !== null && refusalOf(caught).code === 'VALIDATION_FAILED') return newRound(ports, shop, rounds, day, name, startsAt, { ...wanted, vanId, driverId: null });
     // The van or the driver was given to another round a moment ago: the round is made without them, and says so by itself.
-    if (vanId === null && driverId === null) throw caught;
-    return roundIn(await ports.create('runs', { ...values, vehicle_id: null, driver_id: null }));
+    if ((vanId === null && driverId === null) || refusalOf(caught).code === 'UNIQUE_VIOLATION') throw caught;
+    return make(null, null);
   }
 }
 
@@ -198,6 +210,20 @@ export type RoundChange = { name?: string | null; note?: string | null; vehicle_
 export const changeRound = (ports: Ports, round: Round, values: RoundChange): Promise<void> => change(ports, 'runs', round.id, values, round.state);
 /** Another start moves the end along: the van is away for as long as before. */
 export const startAt = (ports: Ports, round: Round, at: number): Promise<void> => changeRound(ports, round, { starts_at: iso(at), ends_at: iso(at + (round.endsAt - round.startsAt)) });
+
+/** What stands before the number of somebody who is on the list by name alone, in a list to choose from. */
+export const UNSIGNED = 'unsigned:';
+/** Who drives. Adminium takes nobody who has no account here, which a name on the list does not say. */
+export async function giveDriver(ports: Ports, shop: Shop, round: Round, driver: string | null): Promise<void> {
+  const named = shop.unsigned.find((one) => `${UNSIGNED}${one.id}` === driver);
+  if (named !== undefined) throw new NoSignIn(named.name);
+  try {
+    await changeRound(ports, round, { driver_id: driver });
+  } catch (caught) {
+    if (driver !== null && refusalOf(caught).code === 'VALIDATION_FAILED') throw new NoSignIn(shop.drivers.find((one) => one.userId === driver)?.name ?? '');
+    throw caught;
+  }
+}
 
 export interface Window {
   id: string;
@@ -244,7 +270,8 @@ export async function release(ports: Ports, round: Round, stops: readonly Stop[]
   }
 }
 export const backToPlanning = (ports: Ports, round: Round): Promise<void> => change(ports, 'runs', round.id, { state: 'planning' }, 'ready');
-export const dropRound = (ports: Ports, round: Round): Promise<void> => change(ports, 'runs', round.id, { state: 'dropped' }, 'planning');
+/** One that is dropped may be copied anew. */
+export const dropRound = (ports: Ports, round: Round): Promise<void> => change(ports, 'runs', round.id, { state: 'dropped', copy_key: null }, 'planning');
 /** The office ends a round for a driver who cannot. With stops still open it says why. */
 export const endRound = (ports: Ports, round: Round, reason: string): Promise<void> => change(ports, 'runs', round.id, { state: 'done', ...(reason === '' ? {} : { end_reason: reason.slice(0, 300) }) }, 'out');
 /** Off the driver's phone at once: the round closes only as its driver is taken out. */
@@ -477,27 +504,33 @@ export async function forget(ports: Ports, stop: Stop, { proofs, messages }: { p
   await ports.create('removals', { stop_id: Number(stop.id) });
 }
 
-/** What lacked at the door on a stop of its own: it waits, and its customer is told its day as they were the first. Two presses, or two planners, make one. */
-export async function bringRest(ports: Ports, stop: Stop, items: readonly Item[]): Promise<Stop> {
-  const once = `rest-${stop.id}`;
-  const lacking = items.filter((one) => lackOf(one) > 0);
+/**
+ * A stop made once under a key of its own, with its things. Two presses, or two planners, make one, and whoever
+ * was stopped half way adds what is not there yet.
+ */
+async function madeOnce(ports: Ports, once: string, values: Values, things: readonly { id: string; name: string; quantity: string; unit: string }[]): Promise<Stop> {
   const find = async (): Promise<Stop | null> => (await ports.list('stops', [{ column: 'import_key', op: 'eq', value: once }])).map(stopIn)[0] ?? null;
   let made = await find();
   if (made === null) {
     try {
-      made = stopIn(await ports.create('stops', { ...sameDoor(stop), import_key: once }));
+      made = stopIn(await ports.create('stops', { ...values, import_key: once }));
     } catch (caught) {
       if (refusalOf(caught).code !== 'UNIQUE_VIOLATION') throw caught;
       made = await find();
       if (made === null) throw caught;
     }
   }
-  // Somebody stopped half way: only the things that are not there yet.
   const there = new Set((await ports.list('stop_items', [{ column: 'stop_id', op: 'eq', value: Number(made.id) }])).map((row) => String(row['import_key'] ?? '')));
-  for (const item of lacking) {
-    const key = `${made.id}|${item.id}`;
-    if (!there.has(key)) await ports.create('stop_items', { stop_id: Number(made.id), import_key: key, name: item.name, quantity: String(lackOf(item)), unit: orNull(item.unit) });
+  for (const thing of things) {
+    const key = `${made.id}|${thing.id}`;
+    if (!there.has(key)) await ports.create('stop_items', { stop_id: Number(made.id), import_key: key, name: thing.name, quantity: thing.quantity, unit: orNull(thing.unit) });
   }
+  return made;
+}
+/** What lacked at the door on a stop of its own: it waits, and its customer is told its day as they were the first. */
+export async function bringRest(ports: Ports, stop: Stop, items: readonly Item[]): Promise<Stop> {
+  const lacking = items.flatMap((one) => (lackOf(one) > 0 ? [{ id: one.id, name: one.name, quantity: String(lackOf(one)), unit: one.unit }] : []));
+  const made = await madeOnce(ports, `rest-${stop.id}`, sameDoor(stop), lacking);
   await settleRest(ports, stop);
   return made;
 }
@@ -511,39 +544,68 @@ export interface Copied {
   /** Typed stops made again for this day. */
   made: number;
 }
+/** The rounds of a week ago that are still to be copied: with no copy on this day, or with one that broke off. */
+export const toCopy = (last: readonly Round[], today: readonly Round[], day: string): Round[] => last.filter((round) => !today.some((one) => one.copyKey === copyKey(round, day) && !unfinished(one)));
+const copyKey = (round: Pick<Round, 'id'>, day: string): string => `${round.id}|${day}`;
+/** Whoever released a copy that broke off has taken it as it is. */
+const unfinished = (copy: Round): boolean => copy.copying && copy.state === 'planning';
 /**
  * Last week's rounds again: their names, vans, drivers and times. A stop that
  * was typed is made again with its things; an order comes from its shop, so
  * one that waits for the same door is put where that door was.
+ *
+ * It is many saves. One that breaks off leaves a round that says so, and the
+ * next press goes on with that one: a round has one copy on a day.
  */
 export async function copyRounds(ports: Ports, shop: Shop, last: readonly Round[], lastStops: readonly Stop[], waiting: readonly Stop[], today: readonly Round[], day: string, { zone, now }: When): Promise<Copied> {
   let left = [...waiting];
   let [matched, made] = [0, 0];
   const rounds: Round[] = [];
+  const copyOf = async (round: Round): Promise<Round | null> => (await ports.list('runs', [{ column: 'copy_key', op: 'eq', value: copyKey(round, day) }])).map(roundIn)[0] ?? null;
   for (const round of last) {
-    const startsAt = onDay(zone, round.startsAt, day);
-    const endsAt = startsAt + (round.endsAt - round.startsAt);
-    const taken = [...today, ...rounds];
-    const van = shop.vans.find((one) => one.id === round.vanId);
-    const driverId = round.driverId ?? round.droveId;
-    const vanId = van !== undefined && van.active && !van.barred && !taken.some((one) => one.vanId === van.id && meets(one, startsAt, endsAt)) ? van.id : null;
-    // Whoever is ill that day is not put on a round by a copy.
-    const driver = shop.drivers.find((one) => one.userId === driverId && !['away', 'notNow'].includes(offOn(one, day) ?? ''));
-    const drives = driver !== undefined && !taken.some((one) => one.driverId === driver.userId && meets(one, startsAt, endsAt)) ? driver.userId : null;
-    const copy = await newRound(ports, shop, taken, day, round.name, startsAt, { vanId, driverId: drives, endsAt, note: round.note });
+    let copy = await copyOf(round);
+    if (copy === null) {
+      const startsAt = onDay(zone, round.startsAt, day);
+      const endsAt = startsAt + (round.endsAt - round.startsAt);
+      const taken = [...today, ...rounds];
+      const van = shop.vans.find((one) => one.id === round.vanId);
+      const driverId = round.driverId ?? round.droveId;
+      const vanId = van !== undefined && van.active && !van.barred && !taken.some((one) => one.vanId === van.id && meets(one, startsAt, endsAt)) ? van.id : null;
+      // Whoever is ill that day is not put on a round by a copy.
+      const driver = shop.drivers.find((one) => one.userId === driverId && !['away', 'notNow'].includes(offOn(one, day) ?? ''));
+      const drives = driver !== undefined && !taken.some((one) => one.driverId === driver.userId && meets(one, startsAt, endsAt)) ? driver.userId : null;
+      try {
+        copy = await newRound(ports, shop, taken, day, round.name, startsAt, { vanId, driverId: drives, endsAt, note: round.note, copyKey: copyKey(round, day) });
+      } catch (caught) {
+        // Another planner pressed at the same moment.
+        copy = refusalOf(caught).code === 'UNIQUE_VIOLATION' ? await copyOf(round) : null;
+        if (copy === null) throw caught;
+      }
+    }
+    if (!unfinished(copy)) continue;
+    const there = (await ports.list('stops', [{ column: 'run_id', op: 'eq', value: Number(copy.id) }])).map(stopIn);
+    /** The doors an order was already put on this copy for, before it broke off. */
+    const doors = there.filter((one) => one.copied === null).map((one) => one.door);
     const line: Stop[] = [];
     for (const old of lastStops.filter((one) => one.runId === round.id && rides(one)).sort(inOrder)) {
-      const same = old.door === '' ? [] : left.filter((one) => one.door === old.door && (dayFor(one) === null || dayFor(one)! <= day));
+      const once = `copy-${copy.id}-${old.id}`;
+      const same = old.door === '' ? [] : left.filter((one) => one.door === old.door && one.copied === null && (dayFor(one) === null || dayFor(one)! <= day));
       if (same.length > 0) {
         line.push(...same);
         matched += same.length;
         left = left.filter((one) => !same.includes(one));
-      } else if (old.sourceTable === null && !old.emptied) {
-        line.push(await again(ports, old, day, zone));
+      } else if (doors.includes(old.door)) doors.splice(doors.indexOf(old.door), 1);
+      else if (old.sourceTable === null && !old.emptied) {
+        const stop = await again(ports, old, day, zone, once);
+        if (stop.state === 'waiting') line.push(stop);
         made += 1;
       }
     }
-    await putStops(ports, copy, [], line, { zone, now });
+    const { missed } = await putStops(ports, copy, there, line, { zone, now });
+    // One somebody else took meanwhile is theirs; any other did not get through, and is still to be put there.
+    const broke = missed.find((one) => !movedOn(one.error));
+    if (broke !== undefined) throw new Refusal(broke.error);
+    await ports.update('runs', copy.id, { copying: false });
     rounds.push(copy);
   }
   return { rounds, matched, made };
@@ -566,19 +628,16 @@ const sameDoor = (old: Stop): Values => ({
 });
 
 /** A typed stop once more, for another day, with what is handed over there. */
-async function again(ports: Ports, old: Stop, day: string, zone: string): Promise<Stop> {
+async function again(ports: Ports, old: Stop, day: string, zone: string, once: string): Promise<Stop> {
   const from = old.from === null || old.to === null ? null : onDay(zone, old.from, day);
-  const made = stopIn(
-    await ports.create('stops', {
-      ...sameDoor(old),
-      package_count: old.parcels,
-      wanted_day: day,
-      ...(from === null ? {} : { window_from: iso(from), window_to: iso(from + (old.to! - old.from!)) }),
-    }),
-  );
   const items = (await ports.list('stop_items', [{ column: 'stop_id', op: 'eq', value: Number(old.id) }])).map(itemIn).filter((one) => !one.gone);
-  for (const item of items) await ports.create('stop_items', { stop_id: Number(made.id), name: item.name, quantity: item.quantity, unit: orNull(item.unit) });
-  return made;
+  const values = {
+    ...sameDoor(old),
+    package_count: old.parcels,
+    wanted_day: day,
+    ...(from === null ? {} : { window_from: iso(from), window_to: iso(from + (old.to! - old.from!)) }),
+  };
+  return madeOnce(ports, once, values, items);
 }
 
 export type { Changed };

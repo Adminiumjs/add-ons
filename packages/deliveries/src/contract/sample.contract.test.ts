@@ -13,7 +13,7 @@ import { MINUTE, momentOf } from '../shared/clock.ts';
 import { ENGINES, ok, openWorld, REPO, until, type Row, type World } from './harness.ts';
 import { shopBundle } from './shop.ts';
 
-const FILE = 40;
+const FILE = 41;
 const WEDNESDAY = Date.parse('2027-06-09T11:40:00Z');
 /** A Saturday night before the clocks go forward, and the last hour of a year. */
 const OTHER_DAYS = [Date.parse('2028-03-25T22:10:00Z'), Date.parse('2027-12-31T22:35:00Z')].sort((a, b) => a - b);
@@ -90,7 +90,10 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
     expect((await world.rows(T('vehicles'))).map((one) => Number(one['has_bar'] ?? 0))).toEqual([0, 0]);
     // Nobody is told anything, and nobody was waiting to be.
     expect(await world.rows(T('messages'))).toEqual([]);
-    expect(stops.filter((one) => one['released_at'] !== null && Number(one['day_news'] ?? 0) !== 0)).toEqual([]);
+    expect(stops.filter((one) => one['released_at'] !== null && one['told_off'] === null && Number(one['day_news'] ?? 0) !== 0)).toEqual([]);
+    expect(stops.filter((one) => Number(one['off_news'] ?? 0) !== 0)).toEqual([]);
+    // Two bottles lacked at one door: nobody has settled that yet.
+    expect(stops.filter((one) => Number(one['rest_open']) === 1).map((one) => [one['name'], one['part_said']])).toEqual([['Selma Quast', '5 / 7']]);
   };
 
   const clean = async (): Promise<void> => {
@@ -127,6 +130,8 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
     const round = (await world.rows(T('runs'))).find((one) => one['state'] === 'planning')!;
     ok(await world.change(T('runs'), round['id'], { state: 'ready' }, await world.hire('Delivery planner')));
     expect(await world.row(T('runs'), round['id'])).toMatchObject({ state: 'ready', driver_id: 'sample-ruth', drove_id: 'sample-ruth' });
+    // Nobody signs in as a driver of the sample, so none of them is given another round: the page says so in a sentence.
+    expect((await world.change(T('runs'), round['id'], { driver_id: 'sample-emre' }, await world.hire('Delivery planner'))).code).toBe('VALIDATION_FAILED');
   });
 
   it('goes as a whole, and leaves nothing', async () => {
@@ -153,7 +158,7 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
     const after = await world.rows(T('stops'), planner);
     expect(after.find((one) => one['reference'] === '1047')).toMatchObject({ state: 'delivered', outcome: 'door' });
     // Those after it moved up by one; the one before it did not.
-    expect(['1042', 'Morgenrot', '1051'].map((ref) => after.find((one) => one['reference'] === ref)!['news'])).toEqual([null, '1-b', '2-b']);
+    expect(['1042', '1048', '1051'].map((ref) => after.find((one) => one['reference'] === ref)!['news'])).toEqual([null, '1-b', '2-b']);
     const [round] = (await world.rows(T('runs'), planner)).filter((one) => one['state'] === 'out');
     expect([round!['stops_done'], round!['stops_open']].map(Number)).toEqual([11, 11]);
 

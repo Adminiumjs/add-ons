@@ -16,10 +16,11 @@ with their name. The office needs that to answer a customer.
 - **No works council?** Tell your drivers what is kept, what for and for how
   long, in writing.
 
-What you can tell them, because it is so: nobody's position is read, sent or
-kept. There is no list that compares drivers, no speed, and no count of minutes
-for each person. What is kept goes by itself: photos and signatures after 90
-days, stops after 400.
+What you can tell them, because it is so: nobody's position is read, sent or kept.
+When somebody is away, only the dates are written down, never why, and they are
+cleared afterwards. There is no list that compares drivers, no speed, and no count
+of minutes for each person. What is kept goes by itself: photos and signatures
+after 90 days, stops after 400, a fault they reported 400 days after it was fixed.
 
 *Where to ask:* your employers' association, a trade union, or the data
 protection authority of your country

@@ -84,6 +84,7 @@ p{margin:0}
 .dc dl>.first{padding:12px 14px;border-radius:12px;background:var(--accent-soft)}
 .dc section{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 .dc ul{margin:8px 0 0;padding-inline-start:18px}
+.dc small{margin-inline-start:8px;color:var(--fg-muted)}
 .dc em{margin-inline-start:8px;color:var(--danger);font-style:normal}
 
 .dk-title{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}

@@ -100,6 +100,29 @@ describe('the day board', () => {
     await waitFor(() => expect(saves('stops')).toEqual([{ ids: ['1'], values: { place: { placeId: 77 } } }]));
   });
 
+  it('says who cannot sign in yet, and leaves the round without them', async () => {
+    seed('drivers', [{ id: 1, user_id: 'u-ali', name: 'Ali Kaya', active: true }, { id: 2, user_id: null, name: 'Karl Maas', active: true }]);
+    render(<DayPage />);
+    const drivers = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Driver' });
+    const karl = within(drivers).getByRole<HTMLOptionElement>('option', { name: 'Karl Maas (no sign-in yet)' });
+    fireEvent.change(drivers, { target: { value: karl.value } });
+    expect(await screen.findByText(/Karl Maas has no sign-in yet: invite them/)).toBeTruthy();
+    expect(saves('runs')).toEqual([]);
+    expect(drivers.value).toBe('');
+  });
+
+  it('offers a copy that broke off again, and one that is there no more', async () => {
+    const before = run(8, 'Round 1', { day: '2027-03-05', state: 'closed' });
+    seed('runs', [before, run(1, 'Round 1', { copy_key: `8|${DAY}`, copying: true })]);
+    render(<DayPage />);
+    expect(await screen.findByRole('button', { name: 'Go on copying' })).toBeTruthy();
+    cleanup();
+    seed('runs', [before, run(1, 'Round 1', { copy_key: `8|${DAY}`, copying: false })]);
+    render(<DayPage />);
+    await screen.findByRole('checkbox', { name: /Anna Berger/ });
+    expect(screen.queryByRole('button', { name: /[Cc]opy/ })).toBeNull();
+  });
+
   it('is shut to somebody who may not plan, and reads nothing of anybody', async () => {
     world.cannot.add('update:stops');
     render(<DayPage />);

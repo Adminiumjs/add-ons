@@ -138,6 +138,20 @@ function worked(row: Row, formula: unknown): Value {
       // Forwards only: the wrong way round is empty, never less than nothing.
       return from == null || to == null || to < from ? null : (to - from) / (op === 'daysBetween' ? DAY_MS : HOUR);
     }
+    case 'add':
+    case 'sub': {
+      const [a, b] = parts.map((one) => numberOf(worked(row, one)));
+      return a == null || b == null ? null : op === 'add' ? a + b : a - b;
+    }
+    case 'max': {
+      const all = parts.map((one) => numberOf(worked(row, one)));
+      return all.some((one) => one === null) ? null : Math.max(...(all as number[]));
+    }
+    case 'round':
+    case 'floor': {
+      const value = numberOf(worked(row, given));
+      return value === null ? null : op === 'floor' ? Math.floor(value) : Math.round(value);
+    }
     case 'mul':
     case 'div': {
       const [a, b] = parts.map((one) => numberOf(worked(row, one)));
@@ -560,13 +574,14 @@ export class Kernel {
     };
     for (const table of TABLES) {
       const ref = String(table['ref']);
+      const column = statesOf(ref)?.column ?? 'state';
       for (const { from, to, at, set } of statesOf(ref)?.timed ?? []) {
         for (const row of this.tables[ref]!) {
-          const due = row['state'] === from ? whenOf(row, at) : null;
+          const due = row[column] === from ? whenOf(row, at) : null;
           if (due === null || due > this.now()) continue;
           const before = { ...row };
           moved = true;
-          Object.assign(row, { state: to, ...(set ?? {}) });
+          Object.assign(row, { [column]: to, ...(set ?? {}) });
           this.stamped(ref, before, row, null);
           this.settle();
           this.post(ref, before, row);

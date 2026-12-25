@@ -2570,6 +2570,38 @@
             }
           },
           {
+            "ref": "copy_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Copy of",
+              "de-DE": "Kopie von",
+              "fr-FR": "Copie de",
+              "da-DK": "Kopi af",
+              "cs-CZ": "Kopie z",
+              "ar-EG": "نسخة من",
+              "zh-CN": "复制自",
+              "zh-TW": "複製自"
+            },
+            "nullable": true,
+            "unique": true
+          },
+          {
+            "ref": "copying",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Not copied to the end",
+              "de-DE": "Nicht zu Ende kopiert",
+              "fr-FR": "Copie non terminée",
+              "da-DK": "Ikke kopieret færdig",
+              "cs-CZ": "Nedokončená kopie",
+              "ar-EG": "نسخ لم يكتمل",
+              "zh-CN": "未复制完",
+              "zh-TW": "未複製完"
+            }
+          },
+          {
             "ref": "end_reason",
             "type": "text",
             "maxLength": 300,

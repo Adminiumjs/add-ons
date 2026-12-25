@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useLiveTable as follow, useRecords, type AddOnTranslate, type DataError, type DataRow } from '../../shared/host.ts';
-import { findPlaces, Meanwhile } from './acts.ts';
+import { findPlaces, Meanwhile, NoSignIn } from './acts.ts';
 import { loadShop, type Followed } from './load.ts';
 import { refusalOf, type Ports } from './ports.ts';
 import type { Shop, Stop } from './rows.ts';
@@ -124,6 +124,7 @@ export interface Trouble {
 export function troubleOf(t: AddOnTranslate, caught: unknown): Trouble {
   const title = t('shared.office.notSaved', 'Not saved.');
   if (caught instanceof Meanwhile) return { title, body: t('shared.office.meanwhile', 'Somebody else changed this a moment ago. It now shows how it stands. Look again.') };
+  if (caught instanceof NoSignIn) return { title, body: t('shared.office.noSignIn', '{name} has no sign-in yet: invite them in the set-up, under “Vans and drivers”.', { name: caught.who }) };
   return { title, body: refusedWords(t, refusalOf(caught)) };
 }
 /** What Adminium's no means here, in one sentence. */

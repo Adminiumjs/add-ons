@@ -180,7 +180,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
           <span className="dvo-mut dvo-small dvo-any" style={{ display: 'block' }}>
             <bdi>{addressed(stop.line1, stop.town)}</bdi>
           </span>
-          {narrow ? <span className="dvo-mut dvo-small">{window}</span> : null}
+          {narrow ? <span className="dvo-mut dvo-small dvo-wraps">{window}</span> : null}
           {late ? (
             <span className="dvo-in-warn dvo-small" style={{ display: 'block', fontWeight: 600 }}>
               {t('round.windowEnds', 'The window ends at {time}', { time: say.time(stop.to!) })}

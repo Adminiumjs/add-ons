@@ -82,6 +82,13 @@ export function CustomerPage({ stop, items, shop, locale }: { stop: Row; items: 
             {items.map((one) => (
               <li key={String(one['id'])}>
                 {String(one['name'])}
+                {page!.lines.show
+                  .filter(({ column }) => ['quantity', 'came'].includes(column) && one[column] != null)
+                  .map(({ column, label }) => (
+                    <small key={column}>
+                      {say(label)} <bdi>{new Intl.NumberFormat(digits).format(Number(one[column]))}</bdi>
+                    </small>
+                  ))}
                 {one['page_note'] === GONE ? <em>{own['Not coming'] ?? 'Not coming'}</em> : null}
               </li>
             ))}

@@ -1,6 +1,6 @@
 import type { AddOnTranslate } from '../../shared/host.ts';
 import { offOn } from '../../../shared/days.ts';
-import { meets } from './acts.ts';
+import { meets, UNSIGNED } from './acts.ts';
 import type { Driver, Round, Shop } from './rows.ts';
 
 /** The vans and drivers to choose from, the busy ones with a word on it. */
@@ -31,6 +31,8 @@ export function choices(t: AddOnTranslate, shop: Shop, round: Round, rounds: rea
           const busy = beside.some((other) => other.driverId === one.userId);
           return { value: one.userId, label: word(one.name, off(one, busy)), disabled: one.userId !== round.driverId && busy };
         }),
+      // To be chosen, so that whoever looks for them reads why they cannot have it.
+      ...shop.unsigned.map((one) => ({ value: `${UNSIGNED}${one.id}`, label: word(one.name, t('shared.office.unsigned', 'no sign-in yet')) })),
     ],
   };
 }
