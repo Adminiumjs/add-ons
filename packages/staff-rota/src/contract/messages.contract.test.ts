@@ -75,6 +75,8 @@ describe.each(ENGINES)('who is told what: %s', (engine) => {
   const lists = async (kind: string): Promise<{ to: string[]; subject: string; text: string }[]> => (await world.mails()).filter((mail) => toAccount(mail.to[0]!) && subject(kind).test(mail.subject));
   const addressOf = async (caller: Caller): Promise<string> => ok(await caller.send<{ data: { user: { email: string } } }>('GET', '/api/v1/bootstrap')).data.user.email;
   const kinds = async (kind: string): Promise<Row[]> => (await world.rows('messages')).filter((row) => row['kind'] === kind);
+  /** Adminium writes a message a moment after the save it is about: a busy server takes longer. */
+  const written = async (kind: string): Promise<true> => until(async () => ((await kinds(kind)).length > 0 ? true : undefined), `a message of the kind ${kind}`);
   const move = async (moment: number): Promise<void> => {
     await world.clock(moment);
     [now, moved] = [moment, Date.now()];
@@ -239,6 +241,7 @@ describe.each(ENGINES)('who is told what: %s', (engine) => {
     await move(now + 11 * 60_000);
     expect((await post()).map((mail) => [mail.to, subject('decide').test(mail.subject), /Mia/.test(mail.text)])).toEqual([['lena', true, false]]);
     ok(await world.change('requests', asked['id'], { state: 'refused' }, crew.lena));
+    await written('no');
     expect((await post()).map((mail) => [mail.to, subject('no', 'cs-CZ').test(mail.subject)])).toEqual([['mia', true]]);
   });
 
@@ -247,12 +250,14 @@ describe.each(ENGINES)('who is told what: %s', (engine) => {
     await move(now + 61 * 60_000);
     await post();
     const asked = await ask(crew.jon, { kind: 'swap', shift_id: Number((await shiftOf('jon')).id), other_shift_id: Number(mine.id), from_member: crew.id('jon@A') });
+    await written('swap');
     const first = await post();
     expect(first.map((mail) => [mail.to, subject('swap', 'cs-CZ').test(mail.subject), /Jon/.test(mail.text)])).toEqual([['mia', true, false]]);
     ok(await world.change('requests', asked['id'], { state: 'agreed' }, crew.mia));
     await move(now + 11 * 60_000);
     expect(to(await post())).toEqual(['lena']);
     ok(await world.change('requests', asked['id'], { state: 'approved' }, crew.lena));
+    await written('yes');
     // Jon switched such mails off: his screen has the answer. Mia is told.
     expect(to(await post())).toEqual(['mia']);
   });
