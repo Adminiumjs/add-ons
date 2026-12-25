@@ -63,6 +63,28 @@ describe('presses a tablet kept', () => {
     await waitFor(() => expect(asked).toEqual([{ path: '/api/v1/pin-noted/n1/settle', payload: { count: false } }]));
   });
 
+  it('somebody ended while their name was open is named; what would begin anew cannot count, the way out of a running stay can', async () => {
+    bakery.tables['settings']![0]!['tablet'] = true;
+    const at = (name: string) => ({ row: bakery.who[name], name });
+    await bakery.tap('Sara C.', 'in', '2027-06-09 05:00');
+    for (const name of ['Jon P.', 'Sara C.']) bakery.tables['members']!.find((row) => row['id'] === bakery.who[name])!['active'] = false;
+    signIn(bakery, 'u-lena');
+    const rest = world.api!;
+    world.api = (method, path, payload) => {
+      if (path.startsWith('/api/v1/pin-noted?')) return { data: [press('n1', { act: 'in', why: 'inactive' }), press('n2', { act: 'out', why: 'inactive', person: at('Sara C.') })], more: false };
+      if (path.startsWith('/api/v1/pin-devices')) return { data: { places: [], devices: [] } };
+      return path.includes('/pin-') ? {} : rest(method, path, payload);
+    };
+    render(<Page />);
+    const row = (name: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('[data-kind="noted"]')].find((one) => one.textContent.includes(name))!;
+    await waitFor(() => expect(row('Jon')).toBeDefined());
+    expect(row('Jon').textContent).toContain('In, the PIN was right. Jon was not on the rota any more. It does not count.');
+    expect(within(row('Jon')).queryByRole('button', { name: /It was/ })).toBeNull();
+    within(row('Jon')).getByRole('button', { name: 'I have seen it' });
+    expect(row('Sara').textContent).toContain('Not counted until you say.');
+    within(row('Sara')).getByRole('button', { name: 'It was Sara' });
+  });
+
   it('one press is counted by its own button, and nothing is counted by itself', async () => {
     bakery.tables['settings']![0]!['tablet'] = true;
     const asked: { path: string; payload: unknown }[] = [];

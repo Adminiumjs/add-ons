@@ -214,9 +214,9 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
   const together = [...bundles].filter(([key, bundle]) => bundle.questions.length > TOGETHER && !apart.has(key));
   const inBundle = new Set(together.flatMap(([, bundle]) => bundle.questions.map((one) => one.key)));
 
-  // Presses whose person Adminium cannot name any more: they count for nobody, and somebody should know of them.
+  // Presses Adminium has no name for, or none that is still on the list: they count for nobody, and somebody should know of them.
   const nameless = new Map<string, Noted[]>();
-  for (const one of read?.noted ?? []) if (one.memberId === null && places.some((place) => place.id === one.placeId)) nameless.set(one.tablet.id, [...(nameless.get(one.tablet.id) ?? []), one]);
+  for (const one of read?.noted ?? []) if ((one.memberId === null || !setUp?.members.some((member) => member.id === one.memberId)) && places.some((place) => place.id === one.placeId)) nameless.set(one.tablet.id, [...(nameless.get(one.tablet.id) ?? []), one]);
 
   const kept = refused !== null && !questions.some((one) => one.key === refused.question.key) ? [refused.question] : [];
   const open = [...questions.filter((one) => !one.own && !inBundle.has(one.key)), ...kept].sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at);
@@ -364,7 +364,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
                   }
                   text={
                     <>
-                      {t('hours.nameless.text', '{count, plural, one {A tap of somebody who is not on the rota any more. It does not count.} other {# taps of people who are not on the rota any more. They do not count.}}', { count: presses.length })}{' '}
+                      {t('hours.nameless.text', '{count, plural, one {A tap without a name: the number is not known, or the person is not here any more. It does not count.} other {# taps without a name: the numbers are not known, or the people are not here any more. They do not count.}}', { count: presses.length })}{' '}
                       <span className="srh-mut">
                         {presses.slice(0, 6).map((one, index) => {
                           const zone = places.find((place) => place.id === one.placeId)!.zone;

@@ -144,7 +144,7 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
   }
 
   for (const one of noted) {
-    if (one.memberId === null) continue;
+    if (one.memberId === null || memberOf(setUp, one.memberId) === undefined) continue;
     const base = about(one.memberId, dayAt(placeOf(setUp, one.memberId).zone, one.saidAt) ?? '', one.saidAt, `noted ${one.id}`);
     if (base === null) continue;
     const stay = data.stays.find((stay) => stay.memberId === one.memberId && stay.state !== 'void' && stay.state !== 'done' && stay.inAt !== null && stay.inAt < one.saidAt && one.saidAt - stay.inAt < 16 * HOUR) ?? null;

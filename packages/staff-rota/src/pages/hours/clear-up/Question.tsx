@@ -409,13 +409,21 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
           ? t('hours.noted.wrong', '{act}, the PIN did not fit.', { act })
           : noted.why === 'locked'
             ? t('hours.noted.locked', '{act}, after too many wrong PINs.', { act })
-            : t('hours.noted.other', '{act}, kept by the tablet.', { act });
+            : noted.why === 'inactive'
+              ? t('hours.noted.ended', '{act}, the PIN was right. {who} was not on the rota any more.', { act, who: first(member.name) })
+              : t('hours.noted.other', '{act}, kept by the tablet.', { act });
+      // After the end nothing begins: only the way through and out of a stay that still runs can count.
+      const counts = noted.why !== 'inactive' || (noted.act !== 'in' && stay?.state === 'running');
       text = (
         <>
-          {said} <span className="srh-mut">{t('hours.noted.not', 'Not counted until you say.')}</span>
+          {said} <span className="srh-mut">{counts ? t('hours.noted.not', 'Not counted until you say.') : t('hours.noted.never', 'It does not count.')}</span>
         </>
       );
-      acts = (
+      acts = !counts ? (
+        <Btn tall disabled={busy} onClick={() => onAct({ do: 'settle', count: false })}>
+          {t('hours.nameless.seen', 'I have seen it')}
+        </Btn>
+      ) : (
         <>
           <Btn tall disabled={busy} onClick={() => onAct({ do: 'settle', count: true })}>
             {t('hours.noted.was', 'It was {who}', { who: first(member.name) })}
