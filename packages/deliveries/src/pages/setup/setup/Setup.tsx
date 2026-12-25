@@ -105,7 +105,7 @@ export function SetupPage({ t, asked }: { t: AddOnTranslate; asked: string | nul
           <span className="dvv-grow" />
           {at === STEPS.length - 1 ? null : <Btn onClick={() => void (commit?.() ?? Promise.resolve(true)).then((ok) => ok && go(dayPath()))}>{t('setup.later', 'Later')}</Btn>}
           {/* Never shut while something is saved: leaving a field saves it, and the press that left it must count. */}
-          <Btn look="p" onClick={() => void next(commit)}>
+          <Btn look="p" {...(busy ? { icon: 'loader' } : {})} onClick={() => void next(commit)}>
             {at === STEPS.length - 1 ? t('setup.done', 'Done') : t('setup.next', 'Next')}
           </Btn>
         </>

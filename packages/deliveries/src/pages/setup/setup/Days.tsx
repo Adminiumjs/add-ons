@@ -36,7 +36,9 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
     void run(async () => {
       if (!already) await addClosed(ports, day, closing.name);
       if (move && next !== null && stands !== null) await moveDay(ports, stands.loose, next, zoneHere());
-    }).then((ok) => saved(ok) && setClosing({ day: '', name: '' }));
+    }).then((ok) => {
+      if (saved(ok)) setClosing((typed) => (typed.day === day ? { day: '', name: '' } : typed));
+    });
   const wrong = oddWindow(window_, law.windows);
   const coming = law.closed.filter((one) => one.day >= now);
   const isShut = shutOn(law, now) !== null;
@@ -131,7 +133,10 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
             event.preventDefault();
             if (wrong !== null) return setOdd(true);
             setOdd(false);
-            void run(() => addWindow(ports, window_.from, window_.to)).then((ok) => saved(ok) && setWindow({ from: '', to: '' }));
+            void run(() => addWindow(ports, window_.from, window_.to)).then((ok) => {
+              // The next one may be typed already while this one is saved.
+              if (saved(ok)) setWindow((now) => (now.from === window_.from && now.to === window_.to ? { from: '', to: '' } : now));
+            });
           }}
         >
           <Text label={t('setup.windows.from', 'From')} type="time" value={window_.from} onText={(from) => setWindow((was) => ({ ...was, from }))} />
