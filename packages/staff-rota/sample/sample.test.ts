@@ -75,7 +75,9 @@ describe('the sample', () => {
     for (let days = 0; days < 366; days += 5) {
       await breath();
       const now = FIRST + (days * 24 + ((days * 7) % 24)) * HOUR;
-      const kernel = new Kernel(on(now, 'Europe/Berlin'), () => now, 'Europe/Berlin');
+      // Adminium says "made now" wherever a row does not say when.
+      const made = Object.fromEntries(Object.entries(on(now, 'Europe/Berlin')).map(([ref, rows]) => [ref, rows.map((row) => ({ created_at: new Date(now).toISOString(), ...row }))]));
+      const kernel = new Kernel(made, () => now, 'Europe/Berlin');
       const ports = { list: async (table: string, filter: readonly { column: string; op: string; value?: unknown }[] = []) => kernel.list(planner, table, { filter, pageSize: 10_000 }).rows };
       const setUp = await loadSetUp(ports, { userId: planner.id, planner: true });
       const { questions } = questionsIn(setUp, setUp.places, await loadOpen(ports, setUp, setUp.places, now), now);

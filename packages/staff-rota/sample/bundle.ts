@@ -68,12 +68,18 @@ const people: Row[] = [...PEOPLE.map((one): Row => ({ '@label': `person-${one.id
 const places = Object.entries(PLACES).map(([key, one]): Row => ({ '@label': `place-${key}`, name: one.name, time_zone: '', contact_id: ref(`person-${one.asks}`) }));
 const templates = TEMPLATES.map((one): Row => ({ place_id: ref('place-markt'), job_id: ref(`job-${one.job}`), name: { '@t': one.name }, starts: one.from, ends: one.to, break_minutes: one.pause }));
 
+/** More than two years ago, by the day of the month. */
+const old = (dom: number): Row => ({ '@month': -26, '@dom': dom });
+const oldAt = (dom: number, clock: string): Row => ({ ...old(dom), '@time': clock });
+
 let staffNo = 100;
+/** They have long been on the rota: hours of last week are none from before their time. */
+const longHere = { created_at: oldAt(1, '08:00') };
 const members: Row[] = [
   ...PEOPLE.flatMap((one) => {
     staffNo += 1;
     return placesOf(one).map((place): Row => {
-      const row = { '@label': memberOf(one.id, place), place_id: ref(`place-${place}`), person_id: ref(`person-${one.id}`), staff_no: staffNo, lead: one.lead === place };
+      const row = { '@label': memberOf(one.id, place), place_id: ref(`place-${place}`), person_id: ref(`person-${one.id}`), staff_no: staffNo, lead: one.lead === place, ...longHere };
       if (one.daily === undefined) return row;
       // On a weekend the working day meant is the Monday after, which has not come: then they are out.
       const { from, to } = one.daily;
@@ -81,7 +87,7 @@ const members: Row[] = [
       return { ...row, '@byStay': { from: today(from), to: today(to), before: {}, during: { clock_state: 'in', since: today(from), ask_at: today(`${two(Number(to.slice(0, 2)) + 2)}:${to.slice(3)}`) }, after: {} } };
     });
   }),
-  { '@label': memberOf(LEFT.id, 'markt'), place_id: ref('place-markt'), person_id: ref(`person-${LEFT.id}`), staff_no: 99, active: false },
+  { '@label': memberOf(LEFT.id, 'markt'), place_id: ref('place-markt'), person_id: ref(`person-${LEFT.id}`), staff_no: 99, active: false, ...longHere },
 ];
 const everybody = PEOPLE.flatMap((one) => placesOf(one).map((place) => ({ one, place })));
 const privately: Row[] = [...PEOPLE, LEFT].map((one) => ({ person_id: ref(`person-${one.id}`), full_name: one.full }));
@@ -145,8 +151,6 @@ const taps = tapped.flatMap((shift) => {
 const firstOf = new Map<string, Shift>();
 for (const shift of inOrder) if (!firstOf.has(sheetKey(shift.who!, shift.place, shift.week))) firstOf.set(sheetKey(shift.who!, shift.place, shift.week), shift);
 const approved = (shift: Shift): boolean => shift.week === -2 || (shift.week === -1 && shift.place === 'west' && !['kai', 'mia', 'hasan'].includes(shift.who!));
-const old = (dom: number): Row => ({ '@month': -26, '@dom': dom });
-const oldAt = (dom: number, clock: string): Row => ({ ...old(dom), '@time': clock });
 const sheets: Row[] = [
   { '@label': 'sheet-old', member_id: ref(memberOf(LEFT.id, 'markt')), person_id: ref(`person-${LEFT.id}`), from_day: old(8), to_day: old(14), kept_from: old(14), state: 'approved', approved_at: oldAt(16, '09:10'), created_at: oldAt(9, '08:00') },
   ...[...firstOf].map(([label, shift]): Row => ({
