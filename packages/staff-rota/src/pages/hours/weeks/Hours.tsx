@@ -18,7 +18,7 @@ import { approve, know } from '../acts.ts';
 import { EVERY, pickPlaces, PlacePicker } from '../clear-up/ClearUp.tsx';
 import { lastWeek, loadHours, NOTHING, type HoursData, type SetUp } from '../data.ts';
 import { HoursLook } from '../look.tsx';
-import { Btn, Change, FaceOf, Num } from '../parts.tsx';
+import { Btn, Change, FaceOf, Num, Nums } from '../parts.tsx';
 import { refusalOf } from '../ports.ts';
 import { difference, fieldWord, ruleText, ruleWhen, saysIn, spanIn, whoApproves, whoIs } from '../say.ts';
 import { useHours } from '../use-hours.ts';
@@ -188,7 +188,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
         <span className="srh-name">
           <Link to={line.sheet === null ? under(HOURS, 'person', `m${line.member.id}`, line.key.split(' ')[1]!) : under(HOURS, 'person', line.sheet.id)}>
             <FaceOf setUp={setUp} member={line.member} />
-            {line.member.name}
+            <u>{line.member.name}</u>
           </Link>
         </span>
         {line.warnings.length === 0 ? null : (
@@ -206,7 +206,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
         <div className={small ? undefined : 'srh-under'}>
           {line.warnings.map(({ warning, weekOf }) => (
             <div key={warning.key}>
-              {ruleWhen(t, say, warning, weekOf)}: {ruleText(t, warning)}
+              {ruleWhen(t, say, warning, weekOf)}: <Nums>{ruleText(t, warning)}</Nums>
             </div>
           ))}
           {line.warnings.length === 0 || line.member.userId === setUp.reader.userId ? null : (

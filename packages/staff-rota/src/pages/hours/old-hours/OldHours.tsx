@@ -6,11 +6,11 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { useAccess, useLocaleTag, useNavigate, type AddOnTranslate, type DataError } from '../../shared/host.ts';
+import { useAccess, useLocaleTag, type AddOnTranslate, type DataError } from '../../shared/host.ts';
 import { PageFrame } from '../../shared/PageFrame.tsx';
 import { SETTINGS } from '../../shared/paths.ts';
 import { Look } from '../../week/look.tsx';
-import { Icon, useWidth } from '../../week/parts.tsx';
+import { useWidth } from '../../week/parts.tsx';
 import { hm } from '../../week/when.ts';
 import { HoursLook } from '../look.tsx';
 import { Num } from '../parts.tsx';
@@ -22,7 +22,6 @@ import { goesFrom, loadOld, type OldRead } from './old.ts';
 export function OldHours({ t }: { t: AddOnTranslate }): ReactNode {
   const ports = usePorts();
   const access = useAccess();
-  const navigate = useNavigate();
   const locale = useLocaleTag();
   const span = spanIn(locale);
   const [measure, width] = useWidth();
@@ -48,11 +47,6 @@ export function OldHours({ t }: { t: AddOnTranslate }): ReactNode {
         <div className={`srh${width < 620 ? ' small' : ''}`} ref={measure} style={{ maxWidth: 860 }}>
           <Look />
           <HoursLook />
-          <div>
-            <button type="button" className="srw-do" onClick={() => void navigate({ to: SETTINGS })}>
-              <Icon name="arrow-left" /> {t('hours.old.settings', 'Settings')}
-            </button>
-          </div>
           <section className="srh-card pad">
             <p style={{ fontSize: 15 }}>
               <b>{t('hours.old.before', 'Hours from before {month} need not be kept any more.', { month: month(read.before) })}</b>{' '}

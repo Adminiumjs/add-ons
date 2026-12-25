@@ -7,7 +7,7 @@ import { Banner, Icon } from '../../week/parts.tsx';
 import { clockAt, hm } from '../../week/when.ts';
 import type { Answer } from '../acts.ts';
 import { BreakForm, CorrectForm, NoForm } from '../Forms.tsx';
-import { Btn, Change, FaceOf, Num, QuestionRow, rich, slot, Timeline } from '../parts.tsx';
+import { Btn, Change, FaceOf, Num, Nums, QuestionRow, rich, slot, Timeline } from '../parts.tsx';
 import type { Question } from '../questions.ts';
 import { actWord, fieldWord, first, ruleText, ruleWhen, saysIn, whoApproves, whoIs } from '../say.ts';
 import { after, breaksOf, tapsOf, versionsOf } from '../work.ts';
@@ -287,7 +287,7 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
       break;
     }
     case 'rule':
-      text = ruleText(t, question.warning);
+      text = <Nums>{ruleText(t, question.warning)}</Nums>;
       acts = (
         <Btn tall disabled={busy} onClick={() => onAct({ do: 'know' })}>
           {t('hours.know', 'I know')}

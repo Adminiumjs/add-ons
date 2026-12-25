@@ -16,7 +16,7 @@ import { Banner, useWidth } from '../../week/parts.tsx';
 import { useSigned } from '../../week/use-week.ts';
 import { clockAt, hm } from '../../week/when.ts';
 import { HoursLook } from '../look.tsx';
-import { Btn, Change, Num } from '../parts.tsx';
+import { Btn, Change, Num, Nums } from '../parts.tsx';
 import { refusalOf } from '../ports.ts';
 import { loadPay, makeFile, monthAround, Moved, Unsound, type PayRead, type Range } from '../pay.ts';
 import { saysIn, spanIn } from '../say.ts';
@@ -225,7 +225,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
               ) : nobody ? (
                 <>
                   <p style={{ fontSize: 15 }}>
-                    <b>{t('hours.pay.nothing', 'Nothing is approved in these days.')}</b> {openWords.length === 0 ? null : planner ? t('hours.pay.stillOpen', '{days}: still open.', { days: say.list(openWords) }) : null}
+                    <b>{t('hours.pay.nothing', 'Nothing is approved in these days.')}</b> {openWords.length === 0 ? null : t('hours.pay.stillOpen', '{days}: still open.', { days: say.list(openWords) })}
                   </p>
                   {planner ? (
                     <div>
@@ -237,8 +237,19 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                 </>
               ) : (
                 <p style={{ fontSize: 15 }}>
-                  <b>{t('hours.pay.sum', '{people, plural, one {# person} other {# people}}, {hours}.', { people: pay.people, hours: hm(pay.minutes) })}</b>{' '}
-                  {pay.open.length === 0 ? (pay.waiting.length === 0 ? t('hours.pay.nothingLeft', 'Nothing is left out.') : null) : planner ? t('hours.pay.leftOut', 'Left out: {days}, not approved yet.', { days: say.list(openWords) }) : t('hours.pay.noneApproved', 'Not everything is approved: at some place there are no approved hours for {days}.', { days: say.list(openWords) })}
+                  <b><Nums>{t('hours.pay.sum', '{people, plural, one {# person} other {# people}}, {hours}.', { people: pay.people, hours: hm(pay.minutes) })}</Nums></b>{' '}
+                  {pay.open.length > 0
+                    ? t('hours.pay.leftOut', 'Left out: {days}, not approved yet ({people, plural, one {# person} other {# people}}).', { days: say.list(openWords), people: pay.openPeople })
+                    : pay.bare.length > 0
+                      ? null
+                      : pay.waiting.length === 0
+                        ? t('hours.pay.nothingLeft', 'Nothing is left out.')
+                        : null}
+                </p>
+              )}
+              {pay.bare.length === 0 ? null : (
+                <p className="srh-mut">
+                  {t('hours.pay.bare', 'Days without approved hours: {places}. Ask there whether a week is still open.', { places: say.list(pay.bare.map((one) => t('hours.pay.bareAt', '{place} {days}', { place: placeOf(one.placeId), days: say.list(one.days.map((days) => span(days.from, days.to))) }))) })}
                 </p>
               )}
               {pay.waiting.length === 0 ? null : (
@@ -251,7 +262,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                 </Banner>
               )}
               {changedDays.size === 0 ? null : (
-                <Banner tone="warn" icon="history" title={t('hours.pay.since', '{count, plural, one {# day has changed since the last file.} other {# days have changed since the last file.}}', { count: changedDays.size })}>
+                <Banner tone="warn" icon="history" title={pay.against === null ? t('hours.pay.since', '{count, plural, one {# day has changed since the last files.} other {# days have changed since the last files.}}', { count: changedDays.size }) : t('hours.pay.sinceOne', '{count, plural, one {# day has changed since the file of {date}.} other {# days have changed since the file of {date}.}}', { count: changedDays.size, date: dateOf(pay.against) })}>
                   {[...changedDays.values()].slice(0, 12).map((day) => (
                     <div key={`${day[0]!.personId} ${day[0]!.day}`}>
                       {nameOf(day[0]!.personId)}, {say.day(day[0]!.day)}: <Change t={t} from={hm(day.reduce((all, line) => all + (line.before ?? 0), 0))} to={hm(day.reduce((all, line) => all + line.minutes, 0))} />
@@ -262,7 +273,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
               )}
               {numberless.length === 0 ? null : (
                 <Banner tone="warn" icon="user-x" title={t('hours.pay.noNumber', 'No staff number:')}>
-                  {t('hours.pay.noNumberBody', '{names}. They are in the file with their name alone.', { names: say.list(numberless.map(nameOf)) })}
+                  {t('hours.pay.noNumberBody', '{names} (in the file with the name alone)', { names: say.list(numberless.map(nameOf)) })}
                 </Banner>
               )}
               {twoNumbers.length === 0 ? null : (

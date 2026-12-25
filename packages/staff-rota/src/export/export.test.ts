@@ -30,7 +30,7 @@ describe('what is in a pay file', () => {
 
   it('payroll, who is told of no open week, is told which days have nothing approved', () => {
     const pay = payPlan(input({ from: '2027-05-24', to: '2027-06-30', today: '2027-06-02', seesOpen: false, sheets: [sheet('a1', 480)], stays: [stay('1', 'a1', monday, 8)] }));
-    expect(pay.open).toEqual([{ from: '2027-05-31', to: '2027-06-02' }]);
+    expect([pay.open, pay.bare]).toEqual([[], [{ placeId: '1', days: [{ from: '2027-05-31', to: '2027-06-02' }] }]]);
   });
 });
 

@@ -71,8 +71,7 @@ export async function loadPay(ports: Pick<FilePorts, 'list'>, range: Range, now:
   const zone = placeList[0]?.zone ?? 'UTC';
   const today = dayAt(zone, now) ?? isoOf(now).slice(0, 10);
   const files = fileRows.map(fileIn);
-  // Weeks with nothing in them are no reason to say that days are missing where payroll cannot see why.
-  const pay = payPlan({ ...range, today, sheets: seen, stays, sent: lineRows.map(sentIn), files, seesOpen: planner, places: placeList.filter((place) => planner || sheets.some((sheet) => sheet.placeId === place.id) || range.placeId === place.id).map((place) => place.id) });
+  const pay = payPlan({ ...range, today, sheets: seen, stays, sent: lineRows.map(sentIn), files, seesOpen: planner, places: places.filter((row) => yes(row['active']) || sheets.some((sheet) => sheet.placeId === String(row['id']))).map((row) => String(row['id'])) });
   return { people: { places: placeList, names, accounts: new Map(members.filter((row) => words(row['user_id']) !== '').map((row) => [String(row['user_id']), words(row['short_name'])])) }, files, pay, today };
 }
 

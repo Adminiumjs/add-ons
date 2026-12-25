@@ -20,6 +20,9 @@ export const Num = ({ children }: { children: ReactNode }): ReactNode => (
   </span>
 );
 
+/** A sentence with its times set as times. */
+export const Nums = ({ children }: { children: string }): ReactNode => children.split(/(\d+:\d{2})/).map((part, i) => (i % 2 === 1 ? <Num key={i}>{part}</Num> : part));
+
 export function Change({ t, from, to }: { t: AddOnTranslate; from: ReactNode; to: ReactNode }): ReactNode {
   return (
     <span className="srh-change">

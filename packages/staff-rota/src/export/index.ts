@@ -91,6 +91,10 @@ export interface PayPlan {
   /** Days that are over, or today, with hours nobody has approved. */
   open: readonly { from: string; to: string }[];
   leftOut: number;
+  /** How many people these open days belong to; none where the reader is not told of them. */
+  openPeople: number;
+  /** For whoever is not told of open weeks: the days without any approved hours, by place. */
+  bare: readonly { placeId: string; days: readonly { from: string; to: string }[] }[];
   /** Approved once, changed since, and not approved again. */
   waiting: readonly Waiting[];
   /** An approved week whose stays do not add up to it: then no file is made. */
@@ -99,6 +103,8 @@ export interface PayPlan {
   changes: readonly FileLine[];
   /** The file this one takes the place of, and one that has some of these days and stays. */
   replaces: MadeFile | null;
+  /** The one file the changes are measured against; null for none, or several. */
+  against: MadeFile | null;
   overlaps: MadeFile | null;
 }
 
@@ -185,30 +191,40 @@ export function payPlan({ from, to, placeId, today, sheets, stays, sent, files, 
   const until = to < today ? to : today;
   const open = seesOpen
     ? here.filter((sheet) => sheet.state === 'open').flatMap((sheet) => daysBetween(sheet.from < from ? from : sheet.from, sheet.to > until ? until : sheet.to))
-    : daysBetween(from, until).filter((day) => places.some((place) => (placeId === null || place === placeId) && !here.some((sheet) => sheet.placeId === place && sheet.state !== 'open' && sheet.from <= day && sheet.to >= day)));
+    : [];
+  const bare = seesOpen
+    ? []
+    : places
+        .filter((place) => placeId === null || place === placeId)
+        .map((place) => ({ placeId: place, days: stretches(daysBetween(from, until).filter((day) => !here.some((sheet) => sheet.placeId === place && sheet.state !== 'open' && sheet.from <= day && sheet.to >= day))) }))
+        .filter((one) => one.days.length > 0);
   const unsent = waiting.filter((one) => one.sent === null).flatMap((one) => daysBetween(one.from, one.to));
 
   const mine = { from, to, placeId };
   const replaces = done.find((file) => covers(mine, file) && isReplaced(file, files) === null) ?? null;
   const overlaps = done.find((file) => file.id !== replaces?.id && file.from <= to && file.to >= from && (placeId === null || file.placeId === null || file.placeId === placeId)) ?? null;
   const first = last.size === 0;
+  const sentIn = new Set([...last.values()].map((line) => line.fileId));
   return {
     // On a first file everything is new, and saying so on every line says nothing.
     lines: (first ? lines.map((line): FileLine => ({ ...line, change: '' })) : lines).sort((a, b) => a.day.localeCompare(b.day) || a.inAt - b.inAt || Number(a.stayId) - Number(b.stayId)),
     people: new Set(lines.filter((line) => line.minutes > 0).map((line) => line.personId)).size,
     minutes: lines.reduce((all, line) => all + line.minutes, 0),
     open: stretches(open),
-    leftOut: new Set([...open, ...unsent]).size,
+    leftOut: new Set([...open, ...unsent, ...bare.flatMap((one) => one.days.flatMap((days) => daysBetween(days.from, days.to)))]).size,
+    openPeople: new Set(here.filter((sheet) => sheet.state === 'open').map((sheet) => sheet.personId)).size,
+    bare,
     waiting,
     broken: here.some((sheet) => sheet.state === 'approved' && stays.filter((stay) => stay.sheetId === sheet.id).reduce((all, stay) => all + stay.minutes, 0) !== sheet.minutes),
     changes: first ? [] : lines.filter((line) => line.change !== ''),
     replaces,
+    against: sentIn.size === 1 ? (done.find((file) => sentIn.has(file.id)) ?? null) : null,
     overlaps,
   };
 }
 
 /** What it says, for telling whether it is still the one on the screen. */
-export const planStamp = (pay: PayPlan): string => JSON.stringify([pay.minutes, pay.people, pay.open, pay.waiting, pay.broken, pay.replaces?.id ?? null, pay.lines.map((line) => [line.stayId, line.version, line.minutes, line.inAt, line.outAt, line.pause, line.day, line.change, line.before])]);
+export const planStamp = (pay: PayPlan): string => JSON.stringify([pay.minutes, pay.people, pay.open, pay.bare, pay.waiting, pay.broken, pay.replaces?.id ?? null, pay.lines.map((line) => [line.stayId, line.version, line.minutes, line.inAt, line.outAt, line.pause, line.day, line.change, line.before])]);
 
 /* ── the text of the file ─────────────────────────────────────────────── */
 

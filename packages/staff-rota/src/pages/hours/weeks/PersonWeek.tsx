@@ -19,7 +19,7 @@ import { NotWork } from '../clear-up/Question.tsx';
 import { isOwn, loadHours, memberOf, sheetIn, todayAt, type HoursData, type Member, type SetUp } from '../data.ts';
 import { CorrectForm } from '../Forms.tsx';
 import { HoursLook } from '../look.tsx';
-import { Btn, FaceOf, Num, Timeline } from '../parts.tsx';
+import { Btn, FaceOf, Num, Nums, Timeline } from '../parts.tsx';
 import { refusalOf } from '../ports.ts';
 import { actWord, fieldWord, first, ruleText, ruleWhen, saysIn, spanIn, whoApproves, whoIs } from '../say.ts';
 import { useHours } from '../use-hours.ts';
@@ -198,7 +198,7 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
                 <Icon name="triangle-alert" size={15} />
               </span>
               <span>
-                {ruleWhen(t, say, warning, weekOf)}: {ruleText(t, warning)} {by === undefined ? null : <span className="srh-mut">{t('hours.person.knows', 'Seen by {who}.', { who: whoIs(t, setUp, by.by) })}</span>}
+                {ruleWhen(t, say, warning, weekOf)}: <Nums>{ruleText(t, warning)}</Nums> {by === undefined ? null : <span className="srh-mut">{by.by === setUp.reader.userId ? t('hours.person.youKnow', 'You have seen this.') : t('hours.person.knows', 'Seen by {who}.', { who: whoIs(t, setUp, by.by) })}</span>}
               </span>
             </p>
           );
@@ -375,7 +375,7 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
   };
 
   return (
-    <PageFrame t={t} title={t('hours.week.title', 'Hours of the week')} backTo={HOURS} width="wide" loading={setUp === null || (setUp.places.length > 0 && read === null)} refused={setUp !== null && setUp.places.length === 0} error={read === null ? error : null} onRetry={retry} status={said} testId="staff-rota-person-week">
+    <PageFrame t={t} title={t('hours.week.title', 'Hours of the week')} width="wide" loading={setUp === null || (setUp.places.length > 0 && read === null)} refused={setUp !== null && setUp.places.length === 0} error={read === null ? error : null} onRetry={retry} status={said} testId="staff-rota-person-week">
       {setUp === null || read === null ? null : read === 'gone' ? <EmptyState title={t('hours.person.gone', 'These hours are not there, or not yours to look at.')} actions={<Btn onClick={() => void navigate({ to: HOURS })}>{t('hours.toHours', 'Hours of the week')}</Btn>} /> : content(setUp, read)}
     </PageFrame>
   );

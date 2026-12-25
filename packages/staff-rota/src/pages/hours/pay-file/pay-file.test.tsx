@@ -52,7 +52,7 @@ it('hours that changed since the last file are named with the difference', async
   sent(420);
   signIn(bakery, 'u-selin', true);
   render(<Page />);
-  await waitFor(() => expect(says()).toContain('1 day has changed since the last file.'));
+  await waitFor(() => expect(says()).toContain('1 day has changed since the file of June 1.'));
   expect(says()).toContain('Jon Petersen, Mon May 31: 7:00  becomes  7:27');
   expect(says()).toContain('is in the file of June 1 already. The new one replaces it.');
 });

@@ -232,7 +232,7 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
     expect([pat.pay.minutes, pia.pay.minutes, pat.pay.people, pia.pay.people, pat.pay.broken]).toEqual([onScreen, onScreen, 5, 5, false]);
     expect(onScreen).toBe(870 + 240 + 240 + 360 + 240 + (await kaiMinutes()));
     // Mia's last day of March is not approved: the planner is told so, payroll which days have nothing.
-    expect([pia.pay.open, pat.pay.open.at(-1)?.to]).toEqual([[{ from: '2027-03-29', to: '2027-03-31' }], '2027-03-31']);
+    expect([pia.pay.open, pat.pay.open, pat.pay.bare.map((one) => one.days.at(-1))]).toEqual([[{ from: '2027-03-29', to: '2027-03-31' }], [], [{ from: '2027-03-29', to: '2027-03-31' }, { from: '2027-03-29', to: '2027-03-31' }]]);
     expect(pat.pay.lines).toEqual(pia.pay.lines);
   });
 
