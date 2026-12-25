@@ -1,0 +1,195 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { BAKERY_NOW, fullBakery, wall, type Bakery } from '../../../cases/bakery.ts';
+import { said } from '../../../cases/stage.ts';
+import ledger from '../../../server.ts';
+import { resetWorld, world } from '../../testing/host.tsx';
+import Page from './index.tsx';
+
+let bakery: Bakery;
+/** Signs somebody in, and has Adminium's part of a correction done by the ledger itself. */
+function as(userId: string, planner = false): void {
+  if (!planner) world.cannot.add('create:places');
+  world.api = (_method, path) => (path.endsWith('/bootstrap') ? { data: { user: { id: userId } } } : { data: {} });
+  world.decide = (table, row) => {
+    if (table !== 'corrections') return row;
+    if (row['state'] === undefined) return { stint_id: null, in_at: null, out_at: null, break_minutes: 0, decided_by: null, decided_at: null, ...row, state: 'asked', asked_by: userId };
+    if (row['state'] === 'refused') return { ...row, decided_by: userId };
+    return row['state'] === 'applied' && row['decided_by'] === null && bakery.apply(row, userId) !== null ? { ...row, state: 'asked' } : row;
+  };
+}
+const questions = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-part="question"]')];
+const about = (kind: string, name: RegExp): HTMLElement => questions().find((row) => row.dataset['kind'] === kind && name.test(row.textContent ?? ''))!;
+const texts = (): string[] => questions().map((row) => `${row.dataset['kind']!}: ${[...row.querySelectorAll('.srh-line p')].map((one) => one.textContent).join(' | ')}`);
+const press = (row: HTMLElement, name: string | RegExp): void => void fireEvent.click(within(row).getByRole('button', { name }));
+const type = (row: HTMLElement, label: string | RegExp, value: string): void => void fireEvent.change(within(row).getByLabelText(label), { target: { value } });
+
+beforeEach(async () => {
+  resetWorld();
+  bakery = await fullBakery(ledger);
+  vi.useFakeTimers({ now: BAKERY_NOW, toFake: ['Date'] });
+  world.tables = bakery.tables as typeof world.tables;
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+const open = async (userId = 'u-lena', planner = false): Promise<void> => {
+  as(userId, planner);
+  render(<Page />);
+  await waitFor(() => expect(questions().length).toBeGreaterThan(0));
+};
+
+describe('to clear up', () => {
+  it('asks what does not fit, the oldest first, and nothing that is fine', async () => {
+    await open();
+    expect(texts()).toEqual([
+      'break: Viktor M. · Mon Jun 7 | 8:00 without a recorded break.',
+      'asked: Jon P. · Mon Jun 7 | asks for Out 14:00  becomes  14:25. Waited for the late delivery.',
+      'rule: Jon P. · Sun to Mon Jun 7 | 9:40 rest, 11:00 is set.',
+      'forgot: Ali D. · Tue Jun 8 | In 13:58, no Out. Shift ended 20:00.',
+      'asked: Your own · Mon Jun 7 | In 06:20  becomes  05:55. Tablet had no signal.',
+    ]);
+    expect(screen.getByRole('heading', { name: '4 questions' })).toBeTruthy();
+    expect(within(about('asked', /Your own/)).queryByRole('button', { name: 'Yes' })).toBeNull();
+    expect(about('asked', /Your own/).textContent).toContain('A planner approves this');
+  });
+
+  it('the likely end is offered, and counts only once it is saved', async () => {
+    await open();
+    press(about('forgot', /Ali/), '20:00, as planned');
+    expect(bakery.stay('Ali D.', '2027-06-08')['state']).toBe('asks');
+    const row = about('forgot', /Ali/);
+    expect(row.textContent).toContain('13:58 to 20:00: 6:02. Ali is told.');
+    press(row, 'Save');
+    await waitFor(() => expect(about('forgot', /Ali/)).toBeUndefined());
+    expect([said(bakery.stay('Ali D.', '2027-06-08')['minutes']), bakery.stay('Ali D.', '2027-06-08')['version']]).toEqual(['6:02', 1]);
+    const made = bakery.tables['corrections']!.at(-1)!;
+    expect([made['state'], made['reason'], made['asked_by']]).toEqual(['applied', 'Forgot to clock out', 'u-lena']);
+  });
+
+  it('another time wants a time that can be, and three words', async () => {
+    await open();
+    press(about('forgot', /Ali/), 'Another time …');
+    const row = about('forgot', /Ali/);
+    const save = (): HTMLButtonElement => within(row).getByRole('button', { name: 'Save' });
+    expect(save().disabled).toBe(true);
+    type(row, 'Out', '20.10');
+    type(row, 'What happened?', 'closed till');
+    expect(save().disabled).toBe(true);
+    type(row, 'What happened?', 'closed the till');
+    expect(save().disabled).toBe(false);
+    // Yesterday at 13:58 to 11:00 today is still to come.
+    type(row, 'Out', '11:00');
+    expect(save().disabled).toBe(true);
+    expect(row.textContent).toContain('That is later than now.');
+    type(row, 'Out', '20.10');
+    fireEvent.submit(within(row).getByLabelText('Out').closest('form')!);
+    await waitFor(() => expect(said(bakery.stay('Ali D.', '2027-06-08')['minutes'])).toBe('6:12'));
+  });
+
+  it('no break is one press; a break is written with its times', async () => {
+    await open();
+    press(about('break', /Viktor/), 'There was one …');
+    const row = about('break', /Viktor/);
+    type(row, 'From', '6:00');
+    expect((within(row).getByLabelText('To') as HTMLInputElement).value).toBe('06:30');
+    expect(row.textContent).toContain('8:00  becomes  7:30');
+    type(row, 'What happened?', 'Viktor told me this morning');
+    press(row, 'Save');
+    await waitFor(() => expect(about('break', /Viktor/)).toBeUndefined());
+    expect([said(bakery.stay('Viktor M.', '2027-06-07')['minutes']), bakery.tables['corrections']!.at(-1)!['reason']]).toEqual(['7:30', 'Break 06:00–06:30. Viktor told me this morning']);
+  });
+
+  it('"I know" stays with its numbers, and beside what others kept', async () => {
+    bakery.tables['weeks']!.push({ id: 1, place_id: 1, week_of: '2027-06-07', state: 'published' });
+    bakery.tables['week_private']!.push({ id: 1, week_id: 1, known: JSON.stringify([{ key: 'late:9', by: 'u-lena', at: '2027-06-01T08:00:00Z' }]), published_as: null });
+    await open();
+    press(about('rule', /Jon/), 'I know');
+    await waitFor(() => expect(about('rule', /Jon/)).toBeUndefined());
+    const known = JSON.parse(String(bakery.tables['week_private']![0]!['known'])) as { key: string; by: string }[];
+    expect(known.map((one) => one.by)).toEqual(['u-lena', 'u-lena']);
+    expect(known[0]!.key).toBe('late:9');
+    expect(known[1]!.key).toMatch(/^worked\|/);
+  });
+
+  it('yes and no to what somebody asked for', async () => {
+    await open();
+    press(about('asked', /Jon/), 'No, …');
+    const row = about('asked', /Jon/);
+    type(row, 'Why not?', 'The delivery came at noon');
+    press(row, 'Say no');
+    await waitFor(() => expect(about('asked', /Jon/)).toBeUndefined());
+    expect([bakery.tables['corrections']![0]!['state'], bakery.tables['corrections']![0]!['refused_why'], bakery.stay('Jon P.', '2027-06-07')['version']]).toEqual(['refused', 'The delivery came at noon', 1]);
+  });
+
+  it('somebody else was faster: nothing is saved, and the row says who and what', async () => {
+    await open();
+    // Kai answers while the page is open, and no line of it has come in yet.
+    world.before = null;
+    const jon = bakery.tables['corrections']![0]!;
+    Object.assign(jon, { state: 'applied' });
+    bakery.apply(jon, 'u-mia');
+    press(about('asked', /Jon/), 'Yes');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Mia K. has answered this already: 06:00 to 14:25.'));
+    expect(bakery.stay('Jon P.', '2027-06-07')['version']).toBe(2);
+  });
+
+  it('of two answers to the same evening the second takes itself back', async () => {
+    await open();
+    press(about('forgot', /Ali/), '20:00, as planned');
+    bakery.tables['corrections']!.push({ id: 900, member_id: bakery.who['Ali D.']!, stint_id: bakery.stay('Ali D.', '2027-06-08')['id'], what: 'times', day: '2027-06-08', in_at: wall('2027-06-08 13:58'), out_at: wall('2027-06-08 20:30'), break_minutes: 0, reason: 'He stayed until half past', state: 'applied', asked_by: 'u-mia', decided_by: null, decided_at: null });
+    bakery.apply(bakery.tables['corrections']!.at(-1)!, 'u-mia');
+    press(about('forgot', /Ali/), 'Save');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Mia K. has answered this already: 13:58 to 20:30.'));
+    expect(bakery.tables['corrections']!.filter((row) => row['state'] === 'applied').length).toBe(1);
+    expect(said(bakery.stay('Ali D.', '2027-06-08')['minutes'])).toBe('6:32');
+  });
+
+  it('a tap that comes late beside an answer: both are shown, and either ends the question', async () => {
+    await open();
+    press(about('forgot', /Ali/), '20:00, as planned');
+    press(about('forgot', /Ali/), 'Save');
+    await waitFor(() => expect(about('forgot', /Ali/)).toBeUndefined());
+    cleanup();
+    await bakery.tap('Ali D.', 'out', '2027-06-08 20:12', { late: true, via: 'phone' });
+    await open();
+    const row = about('both', /Ali/);
+    expect(row.textContent).toContain('13:58 – 20:00');
+    expect(row.textContent).toContain('13:58 – 20:12');
+    press(row, 'Take what was tapped');
+    await waitFor(() => expect(about('both', /Ali/)).toBeUndefined());
+    expect(said(bakery.stay('Ali D.', '2027-06-08')['minutes'])).toBe('6:14');
+  });
+
+  it('taps nobody’s hours were made of are found, and can be written by hand', async () => {
+    bakery.little.provider = { rows: () => ({ rows: [] }) };
+    await bakery.tap('Sara C.', 'in', '2027-06-08 06:31');
+    await bakery.tap('Sara C.', 'out', '2027-06-08 12:31');
+    bakery.little.provider = null;
+    await open();
+    const row = about('raw', /Sara/);
+    expect(row.textContent).toContain('Taps not worked out yet. Nothing is lost.');
+    press(row, 'Write the hours …');
+    type(row, 'What happened?', 'As she tapped it');
+    press(row, 'Save');
+    await waitFor(() => expect(about('raw', /Sara/)).toBeUndefined());
+    expect(said(bakery.stay('Sara C.', '2027-06-08')['minutes'])).toBe('6:00');
+  });
+
+  it('a page with nothing to ask says so and leads on', async () => {
+    as('u-kai');
+    render(<Page />);
+    expect(await screen.findByText('Everything is clear.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hours of the week' }));
+    expect(world.navigated.at(-1)?.to).toContain('staff-rota-hours');
+  });
+
+  it('whoever leads no place is refused', async () => {
+    as('u-tom');
+    render(<Page />);
+    await waitFor(() => expect(screen.getByTestId('staff-rota-clear-up').textContent).toContain('You do not have permission'));
+  });
+});

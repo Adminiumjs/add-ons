@@ -148,6 +148,8 @@ export function rulesOver(setUp: SetUp, place: Place, week: string, data: Pick<H
   const found = warningsOf({ shifts: done.filter((stay) => people.has(stay.personId)).map((stay) => workedShift(setUp, stay, data.taps)), numbersOf: numbersOf(setUp), from: week, to: addDays(week, 6), about: (shift) => here.has(shift.id), worked: true, sundays: setUp.settings['preset'] === 'de' });
   const stay = (id: string): Stay | undefined => done.find((one) => one.id === id);
   return found.filter((warning) => {
+    // A night between two weeks is said once: in the week of the day that came too early.
+    if (warning.until < week || warning.until > addDays(week, 6)) return false;
     // Whether there was a break is a question of its own, with answers of its own.
     if (warning.rule === 'break') return false;
     return !(warning.rule === 'unbroken' && warning.shiftIds.some((id) => stay(id)?.noBreakSeen === true));
