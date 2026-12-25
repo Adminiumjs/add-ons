@@ -8,7 +8,7 @@ import type { Doc } from '../src/manifest/words.ts';
 import { go, goBack, setState, useDemo } from './host.tsx';
 import type { Page } from './pages.ts';
 import { opens, PARTS, STEPS, VISITORS, WHERE, type Part, type Stage, type Step } from './stage.ts';
-import { sectionTags } from './tags.ts';
+import shipped from '../translations/index.json';
 import { WORDS, type Words } from './words.ts';
 import manifestWords from './titles.ts';
 
@@ -125,7 +125,8 @@ export function App({ stage, pages }: { stage: Stage; pages: Readonly<Record<str
   };
   const Shown = pages[refOf(path)] as ComponentType | undefined;
   const allowed = opens(VISITORS[part].roles, path);
-  const tags = Object.keys(WORDS).filter((tag) => sectionTags.all().includes(tag));
+  // Only the languages the pages themselves are written in.
+  const tags = Object.keys(WORDS).filter((tag) => shipped.languages.includes(tag));
   return (
     <>
       <header className="dm-bar">

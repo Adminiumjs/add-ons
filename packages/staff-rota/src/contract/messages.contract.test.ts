@@ -54,9 +54,11 @@ describe.each(ENGINES)('who is told what: %s', (engine) => {
     let since = Date.now();
     const settled = async (): Promise<true | undefined> => {
       const rows = await world.rows('messages');
-      const seen = JSON.stringify(rows.map((row) => [row['id'], row['status']]));
+      // `sent` says a mail was handed over; the box is where it has to be.
+      const arrived = (await world.mails()).filter((mail) => !toAccount(mail.to[0]!)).length;
+      const seen = JSON.stringify([arrived, rows.map((row) => [row['id'], row['status']])]);
       if (seen !== last) [last, since] = [seen, Date.now()];
-      return Date.now() - since > 2500 && !rows.some((row) => row['status'] === 'queued' && Date.parse(String(row['due'])) <= there()) ? true : undefined;
+      return Date.now() - since > 2500 && arrived >= rows.filter((row) => row['status'] === 'sent').length && !rows.some((row) => row['status'] === 'queued' && Date.parse(String(row['due'])) <= there()) ? true : undefined;
     };
     await until(settled, 'the mails that are due', 150_000).catch(async (error: unknown) => {
       throw new Error(`${String(error)}: ${JSON.stringify((await world.rows('messages')).filter((row) => row['status'] === 'queued'))}\n${world.log().slice(-1500)}`);
@@ -276,7 +278,8 @@ describe.each(ENGINES)('who is told what: %s', (engine) => {
     const found = await until(async () => ((await lists('clear-up')).length >= 3 ? lists('clear-up') : undefined), 'the summary', 150_000);
     // Whoever installed it sets up the rota as well. Kai leads the harbour, where nothing waits.
     expect(found.map((mail) => mail.to[0]).sort()).toEqual(['contract@early-shift.dev', await addressOf(crew.lena), await addressOf(crew.pia)].sort());
-    for (const mail of found) expect(mail.text).not.toMatch(/Jon|Mia|\d:\d\d|\{\{/);
+    // Adminium's own last line says when it looked; a time of somebody's work is in none.
+    for (const mail of found) expect(mail.text.replace(/^Figures read on .*$/m, '')).not.toMatch(/Jon|Mia|\d:\d\d|\{\{/);
   });
 
   it('hours that were changed are told to the person, with nothing of what they are', async () => {

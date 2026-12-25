@@ -9,7 +9,6 @@ import * as ReactDOM from 'react-dom';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { HOST_API_VERSION, installAddOnRuntime } from '@adminium/add-on-contracts/runtime';
 
-import { sectionTags } from './tags.ts';
 import { ICONS } from './icons.ts';
 import { Refused, type Asked, type Row, type Tree } from './kernel.ts';
 import { VISITORS, type Part, type Stage } from './stage.ts';
@@ -309,7 +308,6 @@ export function format(message: string, args: Readonly<Record<string, unknown>>,
 }
 const registerMessages = (key: string, bundles: Record<string, Record<string, string>>) => {
   for (const [tag, flat] of Object.entries(bundles)) for (const [name, words] of Object.entries(flat)) said.set(`${tag}|${key}|${name}`, words);
-  sectionTags.add(Object.keys(bundles));
   return (name: string, fallback: string, args: Record<string, unknown> = {}) => {
     const words = said.get(`${state.locale}|${key}|${name}`);
     return format(words ?? fallback, args, words === undefined ? 'en-US' : state.locale);
