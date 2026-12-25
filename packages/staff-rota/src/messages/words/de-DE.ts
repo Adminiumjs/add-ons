@@ -22,5 +22,5 @@ export const said: Said = {
   hours: { subject: 'Ihre Zeiten wurden geändert', heading: 'Ihre Leitung hat etwas an Ihren Zeiten geändert', text: 'Vorher, nachher und der Grund stehen dort nebeneinander. Stimmt etwas nicht? Dann sagen Sie es.' },
   hoursNo: { subject: 'Ihre Korrektur wurde nicht übernommen', heading: 'Ihre Zeiten bleiben, wie sie waren', text: 'Ihre Leitung hat eine Korrektur nicht übernommen, um die Sie gebeten haben. Der Grund steht dabei.' },
   clearUp: { subject: 'Zu klären bei den Schichten', heading: 'Das wartet auf jemanden, der leitet', text: 'Was Sie selbst betrifft, entscheidet jemand anderes.', missing: 'Zeiten fehlen', corrections: 'Eine Korrektur zum Ansehen', requests: 'Eine Anfrage zu einer Schicht', swaps: 'Ein Tausch, bei dem beide ja gesagt haben' },
-  payFile: { subject: 'Eine Lohndatei ist fertig', heading: 'Eine Lohndatei ist fertig', text: 'Sie hängt nicht an: Darin stehen die Stunden von allen.', file: 'Vom {{row.from_day}} bis {{row.to_day}}' },
+  payFile: { subject: 'Eine Lohndatei ist fertig', heading: 'Eine Lohndatei ist fertig', text: 'Sie hängt nicht an: Darin stehen die Stunden von allen.', file: 'Von {{row.from_day}} bis {{row.to_day}}' },
 };

@@ -16489,7 +16489,7 @@
               "data": {
                 "section": "files",
                 "row": {
-                  "title": "Vom {{row.from_day}} bis {{row.to_day}}"
+                  "title": "Von {{row.from_day}} bis {{row.to_day}}"
                 }
               }
             },
@@ -16555,7 +16555,7 @@
               "data": {
                 "section": "files",
                 "row": {
-                  "title": "Od {{row.from_day}} do {{row.to_day}}"
+                  "title": "{{row.from_day}} – {{row.to_day}}"
                 }
               }
             },

@@ -22,5 +22,5 @@ export const said: Said = {
   hours: { subject: 'Vaše hodiny byly změněny', heading: 'Vedoucí osoba změnila něco ve vašich hodinách', text: 'Co bylo předtím, co je teď a proč, tam stojí vedle sebe. Nesouhlasí to? Řekněte to.' },
   hoursNo: { subject: 'Vaše oprava nebyla převzata', heading: 'Vaše hodiny zůstávají, jak byly', text: 'Vedoucí osoba nepřevzala opravu, o kterou jste žádali. Důvod je uvedený u ní.' },
   clearUp: { subject: 'K vyřešení u směn', heading: 'Tohle čeká na někoho, kdo vede', text: 'O tom, co se týká vás, rozhoduje někdo jiný.', missing: 'Chybí hodiny', corrections: 'Oprava k posouzení', requests: 'Žádost o směnu', swaps: 'Výměna, se kterou oba souhlasí' },
-  payFile: { subject: 'Mzdový soubor je hotový', heading: 'Mzdový soubor je hotový', text: 'Není v příloze: jsou v něm hodiny všech.', file: 'Od {{row.from_day}} do {{row.to_day}}' },
+  payFile: { subject: 'Mzdový soubor je hotový', heading: 'Mzdový soubor je hotový', text: 'Není v příloze: jsou v něm hodiny všech.', file: '{{row.from_day}} – {{row.to_day}}' },
 };
