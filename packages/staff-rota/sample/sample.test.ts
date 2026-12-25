@@ -63,53 +63,52 @@ describe('the sample', () => {
     }
   });
 
-  it('says the hours the ledger makes of its taps', () => {
-    const day = FIRST - ((weekday('2027-01-01') + 7) % 7) * 24 * HOUR;
-    const moments = [
-      ...[0, 1, 2, 3, 4, 5, 6].map((dow) => [day + (7 + dow) * 24 * HOUR + ((dow * 5 + 9) % 24) * HOUR, 'Europe/Berlin'] as const),
-      // Around the days the clocks change, and the turn of a year.
-      ...['2027-03-28T10:15:00Z', '2027-03-30T12:20:00Z', '2027-10-31T09:40:00Z', '2027-11-02T04:10:00Z', '2027-12-31T23:20:00Z', '2028-02-29T11:07:00Z'].map((at) => [Date.parse(at), 'Europe/Berlin'] as const),
-      [Date.parse('2027-03-16T17:03:00Z'), 'America/Los_Angeles'] as const,
-      [Date.parse('2027-04-05T01:30:00Z'), 'Pacific/Auckland'] as const,
-      [Date.parse('2027-06-09T05:45:00Z'), 'Asia/Shanghai'] as const,
-    ];
-    for (const [now, zone] of moments) {
-      const rows = on(now, zone);
-      let clock = 0;
-      const { taps, sheets: _sheets, stints, corrections, stint_versions: versions, ...rest } = rows;
-      const members = rest['members']!.map(({ clock_state: _state, since: _since, ask_at: _ask, ...one }) => one);
-      const real = new Kernel({ ...rest, members } as Rows, () => clock, zone);
-      const byTap = new Map<unknown, unknown>();
-      for (const tap of [...taps!].sort((a, b) => String(a['received_at']).localeCompare(String(b['received_at'])))) {
-        const { id, ...values } = tap;
-        clock = momentOf(tap['received_at'])!;
-        real.tick();
-        byTap.set(real.add(nobody, 'taps', { ...values, via: 'tablet' })['id'], id);
-      }
-      clock = now;
+  const day = FIRST - ((weekday('2027-01-01') + 7) % 7) * 24 * HOUR;
+  const moments = [
+    ...[0, 1, 2, 3, 4, 5, 6].map((dow) => [day + (7 + dow) * 24 * HOUR + ((dow * 5 + 9) % 24) * HOUR, 'Europe/Berlin'] as const),
+    // Around the days the clocks change, and the turn of a year.
+    ...['2027-03-28T10:15:00Z', '2027-03-30T12:20:00Z', '2027-10-31T09:40:00Z', '2027-11-02T04:10:00Z', '2027-12-31T23:20:00Z', '2028-02-29T11:07:00Z'].map((at) => [Date.parse(at), 'Europe/Berlin'] as const),
+    [Date.parse('2027-03-16T17:03:00Z'), 'America/Los_Angeles'] as const,
+    [Date.parse('2027-04-05T01:30:00Z'), 'Pacific/Auckland'] as const,
+    [Date.parse('2027-06-09T05:45:00Z'), 'Asia/Shanghai'] as const,
+  ];
+  // One test a moment: each replays every tap of the sample.
+  it.each(moments.map(([now, zone]) => [new Date(now).toISOString(), zone, now] as const))('says the hours the ledger makes of its taps: %s, %s', (_said, zone, now) => {
+    const rows = on(now, zone);
+    let clock = 0;
+    const { taps, sheets: _sheets, stints, corrections, stint_versions: versions, ...rest } = rows;
+    const members = rest['members']!.map(({ clock_state: _state, since: _since, ask_at: _ask, ...one }) => one);
+    const real = new Kernel({ ...rest, members } as Rows, () => clock, zone);
+    const byTap = new Map<unknown, unknown>();
+    for (const tap of [...taps!].sort((a, b) => String(a['received_at']).localeCompare(String(b['received_at'])))) {
+      const { id, ...values } = tap;
+      clock = momentOf(tap['received_at'])!;
       real.tick();
-      const seen = (row: Row): unknown[] => [row['member_id'], row['shift_id'] ?? null, row['day'], row['began_on'], momentOf(row['in_at']), momentOf(row['out_at'] ?? null), Number(row['break_minutes'] ?? 0), momentOf(row['break_since'] ?? null), Number(row['minutes'] ?? 0), row['no_break_seen'] === true, row['state'], row['question'] ?? null];
-      const wanted = new Set(taps!.map((one) => one['id']));
-      const fixed = corrections!.filter((one) => one['state'] === 'applied').map((one) => one['stint_id']);
-      const said = stints!.filter((one) => wanted.has(one['tap_id'] as number) && !fixed.includes(one['id']!));
-      for (const stint of said) {
-        const made = real.tables['stints']!.find((one) => byTap.get(one['tap_id']) === stint['tap_id']);
-        expect(made, `the stay of tap ${String(stint['tap_id'])}, ${new Date(now).toISOString()} ${zone}`).toBeDefined();
-        expect(seen(stint as Row), `${new Date(now).toISOString()} ${zone}`).toEqual(seen(made!));
-      }
-      expect(real.tables['stints']!.filter((one) => one['state'] !== 'void').length, `as many stays, ${new Date(now).toISOString()} ${zone}`).toBe(said.length + fixed.length);
-      // What was corrected: the first version is the taps', the second what the correction says.
-      for (const id of fixed) {
-        const [first, second] = versions!.filter((one) => one['stint_id'] === id);
-        const made = real.tables['stints']!.find((one) => byTap.get(one['tap_id']) === stints!.find((stint) => stint['id'] === id)!['tap_id'])!;
-        expect(first!['minutes']).toBe(made['minutes']);
-        const { id: _id, state: _state, stint_id: _stint, decided_at: _at, ...asked } = corrections!.find((one) => one['stint_id'] === id)!;
-        const row = real.add(nobody, 'corrections', { ...asked, stint_id: made['id'] ?? null } as Row);
-        Object.assign(row, { state: 'applied' });
-        real.ask('hours', 'correct', 'applied', { table: 'corrections', row: String(row['id']) }, { member: row['member_id']!, person: row['person_id']!, stint: made['id']!, what: 'times', day: row['day']!, came: row['in_at']!, left: row['out_at']!, pause: row['break_minutes']!, why: row['reason']! }, true);
-        expect(second!['minutes']).toBe(made['minutes']);
-        expect(made['version']).toBe(2);
-      }
+      byTap.set(real.add(nobody, 'taps', { ...values, via: 'tablet' })['id'], id);
+    }
+    clock = now;
+    real.tick();
+    const seen = (row: Row): unknown[] => [row['member_id'], row['shift_id'] ?? null, row['day'], row['began_on'], momentOf(row['in_at']), momentOf(row['out_at'] ?? null), Number(row['break_minutes'] ?? 0), momentOf(row['break_since'] ?? null), Number(row['minutes'] ?? 0), row['no_break_seen'] === true, row['state'], row['question'] ?? null];
+    const wanted = new Set(taps!.map((one) => one['id']));
+    const fixed = corrections!.filter((one) => one['state'] === 'applied').map((one) => one['stint_id']);
+    const said = stints!.filter((one) => wanted.has(one['tap_id'] as number) && !fixed.includes(one['id']!));
+    for (const stint of said) {
+      const made = real.tables['stints']!.find((one) => byTap.get(one['tap_id']) === stint['tap_id']);
+      expect(made, `the stay of tap ${String(stint['tap_id'])}, ${new Date(now).toISOString()} ${zone}`).toBeDefined();
+      expect(seen(stint as Row), `${new Date(now).toISOString()} ${zone}`).toEqual(seen(made!));
+    }
+    expect(real.tables['stints']!.filter((one) => one['state'] !== 'void').length, `as many stays, ${new Date(now).toISOString()} ${zone}`).toBe(said.length + fixed.length);
+    // What was corrected: the first version is the taps', the second what the correction says.
+    for (const id of fixed) {
+      const [first, second] = versions!.filter((one) => one['stint_id'] === id);
+      const made = real.tables['stints']!.find((one) => byTap.get(one['tap_id']) === stints!.find((stint) => stint['id'] === id)!['tap_id'])!;
+      expect(first!['minutes']).toBe(made['minutes']);
+      const { id: _id, state: _state, stint_id: _stint, decided_at: _at, ...asked } = corrections!.find((one) => one['stint_id'] === id)!;
+      const row = real.add(nobody, 'corrections', { ...asked, stint_id: made['id'] ?? null } as Row);
+      Object.assign(row, { state: 'applied' });
+      real.ask('hours', 'correct', 'applied', { table: 'corrections', row: String(row['id']) }, { member: row['member_id']!, person: row['person_id']!, stint: made['id']!, what: 'times', day: row['day']!, came: row['in_at']!, left: row['out_at']!, pause: row['break_minutes']!, why: row['reason']! }, true);
+      expect(second!['minutes']).toBe(made['minutes']);
+      expect(made['version']).toBe(2);
     }
   });
 
