@@ -6005,7 +6005,13 @@
               "done",
               "undone",
               "missed",
-              "new_day"
+              "new_day",
+              "link",
+              "run_new",
+              "run_changed",
+              "fault",
+              "late",
+              "run_open"
             ],
             "label": {
               "en-US": "What it says"
@@ -6033,6 +6039,24 @@
                   },
                   "new_day": {
                     "en-US": "A new day"
+                  },
+                  "link": {
+                    "en-US": "The link once more"
+                  },
+                  "run_new": {
+                    "en-US": "A round for a driver"
+                  },
+                  "run_changed": {
+                    "en-US": "A round has changed"
+                  },
+                  "fault": {
+                    "en-US": "A van must not drive"
+                  },
+                  "late": {
+                    "en-US": "Something a phone sent did not count"
+                  },
+                  "run_open": {
+                    "en-US": "A round is not finished"
                   }
                 }
               }
@@ -6085,6 +6109,33 @@
             "references": "runs",
             "label": {
               "en-US": "Round"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "vehicle_id",
+            "type": "fk",
+            "references": "vehicles",
+            "label": {
+              "en-US": "Vehicle"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "fault_id",
+            "type": "fk",
+            "references": "vehicle_faults",
+            "label": {
+              "en-US": "Fault"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "late_act_id",
+            "type": "fk",
+            "references": "late_acts",
+            "label": {
+              "en-US": "Late message from a phone"
             },
             "nullable": true
           },
@@ -7254,16 +7305,17 @@
     },
     "links": {
       "stop": "stop_id",
-      "run": "run_id"
+      "run": "run_id",
+      "van": "vehicle_id",
+      "fault": "fault_id",
+      "act": "late_act_id"
     },
     "recipient": {
       "via": "stop_id",
       "table": "stops",
       "email": "email",
       "name": "name",
-      "language": {
-        "column": "language"
-      }
+      "language": "language"
     },
     "settings": {
       "table": "settings",
@@ -7278,7 +7330,13 @@
       "done": "deliveries-done",
       "undone": "deliveries-undone",
       "missed": "deliveries-missed",
-      "new_day": "deliveries-new-day"
+      "new_day": "deliveries-new-day",
+      "link": "deliveries-link",
+      "run_new": "deliveries-run-new",
+      "run_changed": "deliveries-run-changed",
+      "fault": "deliveries-fault",
+      "late": "deliveries-late",
+      "run_open": "deliveries-run-open"
     },
     "classes": {
       "planned": "service",
@@ -7287,7 +7345,13 @@
       "done": "service",
       "undone": "service",
       "missed": "service",
-      "new_day": "service"
+      "new_day": "service",
+      "link": "service",
+      "run_new": "service",
+      "run_changed": "service",
+      "fault": "service",
+      "late": "service",
+      "run_open": "service"
     },
     "statusLinks": [
       {
@@ -7309,6 +7373,12 @@
         "orWithout": true
       },
       {
+        "kind": "done",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
+      },
+      {
         "kind": "undone",
         "page": "stop",
         "link": "stop",
@@ -7325,12 +7395,17 @@
         "page": "stop",
         "link": "stop",
         "orWithout": true
+      },
+      {
+        "kind": "link",
+        "page": "stop",
+        "link": "stop",
+        "orWithout": true
       }
     ],
     "producers": [
       {
         "kind": "planned",
-        "repeat": true,
         "gate": {
           "setting": {
             "table": "settings",
@@ -7344,15 +7419,60 @@
             "released_at"
           ],
           "changed": true,
-          "where": {
-            "column": "released_at",
-            "isNull": false
+          "where": [
+            {
+              "column": "released_at",
+              "isNull": false
+            },
+            {
+              "column": "day_news",
+              "eq": 1
+            }
+          ]
+        },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "waiting",
+              "on_way",
+              "in_doubt",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "run_state",
+            "in": [
+              "planning",
+              "dropped"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "day_news",
+            "eq": 0,
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "recalled",
+            "eq": true,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "onSent": {
+          "table": "stops",
+          "set": {
+            "day_mail": "1970-01-01"
           }
         }
       },
       {
         "kind": "left",
-        "repeat": true,
         "gate": {
           "setting": {
             "table": "settings",
@@ -7370,7 +7490,32 @@
             "column": "left_news_at",
             "isNull": false
           }
-        }
+        },
+        "batchMinutes": 4,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "waiting",
+              "in_doubt",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "left_told",
+            "eq": 1,
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "recalled",
+            "eq": true,
+            "reason": "no-longer-needed"
+          }
+        ]
       },
       {
         "kind": "next",
@@ -7433,6 +7578,11 @@
           {
             "column": "told_delivered",
             "eq": true,
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "ended_old",
+            "eq": 1,
             "reason": "no-longer-needed"
           }
         ],
@@ -7545,6 +7695,11 @@
               "cancelled"
             ],
             "reason": "no-longer-needed"
+          },
+          {
+            "column": "ended_old",
+            "eq": 1,
+            "reason": "no-longer-needed"
           }
         ],
         "link": "stop_id",
@@ -7562,11 +7717,10 @@
       },
       {
         "kind": "new_day",
-        "repeat": true,
         "gate": {
           "setting": {
             "table": "settings",
-            "column": "tell_missed"
+            "column": "tell_planned"
           }
         },
         "link": "stop_id",
@@ -7576,9 +7730,304 @@
             "again_on"
           ],
           "changed": true,
-          "where": {
+          "where": [
+            {
+              "column": "again_on",
+              "isNull": false
+            },
+            {
+              "column": "released_at",
+              "isNull": true
+            }
+          ]
+        },
+        "batchMinutes": 60,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "on_way",
+              "in_doubt",
+              "delivered",
+              "failed",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "released_at",
+            "isNull": false,
+            "reason": "no-longer-needed"
+          },
+          {
             "column": "again_on",
+            "isNull": true,
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "recalled",
+            "eq": true,
+            "reason": "no-longer-needed"
+          }
+        ]
+      },
+      {
+        "kind": "link",
+        "link": "stop_id",
+        "onChange": {
+          "table": "stops",
+          "columns": [
+            "asked_at"
+          ],
+          "changed": true,
+          "where": {
+            "column": "asked_at",
             "isNull": false
+          }
+        },
+        "batchMinutes": 1,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "delivered",
+              "withdrawn",
+              "cancelled"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "recalled",
+            "eq": true,
+            "reason": "no-longer-needed"
+          }
+        ]
+      },
+      {
+        "kind": "run_new",
+        "link": "run_id",
+        "staff": {
+          "from": "id",
+          "through": [
+            {
+              "table": "stops",
+              "from": "run_id",
+              "to": "run_id"
+            }
+          ],
+          "user": {
+            "table": "runs",
+            "column": "driver_id"
+          }
+        },
+        "onChange": {
+          "table": "runs",
+          "columns": [
+            "state",
+            "driver_id"
+          ],
+          "changed": true,
+          "where": [
+            {
+              "column": "state",
+              "in": [
+                "ready",
+                "out"
+              ]
+            },
+            {
+              "column": "driver_news",
+              "eq": 1
+            }
+          ]
+        },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "planning",
+              "done",
+              "closed",
+              "dropped"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "driver_news",
+            "in": [
+              0,
+              2
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "onSent": {
+          "table": "runs",
+          "set": {
+            "driver_mail": "1970-01-01"
+          }
+        }
+      },
+      {
+        "kind": "run_changed",
+        "link": "run_id",
+        "staff": {
+          "from": "id",
+          "through": [
+            {
+              "table": "stops",
+              "from": "run_id",
+              "to": "run_id"
+            }
+          ],
+          "user": {
+            "table": "runs",
+            "column": "driver_id"
+          }
+        },
+        "onChange": {
+          "table": "runs",
+          "columns": [
+            "state",
+            "vehicle_id",
+            "starts_at"
+          ],
+          "changed": true,
+          "where": [
+            {
+              "column": "state",
+              "in": [
+                "ready",
+                "out"
+              ]
+            },
+            {
+              "column": "driver_news",
+              "eq": 2
+            }
+          ]
+        },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "planning",
+              "done",
+              "closed",
+              "dropped"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "driver_news",
+            "in": [
+              0,
+              1
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "onSent": {
+          "table": "runs",
+          "set": {
+            "driver_mail": "1970-01-01"
+          }
+        }
+      },
+      {
+        "kind": "fault",
+        "link": "fault_id",
+        "recipient": {
+          "setting": {
+            "table": "settings",
+            "column": "reply_to"
+          }
+        },
+        "onCreate": {
+          "table": "vehicle_faults",
+          "where": {
+            "column": "stops_use",
+            "eq": true
+          }
+        },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "bars",
+            "eq": 0,
+            "reason": "no-longer-needed"
+          }
+        ]
+      },
+      {
+        "kind": "fault",
+        "link": "fault_id",
+        "recipient": {
+          "setting": {
+            "table": "settings",
+            "column": "reply_to"
+          }
+        },
+        "onChange": {
+          "table": "vehicle_faults",
+          "column": "stops_use",
+          "to": true
+        },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "bars",
+            "eq": 0,
+            "reason": "no-longer-needed"
+          }
+        ]
+      },
+      {
+        "kind": "late",
+        "link": "late_act_id",
+        "recipient": {
+          "setting": {
+            "table": "settings",
+            "column": "reply_to"
+          }
+        },
+        "onCreate": {
+          "table": "late_acts",
+          "where": {
+            "column": "kind",
+            "in": [
+              "handover",
+              "try"
+            ]
+          }
+        },
+        "batchMinutes": 2,
+        "dropWhen": [
+          {
+            "column": "state",
+            "eq": "settled",
+            "reason": "no-longer-needed"
+          }
+        ]
+      },
+      {
+        "kind": "run_open",
+        "link": "run_id",
+        "recipient": {
+          "setting": {
+            "table": "settings",
+            "column": "reply_to"
+          }
+        },
+        "every": {
+          "table": "runs",
+          "at": "06:00",
+          "where": {
+            "column": "state",
+            "eq": "out"
           }
         }
       }
@@ -7593,9 +8042,10 @@
       "vars": [
         "stop.reference",
         "stop.run_day",
-        "stop.window_from",
-        "stop.window_to",
-        "status_link"
+        "stop.window_from.time",
+        "stop.window_to.time",
+        "status_link",
+        "practice.phone"
       ],
       "locales": {
         "en-US": {
@@ -7610,8 +8060,14 @@
             {
               "block": "email.text",
               "data": {
-                "text": "Between {{stop.window_from}} and {{stop.window_to}}.",
-                "onlyWith": "stop.window_from"
+                "text": "Planned between {{stop.window_from.time}} and {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "We write to you again when the van leaves."
               }
             },
             {
@@ -7620,6 +8076,13 @@
                 "label": "See your delivery",
                 "url": "{{status_link}}",
                 "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
               }
             }
           ],
@@ -7634,9 +8097,10 @@
       },
       "vars": [
         "stop.reference",
-        "stop.window_from",
-        "stop.window_to",
-        "status_link"
+        "stop.window_from.time",
+        "stop.window_to.time",
+        "status_link",
+        "practice.phone"
       ],
       "locales": {
         "en-US": {
@@ -7651,8 +8115,8 @@
             {
               "block": "email.text",
               "data": {
-                "text": "Between {{stop.window_from}} and {{stop.window_to}}.",
-                "onlyWith": "stop.window_from"
+                "text": "Planned between {{stop.window_from.time}} and {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
               }
             },
             {
@@ -7661,6 +8125,13 @@
                 "label": "See your delivery",
                 "url": "{{status_link}}",
                 "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
               }
             }
           ],
@@ -7675,7 +8146,9 @@
       },
       "vars": [
         "stop.reference",
-        "status_link"
+        "practice.next_minutes",
+        "status_link",
+        "practice.phone"
       ],
       "locales": {
         "en-US": {
@@ -7688,11 +8161,24 @@
               }
             },
             {
+              "block": "email.text",
+              "data": {
+                "text": "Expected in the next {{practice.next_minutes}} minutes."
+              }
+            },
+            {
               "block": "email.button",
               "data": {
                 "label": "See your delivery",
                 "url": "{{status_link}}",
                 "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
               }
             }
           ],
@@ -7706,7 +8192,11 @@
         "en-US": "Delivery: delivered"
       },
       "vars": [
-        "stop.reference"
+        "stop.reference",
+        "stop.ended_how.label",
+        "stop.ended_at.time",
+        "status_link",
+        "practice.phone"
       ],
       "locales": {
         "en-US": {
@@ -7716,6 +8206,28 @@
               "block": "email.heading",
               "data": {
                 "text": "Your delivery has arrived"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{stop.ended_how.label}}, {{stop.ended_at.time}}.",
+                "onlyWith": "stop.ended_at"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
               }
             }
           ],
@@ -7730,7 +8242,8 @@
       },
       "vars": [
         "stop.reference",
-        "status_link"
+        "status_link",
+        "practice.phone"
       ],
       "locales": {
         "en-US": {
@@ -7755,6 +8268,13 @@
                 "url": "{{status_link}}",
                 "onlyWith": "status_link"
               }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
             }
           ],
           "footer": "{{appName}}"
@@ -7768,7 +8288,9 @@
       },
       "vars": [
         "stop.reference",
-        "status_link"
+        "stop.ended_how.label",
+        "status_link",
+        "practice.phone"
       ],
       "locales": {
         "en-US": {
@@ -7777,13 +8299,20 @@
             {
               "block": "email.heading",
               "data": {
-                "text": "We could not deliver today"
+                "text": "We could not hand over your delivery"
               }
             },
             {
               "block": "email.text",
               "data": {
-                "text": "We will tell you when we come again."
+                "text": "{{stop.ended_how.label}}.",
+                "onlyWith": "stop.ended_how"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "We tell you when we know what happens next."
               }
             },
             {
@@ -7792,6 +8321,13 @@
                 "label": "See your delivery",
                 "url": "{{status_link}}",
                 "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
               }
             }
           ],
@@ -7807,11 +8343,12 @@
       "vars": [
         "stop.reference",
         "stop.again_on",
-        "status_link"
+        "status_link",
+        "practice.phone"
       ],
       "locales": {
         "en-US": {
-          "subject": "Your delivery {{stop.reference}} comes on {{stop.again_on}}",
+          "subject": "We bring {{stop.reference}} again on {{stop.again_on}}",
           "blocks": [
             {
               "block": "email.heading",
@@ -7820,11 +8357,282 @@
               }
             },
             {
+              "block": "email.text",
+              "data": {
+                "text": "The time follows once the round is planned."
+              }
+            },
+            {
               "block": "email.button",
               "data": {
                 "label": "See your delivery",
                 "url": "{{status_link}}",
                 "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-link",
+      "name": {
+        "en-US": "Delivery: the link once more"
+      },
+      "vars": [
+        "stop.reference",
+        "stop.run_day",
+        "stop.window_from.time",
+        "stop.window_to.time",
+        "status_link",
+        "practice.phone"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Where your delivery {{stop.reference}} is",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Your delivery {{stop.reference}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "It comes on {{stop.run_day}}.",
+                "onlyWith": "stop.run_day"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Planned between {{stop.window_from.time}} and {{stop.window_to.time}}.",
+                "onlyWith": "stop.window_to"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Its page shows how far it is.",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.button",
+              "data": {
+                "label": "See your delivery",
+                "url": "{{status_link}}",
+                "onlyWith": "status_link"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Questions? Call {{practice.phone}}.",
+                "onlyWith": "practice.phone"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-run-new",
+      "name": {
+        "en-US": "Driver: a round for you"
+      },
+      "vars": [
+        "run.day",
+        "run.starts_at.time",
+        "van.name"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your round on {{run.day}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "You have a round on {{run.day}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "It starts at {{run.starts_at.time}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Van: {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You find it in Deliveries, under “My round”."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-run-changed",
+      "name": {
+        "en-US": "Driver: the round has changed"
+      },
+      "vars": [
+        "run.day",
+        "run.starts_at.time",
+        "van.name"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your round on {{run.day}} has changed",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Your round on {{run.day}} has changed"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "It starts at {{run.starts_at.time}} now."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Van: {{van.name}}",
+                "onlyWith": "van.name"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-fault",
+      "name": {
+        "en-US": "Office: a van must not drive"
+      },
+      "vars": [
+        "van.name",
+        "fault.text"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "A van must not drive: {{van.name}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{van.name}} must not drive"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{fault.text}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "No round leaves with it until the fault is fixed."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-late",
+      "name": {
+        "en-US": "Office: something a phone sent did not count"
+      },
+      "vars": [
+        "act.kind.label",
+        "act.said_at.time",
+        "act.why.label"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "A driver’s message did not count",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{act.kind.label}}, {{act.said_at.time}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{act.why.label}}.",
+                "onlyWith": "act.why"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Open “Not finished” in Deliveries to answer it."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "deliveries-run-open",
+      "name": {
+        "en-US": "Office: a round is not finished"
+      },
+      "vars": [
+        "run.day",
+        "run.name",
+        "run.stops_open.number"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "The round of {{run.day}} is not finished",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "A round is still out"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.name}}",
+                "onlyWith": "run.name"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{run.stops_open.number}} of its stops are open. End it in Deliveries once you know what became of them."
               }
             }
           ],
@@ -7903,9 +8711,9 @@
       },
       "show": [
         {
-          "column": "reference",
+          "column": "news",
           "label": {
-            "en-US": "Number"
+            "en-US": "How it stands"
           }
         },
         {
@@ -7918,7 +8726,7 @@
           "column": "window_from",
           "to": "window_to",
           "label": {
-            "en-US": "Between"
+            "en-US": "Planned for"
           }
         },
         {
@@ -7926,12 +8734,36 @@
           "label": {
             "en-US": "Comes again on"
           }
+        },
+        {
+          "column": "reference",
+          "label": {
+            "en-US": "Number"
+          }
         }
       ],
+      "lines": {
+        "table": "stop_items",
+        "via": "stop_id",
+        "show": [
+          {
+            "column": "name",
+            "label": {
+              "en-US": "What is in it"
+            }
+          },
+          {
+            "column": "page_note",
+            "label": {
+              "en-US": "Note"
+            }
+          }
+        ]
+      },
       "language": "language",
       "until": {
         "after": "closes_at",
-        "days": 14
+        "days": 30
       }
     }
   ],

@@ -1,5 +1,16 @@
-/** The page behind the link in a customer's message: how far the delivery is, and nothing that says whose it is. */
+/**
+ * The page behind the link in a customer's message: how far the delivery is,
+ * and nothing that says whose it is. Adminium draws and serves it, in the
+ * reader's language, with the business's name and look.
+ *
+ * Not on it, on purpose: the address (whoever is sent the link would read it),
+ * who drives, where the van is, pictures, what is still to be paid, and the
+ * driver's own words about where something was left.
+ */
 import { en, type Doc } from '../manifest/build.ts';
+
+/** So long after it was delivered or called off the link still opens. */
+export const LINK_DAYS = 30;
 
 export const statusPages: Doc[] = [
   {
@@ -20,12 +31,14 @@ export const statusPages: Doc[] = [
       ],
     },
     show: [
-      { column: 'reference', label: en('Number') },
+      { column: 'news', label: en('How it stands') },
       { column: 'run_day', label: en('Day') },
-      { column: 'window_from', to: 'window_to', label: en('Between') },
+      { column: 'window_from', to: 'window_to', label: en('Planned for') },
       { column: 'again_on', label: en('Comes again on') },
+      { column: 'reference', label: en('Number') },
     ],
+    lines: { table: 'stop_items', via: 'stop_id', show: [{ column: 'name', label: en('What is in it') }, { column: 'page_note', label: en('Note') }] },
     language: 'language',
-    until: { after: 'closes_at', days: 14 },
+    until: { after: 'closes_at', days: LINK_DAYS },
   },
 ];

@@ -1,7 +1,15 @@
 /**
  * The messages: the table that holds them until they go, what makes one, and
- * the words of each. Service mails about a delivery somebody waits for;
- * nothing here advertises.
+ * the words of each. Service mails about a delivery somebody waits for, to
+ * the customer; two about a round, to its driver; three about what needs a
+ * planner, to the shop. Nothing here advertises.
+ *
+ * NOBODY IS TOLD ONE THING TWICE. A stop keeps the day and the window its
+ * customer was told, a round the van and the start its driver was told, both
+ * written as the mail goes. Only what differs from that is news, however
+ * often a round is put together and taken apart. The mail with the day waits
+ * two minutes as well: a round let out by mistake and taken back in that time
+ * is told to nobody.
  *
  * WHAT BECAME OF A STOP WAITS TWO MINUTES. A wrong press is noticed at once:
  * what is put right within them never goes out, and Adminium looks at the stop
@@ -10,12 +18,16 @@
  * (`told_delivered`), written as the mail goes, so that the two cannot miss
  * each other when the doubt and the mail meet.
  */
+import { HAS_GONE } from '../shared/stages.ts';
 import { STOP_STATES } from '../manifest/stops.ts';
 import { choice, createdAt, empty, en, fk, moment, personal, pk, text, type Doc } from '../manifest/build.ts';
 
 export const MESSAGE_KEPT_DAYS = 90;
 export const SETTLES_MINUTES = 2;
-export const KINDS = { planned: 'Day and window', left: 'The van has left', next: 'On its way to you', done: 'Delivered', undone: 'Not delivered after all', missed: 'Not delivered', new_day: 'A new day' };
+export const KINDS = { planned: 'Day and window', left: 'The van has left', next: 'On its way to you', done: 'Delivered', undone: 'Not delivered after all', missed: 'Not delivered', new_day: 'A new day', link: 'The link once more' };
+/** To the driver of a round, and to the shop itself. */
+export const STAFF_KINDS = { run_new: 'A round for a driver', run_changed: 'A round has changed', fault: 'A van must not drive', late: 'Something a phone sent did not count', run_open: 'A round is not finished' };
+const ALL_KINDS = { ...KINDS, ...STAFF_KINDS };
 
 export const messages: Doc = {
   ref: 'messages',
@@ -25,10 +37,13 @@ export const messages: Doc = {
   expire: { after: 'created_at', days: MESSAGE_KEPT_DAYS },
   columns: [
     pk,
-    choice('kind', 'What it says', KINDS),
+    choice('kind', 'What it says', ALL_KINDS),
     choice('status', 'State', { queued: 'Waiting', sent: 'Sent', failed: 'Failed', skipped: 'Not sent' }, { default: 'queued' }),
     fk('stop_id', 'Stop', 'stops', empty),
     fk('run_id', 'Round', 'runs', empty),
+    fk('vehicle_id', 'Vehicle', 'vehicles', empty),
+    fk('fault_id', 'Fault', 'vehicle_faults', empty),
+    fk('late_act_id', 'Late message from a phone', 'late_acts', empty),
     text('to_email', 'To', 254, personal()),
     text('to_phone', 'To, by text', 40, personal()),
     text('language', 'Language', 12, empty),
@@ -41,60 +56,103 @@ export const messages: Doc = {
   ],
 };
 
-const template = (kind: string): string => `deliveries-${kind.replace('_', '-')}`;
+const template = (kind: string): string => `deliveries-${kind.replaceAll('_', '-')}`;
 const gate = (column: string): Doc => ({ gate: { setting: { table: 'settings', column } } });
-const written = (column: string, where?: Doc): Doc => ({ link: 'stop_id', onChange: { table: 'stops', columns: [column], changed: true, ...(where === undefined ? {} : { where }) } });
+const filled = (column: string): Doc => ({ column, isNull: false });
+const noLonger = (condition: Doc): Doc => ({ ...condition, reason: 'no-longer-needed' });
+const written = (column: string, ...more: Doc[]): Doc => ({ link: 'stop_id', onChange: { table: 'stops', columns: [column], changed: true, where: more.length === 0 ? filled(column) : [filled(column), ...more] } });
 const turns = (column: string, to: string | boolean, where?: Doc): Doc => ({ link: 'stop_id', onChange: { table: 'stops', column, to, ...(where === undefined ? {} : { where }) } });
 const becomes = (to: string, where?: Doc): Doc => turns('state', to, where);
+const waits = (minutes: number, ...drop: Doc[]): Doc => ({ batchMinutes: minutes, dropWhen: drop.map(noLonger) });
+const notIn = (...states: string[]): Doc => ({ column: 'state', in: Object.keys(STOP_STATES).filter((one) => !states.includes(one)) });
 /** Held for a moment, dropped where the stop is no longer what the mail says, and one for all that was said of it meanwhile. */
-const settles = (state: string, minutes: number, ...drop: Doc[]): Doc => ({ batchMinutes: minutes, dropWhen: [{ column: 'state', in: Object.keys(STOP_STATES).filter((one) => one !== state), reason: 'no-longer-needed' }, ...drop] });
+const settles = (state: string, minutes: number, ...drop: Doc[]): Doc => waits(minutes, notIn(state), ...drop);
 const told = (value: boolean): Doc => ({ table: 'stops', set: { told_delivered: value } });
+const calledBack = { column: 'recalled', eq: true };
+/** Heard so long after it happened that it is news to nobody. */
+const old = { column: 'ended_old', eq: 1 };
+
+const LET_OUT = { column: 'state', in: ['ready', 'out'] };
+/** To whoever drives the round, at the address they sign in with. A round names that person itself, and Adminium comes to it over a link: any of its stops. */
+const toDriver = (columns: string[], news: number): Doc => ({
+  link: 'run_id',
+  staff: { from: 'id', through: [{ table: 'stops', from: 'run_id', to: 'run_id' }], user: { table: 'runs', column: 'driver_id' } },
+  onChange: { table: 'runs', columns, changed: true, where: [LET_OUT, { column: 'driver_news', eq: news }] },
+  ...waits(SETTLES_MINUTES, { column: 'state', in: ['planning', 'done', 'closed', 'dropped'] }, { column: 'driver_news', in: [0, 1, 2].filter((one) => one !== news) }),
+  onSent: { table: 'runs', set: { driver_mail: HAS_GONE } },
+});
+/** To the shop: no table of the add-on names its planners, so it goes where customers' replies go. */
+const toShop: Doc = { recipient: { setting: { table: 'settings', column: 'reply_to' } } };
 
 export const outbox: Doc = {
   table: 'messages',
   columns: { kind: 'kind', status: 'status', to: 'to_email', language: 'language', due: 'due', sentAt: 'sent_at', error: 'error', skipReason: 'skip_reason', repeatKey: 'repeat_key' },
-  links: { stop: 'stop_id', run: 'run_id' },
-  recipient: { via: 'stop_id', table: 'stops', email: 'email', name: 'name', language: { column: 'language' } },
+  links: { stop: 'stop_id', run: 'run_id', van: 'vehicle_id', fault: 'fault_id', act: 'late_act_id' },
+  recipient: { via: 'stop_id', table: 'stops', email: 'email', name: 'name', language: 'language' },
   settings: { table: 'settings', name: 'business_name', phone: 'phone', replyTo: 'reply_to' },
-  kinds: Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, template(kind)])),
-  classes: Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, 'service'])),
-  statusLinks: ['planned', 'left', 'next', 'undone', 'missed', 'new_day'].map((kind) => ({ kind, page: 'stop', link: 'stop', orWithout: true })),
+  kinds: Object.fromEntries(Object.keys(ALL_KINDS).map((kind) => [kind, template(kind)])),
+  classes: Object.fromEntries(Object.keys(ALL_KINDS).map((kind) => [kind, 'service'])),
+  statusLinks: Object.keys(KINDS).map((kind) => ({ kind, page: 'stop', link: 'stop', orWithout: true })),
   producers: [
-    { kind: 'planned', repeat: true, ...gate('tell_planned'), ...written('released_at', { column: 'released_at', isNull: false }) },
-    { kind: 'left', repeat: true, ...gate('tell_left'), ...written('left_news_at', { column: 'left_news_at', isNull: false }) },
+    {
+      kind: 'planned',
+      ...gate('tell_planned'),
+      ...written('released_at', { column: 'day_news', eq: 1 }),
+      ...waits(SETTLES_MINUTES, notIn('planned'), { column: 'run_state', in: ['planning', 'dropped'] }, { column: 'day_news', eq: 0 }, calledBack),
+      onSent: { table: 'stops', set: { day_mail: HAS_GONE } },
+    },
+    // After the mail with the day, where both were made in one press: that one has said it then, and this one is dropped.
+    { kind: 'left', ...gate('tell_left'), ...written('left_news_at'), ...waits(2 * SETTLES_MINUTES, notIn('planned', 'on_way'), { column: 'left_told', eq: 1 }, calledBack) },
     // An hour-old "on the way" from a phone that had no line helps nobody, and neither does one that comes with "delivered": a phone sends both at once when it finds its line again.
     { kind: 'next', ...gate('tell_next'), ...settles('on_way', 1), ...becomes('on_way', { column: 'on_way_fresh', eq: 1 }) },
-    { kind: 'done', ...gate('tell_done'), ...settles('delivered', SETTLES_MINUTES, { column: 'told_delivered', eq: true, reason: 'no-longer-needed' }), ...becomes('delivered', { column: 'told_delivered', eq: false }), onSent: told(true) },
+    { kind: 'done', ...gate('tell_done'), ...settles('delivered', SETTLES_MINUTES, { column: 'told_delivered', eq: true }, old), ...becomes('delivered', { column: 'told_delivered', eq: false }), onSent: told(true) },
     // Doubted after the mail had gone, or the mail gone in the moment it was doubted. No switch turns this off: it takes back what was said.
     { kind: 'undone', ...settles('in_doubt', SETTLES_MINUTES), ...becomes('in_doubt', { column: 'told_delivered', eq: true }), onSent: told(false) },
     { kind: 'undone', ...settles('in_doubt', SETTLES_MINUTES), ...turns('told_delivered', true, { column: 'state', eq: 'in_doubt' }), onSent: told(false) },
-    { kind: 'missed', ...gate('tell_missed'), ...settles('failed', SETTLES_MINUTES), ...becomes('failed'), onSent: told(false) },
-    { kind: 'new_day', repeat: true, ...gate('tell_missed'), ...written('again_on', { column: 'again_on', isNull: false }) },
+    { kind: 'missed', ...gate('tell_missed'), ...settles('failed', SETTLES_MINUTES, old), ...becomes('failed'), onSent: told(false) },
+    // It waits an hour: where the round is let out in that time, the mail with the window says the day as well.
+    { kind: 'new_day', ...gate('tell_planned'), ...written('again_on', { column: 'released_at', isNull: true }), ...waits(60, notIn('waiting', 'planned'), { column: 'released_at', isNull: false }, { column: 'again_on', isNull: true }, calledBack) },
+    // The office pressed for it, so no switch of the shop's holds it back.
+    { kind: 'link', ...written('asked_at'), ...waits(1, notIn('planned', 'on_way', 'in_doubt', 'failed', 'waiting'), calledBack) },
+    { kind: 'run_new', ...toDriver(['state', 'driver_id'], 1) },
+    { kind: 'run_changed', ...toDriver(['state', 'vehicle_id', 'starts_at'], 2) },
+    { kind: 'fault', link: 'fault_id', ...toShop, onCreate: { table: 'vehicle_faults', where: { column: 'stops_use', eq: true } }, ...waits(SETTLES_MINUTES, { column: 'bars', eq: 0 }) },
+    { kind: 'fault', link: 'fault_id', ...toShop, onChange: { table: 'vehicle_faults', column: 'stops_use', to: true }, ...waits(SETTLES_MINUTES, { column: 'bars', eq: 0 }) },
+    // What became of a stop, said by a phone and not counted. A start or an end that came too late needs nobody.
+    { kind: 'late', link: 'late_act_id', ...toShop, onCreate: { table: 'late_acts', where: { column: 'kind', in: ['handover', 'try'] } }, ...waits(SETTLES_MINUTES, { column: 'state', eq: 'settled' }) },
+    // Still out the next morning. Adminium closes it by itself a day and a half after it should have been back.
+    { kind: 'run_open', link: 'run_id', ...toShop, every: { table: 'runs', at: '06:00', where: { column: 'state', eq: 'out' } } },
   ],
 };
 
-const letter = (kind: string, name: string, subject: string, lines: Doc[], link: boolean): Doc => ({
-  key: template(kind),
-  name: en(name),
-  vars: [...new Set(JSON.stringify([subject, lines]).match(/\{\{[a-z_.]+\}\}/g)?.map((word) => word.slice(2, -2)) ?? []), ...(link ? ['status_link'] : [])],
-  locales: {
-    'en-US': {
-      subject,
-      blocks: [...lines, ...(link ? [{ block: 'email.button', data: { label: 'See your delivery', url: '{{status_link}}', onlyWith: 'status_link' } }] : [])],
-      footer: '{{appName}}',
-    },
-  },
-});
+const letter = (kind: string, name: string, subject: string, lines: Doc[], link: string | null = 'See your delivery'): Doc => {
+  const blocks = [...lines, ...(link === null ? [] : [{ block: 'email.button', data: { label: link, url: '{{status_link}}', onlyWith: 'status_link' } }, CALL])];
+  return {
+    key: template(kind),
+    name: en(name),
+    vars: [...new Set(JSON.stringify([subject, blocks]).match(/\{\{[a-z_.]+\}\}/g)?.map((word) => word.slice(2, -2)) ?? [])],
+    locales: { 'en-US': { subject, blocks, footer: '{{appName}}' } },
+  };
+};
 const heading = (words: string): Doc => ({ block: 'email.heading', data: { text: words } });
 const line = (words: string, onlyWith?: string): Doc => ({ block: 'email.text', data: { text: words, ...(onlyWith === undefined ? {} : { onlyWith }) } });
-const WINDOW = 'Between {{stop.window_from}} and {{stop.window_to}}.';
+const CALL = line('Questions? Call {{practice.phone}}.', 'practice.phone');
+const window = line('Planned between {{stop.window_from.time}} and {{stop.window_to.time}}.', 'stop.window_to');
+const SHOP = 'Open “Not finished” in Deliveries to answer it.';
 
+/** One subject each: whoever keeps their mails in threads reads two of one name as one. No name, address or amount stands in any. */
 export const emailTemplates: Doc[] = [
-  letter('planned', 'Delivery: day and window', 'Your delivery {{stop.reference}} comes on {{stop.run_day}}', [heading('We deliver on {{stop.run_day}}'), line(WINDOW, 'stop.window_from')], true),
-  letter('left', 'Delivery: the van has left', 'Your delivery {{stop.reference}} is on the van', [heading('Your delivery is on the van'), line(WINDOW, 'stop.window_from')], true),
-  letter('next', 'Delivery: on its way', 'Your delivery {{stop.reference}} is on its way to you', [heading('The driver is on the way to you')], true),
-  letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived')], false),
-  letter('undone', 'Delivery: not delivered after all', 'Your delivery {{stop.reference}} has not arrived yet', [heading('Your delivery has not arrived yet'), line('We told you too early that it was delivered. We are checking, and will write to you again.')], true),
-  letter('missed', 'Delivery: not delivered', 'We could not deliver {{stop.reference}}', [heading('We could not deliver today'), line('We will tell you when we come again.')], true),
-  letter('new_day', 'Delivery: a new day', 'Your delivery {{stop.reference}} comes on {{stop.again_on}}', [heading('We come again on {{stop.again_on}}')], true),
+  letter('planned', 'Delivery: day and window', 'Your delivery {{stop.reference}} comes on {{stop.run_day}}', [heading('We deliver on {{stop.run_day}}'), window, line('We write to you again when the van leaves.')]),
+  letter('left', 'Delivery: the van has left', 'Your delivery {{stop.reference}} is on the van', [heading('Your delivery is on the van'), window]),
+  letter('next', 'Delivery: on its way', 'Your delivery {{stop.reference}} is on its way to you', [heading('The driver is on the way to you'), line('Expected in the next {{practice.next_minutes}} minutes.')]),
+  letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived'), line('{{stop.ended_how.label}}, {{stop.ended_at.time}}.', 'stop.ended_at')]),
+  letter('undone', 'Delivery: not delivered after all', 'Your delivery {{stop.reference}} has not arrived yet', [heading('Your delivery has not arrived yet'), line('We told you too early that it was delivered. We are checking, and will write to you again.')]),
+  letter('missed', 'Delivery: not delivered', 'We could not deliver {{stop.reference}}', [heading('We could not hand over your delivery'), line('{{stop.ended_how.label}}.', 'stop.ended_how'), line('We tell you when we know what happens next.')]),
+  letter('new_day', 'Delivery: a new day', 'We bring {{stop.reference}} again on {{stop.again_on}}', [heading('We come again on {{stop.again_on}}'), line('The time follows once the round is planned.')]),
+  letter('link', 'Delivery: the link once more', 'Where your delivery {{stop.reference}} is', [heading('Your delivery {{stop.reference}}'), line('It comes on {{stop.run_day}}.', 'stop.run_day'), window, line('Its page shows how far it is.', 'status_link')]),
+  letter('run_new', 'Driver: a round for you', 'Your round on {{run.day}}', [heading('You have a round on {{run.day}}'), line('It starts at {{run.starts_at.time}}.'), line('Van: {{van.name}}', 'van.name'), line('You find it in Deliveries, under “My round”.')], null),
+  letter('run_changed', 'Driver: the round has changed', 'Your round on {{run.day}} has changed', [heading('Your round on {{run.day}} has changed'), line('It starts at {{run.starts_at.time}} now.'), line('Van: {{van.name}}', 'van.name')], null),
+  letter('fault', 'Office: a van must not drive', 'A van must not drive: {{van.name}}', [heading('{{van.name}} must not drive'), line('{{fault.text}}'), line('No round leaves with it until the fault is fixed.')], null),
+  letter('late', 'Office: something a phone sent did not count', 'A driver’s message did not count', [heading('{{act.kind.label}}, {{act.said_at.time}}'), line('{{act.why.label}}.', 'act.why'), line(SHOP)], null),
+  letter('run_open', 'Office: a round is not finished', 'The round of {{run.day}} is not finished', [heading('A round is still out'), line('{{run.name}}', 'run.name'), line('{{run.stops_open.number}} of its stops are open. End it in Deliveries once you know what became of them.')], null),
 ];
