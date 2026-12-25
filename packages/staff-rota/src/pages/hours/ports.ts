@@ -23,7 +23,8 @@ export interface FilePorts extends Pick<Ports, 'list'> {
   /** The file's row with its lines: all of them or none. */
   createFile: (values: Values, lines: readonly Values[]) => Promise<DataRow>;
   /** More lines than one save takes. */
-  addLines: (lines: readonly Values[]) => Promise<void>;
+  /** Answers the lines Adminium had no time left for: they are not kept, and are sent again. */
+  addLines: (lines: readonly Values[]) => Promise<readonly Values[]>;
   /** Puts the bytes on the row: from then on the file is there. */
   keepFile: (exportId: string, name: string, text: string) => Promise<void>;
   /** Where to fetch a file from; null for one this person does not reach. */

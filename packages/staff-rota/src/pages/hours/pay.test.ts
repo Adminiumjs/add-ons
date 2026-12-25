@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DataFilter, DataRow } from '../shared/host.ts';
 import { openFull } from '../../cases/bakery-page.ts';
 import { BAKERY_NOW, type Bakery } from '../../cases/bakery.ts';
-import { loadPay, makeFile, monthAround, Moved, Unsound } from './pay.ts';
+import { addAll, loadPay, makeFile, monthAround, Moved, Unsound } from './pay.ts';
 import type { FilePorts, Values } from './ports.ts';
 
 let bakery: Bakery;
@@ -24,7 +24,7 @@ const ports = (): FilePorts => ({
     await add(lines.map((line) => ({ ...line, export_id: row.id })));
     return row as DataRow;
   },
-  addLines: (lines) => add(lines),
+  addLines: async (lines) => (await add(lines), []),
   keepFile: async (id, name, text) => {
     files[name] = text;
     bakery.tables['exports']!.find((row) => String(row['id']) === id)!['file'] = `ref ${id}`;
@@ -74,6 +74,22 @@ describe('the pay file of a month', () => {
     const [mine, theirs] = [await loadPay(ports(), MAY, BAKERY_NOW, true), await loadPay(ports(), MAY, BAKERY_NOW, false)];
     await makeFile(ports(), MAY, mine, BAKERY_NOW, true, write);
     await expect(makeFile(ports(), MAY, theirs, BAKERY_NOW, false, write)).rejects.toBeInstanceOf(Moved);
+  });
+});
+
+describe('lines there was no time for', () => {
+  const lines = Array.from({ length: 1100 }, (_, index): Values => ({ stint_id: index }));
+
+  it('go once more, each kept a single time', async () => {
+    const kept: Values[] = [];
+    const calls: number[] = [];
+    await addAll({ addLines: async (part) => (calls.push(part.length), kept.push(...part.slice(0, 300)), part.slice(300)) }, lines);
+    expect(kept).toEqual(lines);
+    expect(Math.max(...calls)).toBe(500);
+  });
+
+  it('end it where none is kept any more', async () => {
+    await expect(addAll({ addLines: async (part) => part }, lines)).rejects.toThrow();
   });
 });
 

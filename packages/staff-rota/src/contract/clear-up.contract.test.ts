@@ -11,7 +11,7 @@ import { wall } from '../cases/stage.ts';
 import { csvOf, type FileLine, type Headings } from '../export/index.ts';
 import { approve, correct, know, Meanwhile, sayNo, type Answer } from '../pages/hours/acts.ts';
 import { loadHours, loadOpen, loadSetUp, type SetUp } from '../pages/hours/data.ts';
-import { loadPay, makeFile, Moved, type PayRead, type Range } from '../pages/hours/pay.ts';
+import { addAll, loadPay, makeFile, Moved, type PayRead, type Range } from '../pages/hours/pay.ts';
 import { Refusal, type Changed, type FilePorts, type Ports } from '../pages/hours/ports.ts';
 import { questionsIn } from '../pages/hours/questions.ts';
 import { loadOld } from '../pages/hours/old-hours/old.ts';
@@ -69,7 +69,8 @@ function portsOf(world: World, caller: Caller): All {
     createFile: async (values, lines) => read(await caller.send<{ data: Row }>('POST', world.at('exports'), { values, children: { [await linkOf('export_lines', 'exports')]: lines.map((one) => ({ values: one })) } })).data as never,
     addLines: async (lines) => {
       const { results } = read(await caller.send<{ results: { ok: boolean; error?: { code: string } }[] }>('POST', `${world.at('export_lines')}/one-by-one`, { creates: lines }));
-      for (const one of results) if (!one.ok) throw new Refusal({ code: one.error?.code ?? 'NOT_RUN', message: '' });
+      for (const one of results) if (!one.ok && one.error?.code !== 'NOT_RUN') throw new Refusal({ code: one.error?.code ?? 'CLIENT_ERROR', message: '' });
+      return lines.filter((_line, index) => results[index]?.ok !== true);
     },
     keepFile: async (exportId, name, text) => {
       const sent = read(await caller.send<{ ref?: string; data: { id: string } }>('POST', `/api/v1/files?${new URLSearchParams({ filename: name, connectionId: world.connection, table: world.idOf('exports'), recordId: exportId, column: 'file' }).toString()}`, Buffer.from(text, 'utf8')));
@@ -297,9 +298,9 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
   it('a file of a large month, with more lines than one save takes, keeps every line', async () => {
     const [stay] = await ports.pat.list('stints', [{ column: 'day', op: 'eq', value: '2027-03-23' }]);
     const line = { stint_id: Number(stay!['id']), version: 1, day: '2027-01-04', in_at: wall('2027-01-04 08:00'), out_at: wall('2027-01-04 12:00'), break_minutes: 0, minutes: 240 };
-    const row = await ports.pat.createFile({ from_day: '2027-01-01', to_day: '2027-01-31', people: 1, minutes: 1400 * 240, left_out: 0 }, Array.from({ length: 900 }, () => line));
-    await ports.pat.addLines(Array.from({ length: 500 }, () => ({ export_id: Number(row['id']), ...line })));
-    expect((await ports.pat.list('export_lines', [{ column: 'export_id', op: 'eq', value: Number(row['id']) }])).length).toBe(1400);
+    const row = await ports.pat.createFile({ from_day: '2027-01-01', to_day: '2027-01-31', people: 1, minutes: 900 * 240, left_out: 0 }, Array.from({ length: 200 }, () => line));
+    await addAll(ports.pat, Array.from({ length: 700 }, () => ({ export_id: Number(row['id']), ...line })));
+    expect((await ports.pat.list('export_lines', [{ column: 'export_id', op: 'eq', value: Number(row['id']) }])).length).toBe(900);
     // Its bytes never came: for the next file it was never sent.
     const january = await loadPay(ports.pat, { from: '2027-01-01', to: '2027-01-31', placeId: null }, NOW, false);
     expect([january.pay.changes, january.pay.replaces, january.files.find((one) => one.id === String(row['id']))?.file]).toEqual([[], null, '']);

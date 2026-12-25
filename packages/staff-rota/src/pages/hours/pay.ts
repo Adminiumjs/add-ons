@@ -80,8 +80,21 @@ export class Moved extends Error {}
 /** An approved week whose stays do not come to its sum: no file is made of figures that contradict each other. */
 export class Unsound extends Error {}
 
-const STEP = 900;
+/** The first save is all or nothing and has to end while somebody waits for it; the lines after it go in parts. */
+const FIRST = 200;
+const PART = 500;
 const lineValues = (line: FileLine): Values => ({ stint_id: key(line.stayId), version: line.version, day: line.day, in_at: isoOf(line.inAt), out_at: isoOf(line.outAt), break_minutes: line.pause, minutes: line.minutes });
+
+/** Every line, however slow the machine: those a call had no time for go once more. A call that keeps none ends it. */
+export async function addAll(ports: Pick<FilePorts, 'addLines'>, lines: readonly Values[]): Promise<void> {
+  let left = lines;
+  while (left.length > 0) {
+    const part = left.slice(0, PART);
+    const over = await ports.addLines(part);
+    if (over.length >= part.length) throw new Error('no line of the pay file was kept');
+    left = [...over, ...left.slice(PART)];
+  }
+}
 
 /**
  * Makes the file of what was looked at. The lines are kept first and the
@@ -94,10 +107,10 @@ export async function makeFile(ports: FilePorts, range: Range, seen: PayRead, no
   if (planStamp(fresh.pay) !== planStamp(seen.pay) || finished(fresh.files)[0]?.id !== finished(seen.files)[0]?.id) throw new Moved();
   const { pay } = fresh;
   const { name, text } = write(pay.lines);
-  const [first, rest] = [pay.lines.slice(0, STEP), pay.lines.slice(STEP)];
+  const [first, rest] = [pay.lines.slice(0, FIRST), pay.lines.slice(FIRST)];
   const row = await ports.createFile({ from_day: range.from, to_day: range.to, place_id: key(range.placeId), people: pay.people, minutes: pay.minutes, left_out: pay.leftOut, replaces_id: key(pay.replaces?.id ?? null) }, first.map(lineValues));
   const id = String(row['id']);
-  for (let at = 0; at < rest.length; at += 500) await ports.addLines(rest.slice(at, at + 500).map((line) => ({ export_id: key(id), ...lineValues(line) })));
+  await addAll(ports, rest.map((line) => ({ export_id: key(id), ...lineValues(line) })));
   await ports.keepFile(id, name, text);
   return id;
 }

@@ -65,7 +65,9 @@ export function useFilePorts(): FilePorts {
       list: (table, filter = []) => whole(read, table, filter),
       createFile: async (values, lines) => (await said(() => latest.current.tree.create({ values, children: { export_lines: lines.map((one) => ({ values: one })) } }))).row,
       addLines: async (lines) => {
-        for (const one of await said(() => latest.current.lines.createEach(lines))) if (!one.ok) throw new Refusal('error' in one ? one.error : { code: 'CLIENT_ERROR', message: '' });
+        const results = await said(() => latest.current.lines.createEach(lines));
+        for (const one of results) if ('error' in one) throw new Refusal(one.error);
+        return lines.filter((_line, index) => results[index]?.ok !== true);
       },
       keepFile: async (exportId, name, text) => void (await said(() => latest.current.file!.upload(exportId, new Blob([text], { type: 'text/csv' }), { name }))),
       addressOf: async (ref) => {
