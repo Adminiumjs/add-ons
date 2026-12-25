@@ -5,7 +5,8 @@
  * the dashboard says it.
  *
  * `CONTRACT_ENGINES=postgres` runs one database; `CONTRACT_PORT` is the first
- * port taken.
+ * port taken; `CONTRACT_NEEDS=0.4.15` packs it for an Adminium older than the
+ * one it asks for.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';

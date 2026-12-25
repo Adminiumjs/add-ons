@@ -2,7 +2,7 @@
   "name": "@adminium/add-on-deliveries",
   "version": "1.0.57",
   "private": true,
-  "heldBack": "Not finished: its screens are being built.",
+  "heldBack": "Finished, and waits for Adminium 0.4.17.",
   "type": "module",
   "description": "Deliveries — rounds for your own vans: stops put together at a desk, handed over with a phone, and the customer told when.",
   "license": "MIT",

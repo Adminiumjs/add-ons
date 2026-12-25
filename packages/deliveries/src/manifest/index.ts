@@ -20,8 +20,8 @@ import { runs } from './rounds.ts';
 import { seeds } from './seeds.ts';
 import { stopItems, stops } from './stops.ts';
 
-/** The oldest Adminium this runs on. */
-export const NEEDS = '0.4.15';
+/** The oldest Adminium this runs on: it says which time zone mails are written in, and takes the sample on MySQL as on any other database. */
+export const NEEDS = '0.4.17';
 export const TABLES: readonly Doc[] = [settings, depots, vehicles, vehicleFaults, drivers, windows, closedDays, areas, runs, stops, stopItems, failReasons, handovers, tries, proofs, lateActs, addresses, messages, removals, stopReceipts];
 
 export function manifest(version: string): Doc {
