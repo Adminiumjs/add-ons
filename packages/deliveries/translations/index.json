@@ -11,11 +11,7 @@
     "zh-CN",
     "zh-TW"
   ],
-  "partial": [
-    "ar-EG",
-    "zh-CN",
-    "zh-TW"
-  ],
+  "partial": [],
   "parts": [
     "staff",
     "manifest"
