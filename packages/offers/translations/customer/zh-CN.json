@@ -29,5 +29,8 @@
   "documents.worth": "面值类型",
   "documents.value": "面值",
   "documents.usesLeftSlot": "剩余次数",
-  "documents.usesTotal": "总次数"
+  "documents.usesTotal": "总次数",
+  "documents.issuer": "底部名称",
+  "documents.address": "底部地址",
+  "documents.taxNumber": "底部税号"
 }

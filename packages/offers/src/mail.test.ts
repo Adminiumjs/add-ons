@@ -170,7 +170,17 @@ describe('the three mails about points', () => {
   });
 });
 
+/** Who the mail is from, below it: empty lines are left out by Adminium. */
+const FOOT = ['practice.address_lines', 'practice.tax_number'];
+
 describe('the templates', () => {
+  it("each ends with the business's name, address and tax number, as typed in Settings and with no word of our own beside them", () => {
+    for (const one of m.emailTemplates) {
+      expect(one.vars.slice(-2), one.key).toEqual(FOOT);
+      for (const [locale, words] of Object.entries(one.locales)) expect((words as { footer?: string }).footer, `${one.key} ${locale}`).toBe('{{appName}}\n{{practice.address_lines}}\n{{practice.tax_number}}');
+    }
+  });
+
   it('each has the same blocks in eight languages, with the same conditions and the same variables', () => {
     for (const one of m.emailTemplates) {
       expect(Object.keys(one.locales).sort(), one.key).toEqual(LOCALES);
@@ -247,7 +257,7 @@ describe('the templates', () => {
     expect(shape(english('offers-credit'))).toEqual(['email.heading', 'email.stats', 'email.text']);
     const used = Object.values(credit.locales).flatMap((words) => variablesIn(words.blocks));
     expect([...new Set(used)]).toEqual(['card.balance.money']);
-    expect(credit.vars).toEqual(['card.balance.money']);
+    expect(credit.vars).toEqual(['card.balance.money', ...FOOT]);
   });
 
   it('a gift card says who sent it only when somebody did, and how to see the balance either way', () => {
@@ -276,7 +286,7 @@ describe('the templates', () => {
   it('a cancelled card is named by its last four, with no code, no QR, no link and no balance', () => {
     expect(shape(english('offers-gift-card-cancelled'))).toEqual(['email.heading', 'email.text with card.sender_name', 'email.text without card.sender_name', 'email.box', 'email.text', 'email.text']);
     const cancelled = template('offers-gift-card-cancelled');
-    expect(cancelled.vars).toEqual(['card.sender_name', 'card.label']);
+    expect(cancelled.vars).toEqual(['card.sender_name', 'card.label', ...FOOT]);
     const used = new Set(Object.values(cancelled.locales).flatMap((words) => variablesIn(words.blocks)));
     expect([...used].sort()).toEqual(['appName', 'card.label', 'card.sender_name']);
     expect(english('offers-gift-card-cancelled').find((block) => block.block === 'email.box')!.data).toEqual({ label: 'Card ending in', value: '{{card.label}}' });

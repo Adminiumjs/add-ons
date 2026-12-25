@@ -392,6 +392,26 @@ page or on receipt paper, with the code in fours and as a QR picture; printed
 cards of a batch, ten to a sheet of A4. The code is in the print and is kept
 nowhere else.
 
+**Who issues it** stands at the foot of a card, of a voucher and of every mail:
+your address and your tax number, as you type them in Settings (`address_lines`,
+`tax_number`). Write the number with its word, "VAT ID DE123456789": it is
+printed as it stands. Empty is empty, on paper and in the mail. On paper the
+name your mails are signed with comes first, where it is not the name at the
+head. The cards of a sheet have no room for it. A mail whose words you changed
+yourself keeps your foot.
+
+The paper gets them from whoever prints. Offers' own screens hand them over;
+an app that prints a card or a voucher itself sends `issuer`, `address` and
+`taxNumber` as the print's `values`, each only when there is one.
+
+**An app that knows the business may fill them in, once.** It reads the row of
+`offers/settings`, and only when `address_lines`, `tax_number` and `foot_from`
+are all empty does it write the three in one save, `foot_from` being its own
+key, with `expect` saying that the three were empty. Where somebody was faster
+Adminium answers 409 and the app leaves it. `foot_from` stays, so what the owner
+changes or empties afterwards is never filled in again. An app showing its
+sample hands over nothing, and Offers' own sample leaves the three empty.
+
 **Two mails about a pack**, to whoever holds it, each off until you switch it
 on in Settings: that it is running low (at two uses left, or your own number),
 and the day it ends (14 days before, or your own number). Each goes once a

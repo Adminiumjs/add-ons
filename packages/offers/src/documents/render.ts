@@ -69,6 +69,21 @@ const plain = (value: unknown): string => {
   return /^-?\d+\.\d+$/.test(read) ? read.replace(/0+$/, '').replace(/\.$/, '') : read;
 };
 
+/**
+ * The foot: the business's address and tax number as it typed them in
+ * Settings, a line each, under the name its mails are signed with where that
+ * is not the name at the head. With neither typed there is no foot, whatever
+ * the name, and the page is drawn as if there were no such thing.
+ */
+export function footOf(subject: DocumentSubject): string[] {
+  const typed = [text(subject.fields['address']), text(subject.fields['taxNumber'])]
+    .flatMap((part) => part.split(/\r\n|\r|\n/))
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  const name = text(subject.fields['issuer']);
+  return typed.length === 0 || name === '' || name === subject.business.name.trim() ? typed : [name, ...typed];
+}
+
 export interface Drawn {
   html: string;
   /** Every piece of text on the page, for a writer that must know what it draws. */
@@ -96,6 +111,7 @@ export function draw(kind: string, subject: DocumentSubject): Drawn {
   else if (worth === 'pack' && text(fields['usesTotal']) !== '') figure = say('usesLeft', locale, { left: text(fields['usesLeft']) || text(fields['usesTotal']), total: text(fields['usesTotal']) });
 
   const lines = [subject.business.name, title, figure, code, useBy === '' ? '' : say('useBy', locale, { date: useBy }), say('show', locale)];
+  const foot = footOf(subject);
   const strip = isStrip(kind);
   const page = strip ? '80mm auto' : 'A6';
   const html = `<!doctype html>
@@ -114,7 +130,7 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans"
 .code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: ${strip ? '12pt' : '14pt'}; font-weight: 600; letter-spacing: 0.06em; white-space: nowrap; margin: 3mm 0; unicode-bidi: isolate; }
 .qr { width: ${strip ? '34mm' : '40mm'}; height: ${strip ? '34mm' : '40mm'}; image-rendering: pixelated; }
 .small { font-size: 9pt; margin: 2mm 0; }
-</style>
+${foot.length === 0 ? '' : `.issuer { font-size: 7.5pt; line-height: 1.35; margin-top: 4mm; padding-top: 2mm; border-top: 0.2mm solid #bbb; color: #444; overflow-wrap: anywhere; }\n`}</style>
 </head>
 <body>
 <div class="card">
@@ -122,9 +138,9 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans"
 <div class="title">${escape(title)}</div>
 ${figure === '' ? '' : `<div class="figure"><bdi>${escape(figure)}</bdi></div>\n`}${qr === undefined ? '' : `<img class="qr" alt="" src="${escape(qr.png)}">\n`}<div class="code" dir="ltr">${escape(code)}</div>
 ${useBy === '' ? '' : `<div class="small">${escape(say('useBy', locale, { date: useBy }))}</div>\n`}<div class="small">${escape(say('show', locale))}</div>
-</div>
+${foot.length === 0 ? '' : `<div class="issuer">${foot.map((line) => `<div dir="auto">${escape(line)}</div>`).join('')}</div>\n`}</div>
 </body>
 </html>
 `;
-  return { html, words: lines.filter((line) => line !== '') };
+  return { html, words: [...lines, ...foot].filter((line) => line !== '') };
 }

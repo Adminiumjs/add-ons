@@ -125,7 +125,9 @@ describe('Issue', () => {
     expect((world.calls.find((call) => call.kind === 'tree')?.values as { values: Record<string, unknown> }).values['recipient_email']).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Print' }));
     await waitFor(() => expect(world.calls.some((call) => call.kind === 'document')).toBe(true));
-    expect(world.calls.find((call) => call.kind === 'document')).toMatchObject({ table: 'gift_cards', values: 'gift-card', options: { print: true, once: 'tok-1', values: { first: '1' } } });
+    // Nothing typed about the business: only that it is the first print.
+    expect(world.calls.find((call) => call.kind === 'document')).toMatchObject({ table: 'gift_cards', values: 'gift-card', options: { print: true, once: 'tok-1' } });
+    expect((world.calls.find((call) => call.kind === 'document')?.options as { values: unknown }).values).toEqual({ first: '1' });
     // The code went nowhere but the screen.
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(JSON.stringify(world.navigated)).not.toMatch(/7K2M|Q4XP/);
@@ -177,6 +179,20 @@ describe('Issue', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Issue the voucher' }));
     await waitFor(() => expect(world.calls.some((call) => call.kind === 'create')).toBe(true));
     expect(world.calls.find((call) => call.kind === 'create')).toMatchObject({ table: 'vouchers', values: { worth: 'amount', value: '5', uses_total: 1, public_name: 'Five off', holder_name: 'Ana', holder_email: 'ana@example.com', expires_on: null, note: null } });
+  });
+
+  it("a voucher prints with the business's address and tax number at its foot, and is asked for nothing it has no place for", async () => {
+    world.tables['settings'] = [{ id: 1, from_name: 'Harbour Tours', address_lines: 'Kai 7\n20457 Hamburg', tax_number: ' ' }];
+    world.once = (table, row) => (table === 'vouchers' ? [{ table: 'vouchers', key: String(row['id']), column: 'code', value: 'AAAABBBB7K2M', print: 'tok-9' }] : []);
+    render(<Issue t={t} />);
+    tab('Voucher');
+    type(/^Called/, 'Five off');
+    type(/^Amount/, '5');
+    fireEvent.click(screen.getByRole('radio', { name: 'Whoever holds it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Issue the voucher' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print' }));
+    await waitFor(() => expect(world.calls.some((call) => call.kind === 'document')).toBe(true));
+    expect((world.calls.find((call) => call.kind === 'document')?.options as { values: unknown }).values).toEqual({ issuer: 'Harbour Tours', address: 'Kai 7\n20457 Hamburg' });
   });
 
   it("a voucher's code shows VC or PK from its worth, and a pack is so many uses of a thing picked by search", async () => {

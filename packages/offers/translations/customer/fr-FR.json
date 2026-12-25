@@ -29,5 +29,8 @@
   "documents.worth": "Valeur",
   "documents.value": "Valeur",
   "documents.usesLeftSlot": "Utilisations restantes",
-  "documents.usesTotal": "Utilisations au total"
+  "documents.usesTotal": "Utilisations au total",
+  "documents.issuer": "Nom en bas",
+  "documents.address": "Adresse en bas",
+  "documents.taxNumber": "Numéro fiscal en bas"
 }

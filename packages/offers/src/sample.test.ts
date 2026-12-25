@@ -47,6 +47,10 @@ describe('the sample file', () => {
     for (const never of ['postings', 'card_actions', 'points_actions', 'points_adjustments', 'messages', 'batch_chunks', 'offer_breaks']) expect(file.tables.map((table) => table.ref)).not.toContain(never);
   });
 
+  it('says nothing about who the business is: an address and a tax number are the owner\'s, or an app\'s that knows them', () => {
+    for (const row of rows('settings')) for (const column of ['address_lines', 'tax_number', 'foot_from']) expect(row).not.toHaveProperty(column);
+  });
+
   it('writes only columns its tables have, values a choice allows, and links to rows that are in the file', () => {
     const labels = new Set(file.tables.flatMap((table) => table.rows.flatMap((row) => (typeof row['@label'] === 'string' ? [row['@label']] : []))));
     for (const table of file.tables) {
