@@ -131,7 +131,7 @@ export const proofs: Doc = {
     fk('try_id', 'Try', 'tries', empty),
     worked('of_handover', 'Belongs to a handover', { if: [{ isNull: 'try_id' }, 1, 0] }),
     choice('kind', 'What it is', { signature: 'Signature', photo: 'Photo' }),
-    text('file', 'File', 64, { nullable: true, rules: { personal: true, ...picture(5) } }),
+    text('file', 'File', 64, { nullable: true, semantic: 'image', rules: { personal: true, ...picture(5) } }),
     moment('said_at', 'When, as the phone says'),
     moment('received_at', 'Heard', stamped('now', 'create')),
     sentOnce,

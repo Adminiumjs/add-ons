@@ -43,6 +43,8 @@ export class Caller {
   private cookie = '';
   private csrf = '';
   readonly base: string;
+  /** The copy of the add-on every call is about, where it is named. */
+  install = '';
   constructor(base: string) {
     this.base = base;
   }
@@ -53,6 +55,7 @@ export class Caller {
         headers: {
           origin: this.base,
           ...(this.cookie === '' ? {} : { cookie: this.cookie }),
+          ...(this.install === '' ? {} : { 'x-adminium-install': this.install }),
           ...(this.csrf === '' || method === 'GET' ? {} : { 'x-adminium-csrf': this.csrf }),
           ...(body === undefined ? {} : { 'content-type': Buffer.isBuffer(body) ? 'application/octet-stream' : 'application/json' }),
         },

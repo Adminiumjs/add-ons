@@ -40,6 +40,7 @@ export function manifest(version: string): Doc {
     requiredSchema: { prefixed: true, tables: TABLES },
     roles,
     seeds,
+    sampleData: { file: 'seeds/deliveries.sample.json' },
     outbox,
     emailTemplates,
     statusPages,

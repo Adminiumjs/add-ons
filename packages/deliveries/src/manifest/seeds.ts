@@ -24,5 +24,5 @@ export const REASONS: readonly Reason[] = [
 
 export const seeds: Doc[] = [
   { table: 'settings', rows: [{ id: 1 }] },
-  { table: 'fail_reasons', rows: REASONS.map((reason, at) => ({ code: reason.code, name: reason.names['en-US'], names: reason.names, again: reason.again, needs_photo: reason.needs_photo === true, position: (at + 1) * 10 })) },
+  { table: 'fail_reasons', rows: REASONS.map((reason, at) => ({ '@label': `reason-${reason.code}`, code: reason.code, name: reason.names['en-US'], names: reason.names, again: reason.again, needs_photo: reason.needs_photo === true, position: (at + 1) * 10 })) },
 ];
