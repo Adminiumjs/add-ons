@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
+import { asReleased } from './testing/released.ts';
 
 interface Column {
   ref: string;
@@ -61,9 +62,17 @@ const balances = (table: Table): string[] =>
 
 describe('the manifest', () => {
   it('is one an install accepts', () => {
-    const result = validateManifest(manifest);
+    const result = validateManifest(asReleased(manifest));
     const issues = result.ok ? [] : result.issues.map((issue) => `${String(issue.path)}: ${issue.message}`);
     expect(issues).toEqual([]);
+  });
+
+  it('has what waits worked out before a count is laid beside the books, and before nothing else', () => {
+    // A counted line keeps what the books said as it was typed, and posting the sheet writes only the difference:
+    // the typing is where a sale still waiting would be missed, and the one save that asks for it.
+    const actions = Object.entries(manifest.addOn.ledgers[0]!.actions) as [string, { settledFirst?: boolean; unavailable?: unknown }][];
+    expect(actions.filter(([, action]) => action.settledFirst === true).map(([name]) => name)).toEqual(['count-mark']);
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.17');
   });
 
   it('is an add-on that attaches to every deployment, and to none in particular', () => {

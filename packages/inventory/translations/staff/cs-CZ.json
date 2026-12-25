@@ -34,6 +34,7 @@
   "refusal.outOfStock": "Na vrácení tohoto řádku zpět nezbývá dost zásob",
   "refusal.outOfStockLeft": "V šarži {batch} zbývá jen {left} {unit} položky {item}: tento řádek nelze vrátit zpět",
   "refusal.receiptOpen": "{rows, plural, one {# řádek drží} few {# řádky drží} many {# řádku drží} other {# řádků drží}} zásoby: nejdřív je vraťte",
+  "refusal.rowsWaiting": "Dříve uložené řádky se ve skladu ještě zpracovávají: {waiting}. Aby se nic nepočítalo dvakrát, čeká se na ně a toto zatím není uloženo. Zkuste to za chvíli znovu. Pokud to trvá, řekněte to tomu, kdo se stará o Adminium.",
   "refusal.stock": "Zásoby se nepodařilo aktualizovat. U tohoto řádku se nic nezměnilo. Zkuste to znovu; pokud to selhává dál, dejte vědět tomu, kdo se stará o Adminium.",
   "refusal.tooLarge": "Tento řádek je příliš velký na zaúčtování najednou. Rozdělte ho na menší řádky.",
   "receive.another": "Přijmout další dodávku",

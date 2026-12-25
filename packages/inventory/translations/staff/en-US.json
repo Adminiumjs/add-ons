@@ -34,6 +34,7 @@
   "refusal.outOfStock": "Not enough left to undo this line",
   "refusal.outOfStockLeft": "Only {left} {unit} of {item} are left in batch {batch}: this line cannot be undone",
   "refusal.receiptOpen": "{rows, plural, one {# row is} other {# rows are}} holding stock: put them back first",
+  "refusal.rowsWaiting": "Rows saved earlier are still being worked out in the stock: {waiting}. This waits for them so that nothing is counted twice, and is not saved yet. Try again in a moment. If it goes on, tell whoever looks after Adminium.",
   "refusal.stock": "Stock could not be updated. Nothing was changed for this line. Try again; if it keeps failing, tell whoever looks after Adminium.",
   "refusal.tooLarge": "This line is too large to post in one go. Split it into smaller lines.",
   "receive.another": "Receive another delivery",
