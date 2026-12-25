@@ -2,24 +2,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BAKERY_NOW, fullBakery, wall, type Bakery } from '../../../cases/bakery.ts';
+import { openFull, signIn } from '../../../cases/bakery-page.ts';
+import { BAKERY_NOW, wall, type Bakery } from '../../../cases/bakery.ts';
 import { said } from '../../../cases/stage.ts';
-import ledger from '../../../server.ts';
 import { resetWorld, world } from '../../testing/host.tsx';
 import Page from './index.tsx';
 
 let bakery: Bakery;
-/** Signs somebody in, and has Adminium's part of a correction done by the ledger itself. */
-function as(userId: string, planner = false): void {
-  if (!planner) world.cannot.add('create:places');
-  world.api = (_method, path) => (path.endsWith('/bootstrap') ? { data: { user: { id: userId } } } : { data: {} });
-  world.decide = (table, row) => {
-    if (table !== 'corrections') return row;
-    if (row['state'] === undefined) return { stint_id: null, in_at: null, out_at: null, break_minutes: 0, decided_by: null, decided_at: null, ...row, state: 'asked', asked_by: userId };
-    if (row['state'] === 'refused') return { ...row, decided_by: userId };
-    return row['state'] === 'applied' && row['decided_by'] === null && bakery.apply(row, userId) !== null ? { ...row, state: 'asked' } : row;
-  };
-}
+const as = (userId: string, planner = false): void => signIn(bakery, userId, planner);
 const questions = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-part="question"]')];
 const about = (kind: string, name: RegExp): HTMLElement => questions().find((row) => row.dataset['kind'] === kind && name.test(row.textContent ?? ''))!;
 const texts = (): string[] => questions().map((row) => `${row.dataset['kind']!}: ${[...row.querySelectorAll('.srh-line p')].map((one) => one.textContent).join(' | ')}`);
@@ -28,9 +18,8 @@ const type = (row: HTMLElement, label: string | RegExp, value: string): void => 
 
 beforeEach(async () => {
   resetWorld();
-  bakery = await fullBakery(ledger);
+  bakery = await openFull();
   vi.useFakeTimers({ now: BAKERY_NOW, toFake: ['Date'] });
-  world.tables = bakery.tables as typeof world.tables;
 });
 afterEach(() => {
   cleanup();

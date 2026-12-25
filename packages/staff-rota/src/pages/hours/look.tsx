@@ -71,7 +71,8 @@ const CSS = `
 .srh tbody th,.srh tbody td{border-top:1px solid var(--border)}
 .srh tr.sum>*{background:var(--surface-2);font-weight:700;border-top-color:var(--border-strong)}
 .srh .srh-end{text-align:end;white-space:nowrap}
-.srh-name{display:inline-flex;align-items:center;gap:10px;color:var(--fg);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:36px}
+.srh-name{display:inline-flex}
+.srh-name a{display:inline-flex;align-items:center;gap:10px;color:var(--fg);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:36px}
 .srh-under{padding-inline-start:38px}
 .srh-warn{color:var(--warn);display:inline-flex;vertical-align:-2px}
 .srh-days{display:grid;grid-template-columns:118px 128px minmax(0,1fr) 60px 60px 104px;gap:14px;align-items:center}
@@ -105,6 +106,6 @@ const CSS = `
 .srh-sums{display:grid;grid-template-columns:repeat(4,auto);gap:2px 14px;justify-content:space-between}
 .srh-sums dt{font-size:12px;color:var(--fg-muted)}.srh-sums dd{margin:0}
 .srh-sums div{min-width:0}
-@media (pointer:coarse){.srh .srw-btn,.srh-name{min-height:44px}}
+@media (pointer:coarse){.srh .srw-btn,.srh-name a{min-height:44px}}
 `;
 export const HoursLook = (): ReactNode => <style>{CSS}</style>;
