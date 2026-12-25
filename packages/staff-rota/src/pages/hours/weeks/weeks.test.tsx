@@ -43,6 +43,22 @@ describe('the hours of a week', () => {
     expect(within(line('2027-06-01', 'Lena H.')).queryByRole('button', { name: /Approve/ })).toBeNull();
   });
 
+  it('who had no shift and has no hours is one line, and a name is found all the same', async () => {
+    await open();
+    expect(line('2027-06-01', 'Ali D.')).toBeNull();
+    expect(piece('2027-06-01').textContent).toMatch(/people had no shift and have no hours/);
+    fireEvent.click(within(piece('2027-06-01')).getByRole('button', { name: 'Show' }));
+    expect(line('2027-06-01', 'Ali D.').textContent).toContain('Nothing worked');
+  });
+
+  it('on the first day there is no wall of empty rows, and nothing to approve', async () => {
+    bakery = await openEmpty();
+    await open();
+    expect(document.querySelectorAll('[data-part="line"]').length).toBe(0);
+    expect(piece('2027-06-01').textContent).toContain('No shifts and no hours');
+    expect(screen.queryByRole('button', { name: /Approve/ })).toBeNull();
+  });
+
   it('the sum is the sum of the rows, and every row the sum of its stays', async () => {
     await open();
     for (const from of ['2027-05-31', '2027-06-01']) {

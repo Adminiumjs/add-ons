@@ -24,7 +24,7 @@ import { difference, fieldWord, ruleText, ruleWhen, saysIn, spanIn, whoApproves,
 import { useHours } from '../use-hours.ts';
 import { usePorts } from '../use-ports.ts';
 import { fieldsBetween, knownKey, sum } from '../work.ts';
-import { piecesIn, weekAfter, withoutQuestions, type Line, type Piece } from './rows.ts';
+import { isIdle, type Line, type Piece, piecesIn, wantsLook, weekAfter, withoutQuestions } from './rows.ts';
 
 interface Read {
   data: HoursData;
@@ -52,6 +52,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
   const [told, setTold] = useState<{ tone: 'warn' | 'danger' | 'pos'; text: string } | null>(null);
   const [shown, setShown] = useState<Readonly<Record<string, boolean>>>({});
   const [many, setMany] = useState<Readonly<Record<string, number>>>({});
+  const [idleShown, setIdleShown] = useState<Readonly<Record<string, boolean>>>({});
   const [find, setFind] = useState('');
   const files = access.canRead('exports');
 
@@ -259,7 +260,11 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
       const approved = piece.lines.filter((line) => line.standing === 'approved').length;
       const mine = piece.lines.find((line) => line.standing === 'own');
       const wanted = find.trim().toLocaleLowerCase(locale);
-      const found = piece.lines.filter((line) => wanted === '' || line.member.name.toLocaleLowerCase(locale).includes(wanted));
+      const idle = piece.lines.filter(isIdle);
+      const all = wanted === '' && !idleShown[key] ? piece.lines.filter((line) => !isIdle(line)) : piece.lines;
+      const named = all.filter((line) => wanted === '' || line.member.name.toLocaleLowerCase(locale).includes(wanted));
+      const found = named.length > MANY ? [...named.filter(wantsLook), ...named.filter((line) => !wantsLook(line))] : named;
+      const nobody = idle.length === piece.lines.length;
       const long = piece.lines.length > MANY;
       const rows = long ? found.slice(0, many[key] ?? AT_ONCE) : found;
       const head = (
@@ -270,6 +275,8 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
             <span className="srw-chip pos">
               <Icon name="check" size={13} /> {t('hours.state.approved', 'Approved')}
             </span>
+          ) : nobody ? (
+            <span className="srh-mut">{t('hours.nobody', 'No shifts and no hours')}</span>
           ) : (
             <span className="srw-chip">
               <Icon name="circle" size={13} /> {t('hours.state.open', 'Open')}
@@ -300,7 +307,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
               {long ? <input type="search" className="srw-in srh-search" style={{ minHeight: 36, fontSize: 14 }} placeholder={t('hours.find', 'Find a name')} aria-label={t('hours.find', 'Find a name')} value={find} onChange={(event) => setFind(event.target.value)} /> : null}
             </header>
           )}
-          {!open ? null : small ? (
+          {!open || rows.length === 0 ? null : small ? (
             <div style={{ borderTop: '1px solid var(--border-strong)' }}>
               {rows.map((line) => {
                 const { planned, worked, difference, pause } = figures(line);
@@ -384,7 +391,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
               </table>
             </div>
           )}
-          {open && long ? (
+          {open && long && (wanted !== '' || found.length > rows.length || rows.length > MANY) ? (
             <div className="srh-row" style={{ padding: '12px 18px', borderTop: '1px solid var(--border-strong)' }}>
               <span className="srh-mut srh-grow">{found.length === 0 ? t('hours.find.none', 'Nobody has this name here.') : t('hours.shown', '{from}–{to} of {all}', { from: 1, to: rows.length, all: found.length })}</span>
               {rows.length < found.length ? (
@@ -392,6 +399,14 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
                   {t('hours.more', 'Show more')}
                 </Btn>
               ) : null}
+            </div>
+          ) : null}
+          {open && idle.length > 0 && wanted === '' ? (
+            <div className="srh-row" style={{ padding: '10px 18px', borderTop: '1px solid var(--border-strong)' }}>
+              <span className="srh-mut srh-grow">{t('hours.idle', '{count, plural, one {# person had no shift and has no hours} other {# people had no shift and have no hours}}', { count: idle.length })}</span>
+              <button type="button" className="srw-link" aria-expanded={idleShown[key] === true} onClick={() => setIdleShown((now) => ({ ...now, [key]: now[key] !== true }))}>
+                {idleShown[key] === true ? t('hours.idle.hide', 'Hide') : t('hours.idle.show', 'Show')}
+              </button>
             </div>
           ) : null}
         </section>

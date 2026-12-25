@@ -15,7 +15,7 @@ import { Icon, useWidth } from '../../week/parts.tsx';
 import { Look } from '../../week/look.tsx';
 import { clockAt, hm } from '../../week/when.ts';
 import { correct, know, Meanwhile, sayNo, sayYes } from '../acts.ts';
-import { loadHistory, loadOpen, placeOf, type Correction, type HoursData, type Place, type SetUp, type Stay, type Version } from '../data.ts';
+import { isOwn, loadHistory, loadOpen, placeOf, todayAt, type Correction, type HoursData, type Place, type SetUp, type Stay, type Version } from '../data.ts';
 import { useDoors, type Noted, type Tablet } from '../doors.ts';
 import { HoursLook } from '../look.tsx';
 import { Btn, FaceOf, Num, QuestionRow, rich, slot } from '../parts.tsx';
@@ -180,6 +180,8 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
     </button>
   );
 
+  /** Hours of days that are over, and not only the reader's own. */
+  const ready = setUp !== null && (read?.data.sheets ?? []).some((sheet) => sheet.minutes > 0 && !isOwn(setUp, sheet.memberId) && sheet.to <= todayAt(placeOf(setUp, sheet.memberId), now));
   // Many presses of one tablet on one day are one question, but for those that fit a shift.
   const bundles = new Map<string, { tablet: Noted['tablet']; place: Place; day: string; questions: Question[]; presses: Noted[] }>();
   for (const one of questions) {
@@ -293,7 +295,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
               </span>
               <h3 style={{ fontSize: 16, fontWeight: 700 }}>{t('hours.clear.title', 'Everything is clear.')}</h3>
               <p className="srh-mut" style={{ margin: '6px 0 16px' }}>
-                {t('hours.clear.body', 'You can approve the week.')}
+                {ready ? t('hours.clear.body', 'You can approve the week.') : t('hours.clear.nothing', 'No hours wait to be approved.')}
               </p>
               {toHours(true)}
             </section>

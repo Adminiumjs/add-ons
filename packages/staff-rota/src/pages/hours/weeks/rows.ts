@@ -107,6 +107,11 @@ export function piecesIn(setUp: SetUp, places: readonly Place[], day: string, da
   });
 }
 
+/** Neither a shift nor hours: nothing to look at, and nothing to approve. */
+export const isIdle = (line: Line): boolean => line.standing === 'nothing' && line.planned === 0;
+/** In a long list, what somebody has to look at stands before what is fine. */
+export const wantsLook = (line: Line): boolean => line.standing === 'question' || line.standing === 'changed' || (line.standing === 'open' && line.warnings.length > 0);
+
 /** What "all without questions" means: hours that were looked over by no rule and changed by nobody since. */
 export const withoutQuestions = (pieces: readonly Piece[]): readonly Line[] => pieces.flatMap((piece) => piece.lines.filter((line) => line.standing === 'open' && line.can && line.warnings.length === 0));
 export const weekAfter = (day: string, by: 1 | -1): string => addDays(day, by * 7);
