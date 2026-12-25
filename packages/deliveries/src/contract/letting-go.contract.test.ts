@@ -89,7 +89,7 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     await b.world.clock(NOW + HOUR / 15);
     await until(async () => ((await b.world.mails()).some((mail) => mail.to.includes('never@day-guests.dev')) ? true : undefined), 'the mail with the day', 120_000);
     await b.world.clock(NOW + HOUR / 6);
-    await until(async () => ((await b.world.rows(T('messages'))).every((row) => row['status'] !== 'queued') && (await b.world.mails()).filter((mail) => mail.to.includes('never@day-guests.dev')).length === 1 ? true : undefined), 'the mails', 120_000).catch(async (error: unknown) => {
+    await until(async () => ((await b.world.rows(T('messages'))).every((row) => row['status'] !== 'queued' || row['kind'] === 'run_open') && (await b.world.mails()).filter((mail) => mail.to.includes('never@day-guests.dev')).length === 1 ? true : undefined), 'the mails', 120_000).catch(async (error: unknown) => {
       const rows = (await b.world.rows(T('messages'))).map((row) => [row['kind'], row['status'], row['to_email'], row['due'], row['error'], row['skip_reason']]);
       throw new Error(`${String(error)}; written: ${JSON.stringify(rows)}; sent: ${JSON.stringify((await b.world.mails()).map((one) => [one.to, one.subject]))}`);
     });

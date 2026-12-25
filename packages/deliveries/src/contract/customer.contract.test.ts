@@ -410,7 +410,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     const unfinished = async (): Promise<string[]> => (await news()).filter((subject) => /is not finished/.test(subject));
     await until(async () => ((await unfinished()).length >= open_ ? true : undefined), 'the morning', 120_000);
     await pass(2);
-    const still = (await b.world.rows(T('messages'))).filter((row) => row['kind'] === 'run_open');
+    const still = (await b.world.rows(T('messages'))).filter((row) => row['kind'] === 'run_open' && row['status'] === 'sent');
     expect(new Set(still.map((row) => String(row['run_id']))).size).toBe(still.length);
     expect([still.length, (await unfinished()).length]).toEqual([open_, open_]);
   });

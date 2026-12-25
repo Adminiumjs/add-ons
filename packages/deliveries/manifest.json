@@ -7927,14 +7927,29 @@
             "column": "reply_to"
           }
         },
-        "every": {
+        "onChange": {
           "table": "runs",
-          "at": "06:00",
-          "where": {
+          "column": "state",
+          "to": "out"
+        },
+        "due": {
+          "date": "left_at",
+          "days": 1,
+          "at": "06:00"
+        },
+        "dropWhen": [
+          {
             "column": "state",
-            "eq": "out"
+            "in": [
+              "planning",
+              "ready",
+              "done",
+              "closed",
+              "dropped"
+            ],
+            "reason": "no-longer-needed"
           }
-        }
+        ]
       }
     ]
   },

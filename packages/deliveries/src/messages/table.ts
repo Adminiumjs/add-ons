@@ -121,7 +121,10 @@ export const outbox: Doc = {
     // What became of a stop, said by a phone and not counted. A start or an end that came too late needs nobody.
     { kind: 'late', link: 'late_act_id', ...toShop, onCreate: { table: 'late_acts', where: { column: 'kind', in: ['handover', 'try'] } }, ...waits(SETTLES_MINUTES, { column: 'state', eq: 'settled' }) },
     // Still out the next morning. Adminium closes it by itself a day and a half after it should have been back.
-    { kind: 'run_open', link: 'run_id', ...toShop, every: { table: 'runs', at: '06:00', where: { column: 'state', eq: 'out' } } },
+    {
+      kind: 'run_open', link: 'run_id', ...toShop, onChange: { table: 'runs', column: 'state', to: 'out' },
+      due: { date: 'left_at', days: 1, at: '06:00' }, dropWhen: [noLonger({ column: 'state', in: ['planning', 'ready', 'done', 'closed', 'dropped'] })],
+    },
   ],
 };
 
