@@ -301,6 +301,16 @@ describe.each(ENGINES)('who is told what: %s', (engine) => {
     expect(mails[0]!.text).not.toMatch(/\d:\d\d|Phone was empty|Lena/);
   });
 
+  it('and so is a no to other hours, with the day and without the reason', async () => {
+    const stint = (await world.rows('stints')).find((row) => String(row['member_id']) === String(crew.id('mia@A')))!;
+    const asked = ok(await world.save('corrections', { member_id: crew.id('mia@A'), stint_id: stint['id'], what: 'times', day: '2027-03-17', in_at: new Date(at('2027-03-17', '08:30')).toISOString(), out_at: new Date(at('2027-03-17', '14:00')).toISOString(), break_minutes: 0, reason: 'I was there before' }, undefined, crew.mia)).data;
+    ok(await world.change('corrections', asked['id'], { state: 'refused', refused_why: 'The door was still shut' }, crew.lena));
+    await move(now + 61 * 60_000);
+    const mails = await post();
+    expect(mails.map((mail) => [mail.to, subject('hours-no', 'cs-CZ').test(mail.subject)])).toEqual([['mia', true]]);
+    expect(mails[0]!.text).not.toMatch(/\d:\d\d|before|shut|Lena/);
+  });
+
   it('a pay file that is ready goes to payroll, without what is in it', async () => {
     const row = ok(await world.save('exports', { from_day: '2027-03-01', to_day: '2027-03-31' }, undefined, crew.pat)).data;
     const sent = ok(await crew.pat.send<{ ref?: string; data: { id: string } }>('POST', `/api/v1/files?${new URLSearchParams({ filename: 'march.csv', connectionId: world.connection, table: world.idOf('exports'), recordId: String(row['id']), column: 'file' }).toString()}`, Buffer.from('a;b\n1;2\n', 'utf8')));

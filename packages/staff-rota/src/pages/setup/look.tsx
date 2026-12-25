@@ -8,6 +8,7 @@ const CSS = `
 .srs-fields{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
 .srs-field{display:grid;gap:5px;font-weight:600;font-size:13px;min-width:0;max-width:100%}
 .srs-field small,.srs-hint{font-weight:400;font-size:12.5px;color:var(--fg-muted)}
+.srs-field input:not([type=date]){unicode-bidi:plaintext}[dir=rtl] .srs-field input:not([type=date]){text-align:right}
 .srs-field small.bad{color:var(--danger);font-weight:600}
 .srs .srw-in,.srs-sheet .srw-in{font-size:14px;min-height:40px}
 .srs .srw-in.srw-n{font-size:13px}
