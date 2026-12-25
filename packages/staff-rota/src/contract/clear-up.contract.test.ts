@@ -294,6 +294,17 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
     expect(read.pay.minutes).toBe(onScreen);
   });
 
+  it('a file of a large month, with more lines than one save takes, keeps every line', async () => {
+    const [stay] = await ports.pat.list('stints', [{ column: 'day', op: 'eq', value: '2027-03-23' }]);
+    const line = { stint_id: Number(stay!['id']), version: 1, day: '2027-01-04', in_at: wall('2027-01-04 08:00'), out_at: wall('2027-01-04 12:00'), break_minutes: 0, minutes: 240 };
+    const row = await ports.pat.createFile({ from_day: '2027-01-01', to_day: '2027-01-31', people: 1, minutes: 1400 * 240, left_out: 0 }, Array.from({ length: 900 }, () => line));
+    await ports.pat.addLines(Array.from({ length: 500 }, () => ({ export_id: Number(row['id']), ...line })));
+    expect((await ports.pat.list('export_lines', [{ column: 'export_id', op: 'eq', value: Number(row['id']) }])).length).toBe(1400);
+    // Its bytes never came: for the next file it was never sent.
+    const january = await loadPay(ports.pat, { from: '2027-01-01', to: '2027-01-31', placeId: null }, NOW, false);
+    expect([january.pay.changes, january.pay.replaces, january.files.find((one) => one.id === String(row['id']))?.file]).toEqual([[], null, '']);
+  });
+
   it('what is kept of old hours is what the weeks come to', async () => {
     const read = await loadOld(ports.pia, NOW);
     const all = (await ports.pia.list('sheets')).reduce((sum, row) => sum + Number(row['minutes']), 0);
