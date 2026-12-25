@@ -59,7 +59,7 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
       const odd = rows.flatMap((row, at) =>
         Object.entries(row)
           // Numbers of rows go on where the last sample stopped; a picture has a number of its own.
-          .filter(([name]) => name !== 'id' && name !== 'file' && !/_id$|_ref$/.test(name))
+          .filter(([name]) => name !== 'id' && name !== 'file' && !/_id$|_ref$|^told_vehicle$/.test(name))
           .filter(([name, value]) => !same(name, value, found[at]![name]))
           .map(([name, value]) => `${ref} ${String(first + at)} ${name}: ${JSON.stringify(value)} is ${JSON.stringify(found[at]![name])}`),
       );
@@ -72,6 +72,8 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
   const addsUp = async (expected: Rows): Promise<void> => {
     const [runs, stops] = [await world.rows(T('runs')), await world.rows(T('stops'))];
     for (const [at, run] of runs.entries()) {
+      // The driver was told of the van that is on the round, whatever its number is this time.
+      if (expected['runs']![at]!['told_vehicle'] != null) expect(String(run['told_vehicle']), String(run['name'])).toBe(String(run['vehicle_id']));
       const own = stops.filter((one) => String(one['run_id']) === String(run['id']));
       const count = (...states: string[]): number => own.filter((one) => states.includes(String(one['state']))).length;
       expect([run['stops_all'], run['stops_done'], run['stops_failed']].map(Number), String(run['name'])).toEqual([count('planned', 'on_way', 'in_doubt', 'delivered', 'failed'), count('delivered'), count('failed')]);
