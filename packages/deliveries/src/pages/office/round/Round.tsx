@@ -145,7 +145,9 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
       if (!planning && next !== null) setDone({ words: t('shared.office.handed', '{name} has this round now.', { name: firstName(next) }), more: t('shared.office.handed.body', 'It is gone from the other phone. What is done stays done.') });
     });
 
-  const shownPins = offered === null ? line.open.flatMap((stop, at) => (stop.place === null ? [] : [{ id: stop.id, place: stop.place, number: say.number(line.numbers.get(stop.id)!), next: out && at === 0 }])) : [];
+  const ended = state === 'done' || state === 'closed';
+  const shownPins = offered === null && !ended ? line.open.flatMap((stop, at) => (stop.place === null ? [] : [{ id: stop.id, place: stop.place, number: say.number(line.numbers.get(stop.id)!), next: out && at === 0 }])) : [];
+  const split = size === 'wide' && (offered !== null || shownPins.length > 0);
   const right =
     offered !== null ? (
       <Compare
@@ -376,8 +378,8 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
             {driver === null ? t('round.out.nobody', 'What is done stays where it is.') : t('round.out.body', 'What is done stays where it is. When you move an open stop, {name} sees “Your round has changed”.', { name: firstName(driver) })}
           </Note>
         ) : null}
-        <div className={`dvo-round${out ? ' live' : ''}`} style={size === 'wide' && shownPins.length === 0 && offered === null ? { gridTemplateColumns: 'minmax(0,1fr)' } : {}}>
-          {size === 'wide' ? null : right}
+        <div className={`dvo-round${out ? ' live' : ''}`} style={size === 'wide' && !split ? { gridTemplateColumns: 'minmax(0,1fr)' } : {}}>
+          {split ? null : right}
           {all === 0 && gone.length === 0 ? (
             <section className="dvo-card">
               <Empty icon="inbox" title={t('round.empty', 'No stop is on this round yet.')} action={<Btn look="p" onClick={() => go(dayPath(round.day))}>{t('round.toDay', 'To the day')}</Btn>} />
@@ -392,7 +394,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
               items={one.items}
               busy={busy}
               narrow={size === 'narrow'}
-              goods={size === 'wide' && shownPins.length === 0 && offered === null && one.items.length > 0}
+              goods={size === 'wide' && !split && one.items.length > 0}
               mayMove={changes}
               onOrder={order}
               onSay={tell}
@@ -424,7 +426,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
               }
             />
           )}
-          {size === 'wide' ? right : null}
+          {split ? right : null}
         </div>
         {pinned === undefined ? null : (
           <PinBox

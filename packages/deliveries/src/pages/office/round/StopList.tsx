@@ -41,6 +41,8 @@ export interface StopListProps {
 }
 
 export function StopList({ t, say, round, line, gone, items, busy, narrow, goods, mayMove, onOrder, onSay, onGo, onOff, onPin, moveMenu }: StopListProps): ReactNode {
+  // Nobody is on the way any more: no time is guessed.
+  const ended = round.state === 'done' || round.state === 'closed';
   const ids = line.open.map((one) => one.id);
   const [held, setHeld] = useState<{ id: string; ids: string[]; keys: boolean } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -166,7 +168,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
   );
   const place = (stop: Stop, at: number | null, over: boolean): ReactNode => {
     const there = line.way.stops.find((one) => one.id === stop.id);
-    const late = !over && (there?.late ?? 0) > 0;
+    const late = !over && !ended && (there?.late ?? 0) > 0;
     const window = stop.from === null || stop.to === null ? t('shared.office.noWindow', 'no window') : <Num>{say.span(stop.from, stop.to)}</Num>;
     const things = items.filter((one) => one.stopId === stop.id && !one.gone).map((one) => one.name).join(', ');
     return (
@@ -191,6 +193,8 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
         <span className="dvo-row" style={{ gap: 4, justifyContent: 'flex-end', position: 'relative' }}>
           {over || stop.recalled || stop.state === 'on_way' ? (
             <StopChip t={t} state={stop.state} recalled={stop.recalled} />
+          ) : ended ? (
+            <Chip tone="warn" icon="circle-alert">{t('shared.office.noAnswer', 'No answer')}</Chip>
           ) : there === undefined || there.at === null ? (
             stop.place === null ? <Chip tone="warn" icon="map-pin-off">{t('shared.office.noPin', 'No pin')}</Chip> : null
           ) : (
@@ -254,7 +258,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
     <section className="dvo-card" aria-label={t('round.list', 'Stops in their order')}>
       <div className="dvo-legend" style={{ borderTop: 0, borderRadius: '14px 14px 0 0', padding: '8px 16px' }}>
         <span>{mayMove && ids.length > 1 ? isTouch() ? t('round.hint.touch', 'Drag the dots to change the order.') : t('round.hint', 'Drag to change the order, or use the arrow keys.') : ''}</span>
-        <span className="dvo-nw">{t('shared.office.about', 'There at about')}</span>
+        <span className="dvo-nw">{ended ? '' : t('shared.office.about', 'There at about')}</span>
       </div>
       {lifted === undefined ? null : (
         <p className="dvo-row" style={{ background: 'var(--accent-soft)', borderTop: '1px solid var(--border)', padding: '9px 16px' }}>

@@ -46,6 +46,7 @@
   "shared.office.mustNot": "must not drive",
   "shared.office.neighbour": "A neighbour took it",
   "shared.office.neighbourNamed": "A neighbour took it: {name}",
+  "shared.office.noAnswer": "No answer",
   "shared.office.noDriver": "No driver yet",
   "shared.office.noName": "No name",
   "shared.office.noPin": "No pin",
