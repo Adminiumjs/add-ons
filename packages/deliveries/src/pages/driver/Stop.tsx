@@ -27,7 +27,7 @@ export interface StepProps {
   /** The steps of the address after the stop. */
   step: readonly string[];
   /** Said: back to the round, with a word on where it stands. */
-  finished: (line: QueueLine, stop: Stop) => void;
+  finished: (line: QueueLine, stop: Stop | null) => void;
 }
 
 export const stopTitle = (t: AddOnTranslate, stop: Stop, stops: readonly Stop[]): string => t('myRound.stopOf', 'Stop {n} of {all}', { n: stop.n, all: lastNumber(stops) });

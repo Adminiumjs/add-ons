@@ -49,13 +49,13 @@ export function LeftSomewhere(props: StepProps & { stop: Stop }): ReactNode {
         frame={{ ...frame, back: path() }}
         about={about}
         title={t('myRound.left.photo', 'Now a photo')}
-        onSave={(blob) => save.hand({ kind: 'left', where }, { picture: { kind: 'photo', blob } })}
-        onWithout={(reason) => save.hand({ kind: 'left', where, note: reason })}
+        onSave={(blob) => save.left({ kind: 'left', where }, { kind: 'photo', blob })}
+        onWithout={(reason) => save.left({ kind: 'left', where, note: reason })}
       />
     );
   }
   if (step[0] === 'note' && where !== '' && where !== null) {
-    const done = (): void => void save.hand({ kind: 'left', where: note.trim() === '' ? where : `${where}, ${note.trim()}` });
+    const done = (): void => void save.left({ kind: 'left', where: note.trim() === '' ? where : `${where}, ${note.trim()}` });
     return (
       <Screen {...frame} back={path()}>
         {about}

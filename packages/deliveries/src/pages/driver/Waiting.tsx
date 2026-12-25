@@ -1,12 +1,12 @@
 /** What this phone still holds, in the order it goes; what was not taken, and why; and one word on what was just done. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
 import { clockOf } from './clock.ts';
 import type { QueueLine } from './kept/offline.ts';
 import { CallOffice, End, Icon, N, Own, Press, Refuse, Say, Screen } from './parts.tsx';
 import { to } from './paths.ts';
-import { metaOf, type Stop } from './round.ts';
+import { metaOf } from './round.ts';
 import type { Driver } from './use-driver.ts';
 
 const waits = (line: QueueLine): boolean => line.state === 'waiting' || line.state === 'sending';
@@ -107,7 +107,7 @@ export function Waiting({ t, driver, over }: { t: AddOnTranslate; driver: Driver
         <>
           <div>
             <h2 className="drv-big">{sending ? t('myRound.wait.sending', 'Sending, one after the other') : n === 1 ? t('myRound.off.one', '1 thing waits on this phone.') : t('myRound.off.many', '{n} things wait on this phone.', { n })}</h2>
-            <p style={{ marginTop: 8 }}>{sending ? t('myRound.wait.open', 'Keep this page open if you can.') : t('myRound.wait.lost', 'Nothing is lost. They are sent by themselves as soon as there is a connection.')}</p>
+            <p style={{ marginTop: 8 }}>{sending ? t('myRound.wait.open', '{n} of {all} are sent. Keep this page open if you can.', { n: shown.filter((line) => line.state === 'sent').length, all: shown.length }) : t('myRound.wait.lost', 'Nothing is lost. They are sent by themselves as soon as there is a connection.')}</p>
           </div>
           {phone.acts.kept() === 'memory' ? <Say tone="warn" icon="triangle-alert" title={t('myRound.wait.memory', 'This browser keeps nothing.')}>{t('myRound.wait.memoryHow', 'Leave this page open until all is sent.')}</Say> : null}
           {full ? (
@@ -181,9 +181,19 @@ export function StoreEmptied({ t, driver, at, onSeen }: { t: AddOnTranslate; dri
 }
 
 /** What has just been done, and where it stands. Saved: Adminium has it. Kept: only this phone has it. */
-export function Result({ t, driver, lineId, stop, onCorrect, onClose }: { t: AddOnTranslate; driver: Driver; lineId: string; stop: Pick<Stop, 'id'>; onCorrect: (stopId: string) => void; onClose: () => void }): ReactNode {
+export function Result({ t, driver, lineId, stop, onCorrect, onClose }: { t: AddOnTranslate; driver: Driver; lineId: string; stop: string | null; onCorrect: (stopId: string) => void; onClose: () => void }): ReactNode {
   const line = driver.phone.lines.find((one) => one.id === lineId);
+  // Ten seconds to correct it; after that the list is free again, and the stop under "Done" does the same. What was not taken stays.
+  const close = useRef(onClose);
+  close.current = onClose;
+  const settled = line?.state === 'sent' || (line !== undefined && line.state !== 'refused' && driver.phone.offline);
+  useEffect(() => {
+    if (!settled) return undefined;
+    const timer = setTimeout(() => close.current(), 10_000);
+    return () => clearTimeout(timer);
+  }, [lineId, settled]);
   if (line === undefined) return null;
+  const again = line.kind === 'try' && driver.reason(metaOf(line).reason ?? null)?.again === true;
   const state = line.state === 'refused' ? 'not' : line.state === 'sent' ? 'sent' : driver.phone.offline ? 'kept' : 'sending';
   const photo = driver.phone.photos.some((one) => metaOf(one).act === lineId && waits(one));
   const tone = state === 'sent' ? 'pos' : state === 'not' ? 'danger' : state === 'kept' ? 'warn' : 'info';
@@ -197,16 +207,17 @@ export function Result({ t, driver, lineId, stop, onCorrect, onClose }: { t: Add
           </b>
           <br />
           <b className={`drv-${tone}`}>{state === 'sent' ? t('myRound.result.saved', 'Saved') : state === 'not' ? whyWords(t, line, driver.locale) : state === 'kept' ? t('myRound.result.kept', 'Kept on this phone, not sent yet') : t('myRound.wait.now', 'Sending …')}</b>
+          {again && state !== 'not' ? <p>{t('myRound.fail.again', 'It will be put on another day.')}</p> : null}
           {photo && state === 'sent' ? <p className="drv-small">{t('myRound.result.photo', 'The photo follows by itself.')}</p> : null}
         </div>
         <button type="button" className="drv-btn q" style={{ minHeight: 48, padding: 10 }} aria-label={t('myRound.close', 'Close')} onClick={onClose}>
           <Icon name="x" size={22} />
         </button>
       </div>
-      {state === 'not' ? (
+      {state === 'not' || stop === null ? (
         <div style={{ height: 6 }} />
       ) : (
-        <Press look="q w" icon="undo-2" size={20} onClick={() => onCorrect(stop.id)}>
+        <Press look="q w" icon="undo-2" size={20} onClick={() => onCorrect(stop)}>
           {t('myRound.correct', 'Wrong? Correct it')}
         </Press>
       )}

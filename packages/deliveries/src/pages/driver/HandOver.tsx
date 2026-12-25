@@ -2,21 +2,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { money, useNavigate } from '../shared/host.ts';
-import { lackOf, type Handed, type Lack, type Lacking } from './acts.ts';
+import { type Handed, type Lacking } from './acts.ts';
 import { clockOf, windowOf } from './clock.ts';
 import { Address, amountOf, Chip, Icon, Items, N, Own, Press, Screen, Typed } from './parts.tsx';
 import { to } from './paths.ts';
 import { blobOf } from './picture.ts';
-import { useSave } from './save.ts';
+import { type HandDraft, useSave } from './save.ts';
 import { stopTitle, Was, type StepProps } from './Stop.tsx';
 import { type Goods, type Stop } from './round.ts';
 
-type Lacks = Record<string, { amount: number; why: Lacking }>;
-interface Draft {
-  how: Handed | null;
-  lacks: Lacks;
-  note: string;
-}
 
 /** `1 of 6 is missing`, once for each thing that is not whole. */
 export function LackWords({ t, goods, lack, locale }: Pick<StepProps, 't'> & { goods: Goods; lack: { amount: number; why: Lacking }; locale: string }): ReactNode {
@@ -87,15 +81,20 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
   const go = useNavigate();
   const { locale, shop, phone } = driver;
   const save = useSave(props, stop);
-  const [draft, setDraft] = useState<Draft>({ how: null, lacks: {}, note: '' });
+  const [draft, setDraft] = useState<HandDraft>({ how: null, lacks: {}, note: '' });
   const [name, setName] = useState('');
   const [wrong, setWrong] = useState(false);
   const [pad, setPad] = useState<{ canvas: HTMLCanvasElement | null; turn: number }>({ canvas: null, turn: 0 });
   const { drafts } = phone;
   useEffect(() => {
-    void drafts.read<Draft>(`hand:${stop.id}`).then((found) => (found === null ? undefined : setDraft(found)));
+    void drafts.read<HandDraft>(`hand:${stop.id}`).then((found) => (found === null ? undefined : setDraft(found)));
   }, [drafts, stop.id]);
-  const keep = (next: Partial<Draft>): void => {
+  // What was noted of the money is still true when somebody else took it than was pressed.
+  const noted = stop.last?.type === 'handover' && stop.last.kind !== 'left' ? stop.last.note.replace(t('myRound.sign.cannot.note', 'No signature: they could not sign'), '').replace(/\. $/, '') : '';
+  useEffect(() => {
+    if (noted !== '') setDraft((had) => (had.note === '' ? { ...had, note: noted } : had));
+  }, [noted]);
+  const keep = (next: Partial<HandDraft>): void => {
     const all = { ...draft, ...next };
     setDraft(all);
     void drafts.write(`hand:${stop.id}`, all);
@@ -105,7 +104,7 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
   const path = (...more: string[]): string => to.stop(round.id, stop.id, 'hand', ...(fix ? ['fix'] : []), ...more);
   const open = (...more: string[]) => (): void => void go({ to: path(...more) });
   const which = part === 'fix' ? rest[0] : part;
-  const lacks = save.goods.map((goods): Lack => ({ goods, ...(draft.lacks[goods.id] ?? lackOf(goods)) }));
+  const lacks = save.lacksOf(draft);
   const lacking = lacks.filter((one) => one.amount > 0);
   const title = stopTitle(t, stop, stops);
   const frame = { t, driver, title, over };
@@ -346,7 +345,7 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
               void save.mistake().then(() => go({ to: to.stop(round.id, stop.id), replace: true }));
             }}
           >
-            {t('myRound.fix.notAtAll', 'Nobody took it: it was pressed by mistake')}
+            {t('myRound.fix.notAtAll', 'It was pressed by mistake')}
           </Press>
         ) : null}
       </div>

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import * as acts from './acts.ts';
 import { isoOf } from './clock.ts';
 import type { NewLine } from './kept/offline.ts';
-import { lackOf, type Handed, type Lack } from './acts.ts';
+import { lackOf, type Handed, type Lack, type Lacking } from './acts.ts';
 import type { StepProps } from './Stop.tsx';
 import { toHand, type Stop } from './round.ts';
 import { failedWords, handedWords } from './words.ts';
@@ -12,6 +12,14 @@ import { failedWords, handedWords } from './words.ts';
 export interface Picture {
   kind: 'signature' | 'photo';
   blob: Blob;
+}
+
+/** What was put in before it is said who took it, kept through a closed page. */
+export interface HandDraft {
+  /** Who took it, where a signature is still to come. */
+  how: Handed | null;
+  lacks: Record<string, { amount: number; why: Lacking }>;
+  note: string;
 }
 
 export function useSave({ t, driver, finished }: StepProps, stop: Stop) {
@@ -32,7 +40,15 @@ export function useSave({ t, driver, finished }: StepProps, stop: Stop) {
       busy.current = false;
     }
   };
-  return {
+  const goods = toHand(stop);
+  const lacksOf = (draft: Pick<HandDraft, 'lacks'>): Lack[] => goods.map((one) => ({ goods: one, ...(draft.lacks[one.id] ?? lackOf(one)) }));
+  const save = {
+    lacksOf,
+    /** Left somewhere is said on a page of its own: what was put in on the one before it goes along. */
+    left: async (how: Handed, picture: Picture | null = null) => {
+      const draft = (await phone.drafts.read<HandDraft>(`hand:${stop.id}`)) ?? { lacks: {}, note: '' };
+      return save.hand({ ...how, kind: 'left', note: [draft.note, how.note].filter(Boolean).join('. ') }, { picture, lacks: lacksOf(draft) });
+    },
     hand: (how: Handed, { picture = null, lacks = [] }: { picture?: Picture | null; lacks?: readonly Lack[] } = {}) => {
       const changed = lacks.filter((one) => {
         const was = lackOf(one.goods);
@@ -47,6 +63,7 @@ export function useSave({ t, driver, finished }: StepProps, stop: Stop) {
       await phone.say(acts.pressedByMistake(stop, Date.now(), t('myRound.said.mistake', 'Not handed over after all')));
       busy.current = false;
     },
-    goods: toHand(stop),
+    goods,
   };
+  return save;
 }

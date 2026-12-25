@@ -210,6 +210,10 @@ describe('at a door', () => {
     await press('Now: who took it?');
     await press('Café Morgenrot took it');
     expect(table('handovers')[0]).toMatchObject({ note: 'Did not pay all of it. Paid 20' });
+    // Somebody else took it than was pressed: the money is still not all there.
+    await press('Wrong? Correct it');
+    await press('At the counter');
+    expect(table('handovers')[1]).toMatchObject({ kind: 'counter', note: 'Did not pay all of it. Paid 20' });
   });
 
   it('a shop that shows drivers no amounts shows none', async () => {
@@ -255,6 +259,23 @@ describe('at a door', () => {
     await press('Save');
     expect(table('handovers')).toMatchObject([{ kind: 'left', left_where: 'Garage door' }]);
     await waitFor(() => expect(table('proofs')).toHaveLength(1));
+  });
+
+  it('left somewhere, with half of it missing and a note: both go along', async () => {
+    phone.newRound('out', { proof_left: 'note' });
+    await open('/round/1/stop/11/hand');
+    await press('Something missing or damaged?');
+    await press('One less');
+    await press('Now: who took it?');
+    await press('A note for the office');
+    await type('A note for the office', 'The gate was open');
+    await press('Now: who took it?');
+    await press('Left somewhere');
+    await press('Shed');
+    await type('Where exactly?', 'On the shelf');
+    await press('Save');
+    expect(table('stop_items')[0]).toMatchObject({ short: 1, damaged: 0 });
+    expect(table('handovers')).toMatchObject([{ kind: 'left', left_where: 'Shed, On the shelf', note: 'The gate was open' }]);
   });
 
   it('a photo taken before the page was closed is still there', async () => {
@@ -368,6 +389,7 @@ describe('before and after', () => {
     expect(text()).toContain('Customers with a mail address (3) get the message that you have left.');
     await press('Start round');
     expect(table('runs')[0]).toMatchObject({ state: 'out' });
+    expect(text()).toContain('Round started, ');
     expect(screen.getByRole('article').textContent).toContain('Next stop');
   });
 

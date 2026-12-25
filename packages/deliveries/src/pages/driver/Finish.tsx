@@ -155,6 +155,7 @@ export function Finished({ t, driver, round, over }: { t: AddOnTranslate; driver
       t={t}
       driver={driver}
       title={[round.name, van?.name].filter(Boolean).join(' · ')}
+      {...(stops.length > 1 ? { sub: t('myRound.stops', '{n} stops', { n: stops.length }) } : {})}
       back={false}
       over={over}
       foot={
@@ -173,7 +174,7 @@ export function Finished({ t, driver, round, over }: { t: AddOnTranslate; driver
         </div>
       </div>
       <NotTaken t={t} driver={driver} lines={refused} />
-      {stops.length > 0 && left > 0 ? <Sums t={t} {...own} /> : <Sums t={t} delivered={round.delivered} failed={round.failed} />}
+      {stops.length > 0 ? <Sums t={t} {...own} /> : <Sums t={t} delivered={round.delivered} failed={round.failed} />}
       {left > 0 ? null : <p className="drv-mut drv-small">{t('myRound.end.gone', 'The addresses are gone from this phone.')}</p>}
     </Screen>
   );

@@ -11,10 +11,10 @@ import { Finished, FinishRound } from '../Finish.tsx';
 import { HandOver } from '../HandOver.tsx';
 import { LeftSomewhere } from '../Left.tsx';
 import { Rounds, RoundScreen } from '../MyRound.tsx';
-import { CallOffice, DoNotDeliver, End, Press, Refuse, Screen } from '../parts.tsx';
+import { CallOffice, DoNotDeliver, End, Icon, Press, Refuse, Screen } from '../parts.tsx';
 import { partsOf, to } from '../paths.ts';
 import { canKeep } from '../phone.ts';
-import { isEnded, type Stop } from '../round.ts';
+import { isEnded } from '../round.ts';
 import { PinNote, StopScreen, type StepProps } from '../Stop.tsx';
 import { type Driver, useDriver } from '../use-driver.ts';
 import { useSeen } from '../use-seen.ts';
@@ -141,7 +141,7 @@ function MyRound(): ReactNode {
   const [emptied, forgetEmptied] = useEmptied(driver);
   const [taken, forgetTaken] = useTakenAway(driver);
   useCleared(driver);
-  const [result, setResult] = useState<{ line: string; stop: Pick<Stop, 'id'>; run: string } | null>(null);
+  const [result, setResult] = useState<{ line: string; stop: string | null; run: string } | null>(null);
   const { rounds } = driver;
   const active = rounds.filter((round) => round.state !== 'done');
   const [where, runId, what, stopId, ...step] = parts;
@@ -236,6 +236,7 @@ function MyRound(): ReactNode {
                 void go({ to: to.stop(round.id, stop.id), replace: true });
               }}
             >
+              <Icon name="check" />
               {t('myRound.seen', 'Seen')}
             </button>
           </div>
@@ -252,7 +253,7 @@ function MyRound(): ReactNode {
     over: recalled ?? strip,
     step,
     finished: (line, at) => {
-      setResult({ line: line.id, stop: { id: at.id }, run: round.id });
+      setResult({ line: line.id, stop: at?.id ?? null, run: round.id });
       void go({ to: to.round(round.id), replace: true });
     },
   };

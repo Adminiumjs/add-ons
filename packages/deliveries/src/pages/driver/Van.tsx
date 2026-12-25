@@ -99,7 +99,7 @@ export function CheckVan(props: StepProps): ReactNode {
     );
   }
   const answered = wasBarred.current ? known.find((one) => one.mustStop && one.fixed) : undefined;
-  const open = known.find((one) => !one.fixed);
+  const open = known.filter((one) => !one.fixed).slice(0, 4);
   const rows = [
     { id: 'lights', icon: 'lightbulb', label: t('myRound.van.lights', 'Lights') },
     { id: 'tyres', icon: 'circle-dot', label: t('myRound.van.tyres', 'Tyres') },
@@ -135,11 +135,12 @@ export function CheckVan(props: StepProps): ReactNode {
           </Tick>
         ))}
       </div>
-      {open === undefined ? null : (
-        <Say tone="warn" icon="wrench" title={`${t('myRound.van.known', 'Known')}: ${open.text}`}>
-          {since(open.since)}. {t('myRound.van.may', 'The van may drive.')}
+      {open.map((one) => (
+        <Say key={one.id} tone="warn" icon="wrench" title={t('myRound.van.known', 'Known: {fault}', { fault: one.text })}>
+          {one.since === null ? null : `${t('myRound.van.since', 'Since {when}.', { when: since(one.since) })} `}
+          {t('myRound.van.may', 'The van may drive.')}
         </Say>
-      )}
+      ))}
     </Screen>
   );
 }
@@ -255,7 +256,7 @@ export function LoadVan(props: StepProps): ReactNode {
 }
 
 export function StartRound(props: StepProps): ReactNode {
-  const { t, driver, round, stops, over } = props;
+  const { t, driver, round, stops, over, finished } = props;
   const go = useNavigate();
   const { locale, now, asOf } = driver;
   const [checked] = useChecked(props);
@@ -270,7 +271,7 @@ export function StartRound(props: StepProps): ReactNode {
   const start = (): void => {
     if (busy.current) return;
     busy.current = true;
-    void driver.phone.say(acts.startRound(round, Date.now(), t('myRound.said.start', 'Round started'))).then(() => go({ to: to.round(round.id), replace: true }));
+    void driver.phone.say(acts.startRound(round, Date.now(), t('myRound.said.start', 'Round started'))).then((line) => finished(line, null));
   };
   const off = (
     <Press look="w" icon="truck" off onClick={() => undefined}>
