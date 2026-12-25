@@ -339,7 +339,7 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     await acts.believe(planner!, shop, of(stops[0]!), await stopNow(stops[0]!.id));
     await acts.dismiss(planner!, of(stops[1]!), await stopNow(stops[1]!.id));
     await acts.believe(planner!, shop, of(stops[2]!), await stopNow(stops[2]!.id));
-    expect((await stopsNow(stops.map((one) => one.id))).map((one) => one.state)).toEqual(['delivered', 'waiting', 'failed']);
+    expect((await Promise.all(stops.map((one) => stopNow(one.id)))).map((one) => one.state)).toEqual(['delivered', 'waiting', 'failed']);
     const told = (await loadStop(planner!, stops[0]!.id))!.said[0]!;
     expect(told).toMatchObject({ what: 'handover', byOffice: true, byCustomer: true, saidAt: NOW + 10.5 * HOUR });
     expect((await loadUnfinished(planner!, TODAY)).lates).toEqual([]);
