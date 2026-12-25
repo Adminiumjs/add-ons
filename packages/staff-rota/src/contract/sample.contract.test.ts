@@ -8,8 +8,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildSample } from '../../sample/bundle.ts';
 import { resolveSample, type Rows } from '../../sample/resolve.ts';
 import { dayIn, momentOf } from '../shared/time.ts';
-import { STAFF } from './crew.ts';
+import { loadCrew } from '../pages/setup/crew.ts';
+import { inventedIn, putAway } from '../pages/setup/sample.ts';
+import { PLANNER, STAFF } from './crew.ts';
 import { ENGINES, ok, openWorld, REPO, until, type Row, type World } from './harness.ts';
+import { portsOf, setupPortsOf } from './ports.ts';
 
 const FILE = 24;
 const WEDNESDAY = Date.parse('2027-06-09T09:00:00Z');
@@ -106,4 +109,46 @@ describe.skipIf(REPO === '').each(ENGINES)('the sample: %s', (engine) => {
     expect(left['shifts']).toBe(0);
     expect(left['corrections']).toBe(0);
   }, 240_000);
+
+  it('tried to its end it stays in part, and is put away for good: nobody and nothing of it is in a list', async () => {
+    await remove(false);
+    await add();
+    const pia = await world.hire(PLANNER);
+    const mia = await world.hire(STAFF);
+    const [ports, week] = [setupPortsOf(world, pia), portsOf(world, pia)];
+    const person = (await world.rows('people')).filter((one) => one['short_name'] === 'Mia K.').at(-1)!;
+    ok(await world.change('people', person['id'], { user_id: mia.id }, pia));
+    let approved = 0;
+    for (const sheet of await world.rows('sheets')) if (sheet['state'] === 'open' && Number(sheet['questions']) === 0 && Number(sheet['running']) === 0 && (await world.change('sheets', sheet['id'], { state: 'approved' }, pia)).status === 200) approved += 1;
+    expect(approved).toBeGreaterThan(3);
+    const sure = new Set((await world.rows('sheets')).filter((one) => one['state'] === 'approved').map((one) => String(one['id'])));
+    const stay = (await world.rows('stints')).find((one) => one['state'] === 'done' && sure.has(String(one['sheet_id'])))!;
+    const file = ok(await world.save('exports', { from_day: '2028-03-01', to_day: '2028-03-31', people: 1, minutes: 1 }, undefined, pia)).data;
+    ok(await world.save('export_lines', { export_id: file['id'], stint_id: stay['id'], version: stay['version'], day: dayIn(stay['day']), in_at: stay['in_at'], out_at: stay['out_at'], minutes: stay['minutes'] }, undefined, pia));
+
+    // The tick that keeps what was changed is on by itself.
+    await remove(true);
+    const before = await loadCrew(ports);
+    const invented = inventedIn(before)!;
+    expect(invented.people.length).toBeGreaterThan(5);
+    expect((await ports.list('exports')).length).toBe(1);
+
+    await putAway(ports, week, before, new Set(), '2028-03-27');
+    const after = await loadCrew(ports);
+    expect([after.people, after.places, after.jobs, inventedIn(after)]).toEqual([[], [], [], null]);
+    for (const table of ['people', 'members', 'places', 'jobs', 'stints', 'sheets', 'exports', 'export_lines', 'corrections', 'requests'] as const) expect(await ports.list(table as never), table).toEqual([]);
+    // What was approved is still there for whoever has to prove it.
+    expect((await world.rows('sheets')).filter((one) => one['state'] === 'approved').length).toBeGreaterThan(3);
+    expect(after.settings?.['set_up'] ?? null).toBeNull();
+    // Their account is somebody else's to use, and nobody was told anything.
+    const made = ok(await world.save('people', { short_name: 'Real R.', user_id: mia.id }, undefined, pia)).data;
+    expect((await loadCrew(ports)).people.map((one) => one.short)).toEqual(['Real R.']);
+    expect((await world.mails()).filter((one) => one.to.some((to) => to.endsWith('@example.com')))).toEqual([]);
+
+    // Another try: a whole new bakery, beside the one that is put away.
+    await add();
+    expect((await loadCrew(ports)).people.length).toBe(bundle.tables.find((one) => one.ref === 'people')!.rows.length + 1);
+    await remove(false);
+    expect((await loadCrew(ports)).people.map((one) => one.id)).toEqual([String(made['id'])]);
+  }, 480_000);
 });
