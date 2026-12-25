@@ -270,7 +270,10 @@ export function App({ stage, pages }: { stage: Stage; pages: Readonly<Record<str
               {theirs}
             </div>
           ) : (
-            page
+            <>
+              {part !== 'shop' || coming === undefined ? null : <p className="dm-label">{words.ask(String(coming['reference']))}</p>}
+              {page}
+            </>
           )}
         </main>
       </div>

@@ -60,9 +60,16 @@ const later = async <T,>(act: () => T): Promise<T> => {
 
 /* ── the parts ─────────────────────────────────────────────────────────── */
 
-export const Icon = ({ name, size = 18 }: { name: string; size?: number }): React.ReactNode => {
+export const Icon = ({ name, size = 18, className = '' }: { name: string; size?: number; className?: string }): React.ReactNode => {
   const Drawn = ICONS[name] ?? ICONS['circle']!;
-  return <Drawn size={size} aria-hidden />;
+  return <Drawn size={size} className={className} aria-hidden />;
+};
+/** The same part each time it is asked for, so that a sign is not drawn anew with every press. */
+const shapes = new Map<string, React.ComponentType<{ size?: number; className?: string }>>();
+const byName = (name: string): React.ComponentType<{ size?: number; className?: string }> => {
+  const has = shapes.get(name) ?? ((props) => <Icon name={name} {...props} />);
+  shapes.set(name, has);
+  return has;
 };
 const Button = ({ children, loading, variant = 'secondary', size, iconLeft, disabled, ...rest }: Props) => (
   <button type="button" className={`dk-btn is-${String(variant)}${size === 'sm' ? ' is-sm' : ''}`} disabled={disabled === true || loading === true} {...rest}>
@@ -357,7 +364,7 @@ export function openHost(on: Stage): void {
       router: { useBlocker: () => ({ status: 'idle' }), useNavigate: () => navigate, useParams: () => ({ _splat: useDemo().path.replace(/^\/add-ons\/deliveries\//, '') }), useSearch: () => useDemo().search },
       query: {},
       i18n: {},
-      app: { ApiError: Refused, PageActions, PageSurface: ({ children, testId }: Props) => <div data-testid={testId}>{children}</div>, api, formatSince: () => null, lucideByName: (name: string) => ({ size }: { size?: number }) => <Icon name={name} {...(size === undefined ? {} : { size })} />, registerMessages, t: (_key: string, fallback: string, args: Record<string, unknown> = {}) => format(fallback, args, 'en-US'), useLocaleTag: () => useDemo().locale, useAppToasts: () => toasts, useShortcut: () => undefined },
+      app: { ApiError: Refused, PageActions, PageSurface: ({ children, testId }: Props) => <div data-testid={testId}>{children}</div>, api, formatSince: () => null, lucideByName: byName, registerMessages, t: (_key: string, fallback: string, args: Record<string, unknown> = {}) => format(fallback, args, 'en-US'), useLocaleTag: () => useDemo().locale, useAppToasts: () => toasts, useShortcut: () => undefined },
       data: {
         ...parts(['Card', 'Grid', 'Sheet', 'SheetHeader', 'SheetBody', 'SheetFooter', 'StickyBar', 'Divider', 'DataTable', 'Stat', 'KeyValueList', 'StatusPill', 'ProgressBar', 'Pagination', 'MonoText', 'Link', 'Field', 'Input', 'NumberInput', 'Textarea', 'DateInput', 'Select', 'Combobox', 'Switch', 'Checkbox', 'RadioGroup', 'RadioCard', 'ToggleChip', 'InputGroup', 'Menu', 'MenuItem', 'ConfirmModal', 'useTreeWrite', 'useStateMove', 'useLookUp', 'useWords', 'useDocument', 'useExport']),
         version: 1,

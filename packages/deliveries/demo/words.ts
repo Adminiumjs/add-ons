@@ -23,6 +23,8 @@ export interface Words {
   onWay: string;
   atDoor: string;
   another: string;
+  /** At the counter: a number that is there to be asked for. */
+  ask: (number: string) => string;
   home: string;
   language: string;
   light: string;
@@ -53,6 +55,7 @@ const EN: Words = {
   onWay: 'The driver sets off to them',
   atDoor: 'The driver hands it over',
   another: 'Another customer',
+  ask: (number) => `Try number ${number}.`,
   home: 'All of this round is delivered.',
   language: 'Language',
   light: 'Light',
@@ -84,6 +87,7 @@ export const WORDS: Readonly<Record<string, Words>> = {
     onWay: 'Der Fahrer fährt dorthin los',
     atDoor: 'Der Fahrer übergibt es',
     another: 'Ein anderer Kunde',
+    ask: (number) => `Versuchen Sie die Nummer ${number}.`,
     home: 'Auf dieser Tour ist alles zugestellt.',
     language: 'Sprache',
     light: 'Hell',
@@ -113,6 +117,7 @@ export const WORDS: Readonly<Record<string, Words>> = {
     onWay: 'Le chauffeur se met en route',
     atDoor: 'Le chauffeur remet la livraison',
     another: 'Un autre client',
+    ask: (number) => `Essayez le numéro ${number}.`,
     home: 'Tout est livré sur cette tournée.',
     language: 'Langue',
     light: 'Clair',
@@ -142,6 +147,7 @@ export const WORDS: Readonly<Record<string, Words>> = {
     onWay: 'Řidič vyjíždí k zákazníkovi',
     atDoor: 'Řidič zásilku předá',
     another: 'Jiný zákazník',
+    ask: (number) => `Zkuste číslo ${number}.`,
     home: 'Na této trase je vše doručeno.',
     language: 'Jazyk',
     light: 'Světlý',
@@ -171,6 +177,7 @@ export const WORDS: Readonly<Record<string, Words>> = {
     onWay: 'Chaufføren kører derhen',
     atDoor: 'Chaufføren afleverer',
     another: 'En anden kunde',
+    ask: (number) => `Prøv nummer ${number}.`,
     home: 'Alt på denne rute er leveret.',
     language: 'Sprog',
     light: 'Lys',
@@ -200,6 +207,7 @@ export const WORDS: Readonly<Record<string, Words>> = {
     onWay: 'ينطلق السائق إليه',
     atDoor: 'يسلّم السائق الطلب',
     another: 'عميل آخر',
+    ask: (number) => `جرّب الرقم ${number}.`,
     home: 'تم تسليم كل ما في هذه الجولة.',
     language: 'اللغة',
     light: 'فاتح',
@@ -229,6 +237,7 @@ export const WORDS: Readonly<Record<string, Words>> = {
     onWay: '司机出发前往',
     atDoor: '司机交付',
     another: '另一位客户',
+    ask: (number) => `试试单号 ${number}。`,
     home: '这个车次已全部送达。',
     language: '语言',
     light: '浅色',
@@ -258,6 +267,7 @@ export const WORDS: Readonly<Record<string, Words>> = {
     onWay: '司機出發前往',
     atDoor: '司機交付',
     another: '另一位客戶',
+    ask: (number) => `試試單號 ${number}。`,
     home: '這個車次已全部送達。',
     language: '語言',
     light: '淺色',

@@ -27,7 +27,7 @@ p{margin:0}
 .dm-menu button:hover{background:var(--surface-3)}
 .dm-menu button[aria-current]{background:var(--accent-soft);font-weight:700}
 
-.dm-card{grid-area:card;padding:24px 20px;display:grid;gap:14px}
+.dm-card{grid-area:card;position:sticky;top:61px;padding:24px 20px;display:grid;gap:14px}
 .dm-card header{display:flex;align-items:center;gap:10px}
 .dm-card h2{flex:1;font-size:22px;font-weight:800;letter-spacing:-.02em}
 .dm-card>p{color:var(--fg-muted);margin-top:-8px}
@@ -108,7 +108,7 @@ p{margin:0}
 
 @media (max-width:1099px){
   .dm-frame,.dm-frame:not(.is-planner){grid-template-columns:minmax(0,1fr);grid-template-areas:"card" "menu" "main"}
-  .dm-card{padding:16px;max-width:640px;width:100%;margin:0 auto}
+  .dm-card{position:static;padding:16px;max-width:640px;width:100%;margin:0 auto}
   .dm-card.folded{padding-block:8px;gap:6px}
   .dm-card.folded h2{font-size:16px}
   .dm-fold{display:grid}
