@@ -79,11 +79,11 @@ describe('money and times', () => {
   });
   it('takes a window to another day with its time of day, over the change of the clocks too', () => {
     const [from, to] = [momentIn('Europe/Berlin', '2027-03-27', '10:00'), momentIn('Europe/Berlin', '2027-03-27', '12:00')];
-    const next = acts.windowOn({ from, to }, '2027-03-28', 'Europe/Berlin');
+    const next = acts.windowOn({ from, to, noWindow: false }, '2027-03-28', 'Europe/Berlin');
     expect(timeAt('Europe/Berlin', Date.parse(String(next['window_from'])))).toBe('10:00');
     expect(Date.parse(String(next['window_from'])) - from).toBe(23 * 3_600_000);
-    expect(acts.windowOn({ from, to }, '2027-03-27', 'Europe/Berlin')).toEqual({});
-    expect(acts.windowOn({ from: null, to: null }, '2027-03-28', 'Europe/Berlin')).toEqual({});
+    expect(acts.windowOn({ from, to, noWindow: false }, '2027-03-27', 'Europe/Berlin')).toEqual({});
+    expect(acts.windowOn({ from: null, to: null, noWindow: false }, '2027-03-28', 'Europe/Berlin')).toEqual({});
   });
   it('begins a window at a full or half hour, before the driver is there', () => {
     const at = momentIn('Europe/Berlin', '2027-03-12', '09:47');
@@ -116,8 +116,30 @@ describe('what is asked of Adminium', () => {
     await acts.giveDay(ports, [stop(1), stop(2, { state: 'planned', released_at: '2027-03-11T08:00:00Z' })], '2027-03-12', 'Europe/Berlin');
     const of = (id: string): Values => Object.assign({}, ...saves.filter((one) => one.keys[0] === id).map((one) => one.values)) as Values;
     expect(of('1')).toEqual({ wanted_day: '2027-03-12' });
-    expect(of('2')).toMatchObject({ state: 'waiting', again_on: '2027-03-12', run_id: null });
+    expect(of('2')).toMatchObject({ state: 'waiting', again_on: '2027-03-12', again_said: '2027-03-12', run_id: null });
     expect(of('2')).not.toHaveProperty('wanted_day');
+  });
+  it('leaves no window standing where a stop came off, and gives it back with a day, a round or a press taken back', async () => {
+    const window = { window_from: '2027-03-11T09:00:00.000Z', window_to: '2027-03-11T11:00:00.000Z' };
+    const kept = { kept_from: window.window_from, kept_to: window.window_to };
+    const none = { window_from: null, window_to: null };
+    const after = async (act: (ports: Ports, one: Stop) => Promise<unknown>, row: Record<string, unknown> = {}): Promise<Values> => {
+      const { ports, saves } = asked();
+      await act(ports, stop(1, { state: 'failed', tries_count: 1, ...window, ...row }));
+      return Object.assign({}, ...saves.map((one) => one.values)) as Values;
+    };
+    const off = { state: 'waiting', ...none, ...kept };
+    expect(await after((ports, one) => acts.takeStopsOff(ports, [one]))).toMatchObject({ ...none, ...kept });
+    const next = { window_from: '2027-03-12T09:00:00.000Z', window_to: '2027-03-12T11:00:00.000Z' };
+    const to = (day: string) => (ports: Ports, one: Stop): Promise<unknown> => acts.giveDay(ports, [one], day, 'Europe/Berlin');
+    expect(await after(to('2027-03-12'))).toMatchObject({ ...next, again_said: '2027-03-12' });
+    expect(await after(to('2027-03-12'), off)).toMatchObject({ ...next, again_said: '2027-03-12' });
+    expect(await after(to('2027-03-11'), off)).toMatchObject(window);
+    const onto = (ports: Ports, one: Stop): Promise<unknown> => acts.putStops(ports, roundIn({ id: 1, day: '2027-03-12', state: 'planning' }), [], [one], { zone: 'Europe/Berlin', now: 0 });
+    // From one round to another of the next day as well.
+    for (const row of [off, { state: 'planned', tries_count: 0 }]) expect(await after(onto, row)).toMatchObject({ ...next, run_id: '1' });
+    expect(await after((ports, one) => acts.undoPut(ports, [one]), { state: 'waiting' })).toMatchObject(window);
+    expect(await after((ports, one) => acts.undoPut(ports, [one]), off)).toMatchObject({ ...none, ...kept });
   });
   it('saves only what stands elsewhere', async () => {
     const { ports, saves } = asked();

@@ -104,7 +104,7 @@ export const ledgers: Doc[] = [
     receipts: 'stop_receipts',
     refusal: 'value',
     writes: {
-      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'ended_how', 'state', 'left_note', 'before'] } },
+      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'ended_how', 'state', 'left_note', 'before', 'settings_id'] } },
     },
     actions: {
       round: {

@@ -58,10 +58,10 @@ export interface When {
 }
 
 /** A stop on another day keeps its time of day: nobody is told "Friday, from Thursday 14:00". */
-export function windowOn(stop: Pick<Stop, 'from' | 'to'>, day: string, zone: string): Values {
+export function windowOn(stop: Pick<Stop, 'from' | 'to' | 'noWindow'>, day: string, zone: string): Values {
   if (stop.from === null || stop.to === null) return {};
   const from = onDay(zone, stop.from, day);
-  return from === stop.from ? {} : { window_from: iso(from), window_to: iso(from + (stop.to - stop.from)) };
+  return from === stop.from && !stop.noWindow ? {} : { window_from: iso(from), window_to: iso(from + (stop.to - stop.from)) };
 }
 
 /** What goes with a stop onto a round of that day. */
@@ -90,10 +90,11 @@ export async function putStops(ports: Ports, round: Round, there: readonly Stop[
   const on: Stop[] = [];
   await each(stops, async (stop, at) => {
     try {
-      const saves = stop.state === 'waiting' ? putOn(round, place + at, iso(now)) : moveTo(stop, round, place + at, iso(now));
-      const first = stop.state === 'waiting' ? withDay(stop, round.day, zone) : {};
+      const waits = stop.state === 'waiting';
+      const day = withDay(waits ? stop : { ...stop, noWindow: true }, round.day, zone);
+      const saves = waits ? putOn(round, place + at, iso(now)) : moveTo(stop, round, place + at, iso(now), day);
       // A new day is written for the customer's page too, which reads the day of the round from now on.
-      await through(ports, stop, 'again_on' in first ? [...saves, { again_said: null }] : saves, first);
+      await through(ports, stop, 'again_on' in day ? [...saves, { again_said: null }] : saves, waits ? day : {});
       on.push(stop);
     } catch (caught) {
       const error = refusalOf(caught);
@@ -122,9 +123,11 @@ export const mayComeOff = (stop: Stop, round: Pick<Round, 'state'> | null): bool
 export async function giveDay(ports: Ports, stops: readonly Stop[], day: string, zone: string): Promise<PutResult> {
   const missed: { stop: Stop; error: DataError }[] = [];
   await each(stops, async (stop) => {
-    const next: Values = { ...windowOn(stop, day, zone), ...(stop.tries > 0 || stop.againOn !== null || stop.releasedAt !== null ? { again_on: day } : { wanted_day: day }) };
+    const waits = stop.state === 'waiting';
+    // The day is written for its customer too: the same one once more is no change that Adminium would write there by itself.
+    const next: Values = { ...windowOn(waits ? stop : { ...stop, noWindow: true }, day, zone), ...(stop.tries > 0 || stop.againOn !== null || stop.releasedAt !== null ? { again_on: day, again_said: day } : { wanted_day: day }) };
     try {
-      if (stop.state === 'waiting') await change(ports, 'stops', stop.id, next, 'waiting');
+      if (waits) await change(ports, 'stops', stop.id, next, 'waiting');
       else await through(ports, stop, takeOff(stop, next));
     } catch (caught) {
       missed.push({ stop, error: refusalOf(caught) });
@@ -362,7 +365,7 @@ export async function changeAddress(ports: Ports, stop: Stop, next: Pick<Typed, 
 }
 /** Another window. A customer who was told the old one is told again: the stop's round is already let out. */
 export const changeWindow = (ports: Ports, stop: Stop, from: number | null, to: number | null, now: number): Promise<unknown> =>
-  ports.update('stops', stop.id, { window_from: from === null ? null : iso(from), window_to: to === null ? null : iso(to), ...(stop.releasedAt === null ? {} : { released_at: iso(now), changed_at: iso(now) }) });
+  ports.update('stops', stop.id, { window_from: from === null ? null : iso(from), window_to: to === null ? null : iso(to), kept_from: null, kept_to: null, ...(stop.releasedAt === null ? {} : { released_at: iso(now), changed_at: iso(now) }) });
 /** The mail with the day and the link goes out once more. */
 export const tellAgain = (ports: Ports, stop: Stop, now: number): Promise<unknown> => ports.update('stops', stop.id, { asked_at: iso(now) });
 export const cancelStop = (ports: Ports, stop: Stop): Promise<void> => change(ports, 'stops', stop.id, { state: 'cancelled' }, stop.state);
@@ -537,5 +540,5 @@ export const undoPut = (ports: Ports, stops: readonly Stop[]): Promise<PutResult
   takeStopsOff(
     ports,
     stops.map((one) => ({ ...one, state: 'planned' as const })),
-    (one) => ({ again_on: one.againOn, window_from: one.from === null ? null : iso(one.from), window_to: one.to === null ? null : iso(one.to) }),
+    (one) => ({ again_on: one.againOn, again_said: one.againOn, ...(one.noWindow || one.from === null || one.to === null ? {} : { window_from: iso(one.from), window_to: iso(one.to) }) }),
   );

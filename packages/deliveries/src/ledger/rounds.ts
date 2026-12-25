@@ -64,9 +64,12 @@ export function end(input: PostingInput): PostingOutput {
     // Left somewhere: the place that was pressed, and beside it what was typed. Nothing typed for another way of handing over is for the customer.
     const place = how === 'left' ? leftAtOf(row?.['left_at']) : null;
     const typed = how === 'left' ? (row?.['left_where'] ?? null) : null;
+    // Handed over, it follows the shop's number no longer; missed, it does (again).
+    const settings = how === null ? (book.read('set')[0]?.['id'] ?? null) : null;
     book.update(line, 'stops', stop, {
       ended_at: said ?? input.now, outcome,
       ended_how: place !== null ? `left_${place}` : outcome !== null && Object.hasOwn(ENDS, outcome) ? outcome : 'other',
+      ...(same(stop['settings_id'], settings) ? {} : { settings_id: settings }),
       ...(same(stop['left_note'], typed) ? {} : { left_note: typed }),
     });
     if (stop['run_state'] !== 'out') return;

@@ -69,7 +69,7 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     // And back: off the round, and the round is dropped.
     await office.set('runs', run['id'], { state: 'planning' });
     expect(await office.trySet('runs', run['id'], { state: 'dropped' })).not.toBe('ok');
-    for (const save of takeOff({ state: 'planned' })) await office.set('stops', stop['id'], { ...save });
+    for (const save of takeOff({ state: 'planned', from: null, to: null })) await office.set('stops', stop['id'], { ...save });
     await office.set('runs', run['id'], { state: 'dropped' });
     await office.set('stops', stop['id'], { state: 'cancelled' });
   });
@@ -204,7 +204,7 @@ describe.each(ENGINES)('the first day, on %s', (engine) => {
     expect(left.map((row) => [row['reference'], row['state']])).toEqual([['A4', 'failed'], ['A5', 'planned']]);
     const other = await office.make('runs', { ...AT, day: '2027-03-05', starts_at: iso(NOW + 24 * 3_600_000), ends_at: iso(NOW + 28 * 3_600_000), vehicle_id: (await van(b))['id'], driver_id: b.miaId });
     for (const stop of left) {
-      for (const save of takeOff({ state: String(stop['state']) }, { again_on: '2027-03-05' })) await office.set('stops', stop['id'], { ...save });
+      for (const save of takeOff({ state: String(stop['state']), from: null, to: null }, { again_on: '2027-03-05' })) await office.set('stops', stop['id'], { ...save });
       await put(b, stop, other);
     }
     await office.set('runs', other['id'], { state: 'ready' });

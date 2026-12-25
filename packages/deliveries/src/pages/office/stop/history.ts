@@ -43,6 +43,8 @@ function mailWords(t: AddOnTranslate, kind: string): string {
       return t('stop.mail.missed', 'not delivered');
     case 'new_day':
       return t('stop.mail.newDay', 'a new day');
+    case 'link':
+      return t('stop.mail.link', 'the link once more');
     default:
       return kind;
   }

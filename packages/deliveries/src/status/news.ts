@@ -34,22 +34,25 @@ export const OTHER_END = { other: 'It could not be handed over' } as const;
 
 const ahead = (count: number): string => (count === 0 ? 'Yours is the next stop' : count === 1 ? '1 stop before yours' : count === MANY_AHEAD ? 'More than 10 stops before yours' : `${count} stops before yours`);
 
-/** Each value with its English. A number and "-b": so many before; a stage and "-s": no more to say than that; a word and "!": how it ended. */
+/** Each value with its English. A number and "-b": so many before; a stage and "-s": no more to say than that; and "-d": it was on a round and has no day now; a word and "!": how it ended. */
 export const NEWS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Array.from({ length: MANY_AHEAD + 1 }, (_, count) => [`${count}-b`, ahead(count)])),
   [`${STAGE.stopped}-s`]: 'The business called it off',
   [`${STAGE.onVan}-s`]: 'On the van',
+  [`${STAGE.planned}-d`]: 'We will tell you the new day',
   ...Object.fromEntries(Object.entries({ ...ENDS, ...OTHER_END }).map(([how, words]) => [`${how}!`, words])),
 };
 
 const stage: Doc = { join: ['stage', '-s'] };
 // Never from `outcome`: that may be a reason in the shop's own words, for its own people.
 const ended: Doc = { join: ['ended_how', '!'] };
+/** Waits, and nobody gave it a day or a window since it came off its round, where it was on one. */
+const dayOpen = all(eq('state', 'waiting'), { isNull: 'again_said' }, { isNull: 'window_from' });
 export const news: Doc = {
   if: [
     eq('stage', STAGE.stopped),
     stage,
-    { if: [all(eq('stage', STAGE.onVan), eq('run_state', 'out')), { if: [{ isNull: 'before' }, stage, { join: ['before', '-b'] }] }, ended] },
+    { if: [all(eq('stage', STAGE.onVan), eq('run_state', 'out')), { if: [{ isNull: 'before' }, stage, { join: ['before', '-b'] }] }, { if: [dayOpen, { if: [{ isNull: 'placed_at' }, ended, { join: ['stage', '-d'] }] }, ended] }] },
   ],
 };
 

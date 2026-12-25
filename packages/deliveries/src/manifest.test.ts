@@ -149,7 +149,7 @@ describe('who sees what', () => {
     // The line of a list a stop was made from is written with it, and never after.
     expect(creatable).toEqual([...writable!, 'import_key']);
     const decided = (column: Column): boolean => column.ref === 'id' || ['stamp', 'formula', 'copy', 'rollup'].some((rule) => column.rules?.[rule] !== undefined);
-    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'created_at', 'emptied', 'import_key', 'receipt_id', 'source_row', 'source_table', 'turn']);
+    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'created_at', 'emptied', 'import_key', 'receipt_id', 'settings_id', 'source_row', 'source_table', 'turn']);
   });
   it('gives an app no address, whatever it asks for', () => {
     const grants = tables.filter((one) => (one as { appGrants?: unknown }).appGrants !== undefined) as (Table & { appGrants: { actions: string[]; readable: string[] } })[];
@@ -158,6 +158,8 @@ describe('who sees what', () => {
   });
   it('shows nothing of a person on the page behind the link but the place it was left at', () => {
     for (const page of manifest.statusPages) expect(page.show.map((one) => one.column).filter((column) => personal(page.table).includes(column))).toEqual(['left_note']);
+    // The number is the one the mails print: the shop's, never the customer's.
+    expect(table('stops').columns.find((column) => column.ref === 'call_us')!.rules!['copy']).toMatchObject({ via: 'settings_id', from: 'phone', follow: true });
   });
   it('tells an order nothing of a person', () => {
     for (const ledger of manifest.addOn.ledgers) for (const action of Object.values(ledger.actions) as { tells?: { table: string; columns: string[] } }[]) for (const column of action.tells?.columns ?? []) expect(personal(action.tells!.table)).not.toContain(column);

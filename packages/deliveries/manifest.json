@@ -83,7 +83,10 @@
               "zh-CN": "供顾客和司机拨打的电话",
               "zh-TW": "供顧客和司機撥打的電話"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
           },
           {
             "ref": "reply_to",
@@ -3618,6 +3621,36 @@
             "nullable": true
           },
           {
+            "ref": "kept_from",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Window it had, from",
+              "de-DE": "Bisheriges Zeitfenster von",
+              "fr-FR": "Ancien créneau de",
+              "da-DK": "Tidligere tidsrum fra",
+              "cs-CZ": "Původní časové okno od",
+              "ar-EG": "الفترة السابقة من",
+              "zh-CN": "原时段开始",
+              "zh-TW": "原時段開始"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "kept_to",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Window it had, to",
+              "de-DE": "Bisheriges Zeitfenster bis",
+              "fr-FR": "Ancien créneau à",
+              "da-DK": "Tidligere tidsrum til",
+              "cs-CZ": "Původní časové okno do",
+              "ar-EG": "الفترة السابقة إلى",
+              "zh-CN": "原时段结束",
+              "zh-TW": "原時段結束"
+            },
+            "nullable": true
+          },
+          {
             "ref": "source_table",
             "type": "text",
             "maxLength": 96,
@@ -5360,6 +5393,54 @@
             }
           },
           {
+            "ref": "settings_id",
+            "type": "fk",
+            "references": "settings",
+            "label": {
+              "en-US": "Delivery settings",
+              "de-DE": "Einstellungen für Lieferungen",
+              "fr-FR": "Paramètres des livraisons",
+              "da-DK": "Indstillinger for leveringer",
+              "cs-CZ": "Nastavení rozvozu",
+              "ar-EG": "إعدادات التوصيل",
+              "zh-CN": "配送设置",
+              "zh-TW": "配送設定"
+            },
+            "nullable": true,
+            "rules": {
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "id"
+                }
+              }
+            }
+          },
+          {
+            "ref": "call_us",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Phone its customer reads",
+              "de-DE": "Telefon, das die Kundschaft liest",
+              "fr-FR": "Téléphone lu par le client",
+              "da-DK": "Telefon, kunden læser",
+              "cs-CZ": "Telefon, který čte zákazník",
+              "ar-EG": "الهاتف الذي يقرؤه العميل",
+              "zh-CN": "顾客看到的电话",
+              "zh-TW": "顧客看到的電話"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "settings_id",
+                "from": "phone",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
             "ref": "news",
             "type": "text",
             "maxLength": 24,
@@ -5427,9 +5508,48 @@
                         ]
                       },
                       {
-                        "join": [
-                          "ended_how",
-                          "!"
+                        "if": [
+                          {
+                            "and": [
+                              {
+                                "eq": [
+                                  "state",
+                                  "waiting"
+                                ]
+                              },
+                              {
+                                "isNull": "again_said"
+                              },
+                              {
+                                "isNull": "window_from"
+                              }
+                            ]
+                          },
+                          {
+                            "if": [
+                              {
+                                "isNull": "placed_at"
+                              },
+                              {
+                                "join": [
+                                  "ended_how",
+                                  "!"
+                                ]
+                              },
+                              {
+                                "join": [
+                                  "stage",
+                                  "-d"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "join": [
+                              "ended_how",
+                              "!"
+                            ]
+                          }
                         ]
                       }
                     ]
@@ -5618,6 +5738,19 @@
                       "ar-EG": "في السيارة",
                       "zh-CN": "已装上货车",
                       "zh-TW": "已裝上貨車"
+                    }
+                  },
+                  {
+                    "value": "1-d",
+                    "label": {
+                      "en-US": "We will tell you the new day",
+                      "de-DE": "Wir teilen Ihnen den neuen Tag mit",
+                      "fr-FR": "Nous vous communiquerons le nouveau jour",
+                      "da-DK": "Vi giver dig besked om den nye dag",
+                      "cs-CZ": "Nový den vám sdělíme",
+                      "ar-EG": "سنخبرك باليوم الجديد",
+                      "zh-CN": "我们会通知你新的日期",
+                      "zh-TW": "我們會通知您新的日期"
                     }
                   },
                   {
@@ -10444,7 +10577,9 @@
             "asked_at",
             "ended_how",
             "left_note",
-            "again_said"
+            "again_said",
+            "kept_from",
+            "kept_to"
           ],
           "creatable": [
             "name",
@@ -10486,6 +10621,8 @@
             "ended_how",
             "left_note",
             "again_said",
+            "kept_from",
+            "kept_to",
             "import_key"
           ]
         }
@@ -15735,6 +15872,19 @@
             "zh-CN": "编号",
             "zh-TW": "編號"
           }
+        },
+        {
+          "column": "call_us",
+          "label": {
+            "en-US": "Questions? Call",
+            "de-DE": "Fragen? Rufen Sie an",
+            "fr-FR": "Une question ? Appelez le",
+            "da-DK": "Spørgsmål? Ring på",
+            "cs-CZ": "Dotazy? Zavolejte na",
+            "ar-EG": "للاستفسار اتصل على",
+            "zh-CN": "有问题请致电",
+            "zh-TW": "有問題請致電"
+          }
         }
       ],
       "lines": {
@@ -16322,7 +16472,8 @@
                 "ended_how",
                 "state",
                 "left_note",
-                "before"
+                "before",
+                "settings_id"
               ]
             }
           }

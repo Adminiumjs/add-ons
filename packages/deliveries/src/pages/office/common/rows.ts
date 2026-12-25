@@ -57,6 +57,8 @@ export interface Stop {
   againOn: string | null;
   from: number | null;
   to: number | null;
+  /** Came off its round and has no new day: `from` and `to` are what it had, and its customer reads none. */
+  noWindow: boolean;
   sourceTable: string | null;
   sourceRow: string | null;
   changedAt: number | null;
@@ -105,8 +107,9 @@ export const stopIn = (row: DataRow): Stop => ({
   parcels: some(row['package_count']),
   wantedDay: dayOf(row['wanted_day']),
   againOn: dayOf(row['again_on']),
-  from: momentOf(row['window_from']),
-  to: momentOf(row['window_to']),
+  from: momentOf(row['window_from']) ?? momentOf(row['kept_from']),
+  to: momentOf(row['window_to']) ?? momentOf(row['kept_to']),
+  noWindow: momentOf(row['window_from']) === null && momentOf(row['kept_from']) !== null,
   sourceTable: idOf(row['source_table']),
   sourceRow: idOf(row['source_row']),
   changedAt: momentOf(row['changed_at']),

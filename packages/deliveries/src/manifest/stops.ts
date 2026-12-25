@@ -127,6 +127,9 @@ export const stops: Doc = {
     day('wanted_day', 'Wanted on', empty),
     moment('window_from', 'Window from', empty),
     moment('window_to', 'Window to', empty),
+    // A stop that came off its round has no window until it has a new day, on its customer's page and in the shop. What it had stands here, for the office to go on from.
+    moment('kept_from', 'Window it had, from', empty),
+    moment('kept_to', 'Window it had, to', empty),
     // Where from: empty for a stop typed or brought in by hand.
     text('source_table', 'Comes from', 96, { nullable: true, rules: { tableRef: true } }),
     text('source_row', 'Row it comes from', 64, empty),
@@ -200,6 +203,13 @@ export const stops: Doc = {
         { if: [eq('state', 'delivered'), STAGE.delivered, { if: [eq('state', 'failed'), STAGE.failed, { if: [oneOf('state', 'on_way', 'in_doubt'), STAGE.onWay, { if: [eq('state', 'planned'), { if: [{ isNull: 'loaded_at' }, STAGE.planned, STAGE.onVan] }, STAGE.planned] }] }] }] },
       ],
     }),
+    /**
+     * The number under the page, the one that stands in the mails: the shop's own, asked once in the set-up. It follows
+     * while the stop is open; a stop handed over lets go of the settings (the ledger does it), so that another number
+     * is not written into years of them.
+     */
+    fk('settings_id', 'Delivery settings', 'settings', { nullable: true, rules: { default: { from: { table: 'settings', column: 'id' } } } }),
+    text('call_us', 'Phone its customer reads', 40, { nullable: true, rules: { copy: { via: 'settings_id', from: 'phone', mode: 'always', follow: true } } }),
     // The one line of the customer's page that says more than its steps.
     text('news', 'What its customer reads', 24, { nullable: true, rules: { formula: news, options: { values: Object.entries(NEWS).map(([value, label]) => ({ value, label: en(label) })) } } }),
     // What a driver may know of the customer's mail address: whether there is one.

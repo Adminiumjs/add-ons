@@ -12,6 +12,9 @@
 export type Save = Readonly<Record<string, string | number | boolean | null>>;
 export interface StopNow {
   state: string;
+  /** Its window, or the one it had: what is kept as it comes off. */
+  from: number | null;
+  to: number | null;
 }
 export interface RoundNow {
   id: number | string;
@@ -28,14 +31,20 @@ export function putOn(round: RoundNow, position: number, now: string): Save[] {
   return [{ ...place, state: 'planned', ...(round.state === 'ready' ? { released_at: now } : {}) }];
 }
 
-/** Off its round and back among the stops that wait; `more` goes with it (the day it comes again). */
+/**
+ * Off its round and back among the stops that wait; `more` goes with it (the
+ * day it comes again, and its window that day). With no more its window goes:
+ * nobody comes then, and its customer would read it on. It is kept beside it.
+ */
 export function takeOff(stop: StopNow, more: Save = {}): Save[] {
-  return [...(stop.state === 'waiting' ? [] : [{ state: 'waiting' }]), { ...OFF, ...more }];
+  const window: Save = stop.from === null || stop.to === null ? {} : { window_from: null, window_to: null, kept_from: new Date(stop.from).toISOString(), kept_to: new Date(stop.to).toISOString() };
+  return [...(stop.state === 'waiting' ? [] : [{ state: 'waiting' }]), { ...OFF, ...window, ...more }];
 }
 
-/** To another round: off the one, on the other. */
-export function moveTo(stop: StopNow, round: RoundNow, position: number, now: string): Save[] {
-  return [...takeOff(stop), ...putOn(round, position, now)];
+/** To another round: off the one, on the other, with the window it has there. */
+export function moveTo(stop: StopNow, round: RoundNow, position: number, now: string, window: Save): Save[] {
+  const [first, ...rest] = putOn(round, position, now);
+  return [...takeOff(stop), { ...first, ...window }, ...rest];
 }
 
 /** Rounds a stop can be put on. */

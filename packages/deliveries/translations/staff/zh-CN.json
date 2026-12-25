@@ -395,6 +395,7 @@
   "stop.mail": "邮箱",
   "stop.mail.done": "已送达",
   "stop.mail.left": "货车已出发",
+  "stop.mail.link": "再次发送链接",
   "stop.mail.missed": "未送达",
   "stop.mail.newDay": "新的日期",
   "stop.mail.next": "正在前往",

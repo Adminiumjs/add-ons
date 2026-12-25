@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MAIL_LANGUAGES, MAIL_WORDS, type MailLanguage } from '../messages/words.ts';
 import * as acts from '../pages/office/common/acts.ts';
+import { stopIn } from '../pages/office/common/rows.ts';
 import { putOn, takeOff } from '../shared/on-a-round.ts';
 import { LINK_DAYS } from '../status/page.ts';
 import { Caller, ENGINES, ok, type Row, until } from './harness.ts';
@@ -58,8 +59,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
   const leave = (run: Row, at = now): Promise<Row> => b.as(b.ali).set('runs', run['id'], { state: 'out', left_said_at: iso(at) });
   const onWay = (stop: Row, at = now): Promise<Row> => b.as(b.ali).set('stops', stop['id'], { state: 'on_way', on_way_said_at: iso(at) });
   const offRound = async (stop: Row, more: Row = {}): Promise<void> => {
-    const { state } = await office().row('stops', stop['id']);
-    for (const save of takeOff({ state: String(state) }, more as never)) await office().set('stops', stop['id'], { ...save });
+    for (const save of takeOff(stopIn((await office().row('stops', stop['id'])) as never), more as never)) await office().set('stops', stop['id'], { ...save });
   };
 
   const clock = async (at: number): Promise<void> => {
@@ -130,7 +130,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     const link = linkIn(planned!.html);
     const first = await read(link);
     expect(first.steps).toEqual(['done: Being prepared', 'now: Has a day', 'next: On its way to you', 'next: Delivered']);
-    expect(first.shown).toEqual({ Day: '2027-03-04', 'Planned for': iso(DAY_ONE + 2 * HOUR), Number: 'M-1042' });
+    expect(first.shown).toEqual({ Day: '2027-03-04', 'Planned for': iso(DAY_ONE + 2 * HOUR), Number: 'M-1042', 'Questions? Call': '+49 8631 000000' });
     expect(first.goods).toEqual([['Oat milk', null], ['Rye bread', null]]);
 
     await pass(40);
@@ -243,6 +243,59 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     expect((await subjects('ownword')).slice(2)).toEqual(['Your delivery ownword comes on Monday, March 8, 2027']);
     // Two rounds of one stop let out in all that time, and its first customer heard nothing more.
     expect(await box('missed')).toHaveLength(4);
+  });
+
+  it('missed and off its round with no new day: no old window, and that there will be one', async () => {
+    const run = await newRound();
+    const [stop, twice] = [await customer('noday'), await customer('sameday')];
+    await put(b, stop, run, 1);
+    await put(b, twice, run, 2);
+    await letOut(run);
+    await pass(3);
+    await leave(run);
+    for (const one of [stop, twice]) await b.as(b.ali).make('tries', { stop_id: one['id'], reason_id: reasons['nobody_there']!['id'], said_at: iso(now) });
+    const [link, other] = [await linkOf('noday'), await linkOf('sameday')];
+    await offRound(stop);
+    const page = await read(link);
+    expect([page.now, page.shown['How it stands'], page.shown['Planned for'], page.shown['Day'], page.shown['Comes again on']]).toEqual(['Being prepared', 'We will tell you the new day', undefined, undefined, undefined]);
+    // The mail with the link says no old window either; the office still sees what the customer asked for.
+    await office().set('stops', stop['id'], { asked_at: iso(now) });
+    await pass(3);
+    expect((await box('noday')).at(-1)!.subject).toBe('Where your delivery noday is');
+    expect((await box('noday')).at(-1)!.text).not.toMatch(/Planned between|It comes on/);
+    const at = iso(DAY_ONE + 2 * HOUR);
+    expect(iso(stopIn((await office().row('stops', stop['id'])) as never).from!)).toBe(at);
+    // Another window is news again, and so is a round.
+    await office().set('stops', stop['id'], { window_from: iso(DAY_ONE + DAY), window_to: iso(DAY_ONE + DAY + HOUR) });
+    expect((await read(link)).shown).toMatchObject({ 'Planned for': iso(DAY_ONE + DAY) });
+    expect((await read(link)).shown['How it stands']).toBeUndefined();
+    await offRound(twice);
+    const next = await newRound();
+    await put(b, twice, next, 1);
+    expect((await read(other)).shown).toMatchObject({ Day: '2027-03-04', 'Planned for': at });
+  });
+
+  it('the shop’s number is asked once: page and mail say the same, and another number reaches the pages still open', async () => {
+    const run = await newRound();
+    const [open_, over] = [await customer('open'), await customer('over')];
+    await put(b, open_, run, 1);
+    await put(b, over, run, 2);
+    await letOut(run);
+    await pass(3);
+    await leave(run);
+    await b.as(b.ali).make('handovers', handedOver(over, now));
+    await pass(3);
+    const number = async (name: string): Promise<unknown> => (await read(await linkOf(name))).shown['Questions? Call'];
+    expect([await number('open'), await number('over')]).toEqual(['+49 8631 000000', '+49 8631 000000']);
+    await office().set('settings', 1, { phone: '+49 8631 999' });
+    expect(await number('open')).toBe('+49 8631 999');
+    expect([(await b.world.row(T('stops'), open_['id']))['settings_id'], (await b.world.row(T('stops'), over['id']))['settings_id']]).toEqual([1, null]);
+    await office().set('stops', open_['id'], { asked_at: iso(now) });
+    await pass(3);
+    expect((await box('open')).at(-1)!.text).toContain('Questions? Call +49 8631 999.');
+    await office().set('settings', 1, { phone: null });
+    expect(await number('open')).toBeUndefined();
+    await office().set('settings', 1, { phone: '+49 8631 000000' });
   });
 
   it('pressed by mistake reads "on its way", and nothing of a mistake', async () => {

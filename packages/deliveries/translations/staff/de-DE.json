@@ -395,6 +395,7 @@
   "stop.mail": "E-Mail",
   "stop.mail.done": "geliefert",
   "stop.mail.left": "der Wagen ist losgefahren",
+  "stop.mail.link": "der Link noch einmal",
   "stop.mail.missed": "nicht geliefert",
   "stop.mail.newDay": "ein neuer Tag",
   "stop.mail.next": "auf dem Weg",

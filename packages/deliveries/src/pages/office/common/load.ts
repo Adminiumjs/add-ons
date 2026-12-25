@@ -29,7 +29,7 @@ export interface Followed {
   rows: readonly DataRow[];
 }
 export const RUN_MARKS = ['id', 'state', 'name', 'number', 'vehicle_id', 'driver_id', 'starts_at', 'ends_at', 'note', 'stops_open', 'end_reason'];
-export const STOP_MARKS = ['id', 'state', 'run_id', 'position', 'recalled', 'changed_at', 'window_from', 'wanted_day', 'again_on', 'line1', 'place', 'pin_wrong'];
+export const STOP_MARKS = ['id', 'state', 'run_id', 'position', 'recalled', 'changed_at', 'window_from', 'kept_from', 'wanted_day', 'again_on', 'line1', 'place', 'pin_wrong'];
 export const VAN_MARKS = ['id', 'has_bar', 'active', 'name'];
 
 export interface Day {

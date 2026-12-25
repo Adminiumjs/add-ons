@@ -395,6 +395,7 @@
   "stop.mail": "E-mail",
   "stop.mail.done": "doručeno",
   "stop.mail.left": "auto vyjelo",
+  "stop.mail.link": "odkaz ještě jednou",
   "stop.mail.missed": "nedoručeno",
   "stop.mail.newDay": "nový den",
   "stop.mail.next": "na cestě",

@@ -8,7 +8,8 @@ export const settings: Doc = {
   columns: [
     pk,
     text('business_name', 'Business name', 120, empty),
-    text('phone', 'Phone customers and drivers can call', 40, empty),
+    // The shop's own, not a person's: it is printed for everybody who waits for a delivery.
+    text('phone', 'Phone customers and drivers can call', 40, { nullable: true, rules: { personal: false } }),
     text('reply_to', 'Replies go to', 254, { nullable: true, rules: { personal: true, normalize: 'email' } }),
     choice('proof_door', 'Handed over at the door', { name: 'Ask for the name', signature: 'Ask for a signature', none: 'Ask for nothing' }, { default: 'name' }),
     choice('proof_left', 'Left somewhere', { photo: 'Ask for a photo', note: 'Ask for a note' }, { default: 'photo' }),

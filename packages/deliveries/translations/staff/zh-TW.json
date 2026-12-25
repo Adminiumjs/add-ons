@@ -395,6 +395,7 @@
   "stop.mail": "電子郵件",
   "stop.mail.done": "已送達",
   "stop.mail.left": "貨車已出發",
+  "stop.mail.link": "再次傳送連結",
   "stop.mail.missed": "未送達",
   "stop.mail.newDay": "新的日期",
   "stop.mail.next": "正在前往",

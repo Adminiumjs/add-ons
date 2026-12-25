@@ -97,7 +97,7 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     expect(mail.subject).toContain('never');
     expect(mail.html).not.toContain('Lindenweg');
     expect(putOn({ id: 1, state: 'ready' }, 1, iso(NOW))).toHaveLength(1);
-    expect(takeOff({ state: 'planned' })).toHaveLength(2);
+    expect(takeOff({ state: 'planned', from: null, to: null })).toHaveLength(2);
   });
 
   it('lets pictures, messages and late acts go after ninety days, whatever a phone said the date was', async () => {

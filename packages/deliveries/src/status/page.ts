@@ -40,6 +40,7 @@ export const statusPages: Doc[] = [
       { column: 'window_from', to: 'window_to', label: en('Planned for') },
       { column: 'again_said', label: en('Comes again on') },
       { column: 'reference', label: en('Number') },
+      { column: 'call_us', label: en('Questions? Call') },
     ],
     lines: { table: 'stop_items', via: 'stop_id', show: [{ column: 'name', label: en('What is in it') }, { column: 'page_note', label: en('Note') }] },
     language: 'language',
