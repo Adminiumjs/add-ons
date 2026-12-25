@@ -2626,22 +2626,13 @@
             "type": "enum",
             "enum": [
               "note",
-              "changed",
-              "seen"
+              "changed"
             ],
             "label": {
               "en-US": "What"
             },
             "default": "note",
             "rules": {
-              "changes": [
-                {
-                  "to": [
-                    "seen"
-                  ],
-                  "by": "member_id.user_id"
-                }
-              ],
               "enumLabels": {
                 "labels": {
                   "note": {
@@ -2649,9 +2640,6 @@
                   },
                   "changed": {
                     "en-US": "Changed"
-                  },
-                  "seen": {
-                    "en-US": "Seen"
                   }
                 }
               }
@@ -2744,6 +2732,111 @@
               "en-US": "Break before the change, minutes"
             },
             "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Made at"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "shift_answers",
+        "label": {
+          "en-US": "Answer to a shift"
+        },
+        "labelPlural": {
+          "en-US": "Answers to shifts"
+        },
+        "indexes": [
+          [
+            "shift_id",
+            "member_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "shift_id",
+            "type": "fk",
+            "references": "shifts",
+            "label": {
+              "en-US": "Shift"
+            }
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            },
+            "rules": {
+              "changes": [
+                {
+                  "by": "member_id.user_id"
+                }
+              ]
+            }
+          },
+          {
+            "ref": "what",
+            "type": "enum",
+            "enum": [
+              "seen",
+              "note"
+            ],
+            "label": {
+              "en-US": "What"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "seen": {
+                    "en-US": "Seen"
+                  },
+                  "note": {
+                    "en-US": "Note"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "text",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Text"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "what",
+                "in": [
+                  "note"
+                ]
+              }
+            }
           },
           {
             "ref": "created_at",
@@ -5866,6 +5959,7 @@
         "table:@shift_notes:create",
         "table:@shift_notes:update",
         "table:@shift_notes:delete",
+        "table:@shift_answers:read",
         "table:@busy_asks:read",
         "table:@busy_asks:create",
         "table:@busy_lines:read",
@@ -5997,6 +6091,7 @@
         "table:@shift_notes:create",
         "table:@shift_notes:update",
         "table:@shift_notes:delete",
+        "table:@shift_answers:read",
         "table:@busy_asks:read",
         "table:@busy_asks:create",
         "table:@busy_lines:read",
@@ -6348,6 +6443,20 @@
             }
           }
         },
+        "shift_answers": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
         "requests": {
           "rows": {
             "read": {
@@ -6511,7 +6620,8 @@
         "table:@weeks:read",
         "table:@shifts:read",
         "table:@shift_notes:read",
-        "table:@shift_notes:create",
+        "table:@shift_answers:read",
+        "table:@shift_answers:create",
         "table:@requests:read",
         "table:@requests:create",
         "table:@requests:update",
@@ -6676,45 +6786,32 @@
         },
         "shift_notes": {
           "rows": {
-            "read": [
-              {
-                "reach": "own",
-                "by": "user_id",
-                "while": {
-                  "column": "for_whom",
-                  "in": [
-                    "person"
-                  ]
-                }
-              },
-              {
-                "reach": "own",
-                "by": "user_id",
-                "while": {
-                  "column": "what",
-                  "in": [
-                    "seen"
-                  ]
-                }
+            "read": {
+              "reach": "own",
+              "by": "user_id",
+              "while": {
+                "column": "for_whom",
+                "in": [
+                  "person"
+                ]
               }
-            ]
+            }
+          }
+        },
+        "shift_answers": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
           },
           "creatable": [
             "shift_id",
             "member_id",
-            "for_whom",
             "what",
             "text"
-          ],
-          "creatableValues": {
-            "for_whom": [
-              "lead"
-            ],
-            "what": [
-              "note",
-              "seen"
-            ]
-          }
+          ]
         },
         "requests": {
           "rows": {

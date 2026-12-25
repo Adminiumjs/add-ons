@@ -99,7 +99,9 @@ describe('what a shift and a week give away', () => {
 
   it('a note belongs to the place of its shift, never to the membership it names', () => {
     expect(table('shift_notes')['belongs']).toEqual([{ via: 'shift_id' }]);
-    expect((role('staff').limits['shift_notes']!['creatableValues'] as Doc)['what']).toEqual(['note', 'seen']);
+    expect(role('staff').permissions.filter((one) => one.includes('@shift_notes:'))).toEqual(['table:@shift_notes:read']);
+    // What staff say is a row of their own, whatever roles they have.
+    expect((column('shift_answers', 'member_id')['rules'] as Doc)['changes']).toEqual([{ by: 'member_id.user_id' }]);
   });
 
   it('a shift posts into no ledger: a swap would be refused', () => {

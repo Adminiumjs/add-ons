@@ -190,6 +190,8 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     const rules = async (who: 'pia' | 'lena') => warningsIn(await look(who, NEXT)).map((one) => one.rule);
     expect(await rules('pia')).toContain('twice');
     expect(await rules('pia')).not.toContain('busy');
+    // An answer holds a minute on one screen: this is another one.
+    ports.lena = portsOf(world, crew.lena);
     const lena = await look('lena', NEXT);
     const [busy, ...more] = warningsIn(lena).filter((one) => ['twice', 'busy'].includes(one.rule));
     expect([busy, more.length]).toMatchObject([{ rule: 'busy', level: 'red', values: {} }, 0]);
@@ -262,7 +264,7 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     const read = await ports.jon.list('weeks');
     expect(read.map((one) => Object.keys(one).sort())).toEqual([['id', 'place_id', 'published_at', 'state', 'week_of']]);
     expect((await ports.jon.list('shifts')).length).toBe(5);
-    expect(await refused(ports.jon.list('week_private'))).toBe('FORBIDDEN');
+    expect(await refused(ports.jon.list('week_private'))).toBe('TABLE_FORBIDDEN');
   });
 
   it('a change after that reaches the person it is about, and tells no colleague', async () => {
@@ -283,11 +285,11 @@ describe.each(ENGINES)('the week: %s', (engine) => {
     const after = await look('lena', NEXT);
     const listed = () => differencesIn(after.setUp, after.data, after.at).map((one) => [one.memberId, one.before !== null, one.after !== null, one.seen]);
     expect(listed()).toEqual([[member('mia@A'), true, true, false], [member('jon@A'), true, false, false], [member('kai@A'), false, true, false]]);
-    await ports.mia.create('shift_notes', { shift_id: Number(theirs.id), member_id: Number(member('mia@A')), for_whom: 'lead', what: 'seen' });
+    await ports.mia.create('shift_answers', { shift_id: Number(theirs.id), member_id: Number(member('mia@A')), what: 'seen' });
     const seen = await look('lena', NEXT);
     expect(differencesIn(seen.setUp, seen.data, seen.at)[0]).toMatchObject({ memberId: member('mia@A'), seen: true });
     // Of a shift that is somebody else's now, its former person says it too.
-    await ports.jon.create('shift_notes', { shift_id: Number(jons.id), member_id: Number(member('jon@A')), for_whom: 'lead', what: 'seen' });
+    await ports.jon.create('shift_answers', { shift_id: Number(jons.id), member_id: Number(member('jon@A')), what: 'seen' });
     const both = await look('lena', NEXT);
     expect(differencesIn(both.setUp, both.data, both.at).map((one) => one.seen)).toEqual([true, true, false]);
   });

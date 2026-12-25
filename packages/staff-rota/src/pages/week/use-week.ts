@@ -115,7 +115,7 @@ export function useWeek(ports: Ports, userId: string | null, pick: (setUp: SetUp
   const weekIds = useMemo(() => (shown?.weeks ?? []).flatMap((one) => (one.week === null ? [] : [Number(one.week.id)])), [shown]);
   const placeIds = useMemo(() => (shown?.weeks ?? []).map((one) => Number(one.place.id)), [shown]);
   const starts = useMemo(() => [...new Set((shown?.weeks ?? []).map((one) => one.weekOf))], [shown]);
-  for (const table of ['shifts', 'weeks', 'week_private', 'shift_notes']) useLiveTable(table, { enabled: shown !== null });
+  for (const table of ['shifts', 'weeks', 'week_private', 'shift_answers']) useLiveTable(table, { enabled: shown !== null });
   const weeksNow = useRecords('weeks', { filter: [{ column: 'place_id', op: 'in', value: placeIds }, { column: 'week_of', op: 'in', value: starts }], pageSize: 50, enabled: shown !== null && !quiet });
   const keptNow = useRecords('week_private', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], pageSize: 50, enabled: weekIds.length > 0 && !quiet });
   const shiftsNow = useRecords('shifts', { filter: [{ column: 'week_id', op: 'in', value: weekIds }], sort: [{ column: 'id', direction: 'asc' }], pageSize: 199, enabled: weekIds.length > 0 && !quiet });
@@ -139,8 +139,8 @@ export function useWeek(ports: Ports, userId: string | null, pick: (setUp: SetUp
     return () => clearTimeout(timer);
   }, [seen, shown, reload]);
 
-  // Somebody says they have seen a change: the newest such note is another one than a moment ago.
-  const newest = useRecords('shift_notes', { filter: [{ column: 'what', op: 'eq', value: 'seen' }], sort: [{ column: 'id', direction: 'desc' }], pageSize: 1, enabled: weekIds.length > 0 && !quiet });
+  // Somebody says they have seen a change: the newest such answer is another one than a moment ago.
+  const newest = useRecords('shift_answers', { filter: [{ column: 'what', op: 'eq', value: 'seen' }], sort: [{ column: 'id', direction: 'desc' }], pageSize: 1, enabled: weekIds.length > 0 && !quiet });
   const newestId = newest.loading || newest.error !== null || weekIds.length === 0 || quiet ? null : String((newest.rows as readonly DataRow[])[0]?.['id'] ?? 'none');
   const last = useRef<string | null>(null);
   useEffect(() => {

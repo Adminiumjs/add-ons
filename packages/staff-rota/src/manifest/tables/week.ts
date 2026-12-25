@@ -109,8 +109,8 @@ const shifts: Doc = {
  *
  * `changed`: what became of somebody's shift after the week went out. It
  * holds what the shift was, in columns and not in words, so each reader gets
- * it in their own language; what it is now stands in the shift. `seen`: the
- * person has read what was changed for them on this shift until then.
+ * it in their own language; what it is now stands in the shift. What the
+ * person says to it is a row of theirs (`shift_answers`).
  *
  * A note belongs to the place of its shift, not to the membership it names:
  * who leads one place would else read what the lead of another wrote about
@@ -125,13 +125,12 @@ const shiftNotes: Doc = {
   columns: [
     pk,
     fk('shift_id', 'Shift', 'shifts'),
-    // Whose note it is: the writer's own membership, or the person a lead writes to. Empty on a shift nobody has.
+    // Whom it is about. Empty on a note for leads, and on a shift nobody has.
     fk('member_id', 'Membership', 'members', empty),
     fk('person_id', 'Person', 'people', { ...empty, hidden: true, rules: follows('member_id', 'person_id') }),
     { ...account('user_id', 'Account', follows('person_id', 'user_id')), hidden: true },
     one('for_whom', 'For', { lead: 'The lead', person: 'The person' }, { default: 'lead' }),
-    // Only the person themselves can say they have seen it.
-    one('what', 'What', { note: 'Note', changed: 'Changed', seen: 'Seen' }, { default: 'note', rules: { changes: [{ to: ['seen'], by: 'member_id.user_id' }] } }),
+    one('what', 'What', { note: 'Note', changed: 'Changed' }, { default: 'note' }),
     text('text', 'Text', 500, empty),
     // Given to them, other times or another job, given to somebody else, or called off.
     one('change', 'Change', { given: 'Given', changed: 'Other than before', taken: 'Not theirs any more', cancelled: 'Cancelled' }, { ...empty, rules: { requiredWhen: { column: 'what', in: ['changed'] } } }),
@@ -141,6 +140,27 @@ const shiftNotes: Doc = {
     text('was_job', 'Job before the change', 60, empty),
     int('was_break', 'Break before the change, minutes', empty),
     { ...madeAt, nullable: true },
+  ],
+};
+
+/**
+ * What the person of a shift says to the lead: a word, or that they have
+ * read what was changed for them on it until then. Only ever their own, so
+ * nobody writes in a colleague's name, or in nobody's.
+ */
+const shiftAnswers: Doc = {
+  ref: 'shift_answers',
+  label: words('Answer to a shift'),
+  labelPlural: words('Answers to shifts'),
+  indexes: [['shift_id', 'member_id']],
+  belongs: [{ via: 'member_id' }],
+  columns: [
+    pk,
+    fk('shift_id', 'Shift', 'shifts'),
+    fk('member_id', 'Membership', 'members', { rules: { changes: [{ by: 'member_id.user_id' }] } }),
+    one('what', 'What', { seen: 'Seen', note: 'Note' }),
+    text('text', 'Text', 500, { ...empty, rules: { requiredWhen: { column: 'what', in: ['note'] } } }),
+    madeAt,
   ],
 };
 
@@ -257,4 +277,4 @@ const busyLines: Doc = {
   ],
 };
 
-export const WEEK: readonly Doc[] = [weeks, weekPrivate, shifts, shiftNotes, requests, busyAsks, busyLines];
+export const WEEK: readonly Doc[] = [weeks, weekPrivate, shifts, shiftNotes, shiftAnswers, requests, busyAsks, busyLines];

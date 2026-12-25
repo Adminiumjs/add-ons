@@ -24,7 +24,7 @@ async function said<T>(act: () => Promise<T>, tries = 3): Promise<T> {
 /** The same ports on every draw: the kit hands new objects while it saves, and a screen that keyed its reading on those would read without end. */
 export function usePorts(): Ports {
   const read = useRead();
-  const at = { weeks: useWrite('weeks'), week_private: useWrite('week_private'), shifts: useWrite('shifts'), shift_notes: useWrite('shift_notes') };
+  const at = { weeks: useWrite('weeks'), week_private: useWrite('week_private'), shifts: useWrite('shifts'), shift_notes: useWrite('shift_notes'), shift_answers: useWrite('shift_answers') };
   const tree = useTreeWrite('weeks');
   const asks = useTreeWrite('busy_asks');
   const latest = useRef({ at, tree, asks });

@@ -51,6 +51,7 @@ const planner: Doc = {
     ...all('week_private'),
     ...all('shifts'),
     ...all('shift_notes'),
+    ...may('shift_answers', 'read'),
     ...may('busy_asks', 'read', 'create'),
     ...may('busy_lines', 'read', 'create'),
     ...may('requests', 'read', 'create', 'update'),
@@ -93,6 +94,7 @@ const lead: Doc = {
     ...all('week_private'),
     ...may('shifts', 'read', 'create', 'update', 'delete'),
     ...all('shift_notes'),
+    ...may('shift_answers', 'read'),
     ...may('busy_asks', 'read', 'create'),
     ...may('busy_lines', 'read', 'create'),
     ...may('requests', 'read', 'update'),
@@ -118,6 +120,7 @@ const lead: Doc = {
     busy_asks: { rows: { read: LED } },
     busy_lines: { rows: { read: LED } },
     shift_notes: { rows: { read: LED, update: LED, delete: LED } },
+    shift_answers: { rows: { read: LED } },
     requests: { rows: { read: LED, update: LED }, writable: ['state', 'refused_why'], writableValues: { state: ['approved', 'refused'] } },
     taps: { rows: { read: LED } },
     stints: { rows: { read: LED } },
@@ -144,7 +147,8 @@ const staff: Doc = {
     ...may('away', 'read'),
     ...may('weeks', 'read'),
     ...may('shifts', 'read'),
-    ...may('shift_notes', 'read', 'create'),
+    ...may('shift_notes', 'read'),
+    ...may('shift_answers', 'read', 'create'),
     ...may('requests', 'read', 'create', 'update'),
     ...may('taps', 'read', 'create'),
     ...may('stints', 'read'),
@@ -166,12 +170,9 @@ const staff: Doc = {
     weeks: { readable: ['place_id', 'week_of', 'state', 'published_at'], rows: { read: { reach: 'own', while: { column: 'state', in: PUBLISHED } } } },
     // Open and given ones of the weeks that are out, and their own that were called off.
     shifts: { readable: SHIFT_SEEN, rows: { read: [{ reach: 'own', while: { column: 'shown', in: [1] } }, { ...MINE, while: { column: 'shown', in: [2] } }] } },
-    // What was written to them, and what they have said they saw; never what is for leads.
-    shift_notes: {
-      rows: { read: [{ ...MINE, while: { column: 'for_whom', in: ['person'] } }, { ...MINE, while: { column: 'what', in: ['seen'] } }] },
-      creatable: ['shift_id', 'member_id', 'for_whom', 'what', 'text'],
-      creatableValues: { for_whom: ['lead'], what: ['note', 'seen'] },
-    },
+    // What was written to them; never what is for leads.
+    shift_notes: { rows: { read: { ...MINE, while: { column: 'for_whom', in: ['person'] } } } },
+    shift_answers: { rows: { read: own() }, creatable: ['shift_id', 'member_id', 'what', 'text'] },
     requests: {
       rows: { read: [own('from_member'), own('to_member')], update: [own('from_member'), own('to_member')] },
       creatable: ['kind', 'shift_id', 'other_shift_id', 'from_member', 'note', 'client_key'],

@@ -86,16 +86,16 @@ describe.each(ENGINES)('what a rota gives away: %s', (engine) => {
     expect(await seen(crew.mia)).toEqual(['changed mia@A']);
     expect(await seen(crew.jon)).toEqual(['changed jon@A']);
     expect(await seen(crew.kai)).toEqual(['changed kai@A']);
-    ok(await world.save('shift_notes', note(shifts.moved, 'mia@A', { for_whom: 'lead', what: 'seen' }), undefined, crew.mia));
-    // Also of a shift that is no longer theirs.
-    ok(await world.save('shift_notes', note(shifts.passed, 'jon@A', { for_whom: 'lead', what: 'seen' }), undefined, crew.jon));
-    expect(await seen(crew.mia)).toEqual(['changed mia@A', 'seen mia@A']);
-    expect(await seen(crew.jon)).toEqual(['changed jon@A', 'seen jon@A']);
-    expect(await seen(crew.kai)).toEqual(['changed kai@A']);
-    const all = ['changed jon@A', 'changed kai@A', 'changed mia@A', 'seen jon@A', 'seen mia@A'];
-    expect(await seen(crew.lena)).toEqual(all);
-    expect(await seen(crew.pia)).toEqual(all);
-    refused(await crew.pat.send('GET', world.at('shift_notes')));
+    for (const caller of [crew.lena, crew.pia]) expect(await seen(caller)).toEqual(['changed jon@A', 'changed kai@A', 'changed mia@A']);
+    ok(await world.save('shift_answers', note(shifts.moved, 'mia@A', { what: 'seen' }), undefined, crew.mia));
+    // Also of a shift that is no longer theirs, and by somebody who leads another place.
+    ok(await world.save('shift_answers', note(shifts.passed, 'jon@A', { what: 'seen' }), undefined, crew.jon));
+    ok(await world.save('shift_answers', note(shifts.passed, 'kai@A', { what: 'seen' }), undefined, crew.kai));
+    ok(await world.save('shift_answers', note(shifts.passed, 'kai@A', { what: 'note', text: 'I come ten minutes later' }), undefined, crew.kai));
+    const said = async (caller: Caller): Promise<string[]> => crew.whose(await world.rows('shift_answers', caller));
+    expect([await said(crew.mia), await said(crew.jon), await said(crew.kai)]).toEqual([['mia@A'], ['jon@A'], ['kai@A']]);
+    for (const caller of [crew.lena, crew.pia]) expect(await said(caller)).toEqual(['jon@A', 'kai@A', 'mia@A']);
+    for (const table of ['shift_notes', 'shift_answers']) refused(await crew.pat.send('GET', world.at(table)));
     const [mine] = await world.rows('shift_notes', crew.mia);
     expect([mine!['was_day'], mine!['was_job'], mine!['change']]).toEqual(['2026-12-29', 'Bar', 'changed']);
   });
@@ -106,8 +106,12 @@ describe.each(ENGINES)('what a rota gives away: %s', (engine) => {
     refused(await world.save('shift_notes', note(shifts.still, 'jon@A', { for_whom: 'person', text: 'Come earlier' }), undefined, crew.kai));
     refused(await world.save('shift_notes', note(shifts.still, 'jon@A', changed()), undefined, crew.mia));
     refused(await world.save('shift_notes', note(shifts.still, 'mia@A', changed()), undefined, crew.mia));
-    refused(await world.save('shift_notes', note(shifts.still, 'jon@A', { for_whom: 'lead', text: 'In his name' }), undefined, crew.mia));
-    for (const caller of [crew.mia, crew.kai, crew.lena, crew.pia]) refused(await world.save('shift_notes', note(shifts.still, 'jon@A', { for_whom: 'lead', what: 'seen' }), undefined, caller));
+    // Nor in nobody's name, where it would read like the lead's own.
+    for (const caller of [crew.mia, crew.kai, crew.jon]) for (const forWhom of ['lead', 'person']) refused(await world.save('shift_notes', note(shifts.open, null, { for_whom: forWhom, text: 'From nobody' }), undefined, caller));
+    for (const caller of [crew.mia, crew.kai, crew.lena, crew.pia]) for (const more of [{ what: 'seen' }, { what: 'note', text: 'In his name' }]) refused(await world.save('shift_answers', note(shifts.still, 'jon@A', more), undefined, caller));
+    refused(await world.save('shift_answers', note(shifts.still, null, { what: 'note', text: 'From nobody' }), undefined, crew.mia));
+    const [mine] = await world.rows('shift_answers', crew.mia);
+    for (const caller of [crew.mia, crew.lena, crew.pia]) refused(await world.change('shift_answers', mine!['id'], { text: 'Something else' }, caller));
     refused(await world.save('shift_notes', note(shifts.still, 'jon@A', { for_whom: 'person', what: 'changed' }), undefined, crew.lena));
   });
 
@@ -220,6 +224,6 @@ describe.each(ENGINES)('what a rota gives away: %s', (engine) => {
 
   it('the planner’s role on top opens nothing about oneself that is for others to say', async () => {
     const all = await world.hire(STAFF, LEAD, PLANNER);
-    refused(await world.save('shift_notes', note(shifts.still, 'jon@A', { for_whom: 'lead', what: 'seen' }), undefined, all));
+    refused(await world.save('shift_answers', note(shifts.still, 'jon@A', { what: 'seen' }), undefined, all));
   });
 });

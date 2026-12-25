@@ -102,6 +102,7 @@ export interface Note {
   shiftId: string;
   memberId: string | null;
   forWhom: 'lead' | 'person';
+  /** `seen` and what staff write are answers of theirs (`shift_answers`); the rest a lead or a planner wrote. */
   what: 'note' | 'changed' | 'seen';
   text: string;
   at: number;
@@ -212,7 +213,7 @@ export const weekIn = (row: DataRow, kept?: DataRow): Week => ({
 });
 
 export function noteIn(row: DataRow): Note {
-  const what = row['what'] === 'seen' || row['what'] === 'changed' ? row['what'] : 'note';
+  const what = row['what'] === 'changed' ? 'changed' : 'note';
   const [day, startsAt, endsAt] = [dayIn(row['was_day']), momentOf(row['was_starts']), momentOf(row['was_ends'])];
   return {
     id: String(row['id']),
@@ -226,6 +227,9 @@ export function noteIn(row: DataRow): Note {
     was: what !== 'changed' || day === null || startsAt === null || endsAt === null ? null : { day, startsAt, endsAt, breakMinutes: number(row['was_break']), jobName: id(row['was_job']) },
   };
 }
+
+/** What the person of a shift said to the lead. */
+export const answerIn = (row: DataRow): Note => ({ id: `answer ${String(row['id'])}`, shiftId: String(row['shift_id']), memberId: id(row['member_id']), forWhom: 'lead', what: row['what'] === 'seen' ? 'seen' : 'note', text: words(row['text']), at: momentOf(row['created_at']) ?? 0, change: null, was: null });
 
 const inside = (column: string, ids: readonly string[]): DataFilter => ({ column, op: 'in', value: ids });
 
@@ -299,12 +303,14 @@ export async function loadWeek(ports: Ports, setUp: SetUp, places: readonly Plac
   });
   const own = new Set(weeks.flatMap((one) => one.shifts.map((shift) => shift.id)));
   const numbers = [...own].map(Number);
-  const [noteRows, elsewhere] = await Promise.all([
-    numbers.length === 0 ? none : ports.list('shift_notes', [{ column: 'shift_id', op: 'gte', value: Math.min(...numbers) }, { column: 'shift_id', op: 'lte', value: Math.max(...numbers) }]),
+  const onThese: DataFilter[] = numbers.length === 0 ? [] : [{ column: 'shift_id', op: 'gte', value: Math.min(...numbers) }, { column: 'shift_id', op: 'lte', value: Math.max(...numbers) }];
+  const [noteRows, answerRows, elsewhere] = await Promise.all([
+    numbers.length === 0 ? none : ports.list('shift_notes', onThese),
+    numbers.length === 0 ? none : ports.list('shift_answers', onThese),
     // A planner reads every place, and sees for themselves.
     setUp.reader.planner ? new Set<string>() : shiftsElsewhere(ports, weeks),
   ]);
-  const notes = noteRows.map(noteIn).filter((note) => own.has(note.shiftId));
+  const notes = [...noteRows.map(noteIn), ...answerRows.map(answerIn)].filter((note) => own.has(note.shiftId));
   const personOf = (memberId: unknown): string => members.find((one) => one.id === String(memberId))?.personId ?? '';
   const part = (value: unknown): 'full' | 'am' | 'pm' => (value === 'am' || value === 'pm' ? value : 'full');
   const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
