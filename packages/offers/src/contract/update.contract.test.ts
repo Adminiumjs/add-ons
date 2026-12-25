@@ -6,6 +6,8 @@
  * each goes on where it stood. `OFFERS_BEFORE` is the folder of the earlier
  * release, built; without it these say nothing.
  */
+import { randomUUID } from 'node:crypto';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ENGINES, ok, openWorld, PACKAGE, REPO, SAYS, until, type Caller, type Row, type World } from './harness.ts';
@@ -161,12 +163,12 @@ describe.skipIf(REPO === '' || BEFORE === '' || !SAYS.customers).each(ENGINES)('
     const unasked = await w.root.send('POST', '/api/v1/add-ons/offers/update', { to: next.version, planChecksum: plan['checksum'], roleTables: true });
     expect([unasked.status, unasked.details['reason']]).toEqual([422, 'PUBLIC_WIDER']);
     expect(await held()).toEqual(seen);
-    expect((await page.asks({ kind: 'join', client_key: 'first' })).status).toBe(404);
+    expect((await page.asks({ kind: 'join', client_key: randomUUID() })).status).toBe(404);
     await w.update(next);
     expect(await held()).toMatchObject({ ...seen, points_spent: null });
     const [settings] = await w.rows('offers_settings');
     await w.set('offers_settings', settings!['id'], { points_state: 'on', points_terms: 'Points are kept for 36 months.', points_terms_version: '1' });
-    ok(await page.asks({ kind: 'join', client_key: 'second' }));
+    ok(await page.asks({ kind: 'join', client_key: randomUUID() }));
     expect((await w.rows('offers_points_members')).map((row) => row['email'])).toEqual([email]);
   });
 });

@@ -320,8 +320,8 @@ build in the app's tables. The owner of the shop is asked before that opens.
 
 - `points_actions` takes `kind` (`join`, `swap`, `undo`, `leave`), `reward_id` for
   a swap, `voucher_id` for an undo, `name` and `language` for joining, and
-  `client_key`, which is asked for: make one for each press and send the same one
-  again when no answer came, and the press counts once. The row keeps no address,
+  `client_key`, which is asked for: make a UUID for each press and send the same
+  one again when no answer came, and the press counts once. The row keeps no address,
   so the second answer is a refusal where the first one went through: read the
   balance again before you tell anybody it failed. Adminium writes the proved address
   itself, so there is no `proof` here. Twenty a day for one person. Whatever is
