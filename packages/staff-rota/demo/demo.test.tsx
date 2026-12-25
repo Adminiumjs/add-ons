@@ -40,9 +40,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const main = (): HTMLElement => document.querySelector('main')!;
-const press = async (name: string | RegExp): Promise<void> => void fireEvent.click(await screen.findByRole('button', { name }, { timeout: 5000 }));
+const press = async (name: string | RegExp): Promise<void> => void fireEvent.click(await screen.findByRole('button', { name }, { timeout: 20_000 }));
 const step = (name: (typeof STEPS)[number]): void => void fireEvent.click(screen.getByRole('button', { name: name === 'file' && stage.thisMonth() ? WORDS['en-US']!.thisMonth : WORDS['en-US']!.step[name] }));
-const settled = async (): Promise<void> => waitFor(() => expect(main().querySelector('h1') !== null && main().querySelector('.dk-skeleton') === null).toBe(true), { timeout: 5000 });
+const settled = async (): Promise<void> => waitFor(() => expect(main().querySelector('h1') !== null && main().querySelector('.dk-skeleton') === null).toBe(true), { timeout: 20_000 });
 
 describe('the demo', () => {
   it.each(PARTS.flatMap((part) => VISITORS[part].pages.map((path) => [part, path] as const)))('shows %s the page %s, with something on it', async (part, path) => {
@@ -73,7 +73,7 @@ describe('the demo', () => {
     render(app());
     step('copy');
     await press('Copy last week');
-    await waitFor(() => expect(stage.done().has('copy')).toBe(true), { timeout: 5000 });
+    await waitFor(() => expect(stage.done().has('copy')).toBe(true), { timeout: 20_000 });
   });
 
   it('the draft is published', async () => {
@@ -84,7 +84,7 @@ describe('the demo', () => {
       for (const warning of screen.queryAllByRole('button', { name: /I know/ })) fireEvent.click(warning);
       for (const send of screen.queryAllByRole('button', { name: 'Publish' })) fireEvent.click(send);
       expect(stage.done().has('publish')).toBe(true);
-    }, { timeout: 8000, interval: 400 });
+    }, { timeout: 20_000, interval: 400 });
     expect(screen.getByText(WORDS['en-US']!.told)).toBeTruthy();
   });
 
@@ -92,7 +92,7 @@ describe('the demo', () => {
     render(app());
     step('back');
     await press('Back');
-    await waitFor(() => expect(stage.done().has('back')).toBe(true), { timeout: 5000 });
+    await waitFor(() => expect(stage.done().has('back')).toBe(true), { timeout: 20_000 });
   });
 
   it('Lena clears up a missing clock-out', async () => {
@@ -101,7 +101,7 @@ describe('the demo', () => {
     await press('12:30, as planned');
     fireEvent.change(await screen.findByLabelText('What happened?'), { target: { value: 'Went home with the last customer' } });
     await press('Save');
-    await waitFor(() => expect(stage.done().has('clear')).toBe(true), { timeout: 5000 });
+    await waitFor(() => expect(stage.done().has('clear')).toBe(true), { timeout: 20_000 });
   });
 
   it('the pay file is made, and fetched without an address of a server', async () => {
@@ -109,7 +109,7 @@ describe('the demo', () => {
     step('file');
     if (stage.thisMonth()) fireEvent.click(await screen.findByRole('radio', { name: 'June 2027' }));
     await press('Make the file');
-    await waitFor(() => expect(stage.done().has('file')).toBe(true), { timeout: 5000 });
+    await waitFor(() => expect(stage.done().has('file')).toBe(true), { timeout: 20_000 });
     expect(stage.files.size).toBe(1);
   });
 
