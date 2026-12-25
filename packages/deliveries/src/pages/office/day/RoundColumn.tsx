@@ -83,7 +83,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
     >
       <div className="dvo-head">
         <div className="dvo-row" style={{ gap: 8 }}>
-          <h2 className="dvo-h dvo-grow dvo-cut">{link(roundPath(round.id), name)}</h2>
+          <h2 className="dvo-h dvo-grow dvo-cut">{link(roundPath(round.id), <bdi>{name}</bdi>)}</h2>
           <RunChip t={t} state={round.state} />
         </div>
         <Pick icon="truck" label={t('shared.office.van', 'Van')} value={round.vanId ?? ''} options={vans} warn={round.vanId === null || van?.barred === true} disabled={busy || !open || round.state === 'out'} onPick={(id) => onVan(id === '' ? null : id)} />

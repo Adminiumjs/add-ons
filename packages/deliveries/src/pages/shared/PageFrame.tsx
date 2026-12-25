@@ -4,7 +4,7 @@
  * failed. A status said to a screen reader goes through the one polite region
  * here.
  */
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Alert, Button, EmptyState, PageActions, PageSurface, Skeleton, Stack, type AddOnTranslate, type DataError } from './host.ts';
 
@@ -59,12 +59,50 @@ export function PageFrame({ t, title, subtitle, backTo, actions, loading, refuse
       <PageActions title={title} documentTitle={title} {...(subtitle === undefined ? {} : { subtitle })} {...(backTo === undefined ? {} : { backTo })}>
         {actions}
       </PageActions>
-      <Stack gap="lg">{body}</Stack>
+      <Stack gap="lg">
+        {/* Looked at again once the page is itself: while it loads, the bar may still hold another heading. */}
+        <LongTitle key={loading === true ? 'loading' : 'there'} title={title} />
+        {body}
+      </Stack>
       <div role="status" aria-live="polite" className="sr-only" data-part="deliveries-status">
         {status ?? ''}
       </div>
     </PageSurface>
   );
+}
+
+/**
+ * The title once more, whole, where the dashboard's bar cuts it: on a small
+ * phone the bar has little room beside its buttons, less in some languages.
+ * Only for the eye: the bar's own heading says it in full to a reader.
+ */
+export function LongTitle({ title }: { title: string }): ReactNode {
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const heads = [...document.querySelectorAll('h1')];
+    let there = true;
+    const look = (): void => {
+      if (there) setCut([...document.querySelectorAll('h1')].some((head) => head.textContent === title && head.scrollWidth > head.clientWidth));
+    };
+    look();
+    // The bar takes the title after this page has drawn; its letters may arrive later still; and a phone can be turned.
+    const [words, room] = [new MutationObserver(look), typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look)];
+    for (const head of heads) {
+      words.observe(head, { childList: true, characterData: true, subtree: true });
+      room?.observe(head);
+    }
+    void (document as Partial<Document>).fonts?.ready.then(look);
+    return () => {
+      there = false;
+      words.disconnect();
+      room?.disconnect();
+    };
+  }, [title]);
+  return cut ? (
+    <p aria-hidden="true" data-part="long-title" className="print:hidden" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+      {title}
+    </p>
+  ) : null;
 }
 
 /**

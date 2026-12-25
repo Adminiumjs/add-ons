@@ -110,7 +110,7 @@ export class Phone {
     this.at += 60_000;
     return written(this.lists.acts, line);
   }
-  hand = (stop: Stop, how: acts.Handed = { kind: 'door', byCustomer: true }) => this.say(acts.handedOver(stop, how, this.at, 'They took it'));
+  hand = (stop: Stop, how: acts.Handed = { kind: 'door', byCustomer: true }) => this.say(acts.handedOver(stop, how, this.at));
   async photo(stop: Stop, line: QueueLine): Promise<void> {
     const blob = new Blob([PNG], { type: 'image/png' });
     const held = await this.lists.pictures.hold(blob, { table: 'proofs', column: 'file', name: 'door.png' });

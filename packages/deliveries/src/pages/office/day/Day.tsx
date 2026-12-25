@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { NO_LAW, nextOpen, shutOn } from '../../../shared/days.ts';
 import { useAccess, type AddOnTranslate } from '../../shared/host.ts';
+import { joined, sentences } from '../../shared/marks.ts';
+import { roundName as called } from '../../shared/names.ts';
 import * as acts from '../common/acts.ts';
 import { DayBox } from '../common/DayBox.tsx';
 import { loadDay, loadStopsOf } from '../common/load.ts';
@@ -15,7 +17,7 @@ import { driverName, firstName, nameOf, useSay } from '../common/say.ts';
 import { addDays, dayAt, isDay, timeAt } from '../common/time.ts';
 import { refusedWords, useBusy, useOffice, usePlaces } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
-import { dayPath, roundPath, setupPath, useGo } from '../common/where.ts';
+import { dayPath, importPath, roundPath, setupPath, useGo } from '../common/where.ts';
 import { NewStop } from './NewStop.tsx';
 import { RoundColumn } from './RoundColumn.tsx';
 import { DRAGGED, WaitingList } from './WaitingList.tsx';
@@ -70,10 +72,10 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
 
   const names = useMemo(() => {
     const out = new Map<string, string>();
-    for (const one of [...(data?.rounds ?? []), ...(data?.now ?? [])]) out.set(one.id, one.name === '' ? t('day.round.nameless', 'Round {number}', { number: one.id }) : one.name);
+    for (const one of [...(data?.rounds ?? []), ...(data?.now ?? [])]) out.set(one.id, called(t, one));
     return out;
   }, [data, t]);
-  const roundName = (round: Round): string => names.get(round.id) ?? round.name;
+  const roundName = (round: Round): string => names.get(round.id) ?? called(t, round);
 
   const title = t('day.title', 'Day board');
   const frame = { t, title, status: said, width: 'wide' as const, testId: 'deliveries-day' };
@@ -94,7 +96,6 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
         ];
   const target = taking.find((one) => one.id === chosen) ?? taking.find((one) => one.state === 'planning') ?? taking[0] ?? null;
   const onRound = (round: Round): Stop[] => (data?.stops ?? []).filter((one) => one.runId === round.id);
-  const nextName = (): string => t('day.round.name', 'Round {number}', { number: say.number(rounds.length + 1) });
 
   const put = (ids: readonly string[], into: Round | null): void => {
     if (data === null || shop === null) return;
@@ -105,9 +106,9 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
     setDone(null);
     setMissed(null);
     void run(async () => {
-      const round = into ?? (await acts.newRound(ports, shop, [...data.rounds, ...data.now], day, nextName(), acts.startOf(day, today, at)));
+      const round = into ?? (await acts.newRound(ports, shop, [...data.rounds, ...data.now], day, '', acts.startOf(day, today, at)));
       const result = await acts.putStops(ports, round, onRound(round), stops, at);
-      const name = round.name === '' ? roundName(round) : round.name;
+      const name = roundName(round);
       setChosen(round.id);
       setTicked(new Set(result.missed.map((one) => one.stop.id)));
       if (result.on.length > 0) {
@@ -148,9 +149,9 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
   const make = (): void => {
     if (data === null || shop === null) return;
     void run(async () => {
-      const round = await acts.newRound(ports, shop, [...data.rounds, ...data.now], day, nextName(), acts.startOf(day, today, at));
+      const round = await acts.newRound(ports, shop, [...data.rounds, ...data.now], day, '', acts.startOf(day, today, at));
       setChosen(round.id);
-      tell(t('day.made', '“{round}” is there.', { round: round.name }));
+      tell(t('day.made', '“{round}” is there.', { round: roundName(round) }));
     });
   };
   const copy = (): void => {
@@ -170,7 +171,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
   const before = data?.before ?? [];
   const copyWords = t('day.copy', '{count, plural, one {Copy last {weekday}’s round} other {Copy last {weekday}’s rounds}}', { count: before.length, weekday: say.weekday(day) });
   const actions = (
-    <div className="dvo-row dvo-wrap" style={{ gap: 10 }}>
+    <div className="dvo-row" style={{ gap: size === 'narrow' ? 6 : 10, flexShrink: 0 }}>
       <Look />
       {before.length === 0 || shop === null ? null : size === 'wide' ? (
         <Btn icon="copy" disabled={busy} onClick={copy}>
@@ -223,7 +224,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
                   icon="inbox"
                   title={t('day.nothing', 'No order waits.')}
                   action={
-                    <Btn icon="upload" onClick={() => go(setupPath('import'))}>
+                    <Btn icon="upload" onClick={() => go(importPath())}>
                       {t('day.bringList', 'Bring a list')}
                     </Btn>
                   }
@@ -265,9 +266,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
         <Look />
         {data === null || day === today || data.now.length === 0 ? null : (
           <section className="dvo-card dvo-strip" aria-label={t('day.today', 'Today')}>
-            <b>
-              {t('day.today', 'Today')}, {say.day(today)}
-            </b>
+            <b>{joined(t, t('day.today', 'Today'), say.day(today))}</b>
             {data.now.map((one) => {
               const over = one.done + one.failed;
               const heard = data.heard.get(one.id);
@@ -331,7 +330,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
         </div>
         {shut === null || shut.why === 'area' ? null : (
           <Note tone="warn" icon="calendar-x" action={open === null ? undefined : <Btn onClick={() => show(open)}>{say.day(open)}</Btn>}>
-            {shutWords(t, say, day, shut)} {open === null ? null : t('day.nextOpen', 'The next day you deliver:')}
+            {sentences(t, shutWords(t, say, day, shut), open === null ? '' : t('day.nextOpen', 'The next day you deliver:'))}
           </Note>
         )}
         {lacks.length === 0 ? null : (

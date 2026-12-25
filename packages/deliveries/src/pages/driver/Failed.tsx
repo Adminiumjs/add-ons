@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useNavigate } from '../shared/host.ts';
-import { Choices, Icon, Press, Screen, Typed } from './parts.tsx';
+import { Choices, Icon, Own, Press, Screen, Typed } from './parts.tsx';
 import { to } from './paths.ts';
 import { TakePhoto } from './Photo.tsx';
 import { useSave } from './save.ts';
@@ -39,12 +39,14 @@ export function CouldNotDeliver(props: StepProps & { stop: Stop }): ReactNode {
         about={
           <p className="drv-row drv-b" style={{ fontSize: '1.1875rem' }}>
             <Icon name="package-x" size={24} />
-            <span className="drv-grow">{reason.name}</span>
+            <span className="drv-grow">
+              <Own>{reason.name}</Own>
+            </span>
           </p>
         }
         title={t('myRound.fail.photo', 'A photo of the damage')}
-        onSave={(blob) => save.fail(reason.id, reason.name, held.note, { kind: 'photo', blob })}
-        onWithout={(why) => save.fail(reason.id, reason.name, [held.note, why].filter(Boolean).join('. '), null)}
+        onSave={(blob) => save.fail(reason.id, held.note, { kind: 'photo', blob })}
+        onWithout={(why) => save.fail(reason.id, held.note, null, why)}
       />
     );
   }
@@ -57,7 +59,7 @@ export function CouldNotDeliver(props: StepProps & { stop: Stop }): ReactNode {
           <p className={reason === null ? '' : 'drv-b'} style={{ lineHeight: 1.35 }}>
             {reason === null ? t('myRound.fail.choose', 'Choose a reason first.') : reason.again ? t('myRound.fail.again', 'It will be put on another day.') : t('myRound.fail.office', 'The office decides what happens next.')}
           </p>
-          <Press look={reason === null ? 'w' : 'p w'} icon={reason?.needsPhoto === true ? 'camera' : 'check'} off={reason === null} onClick={() => (reason === null ? undefined : reason.needsPhoto ? void go({ to: path('photo') }) : void save.fail(reason.id, reason.name, held.note, null))}>
+          <Press look={reason === null ? 'w' : 'p w'} icon={reason?.needsPhoto === true ? 'camera' : 'check'} off={reason === null} onClick={() => (reason === null ? undefined : reason.needsPhoto ? void go({ to: path('photo') }) : void save.fail(reason.id, held.note, null))}>
             {reason?.needsPhoto === true ? t('myRound.fail.toPhoto', 'Go on: a photo') : t('myRound.save', 'Save')}
           </Press>
         </>

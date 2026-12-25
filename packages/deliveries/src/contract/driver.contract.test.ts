@@ -50,13 +50,13 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     return { run, vehicle, stops };
   };
   const begin = async (phone: Phone, run: Row): Promise<void> => {
-    await phone.say(acts.startRound(phone.round(run['id']), phone.at, 'Round started'));
+    await phone.say(acts.startRound(phone.round(run['id']), phone.at));
     await phone.sent();
   };
   /** Done and out of the way of the next one. */
   const end = async (phone: Phone, run: Row): Promise<void> => {
     for (const stop of phone.stops(run['id'])) if (!stop.recalled && stop.last === null) await phone.hand(stop);
-    await phone.say(acts.finishRound(phone.round(run['id']), phone.at, 'Round finished'));
+    await phone.say(acts.finishRound(phone.round(run['id']), phone.at));
     await phone.sent();
   };
 
@@ -88,19 +88,19 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     const { run, stops } = await letOut(ali, ['B1', 'B2', 'B3', 'B4', 'B5']);
     await begin(ali, run);
     const stop = (n: number): Stop => ali.stop(run['id'], n);
-    await ali.say(acts.driveThere(stop(1), ali.at, 'On the way'));
+    await ali.say(acts.driveThere(stop(1), ali.at));
     await ali.hand(stop(1));
     await ali.sent();
     ali.line = 'off';
     const damaged = stop(2).goods[1]!;
-    await ali.say(acts.goodsLack(stop(2), { goods: damaged, amount: 1, why: 'damaged' }, 'Damaged'));
+    await ali.say(acts.goodsLack(stop(2), { goods: damaged, amount: 1, why: 'damaged' }));
     const second = await ali.hand(stop(2), { kind: 'neighbour', who: 'Kolbe' });
     const wrong = await ali.hand(stop(3));
-    await ali.hand(stop(3), { kind: 'counter', note: 'Did not pay all of it' });
-    const left = await ali.hand(stop(4), { kind: 'left', where: 'Garage door' });
+    await ali.hand(stop(3), { kind: 'counter', shortPaid: true, note: 'Paid 20' });
+    const left = await ali.hand(stop(4), { kind: 'left', leftAt: 'garage', noProof: 'dark' });
     await ali.photo(stop(4), left);
-    await ali.say(acts.notDelivered(stop(5), { reasonId: reasons['nobody_there']! }, ali.at, 'Nobody there'));
-    await ali.say(acts.finishRound(ali.round(run['id']), ali.at, 'Round finished'));
+    await ali.say(acts.notDelivered(stop(5), { reasonId: reasons['nobody_there']! }, ali.at));
+    await ali.say(acts.finishRound(ali.round(run['id']), ali.at));
     // All of it is on the phone's own screens, and nothing at the office.
     expect(sums(ali.stops(run['id']))).toMatchObject({ delivered: 4, failed: 1, open: 0 });
     expect((await b.world.rows(T('handovers'))).filter((row) => String(row['run_id']) === String(run['id']))).toHaveLength(1);
@@ -116,12 +116,12 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
 
     const mine = async (table: string): Promise<Row[]> => (await b.world.rows(T(table))).filter((row) => String(row['run_id']) === String(run['id'])).sort((x, y) => Number(x['id']) - Number(y['id']));
     const said = await mine('handovers');
-    expect(said.map((row) => [String(row['stop_id']), row['kind'], row['to_name'], row['left_where'], row['note']])).toEqual([
-      [String(stops[0]!['id']), 'door', null, null, null],
-      [String(stops[1]!['id']), 'neighbour', 'Kolbe', null, null],
-      [String(stops[2]!['id']), 'door', null, null, null],
-      [String(stops[2]!['id']), 'counter', null, null, 'Did not pay all of it'],
-      [String(stops[3]!['id']), 'left', null, 'Garage door', null],
+    expect(said.map((row) => [String(row['stop_id']), row['kind'], row['to_name'], row['left_at'], row['left_where'], Boolean(Number(row['short_paid'])), row['no_proof'], row['note']])).toEqual([
+      [String(stops[0]!['id']), 'door', null, null, null, false, null, null],
+      [String(stops[1]!['id']), 'neighbour', 'Kolbe', null, null, false, null, null],
+      [String(stops[2]!['id']), 'door', null, null, null, false, null, null],
+      [String(stops[2]!['id']), 'counter', null, null, null, true, null, 'Paid 20'],
+      [String(stops[3]!['id']), 'left', null, 'garage', null, false, 'dark', null],
     ]);
     expect(String(said[3]!['replaces_id'])).toBe(String(said[2]!['id']));
     expect(momentOf(said[1]!['said_at'])).toBe(momentOf(second.op.values!['said_at']));
@@ -144,21 +144,21 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     const stop = (n: number): Stop => ali.stop(run['id'], n);
     await ali.hand(stop(1));
     await ali.sent();
-    await ali.say(acts.pressedByMistake(stop(1), ali.at, 'Pressed by mistake'));
+    await ali.say(acts.pressedByMistake(stop(1), ali.at));
     await ali.sent();
     expect(stop(1).now).toBe('open');
     await ali.hand(stop(1), { kind: 'neighbour', who: 'Kolbe' });
     // Not delivered, and then all the same.
-    await ali.say(acts.notDelivered(stop(2), { reasonId: reasons['nobody_there']! }, ali.at, 'Nobody there'));
+    await ali.say(acts.notDelivered(stop(2), { reasonId: reasons['nobody_there']! }, ali.at));
     await ali.hand(stop(2));
     // Handed over, and then not after all.
     await ali.hand(stop(3));
-    await ali.say(acts.notDelivered(stop(3), { reasonId: reasons['refused']! }, ali.at, 'Refused'));
+    await ali.say(acts.notDelivered(stop(3), { reasonId: reasons['refused']! }, ali.at));
     await ali.sent();
     expect(ali.refused().map((line) => [line.kind, line.refusal])).toEqual([]);
     expect(ali.stops(run['id']).map((one) => one.now)).toEqual(['delivered', 'delivered', 'failed']);
     const late = (await b.as(b.planner).rows('late_acts')).filter((row) => String(row['run_ref']) === String(run['id']));
-    expect(late.map((row) => [String(row['stop_ref']), row['why'], row['words']])).toEqual([[String(stops[0]!['id']), 'mistake', 'Pressed by mistake'], [String(stops[2]!['id']), 'not_after_all', 'Refused']]);
+    expect(late.map((row) => [String(row['stop_ref']), row['why'], row['reason_ref'] === null ? null : String(row['reason_ref']), row['words']])).toEqual([[String(stops[0]!['id']), 'mistake', null, null], [String(stops[2]!['id']), 'not_after_all', String(reasons['refused']), null]]);
     await end(ali, run);
   });
 
@@ -169,12 +169,12 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     ali.line = 'off';
     for (const n of [1, 2]) {
       await ali.hand(stop(n));
-      await ali.say(acts.pressedByMistake(stop(n), ali.at, 'Pressed by mistake'));
+      await ali.say(acts.pressedByMistake(stop(n), ali.at));
       await ali.hand(stop(n), { kind: 'neighbour', who: 'Kolbe' });
     }
-    await ali.say(acts.pressedByMistake(stop(2), ali.at, 'Pressed by mistake'));
+    await ali.say(acts.pressedByMistake(stop(2), ali.at));
     await ali.hand(stop(3));
-    await ali.say(acts.notDelivered(stop(3), { reasonId: reasons['refused']! }, ali.at, 'Refused'));
+    await ali.say(acts.notDelivered(stop(3), { reasonId: reasons['refused']! }, ali.at));
     ali.line = 'on';
     await ali.sent();
     expect(ali.refused().map((line) => [line.kind, line.refusal])).toEqual([]);
@@ -215,7 +215,7 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     await ali.sent();
     expect(sums(ali.stops(run['id']))).toMatchObject({ delivered: 1, open: 0, recalled: 1 });
     expect(comesBack(ali.stops(run['id'])).map((one) => one.because)).toEqual(['recalled']);
-    await ali.say(acts.finishRound(ali.round(run['id']), ali.at, 'Round finished'));
+    await ali.say(acts.finishRound(ali.round(run['id']), ali.at));
     await ali.sent();
     expect(ali.refused().map((line) => [line.kind, line.refusal])).toEqual([]);
     expect((await b.world.row(T('runs'), run['id']))['state']).toBe('done');
@@ -235,7 +235,7 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     expect(metaOf(refused!)).toMatchObject({ why: 'moved' });
     expect(ali.rounds().filter((one) => one.id === String(run['id']))).toEqual([]);
     const late = (await office().rows('late_acts')).filter((row) => String(row['run_ref']) === String(run['id']));
-    expect(late).toMatchObject([{ kind: 'handover', why: 'moved', words: 'They took it' }]);
+    expect(late).toMatchObject([{ kind: 'handover', why: 'moved', how: 'door', words: null }]);
     expect(momentOf(late[0]!['said_at'])).toBe(momentOf(refused!.op.values!['said_at']));
     // The second driver has the rest of it, and sees what was done before.
     await mia.look();
@@ -273,17 +273,17 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     ali.line = 'lose';
     const held = await ali.lists.acts.hold(new Blob([PNG], { type: 'image/png' }), { table: 'vehicle_faults', column: 'photo', name: 'fault.png' });
     ali.line = 'on';
-    await ali.say(acts.faultOf(String(run['id']), { vanId: String(vehicle['id']), text: 'The brake drags', mustStop: true, photo: held }, 'Fault'));
+    await ali.say(acts.faultOf(String(run['id']), { vanId: String(vehicle['id']), text: 'The brake drags', mustStop: true, photo: held }));
     await ali.sent();
     ali.line = 'lose';
-    await ali.say(acts.faultOf(String(run['id']), { vanId: String(vehicle['id']), text: 'One lamp is out', mustStop: false, photo: null }, 'Fault'));
+    await ali.say(acts.faultOf(String(run['id']), { vanId: String(vehicle['id']), text: 'One lamp is out', mustStop: false, photo: null }));
     await ali.lists.acts.send();
     ali.line = 'on';
     await ali.sent();
     const faults = await ali.asked(ask.faults([String(vehicle['id'])]));
     expect(faults.map((row) => [row['text'], yes(row['stops_use']), row['raised_name']])).toEqual([['One lamp is out', false, 'Driver person'], ['The brake drags', true, 'Driver person']]);
     expect(yes((await ali.asked(ask.vans([String(vehicle['id'])])))[0]!['has_bar'])).toBe(true);
-    await ali.say(acts.startRound(ali.round(run['id']), ali.at, 'Round started'));
+    await ali.say(acts.startRound(ali.round(run['id']), ali.at));
     await ali.sent();
     expect(ali.refused().map((line) => line.kind)).toEqual(['start']);
     await office().set('vehicle_faults', faults[1]!['id'], { state: 'fixed', fixed_note: 'Looked at it' });
@@ -293,7 +293,7 @@ describe.each(ENGINES)("the driver's phone, on %s", (engine) => {
     await begin(ali, run);
     expect(ali.round(run['id']).state).toBe('out');
     // A wrong pin, said on the road.
-    await ali.say(acts.pinIsWrong(ali.stop(run['id'], 1), 'Entrance in the yard', 'Pin wrong'));
+    await ali.say(acts.pinIsWrong(ali.stop(run['id'], 1), 'Entrance in the yard'));
     await ali.sent();
     expect(await office().row('stops', ali.stop(run['id'], 1).id)).toMatchObject({ pin_note: 'Entrance in the yard' });
     await end(ali, run);

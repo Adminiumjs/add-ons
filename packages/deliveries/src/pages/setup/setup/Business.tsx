@@ -1,10 +1,12 @@
 /** Who delivers, where the vans start, and how long a customer waits at most. */
+import { addressed } from '../../shared/marks.ts';
+import { depotName } from '../../shared/names.ts';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { Btn, Cards, Check, Icon, Note, Over, Pick, Refused, Text, To } from '../../vans/common/parts.tsx';
 import { zoneHere } from '../../../import/time.ts';
 import type { Depot } from '../../vans/common/rows.ts';
-import { setupPath } from '../../vans/common/where.ts';
+import { importPath } from '../../vans/common/where.ts';
 import { promised, saveDepot, saveSettings, typedDepot, useDepot as putDepot, type TypedDepot } from '../common/acts.ts';
 import type { BodyProps, StepProps } from './props.ts';
 
@@ -41,9 +43,8 @@ export function useCountries(locale: string): readonly { value: string; label: s
 }
 
 const LENGTHS = [60, 120, 240];
-export function lengthWords(t: StepProps['t'], minutes: number, number: (value: number) => string): string {
-  if (minutes === 60) return t('setup.hour', '1 hour');
-  return minutes % 60 === 0 ? t('setup.hours', '{n} hours', { n: number(minutes / 60) }) : t('setup.minutes', '{n} minutes', { n: number(minutes) });
+export function lengthWords(t: StepProps['t'], minutes: number): string {
+  return minutes % 60 === 0 ? t('setup.hours', '{n, plural, one {# hour} other {# hours}}', { n: minutes / 60 }) : t('setup.minutes', '{n, plural, one {# minute} other {# minutes}}', { n: minutes });
 }
 
 export function Business(props: BodyProps): ReactNode {
@@ -87,7 +88,7 @@ export function Business(props: BodyProps): ReactNode {
           await saveSettings(ports, at.settings, values);
           made.current.settings = { ...at.settings, business: typed.business, phone: typed.phone };
         }
-        if (changed) made.current.main = await saveDepot(ports, at.main ?? null, { ...at.depot, name: at.main?.name ?? t('setup.depot.first', 'Depot') });
+        if (changed) made.current.main = await saveDepot(ports, at.main ?? null, { ...at.depot, name: at.main?.name ?? '' });
       });
       if (ok) sayIt(t('setup.saved', 'Saved'));
       return ok;
@@ -99,13 +100,13 @@ export function Business(props: BodyProps): ReactNode {
   return (
     <>
       {fed ? (
-        <Note icon="store" title={t('setup.shop', 'Your orders come in by themselves,')}>
-          {t('setup.shop.body', 'when the van is chosen there as the way to send them.')}
+        <Note icon="store" title={t('setup.shop', 'Your orders come in by themselves.')}>
+          {t('setup.shop.body', 'An order for which your own van is chosen in the shop becomes a delivery here.')}
         </Note>
       ) : first ? (
         <Note icon="list-plus" title={t('setup.noShop', 'No shop is connected.')}>
           {t('setup.noShop.body', 'Type stops, or bring a list.')}{' '}
-          <To to={setupPath('import')} go={go}>
+          <To to={importPath()} go={go}>
             <Icon name="upload" size={15} />
             {t('setup.bringList', 'Bring a list')}
           </To>
@@ -113,7 +114,7 @@ export function Business(props: BodyProps): ReactNode {
       ) : null}
       <div className="dvv-two">
         <Text label={t('setup.name', 'Name of the business')} hint={t('setup.name.why', 'Stands above every delivery and in every mail.')} value={own.business} onText={(business) => setOwn((now) => ({ ...now, business }))} onBlur={() => void commit()} maxLength={120} autoComplete="organization" />
-        <Text label={t('setup.phone', 'Phone, for customers and drivers')} hint={t('setup.phone.why', 'Whoever is not at home, or at a closed door, calls it.')} value={own.phone} onText={(phone) => setOwn((now) => ({ ...now, phone }))} onBlur={() => void commit()} maxLength={40} inputMode="tel" autoComplete="tel" />
+        <Text label={t('setup.phone', 'Phone, for customers and drivers')} hint={t('setup.phone.why', 'Whoever is not at home, or at a closed door, calls it.')} value={own.phone} onText={(phone) => setOwn((now) => ({ ...now, phone }))} onBlur={() => void commit()} maxLength={40} inputMode="tel" dir="ltr" autoComplete="tel" />
         <Text label={t('setup.depot.street', 'Depot: street and number')} hint={t('setup.depot.why', 'Where the vans are loaded. Only you see it.')} value={depot.line1} onText={(line1) => setDepot((now) => ({ ...now, line1 }))} onBlur={() => void commit()} maxLength={200} />
         <Text label={t('setup.depot.town', 'Postcode and town')} value={depot.town} {...(main?.hidden === true ? { hint: t('setup.depot.hidden', 'The postcode is not shown to you. It stays unless you type another one.') } : {})} onText={(town) => setDepot((now) => ({ ...now, town }))} onBlur={() => void commit()} maxLength={140} />
         <label className="dvv-field">
@@ -154,7 +155,12 @@ export function Business(props: BodyProps): ReactNode {
               <li key={one.id} className={one.active ? '' : 'off'}>
                 <Icon name="warehouse" />
                 <span className="dvv-grow dvv-any">
-                  <b>{one.name}</b> <span className="dvv-mut">{[one.line1, one.town].filter((part) => part !== '').join(', ')}</span>
+                  <b>
+                    <bdi>{depotName(t, one)}</bdi>
+                  </b>{' '}
+                  <span className="dvv-mut">
+                    <bdi>{addressed(one.line1, one.town)}</bdi>
+                  </span>
                 </span>
                 {one.active ? null : <span>{t('setup.unused', 'not in use')}</span>}
                 <Btn look="g" onClick={() => setOpen(one.id)}>
@@ -174,9 +180,9 @@ export function Business(props: BodyProps): ReactNode {
       )}
       <div className="dvv-part">
         <h3>{t('setup.window', 'How long is a time window?')}</h3>
-        <Cards label={t('setup.window', 'How long is a time window?')} name="window" value={String(settings.windowMinutes)} options={choices.map((one) => ({ value: String(one), title: lengthWords(t, one, say.number) }))} onPick={(value) => void save({ window_minutes: Number(value) })} />
+        <Cards label={t('setup.window', 'How long is a time window?')} name="window" value={String(settings.windowMinutes)} options={choices.map((one) => ({ value: String(one), title: lengthWords(t, one) }))} onPick={(value) => void save({ window_minutes: Number(value) })} />
         <p>{t('setup.window.why', 'So long a customer has to be at home: the time the van is expected lies in the middle. Shorter is kinder to them and tighter for the driver.')}</p>
-        {told === 0 ? null : <p>{told === 1 ? t('setup.window.told.one', '1 customer has been told a time already. It stays theirs.') : t('setup.window.told', '{n} customers have been told a time already. It stays theirs.', { n: say.number(told) })}</p>}
+        {told === 0 ? null : <p>{t('setup.window.told', '{n, plural, one {# customer has been told a time already.} other {# customers have been told a time already.}} It stays theirs.', { n: told })}</p>}
       </div>
       {!fed || first ? null : (
         <div className="dvv-part">
@@ -202,23 +208,23 @@ function DepotBox({ t, ports, data, busy, trouble, run, depot, countries, onClos
   };
   const last = depot !== null && depot.active && data.depots.filter((one) => one.active).length === 1;
   return (
-    <Over title={depot === null ? t('setup.depot.new', 'New depot') : t('setup.depot.change', 'Change {name}', { name: depot.name })} closeLabel={t('shared.setup.close', 'Close')} onClose={onClose}>
+    <Over title={depot === null ? t('setup.depot.new', 'New depot') : t('setup.depot.change', 'Change {name}', { name: depotName(t, depot) })} closeLabel={t('shared.setup.close', 'Close')} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (typed.name.trim() !== '') act(() => saveDepot(ports, depot, typed));
+          act(() => saveDepot(ports, depot, typed));
         }}
       >
         <div className="body">
           <div className="dvv-two">
-            <Text label={t('setup.depot.name', 'Name')} value={typed.name} onText={set('name')} maxLength={120} autoFocus required />
+            <Text label={t('setup.depot.name', 'Name')} value={typed.name} onText={set('name')} maxLength={120} placeholder={t('shared.depot', 'Depot')} autoFocus />
             <Text label={t('setup.depot.line1', 'Street and number')} value={typed.line1} onText={set('line1')} maxLength={200} />
             <Text label={t('setup.depot.town', 'Postcode and town')} value={typed.town} onText={set('town')} maxLength={140} />
             <label className="dvv-field">
               <span>{t('setup.country', 'Country')}</span>
               <Pick label={t('setup.country', 'Country')} value={typed.country} options={[...(typed.country === '' ? [{ value: '', label: '' }] : []), ...countries]} onPick={set('country')} />
             </label>
-            <Text wide label={t('setup.depot.pinText', 'Its place: a link from a map, or two numbers')} hint={t('setup.depot.pinWhy', 'Without it, the round is reckoned from the middle of the town. Nobody outside is asked.')} value={typed.pin} onText={set('pin')} placeholder={depot?.pin != null && !depot.pin.town ? `${String(depot.pin.lat)}, ${String(depot.pin.lng)}` : '51.6612, 9.6354'} />
+            <Text wide dir="ltr" label={t('setup.depot.pinText', 'Its place: a link from a map, or two numbers')} hint={t('setup.depot.pinWhy', 'Without it, the round is reckoned from the middle of the town. Nobody outside is asked.')} value={typed.pin} onText={set('pin')} placeholder={depot?.pin != null && !depot.pin.town ? `${String(depot.pin.lat)}, ${String(depot.pin.lng)}` : '51.6612, 9.6354'} />
           </div>
           {trouble === null ? null : <Refused title={trouble} />}
         </div>
@@ -228,8 +234,8 @@ function DepotBox({ t, ports, data, busy, trouble, run, depot, countries, onClos
               {depot.active ? t('setup.depot.unused', 'No longer in use') : t('setup.depot.useAgain', 'Use it again')}
             </Btn>
           )}
-          <Btn onClick={onClose}>{t('shared.setup.leave', 'Leave it')}</Btn>
-          <Btn look="p" type="submit" icon="check" disabled={busy || typed.name.trim() === ''}>
+          <Btn onClick={onClose}>{t('shared.setup.leave', 'Go back')}</Btn>
+          <Btn look="p" type="submit" icon="check" disabled={busy}>
             {t('shared.setup.save', 'Save')}
           </Btn>
         </footer>

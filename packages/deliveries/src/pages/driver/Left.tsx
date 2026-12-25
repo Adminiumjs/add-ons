@@ -1,4 +1,7 @@
 /** Left somewhere: where, and a photo of the parcel there, or a note where the shop asks for that. */
+import { LEFT_AT, type LeftAt } from '../../shared/doorstep.ts';
+import { addressed } from '../shared/marks.ts';
+import { leftPlace, placeName } from '../shared/names.ts';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useNavigate } from '../shared/host.ts';
@@ -9,30 +12,37 @@ import { useSave } from './save.ts';
 import type { StepProps } from './Stop.tsx';
 import type { Stop } from './round.ts';
 
+/** One of the places at hand, or one that was typed. */
+interface Where {
+  at: LeftAt | null;
+  text: string;
+}
+const NOWHERE: Where = { at: null, text: '' };
+
 export function LeftSomewhere(props: StepProps & { stop: Stop }): ReactNode {
   const { t, driver, round, stop, step, over } = props;
   const go = useNavigate();
   const save = useSave(props, stop);
   const { drafts } = driver.phone;
-  const [where, setWhere] = useState<string | null>(null);
+  const [where, setWhere] = useState<Where | null>(null);
   const [typed, setTyped] = useState('');
   const [note, setNote] = useState('');
   const path = (...more: string[]): string => to.stop(round.id, stop.id, 'left', ...more);
   useEffect(() => {
-    void drafts.read<{ where: string }>(`left:${stop.id}`).then((found) => setWhere((had) => had ?? found?.where ?? ''));
+    void drafts.read<Where>(`left:${stop.id}`).then((found) => setWhere((had) => had ?? found ?? NOWHERE));
   }, [drafts, stop.id]);
-  const chosen = (place: string): void => {
-    if (place.trim() === '') return;
-    setWhere(place.trim());
-    void drafts.write(`left:${stop.id}`, { where: place.trim() });
+  const chosen = (place: Where): void => {
+    if (place.at === null && place.text === '') return;
+    setWhere(place);
+    void drafts.write(`left:${stop.id}`, place);
     void go({ to: path(driver.shop.left === 'note' ? 'note' : 'photo') });
   };
-  const frame = { t, driver, title: t('myRound.who.left', 'Left somewhere'), sub: [stop.line1, stop.town].filter(Boolean).join(', '), over };
+  const frame = { t, driver, title: t('myRound.who.left', 'Left somewhere'), sub: addressed(stop.line1, stop.town), over };
   const about = (
     <p className="drv-row drv-b" style={{ fontSize: '1.1875rem' }}>
       <Icon name="map-pin" size={23} />
       <span className="drv-grow">
-        <Own>{where}</Own>
+        <Own>{where === null ? '' : leftPlace(t, { leftAt: where.at, leftWhere: where.text })}</Own>
       </span>
       <Press look="q s" onClick={() => void go({ to: path() })}>
         {t('myRound.left.change', 'Change')}
@@ -40,7 +50,8 @@ export function LeftSomewhere(props: StepProps & { stop: Stop }): ReactNode {
     </p>
   );
 
-  if (step[0] === 'photo' && where !== '' && where !== null) {
+  const there = where !== null && (where.at !== null || where.text !== '');
+  if (step[0] === 'photo' && there) {
     return (
       <TakePhoto
         t={t}
@@ -49,13 +60,13 @@ export function LeftSomewhere(props: StepProps & { stop: Stop }): ReactNode {
         frame={{ ...frame, back: path() }}
         about={about}
         title={t('myRound.left.photo', 'Now a photo')}
-        onSave={(blob) => save.left({ kind: 'left', where }, { kind: 'photo', blob })}
-        onWithout={(reason) => save.left({ kind: 'left', where, note: reason })}
+        onSave={(blob) => save.left({ kind: 'left', leftAt: where.at, where: where.text }, { kind: 'photo', blob })}
+        onWithout={(noProof) => save.left({ kind: 'left', leftAt: where.at, where: where.text, noProof })}
       />
     );
   }
-  if (step[0] === 'note' && where !== '' && where !== null) {
-    const done = (): void => void save.left({ kind: 'left', where: note.trim() === '' ? where : `${where}, ${note.trim()}` });
+  if (step[0] === 'note' && there) {
+    const done = (): void => void save.left({ kind: 'left', leftAt: where.at, where: [where.text, note.trim()].filter(Boolean).join(' · ') });
     return (
       <Screen {...frame} back={path()}>
         {about}
@@ -69,8 +80,8 @@ export function LeftSomewhere(props: StepProps & { stop: Stop }): ReactNode {
   if (step[0] === 'type') {
     return (
       <Screen {...frame} back={path()}>
-        <Typed big autoFocus label={t('myRound.left.where', 'Where?')} maxLength={80} value={typed} onChange={setTyped} onKeyDown={(event) => (event.key === 'Enter' ? chosen(typed) : undefined)} />
-        <Press look="p w" icon="arrow-right" off={typed.trim() === ''} onClick={() => chosen(typed)}>
+        <Typed big autoFocus label={t('myRound.left.where', 'Where?')} maxLength={80} value={typed} onChange={setTyped} onKeyDown={(event) => (event.key === 'Enter' ? chosen({ at: null, text: typed.trim() }) : undefined)} />
+        <Press look="p w" icon="arrow-right" off={typed.trim() === ''} onClick={() => chosen({ at: null, text: typed.trim() })}>
           {t('myRound.photo.goOn', 'Go on')}
         </Press>
       </Screen>
@@ -90,9 +101,9 @@ export function LeftSomewhere(props: StepProps & { stop: Stop }): ReactNode {
         </div>
       )}
       <div className="drv-col drv-down">
-        {[t('myRound.left.garage', 'Garage door'), t('myRound.left.terrace', 'Terrace'), t('myRound.left.shed', 'Shed')].map((place) => (
-          <Press key={place} look="w h" onClick={() => chosen(place)}>
-            {place}
+        {(Object.keys(LEFT_AT) as LeftAt[]).map((at) => (
+          <Press key={at} look="w h" onClick={() => chosen({ at, text: '' })}>
+            <Own>{placeName(t, at)}</Own>
           </Press>
         ))}
         <Press look="w" icon="pencil" onClick={() => void go({ to: path('type') })}>

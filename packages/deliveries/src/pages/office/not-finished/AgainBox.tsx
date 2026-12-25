@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { nextOpen, type Law } from '../../../shared/days.ts';
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { roundName } from '../../shared/names.ts';
 import { DayBox } from '../common/DayBox.tsx';
 import type { Ports } from '../common/ports.ts';
 import { Btn, Pop } from '../common/parts.tsx';
@@ -26,7 +27,7 @@ export function AgainBox({ t, say, law, ports, today, first, count, busy, onSave
       here = false;
     };
   }, [ports, day]);
-  const choices = [...rounds.map((one) => ({ value: one.id, icon: 'truck', words: t('notFinished.on', 'On “{round}”', { round: one.name }) })), { value: 'new', icon: 'plus', words: t('notFinished.new', 'A new round') }, { value: 'day', icon: 'inbox', words: t('notFinished.onlyDay', 'Only the day, I choose the round later') }];
+  const choices = [...rounds.map((one) => ({ value: one.id, icon: 'truck', words: t('notFinished.on', 'On “{round}”', { round: roundName(t, one) }) })), { value: 'new', icon: 'plus', words: t('notFinished.new', 'A new round') }, { value: 'day', icon: 'inbox', words: t('notFinished.onlyDay', 'Only the day, I choose the round later') }];
   return (
     <Pop title={t('notFinished.again', 'Another day …')} up talk width={380} onClose={onClose}>
       <div className="dvo-col">

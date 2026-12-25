@@ -118,7 +118,7 @@ export async function saveDepot(ports: Ports, depot: Depot | null, typed: TypedD
     if (town !== null && town !== undefined) place = { placeId: town };
     else if (moved && depot?.pin !== null && depot !== null) place = null;
   }
-  const values = { name: typed.name.trim(), line1: line1 === '' ? null : line1, ...(kept ? {} : { postcode: at.postcode === '' ? null : at.postcode }), town: at.town === '' ? null : at.town, country: country === '' ? null : country, ...(place === undefined ? {} : { place }) } as Values;
+  const values = { name: typed.name.trim() === '' ? null : typed.name.trim(), line1: line1 === '' ? null : line1, ...(kept ? {} : { postcode: at.postcode === '' ? null : at.postcode }), town: at.town === '' ? null : at.town, country: country === '' ? null : country, ...(place === undefined ? {} : { place }) } as Values;
   return depotIn(depot === null ? await ports.create('depots', values) : await ports.update('depots', depot.id, values));
 }
 export const useDepot = async (ports: Ports, id: string, active: boolean): Promise<Depot> => depotIn(await ports.update('depots', id, { active }));

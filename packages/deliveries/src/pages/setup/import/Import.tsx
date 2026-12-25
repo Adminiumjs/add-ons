@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { useAccess, type AddOnTranslate } from '../../shared/host.ts';
+import { addressed, bracketed, dotted, kept, listed, sentences, turned } from '../../shared/marks.ts';
 import { counted, daysOf, leftOut, rowsOf, type Kind, type Mark, type Out, type Row } from '../../../import/check.ts';
 import type { DayOrder } from '../../../import/clean.ts';
 import { assigned, headed, kindOf, letterOf, OF_ADDRESSES, type Field, type Mapping } from '../../../import/columns.ts';
@@ -18,7 +19,7 @@ import { usePorts } from '../../vans/common/use-ports.ts';
 import { dayPath, setupPath, useGo } from '../../vans/common/where.ts';
 import { importPorts, loadSetup, refusalOf } from '../common/acts.ts';
 import { areaOf, NO_LAW, nextOpen, shutOn, type Law } from '../../../shared/days.ts';
-import { countryHere } from './Business.tsx';
+import { countryHere } from '../setup/Business.tsx';
 
 const FIELDS: readonly Field[] = ['name', 'firstName', 'lastName', 'company', 'phone', 'email', 'line1', 'houseNo', 'line2', 'postcode', 'town', 'postcodeTown', 'whole', 'country', 'reference', 'day', 'time', 'from', 'to', 'item', 'quantity', 'unit', 'parcels', 'amount', 'currency', 'note', 'point', 'lat', 'lng', 'language'];
 export function fieldName(t: AddOnTranslate, field: Field): string {
@@ -283,7 +284,7 @@ export function ImportPage({ t }: { t: AddOnTranslate }): ReactNode {
     if (shut !== null && row.day !== null) {
       const next = nextOpen(law, row.day, area);
       const words = shut.why === 'closed' ? t('setup.look.closed', '{day} is closed.', { day: say.day(row.day) }) : shut.why === 'area' ? t('setup.look.areaDay', 'You do not drive to {area} on {day}.', { area: shut.area.name, day: say.day(row.day) }) : t('setup.look.weekday', 'You do not deliver on {day}.', { day: say.day(row.day) });
-      out.push(next === null ? words : `${words} ${t('setup.look.next', 'The next day is {day}.', { day: say.day(next) })}`);
+      out.push(sentences(t, words, next === null ? '' : t('setup.look.next', 'The next day is {day}.', { day: say.day(next) })));
     }
     return out;
   };
@@ -340,15 +341,19 @@ export function ImportPage({ t }: { t: AddOnTranslate }): ReactNode {
           <ul className="dvv-found" tabIndex={0} aria-label={t('setup.list', 'Lines of the file')}>
             {all.slice(0, SHOWN).map((row) => (
               <li key={`${String(row.lines[0])} ${row.reference}`}>
-                <span className="dvv-sub" title={row.lines.join(', ')}>
+                <span className="dvv-sub" title={listed(t, row.lines.map(String))}>
                   {t('setup.list.line', 'Line {n}', { n: say.number(row.lines[0]!) })}
                   {row.lines.length > 1 ? ` +${say.number(row.lines.length - 1)}` : ''}
                 </span>
                 <span className="dvv-any">
-                  <b>{what === 'addresses' ? row.line1 || row.name : row.name || row.line1}</b>
-                  {row.reference === '' || row.unnamed ? null : <span className="dvv-mut">{row.name === '' && row.line1 === '' ? '' : ' · '}{row.reference}</span>}
+                  <b>
+                    <bdi>{what === 'addresses' ? row.line1 || row.name : row.name || row.line1}</bdi>
+                  </b>
+                  {row.reference === '' || row.unnamed ? null : <span className="dvv-mut">{row.name === '' && row.line1 === '' ? '' : ' · '}<bdi>{row.reference}</bdi></span>}
                   <br />
-                  <span className="dvv-mut">{[...(what === 'addresses' ? [] : [row.line1]), [row.postcode, row.town].filter((one) => one !== '').join(' ')].filter((one) => one !== '').join(', ')}</span>
+                  <span className="dvv-mut">
+                    <bdi>{addressed(what === 'addresses' ? '' : row.line1, [row.postcode, row.town].filter((one) => one !== '').join(' '))}</bdi>
+                  </span>
                 </span>
                 <span className={`dvv-any${which === 'out' && row.out?.code !== 'here' ? ' dvv-in-danger' : ''}`}>
                   {which === 'out' && row.out !== null ? (
@@ -360,7 +365,7 @@ export function ImportPage({ t }: { t: AddOnTranslate }): ReactNode {
                       </span>
                     ))
                   ) : (
-                    <span className="dvv-mut">{[row.day === null ? '' : say.day(row.day), row.from === null || row.to === null ? '' : say.span(row.from, row.to), row.things.map((one) => (Number(one.quantity) === 1 ? one.name : `${say.number(Number(one.quantity))} × ${one.name}`)).join(', '), what === 'addresses' ? row.note : ''].filter((one) => one !== '').join(' · ')}</span>
+                    <span className="dvv-mut">{dotted(row.day === null ? '' : say.day(row.day), row.from === null || row.to === null ? '' : say.span(row.from, row.to), listed(t, row.things.map((one) => (Number(one.quantity) === 1 ? one.name : `${say.number(Number(one.quantity))} × ${kept(one.name)}`))), what === 'addresses' ? row.note : '')}</span>
                   )}
                 </span>
               </li>
@@ -386,22 +391,21 @@ export function ImportPage({ t }: { t: AddOnTranslate }): ReactNode {
                 <Icon name={result.trouble === null && result.refused.length === 0 ? 'circle-check' : 'circle-alert'} size={22} />
               </span>
               <div>
-                <h2>{what === 'orders' ? (result.made === 1 ? t('setup.result.order', '1 delivery is here') : t('setup.result.orders', '{n} deliveries are here', { n: say.number(result.made) })) : result.made === 1 ? t('setup.result.address', '1 address is in the book') : t('setup.result.addresses', '{n} addresses are in the book', { n: say.number(result.made) })}</h2>
+                <h2>{what === 'orders' ? t('setup.result.orders', '{n, plural, one {# delivery is here} other {# deliveries are here}}', { n: result.made }) : t('setup.result.addresses', '{n, plural, one {# address is in the book} other {# addresses are in the book}}', { n: result.made })}</h2>
                 <p className="dvv-mut">
-                  {[
+                  {sentences(
+                    t,
                     result.filled > 0 ? t('setup.result.filled', '{n} were here and got what was missing.', { n: say.number(result.filled) }) : '',
                     result.here > 0 ? t('setup.result.here', '{n} were here already.', { n: say.number(result.here) }) : '',
                     result.byTown > 0 ? t('setup.result.byTown', '{n} stand in the middle of their town until somebody sets the pin.', { n: say.number(result.byTown) }) : '',
                     result.refused.length > 0 ? t('setup.result.refused', '{n} were not taken.', { n: say.number(result.refused.length) }) : '',
-                  ]
-                    .filter((one) => one !== '')
-                    .join(' ')}
+                  )}
                 </p>
               </div>
             </header>
             {result.trouble !== null || result.left > 0 ? (
               <Refused title={result.trouble === null ? t('setup.result.stopped', 'You stopped it. {n} are left.', { n: say.number(result.left) }) : t('setup.result.broke', 'It broke off, {n} are left.', { n: say.number(result.left) })} action={<Btn icon="play" onClick={() => (setResult(null), setSoFar(null), setLooked(null), setAgain((was) => was + 1))}>{t('setup.result.on', 'Go on')}</Btn>}>
-                {result.trouble === null ? null : refusedWords(t, refusalOf(result.trouble))} {t('setup.result.safe', 'What is written stays, and nothing comes twice.')}
+                {sentences(t, result.trouble === null ? '' : refusedWords(t, refusalOf(result.trouble)), t('setup.result.safe', 'What is written stays, and nothing comes twice.'))}
               </Refused>
             ) : null}
             {sorted.out.length === 0 ? null : (
@@ -445,8 +449,10 @@ export function ImportPage({ t }: { t: AddOnTranslate }): ReactNode {
               <div className="dvv-row dvv-wrap">
                 <Icon name="file-spreadsheet" size={22} />
                 <div className="dvv-grow dvv-any" style={{ minWidth: 180 }}>
-                  <b>{given.file.name}</b>
-                  <div className="dvv-mut">{read.body.length === 1 ? t('setup.file.line', '1 line, {columns} columns', { columns: say.number(read.width) }) : t('setup.file.lines', '{n} lines, {columns} columns', { n: say.number(read.body.length), columns: say.number(read.width) })}</div>
+                  <b>
+                    <bdi>{given.file.name}</bdi>
+                  </b>
+                  <div className="dvv-mut">{t('setup.file.lines', '{n, plural, one {# line} other {# lines}}, {columns, plural, one {# column} other {# columns}}', { n: read.body.length, columns: read.width })}</div>
                 </div>
                 {other}
               </div>
@@ -503,7 +509,7 @@ export function ImportPage({ t }: { t: AddOnTranslate }): ReactNode {
                     label={t('setup.order', 'Which comes first in a date, the day or the month?')}
                     name="order"
                     value={order ?? ''}
-                    options={(['dmy', 'mdy'] as const).map((one) => ({ value: one, title: one === 'dmy' ? t('setup.order.day', 'The day') : t('setup.order.month', 'The month'), more: sampleDay(read.body, used, one, now, country, windowMinutes, say) }))}
+                    options={(['dmy', 'mdy'] as const).map((one) => ({ value: one, title: one === 'dmy' ? t('setup.order.day', 'The day') : t('setup.order.month', 'The month'), more: sampleDay(t, read.body, used, one, now, country, windowMinutes, say) }))}
                     onPick={(value) => setOrder(value as DayOrder)}
                   />
                 </div>
@@ -528,7 +534,7 @@ export function ImportPage({ t }: { t: AddOnTranslate }): ReactNode {
               {list(shownTab)}
               <div className="dvv-foot">
                 <Btn look="p" icon="check" disabled={!ready || able === 0 || missing.length > 0 || (asksOrder && order === null)} onClick={() => void start()}>
-                  {what === 'orders' ? (able === 1 ? t('setup.bring.order', 'Bring in 1 delivery') : t('setup.bring.orders', 'Bring in {n} deliveries', { n: say.number(able) })) : able === 1 ? t('setup.bring.address', 'Bring in 1 address') : t('setup.bring.addresses', 'Bring in {n} addresses', { n: say.number(able) })}
+                  {what === 'orders' ? t('setup.bring.orders', '{n, plural, one {Bring in # delivery} other {Bring in # deliveries}}', { n: able }) : t('setup.bring.addresses', '{n, plural, one {Bring in # address} other {Bring in # addresses}}', { n: able })}
                 </Btn>
                 {sorted.out.length === 0 ? null : (
                   <Btn icon="download" onClick={save}>
@@ -557,12 +563,12 @@ export function ImportPage({ t }: { t: AddOnTranslate }): ReactNode {
 /** The first day the list wants something on that is still to come. */
 const nextDayOf = (rows: readonly Row[], now: string): string | undefined => rows.flatMap((row) => (row.out === null && row.day !== null && row.day >= now ? [row.day] : [])).sort()[0];
 /** A date out of the list, read this way round. */
-function sampleDay(body: Parameters<typeof rowsOf>[0], mapping: Mapping, dayOrder: DayOrder, now: string, country: string, windowMinutes: number, say: Say): string {
+function sampleDay(t: AddOnTranslate, body: Parameters<typeof rowsOf>[0], mapping: Mapping, dayOrder: DayOrder, now: string, country: string, windowMinutes: number, say: Say): string {
   const at = mapping.indexOf('day');
   const line = body.find((one) => (one.cells[at] ?? '').trim() !== '');
   if (line === undefined) return '';
   const [row] = rowsOf([line], { kind: 'orders', mapping, today: now, windowMinutes, country, dayOrder });
-  return row?.day == null ? line.cells[at]! : `${line.cells[at]!} = ${say.day(row.day)}`;
+  return row?.day == null ? line.cells[at]! : turned(t, line.cells[at]!, say.day(row.day));
 }
 
 function Choose({ t, button, onDrop }: { t: AddOnTranslate; button: ReactNode; onDrop: (file: File | undefined) => void }): ReactNode {
@@ -613,8 +619,8 @@ function Table({ t, say, read, used, kind, all, onField }: { t: AddOnTranslate; 
               return (
                 <th key={at} scope="col">
                   <div className="dvv-cut" style={{ marginBottom: 4 }}>
-                    {name}
-                    {read.guessed.has(at) && field !== null && field === read.mapping[at] ? <span className="dvv-in-warn"> ({t('setup.columns.guessed', 'guessed')})</span> : null}
+                    <bdi>{name}</bdi>
+                    {read.guessed.has(at) && field !== null && field === read.mapping[at] ? <span className="dvv-in-warn"> {bracketed(t, t('setup.columns.guessed', 'guessed'))}</span> : null}
                   </div>
                   <Pick label={t('setup.columns.means', 'What “{column}” means', { column: name })} value={known} options={options} onPick={(value) => onField(at, value === '' ? null : (value as Field))} />
                 </th>

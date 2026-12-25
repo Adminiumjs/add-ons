@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useNavigate } from '../shared/host.ts';
+import { dotted, sentences } from '../shared/marks.ts';
+import { roundName } from '../shared/names.ts';
 import * as acts from './acts.ts';
 import { clockOf, dayOf, todayOf } from './clock.ts';
 import { Address, Bad, CallOffice, Choices, Icon, Items, N, Own, Press, Refuse, Say, Screen, Tick, Typed, Window } from './parts.tsx';
@@ -32,7 +34,7 @@ function useChecked({ driver, round }: StepProps): [Checked | null | undefined, 
     },
   ];
 }
-const vanSub = (van: Van | null): string => (van === null ? '' : [van.name, van.plate].filter(Boolean).join(' · '));
+const vanSub = (van: Van | null): string => (van === null ? '' : dotted(van.name, van.plate));
 const vanName = (t: StepProps['t'], van: Van | null): string => (van === null || van.name === '' ? t('myRound.van.this', 'This van') : van.name);
 
 /** A fault this phone has written down and Adminium has not answered for yet. */
@@ -140,8 +142,7 @@ export function CheckVan(props: StepProps): ReactNode {
       </div>
       {open.map((one) => (
         <Say key={one.id} tone="warn" icon="wrench" title={t('myRound.van.known', 'Known: {fault}.', { fault: one.text })}>
-          {one.since === null ? null : `${t('myRound.van.since', 'Since {when}.', { when: since(one.since) })} `}
-          {t('myRound.van.may', 'The van may drive.')}
+          {sentences(t, one.since === null ? '' : t('myRound.van.since', 'Since {when}.', { when: since(one.since) }), t('myRound.van.may', 'The van may drive.'))}
         </Say>
       ))}
     </Screen>
@@ -163,7 +164,7 @@ export function ReportFault(props: StepProps): ReactNode {
     if (text.trim() === '' || may === null || van === null || busy.current) return;
     busy.current = true;
     const held = photo instanceof Blob ? await driver.phone.hold('vehicle_faults', 'photo', photo) : null;
-    await driver.phone.say(acts.faultOf(round.id, { vanId: van.id, text, mustStop: may === 'not', photo: held }, t('myRound.fault.said', 'Fault: {text}', { text: text.trim() })));
+    await driver.phone.say(acts.faultOf(round.id, { vanId: van.id, text, mustStop: may === 'not', photo: held }));
     void go({ to: to.van(round.id), replace: true });
   };
   return (
@@ -247,7 +248,7 @@ export function LoadVan(props: StepProps): ReactNode {
                   </>
                 )}
                 <span style={{ fontWeight: 400 }}>
-                  <Items goods={toHand(stop)} locale={driver.locale} />
+                  <Items t={t} goods={toHand(stop)} locale={driver.locale} />
                 </span>
               </span>
             </span>
@@ -269,12 +270,12 @@ export function StartRound(props: StepProps): ReactNode {
   const other = driver.rounds.find((one) => one.id !== round.id && one.state === 'out');
   const first = stops.find((stop) => !stop.recalled);
   const mails = driver.shop.tellsLeft ? stops.filter((stop) => stop.hasMail && !stop.recalled).length : 0;
-  const amount = stops.length === 1 ? t('myRound.oneStop', '1 stop') : t('myRound.stops', '{n} stops', { n: stops.length });
-  const frame = { t, driver, title: t('myRound.start', 'Start round'), sub: [round.name, van?.name].filter(Boolean).join(' · '), back: to.round(round.id), over };
+  const amount = t('myRound.stops', '{n, plural, one {# stop} other {# stops}}', { n: stops.length });
+  const frame = { t, driver, title: t('myRound.start', 'Start round'), sub: dotted(roundName(t, round), van?.name), back: to.round(round.id), over };
   const start = (): void => {
     if (busy.current) return;
     busy.current = true;
-    void driver.phone.say(acts.startRound(round, Date.now(), t('myRound.said.start', 'Round started'))).then((line) => finished(line, null));
+    void driver.phone.say(acts.startRound(round, Date.now())).then((line) => finished(line, null));
   };
   const off = (
     <Press look="w" icon="truck" off onClick={() => undefined}>
@@ -290,13 +291,13 @@ export function StartRound(props: StepProps): ReactNode {
         foot={
           <>
             <Press look="p w" icon="arrow-right" onClick={() => void go({ to: to.round(other.id) })}>
-              {t('myRound.start.goTo', 'Go to {round}', { round: other.name })}
+              {t('myRound.start.goTo', 'Go to {round}', { round: roundName(t, other) })}
             </Press>
             {off}
           </>
         }
       >
-        <Refuse title={t('myRound.start.first', 'Finish {round} first.', { round: other.name })}>{left === 0 ? null : left === 1 ? t('myRound.start.openOne', '1 stop is still open there.') : t('myRound.start.open', '{n} stops are still open there.', { n: left })}</Refuse>
+        <Refuse title={t('myRound.start.first', 'Finish {round} first.', { round: roundName(t, other) })}>{left === 0 ? null : t('myRound.start.open', '{n, plural, one {# stop is still open there.} other {# stops are still open there.}}', { n: left })}</Refuse>
         <div>
           <h2 className="drv-count">{amount}</h2>
           <p style={{ marginTop: 4 }}>{startsWords(t, round, now, locale)}</p>

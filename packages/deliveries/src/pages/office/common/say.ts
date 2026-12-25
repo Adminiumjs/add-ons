@@ -2,7 +2,8 @@
 import { useMemo } from 'react';
 
 import { money, useAccess, useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
-import type { Said, Shop, Stop, Why } from './rows.ts';
+import { leftPlace } from '../../shared/names.ts';
+import type { LateAct, Said, Shop, Stop, Why } from './rows.ts';
 import { zoneHere } from './time.ts';
 import { sumOf } from './way.ts';
 
@@ -76,6 +77,10 @@ export function reasonName(shop: Shop, by: { id?: string | null; code?: string }
   return reason.names[locale] ?? Object.entries(reason.names).find(([tag]) => tag.split('-')[0] === locale.split('-')[0])?.[1] ?? reason.name;
 }
 
+/** How much of something arrived broken, and how much not at all. */
+export const damagedWords = (t: AddOnTranslate, count: number): string => t('shared.office.damaged', '{count, plural, one {# damaged} other {# damaged}}', { count });
+export const missingWords = (t: AddOnTranslate, count: number): string => t('shared.office.missing', '{count, plural, one {# missing} other {# missing}}', { count });
+
 /** Why a phone's word was not counted. */
 export function whyWords(t: AddOnTranslate, why: Why): string {
   switch (why) {
@@ -95,12 +100,28 @@ export function whyWords(t: AddOnTranslate, why: Why): string {
 }
 
 /** What a hand-over says, with who took it. */
-export function handedOver(t: AddOnTranslate, said: Pick<Said, 'kind' | 'byCustomer' | 'toName' | 'leftWhere' | 'note'>, name: string): string {
+export function handedOver(t: AddOnTranslate, said: Pick<Said, 'kind' | 'byCustomer' | 'toName' | 'leftAt' | 'leftWhere'>, name: string): string {
   if (said.kind === 'neighbour') return said.toName === '' ? t('shared.office.neighbour', 'A neighbour took it') : t('shared.office.neighbourNamed', 'A neighbour took it: {name}', { name: said.toName });
-  if (said.kind === 'left') return said.leftWhere === '' ? t('shared.office.left', 'Left there') : t('shared.office.leftWhere', 'Left there: {place}', { place: said.leftWhere });
+  if (said.kind === 'left') {
+    const place = leftPlace(t, said);
+    return place === '' ? t('shared.office.left', 'Left there') : t('shared.office.leftWhere', 'Left there: {place}', { place });
+  }
   if (said.kind === 'counter') return t('shared.office.counter', 'Collected at the counter');
   const who = said.byCustomer ? name : said.toName;
   return who === '' ? t('shared.office.door', 'Handed over at the door') : t('shared.office.took', '{name} took it', { name: who });
+}
+
+/** What a phone said too late, or beside the stop, put together from its parts. */
+export function lateWords(t: AddOnTranslate, shop: Shop, act: LateAct, name: string, locale: string): string {
+  if (act.kind === 'handover') return handedOver(t, { ...act, kind: act.how }, name);
+  if (act.why === 'mistake') return whyWords(t, 'not_after_all');
+  const reason = act.kind === 'try' ? reasonName(shop, { id: act.reasonId ?? '' }, locale) : '';
+  return reason === '' ? lateKind(t, act.kind) : reason;
+}
+export function lateKind(t: AddOnTranslate, kind: LateAct['kind']): string {
+  if (kind === 'handover') return t('shared.office.late.handover', 'Handed over');
+  if (kind === 'try') return t('shared.office.late.try', 'Could not deliver');
+  return kind === 'start' ? t('shared.office.late.start', 'Started the round') : t('shared.office.late.finish', 'Finished the round');
 }
 
 /** How a stop ended, from the one word that is kept on it. It never says more than that word does. */
@@ -127,7 +148,7 @@ export function outcomeOf(t: AddOnTranslate, shop: Shop | null, stop: Pick<Stop,
     case 'out_of_time':
       return t('shared.office.reason.outOfTime', 'Could not reach in time');
     case 'called_back':
-      return t('shared.office.reason.calledBack', 'Taken back by the business');
+      return t('shared.office.reason.calledBack', 'Called back by the shop');
     default:
       return stop.outcome;
   }

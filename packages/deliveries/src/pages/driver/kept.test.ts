@@ -50,11 +50,11 @@ class Phone {
     this.at += 60_000;
     return written(this.lists.acts, line);
   }
-  begin = () => this.say(acts.startRound(this.round(), this.at, 'Started'));
-  end = () => this.say(acts.finishRound(this.round(), this.at, 'Finished'));
-  drive = (n: number) => this.say(acts.driveThere(this.stop(n), this.at, 'On its way'));
-  hand = (n: number, how: acts.Handed = { kind: 'door', byCustomer: true }) => this.say(acts.handedOver(this.stop(n), how, this.at, 'They took it'));
-  fail = (n: number) => this.say(acts.notDelivered(this.stop(n), { reasonId: '7' }, this.at, 'Nobody there'));
+  begin = () => this.say(acts.startRound(this.round(), this.at));
+  end = () => this.say(acts.finishRound(this.round(), this.at));
+  drive = (n: number) => this.say(acts.driveThere(this.stop(n), this.at));
+  hand = (n: number, how: acts.Handed = { kind: 'door', byCustomer: true }) => this.say(acts.handedOver(this.stop(n), how, this.at));
+  fail = (n: number) => this.say(acts.notDelivered(this.stop(n), { reasonId: '7' }, this.at));
   async picture(n: number, line: QueueLine): Promise<void> {
     const blob = photo();
     const held = await this.lists.pictures.hold(blob, { table: 'proofs', column: 'file', name: 'proofs.jpg' });
@@ -154,7 +154,7 @@ const CASES: Case[] = [
   },
   {
     name: 'half of it taken: the amount goes before the hand-over it belongs to',
-    does: async (p) => (await out(p), cut(p), await p.say(acts.goodsLack(p.stop(1), { goods: p.stop(1).goods[0]!, amount: 1, why: 'notTaken' }, '1 of 2 not taken')), await p.hand(1)),
+    does: async (p) => (await out(p), cut(p), await p.say(acts.goodsLack(p.stop(1), { goods: p.stop(1).goods[0]!, amount: 1, why: 'notTaken' })), await p.hand(1)),
     waits: ['goods', 'handover'],
     heard: ['stop_items:111', 'handovers:11'],
     then: (p) => {
@@ -176,7 +176,7 @@ const CASES: Case[] = [
   },
   {
     name: 'a wrong reason corrected after it was sent',
-    does: async (p) => (await out(p), await p.fail(1), await p.settle(), await p.say(acts.notDelivered(p.stop(1), { reasonId: '3' }, p.at, 'Refused'))),
+    does: async (p) => (await out(p), await p.fail(1), await p.settle(), await p.say(acts.notDelivered(p.stop(1), { reasonId: '3' }, p.at))),
     heard: ['tries:11', 'tries:11'],
     then: (p) => {
       expect(p.adminium.rows('tries')[1]).toMatchObject({ replaces_id: p.adminium.rows('tries')[0]!['id'], reason_id: 3 });
@@ -191,7 +191,7 @@ const CASES: Case[] = [
   },
   {
     name: 'pressed by mistake: the hand-over stays, the office is told, the stop is open again, and the next one corrects the first',
-    does: async (p) => (await out(p), await p.hand(1), await p.settle(), await p.say(acts.pressedByMistake(p.stop(1), p.at, 'It was not handed over')), expect(isOpen(p.stop(1))).toBe(true), await p.settle(), expect(isOpen(p.stop(1))).toBe(true), await p.hand(1, { kind: 'counter' })),
+    does: async (p) => (await out(p), await p.hand(1), await p.settle(), await p.say(acts.pressedByMistake(p.stop(1), p.at)), expect(isOpen(p.stop(1))).toBe(true), await p.settle(), expect(isOpen(p.stop(1))).toBe(true), await p.hand(1, { kind: 'counter' })),
     heard: ['handovers:11', 'late_acts:11', 'handovers:11'],
     then: (p) => {
       expect(p.adminium.rows('late_acts')[0]).toMatchObject({ why: 'mistake', kind: 'try' });
@@ -201,17 +201,17 @@ const CASES: Case[] = [
   },
   {
     name: 'pressed by mistake, and then nobody is there: said beside it, and the stop counts as not delivered',
-    does: async (p) => (await out(p), await p.hand(1), await p.say(acts.pressedByMistake(p.stop(1), p.at, 'It was not handed over')), await p.fail(1)),
+    does: async (p) => (await out(p), await p.hand(1), await p.say(acts.pressedByMistake(p.stop(1), p.at)), await p.fail(1)),
     heard: ['handovers:11', 'late_acts:11', 'late_acts:11'],
     then: (p) => {
-      expect(p.adminium.rows('late_acts')[1]).toMatchObject({ why: 'not_after_all', words: 'Nobody there' });
+      expect(p.adminium.rows('late_acts')[1]).toMatchObject({ why: 'not_after_all', kind: 'try', reason_ref: 7 });
       expect(p.stop(1).now).toBe('failed');
       expect(p.refused()).toEqual([]);
     },
   },
   {
     name: 'a van that must not drive is reported once, though the answer is lost',
-    does: async (p) => (p.line('lose'), await p.say(acts.faultOf('1', { vanId: '5', text: 'Brakes', mustStop: true, photo: null }, 'Brakes')), await p.settle(), await p.dies()),
+    does: async (p) => (p.line('lose'), await p.say(acts.faultOf('1', { vanId: '5', text: 'Brakes', mustStop: true, photo: null })), await p.settle(), await p.dies()),
     waits: ['fault'],
     heard: ['vehicle_faults:Brakes'],
     then: (p) => expect(p.adminium.rows('vehicle_faults')).toHaveLength(1),
@@ -249,7 +249,7 @@ describe('what is not taken', () => {
     phone.known = null;
     await phone.settle();
     expect(phone.refused().map((one) => metaOf(one))).toMatchObject([{ why: 'already', by: 'Selin', n: 1, who: 'Customer 1' }]);
-    expect(lateOf(phone)).toMatchObject([{ stop_ref: 11, run_ref: 1, kind: 'handover', words: 'They took it', why: 'already', said_at: line.op.values?.['said_at'] }]);
+    expect(lateOf(phone)).toMatchObject([{ stop_ref: 11, run_ref: 1, kind: 'handover', how: 'door', why: 'already', said_at: line.op.values?.['said_at'] }]);
     // The next one goes on, the picture of what was not taken goes nowhere.
     expect(phone.adminium.heard).toEqual(['handovers:11', 'late_acts:11', 'handovers:12']);
     expect(phone.lists.pictures.lines()).toEqual([]);
@@ -266,7 +266,7 @@ describe('what is not taken', () => {
     phone.line('on');
     await phone.settle();
     expect(phone.refused().map((one) => [one.kind, metaOf(one).why])).toEqual([['drive', undefined], ['handover', 'moved'], ['try', 'moved']]);
-    expect(lateOf(phone).map((row) => [row['stop_ref'], row['kind'], row['words'], row['why']])).toEqual([[11, 'handover', 'They took it', 'moved'], [12, 'try', 'Nobody there', 'moved']]);
+    expect(lateOf(phone).map((row) => [row['stop_ref'], row['kind'], row['how'] ?? row['reason_ref'], row['words'] ?? null, row['why']])).toEqual([[11, 'handover', 'door', null, 'moved'], [12, 'try', 7, null, 'moved']]);
   });
 
   it('the round was ended by the office already: nobody is told what is so anyway', async () => {

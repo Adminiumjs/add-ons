@@ -3,18 +3,19 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import type { AddOnTranslate } from '../../shared/host.ts';
+import { dotted, joined } from '../../shared/marks.ts';
+import { pressedToo, roundName } from '../../shared/names.ts';
 import * as acts from '../common/acts.ts';
 import { AnswerBox } from '../common/AnswerBox.tsx';
 import { loadUnfinished } from '../common/load.ts';
 import { Look } from '../common/look.tsx';
 import { Btn, Chip, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Refused, useSize, Waiting } from '../common/parts.tsx';
-import { inDoubt, isOver, stopIn, takesBack, type LateAct, type Round, type Stop } from '../common/rows.ts';
-import { driverName, firstName, nameOf, outcomeOf, reasonName, useSay, whyWords } from '../common/say.ts';
+import { inDoubt, isOver, roundIn, stopIn, takesBack, type LateAct, type Round, type Stop } from '../common/rows.ts';
+import { driverName, firstName, lateWords, nameOf, outcomeOf, reasonName, useSay, whyWords } from '../common/say.ts';
 import { addDays, dayAt } from '../common/time.ts';
 import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
 import { stopPath, useGo } from '../common/where.ts';
-import { lateKind } from '../stop/history.ts';
 import { AgainBox, type Target } from './AgainBox.tsx';
 
 export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
@@ -85,7 +86,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
     void run(async () => {
       const other = stop.runId !== null && stop.runId !== act.runId && !isOver(stop) ? roundOf(stop.runId) : null;
       await acts.believe(ports, shop, act, stop);
-      finish(act.kind === 'handover' ? t('notFinished.counted', '{name} is counted as delivered.', { name: nameOf(t, stop) }) : t('notFinished.countedTry', '{name} is counted as not delivered.', { name: nameOf(t, stop) }), other === null || other.state === 'out' ? {} : { more: t('notFinished.takenOff', 'It was taken off “{round}”.', { round: other.name }) });
+      finish(act.kind === 'handover' ? t('notFinished.counted', '{name} is counted as delivered.', { name: nameOf(t, stop) }) : t('notFinished.countedTry', '{name} is counted as not delivered.', { name: nameOf(t, stop) }), other === null || other.state === 'out' ? {} : { more: t('notFinished.takenOff', 'It was taken off “{round}”.', { round: roundName(t, other) }) });
     });
   const dismiss = (act: LateAct, stop: Stop | null): void =>
     void run(async () => {
@@ -102,14 +103,14 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
     void run(async () => {
       const { on, missed } = await acts.giveDay(ports, ticked, day, say.zone);
       if (to !== 'day' && on.length > 0) {
-        const rounds = (await ports.list('runs', [{ column: 'day', op: 'eq', value: day }])).length;
+        const rounds = (await ports.list('runs', [{ column: 'day', op: 'eq', value: day }])).map(roundIn);
         const at = { zone: say.zone, now: Date.now() };
-        const round = to === 'new' ? await acts.newRound(ports, shop, [], day, t('notFinished.roundName', 'Round {number}', { number: say.number(rounds + 1) }), acts.startOf(day, today, at), { vanId: null }) : to;
+        const round = to === 'new' ? await acts.newRound(ports, shop, rounds, day, '', acts.startOf(day, today, at), { vanId: null }) : to;
         const now = (await Promise.all(on.map((one) => ports.get('stops', one.id)))).flatMap((row) => (row === null ? [] : [stopIn(row)]));
         const there = (await ports.list('stops', [{ column: 'run_id', op: 'eq', value: Number(round.id) }])).map(stopIn);
         const put = await acts.putStops(ports, round, there, now, at);
         if (put.missed[0] !== undefined) throw acts.movedOn(put.missed[0].error) ? new acts.Meanwhile('stop') : new Error(refusedWords(t, put.missed[0].error));
-        finish(t('notFinished.put', '{count, plural, one {# stop is on “{round}”, {day}.} other {# stops are on “{round}”, {day}.}}', { count: put.on.length, round: round.name, day: say.day(day) }));
+        finish(t('notFinished.put', '{count, plural, one {# stop is on “{round}”, {day}.} other {# stops are on “{round}”, {day}.}}', { count: put.on.length, round: roundName(t, round), day: say.day(day) }));
       } else if (on.length > 0) finish(t('notFinished.given', '{count, plural, one {# stop waits for {day}.} other {# stops wait for {day}.}}', { count: on.length, day: say.day(day) }));
       setTicks(new Map());
       if (missed[0] !== undefined) throw acts.movedOn(missed[0].error) ? new acts.Meanwhile('stop') : new Error(refusedWords(t, missed[0].error));
@@ -122,7 +123,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
     return (
       <span style={{ minWidth: 0 }}>
         {stop === null ? (
-          <b>{late?.stopId == null ? (round?.name ?? '') : t('notFinished.stopGone', 'A stop that is not there any more')}</b>
+          <b>{late?.stopId == null ? round === null ? '' : roundName(t, round) : t('notFinished.stopGone', 'A stop that is not there any more')}</b>
         ) : (
           <a
             href={stopPath(stop.id)}
@@ -137,7 +138,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
           </a>
         )}
         <span className="dvo-mut dvo-any" style={{ display: 'block' }}>
-          {[round === null || stop === null ? '' : stop.runId === round.id && stop.position !== null ? t('notFinished.place', '{round}, stop {number}', { round: round.name, number: say.number(stop.position) }) : round.name, order, stop?.town ?? ''].filter((words) => words !== '').join(' · ')}
+          {dotted(round === null || stop === null ? '' : stop.runId === round.id && stop.position !== null ? t('notFinished.place', '{round}, stop {number}', { round: roundName(t, round), number: say.number(stop.position) }) : roundName(t, round), order, stop?.town)}
         </span>
       </span>
     );
@@ -145,7 +146,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
   const tick = (stop: Stop): ReactNode => <input type="checkbox" className="dvo-box" aria-label={t('notFinished.tick', 'Bring {name} again', { name: nameOf(t, stop) })} checked={isTicked(stop)} onChange={(event) => setTicks(new Map(ticks).set(stop.id, event.target.checked))} />;
   const footer = (
     <div className="dvo-foot" style={{ padding: '12px 18px' }}>
-      <b className="dvo-grow">{t('notFinished.ticked', '{count} ticked', { count: say.number(ticked.length) })}</b>
+      <b className="dvo-grow">{t('notFinished.ticked', '{count, plural, one {# ticked} other {# ticked}}', { count: ticked.length })}</b>
       <span style={{ position: 'relative' }}>
         <Btn look="p" icon="calendar-plus" disabled={busy || ticked.length === 0} aria-expanded={again} onClick={() => setAgain(!again)}>
           {t('notFinished.again', 'Another day …')}
@@ -164,7 +165,8 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
   const heard = handed.reduce((most, one) => Math.max(most, one.receivedAt), 0);
   const lateRow = (act: LateAct): ReactNode => {
     const stop = act.stopId === null ? null : (data.spoken.get(act.stopId) ?? null);
-    const words = act.words === '' ? lateKind(t, act.kind) : act.words;
+    const words = lateWords(t, shop, act, stop === null ? '' : nameOf(t, stop), say.locale);
+    const more = dotted(...pressedToo(t, act), act.words);
     const usable = stop !== null && (act.kind === 'handover' ? stop.state !== 'delivered' : act.kind === 'try' && !isOver(stop) && stop.state !== 'waiting' && stop.runId === act.runId && acts.reasonIn(shop, act) !== null);
     return (
       <li key={act.id} className="dvo-left no" data-late={act.id}>
@@ -179,16 +181,17 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                 {whyWords(t, act.why)}
               </>
             )}
+            {more === '' ? null : <span style={{ display: 'block' }}>{more}</span>}
           </span>
         </span>
         <span>
           {usable ? (
             <>
               <Btn look="p" icon="check" disabled={busy} onClick={() => believe(act, stop)}>
-                {act.kind === 'handover' ? t('notFinished.was', 'It was delivered') : t('notFinished.count', 'Count it')}
+                {act.kind === 'handover' ? t('shared.office.was', 'It was delivered') : t('notFinished.count', 'Count it')}
               </Btn>
               <Btn disabled={busy} onClick={() => dismiss(act, stop)}>
-                {act.kind === 'handover' ? t('notFinished.wasNot', 'It was not') : t('notFinished.leave', 'Leave it as it is')}
+                {act.kind === 'handover' ? t('notFinished.wasNot', 'It was not') : t('notFinished.leave', 'Do not count it')}
               </Btn>
             </>
           ) : (
@@ -250,7 +253,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                   <Note
                     tone="warn"
                     icon="triangle-alert"
-                    title={out ? t('notFinished.twice.out', '{count, plural, one {# of them is on a round that is out now.} other {# of them are on a round that is out now.}}', { count: stops.length }) : t('notFinished.twice', '{count, plural, one {# of them is also on “{round}”, which leaves at {time}.} other {# of them are also on “{round}”, which leaves at {time}.}}', { count: stops.length, round: round.name, time: dayAt(say.zone, round.startsAt) === today ? say.time(round.startsAt) : say.moment(round.startsAt) })}
+                    title={out ? t('notFinished.twice.out', '{count, plural, one {# of them is on a round that is out now.} other {# of them are on a round that is out now.}}', { count: stops.length }) : t('notFinished.twice', '{count, plural, one {# of them is also on “{round}”, which leaves at {time}.} other {# of them are also on “{round}”, which leaves at {time}.}}', { count: stops.length, round: roundName(t, round), time: dayAt(say.zone, round.startsAt) === today ? say.time(round.startsAt) : say.moment(round.startsAt) })}
                     action={
                       <Btn
                         icon="undo-2"
@@ -262,7 +265,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                           })
                         }
                       >
-                        {out ? t('notFinished.callBack', 'Call them back') : t('notFinished.takeOff', 'Take them off')}
+                        {out ? t('notFinished.callBack', 'Do not deliver them') : t('notFinished.takeOff', 'Take them off')}
                       </Btn>
                     }
                   >
@@ -284,9 +287,9 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                   <li key={stop.id} className="dvo-left no" data-doubt={stop.id}>
                     {who(stop, stop.runId)}
                     <span className="dvo-any">
-                      <b>{act === null ? t('shared.office.stop.inDoubt', 'Being checked') : t('notFinished.said', '{name} said: {words}', { name: firstName(act.byName), words: act.words === '' ? whyWords(t, act.why) : act.words })}</b>
+                      <b>{act === null ? t('shared.office.stop.inDoubt', 'Being checked') : t('notFinished.said', '{name} said: {words}', { name: firstName(act.byName), words: lateWords(t, shop, act, nameOf(t, stop), say.locale) })}</b>
                       <span className="dvo-mut" style={{ display: 'block' }}>
-                        {act === null ? '' : dayAt(say.zone, act.saidAt) === today ? say.time(act.saidAt) : say.moment(act.saidAt)}
+                        {act === null ? '' : dotted(dayAt(say.zone, act.saidAt) === today ? say.time(act.saidAt) : say.moment(act.saidAt), ...pressedToo(t, act), act.words)}
                       </span>
                     </span>
                     <span>
@@ -301,7 +304,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                           })
                         }
                       >
-                        {t('notFinished.was', 'It was delivered')}
+                        {t('shared.office.was', 'It was delivered')}
                       </Btn>
                       <Btn disabled={busy} onClick={() => setAsked(stop)}>
                         {t('notFinished.wasNot', 'It was not')}
@@ -335,7 +338,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                   </span>
                   <span>
                     <Btn disabled={busy} onClick={() => setAsked(stop)}>
-                      {t('notFinished.was', 'It was delivered')}
+                      {t('shared.office.was', 'It was delivered')}
                     </Btn>
                   </span>
                 </li>
@@ -355,8 +358,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                     {tick(stop)}
                     {who(stop, stop.runId)}
                     <span>
-                      <b>{reason === null ? outcomeOf(t, shop, stop, say.locale) : reasonName(shop, reason, say.locale)}</b>
-                      {stop.endedAt === null ? null : `, ${dayAt(say.zone, stop.endedAt) === today ? say.time(stop.endedAt) : say.moment(stop.endedAt)}`}
+                      <b>{joined(t, reason === null ? outcomeOf(t, shop, stop, say.locale) : reasonName(shop, reason, say.locale), stop.endedAt === null ? '' : dayAt(say.zone, stop.endedAt) === today ? say.time(stop.endedAt) : say.moment(stop.endedAt))}</b>
                       <span className="dvo-mut" style={{ display: 'block' }}>
                         {reason?.again === true ? t('notFinished.comesAgain', 'We bring it again') : t('notFinished.shop', 'The shop decides')}
                         {stop.tries > 1 ? (
@@ -390,7 +392,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
         )}
         {data.back.length === 0 ? null : (
           <section className="dvo-card" data-part="back">
-            {heading(t('notFinished.back', 'Taken back ({count})', { count: say.number(data.back.length) }))}
+            {heading(t('notFinished.back', 'Called back ({count})', { count: say.number(data.back.length) }))}
             <ul>
               {data.back.map((stop) => {
                 const onVan = roundOf(stop.runId)?.state === 'out';
@@ -398,8 +400,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
                   <li key={stop.id} className="dvo-left no">
                     {who(stop, stop.runId)}
                     <span>
-                      <b>{t('notFinished.takenBack', 'Taken back by the shop')}</b>
-                      {stop.changedAt === null ? null : `, ${dayAt(say.zone, stop.changedAt) === today ? say.time(stop.changedAt) : say.moment(stop.changedAt)}`}
+                      <b>{joined(t, t('notFinished.takenBack', 'Called back by the shop'), stop.changedAt === null ? '' : dayAt(say.zone, stop.changedAt) === today ? say.time(stop.changedAt) : say.moment(stop.changedAt))}</b>
                     </span>
                     <span>{onVan ? <Chip icon="truck">{t('notFinished.onVan', 'still on the van')}</Chip> : <Chip icon="warehouse">{t('notFinished.inShop', 'back in the shop')}</Chip>}</span>
                   </li>

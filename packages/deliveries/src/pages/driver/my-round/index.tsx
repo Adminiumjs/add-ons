@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useNavigate, useParams } from '../../shared/host.ts';
 import { wordsFor } from '../../shared/messages.ts';
+import { roundName, type Named } from '../../shared/names.ts';
 import { NotYet } from '../../shared/NotYet.tsx';
 import { MY_ROUND, SHARED } from '../../strings/index.ts';
 import { clockOf } from '../clock.ts';
@@ -24,9 +25,8 @@ import { NotTaken, notTaken, Result, StoreEmptied, Waiting } from '../Waiting.ts
 const t = wordsFor(SHARED, MY_ROUND);
 
 /** What this phone was driving, so that a round given to somebody else is said and does not just vanish. */
-interface Mine {
+interface Mine extends Named {
   id: string;
-  name: string;
 }
 
 /**
@@ -111,15 +111,15 @@ function useTakenAway({ phone, rounds, loading, error, asOf }: Driver): [Mine | 
   const { drafts } = phone;
   const [mine, setMine] = useState<Mine | null>(null);
   const out = rounds.find((round) => round.state === 'out') ?? null;
-  const [id, name] = [out?.id ?? null, out?.name ?? ''];
+  const [id, name, number] = [out?.id ?? null, out?.name ?? '', out?.number ?? null];
   useEffect(() => {
     void drafts.read<Mine>('mine').then((found) => setMine((had) => had ?? found));
   }, [drafts]);
   useEffect(() => {
     if (id === null) return;
-    setMine({ id, name });
-    void drafts.write('mine', { id, name });
-  }, [drafts, id, name]);
+    setMine({ id, name, number });
+    void drafts.write('mine', { id, name, number });
+  }, [drafts, id, name, number]);
   const over = mine !== null && rounds.some((round) => round.id === mine.id && round.state === 'done');
   const forget = (): void => {
     setMine(null);
@@ -198,7 +198,7 @@ function MyRound(): ReactNode {
           </>
         }
       >
-        <Refuse title={t('myRound.taken.title', '{round} is not your round any more.', { round: taken.name === '' ? title : taken.name })}>{t('myRound.taken.body', 'The office gave it to somebody else or took it back. Ask where the parcels go that are still in your van.')}</Refuse>
+        <Refuse title={t('myRound.taken.title', '{round} is not your round any more.', { round: roundName(t, taken) })}>{t('myRound.taken.body', 'The office gave it to somebody else or took it back. Ask where the parcels go that are still in your van.')}</Refuse>
         <NotTaken t={t} driver={driver} lines={notTaken(driver)} />
       </Screen>
     );

@@ -15,10 +15,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { impuritiesIn } from '@adminium/add-on-host/testing';
 
 import manifest from '../manifest.json' with { type: 'json' };
+import translations from '../translations/index.json' with { type: 'json' };
 import { BUILT_FILES } from '../vite.config.ts';
 import { buildForReal, DIST } from './testing/build.ts';
 import { bannedHitsIn } from './testing/lexicon.ts';
 import { builtProvider, builtServer, FILE_MAX_BYTES } from './testing/vm.ts';
+
+/** What a screen may weigh, all its languages in it: a phone in the street loads it on a weak signal. */
+const PAGE_MAX_BYTES = 260_000;
 
 /** Every built file the manifest names. */
 const DECLARED_ENTRY_POINTS = [...manifest.addOn.provides.map((entry) => entry.server), ...manifest.addOn.pages.map((page) => page.client)];
@@ -68,6 +72,23 @@ describe('a screen carries its own words and nobody else\'s', () => {
     expect(file('vans')).not.toContain('myRound.title');
     expect(file('my-round')).toContain('myRound.title');
     expect(file('my-round')).not.toContain('vans.title');
+  });
+  it('is small, though all eight languages are in it, and holds only the words it says', () => {
+    const tags = ['en-US', ...translations.languages.filter((tag) => tag !== 'en-US')];
+    expect(tags).toHaveLength(8);
+    for (const { client } of manifest.addOn.pages) {
+      const bytes = readFileSync(join(DIST, '..', client), 'utf8');
+      expect(statSync(join(DIST, '..', client)).size, client).toBeLessThan(PAGE_MAX_BYTES);
+      for (const tag of tags) expect(bytes, `${client} in ${tag}`).toContain(tag);
+      // Its styles and its markup are written on many lines, and shipped without the spaces in front of them.
+      expect(codeOf(bytes), client).not.toMatch(/\n {2,}\S/);
+    }
+    const phone = readFileSync(join(DIST, 'pages', 'my-round.js'), 'utf8');
+    for (const section of ['shared.office.', 'shared.setup.', 'setup.', 'vans.', 'day.']) expect(phone).not.toMatch(new RegExp(`["'\`]${section.replace('.', '\\.')}`));
+  });
+  it('loads the reading of a list with nothing but the list', () => {
+    expect(readFileSync(join(DIST, 'pages', 'import.js'), 'utf8')).toContain('contre remboursement');
+    for (const { client } of manifest.addOn.pages) if (!client.endsWith('/import.js')) expect(readFileSync(join(DIST, '..', client), 'utf8'), client).not.toContain('contre remboursement');
   });
   it('asks no phone where it is', () => {
     for (const path of built()) expect(readFileSync(path, 'utf8'), asRelative(path)).not.toMatch(/geolocation|getCurrentPosition|watchPosition/i);

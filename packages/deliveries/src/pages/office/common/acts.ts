@@ -10,6 +10,7 @@ import { Refusal, refusalOf, type Changed, type Ports, type Values } from './por
 import { dayFor, handoverIn, inOrder, itemIn, lastSaid, lateIn, placeOf, rides, roundIn, stopIn, takesBack, tryIn, type LateAct, type Round, type Said, type Shop, type Stop, type Van } from './rows.ts';
 import { inWindow, offOn, windowFor } from '../../../shared/days.ts';
 import type { Line } from './way.ts';
+import type { LeftAt, NoProof } from '../../../shared/doorstep.ts';
 import { ceilTo, dayAt, HOUR, iso, momentIn, onDay, timeAt } from './time.ts';
 
 /** Somebody else was there first: the row is no longer as this screen saw it. */
@@ -165,9 +166,15 @@ export function startOf(day: string, today: string, { zone, now }: When): number
   return day === today && now > eight ? ceilTo(now, 15) : eight;
 }
 
+/** The next number of a day. A round is called by it until somebody gives it a name. */
+export const nextNumber = (rounds: readonly Pick<Round, 'day' | 'number'>[], day: string): number => {
+  const there = rounds.filter((one) => one.day === day);
+  return Math.max(there.length, ...there.map((one) => one.number ?? 0)) + 1;
+};
+/** `name` is what somebody typed; empty where nobody did. */
 export async function newRound(ports: Ports, shop: Shop, rounds: readonly Round[], day: string, name: string, startsAt: number, wanted: { vanId?: string | null; driverId?: string | null; endsAt?: number; note?: string } = {}): Promise<Round> {
   const endsAt = wanted.endsAt ?? startsAt + ROUND_HOURS * HOUR;
-  const values = { day, name: name.slice(0, 80), starts_at: iso(startsAt), ends_at: iso(endsAt), ...(wanted.note === undefined || wanted.note === '' ? {} : { note: wanted.note }) };
+  const values = { day, name: orNull(name.slice(0, 80)), number: nextNumber(rounds, day), starts_at: iso(startsAt), ends_at: iso(endsAt), ...(wanted.note === undefined || wanted.note === '' ? {} : { note: wanted.note }) };
   const vanId = wanted.vanId === undefined ? (idleVan(shop, rounds, startsAt, endsAt)?.id ?? null) : wanted.vanId;
   const driverId = wanted.driverId ?? null;
   try {
@@ -179,7 +186,7 @@ export async function newRound(ports: Ports, shop: Shop, rounds: readonly Round[
   }
 }
 
-export type RoundChange = { name?: string; note?: string | null; vehicle_id?: string | null; driver_id?: string | null; starts_at?: string; ends_at?: string };
+export type RoundChange = { name?: string | null; note?: string | null; vehicle_id?: string | null; driver_id?: string | null; starts_at?: string; ends_at?: string };
 export const changeRound = (ports: Ports, round: Round, values: RoundChange): Promise<void> => change(ports, 'runs', round.id, values, round.state);
 /** Another start moves the end along: the van is away for as long as before. */
 export const startAt = (ports: Ports, round: Round, at: number): Promise<void> => changeRound(ports, round, { starts_at: iso(at), ends_at: iso(at + (round.endsAt - round.startsAt)) });
@@ -361,16 +368,19 @@ export interface Answer {
   kind: 'door' | 'neighbour' | 'left' | 'counter' | 'failed';
   byCustomer: boolean;
   toName: string;
+  leftAt?: LeftAt | null;
   leftWhere: string;
   reasonId: string | null;
   note: string;
+  noProof?: NoProof | null;
+  shortPaid?: boolean;
 }
 /** The last word on a stop in the round it is on, of one kind: what a new one corrects. */
 const lastOf = (said: readonly Said[], what: Said['what'], runId: string | null): Said | null => lastSaid(said.filter((one) => one.what === what && one.runId === runId));
 
 /** What became of a stop, entered by the office. An earlier word on it stays and is named as the one it corrects. */
 export async function answer(ports: Ports, stop: Stop, said: readonly Said[], given: Answer, at: number): Promise<void> {
-  const common = { stop_id: Number(stop.id), by_office: true, said_at: iso(at), note: orNull(given.note) };
+  const common = { stop_id: Number(stop.id), by_office: true, said_at: iso(at), note: orNull(given.note), no_proof: given.noProof ?? null };
   if (given.kind === 'failed') {
     const before = lastOf(said, 'try', stop.runId);
     await ports.create('tries', { ...common, reason_id: Number(given.reasonId), ...(before === null ? {} : { replaces_id: Number(before.id) }) });
@@ -382,7 +392,9 @@ export async function answer(ports: Ports, stop: Stop, said: readonly Said[], gi
     kind: given.kind,
     by_customer: given.kind === 'door' && given.byCustomer,
     to_name: (given.kind === 'door' && !given.byCustomer) || given.kind === 'neighbour' ? orNull(given.toName) : null,
+    left_at: given.kind === 'left' ? (given.leftAt ?? null) : null,
     left_where: given.kind === 'left' ? orNull(given.leftWhere) : null,
+    short_paid: given.shortPaid === true,
     ...(before === null ? {} : { replaces_id: Number(before.id) }),
   });
 }
@@ -413,7 +425,7 @@ export async function answerDoubt(ports: Ports, stop: Stop, given: Answer, at: n
 export async function wasDelivered(ports: Ports, stop: Stop): Promise<void> {
   const said = lastOf(await wordsOn(ports, stop), 'handover', stop.runId);
   if (said === null) throw new Meanwhile('stop');
-  await answerDoubt(ports, stop, { kind: said.kind as Answer['kind'], byCustomer: said.byCustomer, toName: said.toName, leftWhere: said.leftWhere, reasonId: null, note: said.note }, said.saidAt);
+  await answerDoubt(ports, stop, { kind: said.kind as Answer['kind'], byCustomer: said.byCustomer, toName: said.toName, leftAt: said.leftAt, leftWhere: said.leftWhere, reasonId: null, note: said.note, noProof: said.noProof, shortPaid: said.shortPaid }, said.saidAt);
 }
 
 /** What a driver's phone said too late is taken as true: the stop comes off the round it was given since, and is delivered, or not. `instead`: it counts in place of what was said before it. */
@@ -425,7 +437,8 @@ export async function believe(ports: Ports, shop: Shop, act: LateAct, stop: Stop
     await through(ports, stop, takeOff(stop));
     now = stopIn((await ports.get('stops', stop.id))!);
   }
-  const given: Answer = act.kind === 'try' ? { kind: 'failed', byCustomer: false, toName: '', leftWhere: '', reasonId: reasonIn(shop, act), note: act.words } : { kind: act.how as Answer['kind'], byCustomer: act.byCustomer, toName: act.toName, leftWhere: act.leftWhere, reasonId: null, note: '' };
+  const too = { note: act.words, noProof: act.noProof };
+  const given: Answer = act.kind === 'try' ? { kind: 'failed', byCustomer: false, toName: '', leftWhere: '', reasonId: reasonIn(shop, act), ...too } : { kind: act.how as Answer['kind'], byCustomer: act.byCustomer, toName: act.toName, leftAt: act.leftAt, leftWhere: act.leftWhere, reasonId: null, shortPaid: act.shortPaid, ...too };
   if (now.state !== 'delivered' || instead) await answer(ports, now, said, given, act.saidAt);
   await settle(ports, act);
 }

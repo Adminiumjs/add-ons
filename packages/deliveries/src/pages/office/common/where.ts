@@ -8,6 +8,7 @@ export const stopPath = (id: string): string => at('stop', id);
 export const notFinishedPath = (): string => at('not-finished');
 export const vansPath = (): string => at('vans');
 export const setupPath = (step?: string): string => (step === undefined ? at('setup') : at('setup', step));
+export const importPath = (): string => at('import');
 
 /** `/add-ons/deliveries/deliveries-round/12` is `['12']`. */
 export function useWhere(): readonly string[] {

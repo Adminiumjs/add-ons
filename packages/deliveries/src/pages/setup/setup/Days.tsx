@@ -1,4 +1,6 @@
 /** The days it goes out, the closed ones, fixed windows, and the postcodes it drives to. None of it has to be filled in. */
+import { colon, sentences } from '../../shared/marks.ts';
+import { roundName } from '../../shared/names.ts';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { zoneHere } from '../../../import/time.ts';
@@ -50,8 +52,7 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
         <h3>{t('setup.open', 'You deliver on')}</h3>
         <Week t={t} say={say} value={law.openDays} label={t('setup.open', 'You deliver on')} disabled={busy} onDays={(days) => days !== '' && void save({ open_days: days })} />
         <p>
-          {t('setup.open.why', 'A list you bring says which of its deliveries fall on another day, and what the next open one is.')}
-          {isShut ? ` ${t('setup.open.today', 'Today nothing goes out.')}` : ''}
+          {sentences(t, t('setup.open.why', 'A list you bring says which of its deliveries fall on another day, and what the next open one is.'), isShut ? t('setup.open.today', 'Today nothing goes out.') : '')}
         </p>
       </div>
       <div className="dvv-part">
@@ -62,7 +63,9 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
               <li key={one.id}>
                 <Icon name="calendar-x" />
                 <span className="dvv-grow dvv-any">
-                  <b>{say.day(one.day)}</b> <span className="dvv-mut">{one.name}</span>
+                  <b>{say.day(one.day)}</b> <span className="dvv-mut">
+                    <bdi>{one.name}</bdi>
+                  </span>
                 </span>
                 <IconBtn icon="trash-2" look="g" label={t('setup.closed.open', 'Open again on {day}', { day: say.day(one.day) })} disabled={busy} onClick={() => void run(() => dropRow(ports, 'closed_days', one.id)).then(saved)} />
               </li>
@@ -91,7 +94,7 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
             <div className="dvv-col" style={{ gap: 6, marginTop: 4 }}>
               {stands.loose.length === 0 ? null : (
                 <span className="dvv-row dvv-wrap">
-                  <span className="dvv-grow">{stands.loose.length === 1 ? t('setup.closed.loose.one', '1 delivery on no round yet. Its customer has been told nothing.') : t('setup.closed.loose', '{n} deliveries on no round yet. Their customers have been told nothing.', { n: say.number(stands.loose.length) })}</span>
+                  <span className="dvv-grow">{t('setup.closed.loose', '{n, plural, one {# delivery on no round yet. Its customer has been told nothing.} other {# deliveries on no round yet. Their customers have been told nothing.}}', { n: stands.loose.length })}</span>
                   {next === null ? null : (
                     <Btn look="p" disabled={busy} onClick={() => close(true)}>
                       {already ? t('setup.closed.move', 'Move to {day}', { day: say.day(next) }) : t('setup.closed.closeMove', 'Close, and move to {day}', { day: say.day(next) })}
@@ -102,9 +105,10 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
               {stands.rounds.map((round) => (
                 <span key={round.id}>
                   <To to={roundPath(round.id)} go={go}>
-                    {round.name === '' ? t('setup.round', 'Round') : round.name}
+                    <bdi>{roundName(t, round)}</bdi>
                   </To>
-                  : {round.state === 'planning' ? t('setup.closed.round', '{n} stops. Give them another day on the round.', { n: say.number(round.stops) }) : t('setup.closed.round.out', '{n} stops, and their customers know the time. It stays until you call it back.', { n: say.number(round.stops) })}
+                  {colon(t)}
+                  {round.state === 'planning' ? t('setup.closed.round', '{n, plural, one {# stop. Give it another day on the round.} other {# stops. Give them another day on the round.}}', { n: round.stops }) : t('setup.closed.round.out', '{n, plural, one {# stop, and its customer knows the time.} other {# stops, and their customers know the time.}} The round stays until you take it back.', { n: round.stops })}
                 </span>
               ))}
             </div>
@@ -160,7 +164,12 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
               <li key={one.id} className={one.active ? '' : 'off'}>
                 <Icon name="map" />
                 <span className="dvv-grow dvv-any">
-                  <b>{one.name}</b> <span className="dvv-mut">{one.codes}</span>
+                  <b>
+                    <bdi>{one.name}</bdi>
+                  </b>{' '}
+                  <span className="dvv-mut">
+                    <bdi dir="ltr">{one.codes}</bdi>
+                  </span>
                 </span>
                 {one.active ? one.days === '' || one.days === EVERY_DAY ? null : <Chip>{[...one.days].map((n) => say.weekday(`2027-03-0${n}`, 'short')).join(' ')}</Chip> : <span>{t('setup.unused', 'not in use')}</span>}
                 <Btn look="g" onClick={() => (clear(), setArea(one))}>
@@ -206,7 +215,7 @@ function AreaBox({ t, say, busy, trouble, area, onClose, onSave, onDrop }: BodyP
       <form onSubmit={save} noValidate>
         <div className="body">
           <Text label={t('setup.areas.name', 'Name')} value={typed.name} onText={(name) => setTyped((was) => ({ ...was, name }))} maxLength={80} autoFocus placeholder={t('setup.areas.such', 'North')} />
-          <Text area label={t('setup.areas.codes', 'Postcodes')} hint={t('setup.areas.codes.how', 'With commas between them. 3718* means all that begin so, 37190-37199 a row of them.')} value={typed.codes} onText={(codes) => setTyped((was) => ({ ...was, codes }))} maxLength={500} placeholder="37170, 3718*, 37190-37199" />
+          <Text area label={t('setup.areas.codes', 'Postcodes')} hint={t('setup.areas.codes.how', 'With commas between them. 3718* means all that begin so, 37190-37199 a row of them.')} value={typed.codes} onText={(codes) => setTyped((was) => ({ ...was, codes }))} maxLength={500} dir="ltr" placeholder="37170, 3718*, 37190-37199" />
           {odd.length === 0 ? null : <p className="dvv-in-danger">{t('setup.areas.odd', 'Not a postcode: {parts}', { parts: say.list(odd.slice(0, 5)) })}</p>}
           <div className="dvv-field">
             <span>{t('setup.areas.days', 'You drive there on')}</span>
@@ -227,7 +236,7 @@ function AreaBox({ t, say, busy, trouble, area, onClose, onSave, onDrop }: BodyP
               {t('setup.areas.drop', 'Take it away')}
             </Btn>
           )}
-          <Btn onClick={onClose}>{t('shared.setup.leave', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.setup.leave', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon="check" disabled={busy}>
             {t('shared.setup.save', 'Save')}
           </Btn>

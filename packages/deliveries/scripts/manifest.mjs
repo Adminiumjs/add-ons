@@ -10,7 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { jsonText } from '../../../scripts/words/folder.mjs';
-import { readManifest, syncedManifest } from '../../../scripts/words/manifest-words.mjs';
+import { labelMaps, readManifest, syncedManifest } from '../../../scripts/words/manifest-words.mjs';
 import { manifest } from '../src/manifest/index.ts';
 import { REASONS } from '../src/manifest/seeds.ts';
 
@@ -33,6 +33,8 @@ export function written() {
     folder[tag] = words;
     out[path] = jsonText(words);
   }
+  // Every label in every language there is: the sync afterwards only keeps languages a label already has.
+  for (const map of labelMaps(made)) for (const tag of languages) if (tag !== 'en-US' && folder[tag][map['en-US']] !== undefined) map[tag] ??= folder[tag][map['en-US']];
   out['manifest.json'] = syncedManifest(`${JSON.stringify(made, null, 2)}\n`, folder);
   return out;
 }

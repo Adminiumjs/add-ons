@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { comma } from '../shared/marks.ts';
 import { clockOf } from './clock.ts';
 import type { QueueLine } from './kept/offline.ts';
 import { CallOffice, End, Icon, N, Own, Press, Refuse, Say, Screen } from './parts.tsx';
 import { to } from './paths.ts';
 import { metaOf } from './round.ts';
 import type { Driver } from './use-driver.ts';
+import { lineWords } from './words.ts';
 
 const waits = (line: QueueLine): boolean => line.state === 'waiting' || line.state === 'sending';
 const spokenAt = (line: QueueLine): number => {
@@ -36,13 +38,14 @@ export function NotTaken({ t, driver, lines }: { t: AddOnTranslate; driver: Driv
     <div className="drv-say danger" role="alert">
       <Icon name="circle-x" size={23} />
       <div className="drv-grow drv-col" style={{ gap: 10 }}>
-        <b>{lines.length === 1 ? t('myRound.not.one', '1 was not taken') : t('myRound.not.many', '{n} were not taken', { n: lines.length })}</b>
+        <b>{t('myRound.not.many', '{n, plural, one {# was not taken} other {# were not taken}}', { n: lines.length })}</b>
         {lines.map((line) => (
           <div key={line.id}>
-            <N>{clockOf(spokenAt(line), driver.locale)}</N> <b>{metaOf(line).words}</b>
+            <N>{clockOf(spokenAt(line), driver.locale)}</N> <b>{lineWords(t, line, driver.reason)}</b>
             {metaOf(line).n === undefined ? null : (
               <span>
-                , {metaOf(line).n} · <Own>{metaOf(line).who}</Own>
+                {comma(t)}
+                {metaOf(line).n} · <Own>{metaOf(line).who}</Own>
               </span>
             )}
             <br />
@@ -106,8 +109,8 @@ export function Waiting({ t, driver, over }: { t: AddOnTranslate; driver: Driver
       {n === 0 ? back : (
         <>
           <div>
-            <h2 className="drv-big">{sending ? t('myRound.wait.sending', 'Sending, one after the other') : n === 1 ? t('myRound.off.one', '1 thing waits on this phone.') : t('myRound.off.many', '{n} things wait on this phone.', { n })}</h2>
-            <p style={{ marginTop: 8 }}>{sending ? t('myRound.wait.open', '{n} of {all} are sent. Keep this page open if you can.', { n: shown.filter((line) => line.state === 'sent').length, all: shown.length }) : t('myRound.wait.lost', 'Nothing is lost. They are sent by themselves as soon as there is a connection.')}</p>
+            <h2 className="drv-big">{sending ? t('myRound.wait.sending', 'Sending, one after the other') : t('myRound.off.many', '{n, plural, one {# thing waits on this phone.} other {# things wait on this phone.}}', { n })}</h2>
+            <p style={{ marginTop: 8 }}>{sending ? t('myRound.wait.open', '{n, plural, one {# of {all} is sent.} other {# of {all} are sent.}} Keep this page open if you can.', { n: shown.filter((line) => line.state === 'sent').length, all: shown.length }) : t('myRound.wait.lost', 'Nothing is lost. They are sent by themselves as soon as there is a connection.')}</p>
           </div>
           {phone.acts.kept() === 'memory' ? <Say tone="warn" icon="triangle-alert" title={t('myRound.wait.memory', 'This browser keeps nothing.')}>{t('myRound.wait.memoryHow', 'Leave this page open until all is sent.')}</Say> : null}
           {full ? (
@@ -117,7 +120,7 @@ export function Waiting({ t, driver, over }: { t: AddOnTranslate; driver: Driver
           ) : null}
           <ol className="drv-card" style={{ padding: '2px 14px' }}>
             {shown.map((line, at) => {
-              const { n: number, who, bytes, words } = metaOf(line);
+              const { n: number, who, bytes } = metaOf(line);
               const photo = line.kind === 'picture';
               const state = line.state === 'sent' ? 'sent' : line.state === 'sending' && !phone.offline ? 'sending' : 'waiting';
               return (
@@ -126,7 +129,7 @@ export function Waiting({ t, driver, over }: { t: AddOnTranslate; driver: Driver
                     <N>{clockOf(spokenAt(line), locale)}</N>
                   </b>
                   <div>
-                    <b>{photo ? (line.op.values?.['kind'] === 'signature' ? t('myRound.wait.signature', 'Signature') : t('myRound.wait.photo', 'Photo, {size} MB', { size: new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(Math.max(0.1, (bytes ?? 0) / 1_000_000)) })) : words}</b>
+                    <b>{photo ? (line.op.values?.['kind'] === 'signature' ? t('myRound.wait.signature', 'Signature') : t('myRound.wait.photo', 'Photo, {size} MB', { size: new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(Math.max(0.1, (bytes ?? 0) / 1_000_000)) })) : lineWords(t, line, driver.reason)}</b>
                     {number === undefined ? null : (
                       <>
                         <br />
@@ -203,7 +206,9 @@ export function Result({ t, driver, lineId, stop, onCorrect, onClose }: { t: Add
         <Icon name={state === 'sent' ? 'circle-check' : state === 'not' ? 'circle-x' : 'smartphone'} size={27} className={`drv-${tone}`} />
         <div className="drv-grow">
           <b>
-            {metaOf(line).words}, <N>{clockOf(spokenAt(line), driver.locale)}</N>
+            {lineWords(t, line, driver.reason)}
+            {comma(t)}
+            <N>{clockOf(spokenAt(line), driver.locale)}</N>
           </b>
           <br />
           <b className={`drv-${tone}`}>{state === 'sent' ? t('myRound.result.saved', 'Saved') : state === 'not' ? whyWords(t, line, driver.locale) : state === 'kept' ? t('myRound.result.kept', 'Kept on this phone, not sent yet') : t('myRound.wait.now', 'Sending …')}</b>

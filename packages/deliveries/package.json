@@ -13,18 +13,13 @@
   },
   "homepage": "https://adminium.dev/marketplace",
   "bugs": "https://github.com/Adminiumjs/add-ons/issues",
-  "files": [
-    "dist",
-    "translations",
-    "manifest.json",
-    "TRADEMARKS.md",
-    "README.md",
-    "LICENSE"
-  ],
   "scripts": {
-    "build": "node scripts/manifest.mjs && node ../../scripts/words/sync.mjs && tsc -b && vite build",
+    "manifest": "node scripts/manifest.mjs",
+    "words": "node scripts/page-strings.mjs",
+    "build": "node scripts/page-strings.mjs && node scripts/manifest.mjs && node ../../scripts/words/sync.mjs && tsc -b && vite build",
     "typecheck": "tsc -b --force",
-    "test": "vitest run"
+    "test": "vitest run",
+    "contract": "vitest run --config vitest.contract.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0"

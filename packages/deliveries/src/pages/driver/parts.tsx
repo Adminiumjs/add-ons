@@ -1,7 +1,8 @@
 /** The phone's own parts: buttons, notes, choices, fields and the frame with its foot. All large enough for a thumb in a glove. */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { lucideByName, useNavigate, type AddOnTranslate } from '../shared/host.ts';
+import { addressComma, bracketed } from '../shared/marks.ts';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { clockOf, windowOf } from './clock.ts';
 import { Look } from './look.tsx';
@@ -10,9 +11,11 @@ import { MY, to } from './paths.ts';
 import { type Goods, type Stop } from './round.ts';
 import type { Driver } from './use-driver.ts';
 
+/** Signs that point somewhere: the other way round where the page runs from right to left. */
+const FLIPS = new Set(['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right', 'undo-2', 'navigation']);
 export function Icon({ name, size = 22, className }: { name: string; size?: number; className?: string }): ReactNode {
   const Shape = lucideByName(name) as (props: { size?: number; className?: string | undefined; 'aria-hidden'?: boolean }) => ReactNode;
-  return <Shape size={size} className={className} aria-hidden />;
+  return <Shape size={size} className={[className, FLIPS.has(name) ? 'drv-flip' : ''].filter(Boolean).join(' ') || undefined} aria-hidden />;
 }
 /** Figures and times, which always read from left to right. */
 export const N = ({ children }: { children: ReactNode }): ReactNode => (
@@ -87,7 +90,7 @@ export function DoNotDeliver({ t, at }: { t: AddOnTranslate; at: string }): Reac
       <Icon name="octagon-x" size={30} />
       <div>
         <div className="drv-big">{t('myRound.recalled.title', 'Do not deliver')}</div>
-        <p style={{ fontWeight: 600, marginTop: 4 }}>{at === '' ? t('myRound.recalled.back', 'The shop took this back. Bring it along.') : t('myRound.recalled.backAt', 'The shop took this back at {time}. Bring it along.', { time: at })}</p>
+        <p style={{ fontWeight: 600, marginTop: 4 }}>{at === '' ? t('myRound.recalled.back', 'The shop called this back. Bring it along.') : t('myRound.recalled.backAt', 'The shop called this back at {time}. Bring it along.', { time: at })}</p>
       </div>
     </div>
   );
@@ -148,7 +151,7 @@ export const Bad = ({ id, children }: { id?: string; children: ReactNode }): Rea
 
 /** How many of something, without needless places. */
 export const amountOf = (value: number, locale: string): string => new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value);
-export function Items({ goods, locale }: { goods: readonly Goods[]; locale: string }): ReactNode {
+export function Items({ t, goods, locale }: { t: AddOnTranslate; goods: readonly Goods[]; locale: string }): ReactNode {
   return (
     <ul className="drv-items">
       {goods.map((one) => (
@@ -158,7 +161,7 @@ export function Items({ goods, locale }: { goods: readonly Goods[]; locale: stri
           </b>
           <span>
             <Own>{one.name}</Own>
-            {one.unit === '' ? null : <> ({one.unit})</>}
+            {one.unit === '' ? null : <> <Own>{bracketed(t, one.unit)}</Own></>}
           </span>
         </li>
       ))}
@@ -166,36 +169,23 @@ export function Items({ goods, locale }: { goods: readonly Goods[]; locale: stri
   );
 }
 
-/** An address as it is read aloud: the street, then where that is. */
+/** An address as it is read aloud: the street, then where that is. One piece, so that its commas and its numbers stay where they belong. */
 export function Address({ stop, whole }: { stop: Stop; whole?: boolean }): ReactNode {
   const town = [whole === true ? stop.postcode : '', stop.town].filter(Boolean).join(' ');
+  const lines = [stop.line1, whole === true ? stop.line2 : '', town].filter(Boolean);
   return (
-    <>
-      <Own>{stop.line1}</Own>
-      {whole === true ? (
-        <>
-          {stop.line2 === '' ? null : (
-            <>
-              ,<br />
-              <Own>{stop.line2}</Own>
-            </>
-          )}
-          {town === '' ? null : (
-            <>
-              ,<br />
-              <Own>{town}</Own>
-            </>
-          )}
-        </>
-      ) : town === '' ? null : (
-        <>
-          , <Own>{town}</Own>
-        </>
-      )}
-    </>
+    <Own>
+      {lines.map((line, at) => (
+        <Fragment key={at}>
+          {line}
+          {at === lines.length - 1 ? null : addressComma(lines)}
+          {at === lines.length - 1 || whole !== true ? null : <br />}
+        </Fragment>
+      ))}
+    </Own>
   );
 }
-export const Window = ({ stop, locale }: { stop: Stop; locale: string }): ReactNode => (stop.from === null && stop.to === null ? null : <N>{windowOf(stop.from, stop.to, locale)}</N>);
+export const Window = ({ stop, locale }: { stop: Stop; locale: string }): ReactNode => (stop.from === null && stop.to === null ? null : <span className="drv-n">{windowOf(stop.from, stop.to, locale)}</span>);
 
 /* ── the frame ─────────────────────────────────────────────────────────── */
 
@@ -274,7 +264,7 @@ export function Screen({ t, driver, title, sub, back = MY, top, foot, over, quie
             <button type="button" className="drv-bare drv-strip" onClick={() => void go({ to: to.waiting })}>
               <Icon name="wifi-off" size={21} />
               <span className="drv-grow">
-                <b>{t('myRound.off.none', 'No connection.')}</b> {waiting === 0 || quiet === true ? null : waiting === 1 ? t('myRound.off.one', '1 thing waits on this phone.') : t('myRound.off.many', '{n} things wait on this phone.', { n: waiting })} {quiet === true ? null : t('myRound.off.asOf', 'List as of {time}.', { time: clockOf(asOf, locale) })}
+                <b>{t('myRound.off.none', 'No connection.')}</b> {waiting === 0 || quiet === true ? null : t('myRound.off.many', '{n, plural, one {# thing waits on this phone.} other {# things wait on this phone.}}', { n: waiting })} {quiet === true ? null : t('myRound.off.asOf', 'List as of {time}.', { time: clockOf(asOf, locale) })}
               </span>
               {quiet === true ? null : <Icon name="chevron-right" size={21} />}
             </button>

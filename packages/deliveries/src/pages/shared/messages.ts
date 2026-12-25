@@ -8,11 +8,16 @@
  * adds to what another screen of it registered before.
  */
 import { registerMessages, type AddOnTranslate } from './host.ts';
+import { kept, oneKindOfDigits, rightToLeft } from './marks.ts';
 import type { InEveryLanguage } from '../strings/index.ts';
 
 /** The translator for a screen that shows these sections, in every language shipped. */
 export function wordsFor(...sections: readonly InEveryLanguage[]): AddOnTranslate {
   const bundles: Record<string, Record<string, string>> = {};
   for (const section of sections) for (const [tag, words] of Object.entries(section)) bundles[tag] = { ...(bundles[tag] ?? {}), ...words };
-  return registerMessages('deliveries', bundles);
+  const own = registerMessages('deliveries', bundles);
+  return (key, fallback, args) => {
+    if (!rightToLeft()) return own(key, fallback, args);
+    return oneKindOfDigits(own(key, fallback, args === undefined ? undefined : Object.fromEntries(Object.entries(args).map(([name, value]) => [name, typeof value === 'string' ? kept(value) : value]))));
+  };
 }

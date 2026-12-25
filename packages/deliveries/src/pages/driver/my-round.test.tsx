@@ -201,19 +201,19 @@ describe('at a door', () => {
   it('money at the door that is not enough is written down for the office', async () => {
     phone.newRound();
     await open('/round/1/stop/13');
-    expect(text()).toContain('Open: €38.40');
+    expect(text()).toContain('Still to collect: €38.40');
     expect(text()).toContain('Drive there opens your map app.');
     await press('Hand over');
     await press('Not enough money, or a note');
     await press('Did not pay all of it');
-    await type('A note for the office', 'Did not pay all of it. Paid 20');
+    await type('A note for the office', 'Paid 20');
     await press('Now: who took it?');
     await press('Café Morgenrot took it');
-    expect(table('handovers')[0]).toMatchObject({ note: 'Did not pay all of it. Paid 20' });
+    expect(table('handovers')[0]).toMatchObject({ short_paid: true, note: 'Paid 20' });
     // Somebody else took it than was pressed: the money is still not all there.
     await press('Wrong? Correct it');
     await press('At the counter');
-    expect(table('handovers')[1]).toMatchObject({ kind: 'counter', note: 'Did not pay all of it. Paid 20' });
+    expect(table('handovers')[1]).toMatchObject({ kind: 'counter', short_paid: true, note: 'Paid 20' });
   });
 
   it('a shop that shows drivers no amounts shows none', async () => {
@@ -242,7 +242,7 @@ describe('at a door', () => {
     await open('/round/1/stop/11/hand');
     await press('Anna Berger took it');
     await press('They cannot sign');
-    expect(table('handovers')[0]).toMatchObject({ note: 'No signature: they could not sign' });
+    expect(table('handovers')[0]).toMatchObject({ no_proof: 'cannot_sign' });
   });
 
   it('left somewhere, with a photo', async () => {
@@ -257,7 +257,7 @@ describe('at a door', () => {
     await act(async () => void fireEvent.change(input, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } }));
     await settle();
     await press('Save');
-    expect(table('handovers')).toMatchObject([{ kind: 'left', left_where: 'Garage door' }]);
+    expect(table('handovers')).toMatchObject([{ kind: 'left', left_at: 'garage' }]);
     await waitFor(() => expect(table('proofs')).toHaveLength(1));
   });
 
@@ -275,7 +275,7 @@ describe('at a door', () => {
     await type('Where exactly?', 'On the shelf');
     await press('Save');
     expect(table('stop_items')[0]).toMatchObject({ short: 1, damaged: 0 });
-    expect(table('handovers')).toMatchObject([{ kind: 'left', left_where: 'Shed, On the shelf', note: 'The gate was open' }]);
+    expect(table('handovers')).toMatchObject([{ kind: 'left', left_at: 'shed', left_where: 'On the shelf', note: 'The gate was open' }]);
   });
 
   it('a photo taken before the page was closed is still there', async () => {
@@ -290,7 +290,7 @@ describe('at a door', () => {
     await settle();
     expect(text()).toContain('Your photo is here. Go on?');
     await press('Go on');
-    expect(table('handovers')).toMatchObject([{ left_where: 'Shed' }]);
+    expect(table('handovers')).toMatchObject([{ left_at: 'shed' }]);
   });
 
   it('without a photo the office reads why, and a shop may ask for a note instead', async () => {
@@ -300,7 +300,7 @@ describe('at a door', () => {
     await press('Go on without a photo');
     await pick('It is too dark');
     await press('Save');
-    expect(table('handovers')[0]).toMatchObject({ note: 'No photo: It is too dark' });
+    expect(table('handovers')[0]).toMatchObject({ left_at: 'terrace', no_proof: 'dark' });
     cleanup();
     forgetLists();
     phone.newRound('out', { proof_left: 'note' });
@@ -308,7 +308,7 @@ describe('at a door', () => {
     await press('Terrace');
     await type('Where exactly?', 'Behind the rain barrel');
     await press('Save');
-    expect(table('handovers')[0]).toMatchObject({ left_where: 'Terrace, Behind the rain barrel' });
+    expect(table('handovers')[0]).toMatchObject({ left_at: 'terrace', left_where: 'Behind the rain barrel' });
   });
 
   it('could not deliver: a reason first, and a photo where the reason asks for one', async () => {
@@ -334,7 +334,7 @@ describe('at a door', () => {
     await open('/round/1/stop/11/hand');
     await changed(() => Object.assign(table('stops')[0]!, { recalled: true, changed_at: '2027-03-11T12:41:00Z' }));
     const band = screen.getByRole('dialog', { name: 'Do not deliver' });
-    expect(band.textContent).toMatch(/The shop took this back at \d\d:41\. Bring it along\./);
+    expect(band.textContent).toMatch(/The shop called this back at \d\d:41\. Bring it along\./);
     await press('Seen');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(text()).toContain('In the van for this stop');
@@ -432,7 +432,7 @@ describe('before and after', () => {
     expect(text()).toContain('All stops are done');
     await press('Finish round');
     expect(text()).toMatch(/3 delivered ?1 not delivered/);
-    expect(text()).toMatch(/These come back with you2 Box/);
+    expect(text()).toMatch(/These come back with you2 × Box/);
     await line('off');
     await press('Finish round');
     expect(text()).toContain('1 thing is still being sent. Keep the phone on.');

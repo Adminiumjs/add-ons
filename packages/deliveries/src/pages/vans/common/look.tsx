@@ -63,7 +63,7 @@ textarea.dvv-in{padding:8px 12px;min-height:64px;resize:vertical}
 
 .dvv-due{display:flex;align-items:center;gap:14px;padding:16px 20px}.dvv-due>svg{flex-shrink:0}.dvv-due b{display:block;font-size:16px;line-height:1.45}
 .dvv-due.warn>svg{color:var(--warn)}.dvv-due.danger>svg{color:var(--danger)}
-.dvv-table{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.42fr) minmax(0,.85fr)}
+.dvv-table{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.42fr) max-content}
 .dvv-table>[role=row]{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:start;padding:12px 20px;column-gap:16px;border-top:1px solid var(--border)}
 .dvv-table>[role=row]:first-child{border-top:0;background:var(--surface-2);border-radius:14px 14px 0 0;color:var(--fg-muted);font-size:12.5px;padding-block:8px;border-bottom:1px solid var(--border-strong);margin-bottom:-1px}
 .dvv-table .cell{min-width:0}.dvv-table .cell>b{display:block;font-weight:700}
@@ -131,6 +131,8 @@ textarea.dvv-in{padding:8px 12px;min-height:64px;resize:vertical}
 .dvv-bar{height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden}.dvv-bar>span{display:block;height:100%;background:var(--accent);transition:width .2s}
 .dvv-narrow .dvv-list>li{flex-wrap:wrap}.dvv-narrow .dvv-list>li{gap:4px 9px}.dvv-narrow .dvv-list>li>.dvv-grow{min-width:92px}.dvv-narrow .dvv-list>li>.dvv-btn.g{padding:0 4px;color:var(--accent)}
 .dvv-narrow .dvv-two{grid-template-columns:minmax(0,1fr)}
+.dvv-was{align-items:flex-start}.dvv-narrow .dvv-was{display:grid;grid-template-columns:17px minmax(0,1fr);gap:4px 10px}.dvv-narrow .dvv-was>.dvv-btn{grid-column:2;justify-self:start;padding:0;color:var(--accent)}
+.dvv-narrow .dvv-note{flex-wrap:wrap}.dvv-narrow .dvv-note>.dvv-grow{flex-basis:170px}.dvv-narrow .dvv-note>.dvv-btn:not(.i){margin-inline-start:26px}
 .dvv-touch .dvv-btn,.dvv-touch .dvv-sel select,.dvv-touch .dvv-in{min-height:44px}.dvv-touch .dvv-btn.i{width:44px}.dvv-touch .dvv-either label{min-height:42px}.dvv-touch .dvv-week label{height:44px}.dvv-touch .dvv-days button{width:40px;height:42px}
 @media (pointer:coarse){.dvv-in,.dvv-sel select{font-size:16px!important}}
 [dir="rtl"] .dvv-flip{transform:scaleX(-1)}

@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import type { AddOnTranslate, DataError } from '../../shared/host.ts';
+import { joined, sentences, stop as ended } from '../../shared/marks.ts';
 import { findStops } from '../common/load.ts';
 import { Look } from '../common/look.tsx';
 import { Empty, Icon, Num, Refused, StopChip, useSize } from '../common/parts.tsx';
@@ -16,8 +17,8 @@ import { usePorts } from '../common/use-ports.ts';
 export function answerFor(t: AddOnTranslate, say: Say, stop: Stop): string {
   const outcome = outcomeOf(t, null, stop, say.locale);
   const at = stop.endedAt === null ? '' : say.moment(stop.endedAt);
-  if (stop.state === 'delivered') return [outcome, at].filter((words) => words !== '').join(', ');
-  if (stop.state === 'failed') return [outcome, at].filter((words) => words !== '').join(', ') + (stop.againOn === null ? `. ${t('where.noNewDay', 'It has no new day yet.')}` : `. ${t('where.again', 'It comes again on {day}.', { day: say.day(stop.againOn) })}`);
+  if (stop.state === 'delivered') return joined(t, outcome, at);
+  if (stop.state === 'failed') return sentences(t, joined(t, outcome, at) + ended(t), stop.againOn === null ? t('where.noNewDay', 'It has no new day yet.') : t('where.again', 'It comes again on {day}.', { day: say.day(stop.againOn) }));
   if (stop.state === 'cancelled' || stop.state === 'withdrawn' || stop.stage === 'stopped') return t('where.notComing', 'It is not being delivered.');
   const day = stop.runDay ?? stop.againOn;
   if (stop.state === 'in_doubt') return t('where.checking', 'It is not delivered yet. The shop is asking the driver.');

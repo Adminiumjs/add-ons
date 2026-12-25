@@ -81,7 +81,7 @@ export function Compare({ t, say, line, ids, depot, busy, onTake, onLeave }: { t
         <Btn look="p" icon="check" disabled={busy} autoFocus onClick={onTake}>
           {t('round.take', 'Take it')}
         </Btn>
-        <Btn onClick={onLeave}>{t('shared.office.cancel', 'Leave it')}</Btn>
+        <Btn onClick={onLeave}>{t('shared.office.cancel', 'Go back')}</Btn>
         <span className="dvo-mut dvo-grow" style={{ minWidth: 220 }}>
           {t('round.estimate', 'An estimate from straight lines, with {minutes} minutes at each door.', { minutes: say.number(DOOR_MINUTES) })}
         </span>

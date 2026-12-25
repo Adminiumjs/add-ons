@@ -61,7 +61,7 @@ export const roles: Doc[] = [
       ...all('addresses', 'read', 'read_pii', 'create', 'update', 'delete'),
       ...all('messages', 'read', 'read_pii', 'delete'),
       ...all('stop_receipts', 'read'),
-      ...pages('deliveries-day', 'deliveries-round', 'deliveries-stop', 'deliveries-not-finished', 'deliveries-vans', 'deliveries-setup', 'deliveries-my-round', 'deliveries-where'),
+      ...pages('deliveries-day', 'deliveries-round', 'deliveries-stop', 'deliveries-not-finished', 'deliveries-vans', 'deliveries-setup', 'deliveries-import', 'deliveries-my-round', 'deliveries-where'),
     ],
     limits: { stops: { writable: [...PLANNER_WRITES_OF_A_STOP], creatable: [...PLANNER_WRITES_OF_A_STOP, 'import_key'] } },
   },
@@ -91,7 +91,7 @@ export const roles: Doc[] = [
       vehicle_faults: { readable: ['vehicle_id', 'text', 'photo', 'stops_use', 'state', 'raised_name', 'fixed_at', 'fixed_name', 'fixed_note', 'created_at'], creatable: ['vehicle_id', 'text', 'photo', 'stops_use'] },
       runs: {
         rows: both({ reach: 'own', by: 'driver_id', while: { column: 'state', in: ['ready', 'out', 'done'] } }),
-        readable: ['day', 'name', 'vehicle_id', 'driver_id', 'starts_at', 'ends_at', 'state', 'note', 'released_at', 'left_at', 'back_at', 'left_said_at', 'back_said_at', 'stops_all', 'stops_open', 'stops_done', 'stops_failed', 'may_end'],
+        readable: ['day', 'name', 'number', 'vehicle_id', 'driver_id', 'starts_at', 'ends_at', 'state', 'note', 'released_at', 'left_at', 'back_at', 'left_said_at', 'back_said_at', 'stops_all', 'stops_open', 'stops_done', 'stops_failed', 'may_end'],
         writable: ['state', 'left_said_at', 'back_said_at'],
       },
       stops: {
@@ -106,13 +106,13 @@ export const roles: Doc[] = [
       },
       handovers: {
         rows: { read: { reach: 'own', via: 'run_id', by: 'driver_id' } },
-        readable: ['stop_id', 'run_id', 'kind', 'by_customer', 'to_name', 'left_where', 'note', 'replaces_id', 'said_at', 'received_at', 'by_name'],
-        creatable: ['stop_id', 'kind', 'by_customer', 'to_name', 'left_where', 'note', 'replaces_id', 'said_at'],
+        readable: ['stop_id', 'run_id', 'kind', 'by_customer', 'to_name', 'left_at', 'left_where', 'note', 'no_proof', 'short_paid', 'replaces_id', 'said_at', 'received_at', 'by_name'],
+        creatable: ['stop_id', 'kind', 'by_customer', 'to_name', 'left_at', 'left_where', 'note', 'no_proof', 'short_paid', 'replaces_id', 'said_at'],
       },
       tries: {
         rows: { read: { reach: 'own', via: 'run_id', by: 'driver_id' } },
-        readable: ['stop_id', 'run_id', 'reason_id', 'note', 'replaces_id', 'said_at', 'received_at', 'by_name'],
-        creatable: ['stop_id', 'reason_id', 'note', 'replaces_id', 'said_at'],
+        readable: ['stop_id', 'run_id', 'reason_id', 'note', 'no_proof', 'replaces_id', 'said_at', 'received_at', 'by_name'],
+        creatable: ['stop_id', 'reason_id', 'note', 'no_proof', 'replaces_id', 'said_at'],
       },
       proofs: {
         rows: { read: { reach: 'own' } },
@@ -122,7 +122,7 @@ export const roles: Doc[] = [
       late_acts: {
         rows: { read: { reach: 'own', by: 'by_id' } },
         readable: ['stop_ref', 'run_ref', 'kind', 'said_at', 'why', 'state', 'received_at'],
-        creatable: ['stop_ref', 'run_ref', 'kind', 'words', 'how', 'by_customer', 'to_name', 'left_where', 'reason_ref', 'why', 'said_at'],
+        creatable: ['stop_ref', 'run_ref', 'kind', 'words', 'how', 'by_customer', 'to_name', 'left_at', 'left_where', 'no_proof', 'short_paid', 'reason_ref', 'why', 'said_at'],
       },
     },
   },

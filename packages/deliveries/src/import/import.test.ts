@@ -1,10 +1,13 @@
 /** Lists as strangers write them, as a table: what stands in the file, and what becomes of it. */
+import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
+import translations from '../../translations/index.json' with { type: 'json' };
+
 import { against, counted, daysOf, leftOut, needsLook, rowsOf, shortOf, type Known, type Row } from './check.ts';
 import { amountOf, codeTown, countryOf, dayOf, decimalOf, doorOf, mailOf, orderOf, phoneOf, pointIn, postcodeOf, spanOf, thingsOf, tidy, windowOf } from './clean.ts';
-import { assigned, headed, kindOf, letterOf, meantBy } from './columns.ts';
+import { alsoCalled, assigned, headed, kindOf, letterOf, meantBy } from './columns.ts';
 import { FileRefused, openList } from './file.ts';
 import { lettersOf, onceWritten } from './letters.ts';
 import { linesOf } from './table.ts';
@@ -525,5 +528,24 @@ describe('an order that may be here already', () => {
   it.each(cases)('%s', (_what, list, doing, out, before) => {
     const said = against(row!, list);
     expect([said.doing, said.out?.code, said.before === true]).toEqual([doing, out, before]);
+  });
+});
+
+describe('a list made after the names this page gives its columns', () => {
+  const wordsOf = (tag: string): Record<string, string> => JSON.parse(readFileSync(new URL(`../../translations/staff/${tag}.json`, import.meta.url), 'utf8')) as Record<string, string>;
+  const tags = ['en-US', ...translations.languages.filter((tag) => tag !== 'en-US')];
+  it('is read in all eight languages, each column as what it is called', () => {
+    expect(tags).toHaveLength(8);
+    for (const tag of tags) alsoCalled(wordsOf(tag));
+    for (const tag of tags) {
+      const named = Object.entries(wordsOf(tag)).filter(([key]) => key.startsWith('setup.field.'));
+      expect(named.length, tag).toBeGreaterThan(20);
+      // The French "Nom" is a family name beside "Prénom" and the whole name without it.
+      const wrong = named.filter(([key, name]) => meantBy(name)?.field !== key.slice('setup.field.'.length) && !(tag === 'fr-FR' && name === 'Nom')).map(([key, name]) => `${key} ${name}`);
+      expect(wrong, tag).toEqual([]);
+    }
+  });
+  it('a French list with a "Nom" and no "Prénom" has the whole name in it', () => {
+    expect(headed([['Nom', 'Adresse', 'Code postal', 'Ville'], ['Anna Roth', 'Rue des Lilas 4', '37170', 'Uslar']].map((cells, at) => ({ no: at + 1, cells }))).mapping).toContain('name');
   });
 });

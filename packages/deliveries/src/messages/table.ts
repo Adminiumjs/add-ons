@@ -29,7 +29,7 @@ export const messages: Doc = {
     choice('status', 'State', { queued: 'Waiting', sent: 'Sent', failed: 'Failed', skipped: 'Not sent' }, { default: 'queued' }),
     fk('stop_id', 'Stop', 'stops', empty),
     fk('run_id', 'Round', 'runs', empty),
-    text('to_email', 'To', 254, personal()),
+    text('to_email', 'Sent to', 254, personal()),
     text('to_phone', 'To, by text', 40, personal()),
     text('language', 'Language', 12, empty),
     moment('due', 'Goes at', empty),

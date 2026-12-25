@@ -1,4 +1,5 @@
 /** A new driver: by mail, or somebody who signs in here already. */
+import { joined } from '../../shared/marks.ts';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Btn, Icon, Note, Over, Pick, Refused, Text } from '../../vans/common/parts.tsx';
@@ -98,13 +99,13 @@ export function InviteBox({ t, ports, data, busy, trouble, run, sayIt, waiting, 
             {waiting !== undefined ? null : (
               <div className="dvv-two">
                 <Text label={t('setup.driver.name', 'Name')} value={typed.name} onText={set('name')} maxLength={120} autoFocus />
-                <Text label={t('setup.driver.phone', 'Phone')} value={typed.phone} onText={set('phone')} maxLength={40} inputMode="tel" />
+                <Text label={t('setup.driver.phone', 'Phone')} value={typed.phone} onText={set('phone')} maxLength={40} inputMode="tel" dir="ltr" />
               </div>
             )}
             {trouble === null ? null : <Refused title={trouble} />}
           </div>
           <footer>
-            <Btn onClick={onClose}>{t('shared.setup.leave', 'Leave it')}</Btn>
+            <Btn onClick={onClose}>{t('shared.setup.leave', 'Go back')}</Btn>
             {waiting !== undefined ? null : (
               <Btn look="p" type="submit" icon="check" disabled={busy || typed.name.trim() === ''}>
                 {t('shared.setup.save', 'Save')}
@@ -152,16 +153,16 @@ export function InviteBox({ t, ports, data, busy, trouble, run, sayIt, waiting, 
           {way === 'mail' ? (
             <div className="dvv-two">
               <Text label={t('setup.driver.name', 'Name')} value={typed.name} onText={set('name')} maxLength={120} autoFocus />
-              <Text label={t('setup.driver.email', 'Mail address')} type="email" value={typed.email} onText={set('email')} maxLength={254} inputMode="email" />
-              <Text wide label={t('setup.driver.phoneIf', 'Phone, if you like')} hint={t('setup.driver.phoneWhy', 'Only the office sees it, to reach them on the way.')} value={typed.phone} onText={set('phone')} maxLength={40} inputMode="tel" />
+              <Text label={t('setup.driver.email', 'Mail address')} type="email" value={typed.email} onText={set('email')} maxLength={254} inputMode="email" dir="ltr" />
+              <Text wide label={t('setup.driver.phoneIf', 'Phone, if you like')} hint={t('setup.driver.phoneWhy', 'Only the office sees it, to reach them on the way.')} value={typed.phone} onText={set('phone')} maxLength={40} inputMode="tel" dir="ltr" />
             </div>
           ) : (
             <div className="dvv-two">
               <label className="dvv-field">
                 <span>{t('setup.way.who', 'Who?')}</span>
-                <Pick label={t('setup.way.who', 'Who?')} value={who} options={[{ value: '', label: t('setup.way.choose', 'Choose') }, ...could.map((one) => ({ value: one.id, label: one.email === '' || one.email === one.name ? one.name : `${one.name}, ${one.email}` }))]} onPick={setWho} />
+                <Pick label={t('setup.way.who', 'Who?')} value={who} options={[{ value: '', label: t('setup.way.choose', 'Choose') }, ...could.map((one) => ({ value: one.id, label: joined(t, one.name, one.email === one.name ? '' : one.email) }))]} onPick={setWho} />
               </label>
-              <Text label={t('setup.driver.phoneIf', 'Phone, if you like')} value={typed.phone} onText={set('phone')} maxLength={40} inputMode="tel" />
+              <Text label={t('setup.driver.phoneIf', 'Phone, if you like')} value={typed.phone} onText={set('phone')} maxLength={40} inputMode="tel" dir="ltr" />
             </div>
           )}
           <p className="dvv-mut">{way === 'mail' ? t('setup.invite.sees', 'A driver sees their own round and nothing else: names, addresses and phones of its stops, until it is closed.') : t('setup.invite.keeps', 'They keep what they may do here today, and also see the round that is theirs.')}</p>
@@ -178,7 +179,7 @@ export function InviteBox({ t, ports, data, busy, trouble, run, sayIt, waiting, 
           {trouble === null ? null : <Refused title={trouble} />}
         </div>
         <footer>
-          <Btn onClick={onClose}>{t('shared.setup.leave', 'Leave it')}</Btn>
+          <Btn onClick={onClose}>{t('shared.setup.leave', 'Go back')}</Btn>
           <Btn look="p" type="submit" icon={way === 'mail' && taken === undefined ? 'mail' : 'check'} disabled={busy || people === undefined}>
             {way === 'mail' && taken === undefined ? t('setup.invite.send', 'Send the invitation') : t('setup.invite.add', 'Let them drive')}
           </Btn>

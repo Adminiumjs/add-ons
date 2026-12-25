@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { money, useNavigate } from '../shared/host.ts';
+import { bracketed, colon } from '../shared/marks.ts';
 import { type Handed, type Lacking } from './acts.ts';
 import { clockOf, windowOf } from './clock.ts';
 import { Address, amountOf, Chip, Icon, Items, N, Own, Press, Screen, Typed } from './parts.tsx';
@@ -81,7 +82,7 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
   const go = useNavigate();
   const { locale, shop, phone } = driver;
   const save = useSave(props, stop);
-  const [draft, setDraft] = useState<HandDraft>({ how: null, lacks: {}, note: '' });
+  const [draft, setDraft] = useState<HandDraft>({ how: null, lacks: {}, note: '', shortPaid: false });
   const [name, setName] = useState('');
   const [wrong, setWrong] = useState(false);
   const [pad, setPad] = useState<{ canvas: HTMLCanvasElement | null; turn: number }>({ canvas: null, turn: 0 });
@@ -90,10 +91,11 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
     void drafts.read<HandDraft>(`hand:${stop.id}`).then((found) => (found === null ? undefined : setDraft(found)));
   }, [drafts, stop.id]);
   // What was noted of the money is still true when somebody else took it than was pressed.
-  const noted = stop.last?.type === 'handover' && stop.last.kind !== 'left' ? stop.last.note.replace(t('myRound.sign.cannot.note', 'No signature: they could not sign'), '').replace(/\. $/, '') : '';
+  const before = stop.last?.type === 'handover' && stop.last.kind !== 'left' ? stop.last : null;
+  const [noted, wasShort] = [before?.note ?? '', before?.shortPaid === true];
   useEffect(() => {
-    if (noted !== '') setDraft((had) => (had.note === '' ? { ...had, note: noted } : had));
-  }, [noted]);
+    if (noted !== '' || wasShort) setDraft((had) => (had.note === '' && had.shortPaid !== true ? { ...had, note: noted, shortPaid: wasShort } : had));
+  }, [noted, wasShort]);
   const keep = (next: Partial<HandDraft>): void => {
     const all = { ...draft, ...next };
     setDraft(all);
@@ -110,7 +112,7 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
   const frame = { t, driver, title, over };
 
   const took = (how: Handed): void => {
-    const all = { ...how, note: draft.note };
+    const all = { ...how, note: draft.note, shortPaid: draft.shortPaid === true };
     if (shop.door === 'signature' && (how.kind === 'door' || how.kind === 'neighbour')) {
       keep({ how: all });
       void go({ to: path('sign') });
@@ -160,7 +162,7 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
             {t('myRound.save', 'Save')}
           </Press>
         </div>
-        <Press look="q w" onClick={() => void save.hand({ ...how, note: [how.note, t('myRound.sign.cannot.note', 'No signature: they could not sign')].filter(Boolean).join('. ') }, { lacks })}>
+        <Press look="q w" onClick={() => void save.hand({ ...how, noProof: 'cannot_sign' }, { lacks })}>
           {t('myRound.sign.cannot', 'They cannot sign')}
         </Press>
       </Screen>
@@ -168,7 +170,6 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
   }
 
   if (which === 'note') {
-    const short = t('myRound.money.short', 'Did not pay all of it');
     return (
       <Screen
         {...frame}
@@ -183,10 +184,12 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
         {stop.open === null || !shop.amounts ? null : (
           <>
             <p className="drv-big">
-              {t('myRound.open', 'Open:')} <N>{money(stop.open, locale, stop.currency)}</N>
+              {t('myRound.open', 'Still to collect')}
+              {colon(t)}
+              <Own>{money(stop.open, locale, stop.currency)}</Own>
             </p>
-            <Press look="w" pressed={draft.note.includes(short)} onClick={() => keep({ note: draft.note.includes(short) ? draft.note.replace(short, '').trim() : [short, draft.note].filter(Boolean).join('. ') })}>
-              {short}
+            <Press look="w" pressed={draft.shortPaid === true} onClick={() => keep({ shortPaid: draft.shortPaid !== true })}>
+              {t('shared.door.shortPaid', 'Did not pay all of it')}
             </Press>
             <p className="drv-mut drv-small">{t('myRound.money.how', 'Not enough money? Hand it over and write what was paid, or take it back with Could not deliver.')}</p>
           </>
@@ -216,7 +219,7 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
               <b>
                 <Own>{goods.name}</Own>
               </b>
-              {goods.unit === '' ? null : <> ({goods.unit})</>}
+              {goods.unit === '' ? null : <> <Own>{bracketed(t, goods.unit)}</Own></>}
               <div className="drv-row" style={{ gap: 12, marginTop: 8 }}>
                 <Press icon="minus" size={24} label={t('myRound.short.less', 'One less')} off={amount >= goods.quantity} onClick={() => set(goods, amount + 1, why)} />
                 <span className="drv-big" style={{ minWidth: 34, textAlign: 'center' }} aria-live="polite">
@@ -265,7 +268,7 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
             {t('myRound.recalled.title', 'Do not deliver')}
           </Chip>
           <p className="drv-small" style={{ marginTop: 6 }}>
-            {t('myRound.recalled.both', 'Taken back at {time}. Say who has it: the office sees both.', { time: stop.changedAt === null ? '' : clockOf(stop.changedAt, locale) })}
+            {t('myRound.recalled.both', 'Called back at {time}. Say who has it: the office sees both.', { time: stop.changedAt === null ? '' : clockOf(stop.changedAt, locale) })}
           </p>
         </div>
       ) : null}
@@ -282,20 +285,25 @@ export function HandOver(props: StepProps & { stop: Stop }): ReactNode {
                 </b>
               )}
             </div>
-            <Items goods={save.goods} locale={locale} />
+            <Items t={t} goods={save.goods} locale={locale} />
             {lacking.map((one) => (
               <p key={one.goods.id} className="drv-row drv-warn drv-b" style={{ marginTop: 4 }}>
                 <Icon name="circle-alert" size={21} />
                 <span>
-                  <Own>{one.goods.name}</Own>: <LackWords t={t} goods={one.goods} lack={one} locale={locale} />
+                  <Own>{one.goods.name}</Own>
+                  {colon(t)}
+                  <LackWords t={t} goods={one.goods} lack={one} locale={locale} />
                 </span>
               </p>
             ))}
             {stop.open === null || !shop.amounts ? null : (
               <p className="drv-b" style={{ marginTop: 6 }}>
-                {t('myRound.open', 'Open:')} <N>{money(stop.open, locale, stop.currency)}</N>
+                {t('myRound.open', 'Still to collect')}
+              {colon(t)}
+              <Own>{money(stop.open, locale, stop.currency)}</Own>
               </p>
             )}
+            {draft.shortPaid === true ? <p className="drv-warn drv-b">{t('shared.door.shortPaid', 'Did not pay all of it')}</p> : null}
             {draft.note === '' ? null : (
               <p className="drv-row top" style={{ marginTop: 4 }}>
                 <Icon name="pencil" size={20} className="drv-mut" />

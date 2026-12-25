@@ -3,6 +3,7 @@ import type { Place } from '../../../order/way.ts';
 import { stageOf, type Stage } from '../../../shared/stages.ts';
 import type { DataRow } from '../../shared/host.ts';
 import { lawIn, type Law } from '../../../shared/days.ts';
+import { leftAtOf, noProofOf, type LeftAt, type NoProof } from '../../../shared/doorstep.ts';
 import { LATE_WHY, TAKES_BACK } from '../../../shared/late.ts';
 import { inOrder as actsInOrder, lastOf } from '../../../shared/order-of-acts.ts';
 import { momentOf } from './time.ts';
@@ -135,7 +136,9 @@ export const stopIn = (row: DataRow): Stop => ({
 export interface Round {
   id: string;
   day: string;
+  /** Empty until somebody gives it one: `roundName` says what it is called. */
   name: string;
+  number: number | null;
   vanId: string | null;
   /** Whoever drives it now, as they sign in; empty once it is closed. */
   driverId: string | null;
@@ -160,6 +163,7 @@ export const roundIn = (row: DataRow): Round => ({
   id: text(row['id']),
   day: dayOf(row['day']) ?? '',
   name: text(row['name']),
+  number: some(row['number']),
   vanId: idOf(row['vehicle_id']),
   driverId: idOf(row['driver_id']),
   droveId: idOf(row['drove_id']),
@@ -243,9 +247,12 @@ export interface Said {
   kind: string;
   byCustomer: boolean;
   toName: string;
+  leftAt: LeftAt | null;
   leftWhere: string;
   reasonId: string | null;
   note: string;
+  noProof: NoProof | null;
+  shortPaid: boolean;
   byOffice: boolean;
   replaces: string | null;
   saidAt: number;
@@ -261,9 +268,12 @@ const saidIn = (what: Said['what'], row: DataRow): Said => ({
   kind: text(row['kind']),
   byCustomer: yes(row['by_customer']),
   toName: text(row['to_name']),
+  leftAt: leftAtOf(row['left_at']),
   leftWhere: text(row['left_where']),
   reasonId: idOf(row['reason_id']),
   note: text(row['note']),
+  noProof: noProofOf(row['no_proof']),
+  shortPaid: yes(row['short_paid']),
   byOffice: yes(row['by_office']),
   replaces: idOf(row['replaces_id']),
   saidAt: momentOf(row['said_at']) ?? 0,
@@ -289,14 +299,16 @@ export interface LateAct {
   kind: 'handover' | 'try' | 'start' | 'finish';
   saidAt: number;
   receivedAt: number;
-  /** As the phone said it, in the driver's language. */
+  /** What the driver wrote beside it. */
   words: string;
   why: Why;
-  /** The same in parts. */
   how: Said['kind'];
   byCustomer: boolean;
   toName: string;
+  leftAt: LeftAt | null;
   leftWhere: string;
+  noProof: NoProof | null;
+  shortPaid: boolean;
   reasonId: string | null;
   open: boolean;
   byId: string | null;
@@ -315,7 +327,10 @@ export const lateIn = (row: DataRow): LateAct => ({
   how: text(row['how']) || 'door',
   byCustomer: yes(row['by_customer']),
   toName: text(row['to_name']),
+  leftAt: leftAtOf(row['left_at']),
   leftWhere: text(row['left_where']),
+  noProof: noProofOf(row['no_proof']),
+  shortPaid: yes(row['short_paid']),
   reasonId: idOf(row['reason_ref']),
   open: text(row['state']) !== 'settled',
   byId: idOf(row['by_id']),

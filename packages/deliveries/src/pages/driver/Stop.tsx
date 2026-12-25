@@ -5,6 +5,8 @@ import { money, useNavigate, type AddOnTranslate } from '../shared/host.ts';
 import * as acts from './acts.ts';
 import { clockOf, windowOf } from './clock.ts';
 import type { QueueLine } from './kept/offline.ts';
+import { colon } from '../shared/marks.ts';
+import { pressedToo } from '../shared/names.ts';
 import { dial, wayTo } from './maps.ts';
 import { Address, Chip, DoNotDeliver, Items, N, Own, Press, Say, Screen, Typed, Way } from './parts.tsx';
 import { to } from './paths.ts';
@@ -40,7 +42,7 @@ export function DriveThere({ t, driver, round, stop, look }: Pick<StepProps, 't'
       icon="navigation"
       look={look}
       onClick={() => {
-        if (stop.now === 'open' && !stop.recalled && round.state === 'out') void driver.phone.say(acts.driveThere(stop, Date.now(), t('myRound.said.way', 'On its way')));
+        if (stop.now === 'open' && !stop.recalled && round.state === 'out') void driver.phone.say(acts.driveThere(stop, Date.now()));
       }}
     >
       {stop.now === 'failed' ? t('myRound.drive.again', 'Try again now') : t('myRound.drive', 'Drive there')}
@@ -58,6 +60,9 @@ export function Was({ t, driver, stop, struck }: Pick<StepProps, 't' | 'driver'>
     <div className="drv-note">
       <span className="drv-mut drv-small">{mine ? t('myRound.was.you', 'You said at {time}', { time }) : t('myRound.was.who', '{name}, {time}', { name: stop.last.byName, time })}</span>
       <p className="drv-b">{struck === true ? <s>{words}</s> : words}</p>
+      {pressedToo(t, stop.last).map((one) => (
+        <p key={one}>{one}</p>
+      ))}
       {stop.last.note === '' ? null : (
         <p>
           <Own>{stop.last.note}</Own>
@@ -157,7 +162,7 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
     <Screen t={t} driver={driver} title={stopTitle(t, stop, stops)} {...(stop.from === null && stop.to === null ? {} : { sub: windowOf(stop.from, stop.to, locale) })} back={to.round(round.id)} top={called && !ended ? <DoNotDeliver t={t} at={at} /> : null} foot={foot} over={over} tight>
       {both ? (
         <Say icon="info" title={t('myRound.both.title', 'You handed this over at {time}.', { time: clockOf(stop.last?.at ?? 0, locale) })}>
-          {t('myRound.both.body', 'The shop took it back at {time}, too late. Nothing to do for you: the office sees both.', { time: at })}
+          {t('myRound.both.body', 'The shop called it back at {time}, too late. Nothing to do for you: the office sees both.', { time: at })}
         </Say>
       ) : null}
       {changed && !called ? (
@@ -189,7 +194,9 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
       ) : null}
       {stop.open === null || !shop.amounts || called ? null : (
         <p style={{ fontSize: '1.375rem', fontWeight: 800, lineHeight: 1.3 }}>
-          {t('myRound.open', 'Open:')} <N>{money(stop.open, locale, stop.currency)}</N>
+          {t('myRound.open', 'Still to collect')}
+          {colon(t)}
+          <Own>{money(stop.open, locale, stop.currency)}</Own>
         </p>
       )}
       {stop.note === '' ? null : (
@@ -215,7 +222,7 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
               </b>
             )}
           </div>
-          <Items goods={goods} locale={locale} />
+          <Items t={t} goods={goods} locale={locale} />
         </section>
       )}
       {ended || called ? null : (
@@ -230,7 +237,7 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
               {t('myRound.pin.where', 'Say where it is')}
             </Press>
           ) : stop.place === null ? null : (
-            <Press look="q s" icon="map-pin-off" size={20} onClick={() => void driver.phone.say(acts.pinIsWrong(stop, '', t('myRound.pin.wrong', 'This pin is wrong')))}>
+            <Press look="q s" icon="map-pin-off" size={20} onClick={() => void driver.phone.say(acts.pinIsWrong(stop, ''))}>
               {t('myRound.pin.wrong', 'This pin is wrong')}
             </Press>
           )}
@@ -246,7 +253,7 @@ export function PinNote(props: StepProps & { stop: Stop }): ReactNode {
   const go = useNavigate();
   const [where, setWhere] = useState('');
   const save = (): void => {
-    void driver.phone.say(acts.pinIsWrong(stop, where, t('myRound.pin.wrong', 'This pin is wrong')));
+    void driver.phone.say(acts.pinIsWrong(stop, where));
     void go({ to: to.stop(round.id, stop.id), replace: true });
   };
   return (
