@@ -9,9 +9,10 @@ You add it from the add-on's page in Adminium.
    changed something that you want to go on with.
 2. **Put away what is left.** Hours that somebody approved, and what is in a pay
    file, are never deleted, not even invented ones. If you tried that, some of
-   the invented people, or a shop, are still there. Open *People* and press *Put the sample
-   away …*. They leave every list of the rota, with their hours and their pay
-   file, nobody can give them a shift, and your account is free again.
+   the invented people, or a shop, are still there. Open *People* and press
+   *Put the sample away …*. They leave every list of the rota, with their hours
+   and their pay file, nobody can give them a shift, and your account can be
+   given to somebody real.
 
 Adminium's own lists *Places* and *Jobs* still show what was put away, as not in
 use. If you want no trace at all, try the sample in an Adminium of its own.
