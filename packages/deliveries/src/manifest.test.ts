@@ -68,6 +68,12 @@ describe('the manifest', () => {
   it('brings one row of settings and seven reasons in eight languages', () => {
     expect(manifest.seeds.map((seed) => [seed.table, seed.rows.length])).toEqual([['settings', 1], ['fail_reasons', 7]]);
     for (const { names } of REASONS) expect(Object.keys(names).sort()).toEqual(['ar-EG', 'cs-CZ', 'da-DK', 'de-DE', 'en-US', 'fr-FR', 'zh-CN', 'zh-TW']);
+    // Said on three ways, and the same on each: the row the add-on brings, Adminium's own list, and the pages.
+    for (const tag of Object.keys(REASONS[0]!.names)) {
+      const words = (folder: string): Record<string, string> => JSON.parse(readFileSync(join(ROOT, `translations/${folder}/${tag}.json`), 'utf8')) as Record<string, string>;
+      const [labels, pages] = [words('manifest'), words('staff')];
+      for (const { code, names } of REASONS) expect([labels[names['en-US']!], pages[`shared.office.reason.${code.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase())}`]], `${tag} ${code}`).toEqual([names[tag], names[tag]]);
+    }
   });
 });
 
