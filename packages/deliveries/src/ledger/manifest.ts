@@ -2,11 +2,12 @@
  * The ledgers: what an app's order may do here, and what a round and the door
  * write onto a stop. The code that answers is `src/ledger/server.ts`.
  *
- * TWO LEDGERS, ONE PAPER TRAIL. `stops` is the apps' door: an order becomes a
+ * THREE LEDGERS, ONE PAPER TRAIL. `stops` is the apps' door: an order becomes a
  * stop, its lines the things to deliver. `rounds` is the add-on's own: a round
  * let out or left, a hand-over or a try, each written onto its stops one by
  * one, because only a row that is itself written is heard by the mails and by
- * the order it came from.
+ * the order it came from. `details` empties what says who somebody is: apart,
+ * because one ledger may write twenty columns of a table and no more.
  */
 import { choice, empty, en, int, moment, pk, text, type Doc } from '../manifest/build.ts';
 import { HOLDS_PEOPLE } from '../shared/forget.ts';
@@ -103,10 +104,7 @@ export const ledgers: Doc[] = [
     receipts: 'stop_receipts',
     refusal: 'value',
     writes: {
-      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'ended_how', 'state', 'before', ...HOLDS_PEOPLE.stops, 'emptied'] } },
-      handovers: { update: { by: ['id'], set: [...HOLDS_PEOPLE.handovers, 'emptied'] } },
-      tries: { update: { by: ['id'], set: [...HOLDS_PEOPLE.tries, 'emptied'] } },
-      late_acts: { update: { by: ['id'], set: [...HOLDS_PEOPLE.late_acts] } },
+      stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'ended_how', 'state', 'left_note', 'before'] } },
     },
     actions: {
       round: {
@@ -145,6 +143,19 @@ export const ledgers: Doc[] = [
         locks: [{ read: 'stop', column: 'id', table: 'stops' }],
         writes: ['stops'],
       },
+    },
+  },
+  {
+    id: 'details',
+    receipts: 'stop_receipts',
+    refusal: 'value',
+    writes: {
+      stops: { update: { by: ['id'], set: [...HOLDS_PEOPLE.stops, 'emptied'] } },
+      handovers: { update: { by: ['id'], set: [...HOLDS_PEOPLE.handovers, 'emptied'] } },
+      tries: { update: { by: ['id'], set: [...HOLDS_PEOPLE.tries, 'emptied'] } },
+      late_acts: { update: { by: ['id'], set: [...HOLDS_PEOPLE.late_acts] } },
+    },
+    actions: {
       /** A person's details go, from the stop and from every row that was written about it. */
       forget: {
         inputs: { stop: 'link' },

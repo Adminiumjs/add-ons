@@ -8,6 +8,7 @@ import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 import { HOLDS_PEOPLE, MARKED } from '../shared/forget.ts';
 import { MANY_AHEAD } from '../shared/stages.ts';
 import { heardIn, inOrder, lastOf } from '../shared/order-of-acts.ts';
+import { leftAtOf } from '../shared/doorstep.ts';
 import { ENDS } from '../status/news.ts';
 import { type Book, isYes, type Read, safely, same } from './book.ts';
 
@@ -60,7 +61,14 @@ export function end(input: PostingInput): PostingOutput {
     // The phone's moment, unless its clock runs ahead of everybody's.
     const said = row === undefined || isYes(row['ahead']) ? null : (row['said_at'] ?? null);
     const outcome = how === null ? String(reason?.['code'] ?? reason?.['name'] ?? '') || null : String(how as string);
-    book.update(line, 'stops', stop, { ended_at: said ?? input.now, outcome, ended_how: outcome !== null && Object.hasOwn(ENDS, outcome) ? outcome : 'other' });
+    // Left somewhere: the place that was pressed, and beside it what was typed. Nothing typed for another way of handing over is for the customer.
+    const place = how === 'left' ? leftAtOf(row?.['left_at']) : null;
+    const typed = how === 'left' ? (row?.['left_where'] ?? null) : null;
+    book.update(line, 'stops', stop, {
+      ended_at: said ?? input.now, outcome,
+      ended_how: place !== null ? `left_${place}` : outcome !== null && Object.hasOwn(ENDS, outcome) ? outcome : 'other',
+      ...(same(stop['left_note'], typed) ? {} : { left_note: typed }),
+    });
     if (stop['run_state'] !== 'out') return;
     for (const [other, before] of ahead(book, book.read('stops'), stop)) if (isNews(other, before)) book.update(line, 'stops', other, { before });
   });
@@ -99,6 +107,6 @@ export function doubt(input: PostingInput): PostingOutput {
     if (isYes(last['by_office']) || (last['by_id'] ?? null) === null || !same(last['by_id'], act['by_id'])) return;
     const [then, now] = [heardIn(last), heardIn(act)];
     if (inOrder(then, now) > 0 || now.receivedAt - then.receivedAt > DOUBTED_WITHIN_DAYS * 86_400_000) return;
-    book.update(line, 'stops', stop, { state: 'in_doubt', ended_at: null, outcome: null, ended_how: null });
+    book.update(line, 'stops', stop, { state: 'in_doubt', ended_at: null, outcome: null, ended_how: null, left_note: null });
   });
 }

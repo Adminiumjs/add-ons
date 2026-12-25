@@ -156,8 +156,8 @@ describe('who sees what', () => {
     expect(grants.map((one) => [one.ref, one.appGrants.actions])).toEqual([['stops', ['read']]]);
     expect(grants[0]!.appGrants.readable.filter((column) => personal('stops').includes(column))).toEqual([]);
   });
-  it('shows nothing of a person on the page behind the link', () => {
-    for (const page of manifest.statusPages) for (const shown of page.show) expect(personal(page.table), shown.column).not.toContain(shown.column);
+  it('shows nothing of a person on the page behind the link but the place it was left at', () => {
+    for (const page of manifest.statusPages) expect(page.show.map((one) => one.column).filter((column) => personal(page.table).includes(column))).toEqual(['left_note']);
   });
   it('tells an order nothing of a person', () => {
     for (const ledger of manifest.addOn.ledgers) for (const action of Object.values(ledger.actions) as { tells?: { table: string; columns: string[] } }[]) for (const column of action.tells?.columns ?? []) expect(personal(action.tells!.table)).not.toContain(column);

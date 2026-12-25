@@ -1,6 +1,6 @@
 /** What of a delivery says who somebody is: emptied, or taken away, when a person's details are to go. */
 export const HOLDS_PEOPLE = {
-  stops: ['name', 'phone', 'email', 'line1', 'line2', 'postcode', 'place', 'note', 'pin_note', 'address_given', 'import_key'],
+  stops: ['name', 'phone', 'email', 'line1', 'line2', 'postcode', 'place', 'note', 'pin_note', 'address_given', 'import_key', 'left_note'],
   handovers: ['to_name', 'left_where', 'note'],
   tries: ['note'],
   late_acts: ['words', 'to_name', 'left_where'],

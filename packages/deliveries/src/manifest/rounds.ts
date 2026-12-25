@@ -90,7 +90,7 @@ export const runs: Doc = {
      */
     day('driver_mail', 'Mail to the driver', stamped({ addDays: { date: 'starts_at', days: 0 } }, { columns: ['state', 'driver_id', 'vehicle_id', 'starts_at'] })),
     text('told_driver', 'Driver who was told', 36, { nullable: true, rules: { staff: true, stamp: { set: { copy: 'driver_id' }, on: becomes('driver_mail', HAS_GONE) } } }),
-    fk('told_vehicle', 'Vehicle the driver was told', 'vehicles', stamped({ copy: 'vehicle_id' }, becomes('driver_mail', HAS_GONE))),
+    fk('told_vehicle', 'Van the driver was told', 'vehicles', stamped({ copy: 'vehicle_id' }, becomes('driver_mail', HAS_GONE))),
     moment('told_start', 'Start the driver was told', stamped({ copy: 'starts_at' }, becomes('driver_mail', HAS_GONE))),
     // 0 for nothing, 1 for a round that is new to its driver, 2 for one with another van or another start.
     worked('driver_news', 'Not told to the driver yet', {

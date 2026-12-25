@@ -43,7 +43,7 @@ const ended = (inputs: PostingLine['inputs'], reads: PostingInput['reads']): Pos
 
 const HAND: Row = { id: 5, by_id: 'ali', by_office: false, said_at: '2027-03-04T09:10:00.000Z', received_at: '2027-03-04T09:10:02.000Z' };
 const doubted = (of: Row | null, act: Row = {}, handovers: Row[] = [HAND]): PostingInput => base('rounds', 'doubt', { source: { table: 'deliveries:late_acts', row: '9' }, lines: [line({ stop: 11 })], reads: { act: [{ id: 9, stop_ref: 11, by_id: 'ali', said_at: '2027-03-04T09:19:00.000Z', received_at: NOW, ...act }], stop: of === null ? [] : [of], handovers: of === null ? [] : handovers } });
-const IN_DOUBT = changed({ state: 'in_doubt', ended_at: null, outcome: null, ended_how: null });
+const IN_DOUBT = changed({ state: 'in_doubt', ended_at: null, outcome: null, ended_how: null, left_note: null });
 
 export const CASES: readonly Case[] = [
   { name: 'an order packed is a stop nobody has yet', input: handOver({ language: 'de-DE', currency: 'eur', package_count: 2 }, []), expect: { rows: [inserted({ language: 'de-DE', currency: 'EUR', package_count: 2 })] } },
@@ -104,7 +104,7 @@ export const CASES: readonly Case[] = [
 
   {
     name: 'details removed: from the stop and all that was said of it, with a mark and not a word of what',
-    input: base('rounds', 'forget', {
+    input: base('details', 'forget', {
       source: { table: 'deliveries:removals', row: '1' },
       lines: [line({ stop: 11 })],
       reads: {
@@ -123,6 +123,9 @@ export const CASES: readonly Case[] = [
       ],
     },
   },
+  { name: 'left somewhere: the place that was pressed, and what was typed beside it', input: ended({ how: 'left' }, { handover: [{ id: 5, left_at: 'terrace', left_where: 'Behind the bench', ahead: 1 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'left', ended_how: 'left_terrace', left_note: 'Behind the bench' })] } },
+  { name: 'left somewhere with typed words alone', input: ended({ how: 'left' }, { handover: [{ id: 5, left_at: null, left_where: 'Under the stairs', ahead: 1 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'left', ended_how: 'left', left_note: 'Under the stairs' })] } },
+  { name: 'corrected to the door: the place goes', input: ended({ how: 'door' }, { stop: [stop({ state: 'delivered', left_note: 'Under the stairs' })], handover: [{ id: 5, left_at: 'shed', left_where: 'Under the stairs', ahead: 1 }] }), expect: { rows: [changed({ ended_at: NOW, outcome: 'door', ended_how: 'door', left_note: null })] } },
   { name: 'pressed by mistake: in doubt, and no end any more', input: doubted(stop({ state: 'delivered' })), expect: { rows: [IN_DOUBT] } },
   { name: 'only the last hand-over is taken back', input: doubted(stop({ state: 'delivered' }), {}, [HAND, { ...HAND, id: 6, by_id: 'mia', said_at: '2027-03-04T09:11:00.000Z', received_at: '2027-03-04T09:11:30.000Z' }]), expect: { rows: [] } },
   { name: 'a hand-over of somebody else is not theirs to take back', input: doubted(stop({ state: 'delivered' }), { by_id: 'mia' }), expect: { rows: [] } },

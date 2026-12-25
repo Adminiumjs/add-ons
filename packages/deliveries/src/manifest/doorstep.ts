@@ -184,7 +184,7 @@ export const removals: Doc = {
   indexes: [['stop_id']],
   belongs: [{ via: 'stop_id' }],
   expire: { after: 'kept_from', days: STOP_KEPT_DAYS - 1 },
-  postings: [{ id: 'forget', into: { addOn: 'deliveries', ledger: 'rounds', action: 'forget' }, post: { on: { create: true } }, map: { stop: 'stop_id' } }],
+  postings: [{ id: 'forget', into: { addOn: 'deliveries', ledger: 'details', action: 'forget' }, post: { on: { create: true } }, map: { stop: 'stop_id' } }],
   columns: [pk, fk('stop_id', 'Stop', 'stops'), moment('received_at', 'When', stamped('now', 'create')), ...by(), sentOnce, ...keptFrom(), createdAt],
 };
 

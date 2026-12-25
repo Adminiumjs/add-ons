@@ -178,6 +178,8 @@ export const stops: Doc = {
     text('outcome', 'How it ended', 120, empty),
     // The same as the customer is told it: a mail says a choice in the reader's language, and a text as it stands.
     choice('ended_how', 'How it ended, as its customer reads it', { ...ENDS, ...OTHER_END }, empty),
+    // Beside the place that was pressed, what the driver typed of it: only where it was left without anybody.
+    text('left_note', 'Where it was left', 200, personal()),
     moment('ended_heard_at', 'Heard that it ended', stamped('now', becomes('state', 'delivered', 'failed'))),
     worked('ended_old', 'Heard half a day late', isLate('ended_at', 'ended_heard_at', 720, 1, 0)),
     day('again_on', 'Comes again on', empty),
