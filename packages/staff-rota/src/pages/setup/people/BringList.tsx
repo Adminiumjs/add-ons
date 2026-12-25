@@ -108,7 +108,6 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
               <thead>
                 <tr>
                   <th scope="col">{t('setup.new.name', 'Name')}</th>
-                  <th scope="col">{t('setup.new.everybodySees', 'Everybody sees')}</th>
                   <th scope="col">{t('setup.new.job', 'Job')}</th>
                   <th scope="col" className="srh-end">{t('setup.hours', 'Agreed hours')}</th>
                 </tr>
@@ -118,9 +117,9 @@ export function BringList({ t, read, crew, onDone }: BringListProps): ReactNode 
                   <tr key={`${row.line.full} ${String(index)}`} data-part="line">
                     <td>
                       <bdi>{row.line.full}</bdi>
+                      <div className="srh-mut">{t('setup.new.everybodySees', 'Everybody sees')} <bdi>{joined(row) ? row.same!.short : row.short}</bdi></div>
                       {beside(row) === '' ? null : <div className="srh-mut">{beside(row)}</div>}
                     </td>
-                    <td>{joined(row) ? <bdi>{row.same!.short}</bdi> : <bdi>{row.short}</bdi>}</td>
                     <td>{listed(t, row.line.jobs)}</td>
                     <td className="srh-end">{agreed(row) === null ? null : <Num>{hm(agreed(row)!)}</Num>}</td>
                   </tr>

@@ -137,17 +137,30 @@ export const noteFor = (me: Me, noteRows: readonly DataRow[], shiftId: string): 
 export interface Away {
   first: string;
   last: string;
+  /** The hours of the first and of the last day, where they are not whole ones. */
+  from?: string | null;
+  to?: string | null;
 }
-export const awayIn = (me: Me, rows: readonly DataRow[]): readonly Away[] => rows.filter((row) => row['state'] === 'active' && isMine(me, id(row['member_id']))).map((row) => ({ first: dayIn(row['first_day']) ?? '', last: dayIn(row['last_day']) ?? '' }));
-/** The last day of an absence that goes on without a gap: two weeks entered one after the other are one. */
+export const awayIn = (me: Me, rows: readonly DataRow[]): readonly Away[] =>
+  rows
+    .filter((row) => row['state'] === 'active' && isMine(me, id(row['member_id'])))
+    .map((row) => ({
+      first: dayIn(row['first_day']) ?? '',
+      last: dayIn(row['last_day']) ?? '',
+      from: id(row['from_time'])?.slice(0, 5) ?? (row['first_part'] === 'pm' ? '12:00' : null),
+      to: id(row['to_time'])?.slice(0, 5) ?? (row['last_part'] === 'am' ? '12:00' : null),
+    }));
+/** Whether they are away on a day: the hours of it, `''` for all of it, null for not at all. */
+export function awayOn(away: readonly Away[], day: string): string | null {
+  const on = away.filter((one) => one.first <= day && day <= one.last).map((one) => [day === one.first ? (one.from ?? '00:00') : '00:00', day === one.last ? (one.to ?? '24:00') : '24:00'] as const);
+  if (on.length === 0) return null;
+  return on.some(([from, to]) => from === '00:00' && to === '24:00') ? '' : on.map(([from, to]) => `${from}–${to}`)[0]!;
+}
+/** The days from this one on that they are away for the whole of, up to the last of them. */
 export function awayUntil(away: readonly Away[], day: string): string | null {
   let last: string | null = null;
-  for (let at = day; ; ) {
-    const on = away.filter((one) => one.first <= at && at <= one.last).map((one) => one.last).sort().at(-1);
-    if (on === undefined) return last;
-    last = on;
-    at = addDays(on, 1);
-  }
+  for (let at = day; awayOn(away, at) === ''; at = addDays(at, 1)) last = at;
+  return last;
 }
 
 export type RequestState = 'asked' | 'agreed' | 'approved' | 'refused' | 'withdrawn' | 'over';
@@ -277,7 +290,7 @@ export function cannotIn(me: Me, rows: readonly DataRow[], today: string): reado
     const weekday = (WEEKDAYS as readonly string[]).indexOf(text(row['weekday']));
     const one = { weekday: weekday < 0 ? null : weekday, day: dayIn(row['day']), from: id(row['from_time'])?.slice(0, 5) ?? null, to: id(row['to_time'])?.slice(0, 5) ?? null, until: dayIn(row['until']) };
     // What is over says nothing any more.
-    if ((one.day !== null && one.day < today) || (one.until !== null && one.until < today)) continue;
+    if ((one.until ?? one.day ?? today) < today) continue;
     const key = JSON.stringify(one);
     out.set(key, { ...one, ids: [...(out.get(key)?.ids ?? []), String(row['id'])] });
   }

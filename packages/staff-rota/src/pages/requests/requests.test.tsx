@@ -92,7 +92,7 @@ describe('requests', () => {
     await show();
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(text()).toContain('That week 0:00, then 6:00 of 20:00 agreed');
-    await press('Give it to Tom');
+    await press('Give it to Tom R.');
     await waitFor(() => expect(text()).toContain('Tom R. has it.'));
     expect(text()).toContain('Told to Jon P.:');
     expect(row('shifts', 3)).toMatchObject({ member_id: 2, state: 'assigned' });
@@ -130,7 +130,7 @@ describe('requests', () => {
     await show();
     expect(text()).toContain('Exam that morning');
     // Away that day: not among those who could.
-    expect(screen.queryByRole('button', { name: 'Give it to Mia' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Give it to Mia K.' })).toBeNull();
     await press('Make it an open shift');
     await waitFor(() => expect(row('shifts', 1)).toMatchObject({ member_id: null, state: 'open' }));
     expect(row('requests', 1)['state']).toBe('approved');

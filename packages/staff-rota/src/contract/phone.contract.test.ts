@@ -403,9 +403,11 @@ describe.each(ENGINES)('the phone: %s', (engine) => {
     expect([me.mine.length, me.all.length]).toEqual([0, 2]);
     expect(staysIn(me, await phones.mia.ports.ask(ask.stays(everyId(me), WEEK)))).toHaveLength(1);
     // What still waited on the phone when they left arrives all the same: hours that were worked are never lost.
-    expect(await outcome(phones.mia.ports.once('taps', values, newKey()))).toBe('done');
+    expect(await outcome(phones.mia.ports.once('taps', { ...values, late: true }, newKey()))).toBe('done');
     const [stay] = staysIn(me, await phones.mia.ports.ask(ask.lately(everyId(me), TODAY)));
     expect(stay).toMatchObject({ state: 'running', inAt: clock });
+    // And nobody who has left begins anew.
+    expect(await outcome(phones.mia.ports.once('taps', tapOf(me.all.find((one) => one.id === at('mia@B'))!, 'in', clock), newKey()))).toBe('POSTING_REFUSED');
     // The page offers them nothing to ask for; and what is asked past it reaches a lead as a request, never a shift.
     const asked = await askFor(phones.mia.ports, { kind: 'take', shiftId: shiftId.miaSun, memberId: at('mia@A') }, newKey()).catch(() => null);
     expect(await holder(shiftId.miaSun)).toBe('null');

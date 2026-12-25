@@ -121,7 +121,7 @@ export function OldHours({ t, removes = REMOVES }: { t: AddOnTranslate; removes?
           <section className="srh-card pad" data-part="why">
             <h2 className="srh-h2">{t('old.why', 'Why hours are kept')}</h2>
             <p style={{ marginTop: 4 }}>
-              {t('old.reason', '{years, plural, one {The law on working time asks for a record of the hours people worked. Here hours are kept for # year from the end of their week.} other {The law on working time asks for a record of the hours people worked. Here hours are kept for # years from the end of their week.}}', { years: read.keep })}
+              {t('old.reason', '{years, plural, one {As a record of the hours people worked, they are kept here for # year from the end of their week.} other {As a record of the hours people worked, they are kept here for # years from the end of their week.}}', { years: read.keep })}
             </p>
             <p className="srh-mut" style={{ marginTop: 4 }}>
               {t('old.what', 'With a week go its taps, its corrections and what stood there before. Pay files already made stay.')}

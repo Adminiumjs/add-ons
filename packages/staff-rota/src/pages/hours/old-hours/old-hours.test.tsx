@@ -34,7 +34,7 @@ afterEach(() => {
 
 it('until Adminium can take hours out: the reason, the days, and no yes is asked for', async () => {
   render(<Page />);
-  await waitFor(() => expect(says('why')).toContain('Here hours are kept for 2 years from the end of their week.'));
+  await waitFor(() => expect(says('why')).toContain('they are kept here for 2 years from the end of their week.'));
   expect(says()).toContain('Nothing goes yet: Adminium cannot take hours out here.');
   expect(says('next')).toContain('What would go next');
   expect(going()).toEqual([

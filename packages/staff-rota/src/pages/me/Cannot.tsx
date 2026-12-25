@@ -35,7 +35,8 @@ export function keptIn(me: Me, lines: readonly QueueLine[], today: string): read
 /** A shift that stands in the time somebody just said they cannot work. */
 export function hits(told: Told, shift: Shift): boolean {
   if (told.until !== null && shift.day > told.until) return false;
-  if (told.day !== null ? told.day !== shift.day : told.weekday !== weekday(shift.day)) return false;
+  // With both, every day from the one to the other.
+  if (told.day !== null ? (told.until === null ? told.day !== shift.day : told.day > shift.day) : told.weekday !== weekday(shift.day)) return false;
   if (told.from === null || told.to === null) return true;
   return shift.startsAt < momentAt(shift.zone, shift.day, told.to) && momentAt(shift.zone, shift.day, told.from) < shift.endsAt;
 }
@@ -70,10 +71,10 @@ export function Cannot({ t }: { t: AddOnTranslate }): ReactNode {
     day: tab === 'day' && (day === '' || day < today) ? (day === '' ? t('me.cannot.pickDay', 'Choose a day.') : t('me.cannot.past', 'This day is over.')) : null,
     from: whole || start !== null ? null : t('me.time.bad', 'A time like 6:30'),
     to: whole ? null : end === null ? t('me.time.bad', 'A time like 6:30') : start !== null && end !== '00:00' && end <= start ? t('me.cannot.night', 'The end is on the same day. For a night, tell the next day too.') : null,
-    until: tab === 'week' && until !== null && until !== '' && until < today ? t('me.cannot.past', 'This day is over.') : null,
+    until: until === null || until === '' ? null : until < today ? t('me.cannot.past', 'This day is over.') : tab === 'day' && until < day ? t('me.cannot.before', 'That is before the first day.') : null,
   };
   const good = Object.values(bad).every((one) => one === null);
-  const told: Told = { weekday: tab === 'week' ? chosen : null, day: tab === 'day' ? day : null, from: whole ? null : start, to: whole ? null : end === '00:00' ? '24:00' : end, until: tab === 'week' && until !== null && until !== '' ? until : null };
+  const told: Told = { weekday: tab === 'week' ? chosen : null, day: tab === 'day' ? day : null, from: whole ? null : start, to: whole ? null : end === '00:00' ? '24:00' : end, until: until !== null && until !== '' && !(tab === 'day' && until === day) ? until : null };
   const clash = good ? own.shifts.find((shift) => shift.startsAt > now && hits(told, shift)) : undefined;
 
   const save = (): void => {
@@ -122,7 +123,7 @@ export function Cannot({ t }: { t: AddOnTranslate }): ReactNode {
       });
   };
 
-  const title = (one: Entry): string => (one.day !== null ? say.day(one.day) : one.weekday === null ? '' : t('me.cannot.every', 'Every {day}', { day: dayName(one.weekday) }));
+  const title = (one: Entry): string => (one.day !== null ? (one.until === null ? say.day(one.day) : say.days(one.day, one.until)) : one.weekday === null ? '' : t('me.cannot.every', 'Every {day}', { day: dayName(one.weekday) }));
   const times = (one: Entry): ReactNode => (one.from === null || one.to === null ? t('me.cannot.allDay', 'All day') : <span className="srm-n">{`${one.from}–${one.to === '00:00' ? '24:00' : one.to}`}</span>);
   const entry = (one: Entry, extra: ReactNode, onRemove: () => void, off = false): ReactNode => (
     <li key={one.ids.join()} className="srm-row" style={{ minHeight: 64, padding: '8px 6px 8px 14px', gap: 8 }}>
@@ -130,7 +131,7 @@ export function Cannot({ t }: { t: AddOnTranslate }): ReactNode {
         <b>{title(one)}</b>
         <span style={{ display: 'block' }}>
           {times(one)}
-          {one.until === null ? null : <>{comma(t)}{t('me.cannot.untilDay', 'until {day}', { day: say.day(one.until) })}</>}
+          {one.until === null || one.day !== null ? null : <>{comma(t)}{t('me.cannot.untilDay', 'until {day}', { day: say.day(one.until) })}</>}
         </span>
         {extra}
       </span>
@@ -191,7 +192,7 @@ export function Cannot({ t }: { t: AddOnTranslate }): ReactNode {
       {form ? (
         <section className="srm-card">
           <div className="srm-stack" style={{ gap: 16 }}>
-            <Tabs label={t('me.cannot.how', 'How often')} value={tab} onPick={setTab} tabs={[{ value: 'week', label: t('me.cannot.week', 'Every week') }, { value: 'day', label: t('me.cannot.one', 'One day') }]} />
+            <Tabs label={t('me.cannot.how', 'How often')} value={tab} onPick={setTab} tabs={[{ value: 'week', label: t('me.cannot.week', 'Every week') }, { value: 'day', label: t('me.cannot.once', 'Once') }]} />
             {tab === 'week' ? (
               <div className="srm-tight">
                 <Choice label={t('me.cannot.weekday', 'Weekday')} className="srm-days">
@@ -219,10 +220,10 @@ export function Cannot({ t }: { t: AddOnTranslate }): ReactNode {
                 <Typed label={t('me.to', 'To')} inputMode="numeric" autoComplete="off" placeholder="18:00" value={to} onChange={setTo} bad={checked ? bad.to : null} />
               </div>
             )}
-            {tab !== 'week' ? null : until === null ? (
-              <Press look="quiet" icon="calendar" onClick={() => setUntil('')}>{t('me.cannot.onlyUntil', 'Only until a date …')}</Press>
+            {until === null ? (
+              <Press look="quiet" icon="calendar" onClick={() => setUntil('')}>{tab === 'week' ? t('me.cannot.onlyUntil', 'Only until a date …') : t('me.cannot.more', 'Several days …')}</Press>
             ) : (
-              <Typed label={t('me.cannot.until', 'Until (can stay empty)')} type="date" min={today} value={until} onChange={setUntil} bad={checked ? bad.until : null} />
+              <Typed label={t('me.cannot.until', 'Until (can stay empty)')} type="date" min={tab === 'day' && day !== '' ? day : today} value={until} onChange={setUntil} bad={checked ? bad.until : null} />
             )}
             {clash === undefined ? null : (
               <div className="srm-tight">

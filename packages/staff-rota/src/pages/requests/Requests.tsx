@@ -172,7 +172,7 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
                       {one.standing !== 'open' && one.standing !== 'unfinished' ? null : no?.id === one.request.id ? null : (
                         <div className="srq-row wrap">
                           <button type="button" className="srq-btn srq-grow" aria-disabled={busy !== null || undefined} onClick={() => yes(one, null, takenText(t, one, card))}>
-                            <Icon name="check" size={16} /> {t('requests.give', 'Give it to {name}', { name: firstName(one.from?.name ?? '') })}
+                            <Icon name="check" size={16} /> {t('requests.give', 'Give it to {name}', { name: one.from?.name ?? '' })}
                           </button>
                           {one.standing === 'open' ? noButton(one) : null}
                         </div>
@@ -356,7 +356,7 @@ function Drop({ t, say, setUp, item, busy, onGive, onOffer }: Part & { item: Ite
                 <p>{one.agreed === null ? t('requests.hours', 'That week {a}, then {b}', { a: hm(one.minutes - item.shift.minutes), b: hm(one.minutes) }) : t('requests.hoursOf', 'That week {a}, then {b} of {c} agreed', { a: hm(one.minutes - item.shift.minutes), b: hm(one.minutes), c: hm(one.agreed) })}</p>
                 <Breaks t={t} say={say} setUp={setUp} breaks={one.warnings} />
                 <button type="button" className="srq-btn" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onGive(one.member.id, one.member.name))}>
-                  <Icon name="check" size={16} /> {t('requests.give', 'Give it to {name}', { name: firstName(one.member.name) })}
+                  <Icon name="check" size={16} /> {t('requests.give', 'Give it to {name}', { name: one.member.name })}
                 </button>
               </div>
             ))}

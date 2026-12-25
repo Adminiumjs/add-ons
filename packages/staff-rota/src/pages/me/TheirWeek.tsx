@@ -5,7 +5,7 @@ import type { AddOnTranslate } from '../shared/host.ts';
 import { joined } from '../shared/marks.ts';
 import { daysOf } from '../week/data.ts';
 import { span, type Say } from '../week/say.ts';
-import type { Away, Shift } from './mine.ts';
+import { awayOn, type Away, type Shift } from './mine.ts';
 
 export function TheirWeek({ t, say, first, today, shifts, away, places }: { t: AddOnTranslate; say: Say; first: string; today: string; shifts: readonly Shift[]; away: readonly Away[]; places: ((id: string) => string) | null }): ReactNode {
   return (
@@ -17,8 +17,8 @@ export function TheirWeek({ t, say, first, today, shifts, away, places }: { t: A
             <span>{say.head(day)}</span>
             <span>
               {own.length === 0
-                ? away.some((one) => one.first <= day && day <= one.last)
-                  ? t('me.away', 'Away')
+                ? awayOn(away, day) !== null
+                  ? `${t('me.away', 'Away')} ${awayOn(away, day)!}`.trim()
                   : <><span aria-hidden="true">–</span><span className="sr-only">{t('me.week.none', 'no shift')}</span></>
                 : own.map((shift) => (
                     <span key={shift.id} style={{ display: 'block' }}>

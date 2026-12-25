@@ -123,6 +123,8 @@
   "Until": "直到",
   "Sent as": "发送标识",
   "Away": "不在",
+  "Away from": "不在开始时间",
+  "Away until": "不在结束时间",
   "First day": "第一天",
   "Last day": "最后一天",
   "First day is": "第一天为",

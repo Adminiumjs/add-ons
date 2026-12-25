@@ -3166,7 +3166,14 @@
             "type": "text",
             "maxLength": 5,
             "label": {
-              "en-US": "Away from"
+              "en-US": "Away from",
+              "de-DE": "Abwesend ab",
+              "fr-FR": "Absence dès",
+              "da-DK": "Fraværende fra",
+              "cs-CZ": "Nepřítomnost od",
+              "ar-EG": "غياب من",
+              "zh-CN": "不在开始时间",
+              "zh-TW": "不在開始時間"
             },
             "nullable": true
           },
@@ -3175,7 +3182,14 @@
             "type": "text",
             "maxLength": 5,
             "label": {
-              "en-US": "Away until"
+              "en-US": "Away until",
+              "de-DE": "Abwesend bis",
+              "fr-FR": "Absence jusqu’à",
+              "da-DK": "Fraværende til",
+              "cs-CZ": "Nepřítomnost do",
+              "ar-EG": "غياب حتى",
+              "zh-CN": "不在结束时间",
+              "zh-TW": "不在結束時間"
             },
             "nullable": true
           },

@@ -324,6 +324,10 @@ function Account({ t, read, crew, person }: { t: AddOnTranslate; read: CrewRead;
   }, [ports, person.userId]);
   const taken = new Set(crew.people.map((one) => one.userId));
   const open = (accounts ?? []).filter((one) => !taken.has(one.id));
+  // The address behind an account is not told here: whoever has the same full name is offered first, and two of one name are said to be two.
+  const plain = (text: string): string => text.normalize('NFKD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const alike = person.full === '' ? [] : open.filter((one) => plain(one.name) === plain(person.full));
+  const twice = new Set(open.map((one) => plain(one.name))).size < open.length;
   const set = (userId: string | null): void => void read.run(() => ports.update('people', person.id, { user_id: userId })).then(setBad);
   return (
     <section className="srh-card pad srs-stack" data-part="account">
@@ -341,6 +345,14 @@ function Account({ t, read, crew, person }: { t: AddOnTranslate; read: CrewRead;
       ) : (
         <>
           <p>{t('setup.account.none', 'Without one, this person reads the week on paper and clocks in on the tablet at the place.')}</p>
+          {alike.length !== 1 ? null : (
+            <div>
+              <Btn main icon="check" disabled={read.busy} onClick={() => set(alike[0]!.id)}>
+                {t('setup.account.this', 'It is the account of {name}', { name: alike[0]!.name })}
+              </Btn>
+            </div>
+          )}
+          {!twice ? null : <p className="srh-mut">{t('setup.account.twice', 'Some accounts have the same name. Which is which stands in Adminium’s own menu, under “People”.')}</p>}
           {accounts === null ? null : open.length === 0 ? (
             <p className="srh-mut">{t('setup.account.nobody', 'Everybody who signs in here is linked already. A new account is made in Adminium’s own menu, under “People”.')}</p>
           ) : (

@@ -269,6 +269,7 @@ function PeopleStep({ t, read, crew, go, speak, low }: StepProps): ReactNode {
       )}
       {people.length === 0 ? null : <Contact t={t} read={read} crew={crew} place={place} named={false} onTrouble={(words) => setBad(words === null ? null : { field: 'all', text: words })} />}
       <Trouble words={bad?.field === 'all' ? bad.text : null} />
+      {people.length === 0 ? null : <p className="srh-mut">{t('setup.people.leads', 'Who leads the place, clears up its hours and approves them, you say on that person’s own page.')}</p>}
       <p className="srh-mut">{t('setup.people.later', 'Accounts, phone numbers and who is under 18 can follow later, on each person’s own page. Whoever is under 18 has other numbers, so do not forget them.')}</p>
       <Go t={t} back={() => go('place')} next={t('setup.next', 'Next')} off={read.busy || people.length === 0} onNext={() => void next()} />
       {list ? (

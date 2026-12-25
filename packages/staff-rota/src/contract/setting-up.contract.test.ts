@@ -203,7 +203,7 @@ describe.each(ENGINES)('setting up: %s', (engine) => {
     expect(here(await person('Mia K.')).length).toBe(1);
   });
 
-  it('a last day to come opens the shifts after it and ends nothing yet; once it is over the account finds nothing', async () => {
+  it('a last day to come opens the shifts after it and ends nothing yet; once it is over the account finds their own and nobody else’s', async () => {
     const now = await crew();
     const mia = await person('Mia K.');
     const { id } = here(mia)[0]!;
@@ -215,18 +215,19 @@ describe.each(ENGINES)('setting up: %s', (engine) => {
     const gone = overdue(await crew(), '2027-05-05');
     expect(gone.map((one) => one.short)).toEqual(['Mia K.']);
     await close(ports.pia, gone[0]!);
-    expect(await person('Mia K.')).toMatchObject({ active: false, userId: null });
-    for (const table of ['members', 'shifts', 'member_private']) expect(await world.rows(table, who.mia), table).toEqual([]);
+    expect(await person('Mia K.')).toMatchObject({ active: false, userId: who.mia.id });
+    const own = mia.at.map((one) => one.id);
+    for (const table of ['shifts', 'member_private']) expect((await world.rows(table, who.mia)).filter((row) => !own.includes(String(row['member_id']))), table).toEqual([]);
+    expect((await world.rows('members', who.mia)).filter((row) => !own.includes(String(row['id'])))).toEqual([]);
     // The hours agreed and the shifts worked are the business's to keep.
     expect((await world.rows('shifts')).filter((row) => String(row['member_id']) === id).length).toBe(1);
   });
 
-  it('and is back, where the planner says, with an account given anew', async () => {
+  it('and is back, where the planner says, with the same account', async () => {
     const mia = await person('Mia K.');
     await isBack(ports.pia, mia, [mia.at[0]!.placeId]);
-    expect(await person('Mia K.')).toMatchObject({ active: true, leftOn: null, userId: null });
+    expect(await person('Mia K.')).toMatchObject({ active: true, leftOn: null, userId: who.mia.id });
     expect(here(await person('Mia K.')).length).toBe(1);
-    await ports.pia.update('people', mia.id, { user_id: who.mia.id });
     expect((await world.rows('members', who.mia)).filter((row) => Boolean(row['active'])).length).toBe(1);
   });
 

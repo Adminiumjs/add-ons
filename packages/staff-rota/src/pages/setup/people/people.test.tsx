@@ -161,7 +161,9 @@ describe('one person', () => {
     const choose = await screen.findByLabelText('Choose an account');
     expect(choose.textContent + (choose.parentElement?.textContent ?? '')).not.toContain('Made up');
     const option = [...document.querySelectorAll('option')].find((item) => item.textContent.includes('Mia Keller'))!;
-    fireEvent.change(option.closest('select')!, { target: { value: option.value } });
+    expect(option).toBeDefined();
+    // Whoever has the same full name is one press away.
+    await press('It is the account of Mia Keller');
     await waitFor(() => expect(one('people', 1)['user_id']).toBe('u-mia'));
     await screen.findByText(/Mia Keller signs in to Adminium/);
     await press('Not this account');

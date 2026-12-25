@@ -5,7 +5,7 @@ import { HOUR, MINUTE } from '../../shared/time.ts';
 import { clockAt, momentAt, spanOf } from '../week/when.ts';
 import { clockNow, placeFor, tapOf, type Kind, type Pressed } from './clock.ts';
 import { firstAfter, momentFor, piecesOf } from './hours.ts';
-import { awayUntil, cannotIn, changesIn, meIn, requestIn, shiftsIn, staysIn, takenBack, waiting, withWhom } from './mine.ts';
+import { awayOn, awayUntil, cannotIn, changesIn, meIn, requestIn, shiftsIn, staysIn, takenBack, waiting, withWhom } from './mine.ts';
 
 const ZONE = 'Europe/Berlin';
 const NOW = Date.parse('2027-06-09T08:00:00Z');
@@ -96,6 +96,10 @@ describe('the rest', () => {
   it('two absences without a gap are one, and a colleague of an hour is nobody to look for', () => {
     expect(awayUntil([{ first: '2027-06-07', last: '2027-06-11' }, { first: '2027-06-12', last: '2027-06-20' }], '2027-06-09')).toBe('2027-06-20');
     expect(awayUntil([{ first: '2027-06-10', last: '2027-06-11' }], '2027-06-09')).toBeNull();
+    // Half of a day away is said with its hours, and nobody is "away until" a day they work on.
+    const half = [{ first: '2027-06-09', last: '2027-06-10', from: '14:00', to: null }];
+    expect(['2027-06-08', '2027-06-09', '2027-06-10'].map((day) => awayOn(half, day))).toEqual([null, '14:00–24:00', '']);
+    expect(awayUntil(half, '2027-06-09')).toBeNull();
     const me = meIn('u-tom', [row(1)]);
     const [own, long, short] = shiftsIn(me, [shift(1, 1, '2027-06-09', '10:00', '16:00'), shift(2, 1, '2027-06-09', '12:00', '20:00', { person_id: 6 }), shift(3, 1, '2027-06-09', '15:00', '22:00', { person_id: 7 })]);
     expect(withWhom(own!, [own!, long!, short!], (id) => ({ '6': 'Jon P.', '7': 'Mia K.' })[id] ?? null)).toEqual(['Jon P.']);
@@ -109,6 +113,8 @@ describe('the rest', () => {
     const me = meIn('u-tom', [row(1), row(2)]);
     const rows = [{ id: 1, member_id: 1, kind: 'cannot', weekday: 'wed' }, { id: 2, member_id: 2, kind: 'cannot', weekday: 'wed' }, { id: 3, member_id: 1, kind: 'cannot', day: '2027-06-01' }] as never;
     expect(cannotIn(me, rows, '2027-06-09')).toMatchObject([{ ids: ['1', '2'], weekday: 2 }]);
+    // Several days stay until the last of them is over.
+    expect(cannotIn(me, [{ id: 4, member_id: 1, kind: 'cannot', day: '2027-06-08', until: '2027-06-12' }] as never, '2027-06-09')).toMatchObject([{ day: '2027-06-08', until: '2027-06-12' }]);
   });
   it('a week a month ends in is two pieces with their own sums; a press taken back is no work', () => {
     const me = meIn('u-tom', [row(1)]);

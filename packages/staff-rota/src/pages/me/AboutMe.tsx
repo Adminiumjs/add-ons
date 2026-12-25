@@ -95,16 +95,18 @@ export function AboutMe({ t }: { t: AddOnTranslate }): ReactNode {
         <h2 style={{ padding: 14 }}>{t('me.kept', 'What is kept about you')}</h2>
         <ul className="srm-lines" style={{ borderTop: '1px solid var(--border-strong)' }}>
           {line('user-round', t('me.kept.name', 'Your name, places and jobs'), agreed === null ? t('me.kept.nameOnly', 'and, where somebody wrote them down, the hours you agreed') : t('me.kept.hours', 'and the hours you agreed: {hours} a week', { hours: hm(agreed) }))}
-          {line('calendar-days', t('me.kept.shifts', 'Your shifts'), t('me.kept.cannot', 'and the days you can’t. Never a reason.'))}
+          {line('calendar-days', t('me.kept.shifts', 'Your shifts'), t('me.kept.cannot', 'and the days you are away or can’t work. Never a reason.'))}
           {line('clock', t('me.kept.clock', 'When you clocked in and out'), t('me.kept.changes', 'and every change, with who and why. No place, no picture.'))}
-          {years > 0 ? line('history', t('me.kept.years', '{count, plural, one {At least # year} other {At least # years}}', { count: years }), t('me.kept.yearsBody', 'is how long your hours are kept: the law asks for a record.')) : null}
+          {line('phone', t('me.kept.contact', 'Where somebody wrote it down'), t('me.kept.contactBody', 'your phone number, e-mail address, staff and payroll numbers, the day you turn 18, and a note'))}
+          {years > 0 ? line('history', t('me.kept.years', '{count, plural, one {At least # year} other {At least # years}}', { count: years }), t('me.kept.yearsBody', 'is how long your employer keeps your hours, as a record.')) : null}
         </ul>
       </section>
       <section className="srm-card list">
         <h2 style={{ padding: 14 }}>{t('me.reads', 'Who can read it')}</h2>
         <ul className="srm-lines" style={{ borderTop: '1px solid var(--border-strong)' }}>
           {line('users', t('me.reads.lead', 'Your lead and who plans the weeks'), t('me.reads.all', 'all of the above'))}
-          {line('euro', t('me.reads.pay', 'Who does the pay'), t('me.reads.payBody', 'your hours once they are approved'))}
+          {line('euro', t('me.reads.pay', 'Who does the pay'), t('me.reads.payBody', 'your full name, your payroll number, and your hours once they are approved'))}
+          {line('settings', t('me.reads.admin', 'Who looks after Adminium here'), t('me.reads.all', 'all of the above'))}
           {line('eye', t('me.reads.others', 'Your colleagues'), t('me.reads.othersBody', 'your name, job, start and end of a shift'))}
         </ul>
       </section>

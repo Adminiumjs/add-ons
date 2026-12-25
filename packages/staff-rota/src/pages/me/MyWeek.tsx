@@ -10,7 +10,7 @@ import { daysOf } from '../week/data.ts';
 import { span, type Say } from '../week/say.ts';
 import { haveSeen } from './acts.ts';
 import { End, Icon, Notice, Press, Screen } from './frame.tsx';
-import { isMine, placeIds, waiting, weekIn, zoneIn, type Change, type Shift } from './mine.ts';
+import { awayOn, isMine, placeIds, waiting, weekIn, zoneIn, type Change, type Shift } from './mine.ts';
 import { MyPaper } from './MyPaper.tsx';
 import { ChangeLine, newText, withText } from './parts.tsx';
 import { ask } from './questions.ts';
@@ -131,7 +131,7 @@ export function MyWeek({ t }: { t: AddOnTranslate }): ReactNode {
             {daysOf(first).map((day) => {
               const mineThen = shown.filter((shift) => shift.day === day);
               const calledOff = off.filter((shift) => shift.day === day);
-              const isAway = own.away.some((one) => one.first <= day && day <= one.last);
+              const times = awayOn(own.away, day);
               return (
                 <li key={day} {...(day === today ? { 'aria-current': 'date' as const } : {})}>
                   {mineThen.map((shift) => (
@@ -149,7 +149,7 @@ export function MyWeek({ t }: { t: AddOnTranslate }): ReactNode {
                   {mineThen.length + calledOff.length > 0 ? null : (
                     <div className="srm-line" style={{ alignItems: 'center' }}>
                       {dayCell(day)}
-                      <span className="srm-mut">{isAway ? t('me.away', 'Away') : t('me.week.none', 'no shift')}</span>
+                      <span className="srm-mut">{times === null ? t('me.week.none', 'no shift') : <>{t('me.away', 'Away')}<span className="srm-n">{times === '' ? '' : ` ${times}`}</span></>}</span>
                     </div>
                   )}
                 </li>

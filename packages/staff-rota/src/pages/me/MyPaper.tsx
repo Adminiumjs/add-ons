@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { AddOnTranslate } from '../shared/host.ts';
 import { daysOf } from '../week/data.ts';
 import { span, type Say } from '../week/say.ts';
-import type { Away, Shift } from './mine.ts';
+import { awayOn, type Away, type Shift } from './mine.ts';
 import { jobAndPlace } from './parts.tsx';
 
 /** The dashboard's own copy, asked for the one function: its shim would carry every name there is into this file. */
@@ -40,9 +40,9 @@ export function MyPaper({ t, say, name, first, shifts, away, placeName, asOf, on
                 <th scope="row">{say.day(day)}</th>
                 <td>
                   {own.length === 0
-                    ? away.some((one) => one.first <= day && day <= one.last)
-                      ? t('me.away', 'Away')
-                      : '–'
+                    ? awayOn(away, day) === null
+                      ? '–'
+                      : `${t('me.away', 'Away')} ${awayOn(away, day)!}`.trim()
                     : own.map((shift) => (
                         <div key={shift.id}>
                           <b>{span(shift)}</b> {jobAndPlace(t, shift, placeName)}

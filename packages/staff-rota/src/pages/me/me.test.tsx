@@ -327,6 +327,22 @@ describe('what is told and asked', () => {
     await waitFor(() => expect(world.tables['availability']).toHaveLength(0));
   });
 
+  it('several days are one word to every place', async () => {
+    await show('/cannot');
+    await act(async () => void fireEvent.click(screen.getByRole('tab', { name: 'Once' })));
+    fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2027-06-10' } });
+    await press('Several days …');
+    fireEvent.change(screen.getByLabelText('Until (can stay empty)'), { target: { value: '2027-06-08' } });
+    await press('Save');
+    expect(world.tables['availability'] ?? []).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText('Until (can stay empty)'), { target: { value: '2027-06-13' } });
+    expect(text()).toContain('You have a shift then: Fri Jun 11.');
+    await press('Save');
+    await waitFor(() => expect(world.tables['availability']).toHaveLength(1));
+    expect(world.tables['availability']![0]).toMatchObject({ weekday: null, day: '2027-06-10', until: '2027-06-13', from_time: null });
+    await screen.findByRole('button', { name: 'Remove: Thu to Sun Jun 13' });
+  });
+
   it('the hours of a week, and a question about them', async () => {
     seed('sheets', [{ id: 1, member_id: 2, from_day: '2027-06-07', to_day: '2027-06-13', state: 'open' }]);
     seed('stints', [
