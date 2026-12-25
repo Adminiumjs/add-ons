@@ -2,7 +2,11 @@
   "format": "adminium-translations/1",
   "english": "en-US",
   "languages": [
-    "en-US"
+    "en-US",
+    "de-DE",
+    "fr-FR",
+    "da-DK",
+    "cs-CZ"
   ],
   "partial": [],
   "parts": [
