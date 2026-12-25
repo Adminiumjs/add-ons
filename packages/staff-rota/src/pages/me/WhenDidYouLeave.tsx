@@ -81,14 +81,16 @@ export function WhenDidYouLeave({ t }: { t: AddOnTranslate }): ReactNode {
       </Screen>
     );
   }
+  const unread = rows.loading || asked.loading || rows.error !== null;
+  if (stay !== undefined && !unread) return <Answer key={stay.id} t={t} title={title} read={read} stay={stay} zone={zone} onSent={(at, sent) => (setAnswered({ at, sent }), tell(t('me.wrong.sent', 'Sent.')))} />;
   return (
-    <Screen t={t} title={title} read={read} said={said} loading={rows.loading || asked.loading} error={rows.error} onRetry={rows.refetch} foot={stay === undefined ? home : undefined}>
-      {stay === undefined ? <End icon="clock" title={t('me.wrong.gone', 'This is not there any more.')} /> : <Answer key={stay.id} t={t} read={read} stay={stay} zone={zone} onSent={(at, sent) => (setAnswered({ at, sent }), tell(t('me.wrong.sent', 'Sent.')))} />}
+    <Screen t={t} title={title} read={read} said={said} loading={rows.loading || asked.loading} error={rows.error} onRetry={rows.refetch} foot={home}>
+      <End icon="clock" title={t('me.wrong.gone', 'This is not there any more.')} />
     </Screen>
   );
 }
 
-function Answer({ t, read, stay, zone, onSent }: { t: AddOnTranslate; read: MeRead; stay: Stay; zone: string; onSent: (at: string, sent: boolean) => void }): ReactNode {
+function Answer({ t, title, read, stay, zone, onSent }: { t: AddOnTranslate; title: string; read: MeRead; stay: Stay; zone: string; onSent: (at: string, sent: boolean) => void }): ReactNode {
   const { now, say, phone, today } = read;
   const go = useNavigate();
   const own = useShifts(read);
@@ -147,8 +149,12 @@ function Answer({ t, read, stay, zone, onSent }: { t: AddOnTranslate; read: MeRe
   };
   const refused = keptFor(phone, stay.id);
 
+  const foot = choice === 'still'
+    ? <Press look="main" onClick={() => (sayStill(stay.id, now), void go({ to: ME }))}>{t('me.ok', 'Good')}</Press>
+    : <Press look="main" icon="send" off={choice === null || busy} onClick={send}>{t('me.send', 'Send')}</Press>;
+
   return (
-    <>
+    <Screen t={t} title={title} read={read} foot={foot}>
       <div>
         <p style={{ fontSize: '1.1875rem', fontWeight: 800 }}>{stay.day === today ? t('me.today.day', 'Today, {day}', { day: say.long(stay.day) }) : say.long(stay.day)}</p>
         <p>
@@ -173,20 +179,16 @@ function Answer({ t, read, stay, zone, onSent }: { t: AddOnTranslate; read: MeRe
         ) : null}
       </Choice>
       {choice === 'still' ? (
-        <>
-          <Notice icon="info" title={t('me.left.stillBody', 'Then clock out when you go. Nobody asks again tonight.')} />
-          <Press look="main" onClick={() => (sayStill(stay.id, now), void go({ to: ME }))}>{t('me.ok', 'Good')}</Press>
-        </>
+        <Notice icon="info" title={t('me.left.stillBody', 'Then clock out when you go. Nobody asks again tonight.')} />
       ) : (
         <>
           {choice === 'other' ? <Typed label={came ? t('me.left.iCame', 'I came at') : t('me.left.iLeft', 'I left at')} inputMode="numeric" autoComplete="off" value={typed} onChange={setTyped} bad={checked && bad.time ? bad.time : null} /> : null}
           <Typed label={t('me.why', 'What happened?')} placeholder={t('me.why.like', 'A few words')} value={reason} maxLength={300} onChange={setReason} bad={checked && choice !== null ? bad.reason : null} />
           <p className="srm-mut">{t('me.left.looks', 'Your lead looks at it.')}</p>
           {trouble === null ? null : <Notice tone="danger" icon="circle-x" title={trouble} />}
-          <Press look="main" icon="send" off={choice === null || busy} onClick={send}>{t('me.send', 'Send')}</Press>
         </>
       )}
-    </>
+    </Screen>
   );
 }
 

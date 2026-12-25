@@ -45,7 +45,7 @@ const show = async (splat = ''): Promise<void> => {
   render(<Page />);
   await act(async () => undefined);
 };
-const text = (): string => document.body.textContent!.replace(/@media[\s\S]*?\}\s*\}/g, '');
+const text = (): string => document.body.textContent!.replaceAll('\u00a0', ' ').replace(/@media[\s\S]*?\}\s*\}/g, '');
 const later = async (ms: number): Promise<void> => {
   vi.setSystemTime(Date.now() + ms);
   await act(async () => void document.dispatchEvent(new Event('visibilitychange')));

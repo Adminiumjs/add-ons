@@ -1,5 +1,5 @@
 /** The phone's own parts: the frame with its foot, buttons, notes, choices and fields. All large enough for a thumb. */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { useNavigate, type AddOnTranslate, type DataError } from '../shared/host.ts';
 import { PageFrame } from '../shared/PageFrame.tsx';
@@ -148,22 +148,36 @@ export function End({ icon, tone, title, children }: { icon: string; tone?: 'pos
   );
 }
 
-/** The page's place on the screen, so that its foot stands at the bottom of a short page too. */
-function useRoom(): [(element: HTMLElement | null) => void, string] {
-  const [room, setRoom] = useState('0px');
+/** The inset a phone's screen has, whatever the dashboard's page leaves. */
+const INSET = 16;
+const PHONE = 700;
+
+/**
+ * The page's place on the screen: its foot stands at the bottom of a short
+ * page too and reaches both edges, and on a phone nothing is wider than need
+ * be. The dashboard says the page's own padding as `down side`, or as one.
+ */
+function useRoom(): [(element: HTMLElement | null) => void, CSSProperties] {
+  const [said, setSaid] = useState('0 0 0 0');
   const element = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const look = (): void => {
       if (element.current === null) return;
-      const top = element.current.getBoundingClientRect().top + window.scrollY;
-      const below = Number.parseFloat(getComputedStyle(element.current).getPropertyValue('--main-pad')) || 16;
-      setRoom(`calc(100dvh - ${String(Math.round(top + below))}px)`);
+      const [down = INSET, side = down] = getComputedStyle(element.current).getPropertyValue('--main-pad').trim().split(/\s+/).map(Number.parseFloat).filter(Number.isFinite);
+      const phone = window.innerWidth < PHONE;
+      const [up, wider] = phone ? [Math.max(0, down - INSET), Math.max(0, side - INSET)] : [0, 0];
+      const top = element.current.getBoundingClientRect().top + window.scrollY + down;
+      setSaid([Math.round(top), up, wider, down, side - wider].join(' '));
     };
     look();
     window.addEventListener('resize', look);
     return () => window.removeEventListener('resize', look);
   });
-  return [(found) => void (element.current = found), room];
+  const [top, up, wider, down, side] = said.split(' ');
+  return [
+    (found) => void (element.current = found),
+    { minHeight: `calc(100dvh - ${top!}px)`, marginTop: `-${up ?? '0'}px`, ...(wider === undefined || wider === '0' ? {} : { marginInline: `-${wider}px`, width: `calc(100% + ${String(2 * Number(wider))}px)` }), '--srm-down': `${down ?? '0'}px`, '--srm-side': `${side ?? '0'}px` } as CSSProperties,
+  ];
 }
 
 export interface ScreenProps {
@@ -200,7 +214,8 @@ export function Screen({ t, title, read, back = true, foot, over, loading, error
       status={said ?? ''}
       {...(back === false ? {} : { backTo: typeof back === 'string' ? back : ME })}
       actions={
-        me === null || me.all.length === 0 ? null : (
+        // On the first screen only: elsewhere a small phone needs the room for the title.
+        me === null || me.all.length === 0 || back !== false ? null : (
           <button type="button" aria-label={t('me.about.open', 'Me: {name}', { name: me.name })} title={me.name} onClick={() => void go({ to: under(ME, 'about') })} style={{ width: 44, height: 44, border: 0, background: 'none', padding: 5, cursor: 'pointer' }}>
             <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: '50%', background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: 13, fontWeight: 800 }}>{initials(me.name)}</span>
           </button>
@@ -208,7 +223,7 @@ export function Screen({ t, title, read, back = true, foot, over, loading, error
       }
     >
       <Look />
-      <div className="srm" ref={measure} style={{ minHeight: room }}>
+      <div className="srm" ref={measure} style={room}>
         {asOf === null ? null : (
           <div className="srm-strip" role="status">
             <Icon name="wifi-off" size={19} />

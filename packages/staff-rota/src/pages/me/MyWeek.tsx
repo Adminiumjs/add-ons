@@ -77,7 +77,7 @@ export function MyWeek({ t }: { t: AddOnTranslate }): ReactNode {
       <>
         {dayCell(day)}
         <span className="srm-grow" style={{ lineHeight: 1.35 }}>
-          <b style={{ fontSize: past ? undefined : '1.3125rem' }}><span className="srm-n">{span(shift)}</span></b>{' '}
+          <b style={{ fontSize: past ? undefined : 'min(1.3125rem,6.9vw)' }}><span className="srm-n">{span(shift)}</span></b>{' '}
           {change === undefined ? null : (
             <span className="srm-chip info"><Icon name="calendar-clock" size={16} /> {t('me.new', 'New')}</span>
           )}

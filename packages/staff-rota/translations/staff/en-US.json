@@ -272,6 +272,7 @@
   "requests.others": "{names} reads: “This time somebody else has it. Thank you for asking.”",
   "requests.own": "It is about you: somebody else who makes the week decides this.",
   "requests.ownName": "{name} decides this",
+  "requests.saving": "Being saved …",
   "requests.sayNo": "Say no",
   "requests.somebody": "Somebody",
   "requests.soon": "The first shift begins at {time}.",
@@ -615,5 +616,6 @@
   "me.wrong.where": "Choose where.",
   "me.wrong.which": "Which day?",
   "me.yourShift": "Your shift",
+  "me.yourShift.line": "Your shift {time}, {where}",
   "me.yourWeek": "Your week"
 }

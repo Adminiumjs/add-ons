@@ -31,6 +31,7 @@ export function MyHours({ t }: { t: AddOnTranslate }): ReactNode {
   return <Wrong key={first} t={t} stayId={first === 'missing' ? null : first} />;
 }
 
+const SIGN: Readonly<Record<SheetState, string>> = { open: 'clock', approved: 'circle-check', changed: 'history' };
 const CHIP: Readonly<Record<SheetState, string>> = { open: '', approved: 'pos', changed: 'warn' };
 
 function Hours({ t, picked, onPick }: { t: AddOnTranslate; picked: string | null; onPick: (first: string) => void }): ReactNode {
@@ -62,7 +63,6 @@ function WeekOfHours({ t, read, me, first, now }: { t: AddOnTranslate; read: MeR
   const versions = useRows('versions', settled.length === 0 ? null : ask.versions(ids, [...new Set(settled)].sort()));
   const known = useMemo(() => versionsIn(versions.rows), [versions.rows]);
   const pieces = piecesOf(first, sheets.rows, stays, corrections);
-  const several = me.all.length > 1;
   const empty = pieces.every((piece) => piece.stays.length + piece.missing.length === 0);
   const placeOf = (memberId: string): string => placeName(me.all.find((one) => one.id === memberId)?.placeId ?? '');
   const stateWord = (state: SheetState): string => ({ open: t('me.hours.open', 'Open'), approved: t('me.hours.approved', 'Approved'), changed: t('me.hours.changed', 'Changed since') })[state];
@@ -74,7 +74,7 @@ function WeekOfHours({ t, read, me, first, now }: { t: AddOnTranslate; read: MeR
       return (
         <div className="srm-row top" style={{ gap: 9 }}>
           <span style={{ marginTop: 3, display: 'inline-flex' }}><Icon name="hourglass" size={19} /></span>
-          <span>{one.own ? t('me.hours.asked', 'You asked: {what}. Your lead looks at it.', { what }) : t('me.hours.askedFor', 'Asked for you: {what}.', { what })}</span>
+          <span>{one.own ? <Timed t={t('me.hours.asked', 'You asked: {what}. Your lead looks at it.', { what: '{time}' })} time={<b>{what}</b>} /> : <Timed t={t('me.hours.askedFor', 'Asked for you: {what}.', { what: '{time}' })} time={<b>{what}</b>} />}</span>
         </div>
       );
     if (one.state === 'refused')
@@ -104,7 +104,7 @@ function WeekOfHours({ t, read, me, first, now }: { t: AddOnTranslate; read: MeR
     const last = own.at(-1);
     const kept = keptFor(phone, stay.id);
     const running = stay.state === 'running';
-    const why = running ? null : <span className="srm-mut srm-small" style={{ display: 'block' }}>{stay.breakMinutes > 0 ? t('me.hours.break', 'Break {length}', { length: hm(stay.breakMinutes) }) : t('me.hours.noBreak', 'No break')}{several ? `, ${placeOf(stay.memberId)}` : ''}</span>;
+    const why = running ? null : <span className="srm-mut srm-small" style={{ display: 'block' }}>{stay.breakMinutes > 0 ? t('me.hours.break', 'Break {length}', { length: hm(stay.breakMinutes) }) : t('me.hours.noBreak', 'No break')}{`, ${placeOf(stay.memberId)}`}</span>;
     return (
       <li key={stay.id} style={{ padding: '12px 14px', display: 'grid', gap: 8 }}>
         <div className="srm-row top">
@@ -140,7 +140,7 @@ function WeekOfHours({ t, read, me, first, now }: { t: AddOnTranslate; read: MeR
           <section key={piece.from} className="srm-tight">
             <div className="srm-row" style={{ flexWrap: 'wrap' }}>
               <b className="srm-grow">{pieces.length > 1 ? (piece.from === piece.to ? say.day(piece.from) : `${say.day(piece.from < first ? first : piece.from)} – ${say.day(piece.to)}`) : now ? t('me.hours.soFar', 'So far') : t('me.hours.total', 'Together')}</b>
-              <span className={`srm-chip ${CHIP[piece.state]}`}>{stateWord(piece.state)}</span>
+              <span className={`srm-chip ${CHIP[piece.state]}`}><Icon name={SIGN[piece.state]} size={17} />{stateWord(piece.state)}</span>
               <b className="srm-n" style={{ fontSize: '1.5rem' }}>{hm(piece.minutes)}</b>
             </div>
             <ul className="srm-card list srm-lines">

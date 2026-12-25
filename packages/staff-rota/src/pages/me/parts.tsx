@@ -12,7 +12,9 @@ export const jobAndPlace = (shift: Pick<Shift, 'jobName' | 'placeId'>, placeName
 /** At most six names: more are nobody to look for at the door. */
 export function withText(t: AddOnTranslate, say: Say, names: readonly string[]): string | null {
   if (names.length === 0) return null;
-  return names.length <= 6 ? t('me.with', 'With {list}', { list: say.list(names) }) : t('me.withMore', 'With {list} and {count} more', { list: names.slice(0, 5).join(', '), count: names.length - 5 });
+  // "Tom R." is never cut in two at the end of a line.
+  const whole = names.map((name) => name.replaceAll(' ', '\u00a0'));
+  return names.length <= 6 ? t('me.with', 'With {list}', { list: say.list(whole) }) : t('me.withMore', 'With {list} and {count} more', { list: whole.slice(0, 5).join(', '), count: names.length - 5 });
 }
 
 export function ShiftBig({ t, say, shift, placeName, names, size = 'srm-big' }: { t: AddOnTranslate; say: Say; shift: Shift; placeName: (id: string) => string; names?: readonly string[]; size?: 'srm-big' | 'srm-mid' }): ReactNode {

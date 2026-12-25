@@ -1,17 +1,18 @@
 /** Today: the shift, one large button, a note from the lead; and at work: since when, the break, clocking out. */
 import { useState, type ReactNode } from 'react';
 
-import { addDays, MINUTE } from '../../shared/time.ts';
+import { addDays, dayAt, HOUR, MINUTE } from '../../shared/time.ts';
 import { useNavigate, type AddOnTranslate } from '../shared/host.ts';
 import { ME, under } from '../shared/paths.ts';
 import { useSaid } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
+import { span } from '../week/say.ts';
 import { clockAt } from '../week/when.ts';
 import { haveSeen } from './acts.ts';
 import { placeFor, type Kind, type Pressed } from './clock.ts';
 import { Asked, End, Icon, Notice, Press, Screen } from './frame.tsx';
 import { awayUntil, everyId, noteFor, placeIds, waiting, weekIn, zoneIn, type Change, type Mine, type Shift, type Stay } from './mine.ts';
-import { ChangeLine, newText, ShiftBig } from './parts.tsx';
+import { ChangeLine, jobAndPlace, newText, ShiftBig, withText } from './parts.tsx';
 import { ask } from './questions.ts';
 import { RequestRows, useRequests } from './RequestList.tsx';
 import { useRows } from './rows.ts';
@@ -54,6 +55,8 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
   const zone = me === null ? 'UTC' : zoneIn(me);
   const time = (at: number): ReactNode => <span className="srm-n">{clockAt(zone, at)}</span>;
   const until = awayUntil(own.away, today);
+  // Out the day before yesterday is no news; out a little before midnight still is.
+  const outToday = clock.outAt !== null && (dayAt(zone, clock.outAt) === today || now - clock.outAt < HOUR);
   const first = me === null ? today : weekIn(me, today);
   const severalPlaces = me !== null && placeIds(me).length > 1;
 
@@ -194,7 +197,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
         <Question key={stay.id} t={t} stay={stay} settled={settled(stay)} today={today} say={say} time={time} shift={own.shifts.find((shift) => shift.id === stay.shiftId)} onAnswer={() => void go({ to: under(ME, 'left', stay.id) })} />
       ))}
 
-      {atWork || clock.outAt !== null ? (
+      {atWork || outToday ? (
         <section className="srm-card">
           <p className="srm-b">{t('me.today.day', 'Today, {day}', { day: say.long(today) })}</p>
           <div className="srm-big" style={{ marginTop: 4 }}>
@@ -218,7 +221,12 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
           <div className="srm-mid">{t('me.awayUntil', 'You are away until {day}.', { day: say.day(until) })}</div>
         </section>
       ) : null}
-      {mine.length > 0 ? (
+      {atWork && mine.length === 1 && changeOf(mine[0]!) === undefined ? (
+        <section className="srm-card">
+          <p><Timed t={t('me.yourShift.line', 'Your shift {time}, {where}', { time: '{time}', where: jobAndPlace(mine[0]!, placeName) })} time={<span className="srm-n">{span(mine[0]!)}</span>} /></p>
+          <p className="srm-mut">{withText(t, say, beside.names(mine[0]!))}</p>
+        </section>
+      ) : mine.length > 0 ? (
         <section className="srm-card">
           <p className="srm-b" style={{ marginBottom: 6 }}>{atWork ? t('me.yourShift', 'Your shift') : dayLabel(mine[0]!)}</p>
           {mine.map((shift, i) => (

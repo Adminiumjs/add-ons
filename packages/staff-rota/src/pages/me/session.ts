@@ -16,6 +16,10 @@ const same = (a: unknown, b: unknown): boolean => {
   return String(x) === String(y);
 };
 
+/** Adminium could not work the hours out just then, too busy or being updated: nothing was saved, and nothing is wrong with the press. */
+const LATER = new Set(['planner-failed', 'add-on-unavailable']);
+const later = (saved: QueueSaved): QueueSaved => (saved.state === 'refused' && LATER.has(String((saved.error.details as Readonly<Record<string, unknown>> | undefined)?.['reason'])) ? { state: 'unknown' } : saved);
+
 /**
  * The host's session, with two things a rota needs. A press says when it is
  * sent whether it comes late: only the phone knows. And a table that keeps no
@@ -32,7 +36,7 @@ export function sessionFor(host: QueueSessionResult, plain: () => Plain, errorOf
     list: host.list,
     call: host.call,
     create: async (table, values, key): Promise<QueueSaved> => {
-      if (table === 'taps') return host.create(table, { ...values, late: host.now().getTime() - Date.parse(String(values['said_at'])) > LATE }, key);
+      if (table === 'taps') return later(await host.create(table, { ...values, late: host.now().getTime() - Date.parse(String(values['said_at'])) > LATE }, key));
       if (table === 'requests') return host.create(table, values, key);
       const by = table === 'corrections' ? 'day' : 'member_id';
       let rows: readonly DataRow[] = [];

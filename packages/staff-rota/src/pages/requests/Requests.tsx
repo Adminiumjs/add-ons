@@ -29,7 +29,8 @@ const SHOWN = 4;
 /** What was just answered: its card stays where it was, and says what became of it. */
 interface Told {
   items: readonly Item[];
-  yes: boolean;
+  /** Null while it is being saved. */
+  yes: boolean | null;
   text: string;
   at: number;
 }
@@ -41,7 +42,7 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
   const locale = useLocaleTag();
   const say = sayIn(t, locale);
   const go = useNavigate();
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<readonly Item[] | null>(null);
   const [no, setNo] = useState<{ id: string; why: string } | null>(null);
   const [trouble, setTrouble] = useState<{ id: string; title: string; body: string; day: string; place: string } | null>(null);
   const [told, setTold] = useState<readonly Told[]>([]);
@@ -52,7 +53,7 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
 
   const run = async (items: readonly Item[], item: Item, yes: boolean, act: () => Promise<{ told: boolean } | void>, text: string): Promise<void> => {
     if (busy !== null) return;
-    setBusy(item.request.id);
+    setBusy(items);
     setTrouble(null);
     try {
       const done = await act();
@@ -76,7 +77,10 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
   };
 
   const items = setUp === null || loaded === null ? [] : itemsIn(setUp, loaded, now);
-  const answered = new Set(told.flatMap((one) => one.items.map((item) => item.request.id)));
+  const saved = new Set(told.flatMap((one) => one.items.map((item) => item.request.id)));
+  // From the press on the card says that it is being saved: it neither goes nor waits for a second press.
+  const shownTold: readonly Told[] = busy === null || busy.some((item) => saved.has(item.request.id)) ? told : [...told, { items: busy, yes: null, text: t('requests.saving', 'Being saved …'), at: now }];
+  const answered = new Set(shownTold.flatMap((one) => one.items.map((item) => item.request.id)));
   const cards = cardsOf(items.filter((item) => !answered.has(item.request.id)));
   const waits = cards.filter(([first]) => first!.standing === 'open' || first!.standing === 'unfinished' || first!.standing === 'gone').length;
   const several = (setUp?.places.length ?? 0) > 1;
@@ -92,10 +96,10 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
             <Icon name="store" size={16} /> {say.list((setUp?.places ?? []).map((place) => place.name))}
           </span>
         </div>
-        {told.map((one) => (
+        {shownTold.map((one) => (
           <Done key={one.items[0]!.request.id} {...part} told={one} />
         ))}
-        {cards.length === 0 && told.length === 0 ? (
+        {cards.length === 0 && shownTold.length === 0 ? (
           <div className="srq-card">
             <EmptyState title={t('requests.empty', 'Nothing to decide.')} body={t('requests.emptyBody', 'Swaps and asked shifts come here when the other person has agreed.')} />
           </div>
@@ -377,15 +381,19 @@ function Day({ t, say, setUp, loaded, shift }: Part & { shift: Shift }): ReactNo
 function Done({ t, say, told, now }: Part & { told: Told }): ReactNode {
   const item = told.items[0]!;
   return (
-    <article className="srq-card" aria-label={kindWord(t, item.request)}>
+    <article className="srq-card" aria-label={kindWord(t, item.request)} aria-busy={told.yes === null || undefined}>
       <header className="srq-row wrap" style={{ gap: 10 }}>
         <h2>{kindWord(t, item.request)}</h2>
-        <span className={`srq-chip ${told.yes ? 'pos' : ''}`}>
-          <Icon name={told.yes ? 'check' : 'x'} size={14} /> {told.yes ? t('requests.state.approved', 'Approved') : t('requests.state.refused', 'Refused')}
-        </span>
-        <span className="srq-grow srq-mut" style={{ textAlign: 'end' }}>
-          {t('requests.you', 'You, {when}', { when: when(say, item.shift.zone, told.at, now) })}
-        </span>
+        {told.yes === null ? null : (
+          <>
+            <span className={`srq-chip ${told.yes ? 'pos' : ''}`}>
+              <Icon name={told.yes ? 'check' : 'x'} size={14} /> {told.yes ? t('requests.state.approved', 'Approved') : t('requests.state.refused', 'Refused')}
+            </span>
+            <span className="srq-grow srq-mut" style={{ textAlign: 'end' }}>
+              {t('requests.you', 'You, {when}', { when: when(say, item.shift.zone, told.at, now) })}
+            </span>
+          </>
+        )}
       </header>
       <p>
         <ShiftWords say={say} shift={item.shift} />
