@@ -3,10 +3,10 @@ import liveKit from '@adminium/add-on-contracts/runtime/data';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useRecords, type AddOnTranslate, type DataError, type DataRow } from '../../shared/host.ts';
-import { Meanwhile } from './acts.ts';
+import { findPlaces, Meanwhile } from './acts.ts';
 import { loadShop, type Followed } from './load.ts';
 import { refusalOf, type Ports } from './ports.ts';
-import type { Shop } from './rows.ts';
+import type { Shop, Stop } from './rows.ts';
 
 /** Not there on an older dashboard, nor in a test: the screen is then read again when somebody comes back to it. */
 const follow = (liveKit as unknown as { useLiveTable?: (table: string, options?: { enabled?: boolean }) => unknown }).useLiveTable ?? ((): undefined => undefined);
@@ -104,6 +104,21 @@ export function useOffice<T extends { follows: readonly Followed[] }>(ports: Por
   useFollowed(shown?.follows[1], quiet, again);
   useFollowed(shown?.follows[2], quiet, again);
   return { shop, data: shown, error: shown === null || shop === null ? error : null, reload, hold: setQuiet, retry: useCallback(() => (setError(null), setTurn((now) => now + 1)), []) };
+}
+
+/** Gives stops that came without a place the one their address is known by, once each while the screen is open. It is a help and no more: refused, the stops stay as they are. */
+export function usePlaces(ports: Ports, stops: readonly Stop[] | undefined, reload: () => Promise<void>): void {
+  const tried = useRef(new Set<string>());
+  useEffect(() => {
+    if (stops === undefined) return;
+    const fresh = stops.filter((one) => one.place === null && one.releasedAt === null && (one.state === 'waiting' || one.state === 'planned') && !tried.current.has(`${one.id} ${one.door}`));
+    if (fresh.length === 0) return;
+    for (const one of fresh) tried.current.add(`${one.id} ${one.door}`);
+    findPlaces(ports, fresh).then(
+      (placed) => (placed > 0 ? reload() : undefined),
+      () => undefined,
+    );
+  }, [ports, stops, reload]);
 }
 
 export interface Trouble {

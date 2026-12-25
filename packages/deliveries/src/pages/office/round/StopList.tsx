@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
-import { Chip, Icon, IconBtn, Num, PickRow, Pop, StopChip } from '../common/parts.tsx';
+import { Chip, Icon, IconBtn, isTouch, Num, PickRow, Pop, StopChip } from '../common/parts.tsx';
 import type { Item, Round, Stop } from '../common/rows.ts';
 import { nameOf, type Say } from '../common/say.ts';
 import type { Line } from '../common/way.ts';
@@ -100,8 +100,10 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
 
   const grab = (event: PointerEvent<HTMLButtonElement>, stop: Stop): void => {
     if (busy || !mayMove || event.button !== 0 || list.current === null) return;
-    const grip = event.currentTarget;
-    const pane = scroller(list.current);
+    // Held by the list and not by the dots: those move in the page as the row does, and a finger's way would end there.
+    const grip = list.current;
+    const finger = event.pointerId;
+    const pane = scroller(grip);
     let y = event.clientY;
     let on = false;
     let frame = 0;
@@ -123,6 +125,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
       frame = requestAnimationFrame(roll);
     };
     const move = (at: globalThis.PointerEvent): void => {
+      if (at.pointerId !== finger) return;
       if (!on && Math.abs(at.clientY - y) < 4) return;
       y = at.clientY;
       if (!on) {
@@ -133,7 +136,8 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
       }
       look();
     };
-    const end = (keep: boolean) => (): void => {
+    const end = (keep: boolean) => (at: globalThis.PointerEvent): void => {
+      if (at.pointerId !== finger) return;
       cancelAnimationFrame(frame);
       grip.removeEventListener('pointermove', move);
       grip.removeEventListener('pointerup', put);
@@ -141,7 +145,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
       if (on) drop(keep);
     };
     const [put, leave] = [end(true), end(false)];
-    grip.setPointerCapture?.(event.pointerId);
+    grip.setPointerCapture?.(finger);
     grip.addEventListener('pointermove', move);
     grip.addEventListener('pointerup', put);
     grip.addEventListener('pointercancel', leave);
@@ -179,6 +183,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
               {t('round.windowEnds', 'The window ends at {time}', { time: say.time(stop.to!) })}
             </span>
           ) : null}
+          {!over && stop.place?.by === 'town' ? <Chip tone="warn" icon="map-pin">{t('shared.office.townOnly', 'Town only')}</Chip> : null}
           {!over && stop.changedAt !== null && !stop.recalled ? <Chip tone="info" icon="pencil">{t('shared.office.changed', 'Changed {time}', { time: say.time(stop.changedAt) })}</Chip> : null}
         </span>
         {goods ? <span className="dvo-mut dvo-cut">{things}</span> : null}
@@ -248,7 +253,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
   return (
     <section className="dvo-card" aria-label={t('round.list', 'Stops in their order')}>
       <div className="dvo-legend" style={{ borderTop: 0, borderRadius: '14px 14px 0 0', padding: '8px 16px' }}>
-        <span>{mayMove && ids.length > 1 ? t('round.hint', 'Drag to change the order, or use the arrow keys.') : ''}</span>
+        <span>{mayMove && ids.length > 1 ? isTouch() ? t('round.hint.touch', 'Drag the dots to change the order.') : t('round.hint', 'Drag to change the order, or use the arrow keys.') : ''}</span>
         <span className="dvo-nw">{t('shared.office.about', 'There at about')}</span>
       </div>
       {lifted === undefined ? null : (

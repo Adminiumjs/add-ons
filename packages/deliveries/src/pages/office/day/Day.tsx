@@ -11,7 +11,7 @@ import { Btn, Dot, Done, Icon, IconBtn, isTouch, Over, PickRow, Refused, RunChip
 import { rides, type Round, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, useSay } from '../common/say.ts';
 import { addDays, dayAt, isDay, timeAt } from '../common/time.ts';
-import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
+import { refusedWords, useBusy, useOffice, usePlaces } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
 import { dayPath, roundPath, useGo } from '../common/where.ts';
 import { NewStop } from './NewStop.tsx';
@@ -41,6 +41,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
   const read = useOffice(ports, `${day} ${today}`, (at) => loadDay(at, day, today));
   const { shop, data } = read;
   const { busy, trouble, clear, run } = useBusy(t, read);
+  usePlaces(ports, useMemo(() => (data === null ? undefined : [...data.waiting, ...data.stops]), [data]), read.reload);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setChosen] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
@@ -100,7 +101,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
       if (result.on.length > 0) {
         const words = t('day.put.done', '{count, plural, one {# stop is on “{round}”.} other {# stops are on “{round}”.}}', { count: result.on.length, round: name });
         const driver = driverName(shop, round.driverId);
-        const more = round.state === 'planning' ? t('day.put.end', 'They stand at its end.') : driver === null ? undefined : t('day.put.phone', 'They are on {name}’s phone now.', { name: firstName(driver) });
+        const more = round.state === 'planning' ? t('day.put.end', '{count, plural, one {It stands at its end.} other {They stand at its end.}}', { count: result.on.length }) : driver === null ? undefined : t('day.put.phone', '{count, plural, one {It is on {name}’s phone now.} other {They are on {name}’s phone now.}}', { count: result.on.length, name: firstName(driver) });
         setDone({ words, ...(more === undefined ? {} : { more }), ...(round.state === 'out' || result.on.some((one) => one.state !== 'waiting') ? {} : { put: { round, stops: result.on } }) });
         tell(words);
       }
@@ -166,16 +167,20 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
       ) : (
         <IconBtn icon="copy" label={copyWords} disabled={busy} onClick={copy} />
       )}
-      {size === 'narrow' ? (
+      {size !== 'wide' ? (
         <IconBtn icon="map-pin-plus" label={t('day.stop.title', 'New stop')} onClick={() => setTyping(true)} />
       ) : (
         <Btn icon="map-pin-plus" onClick={() => setTyping(true)}>
           {t('day.stop.title', 'New stop')}
         </Btn>
       )}
-      <Btn look="p" icon="plus" disabled={busy || shop === null} onClick={make}>
-        {t('day.newRound', 'New round')}
-      </Btn>
+      {size === 'narrow' ? (
+        <IconBtn look="p" icon="plus" label={t('day.newRound', 'New round')} disabled={busy || shop === null} onClick={make} />
+      ) : (
+        <Btn look="p" icon="plus" disabled={busy || shop === null} onClick={make}>
+          {t('day.newRound', 'New round')}
+        </Btn>
+      )}
     </div>
   );
 
@@ -326,7 +331,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
             <Waiting label="" lines={9} />
           </div>
         ) : (
-          <div className="dvo-board" style={size === 'wide' ? { gridTemplateColumns: rounds.length > 1 ? 'minmax(300px,400px) minmax(0,1fr)' : 'minmax(0,572px) minmax(0,1fr)' } : {}}>
+          <div className="dvo-board" style={size === 'wide' ? { gridTemplateColumns: rounds.length > 1 ? 'minmax(300px,360px) minmax(0,1fr)' : 'minmax(0,572fr) minmax(0,539fr)' } : {}}>
             {size !== 'wide' ? null : (
               <section
                 className="dvo-card dvo-list tall dvo-sticky"
@@ -343,7 +348,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
                 {list(false)}
               </section>
             )}
-            <div className="dvo-rounds" style={rounds.length > 1 && size === 'wide' ? { gridTemplateColumns: 'repeat(auto-fill,minmax(216px,1fr))' } : {}}>
+            <div className="dvo-rounds" style={size !== 'wide' ? {} : { gridTemplateColumns: rounds.length > 1 ? 'repeat(auto-fill,minmax(226px,1fr))' : rounds.length === 1 ? 'minmax(0,1fr) 190px' : 'minmax(0,1fr)' }}>
               {rounds.map((round) => (
                 <RoundColumn
                   key={round.id}
@@ -356,6 +361,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
                   stops={onRound(round)}
                   fresh={new Set(done?.put?.round.id === round.id ? done.put.stops.map((one) => one.id) : [])}
                   busy={busy}
+                  tight={rounds.length > 1 && size !== 'narrow'}
                   onVan={(id) => void run(() => acts.changeRound(ports, round, { vehicle_id: id }))}
                   onDriver={(id) =>
                     void run(async () => {

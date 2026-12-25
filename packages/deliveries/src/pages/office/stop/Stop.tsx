@@ -13,7 +13,8 @@ import type { Ports } from '../common/ports.ts';
 import { inOrder, isOver, numbersOf, rides, type Shop, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, useSay, type Say } from '../common/say.ts';
 import { addDays, dayAt, momentIn, timeAt } from '../common/time.ts';
-import { useBusy, useOffice } from '../common/use-office.ts';
+import { refusalOf } from '../common/ports.ts';
+import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
 import { dayPath, roundPath, useGo } from '../common/where.ts';
 import { counted, historyOf, saidWords } from './history.ts';
@@ -40,6 +41,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
   const [open, setOpen] = useState<'answer' | 'address' | 'window' | 'pin' | 'forget' | 'cancel' | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [noLink, setNoLink] = useState('');
 
   const one = data?.one ?? null;
   const stop = one?.stop ?? null;
@@ -106,7 +108,9 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
   };
   const copy = (): void =>
     void run(async () => {
-      const made = await ports.link(stop.id);
+      setNoLink('');
+      const made = await ports.link(stop.id).catch((caught: unknown) => setNoLink(refusedWords(t, refusalOf(caught))));
+      if (made === undefined) return;
       try {
         await navigator.clipboard.writeText(made);
         setDone(t('stop.copied', 'The link is copied.'));
@@ -251,7 +255,7 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                       {number === undefined ? null : (
                         <>
                           <Dot />
-                          {t('stop.place', 'Stop {number} of {all}', { number: say.number(number), all: say.number(line.length) })}
+                          {t('stop.place', 'Stop {number} of {all}', { number: say.number(number), all: say.number(Math.max(number, line.length)) })}
                         </>
                       )}
                     </>
@@ -319,6 +323,11 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                     </Btn>
                   )}
                 </div>
+                {noLink === '' ? null : (
+                  <p role="alert" className="dvo-in-warn" style={{ marginTop: 10 }}>
+                    <b>{t('stop.noLink', 'There is no link.')}</b> {noLink}
+                  </p>
+                )}
                 {link === null ? null : <input className="dvo-in dvo-n" style={{ marginTop: 10 }} readOnly value={link} aria-label={t('stop.link', 'The link')} onFocus={(event) => event.target.select()} />}
               </section>
             )}

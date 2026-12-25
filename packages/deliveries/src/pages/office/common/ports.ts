@@ -28,6 +28,8 @@ export interface Ports {
   /** Each row in a save of its own, and only from the state it was seen in. */
   changeEach: (table: Table, keys: readonly string[], values: Values, from: string) => Promise<readonly Changed[]>;
   remove: (table: Table, key: string) => Promise<void>;
+  /** The towns of up to 200 addresses, by their number in the list Adminium brings along; null where it knows none. Nobody outside is asked. */
+  towns: (items: readonly { town: string; country: string | null }[]) => Promise<readonly (number | null)[]>;
   /** The private link of a stop's page for its customer. */
   link: (stopId: string) => Promise<string>;
 }

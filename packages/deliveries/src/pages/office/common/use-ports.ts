@@ -42,6 +42,7 @@ export function usePorts(): Ports {
       changeEach: async (table, keys, values, from) =>
         (await said(() => latest.current[table].updateEach(keys, values, { from }))).map((one) => (one.ok ? { key: String(one.key), ok: true } : { key: String(one.key), ok: false, ...('error' in one ? { error: one.error } : {}) })),
       remove: (table, key) => said(() => latest.current[table].remove(key)),
+      towns: (items) => said(async () => ((await calls.post('/api/v1/geo/places/match', { items })) as { data: readonly ({ id: number } | null)[] }).data.map((one) => one?.id ?? null)),
       link: (stopId) => said(() => linkOf(stopId)),
     }),
     [read],

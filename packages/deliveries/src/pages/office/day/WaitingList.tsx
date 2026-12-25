@@ -36,12 +36,12 @@ export interface WaitingProps {
 const townOf = (stop: Stop): string => [stop.postcode, stop.town].filter((one) => one !== '').join(' ');
 const meets = (stop: Stop, words: string): boolean => [stop.name, stop.line1, stop.postcode, stop.town, stop.reference].some((one) => one.toLowerCase().includes(words));
 /** By the day first, then as a van would go through the towns. */
-const byPlace = (a: Stop, b: Stop): number => a.postcode.localeCompare(b.postcode) || a.town.localeCompare(b.town) || a.line1.localeCompare(b.line1, undefined, { numeric: true }) || Number(a.id) - Number(b.id);
+const byPlace = (a: Stop, b: Stop): number => a.postcode.localeCompare(b.postcode) || a.town.localeCompare(b.town) || (a.door !== '' && a.door === b.door ? 0 : a.name.localeCompare(b.name)) || Number(a.id) - Number(b.id);
 
 function Mark({ t, stop }: { t: AddOnTranslate; stop: Stop }): ReactNode {
   if (stop.needsLook) return <Chip tone="danger" icon="circle-alert">{t('day.mark.look', 'Look at it')}</Chip>;
   if (stop.place === null) return <Chip tone="warn" icon="map-pin-off">{t('day.mark.noPin', 'No pin')}</Chip>;
-  if (stop.place.by === 'town') return <Chip tone="warn" icon="map-pin">{t('day.mark.town', 'Town only')}</Chip>;
+  if (stop.place.by === 'town') return <Chip tone="warn" icon="map-pin">{t('shared.office.townOnly', 'Town only')}</Chip>;
   if (stop.tries > 0) return <Chip tone="info" icon="repeat">{t('day.mark.again', 'Again')}</Chip>;
   return null;
 }
@@ -139,7 +139,7 @@ export function WaitingList(props: WaitingProps): ReactNode {
           <Pick label={t('day.town', 'Town')} value={town} onPick={setTown} options={[{ value: '', label: t('day.town.all', 'All towns') }, ...towns.map(([name, count]) => ({ value: name, label: `${name} (${say.number(count)})` }))]} />
         </span>
       </div>
-      <div className="scroll" onKeyDown={walk}>
+      <div className={`scroll${compact ? ' dvo-compact' : ''}`} onKeyDown={walk}>
         {found === null || found.words !== words || found.stops.length === 0 ? null : (
           <div data-part="elsewhere">
             <div className="dvo-group">

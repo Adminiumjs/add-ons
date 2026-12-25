@@ -15,7 +15,7 @@ import { inOrder, type Round, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, outcomeOf, useSay } from '../common/say.ts';
 import { Sketch } from '../common/Sketch.tsx';
 import { dayAt, HOUR, isDay, iso, momentIn, timeAt } from '../common/time.ts';
-import { useBusy, useOffice } from '../common/use-office.ts';
+import { useBusy, useOffice, usePlaces } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
 import { lineOf, outside, suggested, sumOf, walked } from '../common/way.ts';
 import { choices } from '../common/choices.ts';
@@ -41,6 +41,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
   const read = useOffice(ports, id, (at) => load(at, id, today));
   const { shop, data } = read;
   const { busy, trouble, clear, run } = useBusy(t, read);
+  usePlaces(ports, data?.one?.stops, read.reload);
   const [offer, setOffer] = useState<{ of: string; ids: string[] } | null>(null);
   const [none, setNone] = useState(false);
   const [open, setOpen] = useState<'release' | 'close' | 'edit' | null>(null);
@@ -86,6 +87,8 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
   const all = line.over.length + line.open.length;
   const gone = one.stops.filter((stop) => stop.state === 'withdrawn' || stop.state === 'cancelled').sort(inOrder);
   const noPin = line.open.filter((stop) => stop.place === null);
+  const rough = line.open.filter((stop) => stop.place?.by === 'town');
+  const wanting = [...noPin, ...rough];
   const late = outside(line.way);
   const last = [...line.way.stops].reverse().find((there) => there.at !== null)?.at ?? null;
   const why = whyNot(t, shop, round, line.open.length);
@@ -287,7 +290,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
             {due === null ? null : (
               <>
                 <Dot />
-                {out || !changes ? t('round.moneyOf', '{taken} of {all} to collect at the doors done', { taken: money(taken ?? '0'), all: money(due) }) : t('round.money', '{all} to collect at the doors', { all: money(due) })}
+                {out || !changes ? t('round.moneyOf', '{all} to collect at the doors, {taken} of it at those delivered', { taken: money(taken ?? '0'), all: money(due) }) : t('round.money', '{all} to collect at the doors', { all: money(due) })}
               </>
             )}
           </p>
@@ -349,8 +352,22 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
             {t('round.noPins.body', 'A suggested order puts them at the end, and nobody can say when the van is there.')}
           </Note>
         ) : null}
+        {changes && noPin.length === 0 && rough.length > 0 ? (
+          <Note
+            tone="info"
+            icon="map-pin"
+            title={t('round.rough', '{count, plural, one {Of # stop only the town is known.} other {Of # stops only the town is known.}}', { count: rough.length })}
+            action={
+              <Btn icon="map-pin" disabled={busy} onClick={() => setPin(rough[0]!.id)}>
+                {t('round.firstPin', 'Set the first pin')}
+              </Btn>
+            }
+          >
+            {t('round.rough.body', 'Their place in the order and their time are rough until a pin is set.')}
+          </Note>
+        ) : null}
         {state === 'ready' && round.releasedAt !== null ? (
-          <Note tone="info" icon="bell" title={t('round.releasedAt', 'Released at {time}.', { time: say.moment(round.releasedAt) })}>
+          <Note tone="info" icon="bell" title={t('round.releasedAt', 'Released: {time}.', { time: say.moment(round.releasedAt) })}>
             {after.map((stop) => t('round.after', 'Stop {number} came after that.', { number: say.number(line.numbers.get(stop.id)!) })).join(' ')}
           </Note>
         ) : null}
@@ -417,12 +434,12 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
             round={round}
             stop={pinned}
             busy={busy}
-            {...(noPin.length > 1 && pinned.place === null ? { more: t('round.pinsLeft', '({count} without a pin)', { count: say.number(noPin.length) }) } : {})}
+            {...(wanting.length > 1 && wanting.includes(pinned) ? { more: t('round.pinsLeft', '({count} without a pin)', { count: say.number(wanting.length) }) } : {})}
             onClose={() => setPin(null)}
             onSave={(where) =>
               void run(() => acts.setPin(ports, pinned, where).then(() => undefined)).then((ok) => {
                 // From one that has none to the next: ten pins are ten links pasted.
-                if (ok) setPin(pinned.place === null ? (noPin.find((stop) => stop.id !== pinned.id && stop.door !== pinned.door)?.id ?? null) : null);
+                if (ok) setPin(wanting.includes(pinned) ? (wanting.find((stop) => stop.id !== pinned.id && stop.door !== pinned.door)?.id ?? null) : null);
               })
             }
           />
@@ -453,7 +470,7 @@ function LeavesAt({ t, value, disabled, onTime }: { t: AddOnTranslate; value: st
     setTyped(null);
   };
   return (
-    <span className="dvo-sel dvo-search" style={{ width: 142 }}>
+    <span className="dvo-sel dvo-search" style={{ width: isTouch() ? 164 : 142 }}>
       <Icon name="clock" />
       <input type="time" className="dvo-in" style={{ paddingInlineStart: 36, paddingInlineEnd: 8 }} aria-label={t('round.leaves', 'Leaves at')} value={typed ?? value} disabled={disabled} onChange={(event) => setTyped(event.target.value)} onBlur={keep} onKeyDown={(event) => event.key === 'Enter' && keep()} />
     </span>
@@ -533,7 +550,7 @@ function CameBack({ t, say, one, shop, onGo }: { t: AddOnTranslate; say: ReturnT
   return (
     <section className="dvo-card" data-part="came-back">
       <div className="dvo-row dvo-wrap" style={{ padding: '14px 18px 11px' }}>
-        <h2 className="dvo-h dvo-grow">{t('round.cameBack', 'What came back ({count})', { count: say.number(stops.length + broken.length) })}</h2>
+        <h2 className="dvo-h dvo-grow">{one.round.state === 'out' ? t('round.comesBack', 'What comes back ({count})', { count: say.number(stops.length + broken.length) }) : t('round.cameBack', 'What came back ({count})', { count: say.number(stops.length + broken.length) })}</h2>
         {stops.some((stop) => stop.state === 'failed') ? (
           <Btn icon="clipboard-list" onClick={() => onGo(notFinishedPath())}>
             {t('round.toUnfinished', 'Give it another day')}

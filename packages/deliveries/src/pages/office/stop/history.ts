@@ -74,6 +74,8 @@ export function historyOf(t: AddOnTranslate, say: Say, shop: Shop, one: OneStop)
     add(`late ${late.id}`, late.saidAt, 'circle-alert', t('stop.also', '{name} also said: {words}', { name: late.byName, words: late.words === '' ? lateKind(t, late.kind) : late.words }), [late.why, late.open ? t('stop.notCounted', 'Not counted.') : t('stop.settled', 'Settled by {name}', { name: late.settledBy })].filter((word) => word !== '').join(' · '), { tone: late.open ? 'warn' : 'neutral', late });
   }
   for (const mail of one.messages) {
+    // Without an address none could go out, and the stop says so once, beside "Mail".
+    if (stop.email === '' && mail.to === '' && mail.status !== 'sent' && mail.status !== 'queued') continue;
     const what = { kind: mailWords(t, mail.kind) };
     const sent = mail.status === 'sent';
     const words = sent ? t('stop.mailSent', 'Mail sent: {kind}', what) : mail.status === 'queued' ? t('stop.mailWaits', 'Mail waits to be sent: {kind}', what) : t('stop.mailNot', 'Mail not sent: {kind}', what);

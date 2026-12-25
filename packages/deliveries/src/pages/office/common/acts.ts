@@ -254,14 +254,45 @@ export function typedValues(typed: Typed, zone: string, currency: string | null)
   };
 }
 
-/** The pin an address was given before, for a stop that has none. */
+/** A stop just typed, with the place its address is known by. */
 export async function knownPlace(ports: Ports, stop: Stop): Promise<Stop> {
-  if (stop.place !== null || stop.door === '') return stop;
-  const [known] = await ports.list('addresses', [{ column: 'address_key', op: 'eq', value: stop.door }]);
-  if (known === undefined || placeOf(known['place']) === null) return stop;
-  return stopIn(await ports.update('stops', stop.id, { place: known['place'] as never }));
+  if ((await findPlaces(ports, [stop])) === 0) return stop;
+  const now = await ports.get('stops', stop.id);
+  return now === null ? stop : stopIn(now);
 }
 export const typeStop = async (ports: Ports, typed: Typed, zone: string, currency: string | null): Promise<Stop> => knownPlace(ports, stopIn(await ports.create('stops', typedValues(typed, zone, currency))));
+
+/**
+ * A place for stops that came without one: the pin their door was given
+ * before, else the middle of their town. Only for stops no customer and no
+ * driver has been told of. How many got one.
+ */
+export async function findPlaces(ports: Ports, stops: readonly Stop[]): Promise<number> {
+  const bare = stops.filter((one) => one.place === null);
+  if (bare.length === 0) return 0;
+  const doors = [...new Set(bare.map((one) => one.door).filter((door) => door !== ''))];
+  const book = new Map<string, unknown>();
+  for (let from = 0; from < doors.length; from += 50) for (const row of await ports.list('addresses', [{ column: 'address_key', op: 'in', value: doors.slice(from, from + 50) }])) if (placeOf(row['place']) !== null) book.set(String(row['address_key']), row['place']);
+  const towns = new Map<string, { town: string; country: string | null }>();
+  const townOf = (one: Stop): string => `${one.town.toLowerCase()}|${one.country}`;
+  for (const one of bare) if (!book.has(one.door) && one.town !== '' && towns.size < 200) towns.set(townOf(one), { town: one.town, country: one.country === '' ? null : one.country });
+  const found = towns.size === 0 ? [] : await ports.towns([...towns.values()]);
+  const ids = new Map([...towns.keys()].map((key, i) => [key, found[i] ?? null] as const));
+  // Those that get the same place are saved together.
+  const groups = new Map<string, { place: unknown; state: string; keys: string[] }>();
+  for (const one of bare) {
+    const town = ids.get(townOf(one)) ?? null;
+    const place = book.get(one.door) ?? (town === null ? null : { placeId: town });
+    if (place === null) continue;
+    const key = `${one.state}|${typeof place === 'string' ? place : JSON.stringify(place)}`;
+    const group = groups.get(key) ?? { place, state: one.state, keys: [] };
+    group.keys.push(one.id);
+    groups.set(key, group);
+  }
+  let placed = 0;
+  for (const group of groups.values()) placed += (await ports.changeEach('stops', group.keys, { place: group.place as never }, group.state)).filter((one) => one.ok).length;
+  return placed;
+}
 
 /** Puts the pin of an address: on this stop, on every other open stop at the same door, and in the address book, so that it is set once. `where` is a point, or a map link or two numbers as text. */
 export async function setPin(ports: Ports, stop: Stop, where: { lat: number; lng: number } | string): Promise<Stop> {

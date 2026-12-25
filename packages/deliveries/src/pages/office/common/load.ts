@@ -191,13 +191,15 @@ export async function loadUnfinished(ports: Ports, today: string): Promise<Unfin
   const more = missing.length === 0 ? [] : await ports.list('stops', [inIds('id', missing)]);
   const spoken = new Map([...known, ...more].map((row) => [String(row['id']), stopIn(row)] as const));
   const runIds = [...spoken.values()].map((one) => one.runId).concat(lates.map((one) => one.runId)).filter((id) => id !== null);
+  // What a driver's phone still says of a stop is asked first: until then it is neither brought again nor called unanswered.
+  const asked = new Set(lates.filter((one) => one.kind === 'handover' || one.kind === 'try').map((one) => one.stopId));
   const [runs, tries] = await Promise.all([runIds.length === 0 ? [] : ports.list('runs', [inIds('id', runIds)]), failedRows.length === 0 ? [] : ports.list('tries', [inIds('stop_id', failedRows.map((row) => String(row['id'])))])]);
   return {
     lates,
     // One that was called back while the van was out is not planned again by itself: it stands with those taken back.
-    failed: failedRows.map(stopIn).filter((one) => !one.recalled),
+    failed: failedRows.map(stopIn).filter((one) => !one.recalled && !asked.has(one.id)),
     back: [...backRows.map(stopIn), ...failedRows.map(stopIn).filter((one) => one.recalled)],
-    open: openRows.map(stopIn),
+    open: openRows.map(stopIn).filter((one) => !asked.has(one.id)),
     spoken,
     rounds: new Map(runs.map((row) => [String(row['id']), roundIn(row)] as const)),
     said: tries.map(tryIn),

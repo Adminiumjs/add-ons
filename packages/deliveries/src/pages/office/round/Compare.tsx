@@ -36,6 +36,8 @@ export function Compare({ t, say, line, ids, depot, busy, onTake, onLeave }: { t
   const now = line.open.map((one) => one.id);
   const places = now.map((id) => line.numbers.get(id)!);
   const jumps = useMemo(() => jumped(ids.map((id) => now.indexOf(id))), [ids, now]);
+  // Where nobody was promised a time, nothing is inside one either.
+  const windowed = line.open.some((stop) => stop.to !== null);
   const one = (title: string, order: readonly string[], way: Way, strong: boolean): ReactNode => {
     const late = outside(way);
     return (
@@ -54,7 +56,7 @@ export function Compare({ t, say, line, ids, depot, busy, onTake, onLeave }: { t
           <h3 style={{ fontSize: 13, fontWeight: 700 }}>{title}</h3>
           <p style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1.2 }}>{t('shared.office.km', 'about {km} km', { km: say.number(Math.round(way.km)) })}</p>
           <p>{t('round.driving', '{time} of driving', { time: duration(t, say, way.minutes) })}</p>
-          <p className={`dvo-row ${late > 0 ? 'dvo-in-warn' : 'dvo-in-pos'}`} style={{ gap: 7, fontWeight: 600 }}>
+          <p style={windowed ? { gap: 7, fontWeight: 600 } : { display: 'none' }} className={`dvo-row ${late > 0 ? 'dvo-in-warn' : 'dvo-in-pos'}`}>
             <Icon name={late > 0 ? 'clock-alert' : 'circle-check'} />
             <span>{late > 0 ? t('shared.office.outside', '{count, plural, one {# stop is outside its window} other {# stops are outside their window}}', { count: late }) : t('round.inside', 'Every stop is inside its window')}</span>
           </p>

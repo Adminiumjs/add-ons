@@ -22,6 +22,8 @@ export interface ColumnProps {
   stops: readonly Stop[];
   fresh: ReadonlySet<string>;
   busy: boolean;
+  /** Several rounds beside each other: a sign for a state, not its words. */
+  tight: boolean;
   onVan: (id: string | null) => void;
   onDriver: (id: string | null) => void;
   onRelease: (windows: readonly Window[]) => void;
@@ -31,7 +33,7 @@ export interface ColumnProps {
   onGo: (to: string) => void;
 }
 
-export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, busy, onVan, onDriver, onRelease, onBack, onDrop, onPut, onGo }: ColumnProps): ReactNode {
+export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, busy, tight, onVan, onDriver, onRelease, onBack, onDrop, onPut, onGo }: ColumnProps): ReactNode {
   const [over, setOver] = useState(false);
   const [asking, setAsking] = useState(false);
   const line = lineOf(shop, round, stops);
@@ -87,10 +89,16 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
           <b>{t('shared.office.stops', '{count, plural, one {# stop} other {# stops}}', { count: shown.length })}</b>
           <Dot />
           {t('day.from', 'from {time}', { time: say.time(round.startsAt) })}
-          {round.state !== 'out' && round.state !== 'done' ? null : (
+          {round.state !== 'out' ? null : (
             <>
               <Dot />
               {t('shared.office.doneOf', '{done} of {all}', { done: say.number(line.over.length), all: say.number(shown.length) })}
+            </>
+          )}
+          {round.state !== 'done' && round.state !== 'closed' ? null : (
+            <>
+              <Dot />
+              {t('day.strip.delivered', '{done} of {all} delivered', { done: say.number(round.done), all: say.number(round.all) })}
             </>
           )}
         </p>
@@ -168,18 +176,18 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
             >
               <Num strong>{say.number(line.numbers.get(stop.id)!)}</Num>
               <span style={{ lineHeight: 1.4 }}>
-                <span className="dvo-cut" style={{ display: 'block', fontWeight: 600 }}>
+                <span style={{ display: 'block', fontWeight: 600 }}>
                   {link(stopPath(stop.id), <bdi>{nameOf(t, stop)}</bdi>)}
                 </span>
-                <span className="dvo-mut dvo-small dvo-cut" style={{ display: 'block' }}>
+                <span className="dvo-mut dvo-small" style={{ display: 'block' }}>
                   <bdi>{stop.town}</bdi>
-                  <Dot />
-                  {stop.from === null || stop.to === null ? t('shared.office.noWindow', 'no window') : <Num>{say.span(stop.from, stop.to)}</Num>}
+                  {tight ? null : <Dot />}
+                  <span style={{ whiteSpace: 'nowrap', ...(tight ? { display: 'block' } : {}) }}>{stop.from === null || stop.to === null ? t('shared.office.noWindow', 'no window') : <Num>{say.span(stop.from, stop.to)}</Num>}</span>
                 </span>
                 {stop.changedAt !== null && !isOver(stop) && !stop.recalled ? <Chip tone="info" icon="pencil">{t('shared.office.changed', 'Changed {time}', { time: say.time(stop.changedAt) })}</Chip> : null}
               </span>
               {isOver(stop) || stop.recalled || stop.state === 'on_way' ? (
-                <StopChip t={t} state={stop.state} recalled={stop.recalled} />
+                <StopChip t={t} state={stop.state} recalled={stop.recalled} small={tight} />
               ) : stop.place === null && there?.at === null ? (
                 <Chip tone="warn" icon="map-pin-off">{t('shared.office.noPin', 'No pin')}</Chip>
               ) : there?.at === null || there === undefined || !open ? (
@@ -197,7 +205,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
           <li key={stop.id} className="dvo-stop gone">
             <span />
             <span className="dvo-cut">{link(stopPath(stop.id), <bdi>{nameOf(t, stop)}</bdi>)}</span>
-            <StopChip t={t} state={stop.state} />
+            <StopChip t={t} state={stop.state} small={tight} />
           </li>
         ))}
       </ol>

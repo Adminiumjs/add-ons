@@ -14,6 +14,7 @@ export function PinBox({ t, shop, round, stop, busy, more, onSave, onClose }: { 
   const first = stop.place ?? (round === null ? null : depotOf(shop, round)?.place) ?? shop.depots.find((one) => one.active && one.place !== null)?.place ?? null;
   const [typed, setTyped] = useState('');
   const [drawn, setDrawn] = useState<Point | null>(null);
+  const [map, showMap] = useState(false);
   const where = typed.trim() !== '' ? typed.trim() : drawn;
   const save = (event: FormEvent): void => {
     event.preventDefault();
@@ -33,7 +34,17 @@ export function PinBox({ t, shop, round, stop, busy, more, onSave, onClose }: { 
             </p>
           ) : null}
           <Text label={t('shared.office.pin.text', 'A link from a map, or two numbers')} value={typed} onText={setTyped} placeholder="51.6612, 9.6354" autoFocus />
-          {MapView === undefined || first === null ? null : (
+          {MapView === undefined || first === null ? null : !map ? (
+            <div>
+              {/* Nobody outside is asked for anything until somebody wants a map. */}
+              <Btn icon="map" onClick={() => showMap(true)}>
+                {t('shared.office.pin.map', 'Show a map')}
+              </Btn>
+              <p className="dvo-mut dvo-small" style={{ marginTop: 6 }}>
+                {t('shared.office.pin.mapWhose', 'Its pictures come from a map provider, who sees which area you look at, not the address.')}
+              </p>
+            </div>
+          ) : (
             <div className="dvo-field">
               <span>{t('shared.office.pin.draw', 'Or draw the pin to the door')}</span>
               <div>

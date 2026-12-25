@@ -131,7 +131,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
           </a>
         )}
         <span className="dvo-mut dvo-any" style={{ display: 'block' }}>
-          {[round === null || stop === null ? '' : round.name, order, stop?.town ?? ''].filter((words) => words !== '').join(' · ')}
+          {[round === null || stop === null ? '' : stop.runId === round.id && stop.position !== null ? t('notFinished.place', '{round}, stop {number}', { round: round.name, number: say.number(stop.position) }) : round.name, order, stop?.town ?? ''].filter((words) => words !== '').join(' · ')}
         </span>
       </span>
     );
@@ -166,7 +166,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
         <span className="dvo-any">
           <b>{t('notFinished.said', '{name} said: {words}', { name: firstName(act.byName), words })}</b>
           <span className="dvo-mut" style={{ display: 'block' }}>
-            {t('notFinished.saidAt', 'at {time}', { time: dayAt(say.zone, act.saidAt) === today ? say.time(act.saidAt) : say.moment(act.saidAt) })}
+            {dayAt(say.zone, act.saidAt) === today ? say.time(act.saidAt) : say.moment(act.saidAt)}
             {act.why === '' ? null : (
               <>
                 <Dot />

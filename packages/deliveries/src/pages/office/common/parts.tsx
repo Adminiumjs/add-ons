@@ -1,5 +1,5 @@
 /** Small parts the office's screens share. */
-import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 
 import { lucideByName, type AddOnTranslate } from '../../shared/host.ts';
 import type { RunState, StopState } from './rows.ts';
@@ -16,7 +16,12 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }): Reac
 }
 
 export type ChipTone = 'neutral' | 'accent' | 'pos' | 'warn' | 'danger' | 'info';
-export function Chip({ tone = 'neutral', icon, children }: { tone?: ChipTone; icon?: string; children: ReactNode }): ReactNode {
+interface ChipProps {
+  tone?: ChipTone;
+  icon?: string;
+  children: ReactNode;
+}
+export function Chip({ tone = 'neutral', icon, children }: ChipProps): ReactNode {
   return (
     <span className={`dvo-chip ${tone}`}>
       {icon === undefined ? null : <Icon name={icon} size={13} />}
@@ -42,7 +47,19 @@ export function RunChip({ t, state }: { t: AddOnTranslate; state: RunState }): R
   }
 }
 
-export function StopChip({ t, state, recalled = false }: { t: AddOnTranslate; state: StopState; recalled?: boolean }): ReactNode {
+/** `small`: the sign alone where there is no room; its words are still said. */
+export function StopChip({ t, state, recalled = false, small = false }: { t: AddOnTranslate; state: StopState; recalled?: boolean; small?: boolean }): ReactNode {
+  const chip = drawn(t, state, recalled);
+  if (!small) return chip;
+  const { tone, icon, children } = chip.props;
+  return (
+    <span className={`dvo-chip ${tone ?? 'neutral'}`} style={{ padding: 4 }} title={String(children)}>
+      <Icon name={icon!} size={14} />
+      <span className="dvo-hide">{children}</span>
+    </span>
+  );
+}
+function drawn(t: AddOnTranslate, state: StopState, recalled: boolean): ReactElement<ChipProps> {
   if (recalled && state !== 'delivered') return <Chip tone="warn" icon="undo-2">{t('shared.office.stop.withdrawn', 'Taken back')}</Chip>;
   switch (state) {
     case 'waiting':
