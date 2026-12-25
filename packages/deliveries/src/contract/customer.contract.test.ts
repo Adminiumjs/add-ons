@@ -5,8 +5,11 @@
  * What is not there counts as much: no name, no street, no driver, nothing of
  * another customer, no second mail about one thing, and no word of a mistake.
  */
+import { readFileSync } from 'node:fs';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { MAIL_LANGUAGES, MAIL_WORDS, type MailLanguage } from '../messages/words.ts';
 import * as acts from '../pages/office/common/acts.ts';
 import { putOn, takeOff } from '../shared/on-a-round.ts';
 import { LINK_DAYS } from '../status/page.ts';
@@ -47,7 +50,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
   /** A round of its own hour, so that no van or driver is in two. */
   const newRound = async (more: Row = {}): Promise<Row> => {
     hour += 1;
-    return round(b, await van(b), b.aliId, { starts_at: iso(DAY_ONE + hour * HOUR), ends_at: iso(DAY_ONE + (hour + 1) * HOUR), ...more });
+    return round(b, await van(b), b.aliId, { number: hour, starts_at: iso(DAY_ONE + hour * HOUR), ends_at: iso(DAY_ONE + (hour + 1) * HOUR), ...more });
   };
   const customer = (name: string, more: Row = {}): Promise<Row> => typed(b, name, { email: `${name}@day-guests.dev`, window_from: iso(DAY_ONE + 2 * HOUR), window_to: iso(DAY_ONE + 4 * HOUR), ...more });
   const letOut = (run: Row): Promise<Row> => office().set('runs', run['id'], { state: 'ready' });
@@ -140,17 +143,18 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     const way = await read(link);
     expect([way.now, way.shown['How it stands']]).toEqual(['On its way to you', undefined]);
     await pass(2);
-    await b.as(b.ali).make('handovers', handedOver(stop, now, { kind: 'left', by_customer: false, left_where: 'Behind the blue bin', note: 'Dog bit me' }));
+    await b.as(b.ali).make('handovers', handedOver(stop, now, { kind: 'left', by_customer: false, left_at: 'shed', left_where: 'Behind the blue bin', note: 'Dog bit me' }));
     const done = await read(link);
-    expect([done.now, done.shown['How it stands']]).toEqual(['Delivered', 'Left at your address']);
+    expect([done.now, done.shown['How it stands'], done.shown['Where']]).toEqual(['Delivered', 'Left in the shed', 'Behind the blue bin']);
     await pass(3);
     expect(await subjects('berger')).toEqual(['Your delivery M-1042 comes on Thursday, March 4, 2027', 'Your delivery M-1042 is on the van', 'Your delivery M-1042 is on its way to you', 'Your delivery M-1042 has arrived']);
-    expect((await box('berger')).at(-1)!.text).toMatch(/Left at your address, \d+:\d\d\sAM\./);
+    expect((await box('berger')).at(-1)!.text).toMatch(/Left in the shed, \d+:\d\d\sAM\./);
+    expect((await box('berger')).map((mail) => mail.html + mail.text).join()).not.toContain('blue bin');
     expect((await box('berger'))[2]!.text).toContain('Expected in the next 15 minutes.');
 
     // Of the person, the driver, the money and the people before them: nothing, on the page or in a mail.
     const everything = [first.all, way.all, done.all, ...(await box('berger')).flatMap((mail) => [mail.subject, mail.html, mail.text])].join('\n');
-    for (const word of ['Berger', 'Lindenweg', '84453', 'Mühldorf', '5550', '38.40', '38,40', 'Dog', 'blue bin', 'Driver person', 'Kolbe', 'Anger', 'neighbour']) expect(everything, word).not.toContain(word);
+    for (const word of ['Berger', 'Lindenweg', '84453', 'Mühldorf', '5550', '38.40', '38,40', 'Dog', 'Driver person', 'Kolbe', 'Anger', 'neighbour']) expect(everything, word).not.toContain(word);
     // Each mail leads to a page that opens.
     for (const mail of await box('berger')) expect((await read(linkIn(mail.html))).now).toBe('Delivered');
     await heard(b, order, 'delivered', (row) => row['delivery_state'] === 'delivered');
@@ -326,6 +330,47 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     expect((await b.world.rows(T('messages'))).filter((row) => String(row['stop_id']) === String(gone['id']) && row['to_email'] !== null)).toEqual([]);
   });
 
+  it('writes to each in their own language, and shows them the page in it', async () => {
+    const run = await newRound();
+    const window = { window_from: iso(now + HOUR), window_to: iso(now + 3 * HOUR) };
+    const stops = new Map<MailLanguage, Row>();
+    for (const [at, tag] of MAIL_LANGUAGES.entries()) {
+      const stop = await customer(`in-${tag.toLowerCase()}`, { language: tag, reference: `R ${String(at + 1)}`, ...window });
+      stops.set(tag, stop);
+      await put(b, stop, run, at + 1);
+    }
+    await letOut(run);
+    await pass(3);
+    await pass(35);
+    await leave(run);
+    await pass(5);
+    for (const [at, [tag, stop]] of [...stops].entries()) {
+      // One of them hears why not; the others where it was left.
+      if (at === 0) await b.as(b.ali).make('tries', { stop_id: stop['id'], reason_id: reasons['nobody_there']!['id'], said_at: iso(now) });
+      else await b.as(b.ali).make('handovers', handedOver(stop, now, { kind: 'left', by_customer: false, left_at: 'garage' }));
+      expect(tag).not.toBe('en-US');
+    }
+    await pass(3);
+    const label = (tag: string, english: string): string => (JSON.parse(readFileSync(new URL(`../../translations/manifest/${tag}.json`, import.meta.url), 'utf8')) as Record<string, string>)[english]!;
+    const plain = (text: string): string => text.replace(/[\u2066-\u2069]/g, '').replace(/[\u00a0\u202f]/g, ' ');
+    for (const [at, [tag, stop]] of [...stops].entries()) {
+      const name = `in-${tag.toLowerCase()}`;
+      const ref = `R ${String(at + 1)}`;
+      const day = new Intl.DateTimeFormat(tag, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${dayOf(now)}T12:00:00Z`));
+      const words = (english: string): string => plain(MAIL_WORDS[english]![tag].replaceAll('{{stop.reference}}', ref).replaceAll('{{stop.run_day}}', day));
+      const last = at === 0 ? 'We could not deliver {{stop.reference}}' : 'Your delivery {{stop.reference}} has arrived';
+      expect((await subjects(name)).map(plain), tag).toEqual([words('Your delivery {{stop.reference}} comes on {{stop.run_day}}'), words('Your delivery {{stop.reference}} is on the van'), words(last)]);
+      const how = label(tag, at === 0 ? 'Nobody opened the door' : 'Left at the garage door');
+      const mail = (await box(name)).at(-1)!;
+      expect(plain(mail.text), tag).toContain(plain(how));
+      expect(mail.text + mail.subject, tag).not.toMatch(/\{\{|delivery|Questions/i);
+      const page = ok(await visit(linkIn(mail.html)));
+      expect([page.status.title, page.status.steps.find((step) => step.state === 'now' || step.state === 'stopped')?.label], tag).toEqual([label(tag, 'Your delivery'), label(tag, at === 0 ? 'Not delivered' : 'Delivered')]);
+      expect(page.status.show[0], tag).toMatchObject({ label: label(tag, 'How it stands'), value: { value: how } });
+      expect(stop['language']).toBe(tag);
+    }
+  });
+
   it('each switch keeps its own mails back, and no other', async () => {
     const off: Record<string, RegExp> = { tell_planned: /comes on|We bring/, tell_left: /on the van/, tell_next: /on its way/, tell_done: /has arrived/, tell_missed: /could not deliver/ };
     const ways = Object.keys(off);
@@ -410,6 +455,7 @@ describe.each(ENGINES)('what the customer sees, on %s', (engine) => {
     const unfinished = async (): Promise<string[]> => (await news()).filter((subject) => /is not finished/.test(subject));
     await until(async () => ((await unfinished()).length >= open_ ? true : undefined), 'the morning', 120_000);
     await pass(2);
+    for (const mail of (await box('office')).slice(had).filter((one) => /is not finished/.test(one.subject))) expect(mail.text).toMatch(/Round \d+/);
     const still = (await b.world.rows(T('messages'))).filter((row) => row['kind'] === 'run_open' && row['status'] === 'sent');
     expect(new Set(still.map((row) => String(row['run_id']))).size).toBe(still.length);
     expect([still.length, (await unfinished()).length]).toEqual([open_, open_]);

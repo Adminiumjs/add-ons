@@ -129,8 +129,9 @@ export const outbox: Doc = {
   ],
 };
 
-/** One sentence in one language; a text that is a value alone needs none. */
+/** One sentence in one language. */
 function said(tag: 'en-US' | MailLanguage, english: string): string {
+  // A value alone, as the text of a fault, is what somebody wrote.
   if (tag === 'en-US' || /^\{\{[a-z_.]+\}\}$/.test(english)) return english;
   const words = MAIL_WORDS[english]?.[tag];
   if (words === undefined) throw new Error(`No ${tag} for the mail’s “${english}”: add it to src/messages/words.ts`);
@@ -155,12 +156,15 @@ const CALL = line('Questions? Call {{practice.phone}}.', 'practice.phone');
 const window = line('Planned between {{stop.window_from.time}} and {{stop.window_to.time}}.', 'stop.window_to');
 const SHOP = 'Open “Not finished” in Deliveries to answer it.';
 
-/** One subject each: whoever keeps their mails in threads reads two of one name as one. No name, address or amount stands in any. */
+/**
+ * One subject each: whoever keeps their mails in threads reads two of one name as one. No name, address or amount
+ * stands in any, and what a driver typed of the place stands on the page alone: Adminium puts nothing personal of a row in a mail.
+ */
 export const emailTemplates: Doc[] = [
   letter('planned', 'Delivery: day and window', 'Your delivery {{stop.reference}} comes on {{stop.run_day}}', [heading('We deliver on {{stop.run_day}}'), window, line('Its page always shows how it stands.', 'status_link')]),
   letter('left', 'Delivery: the van has left', 'Your delivery {{stop.reference}} is on the van', [heading('Your delivery is on the van'), window]),
   letter('next', 'Delivery: on its way', 'Your delivery {{stop.reference}} is on its way to you', [heading('The driver is on the way to you'), line('Expected in the next {{practice.next_minutes}} minutes.')]),
-  letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived'), line('{{stop.ended_how.label}}, {{stop.ended_at.time}}.', 'stop.ended_at'), line('{{stop.left_note}}', 'stop.left_note')]),
+  letter('done', 'Delivery: delivered', 'Your delivery {{stop.reference}} has arrived', [heading('Your delivery has arrived'), line('{{stop.ended_how.label}}, {{stop.ended_at.time}}.', 'stop.ended_at')]),
   letter('undone', 'Delivery: not delivered after all', 'Your delivery {{stop.reference}} has not arrived yet', [heading('Your delivery has not arrived yet'), line('We told you too early that it was delivered. We are checking what happened.')]),
   letter('missed', 'Delivery: not delivered', 'We could not deliver {{stop.reference}}', [heading('We could not hand over your delivery'), line('{{stop.ended_how.label}}.', 'stop.ended_how'), line('Its page shows the new day as soon as there is one.', 'status_link')]),
   letter('new_day', 'Delivery: a new day', 'We bring {{stop.reference}} again on {{stop.again_on}}', [heading('We come again on {{stop.again_on}}'), line('The time follows once the round is planned.')]),

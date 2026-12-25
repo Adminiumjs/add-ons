@@ -12728,7 +12728,6 @@
         "stop.reference",
         "stop.ended_how.label",
         "stop.ended_at.time",
-        "stop.left_note",
         "status_link",
         "practice.phone"
       ],
@@ -12747,13 +12746,6 @@
               "data": {
                 "text": "{{stop.ended_how.label}}, {{stop.ended_at.time}}.",
                 "onlyWith": "stop.ended_at"
-              }
-            },
-            {
-              "block": "email.text",
-              "data": {
-                "text": "{{stop.left_note}}",
-                "onlyWith": "stop.left_note"
               }
             },
             {
@@ -12791,13 +12783,6 @@
               }
             },
             {
-              "block": "email.text",
-              "data": {
-                "text": "{{stop.left_note}}",
-                "onlyWith": "stop.left_note"
-              }
-            },
-            {
               "block": "email.button",
               "data": {
                 "label": "Lieferung ansehen",
@@ -12829,13 +12814,6 @@
               "data": {
                 "text": "{{stop.ended_how.label}}, {{stop.ended_at.time}}.",
                 "onlyWith": "stop.ended_at"
-              }
-            },
-            {
-              "block": "email.text",
-              "data": {
-                "text": "{{stop.left_note}}",
-                "onlyWith": "stop.left_note"
               }
             },
             {
@@ -12873,13 +12851,6 @@
               }
             },
             {
-              "block": "email.text",
-              "data": {
-                "text": "{{stop.left_note}}",
-                "onlyWith": "stop.left_note"
-              }
-            },
-            {
               "block": "email.button",
               "data": {
                 "label": "Se din levering",
@@ -12911,13 +12882,6 @@
               "data": {
                 "text": "{{stop.ended_how.label}}, {{stop.ended_at.time}}.",
                 "onlyWith": "stop.ended_at"
-              }
-            },
-            {
-              "block": "email.text",
-              "data": {
-                "text": "{{stop.left_note}}",
-                "onlyWith": "stop.left_note"
               }
             },
             {
@@ -12955,13 +12919,6 @@
               }
             },
             {
-              "block": "email.text",
-              "data": {
-                "text": "{{stop.left_note}}",
-                "onlyWith": "stop.left_note"
-              }
-            },
-            {
               "block": "email.button",
               "data": {
                 "label": "عرض توصيلتك",
@@ -12996,13 +12953,6 @@
               }
             },
             {
-              "block": "email.text",
-              "data": {
-                "text": "{{stop.left_note}}",
-                "onlyWith": "stop.left_note"
-              }
-            },
-            {
               "block": "email.button",
               "data": {
                 "label": "查看配送",
@@ -13034,13 +12984,6 @@
               "data": {
                 "text": "{{stop.ended_how.label}}，{{stop.ended_at.time}}。",
                 "onlyWith": "stop.ended_at"
-              }
-            },
-            {
-              "block": "email.text",
-              "data": {
-                "text": "{{stop.left_note}}",
-                "onlyWith": "stop.left_note"
               }
             },
             {
@@ -15623,10 +15566,10 @@
             ],
             "label": {
               "en-US": "Has a day",
-              "de-DE": "Hat einen Tag",
-              "fr-FR": "A un jour",
-              "da-DK": "Har en dag",
-              "cs-CZ": "Má určený den",
+              "de-DE": "Der Tag steht fest",
+              "fr-FR": "Jour fixé",
+              "da-DK": "Dagen er fastlagt",
+              "cs-CZ": "Den je určený",
               "ar-EG": "تحدّد اليوم",
               "zh-CN": "日期已确定",
               "zh-TW": "日期已確定"
