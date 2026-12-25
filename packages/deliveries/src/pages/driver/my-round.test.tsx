@@ -407,7 +407,7 @@ describe('before and after', () => {
     expect(text()).toContain('Green van must not drive.');
     expect(button('Start round').getAttribute('aria-disabled')).toBe('true');
     await changed(() => {
-      Object.assign(table('vehicles')[0]!, { has_bar: false });
+      // The van's own mark follows a moment later: the page goes by the fault itself.
       Object.assign(table('vehicle_faults')[0]!, { state: 'fixed', fixed_name: 'Selin', fixed_note: 'Looked at it, all right' });
     });
     expect(text()).toContain('Selin: the van may drive again. Looked at it, all right');

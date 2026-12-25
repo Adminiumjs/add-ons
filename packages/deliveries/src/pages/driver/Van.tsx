@@ -48,7 +48,10 @@ export function barOf(props: StepProps): { fault: Pick<VanFault, 'text' | 'since
   const known = driver.faultsOf(round.vanId);
   // The one just written counts until its row is among those Adminium gave.
   if (said !== null && said.mustStop && !known.some((one) => one.text === said.text)) return { fault: { text: said.text, since: said.at }, told: said.sent };
-  return van?.barred === true ? { fault: known.find((one) => one.mustStop && !one.fixed) ?? null, told: true } : null;
+  const open = known.find((one) => one.mustStop && !one.fixed);
+  // The faults themselves come first: the van's own mark is worked out from them, and a page hears of that a moment later.
+  if (open !== undefined) return { fault: open, told: true };
+  return van?.barred === true && known.length === 0 ? { fault: null, told: true } : null;
 }
 
 export function CheckVan(props: StepProps): ReactNode {
@@ -136,7 +139,7 @@ export function CheckVan(props: StepProps): ReactNode {
         ))}
       </div>
       {open.map((one) => (
-        <Say key={one.id} tone="warn" icon="wrench" title={t('myRound.van.known', 'Known: {fault}', { fault: one.text })}>
+        <Say key={one.id} tone="warn" icon="wrench" title={t('myRound.van.known', 'Known: {fault}.', { fault: one.text })}>
           {one.since === null ? null : `${t('myRound.van.since', 'Since {when}.', { when: since(one.since) })} `}
           {t('myRound.van.may', 'The van may drive.')}
         </Say>
@@ -324,15 +327,17 @@ export function StartRound(props: StepProps): ReactNode {
       {bar === null ? null : (
         <Refuse title={t('myRound.van.barred', '{van} must not drive.', { van: vanName(t, van) })}>
           <br />
-          <Own>{bar.fault?.text ?? ''}</Own> {bar.told ? t('myRound.office.knows', 'The office knows.') : null}
+          <Own>{bar.fault?.text ?? ''}</Own>
+          <br />
+          {bar.told ? t('myRound.office.knows', 'The office knows.') : null}
         </Refuse>
       )}
       <h2 className="drv-count">{amount}</h2>
       {first === undefined ? null : (
         <article className="drv-card" style={{ paddingBottom: 16 }}>
-          <div className="drv-row" style={{ marginBottom: 9 }}>
+          <div className="drv-row wrap" style={{ marginBottom: 9 }}>
             <span className="drv-no">{first.n}</span>
-            <b className="drv-grow">{t('myRound.first', 'First')}</b>
+            <b className="drv-head">{t('myRound.first', 'First')}</b>
             <Window stop={first} locale={locale} />
           </div>
           <p className="drv-b" style={{ fontSize: '1.1875rem', lineHeight: 1.3 }}>

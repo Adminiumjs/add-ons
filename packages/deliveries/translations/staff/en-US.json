@@ -236,7 +236,7 @@
   "myRound.van.checkIt": "Check it",
   "myRound.van.checked": "Van checked, {time}. All fine.",
   "myRound.van.fine": "All fine",
-  "myRound.van.known": "Known: {fault}",
+  "myRound.van.known": "Known: {fault}.",
   "myRound.van.lights": "Lights",
   "myRound.van.load": "Load is tied down",
   "myRound.van.may": "The van may drive.",

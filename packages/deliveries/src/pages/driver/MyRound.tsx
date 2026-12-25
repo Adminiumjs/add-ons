@@ -206,9 +206,9 @@ export function RoundScreen(props: StepProps): ReactNode {
       ) : (
         <article className="drv-card next">
           <button type="button" className="drv-bare" style={{ padding: '12px 0' }} onClick={open(next)}>
-            <span className="drv-row" style={{ marginBottom: 9 }}>
+            <span className="drv-row wrap" style={{ marginBottom: 9 }}>
               <span className="drv-no on">{next.n}</span>
-              <span className="drv-grow drv-b">{next.now === 'way' ? t('myRound.onYourWay', 'You are on your way') : t('myRound.next', 'Next stop')}</span>
+              <span className="drv-head drv-b">{next.now === 'way' ? t('myRound.onYourWay', 'You are on your way') : t('myRound.next', 'Next stop')}</span>
               <Window stop={next} locale={locale} />
               <Icon name="chevron-right" className="drv-sub" />
             </span>

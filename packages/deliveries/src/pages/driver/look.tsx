@@ -56,6 +56,8 @@ const CSS = `
 .drv-no.on{background:var(--accent);color:var(--accent-fg)}
 .drv-list{border-top:1px solid var(--border-strong)}
 .drv-list>li+li,.drv-li{border-top:1px solid var(--border-strong)}
+.drv-card .drv-btn.q{text-align:start}
+.drv-head{flex:1 1 5.5rem;min-width:0}
 .drv-stop{display:grid;grid-template-columns:minmax(36px,auto) minmax(0,1fr) auto;gap:12px;align-items:center;min-height:68px;padding:9px 0}
 .drv-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 11px 2px 9px;border-radius:999px;font-size:1rem;line-height:1.5;font-weight:700;background:var(--surface-3);color:var(--fg-muted)}
 .drv-chip.info{background:var(--info-soft);color:var(--info)}.drv-chip.pos{background:var(--pos-soft);color:var(--pos)}.drv-chip.solid{background:var(--danger);color:var(--accent-fg)}
