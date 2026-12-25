@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 
 import { wordsFor } from '../shared/messages.ts';
 import { useWhere } from '../shared/where.ts';
-import { REFUSAL, SAY, SHARED, WEEK } from '../strings/index.ts';
+import { REFUSAL, SAY, WARN, SHARED, WEEK } from '../strings/index.ts';
 import { Publish } from './Publish.tsx';
 import { Week } from './Week.tsx';
 
-const t = wordsFor(WEEK, SAY, REFUSAL, SHARED);
+const t = wordsFor(WEEK, SAY, WARN, REFUSAL, SHARED);
 
 export default function WeekPage(): ReactNode {
   const [view, id] = useWhere();

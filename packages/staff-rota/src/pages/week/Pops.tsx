@@ -103,7 +103,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
     const templates = setUp.templates.filter((template) => (template.placeId === null || template.placeId === at.place.id) && (one.target.jobId === undefined || template.jobId === null || template.jobId === one.target.jobId));
     const elsewhere = member !== undefined && [...data.around, ...data.weeks.flatMap((other) => other.shifts)].some((shift) => shift.personId === member.personId && shift.placeId !== at.place.id && shift.day === one.day && shift.state !== 'cancelled');
     const away = member === undefined ? undefined : data.away.find((absence) => absence.memberId === member.id && absence.first <= one.day && absence.last >= one.day);
-    const heading = member !== undefined ? t('say.warning.day', '{name}, {day}', { name: member.name, day: say.day(one.day) }) : one.target.jobId != null ? t('say.warning.day', '{name}, {day}', { name: jobName(one.target.jobId), day: say.day(one.day) }) : t('say.warning.day', '{name}, {day}', { name: t('week.open', 'Open'), day: say.day(one.day) });
+    const heading = member !== undefined ? t('warn.warning.day', '{name}, {day}', { name: member.name, day: say.day(one.day) }) : one.target.jobId != null ? t('warn.warning.day', '{name}, {day}', { name: jobName(one.target.jobId), day: say.day(one.day) }) : t('warn.warning.day', '{name}, {day}', { name: t('week.open', 'Open'), day: say.day(one.day) });
     const base = { memberId: one.target.memberId ?? null, jobId: one.target.jobId ?? null, day: one.day };
     return (
       <Pop {...pop} title={heading}>
@@ -205,7 +205,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
   const member = memberOf(setUp, shift.memberId);
   const still = over(at) || shift.state === 'cancelled';
   return (
-    <Pop {...pop} title={member === undefined ? say.day(shift.day) : t('say.warning.day', '{name}, {day}', { name: member.name, day: say.day(shift.day) })}>
+    <Pop {...pop} title={member === undefined ? say.day(shift.day) : t('warn.warning.day', '{name}, {day}', { name: member.name, day: say.day(shift.day) })}>
       <p className="srw-sub srw-under">
         {about}
         {shift.state === 'cancelled' ? `, ${t('week.cancelled', 'Cancelled')}` : ''}
