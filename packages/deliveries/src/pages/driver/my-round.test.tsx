@@ -440,6 +440,10 @@ describe('before and after', () => {
     await line('on');
     await waitFor(() => expect(text()).toContain('Everything is sent. You can put the phone away.'));
     expect(text()).toContain('3 delivered');
+    expect(text()).not.toContain('being checked');
+    // One is taken back afterwards: the sums say so instead of losing it.
+    await changed(() => Object.assign(table('runs')[0]!, { stops_all: 4, stops_open: 0, stops_done: 2, stops_failed: 1 }));
+    await waitFor(() => expect(text()).toMatch(/2 delivered ?1 not delivered ?1 being checked by the office/));
     for (const gone of ['Ahornbogen', 'Anna Berger', 'Uslar', 'Brandt']) expect(text()).not.toContain(gone);
   });
 

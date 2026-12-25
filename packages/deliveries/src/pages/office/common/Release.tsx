@@ -2,7 +2,9 @@
 import { useState, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
-import { windowAround, type Window } from './acts.ts';
+import { windowsFor, withoutWindow, type Window } from './acts.ts';
+import { heedsOf } from './heed.ts';
+import { Heeds } from './Heeds.tsx';
 import { Btn, Note } from './parts.tsx';
 import type { Round, Shop, Stop } from './rows.ts';
 import { driverName, firstName, type Say } from './say.ts';
@@ -28,18 +30,12 @@ export function tells(t: AddOnTranslate, shop: Shop, round: Round, stops: readon
   return `${who} ${t('shared.office.release.tells', '{count, plural, one {It tells the # customer with a mail address.} other {It tells the # customers with a mail address.}}', { count })}`;
 }
 
-export const withoutWindow = (line: Line): readonly Stop[] => line.open.filter((one) => one.from === null || one.to === null);
-/** A window round its time for each stop that has none and a time. */
-export const windowsFor = (line: Line, minutes: number): Window[] =>
-  withoutWindow(line).flatMap((stop) => {
-    const at = line.way.stops.find((one) => one.id === stop.id)?.at ?? null;
-    return at === null ? [] : [{ id: stop.id, ...windowAround(at, minutes) }];
-  });
-
 export function ReleaseBox({ t, say, shop, round, line, busy, onRelease, onClose }: { t: AddOnTranslate; say: Say; shop: Shop; round: Round; line: Line; busy: boolean; onRelease: (windows: readonly Window[]) => void; onClose: () => void }): ReactNode {
   const [give, setGive] = useState(true);
   const none = withoutWindow(line).length;
-  const windows = windowsFor(line, shop.settings.windowMinutes);
+  const windows = windowsFor(shop, line, say.zone);
+  const beside = windows.filter((one) => one.off).length;
+  const heeds = heedsOf(shop, round, line.open);
   const late = line.way.late;
   return (
     <div className="dvo-col" data-part="release">
@@ -48,6 +44,7 @@ export function ReleaseBox({ t, say, shop, round, line, busy, onRelease, onClose
         <br />
         {tells(t, shop, round, line.open)}
       </p>
+      <Heeds t={t} say={say} day={round.day} heeds={heeds} />
       {none === 0 ? null : (
         <label className="dvo-row" style={{ alignItems: 'flex-start' }}>
           <input type="checkbox" className="dvo-box" checked={give && windows.length > 0} disabled={windows.length === 0} onChange={(event) => setGive(event.target.checked)} />
@@ -55,9 +52,16 @@ export function ReleaseBox({ t, say, shop, round, line, busy, onRelease, onClose
             <b>{t('shared.office.release.noWindow', '{count, plural, one {# stop has no window.} other {# stops have no window.}}', { count: none })}</b>{' '}
             {windows.length === 0
               ? t('shared.office.release.noPin', 'Without a pin there is no time to go by, so the customer hears only the day.')
+              : shop.law.windows.length > 0
+                ? t('shared.office.release.fixed', 'Give each of them the time window the van comes in.')
               : t('shared.office.release.give', 'Give each of them {hours} hours around its time.', { hours: say.number(Math.round(shop.settings.windowMinutes / 6) / 10) })}
           </span>
         </label>
+      )}
+      {!give || beside === 0 ? null : (
+        <Note tone="warn" icon="clock-alert">
+          {t('shared.office.release.beside', '{count, plural, one {# stop is reached outside of all your windows and gets the nearest one.} other {# stops are reached outside of all your windows and get the nearest one.}}', { count: beside })}
+        </Note>
       )}
       {late === 0 ? null : (
         <Note tone="warn" icon="clock-alert">
@@ -65,8 +69,8 @@ export function ReleaseBox({ t, say, shop, round, line, busy, onRelease, onClose
         </Note>
       )}
       <div className="dvo-row dvo-wrap">
-        <Btn look="p" icon="send" disabled={busy} onClick={() => onRelease(give ? windows : [])}>
-          {t('shared.office.release.now', 'Release now')}
+        <Btn look="p" icon="send" disabled={busy} onClick={() => onRelease(give ? windows.map(({ id, from, to }) => ({ id, from, to })) : [])}>
+          {heeds.length === 0 ? t('shared.office.release.now', 'Release now') : t('shared.office.release.anyway', 'Release all the same')}
         </Btn>
         <Btn onClick={onClose}>{t('shared.office.release.later', 'Not yet')}</Btn>
       </div>

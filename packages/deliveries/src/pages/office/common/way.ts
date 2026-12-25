@@ -20,7 +20,9 @@ export interface Line {
 /** Those that ride along, the open ones walked from where the van is: the yard, or the last door somebody answered for. */
 export function lineOf(shop: Shop, round: Round, stops: readonly Stop[]): Line {
   const line = stops.filter((one) => one.state === 'planned' || one.state === 'on_way' || wasThere(one)).sort(inOrder);
-  const over = line.filter(wasThere).sort((a, b) => (a.endedAt ?? 0) - (b.endedAt ?? 0));
+  const over = line.filter(isOver).sort((a, b) => (a.endedAt ?? 0) - (b.endedAt ?? 0));
+  // One in doubt has no time of its own: it stands behind the door before it.
+  for (const one of line.filter((stop) => !isOver(stop) && inDoubt(stop))) over.splice(over.map((before) => inOrder(before, one) < 0).lastIndexOf(true) + 1, 0, one);
   const open = line.filter((one) => !wasThere(one));
   const home = depotOf(shop, round)?.place ?? null;
   const last = over.filter((one) => one.place !== null && one.endedAt !== null).at(-1);

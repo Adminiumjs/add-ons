@@ -10,7 +10,7 @@ import { Look } from '../common/look.tsx';
 import { Btn, Chip, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Refused, useSize, Waiting } from '../common/parts.tsx';
 import { inDoubt, isOver, stopIn, takesBack, type LateAct, type Round, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, outcomeOf, reasonName, useSay, whyWords } from '../common/say.ts';
-import { dayAt } from '../common/time.ts';
+import { addDays, dayAt } from '../common/time.ts';
 import { refusedWords, useBusy, useOffice } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
 import { stopPath, useGo } from '../common/where.ts';
@@ -59,11 +59,14 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
   // What usually comes again is ticked already; anybody can take the tick away.
   const isTicked = (stop: Stop): boolean => ticks.get(stop.id) ?? (data.open.includes(stop) || reasonOf(stop)?.again === true);
   const ticked = rows.filter(isTicked);
+  // What failed today is offered tomorrow, what was left from yesterday still today.
+  const dayAfter = ticked.reduce((latest, one) => (one.runDay !== null && one.runDay >= latest ? addDays(one.runDay, 1) : latest), today);
   const handed = data.lates.filter((one) => one.kind === 'handover');
   // A press taken back is answered on its stop, not here one by one.
   const others = data.lates.filter((one) => one.kind !== 'handover' && !(takesBack(one) && data.doubt.some((stop) => stop.id === one.stopId)));
 
-  const tookBack = (stop: Stop): LateAct | null => data.lates.find((one) => one.stopId === stop.id && takesBack(one)) ?? null;
+  // The driver's last word on it: after “pressed by mistake” may come why it was not handed over.
+  const tookBack = (stop: Stop): LateAct | null => data.lates.filter((one) => one.stopId === stop.id && takesBack(one)).sort((a, b) => a.saidAt - b.saidAt).at(-1) ?? null;
 
   // Handed over yesterday, and on a van again today: before it drives there twice.
   const twice = new Map<string, Stop[]>();
@@ -147,7 +150,7 @@ export function NotFinished({ t }: { t: AddOnTranslate }): ReactNode {
         <Btn look="p" icon="calendar-plus" disabled={busy || ticked.length === 0} aria-expanded={again} onClick={() => setAgain(!again)}>
           {t('notFinished.again', 'Another day …')}
         </Btn>
-        {again ? <AgainBox t={t} say={say} ports={ports} today={today} count={ticked.length} busy={busy} onSave={giveDay} onClose={() => setAgain(false)} /> : null}
+        {again && shop !== null ? <AgainBox t={t} say={say} law={shop.law} ports={ports} today={today} first={dayAfter} count={ticked.length} busy={busy} onSave={giveDay} onClose={() => setAgain(false)} /> : null}
       </span>
     </div>
   );

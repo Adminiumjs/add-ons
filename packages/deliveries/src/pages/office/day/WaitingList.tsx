@@ -31,6 +31,8 @@ export interface WaitingProps {
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
   closer?: ReactNode;
+  /** What stands here while there is nothing at all yet. */
+  empty?: ReactNode;
 }
 
 const townOf = (stop: Stop): string => [stop.postcode, stop.town].filter((one) => one !== '').join(' ');
@@ -47,7 +49,7 @@ function Mark({ t, stop }: { t: AddOnTranslate; stop: Stop }): ReactNode {
 }
 
 export function WaitingList(props: WaitingProps): ReactNode {
-  const { t, say, ports, day, stops, ticked, onTick, target, busy, compact, onPut, onGo, roundName, menu, menuOpen, setMenuOpen, closer } = props;
+  const { t, say, ports, day, stops, ticked, onTick, target, busy, compact, onPut, onGo, roundName, menu, menuOpen, setMenuOpen, closer, empty } = props;
   const [typed, setTyped] = useState('');
   const [town, setTown] = useState('');
   const from = useRef<string | null>(null);
@@ -167,7 +169,9 @@ export function WaitingList(props: WaitingProps): ReactNode {
             </ul>
           </div>
         )}
-        {stops.length === 0 ? (
+        {stops.length === 0 && empty !== undefined ? (
+          empty
+        ) : stops.length === 0 ? (
           <Empty icon="circle-check" title={t('day.none', 'Every order is on a round.')}>
             {t('day.none.body', 'New orders come in here by themselves.')}
           </Empty>

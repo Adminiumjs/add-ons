@@ -19,7 +19,7 @@ const Sum = ({ icon, tone, n, children }: { icon: string; tone: string; n: numbe
     </span>
   </div>
 );
-function Sums({ t, delivered, failed, recalled = 0, open = 0 }: { t: AddOnTranslate; delivered: number; failed: number; recalled?: number; open?: number }): ReactNode {
+function Sums({ t, delivered, failed, recalled = 0, checked = 0, open = 0 }: { t: AddOnTranslate; delivered: number; failed: number; recalled?: number; checked?: number; open?: number }): ReactNode {
   return (
     <div className="drv-col" style={{ gap: 8 }}>
       <Sum icon="circle-check" tone="drv-pos" n={delivered}>
@@ -31,6 +31,11 @@ function Sums({ t, delivered, failed, recalled = 0, open = 0 }: { t: AddOnTransl
       {recalled === 0 ? null : (
         <Sum icon="undo-2" tone="drv-warn" n={recalled}>
           {t('myRound.sum.recalled', 'taken back')}
+        </Sum>
+      )}
+      {checked === 0 ? null : (
+        <Sum icon="circle-question-mark" tone="drv-warn" n={checked}>
+          {t('myRound.sum.checked', 'being checked by the office')}
         </Sum>
       )}
       {open === 0 ? null : (
@@ -174,7 +179,7 @@ export function Finished({ t, driver, round, over }: { t: AddOnTranslate; driver
         </div>
       </div>
       <NotTaken t={t} driver={driver} lines={refused} />
-      {stops.length > 0 ? <Sums t={t} {...own} /> : <Sums t={t} delivered={round.delivered} failed={round.failed} />}
+      {stops.length > 0 ? <Sums t={t} {...own} /> : <Sums t={t} delivered={round.delivered} failed={round.failed} checked={round.checked} />}
       {left > 0 ? null : <p className="drv-mut drv-small">{t('myRound.end.gone', 'The addresses are gone from this phone.')}</p>}
     </Screen>
   );

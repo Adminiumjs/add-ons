@@ -198,6 +198,17 @@ describe('what was not finished', () => {
     expect(saves('handovers', 'create')[0]).toMatchObject({ stop_id: 1, kind: 'door', by_customer: true, by_office: true, said_at: at('17:30', '2027-03-11') });
     await waitFor(() => expect(state('late_acts', 1)['state']).toBe('settled'));
   });
+
+  it('says of one pressed by mistake what the driver said last', async () => {
+    seed('stops', [stop(5, 'Taken back', on(1, 5, { run_state: 'done', run_day: '2027-03-11', state: 'in_doubt' }))]);
+    const said = { stop_ref: 5, run_ref: 1, kind: 'try', state: 'open', received_at: at('07:00'), by_name: 'Ali Kaya' };
+    seed('late_acts', [
+      { ...said, id: 8, words: 'Not handed over after all', why: 'mistake', said_at: at('11:00', '2027-03-11') },
+      { ...said, id: 9, words: 'Could not deliver: Nobody there', why: 'not_after_all', reason_ref: 1, said_at: at('11:05', '2027-03-11') },
+    ]);
+    render(<NotFinishedPage />);
+    expect((await part('doubt')).textContent).toContain('Ali said: Could not deliver: Nobody there');
+  });
 });
 
 describe('one stop', () => {

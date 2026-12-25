@@ -7,15 +7,18 @@ import { addDays, momentOf } from './time.ts';
 const inIds = (column: string, ids: readonly (string | null)[]): DataFilter => ({ column, op: 'in', value: [...new Set(ids)].filter((id): id is string => id !== null).map(Number) });
 
 export async function loadShop(ports: Ports): Promise<Shop> {
-  const [settings, vehicles, faults, drivers, depots, reasons] = await Promise.all([
+  const [settings, vehicles, faults, drivers, depots, reasons, windows, closed, areas] = await Promise.all([
     ports.get('settings', '1'),
     ports.list('vehicles'),
     ports.list('vehicle_faults', [{ column: 'state', op: 'eq', value: 'open' }]),
     ports.list('drivers'),
     ports.list('depots'),
     ports.list('fail_reasons'),
+    ports.list('windows'),
+    ports.list('closed_days'),
+    ports.list('areas'),
   ]);
-  return shopIn({ settings, vehicles, faults, drivers, depots, reasons });
+  return shopIn({ settings, vehicles, faults, drivers, depots, reasons, windows, closed, areas });
 }
 
 /** A list the screen follows: the question it was read with, and the rows it had then. */

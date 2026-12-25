@@ -35,6 +35,8 @@ export interface Round {
   /** As Adminium counts them: all there is once the stops are gone from the phone. */
   delivered: number;
   failed: number;
+  /** Pressed by mistake, and the office has not said yet what became of them. */
+  checked: number;
   /** Over for Adminium too, and not only on this phone. */
   over: boolean;
 }
@@ -225,6 +227,7 @@ export function roundsOf(rows: Rows, lines: readonly QueueLine[]): Round[] {
         leftAt: momentOf(row['left_said_at']) ?? momentOf(row['left_at']) ?? momentOf(start === undefined ? null : valuesOf(start)['left_said_at']),
         backAt: momentOf(row['back_said_at']) ?? momentOf(row['back_at']) ?? momentOf(finish === undefined ? null : valuesOf(finish)['back_said_at']),
         delivered: count(row['stops_done']), failed: count(row['stops_failed']),
+        checked: Math.max(count(row['stops_all']) - count(row['stops_open']) - count(row['stops_done']) - count(row['stops_failed']), 0),
         over: row['state'] === 'done',
       };
     })

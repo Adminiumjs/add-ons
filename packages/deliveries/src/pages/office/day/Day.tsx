@@ -2,18 +2,20 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
+import { NO_LAW, nextOpen, shutOn } from '../../../shared/days.ts';
 import { useAccess, type AddOnTranslate } from '../../shared/host.ts';
 import * as acts from '../common/acts.ts';
 import { DayBox } from '../common/DayBox.tsx';
 import { loadDay, loadStopsOf } from '../common/load.ts';
 import { Look } from '../common/look.tsx';
-import { Btn, Dot, Done, Icon, IconBtn, isTouch, Over, PickRow, Refused, RunChip, useSize, Waiting } from '../common/parts.tsx';
+import { shutWords } from '../common/Heeds.tsx';
+import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Over, PickRow, Refused, RunChip, useSize, Waiting } from '../common/parts.tsx';
 import { rides, type Round, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, useSay } from '../common/say.ts';
 import { addDays, dayAt, isDay, timeAt } from '../common/time.ts';
 import { refusedWords, useBusy, useOffice, usePlaces } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
-import { dayPath, roundPath, useGo } from '../common/where.ts';
+import { dayPath, roundPath, setupPath, useGo } from '../common/where.ts';
 import { NewStop } from './NewStop.tsx';
 import { RoundColumn } from './RoundColumn.tsx';
 import { DRAGGED, WaitingList } from './WaitingList.tsx';
@@ -80,6 +82,16 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
   const at = { zone: say.zone, now: Date.now() };
   const rounds = data?.rounds ?? [];
   const taking = rounds.filter((one) => one.state === 'planning' || one.state === 'ready' || one.state === 'out');
+  const shut = shop === null ? null : shutOn(shop.law, day);
+  const open = shut === null || shop === null ? null : nextOpen(shop.law, day);
+  const lacks =
+    shop === null
+      ? []
+      : [
+          ...(shop.vans.some((one) => one.active) ? [] : [t('day.lack.van', 'a van')]),
+          ...(shop.drivers.some((one) => one.active) ? [] : [t('day.lack.driver', 'a driver who can sign in')]),
+          ...(shop.depots.some((one) => one.active) ? [] : [t('day.lack.depot', 'the place your vans leave from')]),
+        ];
   const target = taking.find((one) => one.id === chosen) ?? taking.find((one) => one.state === 'planning') ?? taking[0] ?? null;
   const onRound = (round: Round): Stop[] => (data?.stops ?? []).filter((one) => one.runId === round.id);
   const nextName = (): string => t('day.round.name', 'Round {number}', { number: say.number(rounds.length + 1) });
@@ -203,6 +215,23 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
         onOtherDay={() => setMoving([...ticked])}
         onGo={go}
         menuOpen={menu}
+        {...(rounds.length > 0
+          ? {}
+          : {
+              empty: (
+                <Empty
+                  icon="inbox"
+                  title={t('day.nothing', 'No order waits.')}
+                  action={
+                    <Btn icon="upload" onClick={() => go(setupPath('import'))}>
+                      {t('day.bringList', 'Bring a list')}
+                    </Btn>
+                  }
+                >
+                  {t('day.nothing.body', 'Orders from a connected shop come in by themselves. You can also bring a list, or type a stop.')}
+                </Empty>
+              ),
+            })}
         setMenuOpen={setMenu}
         menu={
           <>
@@ -300,6 +329,16 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
             </span>
           )}
         </div>
+        {shut === null || shut.why === 'area' ? null : (
+          <Note tone="warn" icon="calendar-x" action={open === null ? undefined : <Btn onClick={() => show(open)}>{say.day(open)}</Btn>}>
+            {shutWords(t, say, day, shut)} {open === null ? null : t('day.nextOpen', 'The next day you deliver:')}
+          </Note>
+        )}
+        {lacks.length === 0 ? null : (
+          <Note tone="info" icon="list-checks" title={t('day.lacks', 'Before a first round can go out:')} action={<Btn onClick={() => go(setupPath())}>{t('day.setup', 'To the set-up')}</Btn>}>
+            {say.list(lacks)}
+          </Note>
+        )}
         {trouble === null ? null : (
           <Refused title={trouble.title} action={<IconBtn icon="x" look="g" label={t('shared.office.close', 'Close')} onClick={clear} />}>
             {trouble.body}
@@ -419,6 +458,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
               <DayBox
                 t={t}
                 say={say}
+                law={shop?.law ?? NO_LAW}
                 today={today}
                 first={addDays(day < today ? today : day, 1)}
                 value=""

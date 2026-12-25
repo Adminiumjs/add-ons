@@ -69,7 +69,7 @@ function drawn(t: AddOnTranslate, state: StopState, recalled: boolean): ReactEle
     case 'on_way':
       return <Chip tone="info" icon="navigation">{t('shared.office.stop.onWay', 'On its way')}</Chip>;
     case 'in_doubt':
-      return <Chip tone="warn" icon="circle-help">{t('shared.office.stop.inDoubt', 'Being checked')}</Chip>;
+      return <Chip tone="warn" icon="circle-question-mark">{t('shared.office.stop.inDoubt', 'Being checked')}</Chip>;
     case 'delivered':
       return <Chip tone="pos" icon="check">{t('shared.office.stop.delivered', 'Delivered')}</Chip>;
     case 'failed':

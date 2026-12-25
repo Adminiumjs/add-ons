@@ -2,6 +2,7 @@
 import type { Place } from '../../../order/way.ts';
 import { stageOf, type Stage } from '../../../shared/stages.ts';
 import type { DataRow } from '../../shared/host.ts';
+import { lawIn, type Law } from '../../../shared/days.ts';
 import { LATE_WHY, TAKES_BACK } from '../../../shared/late.ts';
 import { inOrder as actsInOrder, lastOf } from '../../../shared/order-of-acts.ts';
 import { momentOf } from './time.ts';
@@ -191,6 +192,10 @@ export interface Driver {
   userId: string;
   name: string;
   active: boolean;
+  /** The days they usually drive, 1 for Monday; empty for any. */
+  days: string;
+  awayFrom: string | null;
+  awayTo: string | null;
 }
 export interface Depot {
   id: string;
@@ -213,6 +218,8 @@ export interface Settings {
   amountShown: boolean;
   tellPlanned: boolean;
   tellLeft: boolean;
+  /** Somebody went through the set-up to its end. */
+  setUp: boolean;
 }
 
 export interface Item {
@@ -361,18 +368,21 @@ export interface Shop {
   drivers: readonly Driver[];
   depots: readonly Depot[];
   reasons: readonly Reason[];
+  /** The days, windows and areas the shop keeps to. */
+  law: Law;
 }
 
-export function shopIn(rows: { settings: DataRow | null; vehicles: readonly DataRow[]; faults: readonly DataRow[]; drivers: readonly DataRow[]; depots: readonly DataRow[]; reasons: readonly DataRow[] }): Shop {
+export function shopIn(rows: { settings: DataRow | null; vehicles: readonly DataRow[]; faults: readonly DataRow[]; drivers: readonly DataRow[]; depots: readonly DataRow[]; reasons: readonly DataRow[]; windows?: readonly DataRow[]; closed?: readonly DataRow[]; areas?: readonly DataRow[] }): Shop {
   const set = rows.settings ?? {};
   const flag = (column: string): boolean => (set[column] === undefined || set[column] === null ? true : yes(set[column]));
   return {
-    settings: { businessName: text(set['business_name']), windowMinutes: count(set['window_minutes']) || 120, proofDoor: text(set['proof_door']) || 'name', amountShown: flag('amount_shown'), tellPlanned: flag('tell_planned'), tellLeft: flag('tell_left') },
+    settings: { businessName: text(set['business_name']), windowMinutes: count(set['window_minutes']) || 120, proofDoor: text(set['proof_door']) || 'name', amountShown: flag('amount_shown'), tellPlanned: flag('tell_planned'), tellLeft: flag('tell_left'), setUp: yes(set['setup_done']) },
+    law: lawIn(set['open_days'], { windows: rows.windows ?? [], closed: rows.closed ?? [], areas: rows.areas ?? [] }),
     vans: rows.vehicles.map((row) => {
       const fault = rows.faults.find((one) => String(one['vehicle_id']) === String(row['id']) && yes(one['stops_use']) && one['state'] === 'open');
       return { id: text(row['id']), name: text(row['name']), maxStops: some(row['max_stops']), depotId: idOf(row['depot_id']), active: yes(row['active']), barred: yes(row['has_bar']), fault: fault === undefined ? null : { text: text(fault['text']), since: momentOf(fault['created_at']) } };
     }),
-    drivers: rows.drivers.filter((row) => idOf(row['user_id']) !== null).map((row) => ({ userId: text(row['user_id']), name: text(row['name']), active: yes(row['active']) })),
+    drivers: rows.drivers.filter((row) => idOf(row['user_id']) !== null).map((row) => ({ userId: text(row['user_id']), name: text(row['name']), active: yes(row['active']), days: text(row['days']), awayFrom: dayOf(row['away_from']), awayTo: dayOf(row['away_to']) })),
     depots: rows.depots.map((row) => ({ id: text(row['id']), name: text(row['name']), place: placeOf(row['place']), active: yes(row['active']) })),
     reasons: rows.reasons.map((row) => {
       let names: unknown = row['names'];

@@ -10,6 +10,8 @@ import { Look } from '../common/look.tsx';
 import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Over, Pick, PickRow, Pop, Refused, RunChip, Text, useSize, Waiting } from '../common/parts.tsx';
 import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
+import { heedsOf } from '../common/heed.ts';
+import { Heeds } from '../common/Heeds.tsx';
 import { ReleaseBox, whyNot } from '../common/Release.tsx';
 import { inOrder, isOver, type Round, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, outcomeOf, useAmounts, useSay } from '../common/say.ts';
@@ -332,6 +334,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
         {changes && van?.barred === true ? (
           <Refused title={t('shared.office.vanBarred', '{van} must not drive.', { van: van.name })}>{van.fault === null ? null : van.fault.since === null ? van.fault.text : t('shared.office.fault', '{fault}, since {day}.', { fault: van.fault.text, day: say.moment(van.fault.since) })}</Refused>
         ) : null}
+        {planning || state === 'ready' ? <Heeds t={t} say={say} day={round.day} heeds={heedsOf(shop, round, line.open)} /> : null}
         {planning && more > 0 ? (
           <Note tone="warn" icon="triangle-alert" title={t('shared.office.over', '{count, plural, one {One more than usual.} other {# more than usual.}}', { count: more })}>
             {t('shared.office.overBody', '{van} takes about {count} stops. You can leave it so.', { van: van!.name, count: say.number(van!.maxStops!) })}

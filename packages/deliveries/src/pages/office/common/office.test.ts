@@ -6,12 +6,13 @@ import { answerFor } from '../where/Where.tsx';
 import { jumped } from '../round/Compare.tsx';
 import { moved } from '../round/StopList.tsx';
 import { counted, historyOf } from '../stop/history.ts';
+import { heedsOf } from './heed.ts';
 import * as acts from './acts.ts';
 import type { Ports, Values } from './ports.ts';
 import { handoverIn, numbersOf, roundIn, shopIn, stopIn, tryIn, type Shop, type Stop } from './rows.ts';
 import { sayIn } from './say.ts';
 import { momentIn, timeAt } from './time.ts';
-import { sumOf } from './way.ts';
+import { lineOf, sumOf } from './way.ts';
 
 const words: AddOnTranslate = ((_key: string, english: string, args: Record<string, unknown> = {}) => english.replace(/\{(\w+)\}/g, (whole, name: string) => (name in args ? String(args[name]) : whole))) as AddOnTranslate;
 const say = sayIn('en-GB', 'Europe/Berlin');
@@ -54,6 +55,13 @@ describe('places and numbers', () => {
     expect([...numbersOf({ state: 'planning' }, line).values()]).toEqual([1, 2]);
     expect([...numbersOf({ state: 'out' }, line).values()]).toEqual([1, 3]);
     expect([...numbersOf({ state: 'out' }, [stop(1, { position: 1 }), stop(2, { position: 1 })]).values()]).toEqual([1, 2]);
+  });
+  it('leaves one in doubt behind the door before it', () => {
+    const ended = (id: number, time: string): Stop => stop(id, { position: id, run_id: 1, state: 'delivered', ended_at: `2027-03-11T${time}:00Z` });
+    const all = [ended(1, '08:00'), ended(2, '08:10'), stop(3, { position: 3, run_id: 1, state: 'in_doubt' }), ended(4, '08:30'), stop(5, { position: 5, run_id: 1, state: 'on_way' })];
+    const line = lineOf(shop, roundIn({ id: 1, name: 'Round 1', day: '2027-03-11', state: 'out', starts_at: '2027-03-11T08:00:00Z' }), all);
+    expect(line.over.map((one) => one.id)).toEqual(['1', '2', '3', '4']);
+    expect(line.open.map((one) => one.id)).toEqual(['5']);
   });
   it('moves one stop, and names those that stand elsewhere then', () => {
     expect(moved(['a', 'b', 'c', 'd'], 'd', 1)).toEqual(['a', 'd', 'b', 'c']);
@@ -156,5 +164,34 @@ describe('what is said of a stop', () => {
     const failed = tryIn({ id: 1, stop_id: 1, reason_id: 1, by_office: true, said_at: at, received_at: '2027-03-12T10:05:00Z' });
     const story = historyOf(words, say, shop, { stop: stop(1, { state: 'failed', name: 'Anna' }), round: null, beside: [], items: [], said: [first, failed], messages: [], proofs: [], lates: [], removals: [], follows: [] });
     expect(story.map((one) => [one.words, one.gone])).toEqual(expect.arrayContaining([['Anna took it', true], ['Nobody there', false]]));
+  });
+});
+
+describe('what speaks against a round', () => {
+  const FRI = '2027-03-12';
+  const set = shopIn({
+    settings: { id: 1, open_days: '12345', window_minutes: 120 },
+    vehicles: [], faults: [], depots: [], reasons: [],
+    drivers: [{ id: 1, user_id: 'ali', name: 'Ali Kaya', active: true, days: '1234' }, { id: 2, user_id: 'mia', name: 'Mia Bode', active: true, away_from: '2027-03-10', away_to: '2027-03-12' }],
+    windows: [{ id: 1, starts: '08:00', ends: '12:00' }, { id: 2, starts: '13:00', ends: '17:00' }],
+    closed: [{ id: 1, day: '2027-03-26', name: 'Good Friday' }],
+    areas: [{ id: 1, name: 'Solling', postcodes: '3717*', days: '5', active: true }, { id: 2, name: 'Weser', postcodes: '37194', days: '2', active: true }],
+  });
+  const at = (day: string, driverId: string | null, ...postcodes: string[]) => heedsOf(set, { day, driverId }, postcodes.map((postcode) => ({ postcode })));
+  it('says nothing of a round that fits', () => {
+    expect(at(FRI, null, '37170', '')).toEqual([]);
+  });
+  it('says the day, the driver and the areas, each once', () => {
+    expect(at('2027-03-13', null)).toEqual([{ what: 'weekday' }]);
+    expect(at('2027-03-26', null, '37194')).toEqual([{ what: 'closed', name: 'Good Friday' }]);
+    expect(at(FRI, 'ali', '37194', '37194', '10115')).toEqual([{ what: 'offDay', driver: 'Ali Kaya' }, { what: 'areaDay', count: 2, areas: ['Weser'] }, { what: 'noArea', count: 1 }]);
+    expect(at(FRI, 'mia')).toEqual([{ what: 'away', driver: 'Mia Bode', until: FRI }]);
+    expect(at('2027-03-15', 'mia')).toEqual([]);
+  });
+  it('gives the fixed window a time falls into, the nearest where it falls into none, and one round the time where there are none', () => {
+    const time = (clock: string): number => momentIn('Europe/Berlin', FRI, clock);
+    expect(acts.windowAt(set, time('09:40'), 'Europe/Berlin')).toEqual({ from: time('08:00'), to: time('12:00'), off: false });
+    expect(acts.windowAt(set, time('12:20'), 'Europe/Berlin')).toEqual({ from: time('08:00'), to: time('12:00'), off: true });
+    expect(acts.windowAt({ ...set, law: { ...set.law, windows: [] } }, time('10:00'), 'Europe/Berlin')).toEqual({ from: time('09:00'), to: time('11:00'), off: false });
   });
 });

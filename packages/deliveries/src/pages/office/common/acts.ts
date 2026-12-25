@@ -8,7 +8,9 @@ import { comesOff, moveTo, putOn, takeOff, type Save } from '../../../shared/on-
 import type { DataError } from '../../shared/host.ts';
 import { Refusal, refusalOf, type Changed, type Ports, type Values } from './ports.ts';
 import { dayFor, handoverIn, inOrder, itemIn, lastSaid, lateIn, placeOf, rides, roundIn, stopIn, takesBack, tryIn, type LateAct, type Round, type Said, type Shop, type Stop, type Van } from './rows.ts';
-import { ceilTo, HOUR, iso, momentIn, onDay } from './time.ts';
+import { inWindow, offOn, windowFor } from '../../../shared/days.ts';
+import type { Line } from './way.ts';
+import { ceilTo, dayAt, HOUR, iso, momentIn, onDay, timeAt } from './time.ts';
 
 /** Somebody else was there first: the row is no longer as this screen saw it. */
 export class Meanwhile extends Error {
@@ -188,6 +190,22 @@ export function windowAround(at: number, minutes: number): { from: number; to: n
   const from = Math.floor((at - (minutes / 2) * 60_000) / (30 * 60_000)) * 30 * 60_000;
   return { from, to: from + minutes * 60_000 };
 }
+
+/** The shop's fixed window a van's time falls into, or the nearest one; round the time where the shop has none. `off`: the van comes outside of it. */
+export function windowAt(shop: Pick<Shop, 'law' | 'settings'>, at: number, zone: string): { from: number; to: number; off: boolean } {
+  const [day, time] = [dayAt(zone, at), timeAt(zone, at)];
+  const fixed = windowFor(shop.law, time);
+  if (fixed === null) return { ...windowAround(at, shop.settings.windowMinutes), off: false };
+  return { from: momentIn(zone, day, fixed.from), to: momentIn(zone, day, fixed.to), off: !inWindow(fixed, time) };
+}
+
+export const withoutWindow = (line: Line): readonly Stop[] => line.open.filter((one) => one.from === null || one.to === null);
+/** A window for each stop that has none and a time: the shop's fixed one, or one laid round that time. */
+export const windowsFor = (shop: Shop, line: Line, zone: string): (Window & { off: boolean })[] =>
+  withoutWindow(line).flatMap((stop) => {
+    const at = line.way.stops.find((one) => one.id === stop.id)?.at ?? null;
+    return at === null ? [] : [{ id: stop.id, ...windowAt(shop, at, zone) }];
+  });
 
 /** Lets a round out: the places are numbered through, stops without a window get theirs, then the round is ready. */
 export async function release(ports: Ports, round: Round, stops: readonly Stop[], windows: readonly Window[] = []): Promise<void> {
@@ -443,7 +461,8 @@ export async function copyRounds(ports: Ports, shop: Shop, last: readonly Round[
     const van = shop.vans.find((one) => one.id === round.vanId);
     const driverId = round.driverId ?? round.droveId;
     const vanId = van !== undefined && van.active && !van.barred && !taken.some((one) => one.vanId === van.id && meets(one, startsAt, endsAt)) ? van.id : null;
-    const driver = shop.drivers.find((one) => one.userId === driverId && one.active);
+    // Whoever is ill that day is not put on a round by a copy.
+    const driver = shop.drivers.find((one) => one.userId === driverId && !['away', 'notNow'].includes(offOn(one, day) ?? ''));
     const drives = driver !== undefined && !taken.some((one) => one.driverId === driver.userId && meets(one, startsAt, endsAt)) ? driver.userId : null;
     const copy = await newRound(ports, shop, taken, day, round.name, startsAt, { vanId, driverId: drives, endsAt, note: round.note });
     const line: Stop[] = [];

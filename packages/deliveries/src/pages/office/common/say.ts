@@ -18,6 +18,7 @@ export interface Say {
   /** A day and a time, of one moment. */
   moment: (at: number) => string;
   number: (value: number) => string;
+  list: (words: readonly string[]) => string;
 }
 
 export function sayIn(locale: string, zone: string): Say {
@@ -26,6 +27,7 @@ export function sayIn(locale: string, zone: string): Say {
   const time = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: 'numeric', minute: '2-digit' });
   const moment = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const number = new Intl.NumberFormat(locale);
+  const list = new Intl.ListFormat(locale, { type: 'conjunction' });
   const at = (value: string): Date => new Date(`${value}T00:00:00Z`);
   return {
     locale,
@@ -36,6 +38,7 @@ export function sayIn(locale: string, zone: string): Say {
     span: (from, to) => time.formatRange(from, to),
     moment: (value) => moment.format(value),
     number: (value) => number.format(value),
+    list: (words) => list.format(words),
   };
 }
 export function useSay(): Say {

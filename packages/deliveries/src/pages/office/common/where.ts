@@ -7,6 +7,7 @@ export const roundPath = (id: string): string => at('round', id);
 export const stopPath = (id: string): string => at('stop', id);
 export const notFinishedPath = (): string => at('not-finished');
 export const vansPath = (): string => at('vans');
+export const setupPath = (step?: string): string => (step === undefined ? at('setup') : at('setup', step));
 
 /** `/add-ons/deliveries/deliveries-round/12` is `['12']`. */
 export function useWhere(): readonly string[] {

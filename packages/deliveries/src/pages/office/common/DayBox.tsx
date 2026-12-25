@@ -1,15 +1,18 @@
-/** Which day: the next few as buttons, any other in the calendar. */
+/** Which day: the next few the shop delivers on as buttons, any other in the calendar. */
 import { useState, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
 import { Btn } from './parts.tsx';
 import type { Say } from './say.ts';
-import { addDays, isDay } from './time.ts';
+import { nextDays, shutOn, type Law } from '../../../shared/days.ts';
+import { shutWords } from './Heeds.tsx';
+import { isDay } from './time.ts';
 
-export function DayBox({ t, say, today, first, value, onDay }: { t: AddOnTranslate; say: Say; today: string; first?: string; value: string; onDay: (day: string) => void }): ReactNode {
+export function DayBox({ t, say, law, today, first, value, onDay }: { t: AddOnTranslate; say: Say; law: Law; today: string; first?: string; value: string; onDay: (day: string) => void }): ReactNode {
   const [typed, setTyped] = useState('');
   const from = first ?? today;
-  const days = [0, 1, 2, 3].map((more) => addDays(from, more));
+  const days = nextDays(law, from, 4);
+  const shut = value === '' ? null : shutOn(law, value);
   return (
     <div className="dvo-row dvo-wrap" style={{ gap: 8 }}>
       {days.map((day) => (
@@ -29,6 +32,7 @@ export function DayBox({ t, say, today, first, value, onDay }: { t: AddOnTransla
           if (isDay(event.target.value) && event.target.value >= today) onDay(event.target.value);
         }}
       />
+      {shut === null || shut.why === 'area' ? null : <span className="dvo-in-warn" style={{ width: '100%' }}>{shutWords(t, say, value, shut)}</span>}
     </div>
   );
 }

@@ -2,10 +2,12 @@
 import { useState, type ReactNode } from 'react';
 
 import type { AddOnTranslate } from '../../shared/host.ts';
-import type { Window } from '../common/acts.ts';
+import { withoutWindow, type Window } from '../common/acts.ts';
 import { choices } from '../common/choices.ts';
+import { heedsOf } from '../common/heed.ts';
+import { Heeds } from '../common/Heeds.tsx';
 import { Btn, Chip, Dot, Icon, Note, Num, Pick, Pop, Refused, RunChip, StopChip } from '../common/parts.tsx';
-import { ReleaseBox, tells, whyNot, withoutWindow } from '../common/Release.tsx';
+import { ReleaseBox, tells, whyNot } from '../common/Release.tsx';
 import { inDoubt, inOrder, isOver, rides, type Round, type Shop, type Stop } from '../common/rows.ts';
 import { nameOf, type Say } from '../common/say.ts';
 import { lineOf, outside } from '../common/way.ts';
@@ -43,6 +45,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
   const { vans, drivers } = choices(t, shop, round, rounds);
   const open = round.state === 'planning' || round.state === 'ready' || round.state === 'out';
   const why = whyNot(t, shop, round, line.open.length);
+  const heeds = round.state === 'planning' || round.state === 'ready' ? heedsOf(shop, round, line.open) : [];
   const late = outside(line.way);
   const more = van !== undefined && van.maxStops !== null ? shown.length - van.maxStops : 0;
   const about = (id: string) => line.way.stops.find((one) => one.id === id);
@@ -105,6 +108,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
         {round.state === 'planning' && van?.barred === true ? (
           <Refused title={t('shared.office.vanBarred', '{van} must not drive.', { van: van.name })}>{van.fault === null ? null : van.fault.since === null ? van.fault.text : t('shared.office.fault', '{fault}, since {day}.', { fault: van.fault.text, day: say.moment(van.fault.since) })}</Refused>
         ) : null}
+        <Heeds t={t} say={say} day={round.day} heeds={heeds} />
         {open && more > 0 ? (
           <Note tone="warn" icon="triangle-alert" title={t('shared.office.over', '{count, plural, one {One more than usual.} other {# more than usual.}}', { count: more })}>
             {t('shared.office.overBody', '{van} takes about {count} stops. You can leave it so.', { van: van!.name, count: say.number(van!.maxStops!) })}
@@ -118,7 +122,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
         ) : null}
         {round.state === 'planning' ? (
           <div style={{ position: 'relative' }}>
-            <Btn look={why === null ? 'p w' : 'w'} icon="send" aria-disabled={why !== null || busy} aria-describedby={`why-${round.id}`} onClick={() => (withoutWindow(line).length > 0 ? setAsking(true) : onRelease([]))}>
+            <Btn look={why === null ? 'p w' : 'w'} icon="send" aria-disabled={why !== null || busy} aria-describedby={`why-${round.id}`} onClick={() => (withoutWindow(line).length > 0 || heeds.length > 0 ? setAsking(true) : onRelease([]))}>
               {t('shared.office.release', 'Release')}
             </Btn>
             <p id={`why-${round.id}`} className="dvo-mut dvo-small" style={{ marginTop: 6 }}>
