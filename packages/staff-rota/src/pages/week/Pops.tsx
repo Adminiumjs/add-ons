@@ -105,6 +105,9 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
     const away = member === undefined ? undefined : data.away.find((absence) => absence.memberId === member.id && absence.first <= one.day && absence.last >= one.day);
     const heading = member !== undefined ? t('warn.warning.day', '{name}, {day}', { name: member.name, day: say.day(one.day) }) : one.target.jobId != null ? t('warn.warning.day', '{name}, {day}', { name: jobName(one.target.jobId), day: say.day(one.day) }) : t('warn.warning.day', '{name}, {day}', { name: t('week.open', 'Open'), day: say.day(one.day) });
     const base = { memberId: one.target.memberId ?? null, jobId: one.target.jobId ?? null, day: one.day };
+    // Without a job named: one the person is trained for, before the first of the list.
+    const open = setUp.jobs.filter((job) => job.active);
+    const usual = (open.find((job) => member?.jobs.includes(job.id) === true) ?? open[0])?.id ?? null;
     return (
       <Pop {...pop} title={heading}>
         {elsewhere ? <Banner tone="warn" icon="triangle-alert">{t('week.elsewhere', 'is already planned elsewhere')}</Banner> : null}
@@ -118,7 +121,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
               disabled={busy}
               onClick={() => {
                 onClose();
-                onAdd(at, { ...base, jobId: template.jobId ?? base.jobId ?? setUp.jobs.find((job) => job.active)?.id ?? null, ...spanOf(at.place.zone, one.day, template.starts, template.ends), breakMinutes: template.breakMinutes }, also);
+                onAdd(at, { ...base, jobId: template.jobId ?? base.jobId ?? usual, ...spanOf(at.place.zone, one.day, template.starts, template.ends), breakMinutes: template.breakMinutes }, also);
               }}
             >
               <span className="grow">
@@ -144,7 +147,7 @@ export function Pops({ t, say, ports, setUp, data, judged, one, from, now, phone
         <button
           type="button"
           className="srw-pick"
-          onClick={() => onOther(at, { ...base, jobId: base.jobId ?? setUp.jobs.find((job) => job.active)?.id ?? null, ...spanOf(at.place.zone, one.day, '00:00', '00:00'), endsAt: spanOf(at.place.zone, one.day, '00:00', '00:00').startsAt, breakMinutes: 0 })}
+          onClick={() => onOther(at, { ...base, jobId: base.jobId ?? usual, ...spanOf(at.place.zone, one.day, '00:00', '00:00'), endsAt: spanOf(at.place.zone, one.day, '00:00', '00:00').startsAt, breakMinutes: 0 })}
         >
           <span className="grow">{t('week.otherTimes', 'Other times …')}</span>
           <Icon name="chevron-right" size={15} />

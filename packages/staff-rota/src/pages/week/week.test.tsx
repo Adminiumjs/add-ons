@@ -85,6 +85,16 @@ describe('the week', () => {
     expect(calls('create').map((call) => [call.table, call.values])).toEqual([['shifts', { week_id: 1, place_id: 1, member_id: 2, job_id: 2, day: '2027-06-16', starts_at: '2027-06-16T08:00:00.000Z', ends_at: '2027-06-16T14:00:00.000Z', break_minutes: 0 }]]);
   });
 
+  it('a shift of other times begins with a job the person is trained for', async () => {
+    setTheWeek();
+    seed('member_jobs', [{ id: 1, member_id: 2, job_id: 2 }]);
+    as('u-lena');
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a shift: Tom R., Tuesday June 15' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Other times/ }));
+    expect((await screen.findByLabelText<HTMLSelectElement>('Job')).value).toBe('2');
+  });
+
   it('a gap lists who could take it, with what each would have', async () => {
     setTheWeek();
     as('u-lena');
