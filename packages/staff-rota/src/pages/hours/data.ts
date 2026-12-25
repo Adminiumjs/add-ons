@@ -4,8 +4,10 @@
  * calendar.
  */
 import { counted, yes, type Kind } from '../../ledger/read.ts';
+import type { Absence } from '../../rules/index.ts';
 import { workNumbers, type Values as SettingValues, type WorkNumbers } from '../../shared/numbers.ts';
 import { addDays, dayAt, dayIn, momentOf, monthEnd, weekOf } from '../../shared/time.ts';
+import { absenceIn } from '../shared/away.ts';
 import type { DataFilter, DataRow } from '../shared/host.ts';
 import { keptIn, placeIn, type Known, type Place } from '../week/data.ts';
 import { listIn, type Ports } from './ports.ts';
@@ -25,6 +27,8 @@ export interface Member {
   agreed: number | null;
   under18Until: string | null;
   staffNumber: string;
+  /** The day they came to this place's rota. */
+  since: string | null;
 }
 
 /** Who is looking: only what the screens decide by. Rights are Adminium's to judge. */
@@ -149,6 +153,23 @@ export interface Planned {
   startsAt: number;
   endsAt: number;
   minutes: number;
+  pause: number;
+}
+
+/** Days somebody is away, at one place. */
+export type Away = Omit<Absence, 'personId'> & { memberId: string };
+/** A pay file that was made, and the stays that went out in it. */
+export interface PaidFile {
+  id: string;
+  from: string;
+  to: string;
+  placeId: string | null;
+  madeAt: number;
+}
+export interface Paid {
+  memberId: string;
+  stayId: string;
+  version: number;
 }
 
 /** A week of a place whose warnings somebody passed. */
@@ -264,7 +285,11 @@ export const plannedIn = (row: DataRow): Planned => ({
   startsAt: momentOf(row['starts_at']) ?? 0,
   endsAt: momentOf(row['ends_at']) ?? 0,
   minutes: whole(row['planned_minutes']),
+  pause: whole(row['break_minutes']),
 });
+const awayRow = (row: DataRow): Away => ({ ...absenceIn(row), memberId: String(row['member_id']) });
+const paidFileIn = (row: DataRow): PaidFile => ({ id: String(row['id']), from: dayIn(row['from_day']) ?? '', to: dayIn(row['to_day']) ?? '', placeId: id(row['place_id']), madeAt: momentOf(row['created_at']) ?? 0 });
+const paidIn = (row: DataRow): Paid => ({ memberId: String(row['member_id']), stayId: String(row['stint_id']), version: whole(row['version']) });
 
 /** What changes rarely: read when the screen opens, and again when somebody comes back to it. */
 export async function loadSetUp(ports: Pick<Ports, 'list'>, reader: Reader): Promise<SetUp> {
@@ -299,6 +324,7 @@ export async function loadSetUp(ports: Pick<Ports, 'list'>, reader: Reader): Pro
           agreed: agreed === null ? null : Math.round(Number(agreed) * 60),
           under18Until: dayIn(own?.['under_18_until']),
           staffNumber: words(pays.find((one) => String(one['member_id']) === String(row['id']))?.['personnel_no']),
+          since: momentOf(row['created_at']) === null ? null : dayAt(mine.find((place) => place.id === String(row['place_id']))!.zone, momentOf(row['created_at'])!),
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name) || Number(a.id) - Number(b.id)),
@@ -331,8 +357,12 @@ export interface HoursData {
   taps: readonly Tap[];
   shifts: readonly Planned[];
   passed: readonly PassedIn[];
+  away: readonly Away[];
+  /** Only for whoever reads the pay files. */
+  files: readonly PaidFile[];
+  paid: readonly Paid[];
 }
-export const NOTHING: HoursData = { sheets: [], stays: [], versions: [], corrections: [], taps: [], shifts: [], passed: [] };
+export const NOTHING: HoursData = { sheets: [], stays: [], versions: [], corrections: [], taps: [], shifts: [], passed: [], away: [], files: [], paid: [] };
 
 const span = (column: string, from: string, to: string): DataFilter[] => [{ column, op: 'gte', value: from }, { column, op: 'lte', value: to }];
 /** Each row once, however many questions it answers. */
@@ -351,6 +381,13 @@ const tapsIn = (setUp: SetUp, rows: readonly DataRow[]): Tap[] =>
     .filter((tap): tap is Tap => tap !== null)
     .sort((a, b) => a.at - b.at || Number(a.id) - Number(b.id));
 
+/** Who is away on some of these days. */
+export const loadAway = (ports: Pick<Ports, 'list'>, ids: readonly string[], from: string, to: string): Promise<readonly Away[]> =>
+  listIn(ports, 'away', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'active' }, { column: 'first_day', op: 'lte', value: to }, { column: 'last_day', op: 'gte', value: from }]).then((rows) => rows.map(awayRow));
+/** The pay files over some of these days. A lead reads none. */
+const loadFiles = async (ports: Pick<Ports, 'list'>, setUp: SetUp, from: string, to: string): Promise<readonly PaidFile[]> =>
+  setUp.reader.planner ? (await ports.list('exports', [{ column: 'from_day', op: 'lte', value: to }, { column: 'to_day', op: 'gte', value: from }, { column: 'file', op: 'notEmpty' }])).map(paidFileIn) : [];
+
 /** The hours of some memberships from one day to another, and a week around them: a rest reaches over the edge. */
 export async function loadHours(ports: Pick<Ports, 'list'>, setUp: SetUp, members: readonly Member[], from: string, to: string): Promise<HoursData> {
   if (members.length === 0) return NOTHING;
@@ -358,22 +395,35 @@ export async function loadHours(ports: Pick<Ports, 'list'>, setUp: SetUp, member
   const places = setUp.places.filter((place) => members.some((one) => one.placeId === place.id));
   // The same people elsewhere count for a rest and for the week: what this person reads of it.
   const everywhere = setUp.members.filter((one) => members.some((member) => member.personId === one.personId)).map((one) => one.id);
-  const [sheets, stays, versions, asked, taps, shifts, passed] = await Promise.all([
+  const [sheets, stays, versions, asked, taps, shifts, passed, away, files] = await Promise.all([
     listIn(ports, 'sheets', 'member_id', ids, [{ column: 'from_day', op: 'lte', value: to }, { column: 'to_day', op: 'gte', value: from }]),
     listIn(ports, 'stints', 'member_id', everywhere, span('day', addDays(from, -7), addDays(to, 7))),
     listIn(ports, 'stint_versions', 'member_id', ids, span('day', addDays(from, -2), addDays(to, 2))),
     listIn(ports, 'corrections', 'member_id', ids, span('day', addDays(from, -2), addDays(to, 2))),
     listIn(ports, 'taps', 'member_id', everywhere, span('said_on', addDays(from, -1), addDays(to, 1))),
-    listIn(ports, 'shifts', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'assigned' }, ...span('day', addDays(from, -1), addDays(to, 1))]),
+    listIn(ports, 'shifts', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'assigned' }, ...span('day', addDays(from, -ROTA_BACK), addDays(to, 1))]),
     loadPassed(ports, places, from, to),
+    loadAway(ports, everywhere, from, to),
+    loadFiles(ports, setUp, from, to),
   ]);
-  return { sheets: sheets.map(sheetIn), stays: stays.map(stayIn), versions: versions.map(versionIn), corrections: asked.map(correctionIn), taps: tapsIn(setUp, taps), shifts: shifts.map(plannedIn), passed };
+  const paid = files.length === 0 ? [] : await listIn(ports, 'export_lines', 'export_id', files.map((one) => one.id), span('day', from, to));
+  return { sheets: sheets.map(sheetIn), stays: stays.map(stayIn), versions: versions.map(versionIn), corrections: asked.map(correctionIn), taps: tapsIn(setUp, taps), shifts: shifts.map(plannedIn), passed, away, files, paid: paid.map(paidIn) };
 }
 
 /** How far back open weeks are asked about; a stay without an end is asked about however old it is. */
 const BACK = 70;
+/** Whoever had a shift in so many days before a week is on the rota. */
+export const ROTA_BACK = 14;
 /** Taps are read for so many days: they say when a break was. */
 const TAPS_BACK = 16;
+/** A shift nobody clocked is asked about for so many days: until the pay of the month before is made. */
+export const ASKED_BACK = 45;
+
+const weeksOf = (place: Place, from: string, to: string): string[] => {
+  const out: string[] = [];
+  for (let week = weekOf(from, place.starts); week <= to; week = addDays(week, 7)) out.push(week);
+  return out;
+};
 
 /** Everything that may be a question at some places: the weeks nobody has approved yet, and what is asked. */
 export async function loadOpen(ports: Pick<Ports, 'list'>, setUp: SetUp, places: readonly Place[], now: number): Promise<HoursData> {
@@ -381,28 +431,43 @@ export async function loadOpen(ports: Pick<Ports, 'list'>, setUp: SetUp, places:
   if (members.length === 0) return NOTHING;
   const ids = members.map((one) => one.id);
   const today = places.map((place) => todayAt(place, now)).sort().at(-1)!;
-  const [sheetRows, askedRows, askingRows] = await Promise.all([
+  const back = addDays(today, -ASKED_BACK);
+  const [sheetRows, approvedRows, askedRows, askingRows] = await Promise.all([
     listIn(ports, 'sheets', 'member_id', ids, [{ column: 'state', op: 'in', value: ['open', 'changed'] }, { column: 'to_day', op: 'gte', value: addDays(today, -BACK) }]),
-    listIn(ports, 'corrections', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'asked' }]),
+    // The approved ones too, a week further: they say whose week is done, and since when a place clocks at all.
+    listIn(ports, 'sheets', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'approved' }, { column: 'to_day', op: 'gte', value: addDays(back, -7) }]),
+    listIn(ports, 'corrections', 'member_id', ids, [{ column: 'state', op: 'in', value: ['asked', 'refused'] }, { column: 'day', op: 'gte', value: back }]).then(async (rows) => [...rows, ...(await listIn(ports, 'corrections', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'asked' }, { column: 'day', op: 'lt', value: back }]))]),
     listIn(ports, 'stints', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'asks' }]),
   ]);
-  const sheets = sheetRows.map(sheetIn);
-  const corrections = askedRows.map(correctionIn);
+  const sheets = [...sheetRows, ...approvedRows].map(sheetIn);
+  const corrections = askedRows.map(correctionIn).filter((one) => one.state === 'asked' || one.stayId === null);
   const asking = askingRows.map(stayIn);
-  const from = [today, ...sheets.map((one) => one.from)].sort()[0]!;
+  const from = [today, ...sheetRows.map((row) => sheetIn(row).from)].sort()[0]!;
   const everywhere = setUp.members.filter((one) => members.some((member) => member.personId === one.personId)).map((one) => one.id);
   // The days before `from` that a question hangs on all the same.
   const older = [...new Set([...asking, ...corrections].map((one) => one.day))].filter((day) => day !== '' && day < from);
   const tapsFrom = from > addDays(today, -TAPS_BACK) ? from : addDays(today, -TAPS_BACK);
+  const [open, closed] = [from > back ? from : back, sheets.filter((one) => one.state === 'approved')];
   const named = corrections.flatMap((one) => (one.stayId === null ? [] : [one.stayId]));
-  const [stays, behind, taps, shifts, passed] = await Promise.all([
+  // Weeks before the oldest open one: only who has no approved hours there can have a shift nobody clocked.
+  const without = open <= back ? [] : members.filter((one) => places.some((place) => place.id === one.placeId && weeksOf(place, back, addDays(open, -1)).some((week) => !closed.some((sheet) => sheet.memberId === one.id && sheet.from <= addDays(week, 6) && sheet.to >= week))));
+  const [stays, behind, taps, late, shifts, oldShifts, away, files, passed] = await Promise.all([
     listIn(ports, 'stints', 'member_id', everywhere, [{ column: 'day', op: 'gte', value: addDays(from, -7) }]),
     listIn(ports, 'stints', 'id', named),
     listIn(ports, 'taps', 'member_id', everywhere, [{ column: 'said_on', op: 'gte', value: addDays(tapsFrom, -1) }]),
-    listIn(ports, 'shifts', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'assigned' }, ...span('day', addDays(from, -1), addDays(today, 1))]),
-    loadPassed(ports, places, from, today),
+    // A press that came long after its time is asked about however old it is.
+    from >= tapsFrom ? [] : listIn(ports, 'taps', 'member_id', ids, [{ column: 'late', op: 'eq', value: true }, ...span('said_on', addDays(from, -1), addDays(tapsFrom, -2))]),
+    listIn(ports, 'shifts', 'member_id', ids, [{ column: 'state', op: 'eq', value: 'assigned' }, ...span('day', addDays(from, -ROTA_BACK), addDays(today, 1))]),
+    listIn(ports, 'shifts', 'member_id', without.map((one) => one.id), [{ column: 'state', op: 'eq', value: 'assigned' }, ...span('day', back, addDays(open, -2))]),
+    loadAway(ports, everywhere, from < back ? from : back, today),
+    loadFiles(ports, setUp, from, today),
+    loadPassed(ports, places, from < back ? from : back, today),
   ]);
-  const seen = once([...stays, ...behind].map(stayIn));
+  // Where such a shift is, the days of it: the person may have worked elsewhere, and the place may only have begun to clock.
+  const loose = oldShifts.map(plannedIn);
+  const [looseDays, loosePlaces] = [loose.map((one) => one.day).sort(), new Set(loose.map((one) => one.placeId))];
+  const beside = loose.length === 0 ? [] : await listIn(ports, 'stints', 'member_id', setUp.members.filter((one) => loosePlaces.has(one.placeId) || loose.some((shift) => shift.personId === one.personId)).map((one) => one.id), span('day', addDays(looseDays[0]!, -7), addDays(looseDays.at(-1)!, 1)));
+  const seen = once([...stays, ...beside, ...behind].map(stayIn));
   const known = once([...seen, ...asking]);
   // Where a question is older than what was read above: its own days, and no more.
   const about = known.filter((stay) => stay.beganOn < tapsFrom && (stay.state === 'asks' || stay.tapSince || stay.unsure || (stay.noBreakSeen && !stay.corrected) || corrections.some((one) => one.stayId === stay.id)));
@@ -411,7 +476,7 @@ export async function loadOpen(ports: Pick<Ports, 'list'>, setUp: SetUp, places:
     olderDays.length === 0 ? [] : listIn(ports, 'taps', 'said_on', olderDays, [{ column: 'member_id', op: 'in', value: [...new Set(about.map((stay) => stay.memberId))] }]),
     older.length === 0 ? [] : listIn(ports, 'shifts', 'day', older.flatMap((day) => [addDays(day, -1), day]), [{ column: 'state', op: 'eq', value: 'assigned' }]),
   ]);
-  return { sheets, stays: known, versions: [], corrections, taps: once(tapsIn(setUp, [...taps, ...moreTaps])).sort((a, b) => a.at - b.at || Number(a.id) - Number(b.id)), shifts: once([...shifts, ...moreShifts].map(plannedIn)), passed };
+  return { sheets, stays: known, versions: [], corrections, taps: once(tapsIn(setUp, [...taps, ...late, ...moreTaps])).sort((a, b) => a.at - b.at || Number(a.id) - Number(b.id)), shifts: once([...[...shifts, ...moreShifts].map(plannedIn), ...loose]), passed, away, files, paid: [] };
 }
 
 /** The versions and corrections of some stays: what stood there before, and who said what. */

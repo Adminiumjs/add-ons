@@ -10,7 +10,7 @@ import { dayAt } from '../../../shared/time.ts';
 import { useAccess, useLiveTable, useLocaleTag, useNavigate, type AddOnTranslate, type DataError } from '../../shared/host.ts';
 import { colon, comma, joined, stop } from '../../shared/marks.ts';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
-import { HOURS } from '../../shared/paths.ts';
+import { CLEAR_UP, HOURS } from '../../shared/paths.ts';
 import { refusal } from '../../shared/refusal.ts';
 import { Look } from '../../week/look.tsx';
 import { Banner, useWidth } from '../../week/parts.tsx';
@@ -37,8 +37,11 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
   const [said, speak] = useSaid();
   const [measure, width] = useWidth();
   const [today, setToday] = useState(() => dayAt('UTC', Date.now())!);
-  const [pick, setPick] = useState<'last' | 'this' | 'other'>('last');
+  const [picked, setPick] = useState<'last' | 'this' | 'other' | null>(null);
   const [other, setOther] = useState(() => monthAround(dayAt('UTC', Date.now())!, -1));
+  // Set up this month, and nothing in the one before: then this month is the first there can be a file of.
+  const [fresh, setFresh] = useState(false);
+  const pick = picked ?? (fresh ? 'this' : 'last');
   const [placeId, setPlace] = useState<string | null>(null);
   const [read, setRead] = useState<{ key: string; data: PayRead } | null>(null);
   const [error, setError] = useState<DataError | null>(null);
@@ -63,11 +66,12 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
       if (mine !== count.current) return;
       setRead({ key, data });
       setToday(data.today);
+      if (picked === null && range.to < data.today && data.began !== null && data.began.slice(0, 7) === data.today.slice(0, 7) && data.pay.lines.length === 0 && data.pay.open.length === 0) setFresh(true);
       setError(null);
     } catch (caught) {
       if (mine === count.current) setError(refusalOf(caught));
     }
-  }, [ports, key, allowed, access.ready, good, planner]);
+  }, [ports, key, allowed, access.ready, good, planner, picked === null]);
   useEffect(() => void load(), [load, turn]);
   // Somebody approves while the page is open, or makes a file.
   for (const table of ['sheets', 'exports']) useLiveTable(table, { enabled: allowed });
@@ -105,7 +109,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
     }
   };
 
-  const content = ({ people, files, pay }: PayRead): ReactNode => {
+  const content = ({ people, files, pay, without }: PayRead): ReactNode => {
     const small = width < 640;
     const nameOf = (id: string): string => people.names.get(id)?.name ?? '';
     const placeOf = (id: string): string => people.places.find((one) => one.id === id)?.name ?? '';
@@ -241,11 +245,7 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                   <b><Nums>{t('pay.sum', '{people, plural, one {# person} other {# people}}, {hours}.', { people: pay.people, hours: hm(pay.minutes) })}</Nums></b>{' '}
                   {pay.open.length > 0
                     ? t('pay.leftOut', 'Left out: {days}, not approved yet ({people, plural, one {# person} other {# people}}).', { days: say.list(openWords), people: pay.openPeople })
-                    : pay.bare.length > 0
-                      ? null
-                      : pay.waiting.length === 0
-                        ? t('pay.nothingLeft', 'Nothing is left out.')
-                        : null}
+                    : null}
                 </p>
               )}
               {pay.bare.length === 0 ? null : (
@@ -253,6 +253,16 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
                   {t('pay.bare', 'Days without approved hours: {places}. Ask there whether a week is still open.', { places: say.list(pay.bare.map((one) => t('pay.bareAt', '{place} {days}', { place: placeOf(one.placeId), days: say.list(one.days.map((days) => span(days.from, days.to))) }))) })}
                 </p>
               )}
+              {without.length === 0 ? null : (
+                <Banner tone="warn" icon="user-x" title={t('pay.without', 'Planned, and no hours:')} action={<Btn icon="list-checks" onClick={() => void navigate({ to: CLEAR_UP })}>{t('hours.clear.act', 'Clear up')}</Btn>}>
+                  {without.map((one) => (
+                    <div key={one.personId} data-part="without">
+                      <bdi>{nameOf(one.personId)}</bdi>{colon(t)}{say.list(one.days.map((day) => say.day(day)))}
+                    </div>
+                  ))}
+                </Banner>
+              )}
+              {planner || nobody ? null : <p className="srh-mut">{t('pay.askPlanner', 'Whether somebody was planned and has no hours is shown to planners here.')}</p>}
               {pay.waiting.length === 0 ? null : (
                 <Banner tone="warn" icon="history" title={t('pay.waiting', 'Changed after it was approved, and not approved again:')}>
                   {pay.waiting.map((one) => (

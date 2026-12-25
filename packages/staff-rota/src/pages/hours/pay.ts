@@ -1,10 +1,11 @@
 /** The pay file as a page reads and makes it. Whoever does the payroll reads no membership and no correction, so all of it comes from sheets, stays and the files before. */
 import { finished, planStamp, payPlan, type FileLine, type MadeFile, type PayPlan, type PaySheet, type PayStay, type SentLine } from '../../export/index.ts';
 import { yes } from '../../ledger/read.ts';
-import { addDays, dayAt, dayIn, isoOf, momentOf } from '../../shared/time.ts';
+import { addDays, dayAt, dayIn, isoOf, momentOf, weekOf } from '../../shared/time.ts';
 import type { DataRow } from '../shared/host.ts';
 import { placeIn, type Place } from '../week/data.ts';
-import { sheetIn, stayIn } from './data.ts';
+import { loadAway, loadPassed, plannedIn, sheetIn, stayIn } from './data.ts';
+import { absentKey, awayFor, knownFor } from './doubt.ts';
 import { key, listIn, type FilePorts, type Values } from './ports.ts';
 
 export interface PayPeople {
@@ -19,6 +20,10 @@ export interface PayRead {
   files: readonly MadeFile[];
   pay: PayPlan;
   today: string;
+  /** People with shifts in these days that are over, no hours in the week of them, and nobody who said why. Told to planners: payroll reads no rota. */
+  without: readonly { personId: string; days: readonly string[] }[];
+  /** Nothing at all from before the first day of the first place. */
+  began: string | null;
 }
 export interface Range {
   from: string;
@@ -39,6 +44,28 @@ export const fileIn = (row: DataRow): MadeFile => ({
   file: words(row['file']),
 });
 const sentIn = (row: DataRow): SentLine => ({ fileId: String(row['export_id']), memberId: String(row['member_id']), stayId: String(row['stint_id']), version: Number(row['version']), day: dayIn(row['day']) ?? '', inAt: momentOf(row['in_at']) ?? 0, outAt: momentOf(row['out_at']) ?? 0, pause: Number(row['break_minutes'] ?? 0), minutes: Number(row['minutes'] ?? 0) });
+
+/** Whom the file says nothing of, although they were planned. Whoever has any hours or a question in that week is in the file, or in what is left out. */
+async function withoutHours(ports: Pick<FilePorts, 'list'>, range: Range, today: string, places: readonly Place[], members: readonly DataRow[], sheets: readonly PaySheet[], stays: readonly PayStay[]): Promise<PayRead['without']> {
+  const last = range.to < today ? range.to : addDays(today, -1);
+  if (last < range.from) return [];
+  const placeOf = (placeId: string): Place | undefined => places.find((one) => one.id === placeId);
+  const shifts = (await ports.list('shifts', [{ column: 'state', op: 'eq', value: 'assigned' }, { column: 'day', op: 'gte', value: range.from }, { column: 'day', op: 'lte', value: last }]))
+    .map(plannedIn)
+    .filter((shift) => shift.personId !== null && placeOf(shift.placeId) !== undefined && (range.placeId === null || shift.placeId === range.placeId))
+    .filter((shift) => !sheets.some((sheet) => sheet.memberId === shift.memberId && sheet.from <= shift.day && sheet.to >= shift.day) && !stays.some((stay) => stay.personId === shift.personId && stay.day === shift.day));
+  if (shifts.length === 0) return [];
+  const person = (memberId: string | null): string | undefined => members.filter((row) => String(row['id']) === memberId).map((row) => String(row['person_id']))[0];
+  const [away, passed] = await Promise.all([loadAway(ports, members.filter((row) => shifts.some((shift) => shift.personId === String(row['person_id']))).map((row) => String(row['id'])), range.from, last), loadPassed(ports, places.filter((place) => shifts.some((shift) => shift.placeId === place.id)), range.from, last)]);
+  const days = new Map<string, string[]>();
+  for (const shift of shifts) {
+    const place = placeOf(shift.placeId)!;
+    if (knownFor({ passed }, place.id, weekOf(shift.day, place.starts), absentKey(shift.id)) !== null) continue;
+    if (away.some((one) => person(one.memberId) === shift.personId && awayFor(shift, place.zone, one))) continue;
+    days.set(shift.personId!, [...new Set([...(days.get(shift.personId!) ?? []), shift.day])].sort());
+  }
+  return [...days].map(([personId, all]) => ({ personId, days: all }));
+}
 
 /** Whether this reader sees weeks nobody has approved: a planner does, payroll does not. */
 export async function loadPay(ports: Pick<FilePorts, 'list'>, range: Range, now: number, planner: boolean): Promise<PayRead> {
@@ -72,7 +99,7 @@ export async function loadPay(ports: Pick<FilePorts, 'list'>, range: Range, now:
   const today = dayAt(zone, now) ?? isoOf(now).slice(0, 10);
   const files = fileRows.map(fileIn);
   const pay = payPlan({ ...range, today, sheets: seen, stays, sent: lineRows.map(sentIn), files, seesOpen: planner, places: places.filter((row) => yes(row['active']) || sheets.some((sheet) => sheet.placeId === String(row['id']))).map((row) => String(row['id'])) });
-  return { people: { places: placeList, names, accounts: new Map(members.filter((row) => words(row['user_id']) !== '').map((row) => [String(row['user_id']), words(row['short_name'])])) }, files, pay, today };
+  return { people: { places: placeList, names, accounts: new Map(members.filter((row) => words(row['user_id']) !== '').map((row) => [String(row['user_id']), words(row['short_name'])])) }, files, pay, today, without: planner ? await withoutHours(ports, range, today, placeList, members, seen, stays) : [], began: places.map((row) => dayAt(zone, momentOf(row['created_at']) ?? now) ?? today).sort()[0] ?? null };
 }
 
 /** What was on the page is not what is there now: nothing was made. */

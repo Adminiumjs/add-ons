@@ -2,6 +2,7 @@
 import type { Warning } from '../../../rules/index.ts';
 import { addDays, weekOf } from '../../../shared/time.ts';
 import { isOwn, piecesOf, todayAt, type HoursData, type Member, type Place, type SetUp, type Sheet, type Stay, type Version } from '../data.ts';
+import { absentKey, knownFor } from '../doubt.ts';
 import type { Question } from '../questions.ts';
 import { questionsIn, questionsOn } from '../questions.ts';
 import { changesSince, minutesThen, plannedFor, sum } from '../work.ts';
@@ -33,11 +34,15 @@ export interface Line {
   questions: readonly Question[];
   /** Rules the hours break: said here with their numbers, and nobody is kept from approving. */
   warnings: readonly { warning: Warning; weekOf: string }[];
+  /** Shifts were planned, and somebody said that the person was not here. */
+  absent: boolean;
   /** Somebody may press "Approve". */
   can: boolean;
 }
 
 export interface Piece {
+  /** What of it went out in a pay file: all, some (and how many people are not in it as they stand now), or nothing. */
+  file: { missing: number } | null;
   place: Place;
   from: string;
   to: string;
@@ -47,6 +52,15 @@ export interface Piece {
 }
 
 export const staysOf = (sheet: Sheet, stays: readonly Stay[]): readonly Stay[] => stays.filter((stay) => stay.sheetId === sheet.id);
+
+/** The hours of a piece beside the lines that went out: a stay is in a file as it stood then, and not as it stands now. */
+function fileOf(setUp: SetUp, place: Place, from: string, to: string, data: HoursData): Piece['file'] {
+  const here = data.stays.filter((stay) => stay.day >= from && stay.day <= to && setUp.members.some((one) => one.id === stay.memberId && one.placeId === place.id));
+  const sent = data.paid.filter((line) => here.some((stay) => stay.id === line.stayId));
+  if (sent.length === 0) return null;
+  const missing = here.filter((stay) => (stay.state === 'done' ? !sent.some((line) => line.stayId === stay.id && line.version === stay.version) && (stay.minutes > 0 || sent.some((line) => line.stayId === stay.id)) : sent.some((line) => line.stayId === stay.id && line.version !== stay.version)));
+  return { missing: new Set(missing.map((stay) => stay.personId)).size };
+}
 
 export function piecesIn(setUp: SetUp, places: readonly Place[], day: string, data: HoursData, now: number): readonly Piece[] {
   const { questions } = questionsIn(setUp, places, data, now);
@@ -97,12 +111,13 @@ export function piecesIn(setUp: SetUp, places: readonly Place[], day: string, da
               standing,
               questions: open,
               warnings,
+              absent: planned > 0 && data.shifts.filter((shift) => shift.memberId === member.id && shift.day >= from && shift.day <= to).every((shift) => knownFor(data, place.id, weekOf(shift.day, place.starts), absentKey(shift.id)) !== null),
               can: !own && (standing === 'open' || standing === 'changed'),
             },
           ];
         });
       const worked = lines.filter((line) => line.standing !== 'nothing');
-      return { place, from, to, lines, done: worked.length > 0 && worked.every((line) => line.standing === 'approved') };
+      return { file: fileOf(setUp, place, from, to, data), place, from, to, lines, done: worked.length > 0 && worked.every((line) => line.standing === 'approved') };
     });
   });
 }

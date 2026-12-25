@@ -25,7 +25,7 @@ export interface Bakery {
   sheet: (name: string, from: string) => Row;
 }
 
-const TABLES = ['settings', 'places', 'people', 'person_private', 'members', 'member_private', 'member_pay', 'jobs', 'weeks', 'week_private', 'shifts', 'taps', 'stints', 'stint_versions', 'corrections', 'sheets', 'exports', 'export_lines'];
+const TABLES = ['settings', 'places', 'people', 'person_private', 'members', 'member_private', 'member_pay', 'jobs', 'weeks', 'week_private', 'shifts', 'taps', 'stints', 'stint_versions', 'corrections', 'sheets', 'exports', 'export_lines', 'away'];
 const PEOPLE: readonly (readonly [name: string, places: readonly ('A' | 'B')[], user: string | null, agreed: number])[] = [
   ['Lena H.', ['A'], 'u-lena', 40],
   ['Mia K.', ['A', 'B'], 'u-mia', 14],
@@ -105,6 +105,7 @@ export async function fullBakery(built: PostingRowsProvider): Promise<Bakery> {
     const id = await little.shift(who[name], wall(`${date} ${from}`), wall(`${end} ${to}`));
     Object.assign(little.all('shifts').find((row) => row['id'] === id)!, { place_id: 1, job_name: 'Counter', planned_minutes: (Date.parse(wall(`${end} ${to}`)) - Date.parse(wall(`${date} ${from}`))) / 60_000 });
   };
+  await shift('Olga P.', '2027-05-31', '09:30', '15:30');
   await shift('Olga P.', '2027-06-01', '09:30', '15:30');
   await shift('Olga P.', '2027-06-07', '09:30', '15:30');
   await shift('Olga P.', '2027-06-08', '09:30', '15:30');

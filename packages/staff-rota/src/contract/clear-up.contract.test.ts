@@ -298,8 +298,8 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
   it('a file of a large month, with more lines than one save takes, keeps every line', async () => {
     const [stay] = await ports.pat.list('stints', [{ column: 'day', op: 'eq', value: '2027-03-23' }]);
     const line = { stint_id: Number(stay!['id']), version: 1, day: '2027-01-04', in_at: wall('2027-01-04 08:00'), out_at: wall('2027-01-04 12:00'), break_minutes: 0, minutes: 240 };
-    const row = await ports.pat.createFile({ from_day: '2027-01-01', to_day: '2027-01-31', people: 1, minutes: 900 * 240, left_out: 0 }, Array.from({ length: 200 }, () => line));
-    await addAll(ports.pat, Array.from({ length: 700 }, () => ({ export_id: Number(row['id']), ...line })));
+    const row = await ports.pat.createFile({ from_day: '2027-01-01', to_day: '2027-01-31', people: 1, minutes: 900 * 240, left_out: 0 }, Array.from({ length: 200 }, (_, n) => ({ ...line, version: n + 1 })));
+    await addAll(ports.pat, Array.from({ length: 700 }, (_, n) => ({ export_id: Number(row['id']), ...line, version: n + 201 })));
     expect((await ports.pat.list('export_lines', [{ column: 'export_id', op: 'eq', value: Number(row['id']) }])).length).toBe(900);
     // Its bytes never came: for the next file it was never sent.
     const january = await loadPay(ports.pat, { from: '2027-01-01', to: '2027-01-31', placeId: null }, NOW, false);

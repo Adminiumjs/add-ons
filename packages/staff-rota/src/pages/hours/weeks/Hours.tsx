@@ -7,7 +7,7 @@
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
 
 import { addDays, dayAt, weekOf } from '../../../shared/time.ts';
-import { Link, useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
+import { Link, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
 import { colon, comma } from '../../shared/marks.ts';
 import { NoPlace } from '../../shared/NoPlace.tsx';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
@@ -18,10 +18,10 @@ import { Banner, Icon, useWidth } from '../../week/parts.tsx';
 import { clockAt, hm } from '../../week/when.ts';
 import { approve, know } from '../acts.ts';
 import { EVERY, pickPlaces, PlacePicker } from '../clear-up/ClearUp.tsx';
-import { lastWeek, loadHours, NOTHING, type HoursData, type SetUp } from '../data.ts';
+import { lastWeek, loadHours, NOTHING, placeOf, sheetIn, type HoursData, type SetUp } from '../data.ts';
 import { HoursLook } from '../look.tsx';
 import { Btn, Change, FaceOf, Num, Nums } from '../parts.tsx';
-import { refusalOf } from '../ports.ts';
+import { listIn, refusalOf } from '../ports.ts';
 import { difference, fieldWord, ruleText, ruleWhen, saysIn, spanIn, whoApproves, whoIs } from '../say.ts';
 import { useHours } from '../use-hours.ts';
 import { usePorts } from '../use-ports.ts';
@@ -30,8 +30,8 @@ import { isIdle, type Line, type Piece, piecesIn, wantsLook, weekAfter, withoutQ
 
 interface Read {
   data: HoursData;
-  /** The days a pay file was made of; none for whoever does not read them. */
-  files: readonly { from: string; to: string; placeId: string | null }[];
+  /** Weeks before this one that nobody has approved yet: how many, and the oldest of them. */
+  older: { count: number; week: string; placeId: string } | null;
 }
 const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 /** So many names stand on the page before somebody asks for more. */
@@ -40,7 +40,6 @@ const MANY = 20;
 
 export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
   const ports = usePorts();
-  const access = useAccess();
   const navigate = useNavigate();
   const search = useSearch({ strict: false });
   const locale = useLocaleTag();
@@ -56,7 +55,6 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
   const [many, setMany] = useState<Readonly<Record<string, number>>>({});
   const [idleShown, setIdleShown] = useState<Readonly<Record<string, boolean>>>({});
   const [find, setFind] = useState('');
-  const files = access.canRead('exports');
 
   // A lead has one place, or two; whoever has more opens the first and may ask for all.
   const placeIn = (setUp: SetUp): string => where ?? (setUp.places.length > 2 ? setUp.places[0]!.id : EVERY);
@@ -66,17 +64,22 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
   };
   const load = useCallback(
     async (setUp: SetUp, now: number): Promise<Read> => {
-      if (setUp.places.length === 0) return { data: NOTHING, files: [] };
+      if (setUp.places.length === 0) return { data: NOTHING, older: null };
       const places = pickPlaces(setUp, placeIn(setUp));
       const day = dayIn(setUp, now);
       const members = setUp.members.filter((one) => places.some((place) => place.id === one.placeId));
       // Places whose weeks begin on another day have some of it before.
       const from = places.map((place) => weekOf(day, place.starts)).sort()[0]!;
       const to = addDays(day, 6);
-      const [data, made] = await Promise.all([loadHours(ports, setUp, members, from, to), files ? ports.list('exports', [{ column: 'from_day', op: 'lte', value: to }, { column: 'to_day', op: 'gte', value: from }, { column: 'file', op: 'notEmpty' }]) : []]);
-      return { data, files: made.map((row) => ({ from: String(row['from_day']).slice(0, 10), to: String(row['to_day']).slice(0, 10), placeId: row['place_id'] === null || row['place_id'] === undefined ? null : String(row['place_id']) })) };
+      const [data, before] = await Promise.all([
+        loadHours(ports, setUp, members, from, to),
+        listIn(ports, 'sheets', 'member_id', members.filter((one) => one.userId !== setUp.reader.userId || one.userId === null).map((one) => one.id), [{ column: 'state', op: 'in', value: ['open', 'changed'] }, { column: 'to_day', op: 'lt', value: from }, { column: 'minutes', op: 'gt', value: 0 }]),
+      ]);
+      const open = before.map(sheetIn).map((sheet) => ({ week: weekOf(sheet.from, placeOf(setUp, sheet.memberId).starts), placeId: placeOf(setUp, sheet.memberId).id }));
+      const oldest = [...open].sort((a, b) => a.week.localeCompare(b.week))[0];
+      return { data, older: oldest === undefined ? null : { count: new Set(open.map((one) => one.week)).size, ...oldest } };
     },
-    [ports, asked, where, files],
+    [ports, asked, where],
   );
   const { setUp, data: read, now, error, reload, retry, hold } = useHours(ports, load, `${asked ?? ''} ${where ?? ''}`);
 
@@ -169,7 +172,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
           </span>
         );
       if (line.standing === 'running') return <span className="srh-mut">{t('hours.state.running', 'At work now')}</span>;
-      if (line.standing === 'nothing') return <span className="srh-mut">{t('hours.state.nothing', 'Nothing worked')}</span>;
+      if (line.standing === 'nothing') return <span className="srh-mut">{line.absent ? t('hours.unclocked.absent', 'Was not here') : line.planned > 0 ? t('hours.state.nothing', 'Nobody clocked') : t('hours.state.none', 'No hours')}</span>;
       if (line.standing === 'early') return <span className="srh-mut">{t('hours.state.early', 'Not over yet')}</span>;
       return (
         <span className="srw-chip">
@@ -262,7 +265,6 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
       const open = shown[key] ?? !piece.done;
       const planned = sum(piece.lines, (line) => line.planned);
       const worked = sum(piece.lines, (line) => line.worked);
-      const inFile = piece.done && read.files.some((file) => file.from <= piece.from && file.to >= piece.to && (file.placeId === null || file.placeId === piece.place.id));
       const approved = piece.lines.filter((line) => line.standing === 'approved').length;
       const mine = piece.lines.find((line) => line.standing === 'own');
       const wanted = find.trim().toLocaleLowerCase(locale);
@@ -288,7 +290,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
               <Icon name="circle" size={13} /> {t('hours.state.open', 'Open')}
             </span>
           )}
-          {inFile ? <span className="srh-mut">{t('hours.inFile', 'in the file')}</span> : null}
+          {piece.file === null ? null : <span className="srh-mut">{piece.file.missing === 0 ? t('hours.inFile', 'in the file') : t('hours.partInFile', '{count, plural, one {partly in the file: # person is not, or changed since} other {partly in the file: # people are not, or changed since}}', { count: piece.file.missing })}</span>}
           {!piece.done && approved > 0 ? <span className="srh-mut">{mine === undefined ? t('hours.approved.some', '{count} approved', { count: approved }) : t('hours.approved.yours', '{count} approved, yours is somebody else’s to approve', { count: approved })}</span> : null}
         </>
       );
@@ -454,6 +456,14 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
           </Banner>
         )}
         {pieces.map(pieceView)}
+        {read.older === null ? null : (
+          <p data-part="older" className="srh-mut">
+            {t('hours.older', '{count, plural, one {# older week is not approved.} other {# older weeks are not approved.}}', { count: read.older.count })}{' '}
+            <button type="button" className="srw-link" onClick={() => go({ week: read.older!.week, place: read.older!.placeId }, setUp)}>
+              {t('hours.older.look', 'Look at the oldest')}
+            </button>
+          </p>
+        )}
       </div>
     );
   };

@@ -11,17 +11,21 @@ import { BreakForm, CorrectForm, NoForm } from '../Forms.tsx';
 import { Btn, Change, FaceOf, Num, Nums, QuestionRow, rich, slot, Timeline } from '../parts.tsx';
 import type { Question } from '../questions.ts';
 import { actWord, fieldWord, first, ruleText, ruleWhen, saysIn, whoApproves, whoIs } from '../say.ts';
-import { after, breaksOf, tapsOf, versionsOf } from '../work.ts';
+import { after, breaksOf, knownKey, tapsOf, versionsOf } from '../work.ts';
 import type { Correction, Tap } from '../data.ts';
 import { numbersOf } from '../data.ts';
 import { breakWanted } from '../../../shared/numbers.ts';
+import { absentKey, rightKey, type Doubt } from '../doubt.ts';
 
 /** What an answer does; the page saves it. */
 export type Act =
   | { do: 'correct'; answer: Answer }
   | { do: 'yes' }
   | { do: 'no'; why: string }
-  | { do: 'know' }
+  /** Several days answered alike: each is a correction of its own. */
+  | { do: 'each'; answers: readonly Answer[] }
+  | { do: 'know'; keys: readonly string[] }
+  | { do: 'apart' }
   | { do: 'settle'; count: boolean }
   | { do: 'work-out' };
 
@@ -60,6 +64,16 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
   const line = (stay: Stay, noted?: { at: number; word: string }): ReactNode => (
     <Timeline t={t} zone={place.zone} inAt={stay.inAt} outAt={stay.outAt} breaks={breaksOf(stay, taps) ?? []} shift={shift} {...(noted === undefined ? {} : { noted })} {...(shift === null && stay.outAt === null ? { until: noted?.at ?? stay.askAt ?? now } : {})} />
   );
+  /** What is odd about these hours, before what is asked. */
+  const oddly = (doubt: Doubt | null): readonly string[] =>
+    doubt === null
+      ? []
+      : [
+          ...(doubt.late === null ? [] : [doubt.late < 48 ? t('hours.doubt.hours', 'Sent {count, plural, one {# hour} other {# hours}} later.', { count: doubt.late }) : t('hours.doubt.days', 'Sent {count, plural, one {# day} other {# days}} later.', { count: Math.round(doubt.late / 24) })]),
+          ...(doubt.noShift ? [t('hours.doubt.noShift', 'No shift was planned then.')] : []),
+          ...(doubt.before ? [t('hours.doubt.before', 'That is before {who} came to the rota.', { who: member.name })] : []),
+          ...(doubt.paid ? [t('hours.doubt.paid', 'The pay file for that day was made before.')] : []),
+        ];
   const correct = (answer: Answer): void => onAct({ do: 'correct', answer });
   const form = { t, locale, setUp, member, stay, day: question.day, shifts, now, busy, onSave: correct };
   const notWork =
@@ -71,6 +85,14 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
       </div>
     );
 
+  const days = (all: readonly (readonly [string, number | null, number | null])[]): ReactNode =>
+    all.map(([on, from, to], index) => (
+      <span key={`${on} ${String(from)}`}>
+        {index === 0 ? null : comma(t)}
+        {say.day(on)} {time(from)}–{time(to)}
+      </span>
+    ));
+
   let text: ReactNode = null;
   let acts: ReactNode = null;
   let body: ReactNode = null;
@@ -80,7 +102,9 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
       const field = missing === 'in' ? 'in' : 'out';
       text =
         missing === 'both'
-          ? t('hours.forgot.both', 'Neither In nor Out.')
+          ? question.tap === null
+            ? t('hours.forgot.both', 'Neither In nor Out.')
+            : rich(t('hours.forgot.only', '{what} {time}, no In.', { what: actWord(t, question.tap.kind), time: slot('time') }), { time: time(question.tap.at) })
           : missing === 'in'
             ? shift === null
               ? rich(t('hours.forgot.inOnly', 'Out {out}, no In.', { out: slot('out') }), { out: time(stay.outAt) })
@@ -88,6 +112,7 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
             : shift === null
               ? rich(t('hours.forgot.outOnly', 'In {in}, no Out. No shift was planned.', { in: slot('in') }), { in: time(stay.inAt) })
               : rich(t('hours.forgot.out', 'In {in}, no Out. Shift ended {end}.', { in: slot('in'), end: slot('end') }), { in: time(stay.inAt), end: time(shift.endsAt) });
+      if (question.doubt?.late != null) text = <>{oddly({ ...question.doubt, noShift: false }).join(' ')} {text}</>;
       acts = (
         <>
           {suggest === null ? null : (
@@ -125,6 +150,7 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
         stay.pause === 0
           ? rich(t('hours.noBreak.text', '{hours} without a recorded break.', { hours: slot('hours') }), { hours: <Num>{hm(stay.minutes)}</Num> })
           : rich(t('hours.noBreak.short', '{hours} with {is} of break, {set} is set.', { hours: slot('hours'), is: slot('is'), set: slot('set') }), { hours: <Num>{hm(stay.minutes)}</Num>, is: <Num>{hm(stay.pause)}</Num>, set: <Num>{hm(set)}</Num> });
+      if (question.doubt !== null) text = <>{oddly(question.doubt).join(' ')} {text}</>;
       acts = (
         <>
           <Btn
@@ -287,10 +313,90 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
         );
       break;
     }
+    case 'unclocked': {
+      const { shifts: missed } = question;
+      const [one] = missed;
+      const several = missed.length > 1;
+      const planned = (shift: Planned): Answer => ({ memberId: member.id, stay: null, what: 'times', day: shift.day, inAt: shift.startsAt, outAt: shift.endsAt, pause: shift.pause, reason: t('hours.unclocked.why', 'Worked as planned, nobody clocked it') });
+      text = several ? (
+        <>
+          {t('hours.unclocked.several', '{count, plural, one {# shift was planned, nobody clocked it.} other {# shifts were planned, nobody clocked them.}}', { count: missed.length })}{' '}
+          <span className="srh-mut">{days(missed.map((shift) => [shift.day, shift.startsAt, shift.endsAt]))}</span>
+        </>
+      ) : (
+        rich(t('hours.unclocked.text', '{from} to {to} was planned, nobody clocked it.', { from: slot('from'), to: slot('to') }), { from: time(one!.startsAt), to: time(one!.endsAt) })
+      );
+      acts = (
+        <>
+          <Btn tall disabled={busy} onClick={() => onAct({ do: 'each', answers: missed.map(planned) })}>
+            {t('hours.unclocked.asPlanned', 'Worked as planned')}
+          </Btn>
+          {several ? (
+            <Btn tall onClick={() => onAct({ do: 'apart' })}>
+              {t('hours.many.single', 'One by one …')}
+            </Btn>
+          ) : (
+            <Btn tall on={open === 'other'} onClick={() => toggle('other')}>
+              {t('hours.unclocked.other', 'Other times …')}
+            </Btn>
+          )}
+          <Btn tall disabled={busy} onClick={() => onAct({ do: 'know', keys: missed.map((shift) => absentKey(shift.id)) })}>
+            {t('hours.unclocked.absent', 'Was not here')}
+          </Btn>
+        </>
+      );
+      if (open === 'other' && !several) body = <CorrectForm {...form} show={['in', 'out', 'break']} start={{ in: one!.startsAt, out: one!.endsAt, pause: one!.pause }} />;
+      break;
+    }
+    case 'doubt': {
+      const { stays } = question;
+      const several = stays.length > 1;
+      text = (
+        <>
+          {several ? t('hours.doubt.noShifts', 'No shift was planned on these days.') : oddly(question.doubt).join(' ')}{' '}
+          {several ? (
+            <>
+              {t('hours.doubt.askSeveral', 'Did {who} work then?', { who: member.name })} <span className="srh-mut">{days(stays.map((one) => [one.day, one.inAt, one.outAt]))}</span>
+            </>
+          ) : (
+            rich(t('hours.doubt.ask', 'Did {who} work {from} to {to}?', { who: member.name, from: slot('from'), to: slot('to') }), { from: time(question.stay.inAt), to: time(question.stay.outAt) })
+          )}
+        </>
+      );
+      acts = (
+        <>
+          <Btn tall icon="check" disabled={busy} onClick={() => onAct({ do: 'know', keys: stays.map(rightKey) })}>
+            {t('hours.yes', 'Yes')}
+          </Btn>
+          {several ? (
+            <Btn tall onClick={() => onAct({ do: 'apart' })}>
+              {t('hours.many.single', 'One by one …')}
+            </Btn>
+          ) : (
+            <>
+              <Btn tall on={open === 'other'} onClick={() => toggle('other')}>
+                {t('hours.unclocked.other', 'Other times …')}
+              </Btn>
+              <Btn tall on={open === 'not-work'} onClick={() => toggle('not-work')}>
+                {t('hours.no', 'No, …')}
+              </Btn>
+            </>
+          )}
+        </>
+      );
+      if (open === 'other')
+        body = (
+          <>
+            {line(question.stay)}
+            <CorrectForm {...form} show={['in', 'out', 'break']} />
+          </>
+        );
+      break;
+    }
     case 'rule':
       text = <Nums>{ruleText(t, question.warning)}</Nums>;
       acts = (
-        <Btn tall disabled={busy} onClick={() => onAct({ do: 'know' })}>
+        <Btn tall disabled={busy} onClick={() => onAct({ do: 'know', keys: [knownKey(question.warning)] })}>
           {t('hours.know', 'I know')}
         </Btn>
       );

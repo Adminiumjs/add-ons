@@ -19,6 +19,7 @@ import { clockAt, hm } from '../../week/when.ts';
 import { correct, Meanwhile, type Answer } from '../acts.ts';
 import { NotWork } from '../clear-up/Question.tsx';
 import { isOwn, loadHours, memberOf, sheetIn, todayAt, type HoursData, type Member, type SetUp } from '../data.ts';
+import { absentKey, knownFor, rightKey } from '../doubt.ts';
 import { CorrectForm } from '../Forms.tsx';
 import { HoursLook } from '../look.tsx';
 import { Btn, FaceOf, Num, Nums, Timeline } from '../parts.tsx';
@@ -151,6 +152,9 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
             </span>
           ))
         );
+      const week = weekOf(row.day, place.starts);
+      const answered = stay === null ? (shift === null ? null : knownFor(data, place.id, week, absentKey(shift.id))) : knownFor(data, place.id, week, rightKey(stay));
+      const arrived = (zone: string, moment: number | null, day: string): string => (moment === null ? '–' : dayAt(zone, moment) === day ? clockAt(zone, moment) : say.moment(zone, moment, dayAt(zone, moment) ?? day));
       const notes: ReactNode[] = [
         ...row.newCode.map((tap) => (
           <p key={`code ${tap.id}`} className="srh-mut">
@@ -171,12 +175,24 @@ export function PersonWeek({ t }: { t: AddOnTranslate }): ReactNode {
                 </span>
               </p>,
             ]),
-        ...row.late.map((tap) => (
-          <p key={`late ${tap.id}`} className="srh-mut">
-            <Icon name="wifi-off" size={15} />
-            <span>{t('hours.person.late', '{what} sent later, arrived {time}. The time is when the button was pressed.', { what: actWord(t, tap.kind), time: tap.receivedAt === null ? '–' : (dayAt(place.zone, tap.receivedAt) === tap.day ? at(tap.receivedAt) : say.moment(place.zone, tap.receivedAt, dayAt(place.zone, tap.receivedAt) ?? tap.day)) })}</span>
-          </p>
-        )),
+        ...(row.late.length === 0
+          ? []
+          : [
+              // A day without a signal is one line, however many presses it had.
+              <p key="late" className="srh-mut">
+                <Icon name="wifi-off" size={15} />
+                <span>{t('hours.person.sentLater', '{taps}: sent later, arrived {time}. The times are when the button was pressed.', { taps: listed(t, row.late.map((tap) => `${actWord(t, tap.kind)} ${at(tap.at)}`)), time: arrived(place.zone, row.late.at(-1)!.receivedAt, row.day) })}</span>
+              </p>,
+            ]),
+        ...(answered === null
+          ? []
+          : [
+              <p key="answered" className="srh-mut">
+                <Icon name="check" size={15} />
+                <span>{stay === null ? (answered.by === setUp.reader.userId ? t('hours.person.absentYou', 'You said: was not here.') : t('hours.person.absent', '{who} said: was not here.', { who: whoIs(t, setUp, answered.by) })) : answered.by === setUp.reader.userId ? t('hours.person.rightYou', 'You said: these hours are right.') : t('hours.person.right', '{who} said: these hours are right.', { who: whoIs(t, setUp, answered.by) })}</span>
+              </p>,
+            ]),
+        ...(stay === null && shift !== null && shift.endsAt <= now && answered === null && row.waiting.length === 0 ? [<p key="nobody" className="srh-mut">{t('hours.state.nothing', 'Nobody clocked')}{stop(t)}</p>] : []),
         ...(stay?.state === 'asks' || row.waiting.length > 0 || stay?.tapSince === true || (stay?.state === 'done' && !stay.corrected && (stay.noBreakSeen || stay.unsure))
           ? [
               <p key="asks">

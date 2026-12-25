@@ -37,7 +37,7 @@ describe('the hours of a week', () => {
   it('opens on the week that is over, in the two pieces the month cuts it into', async () => {
     await open();
     expect(screen.getByText('May 31 – June 6')).toBeTruthy();
-    expect(cells(line('2027-05-31', 'Olga P.')).slice(0, 5)).toEqual(['0:00', '6:00', '+6:00', '–', ' Open']);
+    expect(cells(line('2027-05-31', 'Olga P.')).slice(0, 5)).toEqual(['6:00', '6:00', '0:00', '–', ' Open']);
     expect(cells(line('2027-06-01', 'Olga P.')).slice(0, 5)).toEqual(['6:00', '5:50', '−0:10', '–', ' Open']);
     expect(cells(line('2027-06-01', 'Lena H.'))[4]).toContain('A planner approves this');
     expect(within(line('2027-06-01', 'Lena H.')).queryByRole('button', { name: /Approve/ })).toBeNull();
@@ -48,7 +48,7 @@ describe('the hours of a week', () => {
     expect(line('2027-06-01', 'Ali D.')).toBeNull();
     expect(piece('2027-06-01').textContent).toMatch(/people had no shift and have no hours/);
     fireEvent.click(within(piece('2027-06-01')).getByRole('button', { name: 'Show' }));
-    expect(line('2027-06-01', 'Ali D.').textContent).toContain('Nothing worked');
+    expect(line('2027-06-01', 'Ali D.').textContent).toContain('No hours');
   });
 
   it('on the first day there is no wall of empty rows, and nothing to approve', async () => {
@@ -108,6 +108,15 @@ describe('the hours of a week', () => {
     expect(screen.getByRole('button', { name: 'Approve all without questions (3)' })).toBeTruthy();
     fireEvent.click(within(row).getByRole('button', { name: /^Approve Jon/ }));
     await waitFor(() => expect(bakery.sheet('Jon P.', '2027-05-31')['state']).toBe('approved'));
+  });
+
+  it('an older week that is not approved is one press away', async () => {
+    world.search = { week: '2027-06-07' };
+    await open();
+    const older = document.querySelector<HTMLElement>('[data-part="older"]')!;
+    expect(older.textContent).toContain('1 older week is not approved.');
+    fireEvent.click(within(older).getByRole('button', { name: 'Look at the oldest' }));
+    expect(world.navigated.at(-1)).toMatchObject({ search: { week: '2027-05-31' } });
   });
 
   it('hours that moved while the page was open are not approved', async () => {
@@ -175,6 +184,14 @@ describe('one person’s week', () => {
     fireEvent.click(within(day('2027-06-02')).getByRole('button', { name: 'It was no work' }));
     await waitFor(() => expect(day('2027-06-02').textContent).toContain('No work, You'));
     expect(screen.getByText('worked 11:50')).toBeTruthy();
+  });
+
+  it('presses that came later are one line, however many they are', async () => {
+    for (const [kind, time] of [['in', '06:00'], ['break', '09:00'], ['back', '09:30'], ['out', '11:30']] as const) await bakery.tap('Sara C.', kind, `2027-06-08 ${time}`, { late: true, via: 'phone' });
+    at('Sara C.', '2027-06-07');
+    await open();
+    expect((day('2027-06-08').textContent.match(/sent later/g) ?? []).length).toBe(1);
+    expect(day('2027-06-08').textContent).toContain('In 06:00, Break 09:00, Back 09:30, Out 11:30: sent later, arrived');
   });
 
   it('nobody corrects their own', async () => {

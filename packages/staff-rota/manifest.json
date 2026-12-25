@@ -8890,6 +8890,13 @@
           "zh-CN": "薪资文件的各行",
           "zh-TW": "薪資檔的各行"
         },
+        "unique": [
+          [
+            "export_id",
+            "stint_id",
+            "version"
+          ]
+        ],
         "indexes": [
           [
             "stint_id",
@@ -8915,6 +8922,16 @@
               "ar-EG": "ملف الرواتب",
               "zh-CN": "薪资文件",
               "zh-TW": "薪資檔"
+            },
+            "rules": {
+              "linkable": {
+                "where": [
+                  {
+                    "column": "file",
+                    "isNull": true
+                  }
+                ]
+              }
             }
           },
           {
@@ -10157,6 +10174,11 @@
               "approved"
             ]
           }
+        },
+        "exports": {
+          "writable": [
+            "file"
+          ]
         }
       }
     },
@@ -11112,6 +11134,11 @@
             "short_name",
             "colour",
             "active"
+          ]
+        },
+        "exports": {
+          "writable": [
+            "file"
           ]
         },
         "sheets": {

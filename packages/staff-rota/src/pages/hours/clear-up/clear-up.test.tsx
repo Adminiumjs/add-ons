@@ -168,6 +168,77 @@ describe('to clear up', () => {
     expect(said(bakery.stay('Sara C.', '2027-06-08')['minutes'])).toBe('6:00');
   });
 
+  const planned = (name: string, date: string, from: string, to: string): void =>
+    void bakery.tables['shifts']!.push({ id: 800 + bakery.tables['shifts']!.length, place_id: 1, member_id: bakery.who[name]!, person_id: bakery.tables['members']!.find((row) => row['id'] === bakery.who[name])!['person_id'], day: date, starts_at: wall(`${date} ${from}`), ends_at: wall(`${date} ${to}`), break_minutes: 30, planned_minutes: 330, state: 'assigned', job_name: 'Counter' });
+
+  it('a shift nobody clocked: worked as planned is written down with who said it', async () => {
+    planned('Sara C.', '2027-06-08', '08:00', '14:00');
+    await open();
+    const row = about('unclocked', /Sara/);
+    expect(row.textContent).toContain('08:00 to 14:00 was planned, nobody clocked it.');
+    press(row, 'Worked as planned');
+    await waitFor(() => expect(about('unclocked', /Sara/)).toBeUndefined());
+    expect([said(bakery.stay('Sara C.', '2027-06-08')['minutes']), bakery.stay('Sara C.', '2027-06-08')['corrected']]).toEqual(['5:30', true]);
+    const made = bakery.tables['corrections']!.at(-1)!;
+    expect([made['asked_by'], made['decided_by'], made['reason'], made['stint_id']]).toEqual(['u-lena', 'u-lena', 'Worked as planned, nobody clocked it', null]);
+  });
+
+  it('several of them are answered at once, or one by one, and "was not here" writes no hours', async () => {
+    planned('Sara C.', '2027-06-07', '08:00', '14:00');
+    planned('Sara C.', '2027-06-08', '08:00', '14:00');
+    await open();
+    expect(about('unclocked', /Sara/).textContent).toContain('2 shifts were planned, nobody clocked them. Mon Jun 7 08:00–14:00, Tue Jun 8 08:00–14:00');
+    press(about('unclocked', /Sara/), 'One by one …');
+    await waitFor(() => expect(questions().filter((row) => row.dataset['kind'] === 'unclocked').length).toBe(2));
+    press(about('unclocked', /Sara.*Jun 7/), 'Was not here');
+    await waitFor(() => expect(questions().filter((row) => row.dataset['kind'] === 'unclocked').length).toBe(1));
+    expect(bakery.tables['corrections']!.length).toBe(2);
+    const known = JSON.parse(String(bakery.tables['week_private']![0]!['known'])) as { key: string; by: string }[];
+    expect(known).toMatchObject([{ key: expect.stringMatching(/^absent\|/) as string, by: 'u-lena' }]);
+    press(about('unclocked', /Sara/), 'Other times …');
+    const row = about('unclocked', /Sara/);
+    type(row, 'Out', '13:00');
+    type(row, 'What happened?', 'She told me today');
+    press(row, 'Save');
+    await waitFor(() => expect(about('unclocked', /Sara/)).toBeUndefined());
+    expect(said(bakery.stay('Sara C.', '2027-06-08')['minutes'])).toBe('4:30');
+  });
+
+  /** On the rota, and at work on a Sunday nobody planned. */
+  const unplanned = async (): Promise<void> => {
+    planned('Viktor M.', '2027-05-29', '02:00', '10:00');
+    await bakery.day('Viktor M.', '2027-06-06', '16:00', '20:00');
+    for (const tap of bakery.tables['taps']!.slice(-2)) tap['received_at'] = tap['said_at'];
+  };
+
+  it('hours without a shift are asked about, and a no takes them out with its reason', async () => {
+    await unplanned();
+    await open();
+    const row = about('doubt', /Viktor/);
+    expect(row.textContent).toContain('No shift was planned then. Did Viktor M. work 16:00 to 20:00?');
+    press(row, 'No, …');
+    type(about('doubt', /Viktor/), 'What happened?', 'Viktor was at home');
+    press(about('doubt', /Viktor/), 'It was no work');
+    await waitFor(() => expect(about('doubt', /Viktor/)).toBeUndefined());
+    expect(bakery.tables['stints']!.find((one) => String(one['day']).startsWith('2027-06-06') && one['member_id'] === bakery.who['Viktor M.'])).toMatchObject({ state: 'void' });
+  });
+
+  it('and a yes keeps them, with who said so', async () => {
+    await unplanned();
+    await open('u-selin', true);
+    press(about('doubt', /Viktor/), 'Yes');
+    await waitFor(() => expect(about('doubt', /Viktor/)).toBeUndefined());
+    const stay = bakery.stay('Viktor M.', '2027-06-06');
+    expect([stay['state'], stay['version'], bakery.tables['corrections']!.length]).toEqual(['done', 1, 2]);
+    expect(String(bakery.tables['week_private']![0]!['known'])).toContain(`right|${String(stay['id'])}|1`);
+  });
+
+  it('a break pressed without an In is told as it was pressed', async () => {
+    await bakery.tap('Sara C.', 'break', '2027-06-08 06:30');
+    await open();
+    expect(about('forgot', /Sara/).textContent).toContain('Break 06:30, no In.');
+  });
+
   it('a page with nothing to ask says so and leads on', async () => {
     as('u-kai');
     render(<Page />);

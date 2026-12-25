@@ -75,6 +75,7 @@ const planner: Doc = {
     requests: { writable: ['state', 'refused_why'], writableValues: { state: ['approved', 'refused', 'withdrawn'] } },
     corrections: { writable: ['state', 'refused_why'] },
     sheets: { writable: ['state'], writableValues: { state: ['approved'] } },
+    exports: { writable: ['file'] },
   },
 };
 
@@ -222,6 +223,7 @@ const payroll: Doc = {
   ],
   limits: {
     people: { readable: COLLEAGUE },
+    exports: { writable: ['file'] },
     sheets: { rows: { read: SENT } },
     stints: { rows: { read: { reach: 'all', while: { column: 'sheet_state', in: ['approved', 'changed'] } } } },
   },

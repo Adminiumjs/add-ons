@@ -259,10 +259,12 @@ const exportLines: Doc = {
   ref: 'export_lines',
   label: words('Line of a pay file'),
   labelPlural: words('Lines of a pay file'),
+  // A stay stands in a file once, and only until its bytes are there: what went out stays as it went.
+  unique: [['export_id', 'stint_id', 'version']],
   indexes: [['stint_id', 'version']],
   columns: [
     pk,
-    fk('export_id', 'Pay file', 'exports'),
+    fk('export_id', 'Pay file', 'exports', { rules: { linkable: { where: [{ column: 'file', isNull: true }] } } }),
     // From the stay: payroll reads no membership, which holds the clock.
     fk('member_id', 'Membership', 'members', { ...empty, rules: taken('stint_id', 'member_id') }),
     fk('stint_id', 'Stay at work', 'stints'),

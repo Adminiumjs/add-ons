@@ -30,12 +30,36 @@ const sent = (minutes: number): void => {
 it('last month is offered, with its people and hours, and what is in the file below', async () => {
   signIn(bakery, 'u-selin', true);
   render(<Page />);
-  await waitFor(() => expect(says()).toBe('2 people, 13:27. Nothing is left out.'));
+  await waitFor(() => expect(says()).toBe('2 people, 13:27. '));
   const lines = [...document.querySelectorAll('[data-part="view"] [data-part="line"]')].map((row) => [...row.querySelectorAll('td')].map((one) => one.textContent));
   expect(lines).toEqual([
     ['103', 'Jon Petersen', 'Mon May 31', '06:00', '14:00', '0:33', '7:27'],
     ['107', 'Olga Petrova', 'Mon May 31', '09:30', '15:30', '0:00', '6:00'],
   ]);
+});
+
+it('whoever was planned and has no hours is named to a planner, and payroll is told who knows', async () => {
+  bakery.tables['shifts']!.push({ id: 900, place_id: 1, member_id: bakery.who['Ali D.']!, person_id: bakery.tables['members']!.find((row) => row['id'] === bakery.who['Ali D.'])!['person_id'], day: '2027-05-28', starts_at: wall('2027-05-28 08:00'), ends_at: wall('2027-05-28 14:00'), break_minutes: 0, planned_minutes: 360, state: 'assigned', job_name: null });
+  signIn(bakery, 'u-selin', true);
+  render(<Page />);
+  await waitFor(() => expect(says()).toContain('Planned, and no hours:'));
+  expect([...document.querySelectorAll('[data-part="without"]')].map((one) => one.textContent)).toEqual(['Ali Demir: Fri May 28']);
+  cleanup();
+  for (const table of ['members', 'taps', 'corrections', 'stint_versions', 'weeks', 'shifts', 'away', 'week_private']) world.closed.add(table);
+  signIn(bakery, 'u-pat');
+  render(<Page />);
+  await waitFor(() => expect(says()).toContain('Whether somebody was planned and has no hours is shown to planners here.'));
+  expect(says()).not.toContain('Ali');
+});
+
+it('set up this month: this month is offered first', async () => {
+  for (const place of bakery.tables['places']!) place['created_at'] = '2027-06-02T08:00:00Z';
+  for (const table of ['sheets', 'stints']) bakery.tables[table]!.splice(0);
+  signIn(bakery, 'u-selin', true);
+  render(<Page />);
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'June 2027' }).getAttribute('aria-checked')).toBe('true'));
+  fireEvent.click(screen.getByRole('radio', { name: 'May 2027' }));
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'May 2027' }).getAttribute('aria-checked')).toBe('true'));
 });
 
 it('a month nobody has approved makes no file', async () => {
@@ -75,7 +99,7 @@ it('makes the file: the lines first, the bytes last, and what is in them is what
   const settle = world.decide;
   world.decide = (table, row): typeof row => (table === 'exports' ? { by_id: 'u-selin', created_at: new Date(BAKERY_NOW).toISOString(), file: null, ...row } : table === 'export_lines' ? { ...row, member_id: bakery.tables['stints']!.find((one) => one['id'] === row['stint_id'])!['member_id'] as number } : settle(table, row));
   render(<Page />);
-  await waitFor(() => expect(says()).toBe('2 people, 13:27. Nothing is left out.'));
+  await waitFor(() => expect(says()).toBe('2 people, 13:27. '));
   fireEvent.click(screen.getByRole('button', { name: 'Make the file' }));
   await waitFor(() => expect(world.calls.some((one) => one.kind === 'upload')).toBe(true));
   const [file] = bakery.tables['exports']!;

@@ -39,6 +39,30 @@ describe('presses a tablet kept', () => {
     await waitFor(() => expect(document.body.textContent).toContain('Everything is clear.'));
   });
 
+  it('a press whose person is gone is shown with its tablet and its time, and counts for nobody', async () => {
+    bakery.tables['settings']![0]!['tablet'] = true;
+    const asked: { path: string; payload: unknown }[] = [];
+    signIn(bakery, 'u-lena');
+    const rest = world.api!;
+    world.api = (method, path, payload) => {
+      if (method.toUpperCase() !== 'GET') asked.push({ path, payload });
+      if (path.startsWith('/api/v1/pin-noted?')) return { data: asked.length === 0 ? [press('n1', { person: null, act: 'out' })] : [], more: false };
+      if (path.startsWith('/api/v1/pin-devices')) return { data: { places: [], devices: [] } };
+      return path.includes('/pin-') ? {} : rest(method, path, payload);
+    };
+    render(<Page />);
+    const row = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-kind="nameless"]');
+      expect(found, document.body.textContent ?? '').not.toBeNull();
+      return found!;
+    });
+    expect(row.textContent).toContain('Counter');
+    expect(row.textContent).toContain('It does not count.');
+    expect(row.textContent).toContain('Out Wed Jun 9, 06:00');
+    fireEvent.click(within(row).getByRole('button', { name: 'I have seen it' }));
+    await waitFor(() => expect(asked).toEqual([{ path: '/api/v1/pin-noted/n1/settle', payload: { count: false } }]));
+  });
+
   it('one press is counted by its own button, and nothing is counted by itself', async () => {
     bakery.tables['settings']![0]!['tablet'] = true;
     const asked: { path: string; payload: unknown }[] = [];

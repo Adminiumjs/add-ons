@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { dayAt } from '../../../shared/time.ts';
 import { useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
+import { comma } from '../../shared/marks.ts';
 import { NoPlace } from '../../shared/NoPlace.tsx';
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { CLEAR_UP, HOURS, TABLETS } from '../../shared/paths.ts';
@@ -22,11 +23,10 @@ import { useDoors, type Noted } from '../doors.ts';
 import { HoursLook } from '../look.tsx';
 import { Btn, FaceOf, Num, QuestionRow, rich, slot } from '../parts.tsx';
 import { refusalOf } from '../ports.ts';
-import { byPerson, MANY, questionsIn, type Question } from '../questions.ts';
-import { first, saysIn, whoIs } from '../say.ts';
+import { byPerson, MANY, oneByOne, questionsIn, type Question } from '../questions.ts';
+import { actWord, first, saysIn, whoIs } from '../say.ts';
 import { useHours } from '../use-hours.ts';
 import { usePorts } from '../use-ports.ts';
-import { knownKey } from '../work.ts';
 import { QuestionView, type Act } from './Question.tsx';
 
 interface Read {
@@ -99,7 +99,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
 
   const places = setUp === null ? [] : pickPlaces(setUp, where);
   const found = setUp === null || read === null ? null : questionsIn(setUp, places, read.data, now, read.noted);
-  const questions = found?.questions ?? [];
+  const questions = (found?.questions ?? []).flatMap((one) => (apart.has(one.key) ? oneByOne(one) : [one])).sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at);
 
   // What somebody's own tap answered while the page was open: said once, so that a row does not just go.
   useEffect(() => {
@@ -138,14 +138,16 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
 
   const run = async (setUp: SetUp, question: Question, act: Act): Promise<void> => {
     if (busy !== null) return;
+    if (act.do === 'apart') return setApart((now) => new Set([...now, question.key]));
     setBusy(question.key);
     setRefused(null);
     hold(true);
     mine.current.add(question.key);
     try {
       if (act.do === 'correct') await correct(ports, act.answer);
+      else if (act.do === 'each') for (const answer of act.answers) await correct(ports, answer);
       else if (question.kind === 'asked') await (act.do === 'no' ? sayNo(ports, question.correction, act.why) : sayYes(ports, question.correction, question.stay));
-      else if (act.do === 'know' && question.kind === 'rule') await know(ports, question.place.id, question.weekOf, [knownKey(question.warning)], setUp.reader.userId, Date.now());
+      else if (act.do === 'know' && 'weekOf' in question) await know(ports, question.place.id, question.weekOf, act.keys, setUp.reader.userId, Date.now());
       else if (act.do === 'settle' && question.kind === 'noted') await doors.settle(question.noted.id, act.count);
       else if (act.do === 'work-out' && question.kind === 'raw') for (const tap of question.taps) await doors.workOut?.(tap.id);
       await reload();
@@ -155,6 +157,20 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
       const why = caught instanceof Meanwhile ? meanwhile(setUp, question, caught) : refusal(t, refusalOf(caught)).message;
       await reload();
       setRefused({ question, why });
+    } finally {
+      hold(false);
+      setBusy(null);
+    }
+  };
+  const seen = async (key: string, presses: readonly Noted[]): Promise<void> => {
+    if (busy !== null) return;
+    setBusy(key);
+    hold(true);
+    try {
+      for (const one of presses) await doors.settle(one.id, false);
+      await reload();
+    } catch (caught) {
+      speak(refusal(t, refusalOf(caught)).message);
     } finally {
       hold(false);
       setBusy(null);
@@ -184,7 +200,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
   );
 
   /** Hours of days that are over, and not only the reader's own. */
-  const ready = setUp !== null && (read?.data.sheets ?? []).some((sheet) => sheet.minutes > 0 && !isOwn(setUp, sheet.memberId) && sheet.to <= todayAt(placeOf(setUp, sheet.memberId), now));
+  const ready = setUp !== null && (read?.data.sheets ?? []).some((sheet) => sheet.state !== 'approved' && sheet.minutes > 0 && !isOwn(setUp, sheet.memberId) && sheet.to <= todayAt(placeOf(setUp, sheet.memberId), now));
   // Many presses of one tablet on one day are one question, but for those that fit a shift.
   const bundles = new Map<string, { tablet: Noted['tablet']; place: Place; day: string; questions: Question[]; presses: Noted[] }>();
   for (const one of questions) {
@@ -197,6 +213,10 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
   }
   const together = [...bundles].filter(([key, bundle]) => bundle.questions.length > TOGETHER && !apart.has(key));
   const inBundle = new Set(together.flatMap(([, bundle]) => bundle.questions.map((one) => one.key)));
+
+  // Presses whose person Adminium cannot name any more: they count for nobody, and somebody should know of them.
+  const nameless = new Map<string, Noted[]>();
+  for (const one of read?.noted ?? []) if (one.memberId === null && places.some((place) => place.id === one.placeId)) nameless.set(one.tablet.id, [...(nameless.get(one.tablet.id) ?? []), one]);
 
   const kept = refused !== null && !questions.some((one) => one.key === refused.question.key) ? [refused.question] : [];
   const open = [...questions.filter((one) => !one.own && !inBundle.has(one.key)), ...kept].sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at);
@@ -251,7 +271,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
     );
 
   const content = (setUp: SetUp, read: Read): ReactNode => {
-    const rows = open.length + together.length + watched.length;
+    const rows = open.length + together.length + watched.length + nameless.size;
     const groups = open.length > MANY ? byPerson(open) : null;
     return (
       <div className={`srh${width < 620 ? ' small' : ''}`} ref={measure}>
@@ -324,6 +344,44 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
                     <div className="srh-acts">
                       <Btn tall onClick={() => void navigate({ to: TABLETS })}>
                         {t('hours.tablet.look', 'Look at the tablet')}
+                      </Btn>
+                    </div>
+                  }
+                />
+              ))}
+              {[...nameless].map(([key, presses]) => (
+                <QuestionRow
+                  key={`nameless ${key}`}
+                  id={`nameless ${key}`}
+                  kind="nameless"
+                  face={
+                    <span className="srh-tile">
+                      <Icon name="tablet" />
+                    </span>
+                  }
+                  head={
+                    <b><bdi>{presses[0]!.tablet.label}</bdi></b>
+                  }
+                  text={
+                    <>
+                      {t('hours.nameless.text', '{count, plural, one {A tap of somebody who is not on the rota any more. It does not count.} other {# taps of people who are not on the rota any more. They do not count.}}', { count: presses.length })}{' '}
+                      <span className="srh-mut">
+                        {presses.slice(0, 6).map((one, index) => {
+                          const zone = places.find((place) => place.id === one.placeId)!.zone;
+                          return (
+                            <span key={one.id}>
+                              {index === 0 ? null : comma(t)}
+                              {one.act === null ? t('hours.noted.tap', 'A tap') : actWord(t, one.act)} {say.moment(zone, one.saidAt, dayAt(zone, one.saidAt) ?? '')}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    </>
+                  }
+                  acts={
+                    <div className="srh-acts">
+                      <Btn tall disabled={busy !== null} onClick={() => void seen(`nameless ${key}`, presses)}>
+                        {t('hours.nameless.seen', 'I have seen it')}
                       </Btn>
                     </div>
                   }

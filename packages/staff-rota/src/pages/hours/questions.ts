@@ -7,7 +7,8 @@
  */
 import type { Warning } from '../../rules/index.ts';
 import { addDays, dayAt, HOUR, MINUTE, weekOf } from '../../shared/time.ts';
-import { isOwn, memberOf, placeOf, todayAt, type Correction, type HoursData, type Member, type Place, type Planned, type SetUp, type Stay, type Tap, type Version } from './data.ts';
+import { doubtOf, knownFor, rightKey, unclockedIn, type Doubt } from './doubt.ts';
+import { isOwn, memberOf, piecesOf, placeOf, todayAt, type Correction, type HoursData, type Member, type Place, type Planned, type SetUp, type Stay, type Tap, type Version } from './data.ts';
 import type { Noted } from './doors.ts';
 import { isAsked, knownKey, rulesOver, shiftOf, tapsSay, tapsWithoutStay, type Times } from './work.ts';
 
@@ -23,11 +24,15 @@ interface About {
 }
 export type Question = About &
   (
-    | { kind: 'forgot'; stay: Stay; shift: Planned | null; missing: 'in' | 'out' | 'both'; suggest: number | null }
-    | { kind: 'break'; stay: Stay; shift: Planned | null }
+    | { kind: 'forgot'; stay: Stay; shift: Planned | null; missing: 'in' | 'out' | 'both'; suggest: number | null; tap: Tap | null; doubt: Doubt | null }
+    | { kind: 'break'; stay: Stay; shift: Planned | null; doubt: Doubt | null }
     | { kind: 'asked'; correction: Correction; stay: Stay | null; shift: Planned | null }
     | { kind: 'both'; stay: Stay; shift: Planned | null; taps: Times | null }
     | { kind: 'time'; stay: Stay; shift: Planned | null; tap: Tap | null }
+    /** Shifts of one piece of a week that nobody clocked. */
+    | { kind: 'unclocked'; shifts: readonly Planned[]; weekOf: string }
+    /** Hours that arrived long after they were worked, or that no shift is near; several only where all that is odd is the missing shift. */
+    | { kind: 'doubt'; stay: Stay; stays: readonly Stay[]; shift: Planned | null; doubt: Doubt; weekOf: string }
     | { kind: 'rule'; warning: Warning; weekOf: string }
     | { kind: 'noted'; noted: Noted; stay: Stay | null; shift: Planned | null }
     | { kind: 'raw'; taps: readonly Tap[] }
@@ -45,6 +50,9 @@ export interface Still {
 
 /** Whether a stay has something open that is answered with its times. */
 export const asksAbout = (stay: Stay): boolean => stay.state === 'asks' || stay.tapSince || (stay.state === 'done' && !stay.corrected && (stay.noBreakSeen || stay.unsure));
+
+/** The first day of the piece of a week a day is approved with. */
+const pieceOf = (week: string, day: string): string => piecesOf(week).find((one) => day >= one.from && day <= one.to)?.from ?? week;
 
 export interface Found {
   questions: readonly Question[];
@@ -78,10 +86,31 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
       const end = missing === 'out' && shift !== null && shift.endsAt > stay.inAt! && shift.endsAt <= now ? shift.endsAt : null;
       const start = missing === 'in' && shift !== null && shift.startsAt < stay.outAt! ? shift.startsAt : null;
       const first = data.taps.find((tap) => tap.id === stay.tapId);
-      out.push({ ...base, at: base.at !== 0 ? base.at : (first?.at ?? 0), kind: 'forgot', stay, shift, missing, suggest: end ?? start });
+      out.push({ ...base, at: base.at !== 0 ? base.at : (first?.at ?? 0), kind: 'forgot', stay, shift, missing, suggest: end ?? start, tap: first ?? null, doubt: doubtOf(setUp, stay, data) });
     } else if (stay.unsure) out.push({ ...base, kind: 'time', stay, shift, tap: data.taps.find((tap) => tap.unsure && tap.personId === stay.personId && (tap.id === stay.tapId || tap.at === stay.outAt || tap.at === stay.inAt)) ?? null });
-    else out.push({ ...base, kind: 'break', stay, shift });
+    else out.push({ ...base, kind: 'break', stay, shift, doubt: doubtOf(setUp, stay, data) });
   }
+
+  // Hours that would go through unseen. One question for each person and piece of a week, unless there is more to say about one of them.
+  const plain = new Map<string, QuestionOf<'doubt'>>();
+  for (const stay of data.stays) {
+    if (stay.state !== 'done' || asksAbout(stay) || asked.some((one) => one.stayId === stay.id)) continue;
+    const doubt = doubtOf(setUp, stay, data);
+    const base = doubt === null ? null : about(stay.memberId, stay.day, stay.inAt ?? 0, `doubt ${stay.id}`);
+    if (doubt === null || base === null) continue;
+    const week = weekOf(stay.day, base.place.starts);
+    if (knownFor(data, base.place.id, week, rightKey(stay)) !== null) continue;
+    const question: QuestionOf<'doubt'> = { ...base, kind: 'doubt', stay, stays: [stay], shift: shiftOf(stay, data.shifts), doubt, weekOf: week };
+    if (doubt.late !== null || doubt.before || doubt.paid) out.push(question);
+    else {
+      const key = `doubt ${stay.memberId} ${pieceOf(week, stay.day)}`;
+      const had = plain.get(key);
+      const stays = [...(had?.stays ?? []), stay].sort((a, b) => (a.inAt ?? 0) - (b.inAt ?? 0));
+      const [first] = stays;
+      plain.set(key, { ...question, key, stays, stay: first!, day: first!.day, at: first!.inAt ?? 0 });
+    }
+  }
+  out.push(...plain.values());
 
   // The rules over worked hours: in the weeks nobody has approved yet.
   const open = new Set(data.sheets.filter((one) => one.state !== 'approved').map((one) => one.id));
@@ -121,6 +150,20 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
     const stay = data.stays.find((stay) => stay.memberId === one.memberId && stay.state !== 'void' && stay.state !== 'done' && stay.inAt !== null && stay.inAt < one.saidAt && one.saidAt - stay.inAt < 16 * HOUR) ?? null;
     out.push({ ...base, kind: 'noted', noted: one, stay, shift: stay === null ? null : shiftOf(stay, data.shifts) });
   }
+  // A shift nobody clocked, unless something else about that day is asked already.
+  const spoken = new Set(out.flatMap((one) => (one.kind === 'noted' || one.kind === 'raw' ? [`${one.member.personId} ${one.day}`] : [])));
+  const missed = new Map<string, QuestionOf<'unclocked'>>();
+  for (const shift of unclockedIn(setUp, places, data, now)) {
+    const member = memberOf(setUp, shift.memberId)!;
+    if (spoken.has(`${member.personId} ${shift.day}`)) continue;
+    const week = weekOf(shift.day, placeOf(setUp, member.id).starts);
+    const key = `unclocked ${member.id} ${pieceOf(week, shift.day)}`;
+    const shifts = [...(missed.get(key)?.shifts ?? []), shift].sort((a, b) => a.startsAt - b.startsAt);
+    const base = about(member.id, shifts[0]!.day, shifts[0]!.startsAt, key);
+    if (base !== null) missed.set(key, { ...base, kind: 'unclocked', shifts, weekOf: week });
+  }
+  out.push(...missed.values());
+
   // The press that did not count and the stay it left open are one question.
   const waited = new Set(out.flatMap((one) => (one.kind === 'noted' && one.noted.act === 'out' && one.stay !== null ? [one.stay.id] : [])));
   const questions = out.filter((one) => !(one.kind === 'forgot' && waited.has(one.stay.id))).sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at || a.key.localeCompare(b.key));
@@ -132,6 +175,13 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
     return [{ key: `still ${stay.id}`, member, place: placeOf(setUp, member.id), stay, shift }];
   });
   return { questions, still };
+}
+
+/** One question about several days, as one for each of them. */
+export function oneByOne(question: Question): readonly Question[] {
+  if (question.kind === 'unclocked' && question.shifts.length > 1) return question.shifts.map((shift) => ({ ...question, key: `${question.key} ${shift.id}`, shifts: [shift], day: shift.day, at: shift.startsAt }));
+  if (question.kind === 'doubt' && question.stays.length > 1) return question.stays.map((stay) => ({ ...question, key: `${question.key} ${stay.id}`, stays: [stay], stay, day: stay.day, at: stay.inAt ?? 0 }));
+  return [question];
 }
 
 /** The questions that keep a sheet from being approved without a look. */
