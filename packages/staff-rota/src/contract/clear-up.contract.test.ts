@@ -149,9 +149,9 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
 
   it('staff clear up nothing, and payroll reads no tap, no correction, no absence and no open week', async () => {
     expect((await loadSetUp(ports.mia, { userId: crew.mia.id, planner: false })).places).toEqual([]);
-    for (const table of ['members', 'taps', 'corrections', 'stint_versions', 'absences']) expect(await outcome(ports.pat.list(table)), table).toBe('FORBIDDEN');
+    for (const table of ['members', 'taps', 'corrections', 'stint_versions', 'absences']) expect(await outcome(ports.pat.list(table)), table).toBe('TABLE_FORBIDDEN');
     expect([await ports.pat.list('sheets'), await ports.pat.list('stints')]).toEqual([[], []]);
-    for (const name of ['mia', 'jon', 'lena', 'kai'] as const) for (const table of ['exports', 'export_lines']) expect(await outcome(ports[name].list(table)), `${name} ${table}`).toBe('FORBIDDEN');
+    for (const name of ['mia', 'jon', 'lena', 'kai'] as const) for (const table of ['exports', 'export_lines']) expect(await outcome(ports[name].list(table)), `${name} ${table}`).toBe('TABLE_FORBIDDEN');
   });
 
   it('a forgotten tap is asked about, and of two who answer at once one is kept', async () => {
@@ -258,7 +258,7 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
 
   it('a lead makes no file, and nobody else fetches one', async () => {
     const read = await loadPay(ports.pat, MARCH, NOW, false);
-    expect(await outcome(ports.lena.createFile({ from_day: MARCH.from, to_day: MARCH.to, people: 0, minutes: 0, left_out: 0 }, []))).toBe('FORBIDDEN');
+    expect(await outcome(ports.lena.createFile({ from_day: MARCH.from, to_day: MARCH.to, people: 0, minutes: 0, left_out: 0 }, []))).toBe('TABLE_FORBIDDEN');
     for (const name of ['lena', 'mia'] as const) expect(await ports[name].fetched(read.files[0]!.file).catch(() => null), name).toBeNull();
   });
 

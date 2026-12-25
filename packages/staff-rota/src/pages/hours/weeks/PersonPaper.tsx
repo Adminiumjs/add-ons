@@ -20,6 +20,8 @@ const CSS = `@media print{
 .srh-paper p{margin:3px 0}
 .srh-paper h1{font-size:24px!important;margin-top:4px!important}
 .srh-paper th,.srh-paper td{border:0!important;border-bottom:1px solid #bbb!important;padding:6px 5px!important}
+.srh-paper.month th,.srh-paper.month td{padding:2.5px 5px!important}
+.srh-paper.month .srh-sign{margin-top:46px}
 .srh-paper thead th{border-bottom:2px solid #191920!important}
 .srh-paper .srw-n{display:inline!important}
 .srh-paper .end{text-align:end}
@@ -88,14 +90,14 @@ export function PersonPaper({ t, say, setUp, rows, name, staffNumber, places, sp
       pause: line.version.pause === 0 ? '–' : hm(line.version.pause),
       out: at(row, line.version.outAt),
       hours: line.version.state === 'done' ? hm(line.version.minutes) : line.version.state === 'void' ? hm(0) : '–',
-      from: line.correction === null ? t('hours.paper.tapped', 'tapped') : `${whoIs(t, setUp, line.correction.decidedBy)}, ${say.moment(row.place.zone, line.version.madeAt, dayAt(row.place.zone, line.version.madeAt) ?? row.day)}: ${line.correction.reason}`,
+      from: line.correction === null ? t('hours.paper.tapped', 'tapped') : `${line.correction.decidedBy === setUp.reader.userId ? by : whoIs(t, setUp, line.correction.decidedBy)}, ${say.moment(row.place.zone, line.version.madeAt, dayAt(row.place.zone, line.version.madeAt) ?? row.day)}: ${line.correction.reason}`,
       old: !line.counts,
     }));
   });
   const cell = (text: string, old: boolean): ReactNode => (old && text !== '' && text !== '–' ? <s>{text}</s> : text);
   const zone = rows[0]?.place.zone ?? 'UTC';
   return createPortal(
-    <div className="srw-paper srh-paper" data-part="paper">
+    <div className={`srw-paper srh-paper${lines.length > 14 ? ' month' : ''}`} data-part="paper">
       <style>{CSS}</style>
       <section>
         <header>

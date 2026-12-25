@@ -225,6 +225,19 @@ describe('one person’s week', () => {
     expect(paper.textContent).toContain('worked 12:00');
   });
 
+  it('paper says who somebody is, never “You”', async () => {
+    await say('Olga P.', '2027-06-07', { out_at: wall('2027-06-07 15:30'), reason: 'Olga closed the counter' });
+    at('Olga P.', '2027-06-07');
+    const print = vi.fn();
+    window.print = print;
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }));
+    await waitFor(() => expect(print).toHaveBeenCalled());
+    const paper = document.querySelector<HTMLElement>('[data-part="paper"]')!.textContent;
+    expect(paper).toContain('Lena H., Wed Jun 9, 09:20: Olga closed the counter');
+    expect(paper).not.toContain('You');
+  });
+
   it('hours that are not there are said to be gone', async () => {
     world.splat = 'staff-rota-hours/person/99999';
     signIn(bakery, 'u-lena');
