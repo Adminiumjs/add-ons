@@ -9,58 +9,16 @@ import { candidatesFor, differencesIn, gapsIn, isKnown, warningsIn } from '../pa
 import { addShift, changeShift, copyWeek, emptyWeek, Meanwhile, noteOf, passWarnings, publishWeek, saveNote, takeAway, type Draft } from '../pages/week/acts.ts';
 import { loadSetUp, loadWeek, noteIn, type PlaceWeek, type SetUp, type Shift, type WeekData } from '../pages/week/data.ts';
 import { busyThen } from '../pages/week/elsewhere.ts';
-import { busyIn, Refusal, type Changed, type Ports } from '../pages/week/ports.ts';
+import { Refusal, type Ports } from '../pages/week/ports.ts';
 import { clockAt, spanOf } from '../pages/week/when.ts';
 import { crewOf, type Crew } from './crew.ts';
-import { ENGINES, openWorld, type Caller, type Reply, type Row, type World } from './harness.ts';
+import { ENGINES, openWorld, type World } from './harness.ts';
+import { portsOf } from './ports.ts';
 
 /** Thursday evening. The clocks go forward in the night to Sunday 28 March. */
 const NOW = Date.parse('2027-03-18T18:00:00Z');
 const [THIS, NEXT, AFTER] = ['2027-03-15', '2027-03-22', '2027-03-29'];
 const ZONE = 'Europe/Berlin';
-
-/** The ports as the dashboard's data kit makes them, for somebody signed in over HTTP. */
-function portsOf(world: World, caller: Caller): Ports {
-  const read = <T>(reply: Reply<T>): T => {
-    if (reply.status >= 200 && reply.status < 300) return reply.body;
-    throw new Refusal({ code: reply.code ?? String(reply.status), message: JSON.stringify(reply.body).slice(0, 600), details: reply.details });
-  };
-  const OPS: Record<string, string> = { empty: 'is_null', notEmpty: 'not_null' };
-  const linkOf = async (from: string, to: string): Promise<string> => {
-    const { model } = read(await caller.send<{ model: { relations: { id: string; from: { tableId: string }; to: { tableId: string } }[] } }>('GET', `/api/v1/connections/${world.connection}/schema`));
-    return model.relations.find((one) => one.from.tableId === world.idOf(from) && one.to.tableId === world.idOf(to))!.id;
-  };
-  return {
-    list: async (table, filter = []) => {
-      const where = filter.map(({ column, op, value }) => ({ column, op: OPS[op] ?? op, ...(value === undefined ? {} : { value }) }));
-      const all: Row[] = [];
-      for (;;) {
-        const { data } = read(await caller.send<{ data: Row[] }>('GET', `${world.at(table)}?limit=200&offset=${String(all.length)}&order=${encodeURIComponent('id.asc')}${where.length === 0 ? '' : `&where=${encodeURIComponent(JSON.stringify(where.length === 1 ? where[0] : { and: where }))}`}`));
-        all.push(...data);
-        if (data.length < 200) return all as never;
-      }
-    },
-    get: async (table, key) => {
-      const reply = await caller.send<{ data: Row }>('GET', `${world.at(table)}/${key}`);
-      return reply.status === 404 ? null : (read(reply).data as never);
-    },
-    create: async (table, values) => read(await caller.send<{ data: Row }>('POST', world.at(table), { values })).data as never,
-    createWeek: async (values, shifts) => {
-      const relation = await linkOf('shifts', 'weeks');
-      return read(await caller.send<{ data: Row }>('POST', world.at('weeks'), { values, children: { [relation]: shifts.map((one) => ({ values: one })) } })).data as never;
-    },
-    update: async (table, key, values) => read(await caller.send<{ data: Row }>('PATCH', `${world.at(table)}/${key}`, { values })).data as never,
-    changeEach: async (table, keys, values, from) => {
-      const { results } = read(await caller.send<{ results: { ok: boolean; error?: { code: string; message?: string } }[] }>('POST', `${world.at(table)}/one-by-one`, { ids: keys, values, from }));
-      return keys.map((key, i): Changed => {
-        const result = results[i];
-        return result?.ok === true ? { key, ok: true } : { key, ok: false, ...(result?.error === undefined || result.error.code === 'NOT_RUN' ? {} : { error: { code: result.error.code, message: result.error.message ?? '' } }) };
-      });
-    },
-    remove: async (table, key) => void read(await caller.send('DELETE', `${world.at(table)}/${key}?confirm=true`)),
-    busy: async (placeId, lines) => busyIn(read(await caller.send('POST', `${world.at('busy_asks')}/dry-run`, { values: { place_id: placeId }, children: { [await linkOf('busy_lines', 'busy_asks')]: lines.map((one) => ({ values: one })) } }))),
-  };
-}
 
 const refused = async (act: Promise<unknown>): Promise<string> => act.then(() => 'done', (caught: unknown) => (caught instanceof Meanwhile ? `meanwhile ${caught.what}` : caught instanceof Refusal ? caught.said.code : String(caught)));
 

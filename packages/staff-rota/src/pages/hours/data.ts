@@ -278,7 +278,8 @@ export async function loadSetUp(ports: Pick<Ports, 'list'>, reader: Reader): Pro
     .map(placeIn);
   if (mine.length === 0) return { reader, settings: {}, places: [], members: [] };
   const here = members.filter((row) => mine.some((place) => place.id === String(row['place_id'])));
-  const [settings, details] = await Promise.all([ports.list('settings'), listIn(ports, 'member_private', 'member_id', here.map((row) => String(row['id'])))]);
+  const ids = here.map((row) => String(row['id']));
+  const [settings, details, pays] = await Promise.all([ports.list('settings'), listIn(ports, 'member_private', 'member_id', ids), listIn(ports, 'member_pay', 'member_id', ids)]);
   return {
     reader,
     settings: settings[0] ?? {},
@@ -297,7 +298,7 @@ export async function loadSetUp(ports: Pick<Ports, 'list'>, reader: Reader): Pro
           active: yes(row['active']),
           agreed: agreed === null ? null : Math.round(Number(agreed) * 60),
           under18Until: dayIn(own?.['under_18_until']),
-          staffNumber: words(own?.['personnel_no']),
+          staffNumber: words(pays.find((one) => String(one['member_id']) === String(row['id']))?.['personnel_no']),
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name) || Number(a.id) - Number(b.id)),

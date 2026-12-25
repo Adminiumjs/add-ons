@@ -10,10 +10,12 @@ export function Contact({ t, read, crew, place, named, onTrouble }: { t: AddOnTr
   const [field, hint] = [useId(), useId()];
   const people = crew.people.filter((one) => one.active && here(one).some((at) => at.placeId === place.id));
   const chosen = people.find((one) => one.id === place.contactId)?.id ?? '';
+  // The save waits its turn, and by then the field shows what is kept again: what was chosen is taken now.
+  const choose = (id: string): void => void read.run(() => setContact(read.ports, place.id, id === '' ? null : id)).then(onTrouble);
   return (
     <div className="srs-field" style={{ width: 280 }}>
       <label htmlFor={field}>{named ? t('setup.contact.at', 'Whom staff ask, {place}', { place: place.name }) : t('setup.contact', 'Whom staff ask')}</label>
-      <select id={field} aria-describedby={hint} className="srw-in" value={chosen} disabled={read.busy || people.length === 0} onChange={(event) => void read.run(() => setContact(read.ports, place.id, event.target.value === '' ? null : event.target.value)).then(onTrouble)}>
+      <select id={field} aria-describedby={hint} className="srw-in" value={chosen} disabled={read.busy || people.length === 0} onChange={(event) => choose(event.target.value)}>
         <option value="">{t('setup.contact.none', '“Your lead”, without a name')}</option>
         {people.map((one) => (
           <option key={one.id} value={one.id}>

@@ -27,7 +27,7 @@ const rowsOf = (key: string, ref: string, action: string): unknown => (role(key)
 
 /** The rows that say when somebody worked, was away, or can work. */
 const HOURS = ['taps', 'stints', 'stint_versions', 'sheets', 'corrections'];
-const PRIVATE = [...HOURS, 'member_private', 'availability', 'away'];
+const PRIVATE = [...HOURS, 'member_private', 'member_pay', 'availability', 'away'];
 
 describe('the file', () => {
   it('is what the sources say, and Adminium takes it', () => {
@@ -141,6 +141,13 @@ describe('what a shift and a week give away', () => {
 
   it('a shift posts into no ledger: a swap would be refused', () => {
     expect(table('shifts')).not.toHaveProperty('postings');
+  });
+
+  it('payroll has no table that says how to reach somebody, and no other role lends it one', () => {
+    expect(role('payroll').permissions.filter((one) => /@(person_contact|member_private):/.test(one))).toEqual([]);
+    // Columns add up over roles, rows do not reach further: what stands beside a name or a number is payroll's to read.
+    expect(columns('person_private').map((one) => one['ref'])).toEqual(['id', 'person_id', 'user_id', 'full_name']);
+    expect(columns('member_pay').map((one) => one['ref'])).toEqual(['id', 'member_id', 'personnel_no']);
   });
 
   it('payroll reads approved hours, and no table that holds the clock', () => {

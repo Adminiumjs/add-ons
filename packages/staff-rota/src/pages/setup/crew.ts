@@ -26,6 +26,7 @@ export interface AtPlace {
   staffNo: number | null;
   /** Their row of details at the place; null until something stands in it. */
   detailId: string | null;
+  payId: string | null;
   /** Agreed minutes a week. */
   agreed: number | null;
   under18Until: string | null;
@@ -42,6 +43,7 @@ export interface Person {
   /** The day the row was made. */
   since: string | null;
   detailId: string | null;
+  contactId: string | null;
   full: string;
   email: string;
   at: readonly AtPlace[];
@@ -69,8 +71,10 @@ const by = <T,>(rows: readonly T[], of: (one: T) => string): Map<string, T[]> =>
 };
 
 export async function loadCrew(ports: SetupPorts): Promise<Crew> {
-  const [settings, places, jobs, people, members, full, details, trained] = await Promise.all((['settings', 'places', 'jobs', 'people', 'members', 'person_private', 'member_private', 'member_jobs'] as const).map((table) => ports.list(table)));
+  const [settings, places, jobs, people, members, full, reach, details, pays, trained] = await Promise.all((['settings', 'places', 'jobs', 'people', 'members', 'person_private', 'person_contact', 'member_private', 'member_pay', 'member_jobs'] as const).map((table) => ports.list(table)));
   const [ofPerson, detailOf, jobsOf] = [by(members!, (row) => text(row['person_id'])), new Map(details!.map((row) => [text(row['member_id']), row])), by(trained!, (row) => text(row['member_id']))];
+  const payOf = new Map(pays!.map((row) => [text(row['member_id']), row]));
+  const reachOf = new Map(reach!.map((row) => [text(row['person_id']), row]));
   const fullOf = new Map(full!.map((row) => [text(row['person_id']), row]));
   return {
     settings: settings![0] ?? null,
@@ -79,6 +83,7 @@ export async function loadCrew(ports: SetupPorts): Promise<Crew> {
     people: people!
       .map((row): Person => {
         const own = fullOf.get(String(row['id']));
+        const contact = reachOf.get(String(row['id']));
         const made = momentOf(row['created_at']);
         return {
           id: String(row['id']),
@@ -89,9 +94,11 @@ export async function loadCrew(ports: SetupPorts): Promise<Crew> {
           since: made === null ? null : dayAt('UTC', made),
           detailId: own === undefined ? null : String(own['id']),
           full: text(own?.['full_name']),
-          email: text(own?.['email']),
+          contactId: contact === undefined ? null : String(contact['id']),
+          email: text(contact?.['email']),
           at: (ofPerson.get(String(row['id'])) ?? []).map((member): AtPlace => {
             const detail = detailOf.get(String(member['id']));
+            const pay = payOf.get(String(member['id']));
             return {
               id: String(member['id']),
               placeId: String(member['place_id']),
@@ -102,7 +109,8 @@ export async function loadCrew(ports: SetupPorts): Promise<Crew> {
               agreed: minutesIn(detail?.['hours_week']),
               under18Until: dayIn(detail?.['under_18_until']),
               phone: text(detail?.['phone']),
-              payrollNo: text(detail?.['personnel_no']),
+              payId: pay === undefined ? null : String(pay['id']),
+              payrollNo: text(pay?.['personnel_no']),
               jobs: (jobsOf.get(String(member['id'])) ?? []).map((one) => ({ rowId: String(one['id']), jobId: String(one['job_id']) })),
             };
           }),
@@ -150,7 +158,8 @@ export const addPerson = (ports: SetupPorts, person: NewPerson): Promise<DataRow
   ports.createPerson({
     values: { short_name: person.short, ...(person.userId === undefined || person.userId === null ? {} : { user_id: person.userId }) },
     children: {
-      person_private: [{ values: { full_name: person.full, ...(person.email === undefined || person.email === '' ? {} : { email: person.email }) } }],
+      person_private: [{ values: { full_name: person.full } }],
+      ...(person.email === undefined || person.email === '' ? {} : { person_contact: [{ values: { email: person.email } }] }),
       members: person.at.map((line) => memberNode(person, line)),
     },
   });
@@ -175,9 +184,18 @@ export async function keepDetail(ports: SetupPorts, at: AtPlace, values: Values)
   if (at.detailId === null) await ports.create('member_private', { member_id: key(at.id), ...values });
   else await ports.update('member_private', at.detailId, values);
 }
-export async function keepFull(ports: SetupPorts, person: Person, values: Values): Promise<void> {
-  if (person.detailId === null) await ports.create('person_private', { person_id: key(person.id), full_name: person.short, ...values });
-  else await ports.update('person_private', person.detailId, values);
+export async function keepFull(ports: SetupPorts, person: Person, full: string): Promise<void> {
+  if (person.detailId === null) await ports.create('person_private', { person_id: key(person.id), full_name: full });
+  else await ports.update('person_private', person.detailId, { full_name: full });
+}
+const orNothing = (typed: string): string | null => (typed === '' ? null : typed);
+export async function keepPayrollNo(ports: SetupPorts, at: AtPlace, typed: string): Promise<void> {
+  if (at.payId === null) await ports.create('member_pay', { member_id: key(at.id), personnel_no: orNothing(typed) });
+  else await ports.update('member_pay', at.payId, { personnel_no: orNothing(typed) });
+}
+export async function keepEmail(ports: SetupPorts, person: Person, email: string): Promise<void> {
+  if (person.contactId === null) await ports.create('person_contact', { person_id: key(person.id), email: orNothing(email) });
+  else await ports.update('person_contact', person.contactId, { email: orNothing(email) });
 }
 /** Trained for a job is trained for it at every place. */
 export async function setJob(ports: SetupPorts, person: Person, jobId: string, can: boolean): Promise<void> {
@@ -213,7 +231,7 @@ export async function shiftsAfter(week: WeekPorts, places: readonly Place[], mem
   const weeks = new Map((await week.list('weeks', [{ column: 'id', op: 'in', value: [...new Set(shifts.map((shift) => shift.weekId))] }])).map((row) => [String(row['id']), weekIn(row)]));
   return shifts.flatMap((shift) => (weeks.has(shift.weekId) ? [{ shift, week: weeks.get(shift.weekId)! }] : []));
 }
-const free = async (week: WeekPorts, freed: readonly Freed[]): Promise<void> => {
+const openUp = async (week: WeekPorts, freed: readonly Freed[]): Promise<void> => {
   for (const one of freed) await changeShift(week, one.week, one.shift, { memberId: null });
 };
 
@@ -226,7 +244,7 @@ const free = async (week: WeekPorts, freed: readonly Freed[]): Promise<void> => 
 export async function leave(ports: SetupPorts, week: WeekPorts, crew: Crew, person: Person, day: string, today: string): Promise<number> {
   if (person.leftOn !== day) await ports.update('people', person.id, { left_on: day });
   const freed = await shiftsAfter(week, crew.places, person.at, day);
-  await free(week, freed);
+  await openUp(week, freed);
   if (day < today) await close(ports, person);
   return freed.length;
 }
@@ -242,6 +260,6 @@ export async function isBack(ports: SetupPorts, person: Person, placeIds: readon
 export async function leavePlace(ports: SetupPorts, week: WeekPorts, crew: Crew, at: AtPlace, today: string): Promise<number> {
   const freed = await shiftsAfter(week, crew.places, [at], today);
   await ports.update('members', at.id, { active: false });
-  await free(week, freed);
+  await openUp(week, freed);
   return freed.length;
 }

@@ -7,7 +7,8 @@ import { refusal } from '../shared/refusal.ts';
 import { Meanwhile } from '../week/acts.ts';
 import { refusalOf } from '../week/ports.ts';
 import { loadCrew, type Crew } from './crew.ts';
-import { useSetupPorts, type SetupPorts } from './ports.ts';
+import type { SetupPorts } from './ports.ts';
+import { useSetupPorts } from './use-ports.ts';
 
 export type Saving = 'idle' | 'saving' | 'saved' | 'error';
 /** Saves something and reads again. What went wrong comes back as a sentence, null where nothing did. */

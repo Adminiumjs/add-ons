@@ -284,7 +284,7 @@ interface Tree {
 }
 
 /** The column a child table points at its parent with, as the manifest names it. */
-const VIA: Record<string, string> = { shifts: 'week_id', shift_notes: 'shift_id', busy_lines: 'ask_id', export_lines: 'export_id', members: 'person_id', person_private: 'person_id', member_private: 'member_id', member_jobs: 'member_id' };
+const VIA: Record<string, string> = { shifts: 'week_id', shift_notes: 'shift_id', busy_lines: 'ask_id', export_lines: 'export_id', members: 'person_id', person_private: 'person_id', person_contact: 'person_id', member_private: 'member_id', member_pay: 'member_id', member_jobs: 'member_id' };
 
 function treeWrites(table: string) {
   return {

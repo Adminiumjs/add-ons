@@ -195,7 +195,7 @@ describe.each(ENGINES)('what a rota gives away: %s', (engine) => {
   });
 
   it('a lead reads the last day of somebody at their place, and no other personal detail', async () => {
-    ok(await world.save('person_private', { person_id: crew.people.jon['id'], full_name: 'Jon Berger', note: 'Moves away' }, undefined, crew.pia));
+    ok(await world.save('person_private', { person_id: crew.people.jon['id'], full_name: 'Jon Berger' }, undefined, crew.pia));
     ok(await world.change('people', crew.people.jon['id'], { left_on: '2027-02-28' }, crew.pia));
     const leaves = async (caller: Caller): Promise<unknown[]> => (await world.rows('members', caller)).filter((row) => row['left_on'] !== null).map((row) => [crew.whose([row], 'id')[0], row['left_on']]);
     expect(await leaves(crew.lena)).toEqual([['jon@A', '2027-02-28']]);

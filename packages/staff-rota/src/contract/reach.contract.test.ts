@@ -13,7 +13,7 @@ import { ENGINES, ok, openWorld, until, type Caller, type Reply, type Row, type 
 const DAY = '2026-12-14';
 const ALL: At[] = ['lena@A', 'mia@A', 'jon@A', 'olga@A', 'kai@A', 'kai@B', 'mia@B'];
 const AT_A = ALL.filter((at) => at.endsWith('A')).sort();
-const HUNG = ['taps', 'sheets', 'corrections', 'stints', 'stint_versions', 'availability', 'away', 'member_private'] as const;
+const HUNG = ['taps', 'sheets', 'corrections', 'stints', 'stint_versions', 'availability', 'away', 'member_private', 'member_pay'] as const;
 
 /** Not taken, whatever it was called; and never because of a fault. */
 const refused = (reply: Reply): void => {
@@ -41,6 +41,7 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
       await put('availability', { kind: 'cannot', weekday: 'mon' });
       await put('away', { first_day: '2026-12-28', last_day: '2026-12-30', who: `${at} given` });
       await put('member_private', { phone: '0561 0000', under_18_until: '2027-05-01' });
+      await put('member_pay', { personnel_no: '101' });
     }
   });
   afterAll(async () => world?.close());
@@ -125,7 +126,11 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
   });
 
   it('keeps the personal details from the lead and shows people their own', async () => {
-    await world.make('person_private', { person_id: crew.people.mia['id'], full_name: 'Mia Krause', email: 'mia@early-shift.dev' });
+    await world.make('person_private', { person_id: crew.people.mia['id'], full_name: 'Mia Krause' });
+    await world.make('person_contact', { person_id: crew.people.mia['id'], email: 'mia@early-shift.dev' });
+    expect((await world.rows('person_contact', crew.mia)).length).toBe(1);
+    for (const caller of [crew.jon, crew.kai]) expect(await world.rows('person_contact', caller)).toEqual([]);
+    refused(await crew.pat.send('GET', world.at('person_contact')));
     expect((await world.rows('person_private', crew.mia)).map((one) => one['full_name'])).toEqual(['Mia Krause']);
     expect(await world.rows('person_private', crew.jon)).toEqual([]);
     refused(await crew.lena.send('GET', world.at('person_private')).then(async (reply) => (reply.status === 200 && (reply.body as { data: Row[] }).data.length === 0 ? { ...reply, status: 403 } : reply)));

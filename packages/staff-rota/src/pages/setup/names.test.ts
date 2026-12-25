@@ -6,7 +6,7 @@ import type { Crew, Person } from './crew.ts';
 import { dayTyped } from './dates.ts';
 import { asHours, hoursOf, maybeSame, minutesIn, shortOf } from './names.ts';
 
-const person = (id: string, short: string, full = ''): Person => ({ id, short, userId: null, active: true, leftOn: null, since: null, detailId: null, full, email: '', at: [] });
+const person = (id: string, short: string, full = ''): Person => ({ id, short, userId: null, active: true, leftOn: null, since: null, detailId: null, contactId: null, full, email: '', at: [] });
 const crew = { places: [{ id: '1', name: 'Markt', zone: 'Europe/Berlin', starts: 'mon', contactId: null }, { id: '2', name: 'Weststadt', zone: 'Europe/Berlin', starts: 'mon', contactId: null }], jobs: [{ id: '5', name: 'Counter', order: 1 }], people: [person('9', 'Mia K.', 'Mia Keller')] } satisfies Pick<Crew, 'places' | 'jobs' | 'people'>;
 
 describe('the name everybody reads', () => {

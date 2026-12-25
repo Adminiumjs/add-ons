@@ -446,7 +446,7 @@
           {
             "ref": "numbers_checked",
             "type": "text",
-            "maxLength": 2000,
+            "maxLength": 1000,
             "label": {
               "en-US": "Numbers as they were looked at"
             },
@@ -1423,6 +1423,56 @@
             "rules": {
               "personal": true
             }
+          }
+        ]
+      },
+      {
+        "ref": "person_contact",
+        "label": {
+          "en-US": "How to reach somebody"
+        },
+        "labelPlural": {
+          "en-US": "How to reach somebody"
+        },
+        "belongs": [
+          {
+            "column": "user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "person_id",
+            "type": "fk",
+            "references": "people",
+            "label": {
+              "en-US": "Person"
+            },
+            "unique": true
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "person_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              }
+            }
           },
           {
             "ref": "email",
@@ -1503,18 +1553,6 @@
             }
           },
           {
-            "ref": "personnel_no",
-            "type": "text",
-            "maxLength": 40,
-            "label": {
-              "en-US": "Number for payroll"
-            },
-            "nullable": true,
-            "rules": {
-              "personal": true
-            }
-          },
-          {
             "ref": "hours_week",
             "type": "decimal",
             "scale": 2,
@@ -1534,6 +1572,48 @@
             "type": "date",
             "label": {
               "en-US": "Under 18 until"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          }
+        ]
+      },
+      {
+        "ref": "member_pay",
+        "label": {
+          "en-US": "Number for payroll"
+        },
+        "labelPlural": {
+          "en-US": "Numbers for payroll"
+        },
+        "belongs": [
+          {
+            "via": "member_id"
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "members",
+            "label": {
+              "en-US": "Membership"
+            },
+            "unique": true
+          },
+          {
+            "ref": "personnel_no",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Number for payroll"
             },
             "nullable": true,
             "rules": {
@@ -6263,10 +6343,18 @@
         "table:@person_private:read_pii",
         "table:@person_private:create",
         "table:@person_private:update",
+        "table:@person_contact:read",
+        "table:@person_contact:read_pii",
+        "table:@person_contact:create",
+        "table:@person_contact:update",
         "table:@member_private:read",
         "table:@member_private:read_pii",
         "table:@member_private:create",
         "table:@member_private:update",
+        "table:@member_pay:read",
+        "table:@member_pay:read_pii",
+        "table:@member_pay:create",
+        "table:@member_pay:update",
         "table:@member_jobs:read",
         "table:@member_jobs:create",
         "table:@member_jobs:update",
@@ -6408,6 +6496,8 @@
         "table:@members:read_pii",
         "table:@member_private:read",
         "table:@member_private:read_pii",
+        "table:@member_pay:read",
+        "table:@member_pay:read_pii",
         "table:@member_jobs:read",
         "table:@availability:read",
         "table:@away:read",
@@ -6535,6 +6625,20 @@
           }
         },
         "member_private": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "listedWhile": {
+                "table": "members",
+                "column": "lead",
+                "in": [
+                  true
+                ]
+              }
+            }
+          }
+        },
+        "member_pay": {
           "rows": {
             "read": {
               "reach": "own",
@@ -6946,8 +7050,12 @@
         "table:@members:read_pii",
         "table:@person_private:read",
         "table:@person_private:read_pii",
+        "table:@person_contact:read",
+        "table:@person_contact:read_pii",
         "table:@member_private:read",
         "table:@member_private:read_pii",
+        "table:@member_pay:read",
+        "table:@member_pay:read_pii",
         "table:@member_jobs:read",
         "table:@availability:read",
         "table:@availability:create",
@@ -7012,7 +7120,24 @@
             }
           }
         },
+        "person_contact": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "by": "user_id"
+            }
+          }
+        },
         "member_private": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "member_id",
+              "by": "user_id"
+            }
+          }
+        },
+        "member_pay": {
           "rows": {
             "read": {
               "reach": "own",
@@ -7285,8 +7410,8 @@
         "table:@people:read_pii",
         "table:@person_private:read",
         "table:@person_private:read_pii",
-        "table:@member_private:read",
-        "table:@member_private:read_pii",
+        "table:@member_pay:read",
+        "table:@member_pay:read_pii",
         "table:@stints:read",
         "table:@sheets:read",
         "table:@exports:read",
@@ -7302,19 +7427,6 @@
             "short_name",
             "colour",
             "active"
-          ]
-        },
-        "person_private": {
-          "readable": [
-            "person_id",
-            "full_name"
-          ]
-        },
-        "member_private": {
-          "readable": [
-            "member_id",
-            "personnel_no",
-            "hours_week"
           ]
         },
         "sheets": {

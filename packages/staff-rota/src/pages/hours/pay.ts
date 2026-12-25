@@ -42,11 +42,11 @@ const sentIn = (row: DataRow): SentLine => ({ fileId: String(row['export_id']), 
 
 /** Whether this reader sees weeks nobody has approved: a planner does, payroll does not. */
 export async function loadPay(ports: Pick<FilePorts, 'list'>, range: Range, now: number, planner: boolean): Promise<PayRead> {
-  const [places, people, full, details, fileRows, lineRows, sheetRows] = await Promise.all([
+  const [places, people, full, pays, fileRows, lineRows, sheetRows] = await Promise.all([
     ports.list('places'),
     ports.list('people'),
     ports.list('person_private'),
-    ports.list('member_private'),
+    ports.list('member_pay'),
     ports.list('exports'),
     ports.list('export_lines', [{ column: 'day', op: 'gte', value: range.from }, { column: 'day', op: 'lte', value: range.to }]),
     ports.list('sheets', [{ column: 'from_day', op: 'lte', value: range.to }, { column: 'to_day', op: 'gte', value: range.from }, { column: 'state', op: 'in', value: planner ? ['open', 'approved', 'changed'] : ['approved', 'changed'] }]),
@@ -64,7 +64,7 @@ export async function loadPay(ports: Pick<FilePorts, 'list'>, range: Range, now:
   const names = new Map(
     people.map((row) => {
       const id = String(row['id']);
-      const numbers = [...new Set(details.filter((one) => personOf.get(String(one['member_id'])) === id).sort((a, b) => Number(a['member_id']) - Number(b['member_id'])).map((one) => words(one['personnel_no']).trim()).filter((one) => one !== ''))];
+      const numbers = [...new Set(pays.filter((one) => personOf.get(String(one['member_id'])) === id).sort((a, b) => Number(a['member_id']) - Number(b['member_id'])).map((one) => words(one['personnel_no']).trim()).filter((one) => one !== ''))];
       return [id, { name: words(full.find((one) => String(one['person_id']) === id)?.['full_name']) || words(row['short_name']), staffNumber: numbers[0] ?? '', numbers }] as const;
     }),
   );

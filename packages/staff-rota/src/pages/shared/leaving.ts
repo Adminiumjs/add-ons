@@ -3,9 +3,7 @@
  * runs in an add-on. So the first page a planner opens after it takes the
  * places and the account away: "Week" and "People", those they open most.
  */
-import { useEffect, useRef } from 'react';
-
-import { useWrite, type DataValue } from './host.ts';
+import type { DataValue } from './host.ts';
 
 export interface Leaver {
   personId: string;
@@ -25,21 +23,4 @@ export function leaversIn(members: readonly { id: string; personId: string; acti
   const out = new Map<string, string[]>();
   for (const one of members) if (one.active && one.leftOn !== null && one.leftOn < today) out.set(one.personId, [...(out.get(one.personId) ?? []), one.id]);
   return [...out].map(([personId, ids]) => ({ personId, members: ids }));
-}
-
-/** Takes away what has ended, once, and says nothing: "People" names them. A failure is tried again the next time. */
-export function useLeavers(leavers: readonly Leaver[], after: () => void): void {
-  const [members, people] = [useWrite('members'), useWrite('people')];
-  const begun = useRef(false);
-  const latest = useRef({ members, people, after });
-  latest.current = { members, people, after };
-  useEffect(() => {
-    if (leavers.length === 0 || begun.current) return;
-    begun.current = true;
-    void (async () => {
-      const now = latest.current;
-      for (const one of leavers) await letGo({ members: (key, values) => now.members.update(key, values), people: (key, values) => now.people.update(key, values) }, one);
-      now.after();
-    })().catch(() => undefined);
-  }, [leavers]);
 }

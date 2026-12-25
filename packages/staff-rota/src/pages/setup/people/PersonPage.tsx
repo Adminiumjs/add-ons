@@ -10,7 +10,7 @@ import { spanIn } from '../../hours/say.ts';
 import { Banner } from '../../week/parts.tsx';
 import { usePorts as useWeekPorts } from '../../week/use-ports.ts';
 import { hm } from '../../week/when.ts';
-import { addToPlace, here, isBack, jobsOf, keepDetail, keepFull, leave, leavePlace, setJob, shiftsAfter, under18Until, type AtPlace, type Crew, type Freed, type Person } from '../crew.ts';
+import { addToPlace, here, isBack, jobsOf, keepDetail, keepEmail, keepFull, keepPayrollNo, leave, leavePlace, setJob, shiftsAfter, under18Until, type AtPlace, type Crew, type Freed, type Person } from '../crew.ts';
 import { asHours, hoursOf } from '../names.ts';
 import { Chip, Field, PickSome, Saved, SavingWord } from '../parts.tsx';
 import type { SetupPorts, Values } from '../ports.ts';
@@ -127,7 +127,7 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
                 {crew.jobs.length === 0 ? <p className="srh-mut">{t('setup.noJobs', 'There are no jobs yet. A new one is made with a new person, or under Jobs.')}</p> : null}
                 {crew.jobs.map((job) => (
                   <label key={job.id} className="srw-check" style={{ minHeight: 36 }}>
-                    <input type="checkbox" checked={trained.has(job.id)} disabled={read.busy || at.length === 0} onChange={(event) => loud((to) => setJob(to, person, job.id, event.target.checked))} />
+                    <input type="checkbox" checked={trained.has(job.id)} disabled={read.busy || at.length === 0} onChange={() => loud((to) => setJob(to, person, job.id, !trained.has(job.id)))} />
                     {job.name}
                   </label>
                 ))}
@@ -138,8 +138,8 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
           <div className="srs-stack" style={{ gap: 16 }}>
             <section className="srh-card pad srs-stack" data-part="planners">
               <h3 className="srh-h2">{t('setup.planners', 'Only planners and the pay office see this')}</h3>
-              <Saved label={t('setup.full', 'Full name')} value={person.full} width={260} max={120} check={(typed) => (typed.trim() === '' ? t('setup.new.noName', 'Type a name.') : null)} onSave={(typed) => save((to) => keepFull(to, person, { full_name: typed }))} />
-              <Saved label={t('setup.email', 'E-mail')} type="email" value={person.email} width={260} max={254} hint={t('setup.email.hint', 'Planners only: the pay office does not see it.')} check={(typed) => (typed.trim() === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed.trim()) ? null : t('setup.badMail', 'This is no e-mail address.'))} onSave={(typed) => save((to) => keepFull(to, person, { email: typed === '' ? null : typed }))} />
+              <Saved label={t('setup.full', 'Full name')} value={person.full} width={260} max={120} check={(typed) => (typed.trim() === '' ? t('setup.new.noName', 'Type a name.') : null)} onSave={(typed) => save((to) => keepFull(to, person, typed))} />
+              <Saved label={t('setup.email', 'E-mail')} type="email" value={person.email} width={260} max={254} hint={t('setup.email.hint', 'Planners only: the pay office does not see it.')} check={(typed) => (typed.trim() === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed.trim()) ? null : t('setup.badMail', 'This is no e-mail address.'))} onSave={(typed) => save((to) => keepEmail(to, person, typed))} />
             </section>
             <section className="srh-card pad srs-stack" data-part="leads">
               <div>
@@ -152,10 +152,10 @@ function One({ t, read, crew, person, speak }: OneProps): ReactNode {
                   <span className="name">{placeOf(one.placeId)}</span>
                   <Saved label={t('setup.hours', 'Agreed hours')} spoken={t('setup.hours.at', 'Agreed hours a week, {place}', { place: placeOf(one.placeId) })} value={one.agreed === null ? '' : hm(one.agreed)} mono width={100} placeholder="0:00" check={hoursBad} onSave={(typed) => detail(one, { hours_week: typed === '' ? null : asHours(hoursOf(typed) || 0) })} />
                   <Saved label={t('setup.staffNo', 'Staff number')} spoken={t('setup.staffNo.at', 'Staff number, {place}', { place: placeOf(one.placeId) })} value={one.staffNo === null ? '' : String(one.staffNo)} mono width={105} max={6} check={numberBad(one)} onSave={(typed) => save((to) => to.update('members', one.id, { staff_no: typed === '' ? null : Number(typed) }))} />
-                  <Saved label={t('setup.payrollNo', 'Number for payroll')} spoken={t('setup.payrollNo.at', 'Number for payroll, {place}', { place: placeOf(one.placeId) })} value={one.payrollNo} mono width={135} max={40} onSave={(typed) => detail(one, { personnel_no: typed === '' ? null : typed })} />
+                  <Saved label={t('setup.payrollNo', 'Number for payroll')} spoken={t('setup.payrollNo.at', 'Number for payroll, {place}', { place: placeOf(one.placeId) })} value={one.payrollNo} mono width={135} max={40} onSave={(typed) => save((to) => keepPayrollNo(to, one, typed))} />
                   <Saved label={t('setup.phone', 'Phone')} spoken={t('setup.phone.at', 'Phone, {place}', { place: placeOf(one.placeId) })} type="tel" value={one.phone} width={160} max={40} onSave={(typed) => detail(one, { phone: typed === '' ? null : typed })} />
                   <label className="srw-check">
-                    <input type="checkbox" checked={one.lead} disabled={read.busy} onChange={(event) => loud((to) => to.update('members', one.id, { lead: event.target.checked }))} />
+                    <input type="checkbox" checked={one.lead} disabled={read.busy} onChange={() => loud((to) => to.update('members', one.id, { lead: !one.lead }))} />
                     {t('setup.leadsPlace', 'Leads this place')}
                   </label>
                   <span className="srh-grow" />

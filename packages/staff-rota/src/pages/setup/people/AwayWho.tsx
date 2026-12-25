@@ -1,49 +1,18 @@
 /** Absences of somebody nobody here is linked to yet: say who it is once, and the rows are theirs, now and from then on. */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
-import { Combobox, useLocaleTag, type AddOnTranslate, type DataRow, type DataValue } from '../../shared/host.ts';
+import { Combobox, useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
 import { useSaid } from '../../shared/PageFrame.tsx';
 import { PEOPLE } from '../../shared/paths.ts';
 import { dayIn } from '../../../shared/time.ts';
 import { Btn } from '../../hours/parts.tsx';
 import { spanIn } from '../../hours/say.ts';
 import { Banner } from '../../week/parts.tsx';
-import { here, key, type Person } from '../crew.ts';
+import { here } from '../crew.ts';
 import { maybeSame, shortOf } from '../names.ts';
-import type { SetupPorts } from '../ports.ts';
 import { useCrew } from '../use-crew.ts';
+import { itIs, unknownAway, type Unknown } from './away.ts';
 import { SetupFrame } from './frame.tsx';
-
-interface Unknown {
-  key: string;
-  who: string;
-  table: string | null;
-  row: string | null;
-  rows: readonly DataRow[];
-}
-const text = (value: unknown): string | null => (value === null || value === undefined || value === '' ? null : String(value));
-
-export async function unknownAway(ports: Pick<SetupPorts, 'list'>): Promise<readonly Unknown[]> {
-  const out = new Map<string, Unknown>();
-  for (const row of await ports.list('away', [{ column: 'member_id', op: 'empty' }, { column: 'state', op: 'eq', value: 'active' }])) {
-    const [table, source, who] = [text(row['person_table']), text(row['person_row']), text(row['who']) ?? ''];
-    const at = JSON.stringify([table, source, source === null ? who : '']);
-    const had = out.get(at);
-    out.set(at, { key: at, who: had?.who || who, table, row: source, rows: [...(had?.rows ?? []), row] });
-  }
-  return [...out.values()].sort((a, b) => a.who.localeCompare(b.who));
-}
-
-/** The rows become the person's at every place they work, and the link is kept, so that the next absence finds its way alone. */
-export async function itIs(ports: SetupPorts, unknown: Unknown, person: Person): Promise<void> {
-  const [first, ...more] = here(person);
-  if (first === undefined) return;
-  for (const row of unknown.rows) {
-    for (const at of more) await ports.create('away', { member_id: key(at.id), ...(Object.fromEntries(['first_day', 'last_day', 'first_part', 'last_part'].map((column) => [column, (row[column] ?? null) as DataValue]))) });
-    await ports.update('away', String(row['id']), { member_id: key(first.id) });
-  }
-  if (unknown.table !== null && unknown.row !== null) await ports.update('people', person.id, { source_table: unknown.table, source_row: unknown.row });
-}
 
 export function AwayWho({ t }: { t: AddOnTranslate }): ReactNode {
   const read = useCrew(t);

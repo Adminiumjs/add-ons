@@ -89,10 +89,37 @@ const personPrivate: Doc = {
     fk('person_id', 'Person', 'people', { unique: true }),
     account('user_id', 'Account', follows('person_id', 'user_id')),
     text('full_name', 'Full name', 120, { rules: { personal: true } }),
+  ],
+};
+
+/**
+ * How to reach somebody, and what a planner notes of them. A table of its
+ * own, because columns add up over roles: whoever does the payroll reads
+ * every full name, and works here too, so that their two roles together
+ * would read every address that stood beside it. The number for payroll has
+ * its own table for the same reason: nobody reads a phone number with it.
+ */
+const personContact: Doc = {
+  ref: 'person_contact',
+  label: words('How to reach somebody'),
+  labelPlural: words('How to reach somebody'),
+  belongs: [{ column: 'user_id', identity: true }],
+  columns: [
+    pk,
+    fk('person_id', 'Person', 'people', { unique: true }),
+    account('user_id', 'Account', follows('person_id', 'user_id')),
     text('email', 'Email', 254, { ...empty, rules: { ...personal, normalize: 'email', validation: { format: 'email' } } }),
     date('started_on', 'Started on', empty),
     text('note', 'Note', 500, { ...empty, rules: personal }),
   ],
+};
+
+const memberPay: Doc = {
+  ref: 'member_pay',
+  label: words('Number for payroll'),
+  labelPlural: words('Numbers for payroll'),
+  belongs: [{ via: 'member_id' }],
+  columns: [pk, fk('member_id', 'Membership', 'members', { unique: true }), text('personnel_no', 'Number for payroll', 40, { ...empty, rules: personal })],
 };
 
 const memberPrivate: Doc = {
@@ -104,7 +131,6 @@ const memberPrivate: Doc = {
     pk,
     fk('member_id', 'Membership', 'members', { unique: true }),
     text('phone', 'Phone', 40, { ...empty, rules: personal }),
-    text('personnel_no', 'Number for payroll', 40, { ...empty, rules: personal }),
     { ref: 'hours_week', type: 'decimal', scale: 2, nullable: true, label: words('Agreed hours a week'), rules: { validation: { min: 0, max: 168 } } },
     // The day somebody turns 18, and no birth date: it is all a warning needs.
     date('under_18_until', 'Under 18 until', { ...empty, rules: personal }),
@@ -170,4 +196,4 @@ const away: Doc = {
   ],
 };
 
-export const PEOPLE: readonly Doc[] = [people, members, personPrivate, memberPrivate, memberJobs, availability, away];
+export const PEOPLE: readonly Doc[] = [people, members, personPrivate, personContact, memberPrivate, memberPay, memberJobs, availability, away];

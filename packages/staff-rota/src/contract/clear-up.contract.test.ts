@@ -120,7 +120,7 @@ describe.each(ENGINES)('the hours somebody is paid by: %s', (engine) => {
     world = await openWorld({ engine, file: 18, now: NOW });
     crew = await crewOf(world);
     ports = { pia: portsOf(world, crew.pia), pat: portsOf(world, crew.pat), lena: portsOf(world, crew.lena), kai: portsOf(world, crew.kai), mia: portsOf(world, crew.mia), jon: portsOf(world, crew.jon) };
-    for (const [at, personnel_no] of [['jon@A', '102'], ['mia@A', '103'], ['olga@A', '104'], ['lena@A', '101']] as const) expect((await world.save('member_private', { member_id: crew.id(at), personnel_no }, undefined, crew.pia)).status).toBe(201);
+    for (const [at, personnel_no] of [['jon@A', '102'], ['mia@A', '103'], ['olga@A', '104'], ['lena@A', '101']] as const) expect((await world.save('member_pay', { member_id: crew.id(at), personnel_no }, undefined, crew.pia)).status).toBe(201);
     expect((await world.save('person_private', { person_id: crew.people.olga['id'], full_name: '=Olga;+Sommer' }, undefined, crew.pia)).status).toBe(201);
     for (const [at, kind, when] of [
       ['jon@A', 'in', '2027-03-22 08:00'], ['jon@A', 'break', '2027-03-22 12:00'], ['jon@A', 'back', '2027-03-22 12:30'], ['jon@A', 'out', '2027-03-22 16:30'],

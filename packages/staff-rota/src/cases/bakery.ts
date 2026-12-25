@@ -25,7 +25,7 @@ export interface Bakery {
   sheet: (name: string, from: string) => Row;
 }
 
-const TABLES = ['settings', 'places', 'people', 'person_private', 'members', 'member_private', 'jobs', 'weeks', 'week_private', 'shifts', 'taps', 'stints', 'stint_versions', 'corrections', 'sheets', 'exports', 'export_lines'];
+const TABLES = ['settings', 'places', 'people', 'person_private', 'members', 'member_private', 'member_pay', 'jobs', 'weeks', 'week_private', 'shifts', 'taps', 'stints', 'stint_versions', 'corrections', 'sheets', 'exports', 'export_lines'];
 const PEOPLE: readonly (readonly [name: string, places: readonly ('A' | 'B')[], user: string | null, agreed: number])[] = [
   ['Lena H.', ['A'], 'u-lena', 40],
   ['Mia K.', ['A', 'B'], 'u-mia', 14],
@@ -57,7 +57,8 @@ export async function emptyBakery(built: PostingRowsProvider): Promise<Bakery> {
       const id = Number(member[place]);
       who[place === 'A' || places.length === 1 ? name : `${name}@B`] = id;
       Object.assign(little.all('members').find((row) => row['id'] === id)!, { short_name: name, user_id: user, lead: name === 'Lena H.' || name === 'Kai B.', active: true });
-      little.all('member_private').push({ id, member_id: id, hours_week: place === 'A' ? agreed : 6, personnel_no: String(101 + index), under_18_until: null });
+      little.all('member_private').push({ id, member_id: id, hours_week: place === 'A' ? agreed : 6, under_18_until: null });
+      little.all('member_pay').push({ id, member_id: id, personnel_no: String(101 + index) });
     }
     little.all('person_private').push({ id: index + 1, person_id: index + 1, full_name: FULL[name] ?? name });
   }

@@ -9,9 +9,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Warning } from '../../rules/index.ts';
 import { addDays, dayBegins, weekOf } from '../../shared/time.ts';
 import { useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../shared/host.ts';
-import { leaversIn, useLeavers } from '../shared/leaving.ts';
+import { leaversIn } from '../shared/leaving.ts';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { SETTINGS, SHIFT_TEMPLATES, under, WEEK } from '../shared/paths.ts';
+import { useLeavers } from '../shared/use-leavers.ts';
 import { addShift, changeShift, copyWeek, dayOfMoment, draftOf, emptyWeek, noteOf, offerShift, passWarnings, saveNote, takeAway, type Draft, type Edit } from './acts.ts';
 import { useBusy } from './busy.ts';
 import { candidatesFor, differencesIn, gapsIn, isKnown, memberOf, warningsIn } from './check.ts';
