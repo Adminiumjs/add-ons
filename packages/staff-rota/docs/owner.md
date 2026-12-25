@@ -60,7 +60,7 @@ one list each morning of what waits for them, and none when nothing waits.
   always come.
 
 For any of this Adminium needs a mail account. You find what went out, and what
-could not go out, under *Messages*.
+could not go out, under *Settings*, *Messages*.
 
 ## What is kept
 

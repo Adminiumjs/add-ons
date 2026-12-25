@@ -1,7 +1,9 @@
 /** THE BAKERY ON STAGE: the sample in a small Adminium in memory, and the four people a visitor can be. */
 import { buildSample } from '../sample/bundle.ts';
 import { resolveSample, type Rows } from '../sample/resolve.ts';
-import { CLEAR_UP, HOURS, ME, OLD_HOURS, PAY_FILE, PEOPLE, REQUESTS, SETTINGS, TABLETS, WEEK } from '../src/pages/shared/paths.ts';
+import { SCREENS } from '../src/manifest/pages.ts';
+import { ROLES } from '../src/manifest/roles.ts';
+import { CLEAR_UP, ME, PAY_FILE, WEEK } from '../src/pages/shared/paths.ts';
 import { addDays, dayAt, weekOf } from '../src/shared/time.ts';
 import { Kernel, type Row, type Who } from './kernel.ts';
 
@@ -10,12 +12,21 @@ export interface Visitor extends Who {
   name: string;
   pages: readonly string[];
 }
+const refOf = (path: string): string => path.split('/')[3] ?? '';
+/** Whether one of these roles opens a page, as the manifest gives it to them. */
+export const opens = (roles: readonly string[], path: string): boolean => ROLES.some((role) => roles.includes(String(role['key'])) && (role['permissions'] as string[]).includes(`page:@${path.startsWith('/p/') ? path.slice(3) : refOf(path)}:view`));
+/** The menu somebody with these roles has: what is on the rail, in its order. */
+const menuOf = (roles: readonly string[]): string[] =>
+  SCREENS.filter((one) => one['nav'] !== undefined)
+    .map((one) => `/add-ons/staff-rota/${String(one['ref'])}`)
+    .filter((path) => opens(roles, path));
+const visitor = (id: string, name: string, ...roles: string[]): Visitor => ({ id, name, roles, pages: menuOf(roles) });
 export const VISITORS: Readonly<Record<Part, Visitor>> = {
-  planner: { id: 'u-selin', name: 'Selin', roles: ['planner'], pages: [WEEK, REQUESTS, CLEAR_UP, HOURS, PAY_FILE, PEOPLE, TABLETS, SETTINGS, OLD_HOURS] },
+  planner: visitor('u-selin', 'Selin', 'planner'),
   // She works there herself, as most leads do.
-  lead: { id: 'u-lena', name: 'Lena', roles: ['staff', 'lead'], pages: [WEEK, REQUESTS, CLEAR_UP, HOURS, TABLETS, ME] },
-  staff: { id: 'u-jon', name: 'Jon', roles: ['staff'], pages: [ME] },
-  payroll: { id: 'u-pat', name: 'Pat', roles: ['payroll'], pages: [HOURS, PAY_FILE] },
+  lead: visitor('u-lena', 'Lena', 'staff', 'lead'),
+  staff: visitor('u-jon', 'Jon', 'staff'),
+  payroll: visitor('u-pat', 'Pat', 'payroll'),
 };
 export const PARTS = Object.keys(VISITORS) as readonly Part[];
 
@@ -51,7 +62,6 @@ export class Stage {
     // Whoever has an address signs in here as well. The others are the reason for a shared tablet.
     const written = new Set(rows['person_contact']!.filter((one) => one['email'] !== undefined).map((one) => one['person_id']));
     for (const row of rows['people']!) if (written.has(row['id']!)) row['user_id'] = accountOf(String(row['short_name']));
-    Object.assign(rows['settings']![0]!, { numbers_checked_by: VISITORS.planner.id });
     // The clock of whoever is there says what their stay says: somebody is on a break as it opens.
     for (const stay of rows['stints']!.filter((one) => one['state'] === 'running')) {
       const member = rows['members']!.find((one) => one['id'] === stay['member_id'])!;

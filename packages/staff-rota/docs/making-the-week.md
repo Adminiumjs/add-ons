@@ -19,18 +19,18 @@ A mark means: look here. Too little rest between two shifts, a long day, seven
 days in a row, no training for the job, somebody under 18 too late in the
 evening. Open it and you read what it is and which number it is held against.
 
-You decide. If it is fine this once, press **I know** and write why. That stays
-with the week, with your name.
+You decide. If it is fine this once, press **I know**. That stays with the week,
+with your name.
 
 The numbers come from *Settings*. They are a suggestion and no legal advice.
 
 ## Publish
 
 **Publish** shows you once more what is marked, what is open and who has no
-account. Then everybody with an account and a shift gets one mail.
+account. Then everybody with a mail address and a shift gets one mail.
 
-Tell the others yourself, or print the week. The page names them, and *Messages*
-shows everybody who has no mail address.
+Tell the others yourself, or print the week. The page names them, and *Messages*,
+under *Settings*, shows everybody who has no mail address.
 
 ## Change a week that is out
 

@@ -13,7 +13,7 @@ export const said: Said = {
   week: { subject: '您從 {{week.week_of.day_month}}開始的一週已發布', heading: '{{week.place.name}}：從 {{week.week_of.day_month}}開始的一週已發布', text: '其中有您的班次。', open: '仍有空缺' },
   changed: { subject: '您的班次有異動', heading: '您的班次有所異動', text: '請重新查看您的一週安排，不要再照舊的來。其他班次維持不變。' },
   changedSoon: { subject: '今天或明天：您的班次有異動', heading: '您接下來幾小時內的一個班次有異動', text: '請現在就查看。' },
-  open: { subject: '{{place.name}}有一個空缺班次', heading: '{{place.name}}還缺人', text: '這是您受過訓練的工作。如果時間合適，請表示您願意接。由負責人決定給誰。' },
+  open: { subject: '{{place.name}}有一個空班', heading: '{{place.name}}還缺人', text: '這是您受過訓練的工作。如果時間合適，請表示您願意接。由負責人決定給誰。' },
   swap: { subject: '有人想和您換班', heading: '您願意換班嗎？', text: '在您和負責人都同意之前，什麼都不會改變。' },
   decide: { subject: '有一個關於班次的申請等您處理', heading: '關於 {{shift.day.day_month}}班次的申請', text: '有人想接班、讓班或換班，正在等您同意或拒絕。' },
   yes: { subject: '您的申請：同意', heading: '負責人同意了', text: '這涉及您想接、想讓或想換的一個班次。' },

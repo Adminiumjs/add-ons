@@ -1,13 +1,13 @@
 /** Around the pages: who the visitor is, five things to try, and the menu each person has. */
 import { Component, Suspense, useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 
-import { JOBS, PLACES, SHIFT_TEMPLATES } from '../src/pages/shared/paths.ts';
+import { JOBS, MESSAGES, PLACES, SHIFT_TEMPLATES } from '../src/pages/shared/paths.ts';
 import { TABLES } from '../src/manifest/index.ts';
 import { SCREENS } from '../src/manifest/pages.ts';
 import type { Doc } from '../src/manifest/words.ts';
 import { go, goBack, setState, useDemo } from './host.tsx';
 import type { Page } from './pages.ts';
-import { PARTS, STEPS, VISITORS, WHERE, type Part, type Stage, type Step } from './stage.ts';
+import { opens, PARTS, STEPS, VISITORS, WHERE, type Part, type Stage, type Step } from './stage.ts';
 import { sectionTags } from './tags.ts';
 import { WORDS, type Words } from './words.ts';
 import manifestWords from './titles.ts';
@@ -24,6 +24,7 @@ const LISTS: Readonly<Record<string, { table: string; columns: readonly string[]
   [PLACES]: { table: 'places', columns: ['name', 'week_starts'] },
   [JOBS]: { table: 'jobs', columns: ['name'] },
   [SHIFT_TEMPLATES]: { table: 'shift_templates', columns: ['name', 'starts', 'ends', 'break_minutes'] },
+  [MESSAGES]: { table: 'messages', columns: ['kind', 'person_id', 'status'] },
 };
 function List({ stage, path, words }: { stage: Stage; path: string; words: Words }): ReactNode {
   const { table, columns } = LISTS[path]!;
@@ -123,7 +124,7 @@ export function App({ stage, pages }: { stage: Stage; pages: Readonly<Record<str
     be('planner');
   };
   const Shown = pages[refOf(path)] as ComponentType | undefined;
-  const allowed = VISITORS[part].pages.some((one) => refOf(one) === refOf(path));
+  const allowed = opens(VISITORS[part].roles, path);
   const tags = Object.keys(WORDS).filter((tag) => sectionTags.all().includes(tag));
   return (
     <>
@@ -185,7 +186,7 @@ export function App({ stage, pages }: { stage: Stage; pages: Readonly<Record<str
         )}
         <main>
           <Kept key={`${String(turn)} ${part} ${locale} ${path}`} words={words}>
-            <Suspense fallback={<div className="dk-skeleton" style={{ height: 120 }} />}>{LISTS[path] !== undefined ? <List stage={stage} path={path} words={words} /> : Shown === undefined || !allowed ? <Nothing words={words} /> : <Shown />}</Suspense>
+            <Suspense fallback={<div className="dk-skeleton" style={{ height: 120 }} />}>{!allowed ? <Nothing words={words} /> : LISTS[path] !== undefined ? <List stage={stage} path={path} words={words} /> : Shown === undefined ? <Nothing words={words} /> : <Shown />}</Suspense>
           </Kept>
         </main>
       </div>

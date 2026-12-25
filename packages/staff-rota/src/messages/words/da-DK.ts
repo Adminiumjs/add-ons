@@ -3,13 +3,13 @@ import type { Said } from './shape.ts';
 const pages = { me: 'Mine vagter', requests: 'Anmodninger', clearUp: 'Skal afklares', payFile: 'Lønfil' };
 export const said: Said = {
   pages,
-  look: `Åbn Adminium, og vælg “${pages.me}”.`,
-  lookRequests: `Åbn Adminium, og vælg “${pages.requests}”.`,
-  lookClearUp: `Åbn Adminium, og vælg “${pages.clearUp}”.`,
-  lookPayFile: `Åbn Adminium, og vælg “${pages.payFile}”.`,
+  look: `Åbn Adminium, og vælg ”${pages.me}”.`,
+  lookRequests: `Åbn Adminium, og vælg ”${pages.requests}”.`,
+  lookClearUp: `Åbn Adminium, og vælg ”${pages.clearUp}”.`,
+  lookPayFile: `Åbn Adminium, og vælg ”${pages.payFile}”.`,
   paper: 'Din leder har dine vagter til dig på papir.',
   askLead: 'Tal med din leder om det.',
-  enough: `Kan du undvære den slags mails? Slå dem fra i Adminium under “${pages.me}” på siden om dig.`,
+  enough: `Kan du undvære den slags mails? Slå dem fra i Adminium under ”${pages.me}” på siden om dig.`,
   week: { subject: 'Din uge fra {{week.week_of.day_month}} er ude', heading: 'Ugen fra {{week.week_of.day_month}} i {{week.place.name}} er ude', text: 'Du har vagter i den.', open: 'Stadig ledig' },
   changed: { subject: 'Dine vagter er ændret', heading: 'Noget ved dine vagter er ændret', text: 'Se på din uge igen, før du går efter den gamle. Alt andet er, som det var.' },
   changedSoon: { subject: 'I dag eller i morgen: din vagt er ændret', heading: 'En af dine vagter i de næste timer er ændret', text: 'Se på den nu.' },
