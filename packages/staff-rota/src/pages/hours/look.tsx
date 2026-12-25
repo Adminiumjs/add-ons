@@ -71,6 +71,7 @@ const CSS = `
 .srh tbody th,.srh tbody td{border-top:1px solid var(--border)}
 .srh tr.sum>*{background:var(--surface-2);font-weight:700;border-top-color:var(--border-strong)}
 .srh .srh-end{text-align:end;white-space:nowrap}
+.srh tr.under td{border-top:0;padding-top:0}
 .srh-name{display:inline-flex}
 .srh-name a{display:inline-flex;align-items:center;gap:10px;color:var(--fg);font-weight:700;text-decoration:none;text-underline-offset:3px;min-height:36px}
 .srh-under{padding-inline-start:38px}
@@ -85,7 +86,8 @@ const CSS = `
 .srh.mid .srh-notes{padding-inline-start:110px}
 .srh-notes p{display:flex;gap:7px;align-items:flex-start}.srh-notes p>svg{flex:none;margin-top:3px}
 .srh-old{display:grid;gap:4px;padding:10px 14px;border-radius:10px;background:var(--surface-2)}
-.srh-old p{display:block}
+.srh-old p,.srh-notes form p{display:block}
+.srh-days .srw-icon{border:1px solid var(--border-strong)}
 .srh s{text-decoration-thickness:1px;text-decoration-color:var(--fg-muted)}
 .srh-foot{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border-strong);background:var(--surface-2);padding:13px 18px}
 .srh-search{width:220px}

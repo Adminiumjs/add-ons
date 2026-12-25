@@ -4,7 +4,7 @@
  * nobody has a question about is approved with one press; nobody approves
  * their own; hours that change afterwards say so, with what they were.
  */
-import { useCallback, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useState, type ReactNode } from 'react';
 
 import { addDays, dayAt, weekOf } from '../../../shared/time.ts';
 import { Link, useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../../shared/host.ts';
@@ -128,8 +128,9 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
     const day = dayIn(setUp, now);
     const pieces = piecesIn(setUp, places, day, read.data, now);
     const all = withoutQuestions(pieces);
-    const small = width < 760;
+    const small = width < 680;
     const narrow = width < 960;
+    const tight = width < 780;
 
     const stateOf = (line: Line): ReactNode => {
       const own = line.standing === 'own' || (line.standing === 'changed' && !line.can);
@@ -265,7 +266,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
       const named = all.filter((line) => wanted === '' || line.member.name.toLocaleLowerCase(locale).includes(wanted));
       const found = named.length > MANY ? [...named.filter(wantsLook), ...named.filter((line) => !wantsLook(line))] : named;
       const nobody = idle.length === piece.lines.length;
-      const long = piece.lines.length > MANY;
+      const long = piece.lines.length - (idleShown[key] ? 0 : idle.length) > MANY;
       const rows = long ? found.slice(0, many[key] ?? AT_ONCE) : found;
       const head = (
         <>
@@ -350,12 +351,12 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
                 <thead>
                   <tr>
                     <th scope="col">{t('hours.head.name', 'Name')}</th>
-                    <th scope="col" className="srh-end" style={{ width: narrow ? 84 : 100 }}>{t('hours.sum.planned', 'Planned')}</th>
-                    <th scope="col" className="srh-end" style={{ width: narrow ? 84 : 100 }}>{t('hours.head.worked', 'Worked')}</th>
-                    <th scope="col" className="srh-end" style={{ width: narrow ? 92 : 104 }}>{t('hours.head.difference', 'Difference')}</th>
-                    <th scope="col" className="srh-end" style={{ width: narrow ? 72 : 90 }}>{t('hours.break', 'Break')}</th>
-                    <th scope="col" style={{ width: narrow ? 170 : 270 }}>{t('hours.head.state', 'State')}</th>
-                    <th scope="col" style={{ width: narrow ? 124 : 170 }}>
+                    <th scope="col" className="srh-end" style={{ width: tight ? 66 : narrow ? 84 : 100 }}>{t('hours.sum.planned', 'Planned')}</th>
+                    <th scope="col" className="srh-end" style={{ width: tight ? 66 : narrow ? 84 : 100 }}>{t('hours.head.worked', 'Worked')}</th>
+                    <th scope="col" className="srh-end" style={{ width: tight ? 78 : narrow ? 92 : 104 }}>{t('hours.head.difference', 'Difference')}</th>
+                    <th scope="col" className="srh-end" style={{ width: tight ? 52 : narrow ? 72 : 90 }}>{t('hours.break', 'Break')}</th>
+                    <th scope="col" style={{ width: tight ? 120 : narrow ? 170 : 270 }}>{t('hours.head.state', 'State')}</th>
+                    <th scope="col" style={{ width: tight ? 136 : narrow ? 124 : 170 }}>
                       <span className="sr-only">{t('hours.head.act', 'To do')}</span>
                     </th>
                   </tr>
@@ -363,11 +364,14 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
                 <tbody>
                   {rows.map((line) => {
                     const { planned, worked, difference, pause } = figures(line);
+                    const under = underOf(piece, line);
+                    // Where there is little room, what changed has a row of its own under the figures.
                     return (
-                      <tr key={line.key} data-part="line" data-name={line.member.name}>
+                      <Fragment key={line.key}>
+                      <tr data-part="line" data-name={line.member.name}>
                         <th scope="row">
                           {nameOf(line)}
-                          {underOf(piece, line)}
+                          {tight ? null : under}
                         </th>
                         <td className="srh-end">{planned}</td>
                         <td className="srh-end">{worked}</td>
@@ -376,6 +380,12 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
                         <td>{stateOf(line)}</td>
                         <td className="srh-end">{actOf(line)}</td>
                       </tr>
+                      {!tight || under === null ? null : (
+                        <tr className="under">
+                          <td colSpan={7}>{under}</td>
+                        </tr>
+                      )}
+                      </Fragment>
                     );
                   })}
                   <tr className="sum">

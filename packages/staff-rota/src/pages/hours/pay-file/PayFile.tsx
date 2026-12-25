@@ -112,8 +112,8 @@ export function PayFile({ t }: { t: AddOnTranslate }): ReactNode {
     const at = (line: FileLine, moment: number): string => clockAt(names.zone(line.placeId), moment);
     const zone = people.places[0]?.zone ?? 'UTC';
     const dateOf = (file: MadeFile): string => span(dayAt(zone, file.madeAt) ?? '', dayAt(zone, file.madeAt) ?? '');
-    // Where a comma stands in numbers, a spreadsheet splits at the semicolon.
-    const separator = new Intl.NumberFormat(locale).format(1.5).includes(',') ? ';' : ',';
+    // Where a comma stands in numbers, a spreadsheet splits at the semicolon. It goes by the computer, not by the language Adminium is read in.
+    const separator = new Intl.NumberFormat(navigator.language === '' ? locale : navigator.language).format(1.5).includes(',') ? ';' : ',';
     const write = (lines: readonly FileLine[]): { name: string; text: string } => ({
       name: `hours-${range.from}-${range.to}.csv`,
       text: csvOf(
