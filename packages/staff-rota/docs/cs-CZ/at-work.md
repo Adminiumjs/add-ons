@@ -18,7 +18,7 @@ na přestávku, klepněte na **Přestávka** a potom na **Zpět do práce**.
   nestalo.
 - **Bez signálu?** Pokud je stránka otevřená, klepněte i tak. Telefon si to zapamatuje se
   správným časem a odešle to později. Do té doby se neodhlašujte. Otevřít stránku bez signálu
-  zatím nejde, to přijde s Adminium 0.4.17.
+  zatím nejde, to přijde s verzí Adminium 0.4.17.
 - **Zapomněli jste zapsat odchod?** Dostanete otázku, kdy jste odešli. Odpovězte a vedoucí se na
   to podívá.
 

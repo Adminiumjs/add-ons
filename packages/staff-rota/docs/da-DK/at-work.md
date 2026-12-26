@@ -49,6 +49,6 @@ Får du ingen e-mail? Så har dit arbejdssted ingen adresse på dig. Sig det til
 
 ## Hvem ser hvad
 
-Dine kolleger ser dit navn og dine vagter. Dine timer kan ses af dig, din leder, den der
+Dine kolleger ser dit navn og dine vagter. Dine timer kan ses af dig, din leder, den, der
 laver vagtplanen, og af lønkontoret, når de er godkendt. Det bliver ikke registreret, hvor du
 er, og der bliver ikke taget billeder.

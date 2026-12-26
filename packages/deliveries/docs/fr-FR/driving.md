@@ -16,7 +16,7 @@ choisissez **Ma tournée**.
 
 1. Appuyez sur **Y aller**. Votre application de cartes s’ouvre, et le client apprend que
    vous arrivez.
-2. À la porte, appuyez sur **Remettre**, puis indiquez qui l’a pris : le client, le
+2. À la porte, appuyez sur **Remettre**, puis indiquez qui l’a reçu : le client, le
    voisinage ou quelqu’un d’autre.
 3. Personne ? Si le colis peut rester là, appuyez sur **Déposé quelque part**, dites où et
    prenez une photo : **seulement le colis, pas de personnes, pas de plaques avec un nom.**
@@ -26,8 +26,8 @@ Ne regardez votre téléphone que lorsque le véhicule est à l’arrêt.
 
 ## Quand quelque chose change
 
-- **Quelque chose manque ou est endommagé ?** Dites-le avant d’indiquer qui a pris le
-  colis. Si rien du tout n’est remis, le téléphone ne demande pas qui l’a pris, seulement
+- **Quelque chose manque ou est endommagé ?** Dites-le avant d’indiquer qui a reçu le
+  colis. Si rien du tout n’est remis, le téléphone ne demande pas qui l’a reçu, seulement
   pourquoi.
 - **Une erreur ?** Appuyez tout de suite après sur *Erreur ? Corriger*, ou ouvrez de
   nouveau l’arrêt.
