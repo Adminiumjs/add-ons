@@ -9,9 +9,11 @@ import { useRecords } from './host.ts';
 const typed = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 export function useFoot(): { values: Readonly<Record<string, string>>; loading: boolean } {
-  const settings = useRecords('settings', { pageSize: 1, columns: ['from_name', 'address_lines', 'tax_number'] });
+  const settings = useRecords('settings', { pageSize: 1, columns: ['from_name', 'address_lines', 'tax_name', 'tax_number'] });
   const row = settings.rows[0];
   const [issuer, address, taxNumber] = [typed(row?.['from_name']), typed(row?.['address_lines']), typed(row?.['tax_number'])];
-  const values = address === '' && taxNumber === '' ? {} : Object.fromEntries(Object.entries({ issuer, address, taxNumber }).filter(([, value]) => value !== ''));
+  // The word goes with the number, and with nothing else.
+  const taxName = taxNumber === '' ? '' : typed(row?.['tax_name']);
+  const values = address === '' && taxNumber === '' ? {} : Object.fromEntries(Object.entries({ issuer, address, taxName, taxNumber }).filter(([, value]) => value !== ''));
   return { values, loading: settings.loading };
 }

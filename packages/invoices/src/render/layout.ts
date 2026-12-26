@@ -909,6 +909,11 @@ function creditNoteBlocks(input: LayoutInput, kindWord: string): Block[] {
   ];
 }
 
+/** What is open at a statement's end: the stored figure, else the balance after its last entry, else `null`. */
+function closingOf({ statement }: SubjectFacts): string | null {
+  return statement.closing ?? statement.entries.at(-1)?.balance ?? null;
+}
+
 /** A statement: every entry of the period with the balance after it, then the totals. */
 function statementBlocks(input: LayoutInput): Block[] {
   const { facts, words, formats } = input;
@@ -931,7 +936,7 @@ function statementBlocks(input: LayoutInput): Block[] {
   if (s.opening !== null && (s.periodFrom !== '' || !isZero(s.opening))) rows.push({ label: words.openingBalance, value: formats.money(s.opening), emphasis: false });
   if (s.documentsTotal !== null) rows.push({ label: words.invoiced, value: formats.money(s.documentsTotal), emphasis: false });
   if (s.paymentsTotal !== null) rows.push({ label: words.paid, value: formats.money(s.paymentsTotal), emphasis: false });
-  const closing = s.closing ?? (s.entries.length > 0 ? s.entries[s.entries.length - 1]!.balance : null);
+  const closing = closingOf(facts);
   if (closing !== null) rows.push({ label: words.balance, value: formats.money(closing), emphasis: true });
   return [
     {
@@ -1020,7 +1025,7 @@ function purchaseOrderBlocks(input: LayoutInput): Block[] {
 
 /**
  * The pay box and the footer. How to pay (the business's instructions, then
- * the reference to quote) on a statement, and on an invoice while something
+ * the reference to quote) on a statement and on an invoice while something
  * is open, with what is left once a part is paid; the day an invoice was paid
  * and how, once it is; the thanks on a receipt; a quote's split. Nothing to
  * pay on a credit note, which nobody owes, nor on a void document, and its
@@ -1059,8 +1064,12 @@ function footBlock(input: LayoutInput, isVoid: boolean, voidDay: string): FootBl
       payLines = facts.quote.split.map((line) => ({ text: line, strong: false }));
     }
   } else if (kind === 'statement') {
-    payLabel = words.howToPay;
-    payLines = [...instructions.map((line) => ({ text: line, strong: false })), { text: words.referenceInvoiceNumber, strong: true }];
+    // With no figure of what is open, it asks as it always did.
+    const closing = closingOf(facts);
+    if (closing === null || isPositive(closing)) {
+      payLabel = words.howToPay;
+      payLines = [...instructions.map((line) => ({ text: line, strong: false })), { text: words.referenceInvoiceNumber, strong: true }];
+    }
   } else if (standing?.state === 'paid') {
     payLabel = words.paid;
     payLines = paidLines(input);

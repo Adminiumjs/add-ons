@@ -109,5 +109,6 @@
   "Points": "积分",
   "Members": "会员",
   "Your address, at the foot of cards, vouchers and mails": "您的地址，印在礼品卡、代金券和邮件底部",
-  "Your tax number, printed as you write it (Tax ID 12-3456789)": "您的税号，按您填写的样子印出（税号 1234567890）"
+  "The word before your tax number (VAT ID)": "税号前面的文字（税号）",
+  "Your tax number (GB123456789)": "您的税号（1234567890）"
 }

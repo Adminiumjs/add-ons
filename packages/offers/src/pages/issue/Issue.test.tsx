@@ -182,7 +182,7 @@ describe('Issue', () => {
   });
 
   it("a voucher prints with the business's address and tax number at its foot, and is asked for nothing it has no place for", async () => {
-    world.tables['settings'] = [{ id: 1, from_name: 'Harbour Tours', address_lines: 'Kai 7\n20457 Hamburg', tax_number: ' ' }];
+    world.tables['settings'] = [{ id: 1, from_name: 'Harbour Tours', address_lines: 'Kai 7\n20457 Hamburg', tax_name: 'VAT ID', tax_number: ' ' }];
     world.once = (table, row) => (table === 'vouchers' ? [{ table: 'vouchers', key: String(row['id']), column: 'code', value: 'AAAABBBB7K2M', print: 'tok-9' }] : []);
     render(<Issue t={t} />);
     tab('Voucher');

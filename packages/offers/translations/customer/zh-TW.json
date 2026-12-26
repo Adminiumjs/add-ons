@@ -32,5 +32,6 @@
   "documents.usesTotal": "總次數",
   "documents.issuer": "底部名稱",
   "documents.address": "底部地址",
-  "documents.taxNumber": "底部稅號"
+  "documents.taxNumber": "底部稅號",
+  "documents.taxName": "稅號前的文字"
 }

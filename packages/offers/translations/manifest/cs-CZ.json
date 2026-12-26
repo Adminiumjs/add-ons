@@ -109,5 +109,6 @@
   "Points": "Body",
   "Members": "Členové",
   "Your address, at the foot of cards, vouchers and mails": "Vaše adresa, dole na kartách, poukazech a v e-mailech",
-  "Your tax number, printed as you write it (Tax ID 12-3456789)": "Vaše daňové číslo, vytištěné tak, jak je napíšete (DIČ CZ12345678)"
+  "The word before your tax number (VAT ID)": "Slovo před vaším daňovým číslem (DIČ)",
+  "Your tax number (GB123456789)": "Vaše daňové číslo (CZ12345678)"
 }

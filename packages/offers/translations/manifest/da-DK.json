@@ -109,5 +109,6 @@
   "Points": "Point",
   "Members": "Medlemmer",
   "Your address, at the foot of cards, vouchers and mails": "Din adresse, nederst på kort, vouchere og e-mails",
-  "Your tax number, printed as you write it (Tax ID 12-3456789)": "Dit skattenummer, trykt som du skriver det (CVR-nr. 12345678)"
+  "The word before your tax number (VAT ID)": "Ordet foran dit skattenummer (CVR-nr.)",
+  "Your tax number (GB123456789)": "Dit skattenummer (12345678)"
 }

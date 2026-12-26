@@ -32,5 +32,6 @@
   "documents.usesTotal": "Utilisations au total",
   "documents.issuer": "Nom en bas",
   "documents.address": "Adresse en bas",
-  "documents.taxNumber": "Numéro fiscal en bas"
+  "documents.taxNumber": "Numéro fiscal en bas",
+  "documents.taxName": "Mot devant le numéro fiscal"
 }

@@ -32,5 +32,6 @@
   "documents.usesTotal": "Uses in all",
   "documents.issuer": "Name at the foot",
   "documents.address": "Address at the foot",
-  "documents.taxNumber": "Tax number at the foot"
+  "documents.taxNumber": "Tax number at the foot",
+  "documents.taxName": "Word before the tax number"
 }

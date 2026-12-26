@@ -109,5 +109,6 @@
   "Points": "النقاط",
   "Members": "الأعضاء",
   "Your address, at the foot of cards, vouchers and mails": "عنوانك، أسفل البطاقات والقسائم والرسائل",
-  "Your tax number, printed as you write it (Tax ID 12-3456789)": "رقمك الضريبي، يُطبع كما تكتبه (الرقم الضريبي 123456789)"
+  "The word before your tax number (VAT ID)": "الكلمة التي تسبق رقمك الضريبي (الرقم الضريبي)",
+  "Your tax number (GB123456789)": "رقمك الضريبي (123-456-789)"
 }

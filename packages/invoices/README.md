@@ -105,6 +105,8 @@ What an invoice asks for follows what is still open on it:
 - **Nothing to pay:** a total of 0.00, or an invoice settled without a payment,
   has neither. So has a cancelled invoice, whose foot says when it was
   cancelled, and a credit note, which nobody owes.
+- **A statement** says how to pay while its balance is above zero, and not when
+  nothing is open or more was paid than owed.
 
 The stored `balance` decides, else the total less the payments that are not
 voided. The status an app stores is asked only where an invoice maps no figure

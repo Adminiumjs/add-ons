@@ -48,7 +48,7 @@ describe('the sample file', () => {
   });
 
   it('says nothing about who the business is: an address and a tax number are the owner\'s, or an app\'s that knows them', () => {
-    for (const row of rows('settings')) for (const column of ['address_lines', 'tax_number', 'foot_from']) expect(row).not.toHaveProperty(column);
+    for (const row of rows('settings')) for (const column of ['address_lines', 'tax_name', 'tax_number', 'foot_from']) expect(row).not.toHaveProperty(column);
   });
 
   it('writes only columns its tables have, values a choice allows, and links to rows that are in the file', () => {

@@ -32,5 +32,6 @@
   "documents.usesTotal": "Einlösungen insgesamt",
   "documents.issuer": "Name unten",
   "documents.address": "Adresse unten",
-  "documents.taxNumber": "Steuernummer unten"
+  "documents.taxNumber": "Steuernummer unten",
+  "documents.taxName": "Wort vor der Steuernummer"
 }

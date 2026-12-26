@@ -32,5 +32,6 @@
   "documents.usesTotal": "Klip i alt",
   "documents.issuer": "Navn nederst",
   "documents.address": "Adresse nederst",
-  "documents.taxNumber": "Skattenummer nederst"
+  "documents.taxNumber": "Skattenummer nederst",
+  "documents.taxName": "Ord foran skattenummeret"
 }

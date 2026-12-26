@@ -109,5 +109,6 @@
   "Points": "Punkte",
   "Members": "Mitglieder",
   "Your address, at the foot of cards, vouchers and mails": "Ihre Adresse, unten auf Karten, Gutscheinen und E-Mails",
-  "Your tax number, printed as you write it (Tax ID 12-3456789)": "Ihre Steuernummer, gedruckt wie geschrieben (USt-IdNr. DE123456789)"
+  "The word before your tax number (VAT ID)": "Das Wort vor Ihrer Steuernummer (USt-IdNr.)",
+  "Your tax number (GB123456789)": "Ihre Steuernummer (DE123456789)"
 }

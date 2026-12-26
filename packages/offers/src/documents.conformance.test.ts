@@ -20,7 +20,7 @@ const subject = (fields: Record<string, unknown>, more: Partial<DocumentSubject>
 // Money reaches a provider in the currency's smallest unit, a whole number.
 const CARD = { code: 'GC-7K2MW3HNQ4XP', qr: QR, amount: 1900, useBy: '2027-08-03', printedAt: NOW.iso };
 const VOUCHER = { code: 'AAAABBBB7K2M', qr: { ...QR, text: 'AAAABBBB7K2M' }, name: '10 classes', worth: 'pack', value: null, usesLeft: 6, usesTotal: 10, useBy: null, printedAt: NOW.iso };
-const FOOT = ['issuer', 'address', 'taxNumber'];
+const FOOT = ['issuer', 'address', 'taxName', 'taxNumber'];
 /** A printed card of a batch, as a row of the sheet's list: still to be sold, or sold and good until a day. */
 const ON_SHEET = (n: number, more: Record<string, unknown> = {}) => ({ code: `GC-7K2MW3HN${String(n).padStart(4, '0')}`, qr: { ...QR, text: `GC-7K2MW3HN${String(n).padStart(4, '0')}` }, amount: 2500, status: 'inactive', useBy: null, ...more });
 const sheetOf = (count: number, more: Record<string, unknown> = {}): Partial<DocumentSubject> => ({ collections: { cards: Array.from({ length: count }, (_, at) => ON_SHEET(at + 1, more)) } });
@@ -68,7 +68,7 @@ describe('what Offers prints', () => {
     // A credit has no code: no card is printed for one.
     expect(declared[0]).toMatchObject({ where: { column: 'kind', in: ['card'] }, requestValues: ['first', ...FOOT] });
     // Who issues it is handed over by whoever prints: on a page and on a strip, and nowhere on the small cards of a sheet.
-    expect(Object.fromEntries(declared.map((one) => [one.kind, (one.requestValues ?? []).filter((id) => FOOT.includes(id)).length]))).toEqual({ 'gift-card': 3, 'gift-card-strip': 3, 'gift-card-sheet': 0, 'gift-card-sheet-one': 0, voucher: 3, 'voucher-strip': 3 });
+    expect(Object.fromEntries(declared.map((one) => [one.kind, (one.requestValues ?? []).filter((id) => FOOT.includes(id)).length]))).toEqual({ 'gift-card': 4, 'gift-card-strip': 4, 'gift-card-sheet': 0, 'gift-card-sheet-one': 0, voucher: 4, 'voucher-strip': 4 });
     // The figure a card prints is what is on it, and the QR code is of the code as it is stored.
     expect(declared[0]!.mapping).toEqual({ code: { column: 'code' }, qr: { column: 'code' }, amount: { column: 'balance' }, useBy: { column: 'expires_on' } });
   });
@@ -144,6 +144,9 @@ describe('what Offers prints', () => {
   });
 
   it('a tax number with dashes is read from its beginning behind Arabic words', async () => {
+    expect(await html('voucher', { ...VOUCHER, taxName: 'الرقم الضريبي', taxNumber: '123 456-789' }, { locale: 'ar-EG' })).toContain('<div class="issuer"><div dir="auto">الرقم الضريبي <bdi dir="ltr">123 456-789</bdi></div></div>');
+    // The word alone says nothing, and a number typed with its word is kept in order too.
+    expect(await html('voucher', { ...VOUCHER, taxName: 'VAT ID' })).toBe(await html('voucher', VOUCHER));
     expect(await html('voucher', { ...VOUCHER, taxNumber: 'الرقم الضريبي 123-456-789' }, { locale: 'ar-EG' })).toContain('<div class="issuer"><div dir="auto">الرقم الضريبي <bdi dir="ltr">123-456-789</bdi></div></div>');
   });
 

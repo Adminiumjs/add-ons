@@ -109,5 +109,6 @@
   "Points": "點數",
   "Members": "會員",
   "Your address, at the foot of cards, vouchers and mails": "您的地址，印在禮品卡、兌換券和郵件底部",
-  "Your tax number, printed as you write it (Tax ID 12-3456789)": "您的稅號，按您填寫的樣子印出（統一編號 12345678）"
+  "The word before your tax number (VAT ID)": "稅號前面的文字（統一編號）",
+  "Your tax number (GB123456789)": "您的稅號（12345678）"
 }

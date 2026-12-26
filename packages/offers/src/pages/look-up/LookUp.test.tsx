@@ -299,13 +299,13 @@ describe('Look up', () => {
   });
 
   it("a card printed again carries the business's address and tax number at its foot", async () => {
-    world.tables['settings'] = [{ id: 1, from_name: null, address_lines: 'Kai 7', tax_number: 'DE123456789' }];
+    world.tables['settings'] = [{ id: 1, from_name: null, address_lines: 'Kai 7', tax_name: 'USt-IdNr.', tax_number: 'DE123456789' }];
     world.lookUp = () => cardAnswer();
     render(<LookUp t={t} />);
     await lookUp(CODE);
     fireEvent.click(await screen.findByRole('button', { name: 'Print' }));
     await waitFor(() => expect(world.calls.some((call) => call.kind === 'document')).toBe(true));
-    expect(world.calls.find((call) => call.kind === 'document')).toMatchObject({ values: 'gift-card', options: { print: true, values: { address: 'Kai 7', taxNumber: 'DE123456789' } } });
+    expect(world.calls.find((call) => call.kind === 'document')).toMatchObject({ values: 'gift-card', options: { print: true, values: { address: 'Kai 7', taxName: 'USt-IdNr.', taxNumber: 'DE123456789' } } });
   });
 
   it('a print that is refused says to ask a manager, and a look-up while Offers is off says that', async () => {

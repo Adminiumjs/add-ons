@@ -171,13 +171,13 @@ describe('the three mails about points', () => {
 });
 
 /** Who the mail is from, below it: empty lines are left out by Adminium. */
-const FOOT = ['practice.address_lines', 'practice.tax_number'];
+const FOOT = ['practice.address_lines', 'practice.tax_name', 'practice.tax_number'];
 
 describe('the templates', () => {
-  it("each ends with the business's name, address and tax number, as typed in Settings and with no word of our own beside them", () => {
+  it("each ends with the business's name, address and tax number, as typed in Settings, with no word of our own; in an Arabic mail the number is kept in its order", () => {
     for (const one of m.emailTemplates) {
-      expect(one.vars.slice(-2), one.key).toEqual(FOOT);
-      for (const [locale, words] of Object.entries(one.locales)) expect((words as { footer?: string }).footer, `${one.key} ${locale}`).toBe('{{appName}}\n{{practice.address_lines}}\n{{practice.tax_number}}');
+      expect(one.vars.slice(-3), one.key).toEqual(FOOT);
+      for (const [locale, words] of Object.entries(one.locales)) expect((words as { footer?: string }).footer, `${one.key} ${locale}`).toBe(`{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ${locale === 'ar-EG' ? '\u2066{{practice.tax_number}}\u2069' : '{{practice.tax_number}}'}`);
     }
   });
 

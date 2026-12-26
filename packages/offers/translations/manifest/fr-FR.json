@@ -109,5 +109,6 @@
   "Points": "Points",
   "Members": "Membres",
   "Your address, at the foot of cards, vouchers and mails": "Votre adresse, au bas des cartes, des bons et des e-mails",
-  "Your tax number, printed as you write it (Tax ID 12-3456789)": "Votre numéro fiscal, imprimé tel que vous l’écrivez (N° TVA FR12345678901)"
+  "The word before your tax number (VAT ID)": "Le mot devant votre numéro fiscal (N° TVA)",
+  "Your tax number (GB123456789)": "Votre numéro fiscal (FR12345678901)"
 }
