@@ -54,10 +54,10 @@ describe.each(ENGINES)('when it goes otherwise, on %s', (engine) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
   };
   const box = async (name: string) => (await b.world.mails()).filter((mail) => mail.to.includes(`${name.toLowerCase()}@day-guests.dev`)).map((mail) => `${mail.subject} | ${mail.text.replace(/\s+/g, ' ')}`);
-  /** The first mail to each: it leaves two minutes after the round was let out. */
+  /** The first mail to each: it leaves two minutes after the round was let out, at Adminium's next look, which may be a minute off. */
   const told = async (names: string[]) => {
     await pass(3);
-    for (const name of names) await until(async () => ((await box(name)).length > 0 ? true : undefined), `the mail to ${name}`, 60_000);
+    for (const name of names) await until(async () => ((await box(name)).length > 0 ? true : undefined), `the mail to ${name}`, 90_000);
   };
   const page = async (id: unknown) => {
     const link = await ports().link(String(id));
