@@ -179,87 +179,88 @@ export function WaitingList(props: WaitingProps): ReactNode {
         ) : list.length === 0 ? (
           <Empty icon="search" title={t('day.noMatch', 'Nothing here fits that.')} />
         ) : (
-          groups.map(({ wanted, stops: of }) => {
-            const on = of.filter((one) => ticked.has(one.id)).length;
-            const title = groupTitle(wanted, of.length);
-            return (
-              <div key={wanted ?? ''}>
-                <div className="dvo-group">
-                  <input
-                    type="checkbox"
-                    className="dvo-box"
-                    aria-label={t('day.tickAll', 'Tick all: {group}', { group: title })}
-                    checked={on === of.length}
-                    ref={(box) => {
-                      if (box !== null) box.indeterminate = on > 0 && on < of.length;
-                    }}
-                    onChange={(event) => tickAll(of.map((one) => one.id), event.target.checked)}
-                  />
-                  <b className={wanted !== null && wanted < day ? 'dvo-grow dvo-in-warn' : 'dvo-grow'}>{title}</b>
-                  {parcels ? <span className="dvo-mut">{t('day.parcels', 'Parcels')}</span> : null}
-                  {compact ? null : <span style={{ width: 112 }} />}
-                </div>
-                <ul>
-                  {of.map((one) => {
-                    const isOn = ticked.has(one.id);
-                    return (
-                      <li key={one.id}>
-                        <label
-                          className={`dvo-line${isOn ? ' on' : ''}`}
-                          draggable
-                          onDragStart={(event) => {
-                            event.dataTransfer.setData(DRAGGED, JSON.stringify(isOn ? [...ticked] : [one.id]));
-                            event.dataTransfer.effectAllowed = 'move';
-                          }}
-                          onClick={(event) => {
-                            shift.current = event.shiftKey;
-                          }}
-                        >
-                          <input type="checkbox" data-tick className="dvo-box" checked={isOn} onChange={(event) => tick(one.id, event.target.checked, shift.current)} />
-                          {compact ? (
-                            <span style={{ minWidth: 0 }}>
-                              <span className="dvo-cut dvo-own" dir="auto" style={{ display: 'block', fontWeight: 600 }}>
-                                <bdi>{nameOf(t, one)}</bdi>
-                              </span>
-                              <span className="dvo-mut dvo-small dvo-cut dvo-own" dir="auto" style={{ display: 'block' }} title={addressed(one.line1, townOf(one))}>
-                                <bdi>{addressed(one.line1, townOf(one))}</bdi>
-                              </span>
-                            </span>
-                          ) : (
-                            <>
-                              <span className="dvo-cut dvo-own" dir="auto" style={{ fontWeight: 600 }}>
-                                <bdi>{nameOf(t, one)}</bdi>
-                              </span>
-                              <span className="dvo-mut dvo-cut dvo-own" dir="auto" title={addressed(one.line1, townOf(one))}>
-                                <bdi>{addressed(one.line1, townOf(one))}</bdi>
-                              </span>
-                            </>
-                          )}
-                          {compact ? (
-                            <span className="dvo-row" style={{ gap: 8 }}>
-                              <Mark t={t} stop={one} />
-                              {parcels ? <Num>{one.parcels ?? '–'}</Num> : null}
-                            </span>
-                          ) : (
-                            <>
-                              {parcels ? (
-                                <span className="dvo-end">
-                                  <Num>{one.parcels ?? '–'}</Num>
+          <div className="dvo-lines">
+            {groups.map(({ wanted, stops: of }) => {
+              const on = of.filter((one) => ticked.has(one.id)).length;
+              const title = groupTitle(wanted, of.length);
+              return (
+                <div key={wanted ?? ''}>
+                  <div className="dvo-group">
+                    <input
+                      type="checkbox"
+                      className="dvo-box"
+                      aria-label={t('day.tickAll', 'Tick all: {group}', { group: title })}
+                      checked={on === of.length}
+                      ref={(box) => {
+                        if (box !== null) box.indeterminate = on > 0 && on < of.length;
+                      }}
+                      onChange={(event) => tickAll(of.map((one) => one.id), event.target.checked)}
+                    />
+                    <b className={wanted !== null && wanted < day ? 'dvo-grow dvo-in-warn' : 'dvo-grow'}>{title}</b>
+                    {parcels ? <span className="dvo-mut">{t('day.parcels', 'Parcels')}</span> : null}
+                  </div>
+                  <ul>
+                    {of.map((one) => {
+                      const isOn = ticked.has(one.id);
+                      return (
+                        <li key={one.id}>
+                          <label
+                            className={`dvo-line${isOn ? ' on' : ''}`}
+                            draggable
+                            onDragStart={(event) => {
+                              event.dataTransfer.setData(DRAGGED, JSON.stringify(isOn ? [...ticked] : [one.id]));
+                              event.dataTransfer.effectAllowed = 'move';
+                            }}
+                            onClick={(event) => {
+                              shift.current = event.shiftKey;
+                            }}
+                          >
+                            <input type="checkbox" data-tick className="dvo-box" checked={isOn} onChange={(event) => tick(one.id, event.target.checked, shift.current)} />
+                            {compact ? (
+                              <span style={{ minWidth: 0 }}>
+                                <span className="dvo-cut dvo-own" dir="auto" style={{ display: 'block', fontWeight: 600 }}>
+                                  <bdi>{nameOf(t, one)}</bdi>
                                 </span>
-                              ) : null}
-                              <span>
-                                <Mark t={t} stop={one} />
+                                <span className="dvo-mut dvo-small dvo-cut dvo-own" dir="auto" style={{ display: 'block' }} title={addressed(one.line1, townOf(one))}>
+                                  <bdi>{addressed(one.line1, townOf(one))}</bdi>
+                                </span>
                               </span>
-                            </>
-                          )}
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })
+                            ) : (
+                              <>
+                                <span className="dvo-cut dvo-own" dir="auto" style={{ fontWeight: 600 }}>
+                                  <bdi>{nameOf(t, one)}</bdi>
+                                </span>
+                                <span className="dvo-mut dvo-cut dvo-own" dir="auto" title={addressed(one.line1, townOf(one))}>
+                                  <bdi>{addressed(one.line1, townOf(one))}</bdi>
+                                </span>
+                              </>
+                            )}
+                            {compact ? (
+                              <span className="dvo-row" style={{ gap: 8 }}>
+                                <Mark t={t} stop={one} />
+                                {parcels ? <Num>{one.parcels ?? '–'}</Num> : null}
+                              </span>
+                            ) : (
+                              <>
+                                {parcels ? (
+                                  <span className="dvo-end">
+                                    <Num>{one.parcels ?? '–'}</Num>
+                                  </span>
+                                ) : null}
+                                <span>
+                                  <Mark t={t} stop={one} />
+                                </span>
+                              </>
+                            )}
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
       {ticked.size === 0 ? null : (
