@@ -40,7 +40,11 @@ That happens in Adminium itself, under *People*. Each account needs one of these
 After that, open the person under *People* of the rota and choose their account. Without
 that step they see nothing.
 
-Somebody without an account is no problem. Print the week for them.
+Adminium's other roles don't show hours, absences, phone numbers or requests, not even
+those that may use every table. Only a Super Admin sees everything.
+
+Somebody without an account is no problem. They can clock in on a shared tablet, and
+you can print the week for them.
 
 ## What people are told
 
@@ -84,3 +88,6 @@ gives out the start codes.
 
 Use an address that begins with https. Without it, a PIN typed while there is no
 signal is not locked away safely, so such a tap only waits for the lead.
+
+If you switch the add-on off, the tablet takes no more taps and says so. A tap from a
+phone that still has *My shifts* open is kept, and its hours are worked out.

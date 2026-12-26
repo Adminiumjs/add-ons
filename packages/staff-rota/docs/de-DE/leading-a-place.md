@@ -40,6 +40,22 @@ Leitung oder wer die Woche plant. Es gilt für alle gleich.
   **Stunden hinzufügen …**. Schreiben Sie, warum. Auf Papier kann sie es lesen.
 - Jemand ist abwesend: Das sehen Sie, und bis wann. Der Grund steht nicht im Dienstplan. Bitte schreiben Sie ihn
   auch in keine Notiz.
-- Sehen Sie nach einem Tausch in die Woche. Stehen dort noch die alten Namen, verschieben Sie die beiden
-  Schichten vorerst selbst.
-- Das gemeinsame Tablet kommt mit Adminium 0.4.17.
+- Ein Ja zu einem Tausch verschiebt beide Schichten sofort. Gehört eine davon inzwischen jemand anderem,
+  gibt es kein Ja, und Sie erfahren es.
+- Stempelungen, deren Stunden noch nicht berechnet sind, stehen unter *Zu klären*. Adminium holt das von
+  selbst nach. **Jetzt berechnen** macht es sofort.
+
+## Das gemeinsame Tablet
+
+Tippen Sie unter *Tablets und Startcodes* auf **Tablet verbinden**. Öffnen Sie die Adresse auf dem Tablet und
+geben Sie die sechs Ziffern ein, die Sie sehen. Sie gelten zehn Minuten.
+
+Danach braucht jede Person eine PIN. Tippen Sie neben einem Namen auf **Neuer Startcode** und geben Sie der
+Person den Code, auf Papier oder mündlich. Er gilt einen Tag und nur einmal. Eine PIN sehen Sie nie.
+
+- **Eine falsche PIN** ergibt trotzdem eine Stempelung. Sie wartet unter *Zu klären* auf Sie: Sagen Sie, ob sie
+  zählt.
+- **Viele falsche PINs in einer Stunde:** Sie erfahren es, in Adminium und per E-Mail. Das Tablet läuft weiter
+  und sagt nicht mehr, welche PIN richtig war. Sehen Sie nach, wer dort steht, und tippen Sie dann auf
+  **Es ist wieder in Ordnung**.
+- **Verloren oder gestohlen?** Tippen Sie auf **Trennen**. Ab dann öffnet es nichts mehr.

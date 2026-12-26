@@ -16,11 +16,28 @@ gehen. Für eine Pause tippen Sie auf **Pause** und danach auf **Pause beenden**
 
 - **Aus Versehen ausgestempelt?** Stempeln Sie wieder ein. Innerhalb von zwei Minuten ist
   es, als wäre nichts gewesen.
-- **Kein Netz?** Ist die Seite offen, tippen Sie trotzdem. Ihr Handy merkt es sich mit der
-  richtigen Uhrzeit und sendet es später. Melden Sie sich vorher nicht ab. Die Seite ohne
-  Netz neu zu öffnen, geht noch nicht. Das kommt mit Adminium 0.4.17.
+- **Kein Netz?** Tippen Sie trotzdem. Ihr Handy merkt es sich mit der richtigen Uhrzeit und
+  sendet es später. Melden Sie sich vorher nicht ab. *Meine Schichten* öffnet sich auch ohne
+  Netz, wenn Sie die Seite in den letzten anderthalb Tagen auf diesem Handy geöffnet haben
+  und angemeldet geblieben sind.
 - **Ausstempeln vergessen?** Sie werden gefragt, wann Sie gegangen sind. Geben Sie es an,
   und Ihre Leitung sieht es sich an.
+
+## Am gemeinsamen Tablet
+
+Manche Standorte haben ein Tablet an der Tür. Beim ersten Mal gibt Ihnen Ihre Leitung einen
+Startcode mit sechs Ziffern. Tippen Sie auf Ihren Namen, geben Sie ihn ein und wählen Sie
+eine PIN, die nur Sie kennen.
+
+Danach: auf den eigenen Namen tippen, PIN eingeben und **Kommen**, **Pause**, **Zurück**
+oder **Gehen** wählen.
+
+- **PIN falsch?** Versuchen Sie es noch einmal. Nach fünf falschen hintereinander sieht sich
+  Ihre Leitung die Stempelungen der nächsten Viertelstunde an. Nichts geht verloren: Stempeln
+  Sie trotzdem.
+- **PIN vergessen?** Bitten Sie Ihre Leitung um einen neuen Startcode.
+- **Hat jemand anderes einen neuen Startcode für Sie erstellt?** Sie erfahren es. Haben Sie
+  nicht darum gebeten, sprechen Sie Ihre Leitung an.
 
 ## Tauschen, fragen, abgeben
 

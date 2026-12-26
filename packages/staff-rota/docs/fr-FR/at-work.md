@@ -16,11 +16,27 @@ partez. Pour une pause, appuyez sur **Pause**, puis sur **Reprendre**.
 
 - **Départ pointé par erreur ?** Pointez de nouveau votre arrivée. Dans les deux minutes,
   c’est comme si rien ne s’était passé.
-- **Pas de réseau ?** Si la page est ouverte, appuyez quand même. Votre téléphone garde le
-  pointage, avec la bonne heure, et l’envoie plus tard. Ne vous déconnectez pas avant. Ouvrir
-  la page sans réseau n’est pas encore possible ; cela arrive avec Adminium 0.4.17.
+- **Pas de réseau ?** Appuyez quand même. Votre téléphone garde le pointage, avec la bonne
+  heure, et l’envoie plus tard. Ne vous déconnectez pas avant. *Mes créneaux* s’ouvre aussi sans
+  réseau, si vous avez ouvert la page sur ce téléphone au cours des dernières 36 heures sans
+  vous déconnecter.
 - **Départ oublié ?** On vous demande à quelle heure vous avez fini. Indiquez-la, et votre
   responsable la vérifie.
+
+## Sur la tablette partagée
+
+Certains lieux ont une tablette à l’entrée. La première fois, votre responsable vous donne un
+code d’activation à six chiffres. Touchez votre nom, saisissez ce code et choisissez un code PIN
+que vous seul connaissez.
+
+Ensuite : touchez votre nom, saisissez votre code PIN et appuyez sur **Arrivée**, **Pause**,
+**Reprise** ou **Départ**.
+
+- **Mauvais code PIN ?** Réessayez. Après cinq erreurs de suite, votre responsable vérifie vos
+  pointages du quart d’heure suivant. Rien n’est perdu : pointez quand même.
+- **Code oublié ?** Demandez un nouveau code d’activation à votre responsable.
+- **Quelqu’un d’autre a créé un nouveau code d’activation pour vous ?** Vous en êtes informé. Si
+  vous ne l’avez pas demandé, parlez-en à votre responsable.
 
 ## Échanger, demander, céder
 

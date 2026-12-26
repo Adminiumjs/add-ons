@@ -40,7 +40,11 @@ Adminium auf Englisch:
 Öffnen Sie danach die Person unter *Mitarbeitende* im Dienstplan und wählen Sie ihr Konto. Ohne
 diesen Schritt sieht sie nichts.
 
-Jemand hat kein Konto? Das macht nichts. Drucken Sie die Woche aus.
+Die übrigen Rollen in Adminium zeigen keine Stunden, Abwesenheiten, Telefonnummern oder Anfragen,
+auch die nicht, die jede Tabelle benutzen dürfen. Nur ein Super Admin sieht alles.
+
+Jemand hat kein Konto? Das macht nichts. Gestempelt wird dann am gemeinsamen Tablet, und die Woche
+können Sie ausdrucken.
 
 ## Wer welche Nachricht bekommt
 
@@ -75,11 +79,16 @@ werden mindestens zwei Jahre aufbewahrt; wie lange, stellen Sie unter *Dienstpla
 *Alte Stunden* zeigt, was alt genug wäre, um gelöscht zu werden. Adminium kann Stunden noch nicht
 löschen, also bleibt vorerst alles da.
 
-## Was noch nicht geht
+## Das gemeinsame Tablet
 
-Diese zwei Dinge warten auf Adminium 0.4.17:
+Schalten Sie es unter *Dienstplaneinstellungen* ein. Jedes Tablet und jedes alte Handy mit einem
+Browser reicht. Sie bestimmen, wie viele Ziffern eine PIN hat, ob das Tablet die Namen zeigt oder nach
+der Personalnummer fragt und ob es zeigt, wer da ist. Die Leitung eines Standorts verbindet es und
+gibt die Startcodes aus.
 
-- **Das gemeinsame Tablet am Eingang.** Bis dahin wird am eigenen Handy gestempelt, und für alle ohne
-  Handy trägt die Leitung die Stunden ein.
-- **Die Seite auf dem Handy ohne Netz öffnen.** Eine Seite, die schon offen ist, merkt sich, was
-  getippt wird, und sendet es später. Zum Öffnen braucht sie eine Verbindung.
+Nehmen Sie eine Adresse, die mit https beginnt. Sonst ist eine PIN, die ohne Netz eingetippt wird,
+nicht sicher verschlossen. So eine Stempelung wartet dann nur auf die Leitung.
+
+Schalten Sie das Add-on aus, nimmt das Tablet nichts mehr an und sagt das auch. Eine Stempelung von
+einem Handy, auf dem *Meine Schichten* noch offen ist, wird gespeichert, und ihre Stunden werden
+berechnet.

@@ -46,6 +46,8 @@ it was pressed.
   else's.
 - **Whoever sets up the rota** reaches every place.
 - **Payroll** reads what was approved.
+- **Any other role**, also one that may use every table, reads no hours, taps,
+  absences, phone numbers or requests. A Super Admin does.
 
 Nobody approves their own hours and nobody applies their own correction,
 whatever roles they hold: Adminium holds that on the column itself.

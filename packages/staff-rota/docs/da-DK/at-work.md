@@ -16,11 +16,25 @@ trykker du på **Pause** og bagefter på **Tilbage fra pause**.
 
 - **Stemplet ud ved en fejl?** Stempl ind igen. Inden for to minutter er det, som om intet
   er sket.
-- **Intet signal?** Er siden åben, så tryk alligevel. Telefonen gemmer det med det rigtige
-  tidspunkt og sender det senere. Log ikke ud, før det er sendt. Siden kan endnu ikke åbnes
-  uden signal. Det kommer med Adminium 0.4.17.
+- **Intet signal?** Tryk alligevel. Telefonen gemmer det med det rigtige tidspunkt og sender
+  det senere. Log ikke ud, før det er sendt. *Mine vagter* åbner også uden signal, hvis du har
+  haft siden åben på denne telefon inden for det sidste halvandet døgn og stadig er logget ind.
 - **Glemt at stemple ud?** Du bliver spurgt, hvornår du gik. Skriv det, så ser din leder på
   det.
+
+## På den fælles tablet
+
+Nogle steder har en tablet ved døren. Første gang giver din leder dig en startkode på seks
+cifre. Tryk på dit navn, tast koden, og vælg en pinkode, som kun du kender.
+
+Derefter: tryk på dit navn, tast din pinkode, og tryk på **Ind**, **Pause**, **Tilbage** eller
+**Ud**.
+
+- **Forkert pinkode?** Prøv igen. Efter fem forkerte i træk ser din leder på dine stemplinger
+  det næste kvarter. Intet går tabt: tryk alligevel.
+- **Glemt den?** Bed din leder om en ny startkode.
+- **Har en anden lavet en ny startkode til dig?** Du får det at vide. Har du ikke bedt om den,
+  så tal med din leder.
 
 ## Byt, spørg, afgiv
 
