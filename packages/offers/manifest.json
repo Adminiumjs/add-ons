@@ -283,6 +283,9 @@
             "type": "text",
             "maxLength": 300,
             "nullable": true,
+            "rules": {
+              "personal": false
+            },
             "label": {
               "en-US": "Your address, at the foot of cards, vouchers and mails",
               "de-DE": "Ihre Adresse, unten auf Karten, Gutscheinen und E-Mails",
@@ -299,6 +302,9 @@
             "type": "text",
             "maxLength": 60,
             "nullable": true,
+            "rules": {
+              "personal": false
+            },
             "label": {
               "en-US": "Your tax number, printed as you write it (Tax ID 12-3456789)",
               "de-DE": "Ihre Steuernummer, gedruckt wie geschrieben (USt-IdNr. DE123456789)",

@@ -10,11 +10,13 @@ const TAX = 'USt-IdNr. DE123456789';
 describe.skipIf(REPO === '').each(ENGINES)('the foot on %s', (engine) => {
   let w: World;
   let manager: Caller;
+  let desk: Caller;
   let id: unknown;
   let sent = 0;
   beforeAll(async () => {
     w = await openWorld({ engine, file: 11, now: Date.UTC(2026, 11, 1, 9), app: shopBundle(true) });
     manager = await w.hire('Offers manager');
+    desk = await w.hire('Offers desk');
     id = (await w.rows('offers_settings'))[0]!['id'];
   });
   afterAll(async () => {
@@ -52,6 +54,9 @@ describe.skipIf(REPO === '').each(ENGINES)('the foot on %s', (engine) => {
   it('an app fills it once; a second one, and the same one again, change nothing', async () => {
     ok(await suggest('tours', ADDRESS));
     expect(await settings()).toMatchObject({ address_lines: ADDRESS, tax_number: TAX, foot_from: 'tours' });
+    // Whoever prints reads it, to send it along; whoever only prints does not write it.
+    expect((await w.rows('offers_settings', desk))[0]).toMatchObject({ from_name: 'Harbour Tours', address_lines: ADDRESS, tax_number: TAX });
+    expect((await suggest('counter', 'Elsewhere 1', desk)).status).toBe(403);
     for (const app of ['tours', 'counter']) {
       const again = await suggest(app, 'Elsewhere 1');
       expect([again.status, again.code]).toEqual([409, 'ROW_CHANGED']);
