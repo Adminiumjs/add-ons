@@ -213,6 +213,11 @@ describe('what is said of a stop', () => {
     const story = historyOf(words, say, shop, { stop: stop(1, { state: 'failed', name: 'Anna' }), round: null, beside: [], items: [], said: [first, failed], messages: [], proofs: [], lates: [], removals: [], follows: [] });
     expect(story.map((one) => [one.words, one.gone])).toEqual(expect.arrayContaining([['Anna took it', true], ['Nobody there', false]]));
   });
+  it('tells the mails to the customer, and not the one to the shop about a late word', () => {
+    const mail = (id: string, kind: string, to: string) => ({ id, kind, to, status: 'sent', at: Date.parse(at), why: '' }) as never;
+    const story = historyOf(words, say, shop, { stop: stop(1, { email: 'anna@day-guests.dev' }), round: null, beside: [], items: [], said: [], messages: [mail('1', 'done', 'anna@day-guests.dev'), mail('2', 'late', 'office@day-guests.dev')], proofs: [], lates: [], removals: [], follows: [] });
+    expect(story.filter((one) => one.icon === 'mail').map((one) => [one.words, one.sub])).toEqual([['Mail sent: delivered', 'anna@day-guests.dev']]);
+  });
 });
 
 describe('what speaks against a round', () => {

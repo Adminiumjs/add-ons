@@ -132,5 +132,6 @@ describe.each(ENGINES)('a hand-over in doubt, on %s', (engine) => {
     await office.make('tries', { stop_id: stops.not['id'], reason_id: reason['id'], by_office: true, said_at: iso(now) });
     await settled({ unsent: [], sent: ['arrived', 'not after all', 'arrived'], not: ['arrived', 'not after all', 'missed'], met: ['not after all'] });
     expect(await stateOf(stops.unsent)).toBe('in_doubt');
-  });
+    // Three rounds of mails, and each may take Adminium two of its minutes.
+  }, 600_000);
 });

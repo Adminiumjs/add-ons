@@ -104,6 +104,8 @@ export function historyOf(t: AddOnTranslate, say: Say, shop: Shop, one: OneStop)
   }
   for (const removed of one.removals) add(`removed ${removed.id}`, removed.at, 'eraser', t('stop.removed', 'A person’s details were removed'), removed.byName);
   for (const mail of one.messages) {
+    // To the shop itself, about what a phone said too late: that stands here in its own line.
+    if (mail.kind === 'late') continue;
     // Without an address none could go out, and the stop says so once, beside "Mail".
     if (stop.email === '' && mail.to === '' && mail.status !== 'sent' && mail.status !== 'queued') continue;
     const what = { kind: mailWords(t, mail.kind) };

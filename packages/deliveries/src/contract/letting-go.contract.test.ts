@@ -83,7 +83,8 @@ describe.each(ENGINES)('what is let go, on %s', (engine) => {
     await until(async () => ((await wanted('corrected')).length >= 4 ? true : undefined), 'the messages', 20_000).catch(() => undefined);
     expect(await wanted('delivered')).toEqual(['done', 'left', 'next', 'planned']);
     expect(await wanted('failed')).toEqual(['left', 'missed', 'planned']);
-    expect(await wanted('never')).toEqual(['left', 'planned']);
+    // The mail to the shop about what the phone said too late hangs on the stop as well, so it goes with the person.
+    expect(await wanted('never')).toEqual(['late', 'left', 'planned']);
     expect(await wanted('corrected')).toEqual(['done', 'left', 'missed', 'planned']);
     // Let out and gone in one breath: the mail with the day says it, and none follows that the van has left.
     await b.world.clock(NOW + HOUR / 15);
