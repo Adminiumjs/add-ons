@@ -1,0 +1,36 @@
+{
+  "name": "@adminium/add-on-staff-rota",
+  "version": "1.0.57",
+  "private": true,
+  "heldBack": "Finished and not released yet: the shared tablet and opening the phone page without a signal wait for a newer Adminium. Take this line and \"private\" out when it is released.",
+  "type": "module",
+  "description": "Staff rota and time clock — shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead signs off before they go to payroll.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adminiumjs/add-ons.git",
+    "directory": "packages/staff-rota"
+  },
+  "homepage": "https://adminium.dev/marketplace",
+  "bugs": "https://github.com/Adminiumjs/add-ons/issues",
+  "scripts": {
+    "manifest": "node scripts/manifest.mjs",
+    "words": "node scripts/page-strings.mjs",
+    "zones": "node scripts/zones.mjs",
+    "build": "node scripts/page-strings.mjs && node scripts/manifest.mjs && node ../../scripts/words/sync.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run",
+    "sample": "node sample/write.mjs",
+    "demo": "vite --config demo/vite.config.ts",
+    "demo:build": "vite build --config demo/vite.config.ts",
+    "contract": "vitest run --config vitest.contract.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.15",
+    "@adminium/add-on-host": "*",
+    "@adminiumjs/manifest": "0.4.15"
+  }
+}

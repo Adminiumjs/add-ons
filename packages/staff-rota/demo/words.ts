@@ -1,0 +1,178 @@
+/** What the demo says around the pages, in every language they are in. */
+import type { Part, Step } from './stage.ts';
+
+export interface Words {
+  name: string;
+  note: string;
+  as: string;
+  part: Readonly<Record<Part, string>>;
+  step: Readonly<Record<Step, string>>;
+  /** The pay file, once hours of this month are approved: its page opens on the month before. */
+  thisMonth: string;
+  steps: string;
+  hide: string;
+  again: string;
+  light: string;
+  dark: string;
+  language: string;
+  told: string;
+  only: string;
+  onlyBody: string;
+  back: string;
+  list: string;
+}
+const EN: Words = {
+  name: 'English',
+  note: 'An invented bakery. Nothing you do here is sent or kept.',
+  as: 'Look as',
+  part: { planner: 'Selin, makes the rota', lead: 'Lena, leads Markt', staff: 'Jon, works at the counter', payroll: 'Pat, does the payroll' },
+  step: { copy: 'The week after next is empty: copy the one before', publish: 'Next week is a draft: look at its warnings, then publish it', back: 'You are Jon: come back from your break', clear: 'Say when Sara left last Tuesday', file: 'Make the pay file' },
+  thisMonth: 'Choose this month and make the pay file',
+  steps: 'Five things to try',
+  hide: 'Hide',
+  again: 'Start over',
+  light: 'Light',
+  dark: 'Dark',
+  language: 'Language',
+  told: 'Now everybody with a shift would get a mail. The demo sends none.',
+  only: 'This is not part of the demo',
+  onlyBody: 'In Adminium it opens here. Everything of the rota is in the menu.',
+  back: 'Back',
+  list: 'To look at only: in Adminium you change it here.',
+};
+export const WORDS: Readonly<Record<string, Words>> = {
+  'en-US': EN,
+  'de-DE': {
+    name: 'Deutsch',
+    note: 'Eine erfundene Bäckerei. Nichts, was Sie hier tun, wird gesendet oder behalten.',
+    as: 'Ansehen als',
+    part: { planner: 'Selin, macht den Dienstplan', lead: 'Lena, leitet Markt', staff: 'Jon, steht an der Theke', payroll: 'Pat, macht den Lohn' },
+    step: { copy: 'Die übernächste Woche ist leer: die davor übernehmen', publish: 'Die nächste Woche ist ein Entwurf: Hinweise ansehen, dann veröffentlichen', back: 'Sie sind Jon: Kommen Sie aus der Pause zurück', clear: 'Sagen, wann Sara letzten Dienstag gegangen ist', file: 'Die Lohndatei erstellen' },
+    thisMonth: 'Diesen Monat wählen und die Lohndatei erstellen',
+    steps: 'Fünf Dinge zum Ausprobieren',
+    hide: 'Ausblenden',
+    again: 'Von vorn',
+    light: 'Hell',
+    dark: 'Dunkel',
+    language: 'Sprache',
+    told: 'Jetzt bekämen alle mit einer Schicht eine Mail. Die Demo sendet keine.',
+    only: 'Das gehört nicht zur Demo',
+    onlyBody: 'In Adminium geht es hier auf. Alles vom Dienstplan steht im Menü.',
+    back: 'Zurück',
+    list: 'Nur zum Ansehen: In Adminium ändern Sie es hier.',
+  },
+  'fr-FR': {
+    name: 'Français',
+    note: 'Une boulangerie inventée. Rien de ce que vous faites ici n’est envoyé ni conservé.',
+    as: 'Voir en tant que',
+    part: { planner: 'Selin, fait le planning', lead: 'Lena, dirige Markt', staff: 'Jon, travaille au comptoir', payroll: 'Pat, fait la paie' },
+    step: { copy: 'La semaine d’après la prochaine est vide : copier celle d’avant', publish: 'Regarder les avertissements de la semaine prochaine, puis la publier', back: 'Vous êtes Jon : revenez de votre pause', clear: 'Dire quand Sara est partie mardi dernier', file: 'Créer le fichier de paie' },
+    thisMonth: 'Choisir ce mois-ci et créer le fichier de paie',
+    steps: 'Cinq choses à essayer',
+    hide: 'Masquer',
+    again: 'Recommencer',
+    light: 'Clair',
+    dark: 'Sombre',
+    language: 'Langue',
+    told: 'Tous ceux qui ont un créneau recevraient maintenant un e-mail. La démo n’en envoie aucun.',
+    only: 'Ceci ne fait pas partie de la démo',
+    onlyBody: 'Dans Adminium, cela s’ouvre ici. Tout ce qui concerne le planning est dans le menu.',
+    back: 'Retour',
+    list: 'À regarder seulement : dans Adminium, cela se modifie ici.',
+  },
+  'cs-CZ': {
+    name: 'Čeština',
+    note: 'Vymyšlená pekárna. Nic z toho, co tu uděláte, se neodešle ani neuloží.',
+    as: 'Podívat se jako',
+    part: { planner: 'Selin, sestavuje směny', lead: 'Lena, vede Markt', staff: 'Jon, pracuje v prodejně', payroll: 'Pat, dělá mzdy' },
+    step: { copy: 'Přespříští týden je prázdný: zkopírujte ten předchozí', publish: 'Projděte upozornění na příští týden a pak ho zveřejněte', back: 'Jste Jon: vraťte se z přestávky', clear: 'Řekněte, kdy Sara minulé úterý odešla', file: 'Vytvořte mzdový soubor' },
+    thisMonth: 'Zvolte tento měsíc a vytvořte mzdový soubor',
+    steps: 'Pět věcí k vyzkoušení',
+    hide: 'Skrýt',
+    again: 'Začít znovu',
+    light: 'Světlý',
+    dark: 'Tmavý',
+    language: 'Jazyk',
+    told: 'Teď by každý, kdo má směnu, dostal e-mail. Demo žádný neposílá.',
+    only: 'Tohle není součástí dema',
+    onlyBody: 'V Adminiu se to otevře tady. Vše o směnách najdete v nabídce.',
+    back: 'Zpět',
+    list: 'Jen k nahlédnutí: v Adminiu to změníte tady.',
+  },
+  'da-DK': {
+    name: 'Dansk',
+    note: 'Et opfundet bageri. Intet af det, du gør her, bliver sendt eller gemt.',
+    as: 'Se som',
+    part: { planner: 'Selin, laver vagtplanen', lead: 'Lena, leder Markt', staff: 'Jon, arbejder i butikken', payroll: 'Pat, laver løn' },
+    step: { copy: 'Ugen efter næste er tom: kopiér ugen før', publish: 'Se på advarslerne for næste uge, og offentliggør den', back: 'Du er Jon: kom tilbage fra pausen', clear: 'Sig, hvornår Sara gik sidste tirsdag', file: 'Lav lønfilen' },
+    thisMonth: 'Vælg denne måned, og lav lønfilen',
+    steps: 'Fem ting at prøve',
+    hide: 'Skjul',
+    again: 'Start forfra',
+    light: 'Lys',
+    dark: 'Mørk',
+    language: 'Sprog',
+    told: 'Nu ville alle med en vagt få en mail. Demoen sender ingen.',
+    only: 'Det her er ikke med i demoen',
+    onlyBody: 'I Adminium åbner det her. Alt om vagtplanen står i menuen.',
+    back: 'Tilbage',
+    list: 'Kun til at se på: i Adminium ændrer du det her.',
+  },
+  'ar-EG': {
+    name: 'العربية',
+    note: 'مخبز من الخيال. لا يُرسل ولا يُحفظ أي شيء تفعله هنا.',
+    as: 'شاهد بصفتك',
+    part: { planner: 'سيلين، تُعد جدول الورديات', lead: 'لينا، تدير Markt', staff: 'يون، يعمل على المنضدة', payroll: 'بات، يُعد الرواتب' },
+    step: { copy: 'الأسبوع بعد القادم فارغ: انسخ الأسبوع الذي قبله', publish: 'انظر إلى تنبيهات الأسبوع القادم ثم انشره', back: 'أنت يون: عُد من استراحتك', clear: 'حدّد متى غادرت سارة يوم الثلاثاء الماضي', file: 'أنشئ ملف الرواتب' },
+    thisMonth: 'اختر هذا الشهر وأنشئ ملف الرواتب',
+    steps: 'خمسة أشياء لتجربها',
+    hide: 'إخفاء',
+    again: 'البدء من جديد',
+    light: 'فاتح',
+    dark: 'داكن',
+    language: 'اللغة',
+    told: 'الآن كان سيصل بريد إلى كل من لديه وردية. العرض لا يرسل شيئًا.',
+    only: 'هذا ليس جزءًا من العرض',
+    onlyBody: 'في Adminium يُفتح هنا. كل ما يخص الجدول موجود في القائمة.',
+    back: 'رجوع',
+    list: 'للمشاهدة فقط: في Adminium يمكنك تغييره هنا.',
+  },
+  'zh-CN': {
+    name: '简体中文',
+    note: '一家虚构的面包店。您在这里做的一切都不会发送，也不会保存。',
+    as: '查看身份',
+    part: { planner: 'Selin，负责排班', lead: 'Lena，Markt 店主管', staff: 'Jon，在柜台工作', payroll: 'Pat，负责工资' },
+    step: { copy: '下下周是空的：复制前一周', publish: '查看下周的提醒，然后发布', back: '您是 Jon：结束休息回来', clear: '填写 Sara 上周二的下班时间', file: '生成薪资文件' },
+    thisMonth: '选择本月，然后生成薪资文件',
+    steps: '可以试试的五件事',
+    hide: '隐藏',
+    again: '重新开始',
+    light: '浅色',
+    dark: '深色',
+    language: '语言',
+    told: '现在每位有班次的人都会收到邮件。演示不会发送。',
+    only: '这不在演示中',
+    onlyBody: '在 Adminium 中会在这里打开。排班的全部内容都在菜单里。',
+    back: '返回',
+    list: '仅供查看：在 Adminium 中可以在这里修改。',
+  },
+  'zh-TW': {
+    name: '繁體中文',
+    note: '一家虛構的麵包店。您在這裡做的一切都不會傳送，也不會保存。',
+    as: '檢視身分',
+    part: { planner: 'Selin，負責排班', lead: 'Lena，Markt 店主管', staff: 'Jon，在櫃檯工作', payroll: 'Pat，負責薪資' },
+    step: { copy: '下下週是空的：複製前一週', publish: '查看下週的提醒，然後發布', back: '您是 Jon：結束休息回來', clear: '填寫 Sara 上週二的下班時間', file: '產生薪資檔' },
+    thisMonth: '選擇本月，然後產生薪資檔',
+    steps: '可以試試的五件事',
+    hide: '隱藏',
+    again: '重新開始',
+    light: '淺色',
+    dark: '深色',
+    language: '語言',
+    told: '現在每位有班次的人都會收到郵件。示範不會傳送。',
+    only: '這不在示範中',
+    onlyBody: '在 Adminium 中會在這裡開啟。排班的全部內容都在選單裡。',
+    back: '返回',
+    list: '僅供查看：在 Adminium 中可以在這裡修改。',
+  },
+};
