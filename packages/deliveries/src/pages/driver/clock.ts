@@ -1,11 +1,13 @@
 /** Moments, as the tables hold them and as a driver reads them: always 06:00 to 24:00, in the time of the phone. */
 
+import { CLOCK } from '../../shared/clock.ts';
+
 export { momentOf } from '../../shared/times.ts';
 
 export const isoOf = (at: number): string => new Date(at).toISOString();
 
 export function clockOf(at: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+  return new Intl.DateTimeFormat(locale, CLOCK).format(at);
 }
 /** `13:00–15:00`, or the one end there is. */
 export function windowOf(from: number | null, to: number | null, locale: string): string {

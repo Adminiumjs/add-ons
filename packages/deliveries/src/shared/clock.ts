@@ -7,6 +7,9 @@ export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 const DAY_MS = 24 * HOUR;
 
+/** How every screen writes a time of day, in every language: 08:05, 14:00. As Adminium's own screens do. */
+export const CLOCK = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+
 const two = (value: number): string => String(value).padStart(2, '0');
 const utc = (day: string): number => {
   const [y = 1970, m = 1, d = 1] = day.split('-').map(Number);

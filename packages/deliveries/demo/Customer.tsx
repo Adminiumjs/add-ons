@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 
 import type { Doc } from '../src/manifest/build.ts';
-import { momentOf } from '../src/shared/clock.ts';
+import { CLOCK, momentOf } from '../src/shared/clock.ts';
 import { NEWS } from '../src/status/news.ts';
 import { statusPages } from '../src/status/page.ts';
 import { Icon } from './host.tsx';
@@ -34,7 +34,7 @@ export function CustomerPage({ stop, items, shop, locale }: { stop: Row; items: 
   const say = (words: Record<string, string>): string => own[words['en-US']!] ?? words['en-US']!;
   const digits = locale.startsWith('ar') ? `${locale}-u-nu-latn` : locale;
   const day = (value: unknown): string => new Intl.DateTimeFormat(digits, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`));
-  const time = (value: unknown): string => new Intl.DateTimeFormat(digits, { hour: 'numeric', minute: '2-digit' }).format(new Date(momentOf(value)!));
+  const time = (value: unknown): string => new Intl.DateTimeFormat(digits, CLOCK).format(new Date(momentOf(value)!));
   const state = String(stop['state']);
   const { path, stopped } = page!.steps;
   const off = stopped.find((one) => one.in.includes(state));
@@ -42,7 +42,7 @@ export function CustomerPage({ stop, items, shop, locale }: { stop: Row; items: 
   const words = ({ column, to }: Shown): string => {
     const value = stop[column];
     if (column === 'news') return own[NEWS[String(value)] ?? ''] ?? NEWS[String(value)] ?? '';
-    if (to !== undefined) return `${time(value)} – ${time(stop[to])}`;
+    if (to !== undefined) return `${time(value)}–${time(stop[to])}`;
     if (column === 'run_day' || column === 'again_said') return day(value);
     if (column === 'ended_at') return `${day(new Date(momentOf(value)! - new Date(momentOf(value)!).getTimezoneOffset() * 60_000).toISOString())}, ${time(value)}`;
     return String(value);

@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 
 import { useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
-import { dayAt, zoneHere } from '../../../import/time.ts';
+import { CLOCK, dayAt, zoneHere } from '../../../import/time.ts';
 
 const DAY = 86_400_000;
 export interface Say {
@@ -25,7 +25,7 @@ export function sayIn(locale: string, zone: string, today: string): Say {
   const far = make({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const month = make({ month: 'long', year: 'numeric' });
   const names = { long: make({ weekday: 'long' }), short: make({ weekday: 'short' }) };
-  const clock = make({ hour: 'numeric', minute: '2-digit' });
+  const clock = make(CLOCK);
   const number = new Intl.NumberFormat(locale);
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
   const at = (day: string): Date => new Date(`${day}T00:00:00Z`);
@@ -41,7 +41,7 @@ export function sayIn(locale: string, zone: string, today: string): Say {
     weekday: (value, how = 'long') => names[how].format(at(value)),
     number: (value) => number.format(value),
     time: (value) => clock.format(time(value)),
-    span: (from, to) => clock.formatRange(time(from), time(to)),
+    span: (from, to) => `${clock.format(time(from))}–${clock.format(time(to))}`,
     list: (words) => list.format(words),
   };
 }

@@ -5,7 +5,7 @@ import { money, useAccess, useLocaleTag, type AddOnTranslate } from '../../share
 import { joined } from '../../shared/marks.ts';
 import { leftPlace } from '../../shared/names.ts';
 import type { Item, LateAct, Said, Shop, Stop, Why } from './rows.ts';
-import { zoneHere } from './time.ts';
+import { CLOCK, dayAt, zoneHere } from './time.ts';
 import { sumOf } from './way.ts';
 
 export interface Say {
@@ -26,8 +26,8 @@ export interface Say {
 export function sayIn(locale: string, zone: string): Say {
   const day = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
   const weekday = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'long' });
-  const time = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: 'numeric', minute: '2-digit' });
-  const moment = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const time = new Intl.DateTimeFormat(locale, { timeZone: zone, ...CLOCK });
+  const moment = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', ...CLOCK });
   const number = new Intl.NumberFormat(locale);
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
   const at = (value: string): Date => new Date(`${value}T00:00:00Z`);
@@ -37,7 +37,8 @@ export function sayIn(locale: string, zone: string): Say {
     day: (value) => day.format(at(value)),
     weekday: (value) => weekday.format(at(value)),
     time: (value) => time.format(value),
-    span: (from, to) => time.formatRange(from, to),
+    // Over midnight each end says its day.
+    span: (from, to) => (dayAt(zone, from) === dayAt(zone, to) ? `${time.format(from)}–${time.format(to)}` : `${moment.format(from)} – ${moment.format(to)}`),
     moment: (value) => moment.format(value),
     number: (value) => number.format(value),
     list: (words) => list.format(words),
