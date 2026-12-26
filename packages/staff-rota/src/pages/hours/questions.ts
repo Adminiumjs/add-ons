@@ -34,7 +34,8 @@ export type Question = About &
     /** Hours that arrived long after they were worked, or that no shift is near; several only where all that is odd is the missing shift. */
     | { kind: 'doubt'; stay: Stay; stays: readonly Stay[]; shift: Planned | null; doubt: Doubt; doubts: readonly Doubt[]; weekOf: string }
     | { kind: 'rule'; warning: Warning; weekOf: string }
-    | { kind: 'noted'; noted: Noted; stay: Stay | null; shift: Planned | null }
+    /** `tries`: the same person's wrong PINs right after it, at the same tablet. */
+    | { kind: 'noted'; noted: Noted; tries: readonly Noted[]; stay: Stay | null; shift: Planned | null }
     | { kind: 'raw'; taps: readonly Tap[] }
   );
 export type QuestionOf<K extends Question['kind']> = Extract<Question, { kind: K }>;
@@ -57,6 +58,18 @@ const pieceOf = (week: string, day: string): string => piecesOf(week).find((one)
 export interface Found {
   questions: readonly Question[];
   still: readonly Still[];
+}
+
+/** Somebody who types a wrong PIN types it again: of what they pressed after it nothing is known, so it is one question and not one for each try. */
+const AGAIN = 15 * 60_000;
+function triesIn(noted: readonly Noted[]): { one: Noted; tries: Noted[] }[] {
+  const out: { one: Noted; tries: Noted[] }[] = [];
+  for (const press of [...noted].sort((a, b) => a.saidAt - b.saidAt)) {
+    const same = press.act !== null || press.why === 'inactive' ? undefined : out.find(({ one, tries }) => one.act === null && one.why !== 'inactive' && one.memberId === press.memberId && one.tablet.id === press.tablet.id && press.saidAt - (tries.at(-1) ?? one).saidAt <= AGAIN);
+    if (same === undefined) out.push({ one: press, tries: [] });
+    else same.tries.push(press);
+  }
+  return out;
 }
 
 export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursData, now: number, noted: readonly Noted[] = []): Found {
@@ -144,12 +157,12 @@ export function questionsIn(setUp: SetUp, places: readonly Place[], data: HoursD
     }
   }
 
-  for (const one of noted) {
+  for (const { one, tries } of triesIn(noted)) {
     if (one.memberId === null || memberOf(setUp, one.memberId) === undefined) continue;
     const base = about(one.memberId, dayAt(placeOf(setUp, one.memberId).zone, one.saidAt) ?? '', one.saidAt, `noted ${one.id}`);
     if (base === null) continue;
     const stay = data.stays.find((stay) => stay.memberId === one.memberId && stay.state !== 'void' && stay.state !== 'done' && stay.inAt !== null && stay.inAt < one.saidAt && one.saidAt - stay.inAt < 16 * HOUR) ?? null;
-    out.push({ ...base, kind: 'noted', noted: one, stay, shift: stay === null ? null : shiftOf(stay, data.shifts) });
+    out.push({ ...base, kind: 'noted', noted: one, tries, stay, shift: stay === null ? null : shiftOf(stay, data.shifts) });
   }
   // A shift nobody clocked, unless something else about that day is asked already.
   const spoken = new Set(out.flatMap((one) => (one.kind === 'noted' || one.kind === 'raw' ? [`${one.member.personId} ${one.day}`] : [])));

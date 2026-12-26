@@ -13,11 +13,13 @@ import { manifestFiles } from '../scripts/manifest.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
 import { OUTPUT } from '../vite.config.ts';
 import { TABLES } from './manifest/index.ts';
-import { CLOCK_DOOR, HOURS_KEPT, PENDING } from './manifest/pending.ts';
+import { CLOCK_DOOR } from './manifest/door.ts';
+import { HOURS_KEPT } from './manifest/pending.ts';
 import { SCREENS } from './manifest/pages.ts';
 import { ROLES } from './manifest/roles.ts';
 import type { Doc } from './manifest/words.ts';
 import { REMOVES } from './shared/keeping.ts';
+import { asReleased } from './testing/released.ts';
 
 const table = (ref: string): Doc => TABLES.find((one) => one['ref'] === ref)!;
 const columns = (ref: string): Doc[] => table(ref)['columns'] as Doc[];
@@ -32,7 +34,7 @@ const PRIVATE = [...HOURS, 'member_private', 'member_pay', 'availability', 'away
 describe('the file', () => {
   it('is what the sources say, and Adminium takes it', () => {
     for (const [name, text] of Object.entries(manifestFiles() as Record<string, string>)) expect(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'), `${name}: run npm run manifest`).toBe(text);
-    const read = validateManifest(manifest);
+    const read = validateManifest(asReleased(manifest));
     expect(read.ok ? [] : read.issues.map((issue) => `${issue.path}: ${issue.message}`)).toEqual([]);
   });
 
@@ -41,9 +43,8 @@ describe('the file', () => {
     expect(Object.fromEntries(SCREENS.map((one) => [one['ref'], one['client']]))).toEqual(OUTPUT.pages);
   });
 
-  it('holds nothing that waits for a newer Adminium', () => {
-    const text = JSON.stringify(manifest);
-    for (const one of PENDING.filter((pending) => ['pinDoors', "access: 'named'", 'timestamp?', "keep: 'working-time'"].includes(pending.word))) expect(text, one.word).not.toContain(one.word.replace(/^\w+: |'/g, ''));
+  it('the shared tablet names columns there are', () => {
+    expect(manifest.pinDoors).toHaveLength(1);
     for (const act of CLOCK_DOOR['acts'] as Doc[]) {
       const { table: into, set } = act['create'] as { table: string; set: Record<string, unknown> };
       for (const name of Object.keys(set)) expect(column(into, name), name).toBeDefined();
@@ -75,11 +76,28 @@ describe('how long hours are kept', () => {
 
   // Red the day an add-on may say it: then the class moves out of `pending.ts`, and `REMOVES` goes to true with the word that waits for a yes.
   it.fails('Adminium takes the class from an add-on, with the law on working time', () => {
-    expect(validateManifest({ ...manifest, recordClasses: [HOURS_KEPT] }).ok).toBe(true);
+    expect(validateManifest({ ...asReleased(manifest), recordClasses: [HOURS_KEPT] }).ok).toBe(true);
   });
 });
 
 describe('who reads the hours of whom', () => {
+  it('a role that was given every table does not get the hours, absences and details of people with them', () => {
+    const open = TABLES.filter((one) => one['access'] !== 'named').map((one) => one['ref']);
+    // Who works where and when, and what it is made of.
+    expect(open).toEqual(['settings', 'places', 'jobs', 'shift_templates', 'people', 'members', 'member_jobs', 'weeks', 'shifts']);
+  });
+
+  it('only who answers corrections may have a tap worked out again', () => {
+    const again = manifest.addOn.ledgers.flatMap((ledger) => Object.entries(ledger.actions as unknown as Record<string, Doc>).flatMap(([id, action]) => (action['again'] === undefined ? [] : [[id, action['again']]])));
+    expect(again).toEqual([['tap', { table: 'corrections', may: 'update' }]]);
+    expect(ROLES.filter((one) => (one['permissions'] as string[]).includes('table:@corrections:update')).map((one) => one['key'])).toEqual(['planner', 'lead']);
+  });
+
+  it('a phone keeps nothing that was said in private, and no number a person is paid by', () => {
+    const { reads } = manifest.addOn.pages.find((one) => one.ref === 'staff-rota-me')!.offline!;
+    expect(reads.filter((ref) => ['person_private', 'person_contact', 'member_private', 'member_pay', 'corrections', 'sheets', 'stint_versions', 'messages', 'settings'].includes(ref))).toEqual([]);
+  });
+
   it.each(PRIVATE)('%s hangs on the membership, never on a listing of its own', (ref) => {
     for (const way of table(ref)['belongs'] as Doc[]) expect(Object.keys(way)).not.toContain('through');
   });
@@ -124,7 +142,9 @@ describe('what a shift and a week give away', () => {
     expect(refs('shifts').sort()).toEqual(['id', ...seen, 'user_id', 'backwards', 'shown', 'offer_id', 'to_answer', 'week_out_at', 'soon', 'stays', 'clocks_since', 'clocked_before', 'settled', 'sample', 'unclocked'].sort());
     // Whoever leads one place reads another as staff: columns add up, so both have the same list.
     for (const key of ['lead', 'staff']) expect(role(key).limits['shifts']!['readable']).toEqual(seen);
-    for (const one of columns('shifts').slice(1)) expect((one['rules'] as Doc)['history'], String(one['ref'])).toBe('audit');
+    // Who reads its history says so, and staff do not.
+    expect(table('shifts')['history']).toBe('named');
+    expect(ROLES.filter((one) => (one['permissions'] as string[]).includes('table:@shifts:history')).map((one) => one['key'])).toEqual(['planner', 'lead']);
   });
 
   it('nothing on a week says what is wrong with it', () => {

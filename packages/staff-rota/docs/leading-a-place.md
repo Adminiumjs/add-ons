@@ -43,6 +43,22 @@ lead or whoever sets up the rota does that. It is the same for everybody.
   press **Add hours …**. Write why. They can read it on paper.
 - Somebody is away: you see that, and until when. Why is not in the rota. Please
   do not write it into a note either.
-- After a swap, look at the week. If the names are still the old ones, move the
-  two shifts yourself for now.
-- The shared tablet comes with Adminium 0.4.17.
+- A yes to a swap moves both shifts at once. If one of the two is somebody else's
+  by then, there is no yes, and you are told.
+- Taps whose hours were not worked out stand under *To clear up*. Adminium asks for
+  them again by itself. **Work out now** does it at once.
+
+## The shared tablet
+
+Under *Tablets and start codes*, press **Connect a tablet**. Open the address on the tablet and type
+the six digits you see. They work for ten minutes.
+
+Then everybody needs a PIN. Press **New start code** next to a name and give the
+person the code, on paper or by word. It works for a day, once. You never see a PIN.
+
+- **A wrong PIN** still gives a tap. It waits for you under *To clear up*: say
+  whether it counts.
+- **Many wrong PINs within an hour:** you are told, in Adminium and by mail. The
+  tablet goes on, and no longer says which PIN was right. Look at who stands
+  there, then press **It is fine again**.
+- **Lost or stolen?** Press **Disconnect**. From then on it opens nothing.

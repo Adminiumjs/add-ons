@@ -22,8 +22,8 @@ const open = async (): Promise<void> => {
   render(<Page />);
   await waitFor(() => expect(document.querySelector('.srs')).not.toBeNull());
 };
-function set(withDoor = true): void {
-  door = openShop(withDoor);
+function set(): void {
+  door = openShop();
   Object.assign(rowsOf('settings')[0]!, { tablet: true, set_up: 'done' });
   seed('places', [{ id: 1, name: 'Markt', time_zone: 'Europe/Berlin', week_starts: 'mon', active: true, contact_id: null }]);
   seed('people', [{ id: 1, short_name: 'Olga P.', active: true }, { id: 2, short_name: 'Mia K.', active: true }]);
@@ -157,12 +157,6 @@ describe('start codes', () => {
 });
 
 describe('who sees it', () => {
-  it('an Adminium without a shared tablet says so, and offers nothing', async () => {
-    set(false);
-    await open();
-    await screen.findByText('A shared tablet is not possible here yet.');
-    expect(screen.queryAllByRole('button')).toEqual([]);
-  });
   it('switched off in the settings, it says who can switch it on', async () => {
     rowsOf('settings')[0]!['tablet'] = false;
     await open();

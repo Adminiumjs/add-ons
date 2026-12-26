@@ -12,11 +12,15 @@ sets up the rota, for the lead of a place and for everybody who works there.
 There is also [a sample](sample/README.md) to look around in, an invented bakery
 with two shops.
 
-## Not yet
+It needs Adminium 0.4.17 or later.
 
-Two things wait for Adminium 0.4.17: the shared tablet at the door, and opening
-the phone page without a signal. Until then people clock in on their own phone,
-and a lead writes down the hours of those who have none.
+## At the door, and without a signal
+
+People clock in on their own phone, or on a shared tablet with a PIN of their
+own. The tablet's page and the PINs are Adminium's: this add-on says what stands
+on it, and never sees a PIN. Without a signal the phone page still opens, and
+what is pressed on the phone or the tablet is kept and sent later, with the time
+it was pressed.
 
 ## What it keeps
 

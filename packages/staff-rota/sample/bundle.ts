@@ -63,7 +63,7 @@ const comes = (shift: Shift, from: number, to: number, pause: readonly [number, 
 // Nobody has checked the numbers: a sample cannot say that somebody did, and the page asks for it.
 /** Said of everybody and everything invented: what cannot be removed again is put away by it (`src/pages/setup/sample.ts`). */
 const invented = { sample: 'here' };
-const settings: Row[] = [{ '@label': 'settings', '@onlyIfEmpty': true, '@fillEmpty': true, ...invented, business_name: FIRM, preset: 'de', set_up: 'done' }];
+const settings: Row[] = [{ '@label': 'settings', '@onlyIfEmpty': true, '@fillEmpty': true, ...invented, business_name: FIRM, preset: 'de', set_up: 'done', tablet: true }];
 const jobs = Object.entries(JOBS).map(([key, name], position): Row => ({ '@label': `job-${key}`, name: { '@t': name }, position, ...invented }));
 const people: Row[] = [...PEOPLE.map((one): Row => ({ '@label': `person-${one.id}`, short_name: one.short, ...invented })), { '@label': `person-${LEFT.id}`, short_name: LEFT.short, ...invented, active: false, left_on: { '@month': -26, '@dom': 14 } }];
 // The clock of the place is left empty: it is the clock of the business, whichever that is.

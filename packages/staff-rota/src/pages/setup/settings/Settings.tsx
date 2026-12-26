@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, type AddOnTranslate } from '../../shared/host.ts';
 import { listed } from '../../shared/marks.ts';
 import { JOBS, MESSAGES, OLD_HOURS, PLACES, SETTINGS, TABLETS, under } from '../../shared/paths.ts';
-import { hasTablets } from '../../shared/pin-door.ts';
 import { useSaid } from '../../shared/PageFrame.tsx';
 import { Btn } from '../../hours/parts.tsx';
 import { Banner } from '../../week/parts.tsx';
@@ -40,12 +39,10 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
   const go = useNavigate();
   const [said] = useSaid();
   const [trouble, setTrouble] = useState<string | null>(null);
-  const [door, setDoor] = useState<boolean | null>(null);
   const [october, setOctober] = useState(false);
   useEffect(() => {
     if (!read.allowed) return;
     let there = true;
-    hasTablets().then((has) => there && setDoor(has), () => there && setDoor(null));
     void losesAnHour().then((loses) => there && setOctober(loses));
     return () => {
       there = false;
@@ -93,17 +90,13 @@ export function Settings({ t }: { t: AddOnTranslate }): ReactNode {
               <div className="srs-stack" style={{ gap: 16 }}>
                 <section className="srh-card pad" data-part="tablet">
                   <h2 className="srh-h2" style={{ paddingBottom: 12 }}>{t('setup.step.tablet', 'Tablet')}</h2>
-                  {door === false ? (
-                    <Line title={t('setup.tablet.shared', 'A shared tablet at the door')} text={t('setup.tablet.notHere', 'This Adminium cannot do that yet. A newer one can; the choice is then in the settings.')} />
-                  ) : (
-                    <Line title={t('setup.tablet.shared', 'A shared tablet at the door')} text={t('setup.tablet.shared.what', 'Without one, only people with an account can clock in.')}>
-                      <div className="srh-row" style={{ marginTop: 10 }}>
-                        <PickOne label={t('setup.tablet.shared', 'A shared tablet at the door')} disabled={read.busy || door === null} options={onOff} value={tablet ? 'yes' : 'no'} onPick={(value) => loud({ tablet: value === 'yes' })} />
-                        {tablet ? <Btn onClick={() => void go({ to: TABLETS })}>{t('setup.tablet.open', 'Tablets and PINs')}</Btn> : null}
-                      </div>
-                    </Line>
-                  )}
-                  {!tablet || door === false ? null : (
+                  <Line title={t('setup.tablet.shared', 'A shared tablet at the door')} text={t('setup.tablet.shared.what', 'Without one, only people with an account can clock in.')}>
+                    <div className="srh-row" style={{ marginTop: 10 }}>
+                      <PickOne label={t('setup.tablet.shared', 'A shared tablet at the door')} disabled={read.busy} options={onOff} value={tablet ? 'yes' : 'no'} onPick={(value) => loud({ tablet: value === 'yes' })} />
+                      {tablet ? <Btn onClick={() => void go({ to: TABLETS })}>{t('setup.tablet.open', 'Tablets and PINs')}</Btn> : null}
+                    </div>
+                  </Line>
+                  {!tablet ? null : (
                     <>
                       <Line title={t('setup.first', 'First page shows')} text={t('setup.first.what', 'Without names, everybody types their staff number.')}>
                         <div style={{ marginTop: 10 }}>

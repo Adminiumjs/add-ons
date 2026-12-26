@@ -6,7 +6,7 @@
 import type { PostingInput, PostingOutput, PostingReason } from '@adminium/add-on-contracts';
 
 import { dayAt, HOUR, isoOf, MINUTE, momentOf, weekOf, addDays } from '../shared/time.ts';
-import { membersOf, momentsOf, placesOf, same, sheetsOf, shiftsOf, stintsOf, type Id } from './read.ts';
+import { membersOf, placesOf, same, sheetsOf, shiftsOf, stintsOf, type Id } from './read.ts';
 import { lengthOf, shiftFor } from './replay.ts';
 import { under18By } from './tap.ts';
 import { Writing, type Times } from './write.ts';
@@ -14,14 +14,12 @@ import { Writing, type Times } from './write.ts';
 export function correct(input: PostingInput): PostingOutput {
   const line = input.lines[0]!;
   const no = (reason: PostingReason): PostingOutput => ({ rows: [], refusals: [{ line: line.line, reason }] });
-  const moment = momentsOf(input);
-  if (moment === null) return no('not-valid');
-  const members = membersOf(input, moment);
+  const members = membersOf(input);
   const member = members.find((one) => same(one.id, line.inputs['member']));
   const correction = (input.reads['corrections'] ?? []).find((row) => same(row['id'], input.source.row))?.['id'] as Id | undefined;
   if (member === undefined || correction === undefined) return no('not-valid');
   const named = line.inputs['stint'];
-  const stint = named === null || named === undefined ? null : (stintsOf(input, moment).find((one) => same(one.id, named)) ?? null);
+  const stint = named === null || named === undefined ? null : (stintsOf(input).find((one) => same(one.id, named)) ?? null);
   // A stay of somebody else, or one that is not there.
   if (named !== null && named !== undefined && (stint === null || !same(stint.memberId, member.id))) return no('not-valid');
   const writing = new Writing(line.line, sheetsOf(input));
@@ -33,14 +31,14 @@ export function correct(input: PostingInput): PostingOutput {
     if (stint === null || stint.state === 'void') return no('not-valid');
     writing.end(member, stint, correction);
   } else {
-    const inAt = what === 'no-break' ? (stint?.inAt ?? null) : moment(line.inputs['came']);
-    outAt = what === 'no-break' ? (stint?.outAt ?? null) : moment(line.inputs['left']);
+    const inAt = what === 'no-break' ? (stint?.inAt ?? null) : momentOf(line.inputs['came']);
+    outAt = what === 'no-break' ? (stint?.outAt ?? null) : momentOf(line.inputs['left']);
     const pause = what === 'no-break' ? 0 : Math.round(Number(line.inputs['pause'] ?? 0));
     const now = momentOf(input.now);
     // Only what can have happened: an end after the beginning, within a day, not in the future, and a break shorter than the stay.
     if (inAt === null || outAt === null || !(outAt > inAt) || outAt - inAt > 24 * HOUR || (now !== null && outAt > now + 5 * MINUTE)) return no('not-valid');
     if (!(pause >= 0) || pause * MINUTE >= outAt - inAt) return no('not-valid');
-    const shift = shiftFor(shiftsOf(input, moment), member.id, inAt);
+    const shift = shiftFor(shiftsOf(input), member.id, inAt);
     const kept = shift === null && stint !== null && stint.shiftId !== null ? stint : null;
     day = shift?.day ?? kept?.day ?? dayAt(member.zone, inAt)!;
     const length = lengthOf(inAt, outAt, pause > 0 ? [pause] : [], false, input.settings, under18(day));
@@ -63,6 +61,6 @@ export function correct(input: PostingInput): PostingOutput {
     }
     if (Object.keys(set).length > 0) writing.update('members', one.id, set);
   }
-  writing.clocked(placesOf(input, moment), member.placeId, momentOf(input.now));
+  writing.clocked(placesOf(input), member.placeId, momentOf(input.now));
   return writing.answer();
 }

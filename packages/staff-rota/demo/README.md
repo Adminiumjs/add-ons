@@ -25,10 +25,12 @@ somebody is on a break, whatever day it is.
 | `clock.ts` | the demo's clock, and a memory in place of what a browser would keep |
 | `kernel.ts` | a small Adminium in memory: the tables, roles and rules of this add-on's own manifest, and its own ledger file |
 | `stage.ts` | the sample put into it, the four people, and which of the five things are done |
+| `door.ts` | the tablets and start codes a lead looks after |
 | `host.tsx` | what a page finds in Adminium: buttons, dialogs, the router, lists and saves |
 | `App.tsx`, `words.ts`, `demo.css` | what stands around the pages, in every language the pages have |
 
 The pages are the shipped ones, unchanged. A page that begins to use another
 part of Adminium fails in `demo.test.tsx` until `host.tsx` has that part.
 
-What needs the shared tablet says so, as it does in Adminium 0.4.15.
+The page "Tablets and start codes" has a tablet for each place (`door.ts`). What
+stands on such a tablet is Adminium's own page and not part of the demo.

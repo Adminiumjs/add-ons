@@ -72,10 +72,15 @@ describe.each(ENGINES)('what a rota gives away: %s', (engine) => {
     }
   });
 
-  // Waits for a word of Adminium (`src/manifest/pending.ts`); it turns red the day that is there.
-  it.fails('its history does not say that it was changed', async () => {
+  it('its history does not say that it was changed', async () => {
     const entries = async (name: 'moved' | 'still'): Promise<number> => ((await crew.jon.send<{ entries?: unknown[] }>('GET', `${world.at('shifts')}/${String(shifts[name]['id'])}/history`)).body.entries ?? []).length;
     expect(await entries('moved')).toBe(await entries('still'));
+  });
+
+  it('who makes the week reads what it was before, each at their own place', async () => {
+    for (const caller of [crew.lena, crew.pia]) expect(JSON.stringify(ok(await caller.send('GET', `${world.at('shifts')}/${String(shifts.moved['id'])}/history`))), caller === crew.lena ? 'lena' : 'pia').toMatch(/13:00:00/);
+    // Mia had it when it was changed, and Kai leads another place.
+    for (const caller of [crew.mia, crew.kai]) expect(JSON.stringify((await caller.send('GET', `${world.at('shifts')}/${String(shifts.moved['id'])}/history`)).body)).not.toMatch(/13:00:00/);
   });
 
   it('what was changed, and whether it was seen, is read by its person, the lead and the planner', async () => {

@@ -42,3 +42,14 @@ export async function listIn(ports: Pick<Ports, 'list'>, table: string, column: 
   const parts = Array.from({ length: Math.ceil(all.length / AT_ONCE) }, (_, i) => all.slice(i * AT_ONCE, (i + 1) * AT_ONCE));
   return (await Promise.all(parts.map((part) => ports.list(table, [{ column, op: 'in', value: part.map((one) => key(one)) as readonly DataValue[] }, ...more])))).flat();
 }
+
+/**
+ * The rows of a table that belong to these memberships, of `known` this person
+ * reads. For nearly all of a large house it asks for everybody's and leaves
+ * the others aside: that is fewer questions than so many names at a time.
+ */
+export async function listOf(ports: Pick<Ports, 'list'>, known: number, table: string, ids: readonly string[], more: readonly DataFilter[] = []): Promise<readonly DataRow[]> {
+  const wanted = new Set(ids);
+  if (wanted.size <= AT_ONCE || wanted.size * 5 < known * 4) return listIn(ports, table, 'member_id', ids, more);
+  return (await ports.list(table, more)).filter((row) => wanted.has(String(row['member_id'])));
+}

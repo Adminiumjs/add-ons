@@ -5,7 +5,7 @@ import { STAFF } from './crew.ts';
 import { ok, until, type Caller, type World } from './harness.ts';
 
 /** `clock`: the zone of the server's own clock, on which SQLite keeps every moment. */
-export async function realStage(world: World, clock: 'UTC' | 'Europe/Berlin' = 'UTC'): Promise<Stage & { catchUp(): Promise<Row> }> {
+export async function realStage(world: World, clock: 'UTC' | 'Europe/Berlin' = 'UTC'): Promise<Stage> {
   if ((await world.rows('settings')).length === 0) await world.make('settings', {});
   const zone = { time_zone: 'Europe/Berlin' };
   const places = { A: (await world.make('places', { name: 'A', ...zone }))['id'], B: (await world.make('places', { name: 'B', ...zone }))['id'] };
@@ -77,6 +77,5 @@ export async function realStage(world: World, clock: 'UTC' | 'Europe/Berlin' = '
     sheets: async (member) => (await of('sheets', 'member_id', member)).sort((a, b) => String(a['from_day']).localeCompare(String(b['from_day']))),
     member: async (member) => told(await world.row('members', member)),
     taps: async (member) => of('taps', 'member_id', member),
-    catchUp: async () => ok(await world.root.send<Row>('POST', '/api/v1/ledgers/staff-rota/hours/catch-up', { connectionId: world.connection })),
   };
 }

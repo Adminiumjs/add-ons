@@ -19,7 +19,7 @@ const LISTED: Doc = { reach: 'own' };
 /** The rows that name the reader's own account. */
 const MINE: Doc = { reach: 'own', by: 'user_id' };
 
-type Action = 'create' | 'read' | 'update' | 'delete' | 'read_pii' | 'export';
+type Action = 'create' | 'read' | 'update' | 'delete' | 'read_pii' | 'export' | 'history';
 const may = (table: string, ...actions: Action[]): string[] => actions.map((action) => `table:@${table}:${action}`);
 const page = (...refs: string[]): string[] => refs.map((ref) => `page:@staff-rota-${ref}:view`);
 const all = (table: string): string[] => may(table, 'read', 'create', 'update', 'delete');
@@ -52,6 +52,7 @@ const planner: Doc = {
     ...all('weeks'),
     ...all('week_private'),
     ...all('shifts'),
+    ...may('shifts', 'history'),
     ...may('offers', 'read', 'create'),
     ...may('missed', 'read'),
     ...all('shift_notes'),
@@ -99,7 +100,8 @@ const lead: Doc = {
     ...may('away', 'read'),
     ...may('weeks', 'read', 'create', 'update', 'delete'),
     ...all('week_private'),
-    ...may('shifts', 'read', 'create', 'update', 'delete'),
+    // Colleagues read a shift and never that it was another one before.
+    ...may('shifts', 'read', 'create', 'update', 'delete', 'history'),
     ...may('offers', 'read', 'create'),
     ...may('missed', 'read'),
     ...all('shift_notes'),

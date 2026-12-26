@@ -165,22 +165,6 @@ describe('what may go wrong on the way', () => {
     expect(settings()['day_hours']).toBe(7.5);
     expect(screen.getByRole('button', { name: 'Next' })).toHaveProperty('disabled', true);
   });
-
-  it('an Adminium without a shared tablet does not offer one', async () => {
-    openShop(false);
-    seedReady();
-    open();
-    await heading('A tablet at the door?');
-    const yes = screen.getByRole('radio', { name: /Yes, a shared tablet/ });
-    await waitFor(() => expect(screen.getByRole('radio', { name: /No, only their own phones/ }).getAttribute('aria-checked')).toBe('true'));
-    expect(yes).toHaveProperty('disabled', true);
-    expect(yes.textContent).toContain('This Adminium cannot do that yet.');
-    expect(document.body.textContent).toContain('1 person has no account yet.');
-    await press('Done');
-    await heading('Everything is set.');
-    expect(settings()['tablet']).toBe(false);
-    expect(screen.queryByRole('button', { name: 'Connect the tablet' })).toBeNull();
-  });
 });
 
 function seedReady(): void {

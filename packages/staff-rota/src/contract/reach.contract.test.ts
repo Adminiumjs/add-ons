@@ -7,6 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { TABLES } from '../manifest/index.ts';
 import { crewOf, LEAD, STAFF, type At, type Crew } from './crew.ts';
 import { ENGINES, ok, openWorld, until, type Caller, type Reply, type Row, type World } from './harness.ts';
 
@@ -256,7 +257,23 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
       ok(await world.change('requests', asked['id'], { state: 'agreed' }, crew.jon));
       refused(await world.change('requests', asked['id'], { state: 'approved' }, crew.jon));
       refused(await world.change('requests', asked['id'], { state: 'approved' }, crew.kai));
+      const holders = async (): Promise<string[]> => Promise.all([shiftOfMia, shiftOfJon].map(async (shift) => String((await world.row('shifts', shift['id']))['member_id'])));
+      expect(await holders()).toEqual([String(crew.id('mia@A')), String(crew.id('jon@A'))]);
       ok(await world.change('requests', asked['id'], { state: 'approved' }, crew.lena));
+      // Both shifts change hands with the yes, or there is no yes.
+      expect(await holders()).toEqual([String(crew.id('jon@A')), String(crew.id('mia@A'))]);
+      [shiftOfMia, shiftOfJon] = [shiftOfJon, shiftOfMia];
+    });
+
+    it('no yes to a swap when one of the two shifts is somebody else’s by now', async () => {
+      const asked = ok(await world.save('requests', { kind: 'swap', shift_id: shiftOfMia['id'], other_shift_id: shiftOfJon['id'], from_member: crew.id('mia@A') }, undefined, crew.mia)).data;
+      ok(await world.change('requests', asked['id'], { state: 'agreed' }, crew.jon));
+      ok(await world.change('shifts', shiftOfJon['id'], { member_id: crew.id('olga@A') }, crew.lena));
+      const reply = await world.change('requests', asked['id'], { state: 'approved' }, crew.lena);
+      expect([reply.status, reply.code]).toEqual([409, 'EXCHANGE_STALE']);
+      expect([(await world.row('requests', asked['id']))['state'], String((await world.row('shifts', shiftOfMia['id']))['member_id'])]).toEqual(['agreed', String(crew.id('mia@A'))]);
+      ok(await world.change('shifts', shiftOfJon['id'], { member_id: crew.id('jon@A') }, crew.lena));
+      ok(await world.change('requests', asked['id'], { state: 'withdrawn' }, crew.mia));
     });
 
     it('nobody gives a colleague’s shift away', async () => {
@@ -282,6 +299,33 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
       for (const caller of [crew.jon, crew.mia, crew.kai]) for (const about of [{}, { member_id: crew.id('jon@A') }]) refused(await world.save('shift_notes', { shift_id: shiftOfJon['id'], ...about, for_whom: 'lead', text: 'About Jon' }, undefined, caller));
       const open = ok(await world.save('shifts', { week_id: shiftOfJon['week_id'], day: '2027-01-02', starts_at: '2027-01-02T13:00:00.000Z', ends_at: '2027-01-02T19:00:00.000Z', state: 'open' }, undefined, crew.lena)).data;
       ok(await world.save('shift_notes', { shift_id: open['id'], for_whom: 'lead', text: 'Needs two' }, undefined, crew.lena));
+    });
+  });
+
+  describe('a role of the business on every table', () => {
+    let boss: Caller;
+    beforeAll(async () => {
+      const name = 'Runs the whole house';
+      const role = ok(await world.root.send<{ id: string }>('POST', '/api/v1/roles', { name }));
+      ok(await world.root.send('PUT', `/api/v1/roles/${role.id}/permissions`, { grants: ['read', 'create', 'update', 'delete', 'export'].map((action) => `table:*:*:${action}`) }));
+      boss = await world.hire(name);
+    });
+
+    it('reads who works where and when, and nobody’s hours, absences or details', async () => {
+      const named = TABLES.filter((one) => one['access'] === 'named').map((one) => String(one['ref']));
+      expect(named).toEqual(expect.arrayContaining(['taps', 'stints', 'sheets', 'corrections', 'away', 'person_private', 'member_pay']));
+      for (const table of [...named, 'hour_receipts']) {
+        expect((await boss.send('GET', world.at(table))).status, table).toBe(403);
+        // Only so many files are asked for in a minute.
+        if (!['stints', 'sheets', 'corrections', 'away', 'person_private', 'hour_receipts'].includes(table)) continue;
+        expect((await boss.send('POST', '/api/v1/exports', { connectionId: world.connection, source: { kind: 'table', table: world.idOf(table) }, format: 'csv' })).status, table).toBe(403);
+      }
+      for (const table of ['members', 'shifts', 'weeks']) expect((await boss.send('GET', world.at(table))).status, table).toBe(200);
+    });
+
+    // The shared tablet writes them, and opens them to nobody.
+    it('nor when anybody came and went', async () => {
+      expect((await boss.send('GET', world.at('taps'))).status).toBe(403);
     });
   });
 

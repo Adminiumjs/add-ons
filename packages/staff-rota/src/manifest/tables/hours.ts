@@ -10,7 +10,7 @@
  * at the place. A test holds the manifest to it.
  */
 import { KINDS } from '../../messages/kinds.ts';
-import { account, bool, date, empty, fk, follows, int, keptFrom, madeAt, moment, ofSample, one, personal, pk, receiptOf, receipts, sameDay, stamped, taken, text, words, type Doc } from '../words.ts';
+import { account, bool, date, empty, fk, follows, int, keptFrom, madeAt, moment, NAMED, ofSample, one, personal, pk, receiptOf, receipts, sameDay, stamped, taken, text, words, type Doc } from '../words.ts';
 
 const HUNG = [{ via: 'member_id' }];
 const person = fk('person_id', 'Person', 'people', { ...empty, rules: taken('member_id', 'person_id') });
@@ -22,6 +22,8 @@ const breakMinutes = int('break_minutes', 'Break, minutes', { default: 0, rules:
 
 const taps: Doc = {
   ref: 'taps',
+  // The shared tablet makes rows here and is shown none of them.
+  ...NAMED,
   label: words('Tap'),
   labelPlural: words('Taps'),
   indexes: [['person_id', 'said_on']],
@@ -61,6 +63,7 @@ const taps: Doc = {
 
 const stints: Doc = {
   ref: 'stints',
+  ...NAMED,
   label: words('Stay at work'),
   labelPlural: words('Stays at work'),
   indexes: [['person_id', 'began_on'], ['member_id', 'day']],
@@ -124,6 +127,7 @@ const stints: Doc = {
 /** Only ever added to: every set of times a stay had once it had an end, and why. */
 const stintVersions: Doc = {
   ref: 'stint_versions',
+  ...NAMED,
   label: words('Version'),
   labelPlural: words('Versions'),
   unique: [['stint_id', 'version']],
@@ -152,6 +156,7 @@ const stintVersions: Doc = {
 
 const corrections: Doc = {
   ref: 'corrections',
+  ...NAMED,
   label: words('Correction'),
   labelPlural: words('Corrections'),
   indexes: [['state', 'member_id']],
@@ -209,6 +214,7 @@ const corrections: Doc = {
 /** One for each person, place and week, cut at the end of a month. */
 const sheets: Doc = {
   ref: 'sheets',
+  ...NAMED,
   label: words('Hours of a week'),
   labelPlural: words('Hours of the weeks'),
   unique: [['member_id', 'from_day']],
@@ -249,6 +255,7 @@ const sheets: Doc = {
 
 const exportsTable: Doc = {
   ref: 'exports',
+  ...NAMED,
   label: words('Pay file'),
   labelPlural: words('Pay files'),
   columns: [
@@ -270,6 +277,7 @@ const exportsTable: Doc = {
 /** What went out, line by line, as it was that day: whether an hour was sent, and in which version, is read from here. */
 const exportLines: Doc = {
   ref: 'export_lines',
+  ...NAMED,
   label: words('Line of a pay file'),
   labelPlural: words('Lines of a pay file'),
   // A stay stands in a file once, and only until its bytes are there: what went out stays as it went.
@@ -296,6 +304,7 @@ const exportLines: Doc = {
 /** The outbox: who was told what. A message names a day or a week, never an hour and never why somebody is away. */
 const messages: Doc = {
   ref: 'messages',
+  ...NAMED,
   label: words('Message'),
   labelPlural: words('Messages'),
   indexes: [['person_id']],

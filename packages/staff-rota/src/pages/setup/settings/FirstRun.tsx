@@ -9,7 +9,6 @@ import { useLocaleTag, useNavigate, type AddOnTranslate } from '../../shared/hos
 import { listComma } from '../../shared/marks.ts';
 import { useSaid } from '../../shared/PageFrame.tsx';
 import { SETTINGS, TABLETS, WEEK } from '../../shared/paths.ts';
-import { hasTablets } from '../../shared/pin-door.ts';
 import { addDays, hereZone, weekOf } from '../../../shared/time.ts';
 import { Btn, Num } from '../../hours/parts.tsx';
 import { spanIn } from '../../hours/say.ts';
@@ -334,24 +333,8 @@ function NumbersStep({ t, read, crew, go }: StepProps): ReactNode {
 }
 
 function TabletStep({ t, read, crew, go }: StepProps): ReactNode {
-  /** Null until Adminium has answered whether a shared tablet can be used here. */
-  const [door, setDoor] = useState<boolean | null>(null);
-  const [want, setWant] = useState<'yes' | 'no' | null>(crew.settings?.['set_up'] === 'done' ? (yes(crew.settings['tablet']) ? 'yes' : 'no') : null);
+  const [want, setWant] = useState<'yes' | 'no'>(crew.settings?.['set_up'] === 'done' ? (yes(crew.settings['tablet']) ? 'yes' : 'no') : 'yes');
   const [bad, setBad] = useState<string | null>(null);
-  useEffect(() => {
-    let there = true;
-    hasTablets().then(
-      (has) => {
-        if (!there) return;
-        setDoor(has);
-        setWant((now) => (has ? (now ?? 'yes') : 'no'));
-      },
-      () => there && setDoor(false),
-    );
-    return () => {
-      there = false;
-    };
-  }, []);
   const without = crew.people.filter((one) => one.active && one.userId === null).length;
   const done = (): void =>
     void read
@@ -366,7 +349,7 @@ function TabletStep({ t, read, crew, go }: StepProps): ReactNode {
       <PickCard
         label={t('setup.tablet.title', 'A tablet at the door?')}
         options={[
-          { value: 'yes', icon: 'tablet', title: t('setup.tablet.yes', 'Yes, a shared tablet'), text: door === false ? t('setup.tablet.notHere', 'This Adminium cannot do that yet. A newer one can; the choice is then in the settings.') : t('setup.tablet.yes.what', 'everybody clocks in with four digits'), disabled: door !== true },
+          { value: 'yes', icon: 'tablet', title: t('setup.tablet.yes', 'Yes, a shared tablet'), text: t('setup.tablet.yes.what', 'everybody clocks in with four digits') },
           { value: 'no', icon: 'smartphone', title: t('setup.tablet.no', 'No, only their own phones'), text: t('setup.tablet.no.what', 'people without an account cannot clock in then') },
         ]}
         value={want}
@@ -377,7 +360,7 @@ function TabletStep({ t, read, crew, go }: StepProps): ReactNode {
         <Council t={t} years={Number(crew.settings?.['keep_years'] ?? 2)} />
       </Banner>
       <Trouble words={bad} />
-      <Go t={t} back={() => go('numbers')} next={t('setup.done', 'Done')} off={read.busy || want === null || door === null} onNext={done} />
+      <Go t={t} back={() => go('numbers')} next={t('setup.done', 'Done')} off={read.busy} onNext={done} />
     </div>
   );
 }

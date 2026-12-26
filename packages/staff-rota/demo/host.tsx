@@ -164,6 +164,7 @@ function useRecords(table: string, options: Asked & { enabled?: boolean } = {}) 
     }
   }, [table, key, enabled, turn, part]);
 }
+const useKept = (_name: string, { table, ...asked }: Asked & { table: string; enabled?: boolean }) => ({ ...useRecords(table, { ...asked, pageSize: 500 }), live: true, asOf: new Date(), cut: false });
 const one = (table: string, key: unknown): Row | null => stage.kernel.read(me(), table).find((row) => String(row['id']) === String(key)) ?? null;
 function useRecord(table: string, key: string | number | null) {
   useTurn();
@@ -258,7 +259,8 @@ function useQueueSession(): object {
 }
 
 /** Adminium's own addresses, as far as a page asks them. */
-const answers = (path: string, payload?: unknown): unknown => {
+const answers = (method: string, path: string, payload?: unknown): unknown => {
+  if (path.startsWith('/api/v1/pin-')) return stage.door.answer(me(), method, path, payload);
   const [at] = path.split('?');
   if (at === '/api/v1/bootstrap') return { data: { user: { id: me().id, name: me().name } } };
   if (at === '/api/v1/branding') return { data: { appName: String(kernel().tables['settings']?.[0]?.['business_name'] ?? '') } };
@@ -266,7 +268,7 @@ const answers = (path: string, payload?: unknown): unknown => {
   if (at === '/api/v1/files/resolve') return { data: Object.fromEntries((payload as { refs: string[] }).refs.map((ref) => [ref, stage.files.has(ref) ? { id: ref } : null])) };
   throw new Refused('NOT_FOUND');
 };
-const api = Object.fromEntries(['get', 'post', 'put', 'patch', 'delete'].map((method) => [method, (path: string, payload?: unknown) => later(() => answers(path, payload))]));
+const api = Object.fromEntries(['get', 'post', 'put', 'patch', 'delete'].map((method) => [method, (path: string, payload?: unknown) => later(() => answers(method, path, payload))]));
 /** A file made here is handed over by the browser itself: there is no address behind it. */
 function handOver(event: MouseEvent): void {
   const link = event.target instanceof Element ? event.target.closest('a') : null;
@@ -367,6 +369,9 @@ export function openHost(on: Stage): void {
         Link,
         useRecords,
         useRecord,
+        useKept,
+        // Every tap of the demo has its stay already.
+        useWorkOutAgain: () => ({ ask: async () => ({ state: 'nothing' }), asking: false, error: null }),
         useRead: () => reads,
         useWrite,
         useTreeWrite,

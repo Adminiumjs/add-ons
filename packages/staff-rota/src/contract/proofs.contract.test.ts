@@ -1,7 +1,7 @@
 /** What this add-on's ledger stands on, proved apart from its own tables, on each database. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ENGINES, openWorld, type Row, type World } from './harness.ts';
+import { ENGINES, openWorld, until, type Row, type World } from './harness.ts';
 import { proofBundle } from './proof-add-on.ts';
 
 describe.each(ENGINES)('what the hours ledger stands on: %s', (engine) => {
@@ -41,13 +41,15 @@ describe.each(ENGINES)('what the hours ledger stands on: %s', (engine) => {
     expect((await world.rows('members')).map((member) => [member['name'], member['time_zone'], member['count']])).toEqual([['Mia K.', 'Europe/Berlin', count], ['Mia K.', 'Europe/Lisbon', count]]);
   });
 
-  it('refuses the save when the code throws: a code that must never lose a row answers for itself', async () => {
+  it('keeps the row when the code throws, and its lines come once it can answer', async () => {
     const [settings] = await world.rows('settings');
     await world.set('settings', settings!['id'], { broken: true });
-    const before = (await world.rows('taps')).length;
-    const reply = await world.save('taps', { member_id: members[0]!['id'], day: '2026-12-21' });
-    expect(reply.status).toBeGreaterThanOrEqual(400);
-    expect((await world.rows('taps')).length).toBe(before);
+    const [taps, lines] = [(await world.rows('taps')).length, (await world.rows('lines')).length];
+    expect((await world.save('taps', { member_id: members[0]!['id'], day: '2026-12-21' })).status).toBe(201);
+    expect([(await world.rows('taps')).length, (await world.rows('lines')).length]).toEqual([taps + 1, lines]);
     await world.set('settings', settings!['id'], { broken: false });
+    await world.clock(Date.parse('2026-12-21T08:30:00Z'));
+    await until(async () => ((await world.rows('lines')).length > lines ? true : undefined), 'the lines of the row that waited', 150_000);
+    expect((await world.rows('lines')).length).toBe(lines + 2);
   });
 });

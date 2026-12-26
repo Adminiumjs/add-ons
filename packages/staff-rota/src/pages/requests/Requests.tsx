@@ -154,7 +154,7 @@ export function Requests({ t }: { t: AddOnTranslate }): ReactNode {
           return (
             <article key={item.request.id} className="srq-card" aria-label={kindWord(t, item.request)}>
               <Head {...part} item={item} />
-              {item.standing === 'unfinished' ? <Strip tone="warn" icon="hourglass" title={t('requests.unfinished', 'Approved, and the week is not changed yet.')}>{t('requests.unfinishedBody', 'The line broke in between. Both still have the shifts they had.')}</Strip> : null}
+              {item.standing === 'unfinished' ? <Strip tone="warn" icon="hourglass" title={t('requests.unfinished', 'Approved, and the week is not changed yet.')}>{t('requests.unfinishedBody', 'The line broke in between. The shift is still with whoever gave it away.')}</Strip> : null}
               {item.standing !== 'unfinished' && item.shift.startsAt - now < SOON ? <Strip tone="warn" icon="clock" title={t('requests.soon', 'The first shift begins at {time}.', { time: clockAt(item.shift.zone, Math.min(item.shift.startsAt, item.other?.startsAt ?? Infinity)) })}>{t('requests.soonBody', 'If nobody decides until then, it is over.')}</Strip> : null}
               {item.standing === 'gone' ? <Strip icon="info" title={goneText(t, item)}>{t('requests.goneBody', 'There is nothing to approve any more.')}</Strip> : null}
 

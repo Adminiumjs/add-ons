@@ -5,6 +5,7 @@ import { SCREENS } from '../src/manifest/pages.ts';
 import { ROLES } from '../src/manifest/roles.ts';
 import { CLEAR_UP, ME, PAY_FILE, WEEK } from '../src/pages/shared/paths.ts';
 import { addDays, dayAt, weekOf } from '../src/shared/time.ts';
+import { Door } from './door.ts';
 import { Kernel, type Row, type Who } from './kernel.ts';
 
 export type Part = 'planner' | 'lead' | 'staff' | 'payroll';
@@ -45,6 +46,7 @@ const accountOf = (short: string): string => `u-${short.split(' ')[0]!.toLowerCa
 
 export class Stage {
   kernel!: Kernel;
+  door!: Door;
   /** The files that were made here, by their reference: handed to the visitor's own computer when asked for, and to nobody else. */
   files = new Map<string, Blob>();
   turn = 0;
@@ -72,6 +74,8 @@ export class Stage {
     }
     this.kernel = new Kernel(rows, this.now, this.zone);
     this.kernel.tick();
+    // What a tap says it came from.
+    this.door = new Door(this.kernel, this.now, String(rows['taps']!.find((one) => one['via'] === 'tablet')?.['device'] ?? 'Tablet'));
     this.files = new Map();
     this.changed();
   }
