@@ -8,7 +8,7 @@ export function tidy(text: string): string {
     .replace(/[\u0660-\u0669]/g, (one) => String(one.charCodeAt(0) - 0x660))
     .replace(/[\u06f0-\u06f9]/g, (one) => String(one.charCodeAt(0) - 0x6f0))
     .replace(/[\uff10-\uff19]/g, (one) => String(one.charCodeAt(0) - 0xff10))
-    .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, (one) => (one === '\r' ? '\n' : ''))
+    .replace(/(?![\t\n])\p{Cc}|[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu, (one) => (one === '\r' ? '\n' : ''))
     .replace(/[\p{Zs}\t]+/gu, ' ')
     .replace(/ ?\n[\n ]*/g, '\n')
     .trim()
