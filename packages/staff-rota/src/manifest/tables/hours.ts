@@ -22,6 +22,8 @@ const breakMinutes = int('break_minutes', 'Break, minutes', { default: 0, rules:
 
 const taps: Doc = {
   ref: 'taps',
+  // The shared tablet makes rows here and is shown none of them.
+  ...NAMED,
   label: words('Tap'),
   labelPlural: words('Taps'),
   indexes: [['person_id', 'said_on']],

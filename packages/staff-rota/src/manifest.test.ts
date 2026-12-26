@@ -83,8 +83,8 @@ describe('how long hours are kept', () => {
 describe('who reads the hours of whom', () => {
   it('a role that was given every table does not get the hours, absences and details of people with them', () => {
     const open = TABLES.filter((one) => one['access'] !== 'named').map((one) => one['ref']);
-    // Who works where and when, and what it is made of. The taps are here because the shared tablet may write no table that is named.
-    expect(open).toEqual(['settings', 'places', 'jobs', 'shift_templates', 'people', 'members', 'member_jobs', 'weeks', 'shifts', 'taps']);
+    // Who works where and when, and what it is made of.
+    expect(open).toEqual(['settings', 'places', 'jobs', 'shift_templates', 'people', 'members', 'member_jobs', 'weeks', 'shifts']);
   });
 
   it('only who answers corrections may have a tap worked out again', () => {

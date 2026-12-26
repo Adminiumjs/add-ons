@@ -39,7 +39,6 @@ export interface Pending {
 }
 
 export const PENDING: readonly Pending[] = [
-  { word: "access: 'named' on a table the shared tablet writes", place: 'taps. A door may name no table with `access`, not even the one it only makes rows in', value: 'named', until: 'A role of the business that was given every table reads the taps, and no other table of hours.' },
   { word: 'a moment kept to the instant', place: 'every moment, on SQLite and MySQL; until it is there, a sentence on the settings page (src/pages/setup/settings), shown only where the database is one of these two and the server’s own clock is not UTC', until: 'On a server whose own clock is not UTC, the hour that is there twice in autumn is kept once: a stay in it is an hour short. A server on UTC keeps it.' },
   { word: 'a list with a condition of its own', place: 'the lists Adminium draws (`LISTS` in pages.ts): without what was put away with the sample', value: { sample: { not: 'away' } }, until: 'A place or a job of a sample that was put away still stands on those lists; no screen of the rota shows it.' },
   { word: 'recordClasses', place: 'the manifest, beside `roles`: today only an app may have it, and the nightly pass and the page "Record keeping" read apps alone. With it `REMOVES` in src/shared/keeping.ts goes to true', value: [HOURS_KEPT], until: 'Hours stay for ever. The page "Old hours" says so, and names the days they would go on.' },

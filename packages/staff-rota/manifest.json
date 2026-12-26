@@ -7742,6 +7742,7 @@
       },
       {
         "ref": "taps",
+        "access": "named",
         "label": {
           "en-US": "Tap",
           "de-DE": "Stempelung",

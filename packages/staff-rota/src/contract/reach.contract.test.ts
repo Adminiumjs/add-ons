@@ -313,7 +313,7 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
 
     it('reads who works where and when, and nobody’s hours, absences or details', async () => {
       const named = TABLES.filter((one) => one['access'] === 'named').map((one) => String(one['ref']));
-      expect(named).toEqual(expect.arrayContaining(['stints', 'sheets', 'corrections', 'away', 'person_private', 'member_pay']));
+      expect(named).toEqual(expect.arrayContaining(['taps', 'stints', 'sheets', 'corrections', 'away', 'person_private', 'member_pay']));
       for (const table of [...named, 'hour_receipts']) {
         expect((await boss.send('GET', world.at(table))).status, table).toBe(403);
         // Only so many files are asked for in a minute.
@@ -323,8 +323,8 @@ describe.each(ENGINES)('who reaches which rows: %s', (engine) => {
       for (const table of ['members', 'shifts', 'weeks']) expect((await boss.send('GET', world.at(table))).status, table).toBe(200);
     });
 
-    // A shared tablet may not write a table that only named roles read (`src/manifest/pending.ts`).
-    it.fails('nor when anybody came and went', async () => {
+    // The shared tablet writes them, and opens them to nobody.
+    it('nor when anybody came and went', async () => {
       expect((await boss.send('GET', world.at('taps'))).status).toBe(403);
     });
   });
