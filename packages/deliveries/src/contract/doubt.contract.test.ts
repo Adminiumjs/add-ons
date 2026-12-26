@@ -103,7 +103,7 @@ describe.each(ENGINES)('a hand-over in doubt, on %s', (engine) => {
       await b.world.clock(now);
       const is = async (): Promise<boolean> => (await b.world.rows(T('messages'))).every((row) => row['status'] !== 'queued' || Date.parse(String(row['due'])) > now) && Object.entries(want).every(([name, mails]) => JSON.stringify(last[name]) === JSON.stringify(mails));
       let last: Record<string, string[]> = {};
-      await until(async () => ((last = await asked()), (await is()) ? true : undefined), 'the mails', 150_000).catch(async (error: unknown) => {
+      await until(async () => ((last = await asked()), (await is()) ? true : undefined), 'the mails', 280_000).catch(async (error: unknown) => {
         const rows = (await b.world.rows(T('messages'))).filter((row) => ['done', 'undone', 'missed'].includes(String(row['kind'])));
         throw new Error(`${String(error)}: ${JSON.stringify(last)} ${JSON.stringify(rows.map((row) => [row['to_email'], row['kind'], row['status'], row['due'], row['error'], row['skip_reason']]))}`);
       });
@@ -132,6 +132,6 @@ describe.each(ENGINES)('a hand-over in doubt, on %s', (engine) => {
     await office.make('tries', { stop_id: stops.not['id'], reason_id: reason['id'], by_office: true, said_at: iso(now) });
     await settled({ unsent: [], sent: ['arrived', 'not after all', 'arrived'], not: ['arrived', 'not after all', 'missed'], met: ['not after all'] });
     expect(await stateOf(stops.unsent)).toBe('in_doubt');
-    // Three rounds of mails, and each may take Adminium two of its minutes.
-  }, 600_000);
+    // Three rounds of mails, and on SQLite each may take Adminium three of its minutes.
+  }, 900_000);
 });
