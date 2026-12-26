@@ -10,7 +10,7 @@ import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
 import { breakCounted, clockNumbers, workNumbers } from '../shared/numbers.ts';
 import { addDays, dayAt, dayBegins, dayIn, HOUR, isoOf, MINUTE, momentOf, toMinute, weekOf } from '../shared/time.ts';
-import { membersOf, momentsOf, placesOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, yes, type Member, type Moment, type Stint, type Tap } from './read.ts';
+import { membersOf, placesOf, same, sheetsOf, shiftsOf, stintsOf, tapsOf, yes, type Member, type Stint, type Tap } from './read.ts';
 import { apart, replay, type Setting, type Stay } from './replay.ts';
 import { stands, Writing, type Times } from './write.ts';
 
@@ -68,10 +68,10 @@ const JUST = 5 * MINUTE;
  * before the end and waited on their phone counts, and so does the way out of
  * a night that began on the last day.
  */
-function isOver(input: PostingInput, member: Member, fresh: Tap, stored: readonly Stint[], moment: Moment): boolean {
+function isOver(input: PostingInput, member: Member, fresh: Tap, stored: readonly Stint[]): boolean {
   if (member.active && (member.leftOn === null || fresh.day <= member.leftOn)) return false;
   const row = (input.reads['taps'] ?? []).find((one) => same(one['id'], fresh.id)) ?? {};
-  const [received, now] = [moment(row['received_at']), momentOf(input.now)];
+  const [received, now] = [momentOf(row['received_at']), momentOf(input.now)];
   if (received === null || now === null || Math.abs(now - received) > JUST) return false;
   if (fresh.kind !== 'in' && stored.some((stint) => stint.state === 'running')) return false;
   return !(yes(row['late']) && (member.leftOn === null || fresh.day <= member.leftOn));
@@ -79,16 +79,14 @@ function isOver(input: PostingInput, member: Member, fresh: Tap, stored: readonl
 
 export function tap(input: PostingInput): PostingOutput {
   const line = input.lines[0]!;
-  const moment = momentsOf(input);
-  if (moment === null) return { rows: [] };
-  const members = membersOf(input, moment);
-  const taps = tapsOf(input, members, moment);
+  const members = membersOf(input);
+  const taps = tapsOf(input, members);
   const fresh = taps.find((one) => same(one.id, input.source.row));
   if (fresh === undefined) return { rows: [] };
   const at = (memberId: Tap['memberId']): Member => members.find((member) => same(member.id, memberId))!;
-  const about: Setting = { members, shifts: shiftsOf(input, moment), settings: input.settings, under18: under18By(input), now: momentOf(input.now) ?? fresh.at };
-  const stored = stintsOf(input, moment);
-  if (isOver(input, at(fresh.memberId), fresh, stored, moment)) return { rows: [], refusals: [{ line: line.line, reason: 'not-valid' }] };
+  const about: Setting = { members, shifts: shiftsOf(input), settings: input.settings, under18: under18By(input), now: momentOf(input.now) ?? fresh.at };
+  const stored = stintsOf(input);
+  if (isOver(input, at(fresh.memberId), fresh, stored)) return { rows: [], refusals: [{ line: line.line, reason: 'not-valid' }] };
   const writing = new Writing(line.line, sheetsOf(input));
 
   const said = dayIn(line.inputs['on']);
@@ -157,6 +155,6 @@ export function tap(input: PostingInput): PostingOutput {
     return old === undefined || print(old) !== print(stay);
   };
   sayAtTheDoor(writing, fresh, after, moved, members, about);
-  writing.clocked(placesOf(input, moment), at(fresh.memberId).placeId, about.now);
+  writing.clocked(placesOf(input), at(fresh.memberId).placeId, about.now);
   return writing.answer();
 }

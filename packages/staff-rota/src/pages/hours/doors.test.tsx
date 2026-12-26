@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** The two doors of a newer Adminium, on doubles that answer as they do; and nothing at all where they are missing. */
+/** The presses a shared tablet kept, on a double that answers as Adminium does. */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,7 +27,7 @@ describe('presses a tablet kept', () => {
     expect(world.calls.filter((one) => JSON.stringify(one).includes('pin-noted'))).toEqual([]);
   });
 
-  it('an Adminium without the door shows the page all the same', async () => {
+  it('where they cannot be read the page shows its questions all the same', async () => {
     bakery.tables['settings']![0]!['tablet'] = true;
     signIn(bakery, 'u-lena');
     const rest = world.api!;

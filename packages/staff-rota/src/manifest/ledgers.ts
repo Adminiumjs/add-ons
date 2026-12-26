@@ -45,9 +45,11 @@ const hours: Doc = {
       locks: [PERSON_LOCK],
       // A tap is never refused: while this code cannot answer it is kept, and its hours are worked out later.
       unavailable: { allow: { read: 'members', column: 'taps_kept' } },
+      // Whoever answers corrections, and never who may ask for one: every member of staff may, and would work out other people's hours.
+      again: { table: 'corrections', may: 'update' },
     },
     correct: {
-      inputs: { member: 'link', person: 'link?', stint: 'link?', what: 'text', day: 'date?', came: 'text?', left: 'text?', pause: 'number?', why: 'text' },
+      inputs: { member: 'link', person: 'link?', stint: 'link?', what: 'text', day: 'date?', came: 'timestamp?', left: 'timestamp?', pause: 'number?', why: 'text' },
       phases: ['post'],
       reads: [
         MEMBERS,
@@ -72,6 +74,8 @@ const days: Doc = {
       // Whose row it is over there, the name it goes by, and the days. There is no input for a kind or a reason, so none can be handed over.
       inputs: { employee: 'rowRef', who: 'text?', first_day: 'date?', last_day: 'date?', first_part: 'text?', last_part: 'text?' },
       phases: ['post', 'reverse'],
+      // The name somebody goes by over there. Asked for, it is found here; to be forgotten, it goes, and the days stay.
+      holdsPeople: { away: ['who'] },
       reads: [
         { as: 'people', table: 'people', by: [{ column: 'source_table', from: 'input.employee.table' }, { column: 'source_row', from: 'input.employee.row' }] },
         { as: 'members', table: 'members', by: [{ column: 'person_id', from: 'people.id' }] },

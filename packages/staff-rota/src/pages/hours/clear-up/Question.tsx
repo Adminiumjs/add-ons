@@ -45,12 +45,10 @@ export interface QuestionProps {
   refused?: string | undefined;
   /** In a list under one name. */
   inner?: boolean;
-  /** Whether taps can be worked out again here. */
-  canWorkOut: boolean;
   onAct: (act: Act) => void;
 }
 
-export function QuestionView({ t, locale, setUp, question, taps, shifts, versions, corrections, now, busy, refused, inner, canWorkOut, onAct }: QuestionProps): ReactNode {
+export function QuestionView({ t, locale, setUp, question, taps, shifts, versions, corrections, now, busy, refused, inner, onAct }: QuestionProps): ReactNode {
   const [open, setOpen] = useState<string | null>(null);
   const say = saysIn(t, locale);
   const { member, place, own } = question;
@@ -440,14 +438,15 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
     case 'raw': {
       const [begin, end] = [question.taps.find((tap) => tap.kind === 'in'), question.taps.filter((tap) => tap.kind === 'out').at(-1)];
       text = t('hours.raw.text', 'Taps not worked out yet. Nothing is lost.');
-      acts = canWorkOut ? (
-        <Btn tall icon="refresh-cw" disabled={busy} onClick={() => onAct({ do: 'work-out' })}>
-          {t('hours.raw.now', 'Work out now')}
-        </Btn>
-      ) : (
-        <Btn tall on={open === 'write'} onClick={() => toggle('write')}>
-          {t('hours.raw.write', 'Write the hours …')}
-        </Btn>
+      acts = (
+        <>
+          <Btn tall icon="refresh-cw" disabled={busy} onClick={() => onAct({ do: 'work-out' })}>
+            {t('hours.raw.now', 'Work out now')}
+          </Btn>
+          <Btn tall on={open === 'write'} onClick={() => toggle('write')}>
+            {t('hours.raw.write', 'Write the hours …')}
+          </Btn>
+        </>
       );
       if (open === 'write') body = <CorrectForm {...form} show={['in', 'out', 'break']} start={{ in: begin?.at ?? null, out: end?.at ?? null }} />;
       break;

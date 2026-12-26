@@ -153,6 +153,22 @@ describe('to clear up', () => {
     expect(said(bakery.stay('Ali D.', '2027-06-08')['minutes'])).toBe('6:14');
   });
 
+  it('taps nobody’s hours were made of are worked out again with a press', async () => {
+    bakery.little.provider = { rows: () => ({ rows: [] }) };
+    await bakery.tap('Sara C.', 'in', '2027-06-08 06:31');
+    await bakery.tap('Sara C.', 'out', '2027-06-08 12:31');
+    const taps = bakery.tables['taps']!.filter((row) => row['member_id'] === bakery.who['Sara C.'] && String(row['said_on']) === '2027-06-08').map((row) => String(row['id']));
+    world.workOut = (key) => bakery.again(key);
+    await open();
+    press(about('raw', /Sara/), 'Work out now');
+    await waitFor(() => expect(about('raw', /Sara/).textContent).toContain('No hours came of these taps. Write them down yourself.'));
+    bakery.little.provider = null;
+    press(about('raw', /Sara/), 'Work out now');
+    await waitFor(() => expect(about('raw', /Sara/)).toBeUndefined());
+    expect(said(bakery.stay('Sara C.', '2027-06-08')['minutes'])).toBe('6:00');
+    expect(new Set(world.calls.filter((one) => one.kind === 'work-out').map((one) => `${one.table} ${one.key!} ${String(one.values)}`))).toEqual(new Set(taps.map((id) => `taps ${id} worked-out`)));
+  });
+
   it('taps nobody’s hours were made of are found, and can be written by hand', async () => {
     bakery.little.provider = { rows: () => ({ rows: [] }) };
     await bakery.tap('Sara C.', 'in', '2027-06-08 06:31');

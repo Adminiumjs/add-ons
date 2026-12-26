@@ -1,13 +1,13 @@
 /**
- * THE SHARED TABLET, AS A LEAD LOOKS AFTER IT: its tablets, the start codes,
- * and whether this Adminium has such a door at all. Adminium draws the page
- * on the tablet itself and keeps the PINs; nobody here ever reads one.
+ * THE SHARED TABLET, AS A LEAD LOOKS AFTER IT: its tablets and
+ * the start codes. Adminium draws the page on the tablet itself and keeps the
+ * PINs; nobody here ever reads one.
  *
- * An answer of 404 is "nothing here for you to look after": there is no door,
- * or no place of it is this person's.
+ * An answer of 404 is "nothing here for you to look after": no place of the
+ * door is this person's.
  */
 import { momentOf } from '../../shared/time.ts';
-import { api, asDataError, type DataError } from './host.ts';
+import { api } from './host.ts';
 
 const http = api as { get: (path: string) => Promise<unknown>; post: (path: string, payload: unknown) => Promise<unknown>; delete: (path: string) => Promise<unknown> };
 export const DOOR = { addOn: 'staff-rota', door: 'clock' } as const;
@@ -62,18 +62,6 @@ export async function tabletsHere(): Promise<Tablets> {
     tablets: rows(data['devices']).map((device) => ({ id: text(device['id']), label: text(device['label']), placeId: text(device['place']), state: one(device['state'], ['waiting', 'on', 'alike'], 'on'), pairedAt: momentOf(device['pairedAt']), heardAt: momentOf(device['lastSeenAt']), since: momentOf(device['alikeAt']) })),
   };
 }
-/** Whether a shared tablet can be used here. False where Adminium has no such door; a failure of another kind is thrown on. */
-export async function hasTablets(): Promise<boolean> {
-  try {
-    await tabletsHere();
-    return true;
-  } catch (caught) {
-    if (isNoDoor(asDataError(caught))) return false;
-    throw caught;
-  }
-}
-export const isNoDoor = (error: DataError): boolean => error.code === 'NOT_FOUND';
-
 const codeIn = (value: unknown): Code => ({ code: text(row(value)['code']), until: momentOf(row(value)['until']) ?? 0 });
 
 export async function offerTablet(placeId: string, label: string): Promise<Code & { id: string }> {

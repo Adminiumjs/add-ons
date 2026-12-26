@@ -260,7 +260,7 @@ export const sheetIn = (row: DataRow): Sheet => ({
 });
 
 export function tapIn(row: DataRow, zone: string): Tap | null {
-  const time = counted(row, momentOf);
+  const time = counted(row);
   if (time === null) return null;
   return {
     id: String(row['id']),

@@ -64,7 +64,7 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
   if (read.error !== null) return <PageFrame {...frame} error={read.error} onRetry={() => void reload()} />;
   if (setUp === null) return <PageFrame {...frame} loading />;
   if (place === undefined) return planner ? <PageFrame {...frame}><Look /><HoursLook /><Banner icon="store" action={<Btn main onClick={() => void go({ to: `${SETTINGS}/first-run` })}>{t('tablets.setUp', 'Set up the rota')}</Btn>}>{t('tablets.noPlace', 'There is no place yet, and a tablet belongs to one.')}</Banner></PageFrame> : <PageFrame {...frame} refused />;
-  if (!read.noDoor && read.tablets === null) return <PageFrame {...frame} loading />;
+  if (read.tablets === null) return <PageFrame {...frame} loading />;
 
   const moment = (at: number): string => say.moment(place.zone, at, dayAt(place.zone, at) ?? '');
   const today = dayAt(place.zone, now);
@@ -82,7 +82,7 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
     await reload();
     setBusy(false);
   };
-  const tablets = (read.tablets?.tablets ?? []).filter((one) => one.placeId === place.id);
+  const tablets = read.tablets.tablets.filter((one) => one.placeId === place.id);
   const listed = tablets.filter((one) => one.id !== offered?.id || one.state !== 'waiting');
   const people = [...read.pins].sort((a, b) => a.name.localeCompare(b.name));
   const digits = Number(setUp.settings['digits'] ?? 4);
@@ -146,212 +146,202 @@ export function Tablets({ t }: { t: AddOnTranslate }): ReactNode {
             {trouble}
           </Banner>
         )}
-        {read.noDoor ? (
-          <section className="srh-card pad srs-stack srs-mid" style={{ padding: '30px 18px' }} data-part="no-door">
-            <Icon name="tablet" size={28} />
-            <h3 className="srh-h2">{t('tablets.noDoor', 'A shared tablet is not possible here yet.')}</h3>
-            <p className="srh-mut">{t('tablets.noDoor.what', 'It needs a newer Adminium. Until then people clock in on their own phones, and a lead writes down the hours of whoever has no account.')}</p>
-          </section>
-        ) : (
-          <>
-            {yes(setUp.settings['tablet']) ? null : (
-              <Banner tone="warn" icon="tablet" title={t('tablets.off', 'The shared tablet is switched off.')} {...(planner ? { action: <Btn onClick={() => void go({ to: SETTINGS })}>{t('tablets.settings', 'Settings')}</Btn> } : {})}>
-                {planner ? t('tablets.off.planner', 'Nobody can clock in on it until you switch it on in the settings.') : t('tablets.off.lead', 'Nobody can clock in on it until a planner switches it on.')}
-              </Banner>
-            )}
-            <section className="srh-card" data-part="tablets">
-              {listed.length === 0 ? (
-                offered !== null || naming !== null ? null : (
-                  <div className="srs-stack srs-mid" style={{ padding: '30px 18px' }}>
-                    <Icon name="tablet" size={28} />
-                    <h3 className="srh-h2">{t('tablets.none', 'No tablet here yet.')}</h3>
-                    <p className="srh-mut">{t('tablets.none.what', 'Any tablet or old phone with a browser will do.')}</p>
-                    {connect(true)}
-                  </div>
-                )
-              ) : (
-                listed.map((one, index) => {
-                  const silent = one.state !== 'waiting' && one.heardAt !== null && now - one.heardAt > SILENT;
-                  const waits = read.waiting.get(one.id) ?? 0;
-                  return (
-                    <div key={one.id} data-part="tablet" style={index === 0 ? undefined : { borderTop: '1px solid var(--border-strong)' }}>
-                      <div className="srh-row" style={{ gap: 14, padding: '16px 18px' }}>
-                        <Icon name="tablet" size={24} />
-                        <div className="srh-grow" style={{ minWidth: 160 }}>
-                          <b>
-                            <bdi>{place.name}</bdi>{comma(t)}<bdi>{one.label}</bdi>
-                          </b>
-                          <p className="srh-mut">{one.state === 'waiting' ? t('tablets.waiting', 'Its six digits were not typed yet.') : silent ? null : one.heardAt === null ? null : t('tablets.heard', 'last heard {time}', { time: lately(one.heardAt) })}</p>
-                        </div>
-                        <Btn disabled={busy} onClick={() => (one.state === 'waiting' ? void act(() => said(() => endTablet(one.id))) : setAsking({ kind: 'end', tablet: one }))}>
-                          {one.state === 'waiting' ? t('tablets.cancel', 'Cancel') : t('tablets.end', 'Disconnect')}
-                        </Btn>
-                        {index === 0 ? connect(false) : null}
-                      </div>
-                      {one.state === 'alike' ? (
-                        <div style={{ padding: '0 18px 16px' }}>
-                          <Banner tone="warn" icon="triangle-alert" title={one.since === null ? t('tablets.alike', 'Many PINs did not fit within an hour.') : t('tablets.alike.since', 'Many PINs did not fit within an hour, {moment}.', { moment: moment(one.since) })}>
-                            {t('tablets.alike.what', 'Everybody can go on clocking in, but the tablet tells nobody any more whether a PIN was right.')}
-                            {waits === 0 ? null : <p style={{ marginTop: 4 }}>{t('tablets.alike.waits', '{count, plural, one {# tap waits since then.} other {# taps wait since then.}}', { count: waits })}</p>}
-                            <div className="srh-row" style={{ marginTop: 10, gap: '8px 14px' }}>
-                              <Btn
-                                main
-                                icon="check"
-                                disabled={busy}
-                                onClick={() =>
-                                  void act(async () => {
-                                    const out = await said(() => fineAgain(one.id));
-                                    setFine({ id: one.id, at: Date.now(), ...out });
-                                    speak(t('tablets.fine.said', 'Fine again.'));
-                                  })
-                                }
-                              >
-                                {t('tablets.fine.do', 'It is fine again')}
-                              </Btn>
-                              <span>{t('tablets.fine.then', 'The right ones then count with their own time. The others wait on “To clear up”.')}</span>
-                            </div>
-                          </Banner>
-                        </div>
-                      ) : fine?.id === one.id ? (
-                        <div style={{ padding: '0 18px 16px' }}>
-                          <Banner tone="pos" icon="check" title={me === undefined ? t('tablets.fine', 'Fine again, {time}.', { time: lately(fine.at) }) : t('tablets.fine.by', 'Fine again, says {who}, {time}.', { who: me, time: lately(fine.at) })} {...(fine.left === 0 ? {} : { action: <Btn icon="list-checks" onClick={() => void go({ to: CLEAR_UP })}>{t('tablets.toClear', '{count} to clear up', { count: fine.left })}</Btn> })}>
-                            {t('tablets.fine.counted', '{count, plural, =0 {No tap had to be counted later.} one {# tap counts now with its own time.} other {# taps count now with their own time.}}', { count: fine.counted })}
-                          </Banner>
-                        </div>
-                      ) : silent ? (
-                        <div style={{ padding: '0 18px 16px' }}>
-                          <Banner tone="warn" icon="wifi-off" title={t('tablets.silent', 'Not heard since {time}.', { time: lately(one.heardAt!) })}>
-                            {t('tablets.silent.what', 'Is it on, and near the Wi-Fi? Taps made there are kept and come later.')}
-                          </Banner>
-                        </div>
-                      ) : waits > 0 ? (
-                        <div style={{ padding: '0 18px 16px' }}>
-                          <Banner icon="list-checks" action={<Btn onClick={() => void go({ to: CLEAR_UP })}>{t('tablets.look', 'Look at them')}</Btn>}>
-                            {t('tablets.waits', '{count, plural, one {# tap from here waits for a yes.} other {# taps from here wait for a yes.}}', { count: waits })}
-                          </Banner>
-                        </div>
-                      ) : null}
+        {yes(setUp.settings['tablet']) ? null : (
+          <Banner tone="warn" icon="tablet" title={t('tablets.off', 'The shared tablet is switched off.')} {...(planner ? { action: <Btn onClick={() => void go({ to: SETTINGS })}>{t('tablets.settings', 'Settings')}</Btn> } : {})}>
+            {planner ? t('tablets.off.planner', 'Nobody can clock in on it until you switch it on in the settings.') : t('tablets.off.lead', 'Nobody can clock in on it until a planner switches it on.')}
+          </Banner>
+        )}
+        <section className="srh-card" data-part="tablets">
+          {listed.length === 0 ? (
+            offered !== null || naming !== null ? null : (
+              <div className="srs-stack srs-mid" style={{ padding: '30px 18px' }}>
+                <Icon name="tablet" size={28} />
+                <h3 className="srh-h2">{t('tablets.none', 'No tablet here yet.')}</h3>
+                <p className="srh-mut">{t('tablets.none.what', 'Any tablet or old phone with a browser will do.')}</p>
+                {connect(true)}
+              </div>
+            )
+          ) : (
+            listed.map((one, index) => {
+              const silent = one.state !== 'waiting' && one.heardAt !== null && now - one.heardAt > SILENT;
+              const waits = read.waiting.get(one.id) ?? 0;
+              return (
+                <div key={one.id} data-part="tablet" style={index === 0 ? undefined : { borderTop: '1px solid var(--border-strong)' }}>
+                  <div className="srh-row" style={{ gap: 14, padding: '16px 18px' }}>
+                    <Icon name="tablet" size={24} />
+                    <div className="srh-grow" style={{ minWidth: 160 }}>
+                      <b>
+                        <bdi>{place.name}</bdi>{comma(t)}<bdi>{one.label}</bdi>
+                      </b>
+                      <p className="srh-mut">{one.state === 'waiting' ? t('tablets.waiting', 'Its six digits were not typed yet.') : silent ? null : one.heardAt === null ? null : t('tablets.heard', 'last heard {time}', { time: lately(one.heardAt) })}</p>
                     </div>
-                  );
-                })
-              )}
-            </section>
-            {naming === null ? null : (
-              <form className="srh-card pad srs-fields" data-part="naming" onSubmit={offer}>
-                <Field label={t('tablets.label', 'Where does it stand?')} value={naming} max={64} width={280} focus hint={t('tablets.label.hint', 'So that you can tell two of them apart.')} onChange={setNaming} />
-                <div className="srh-row" style={{ marginTop: 22 }}>
-                  <button type="submit" className="srw-btn main" disabled={busy || naming.trim() === ''}>
-                    {t('tablets.next', 'Next')}
-                  </button>
-                  <Btn onClick={() => setNaming(null)}>{t('tablets.cancel', 'Cancel')}</Btn>
-                </div>
-              </form>
-            )}
-            {offered === null ? null : paired !== undefined ? (
-              <Banner tone="pos" icon="check" title={t('tablets.connected', 'Done. The tablet belongs to {place}.', { place: place.name })} action={<Btn onClick={() => setOffered(null)}>{t('tablets.ok', 'All right')}</Btn>}>
-                {people.some((one) => one.state === 'none') ? t('tablets.connected.next', 'Now everybody needs a start code to choose a PIN with.') : null}
-              </Banner>
-            ) : left === 0 ? (
-              <Banner tone="warn" icon="clock" title={t('tablets.over', 'These digits are over.')} action={<Btn onClick={() => (setOffered(null), void reload())}>{t('tablets.ok', 'All right')}</Btn>}>
-                {t('tablets.over.what', 'They work for ten minutes. Connect the tablet once more to get new ones.')}
-              </Banner>
-            ) : (
-              <section className="srh-card pad srs-connect" data-part="connect">
-                <div style={{ textAlign: 'center' }}>
-                  <div className="srs-digits" dir="ltr">
-                    {threes(offered.code)}
-                  </div>
-                  <p className="srh-mut">{t('tablets.more', 'for {time} more', { time: `${String(Math.floor(left / 60))}:${String(left % 60).padStart(2, '0')}` })}</p>
-                </div>
-                <ol>
-                  <li>
-                    {t('tablets.step.open', 'Open this address on the tablet:')}{' '}
-                    <b className="srw-n" dir="ltr" style={{ overflowWrap: 'anywhere' }}>
-                      {`${window.location.host}${DOOR_PATH}`}
-                    </b>
-                  </li>
-                  <li>{t('tablets.step.type', 'Type these six digits there.')}</li>
-                  <li>{t('tablets.step.done', 'Then it belongs to {place}, and this page says so.', { place: place.name })}</li>
-                </ol>
-                <Btn
-                  disabled={busy}
-                  onClick={() =>
-                    void act(async () => {
-                      await said(() => endTablet(offered.id));
-                      setOffered(null);
-                    })
-                  }
-                >
-                  {t('tablets.cancel', 'Cancel')}
-                </Btn>
-              </section>
-            )}
-            {listed.length === 0 && offered === null ? null : (
-              <section className="srh-card" data-part="pins">
-                <div className="srh-row" style={{ padding: '14px 18px', gap: 12 }}>
-                  <h3 className="srh-h2">{t('tablets.pins', 'PINs')}</h3>
-                  <span className="srh-mut srh-grow">{t('tablets.never', 'You never see a PIN.')}</span>
-                  {people.length === 0 ? null : (
-                    <Btn icon="printer" onClick={() => setAsking({ kind: 'several' })}>
-                      {t('tablets.several', 'Slips for several …')}
+                    <Btn disabled={busy} onClick={() => (one.state === 'waiting' ? void act(() => said(() => endTablet(one.id))) : setAsking({ kind: 'end', tablet: one }))}>
+                      {one.state === 'waiting' ? t('tablets.cancel', 'Cancel') : t('tablets.end', 'Disconnect')}
                     </Btn>
-                  )}
+                    {index === 0 ? connect(false) : null}
+                  </div>
+                  {one.state === 'alike' ? (
+                    <div style={{ padding: '0 18px 16px' }}>
+                      <Banner tone="warn" icon="triangle-alert" title={one.since === null ? t('tablets.alike', 'Many PINs did not fit within an hour.') : t('tablets.alike.since', 'Many PINs did not fit within an hour, {moment}.', { moment: moment(one.since) })}>
+                        {t('tablets.alike.what', 'Everybody can go on clocking in, but the tablet tells nobody any more whether a PIN was right.')}
+                        {waits === 0 ? null : <p style={{ marginTop: 4 }}>{t('tablets.alike.waits', '{count, plural, one {# tap waits since then.} other {# taps wait since then.}}', { count: waits })}</p>}
+                        <div className="srh-row" style={{ marginTop: 10, gap: '8px 14px' }}>
+                          <Btn
+                            main
+                            icon="check"
+                            disabled={busy}
+                            onClick={() =>
+                              void act(async () => {
+                                const out = await said(() => fineAgain(one.id));
+                                setFine({ id: one.id, at: Date.now(), ...out });
+                                speak(t('tablets.fine.said', 'Fine again.'));
+                              })
+                            }
+                          >
+                            {t('tablets.fine.do', 'It is fine again')}
+                          </Btn>
+                          <span>{t('tablets.fine.then', 'The right ones then count with their own time. The others wait on “To clear up”.')}</span>
+                        </div>
+                      </Banner>
+                    </div>
+                  ) : fine?.id === one.id ? (
+                    <div style={{ padding: '0 18px 16px' }}>
+                      <Banner tone="pos" icon="check" title={me === undefined ? t('tablets.fine', 'Fine again, {time}.', { time: lately(fine.at) }) : t('tablets.fine.by', 'Fine again, says {who}, {time}.', { who: me, time: lately(fine.at) })} {...(fine.left === 0 ? {} : { action: <Btn icon="list-checks" onClick={() => void go({ to: CLEAR_UP })}>{t('tablets.toClear', '{count} to clear up', { count: fine.left })}</Btn> })}>
+                        {t('tablets.fine.counted', '{count, plural, =0 {No tap had to be counted later.} one {# tap counts now with its own time.} other {# taps count now with their own time.}}', { count: fine.counted })}
+                      </Banner>
+                    </div>
+                  ) : silent ? (
+                    <div style={{ padding: '0 18px 16px' }}>
+                      <Banner tone="warn" icon="wifi-off" title={t('tablets.silent', 'Not heard since {time}.', { time: lately(one.heardAt!) })}>
+                        {t('tablets.silent.what', 'Is it on, and near the Wi-Fi? Taps made there are kept and come later.')}
+                      </Banner>
+                    </div>
+                  ) : waits > 0 ? (
+                    <div style={{ padding: '0 18px 16px' }}>
+                      <Banner icon="list-checks" action={<Btn onClick={() => void go({ to: CLEAR_UP })}>{t('tablets.look', 'Look at them')}</Btn>}>
+                        {t('tablets.waits', '{count, plural, one {# tap from here waits for a yes.} other {# taps from here wait for a yes.}}', { count: waits })}
+                      </Banner>
+                    </div>
+                  ) : null}
                 </div>
-                {people.length === 0 ? (
-                  <p className="srh-mut" style={{ padding: '0 18px 16px' }}>
-                    {names ? t('tablets.nobody', 'Nobody works here yet.') : t('tablets.nobody.numbers', 'Nobody here can use it yet: the tablet asks for staff numbers, and nobody has one.')}
-                  </p>
-                ) : width < 760 ? (
-                  people.map((one, index) => (
-                    <div key={one.memberId} className="srh-person" data-part="pin" style={{ borderTop: '1px solid var(--border-strong)' }}>
-                      <div className="srh-row">
-                        <Face name={one.name} index={index} />
-                        <b className="srh-grow"><bdi>{one.name}</bdi></b>
-                        {chip(one)}
-                      </div>
-                      <div className="srh-row">
-                        <span className="srh-mut srh-grow">{from(one)}</span>
+              );
+            })
+          )}
+        </section>
+        {naming === null ? null : (
+          <form className="srh-card pad srs-fields" data-part="naming" onSubmit={offer}>
+            <Field label={t('tablets.label', 'Where does it stand?')} value={naming} max={64} width={280} focus hint={t('tablets.label.hint', 'So that you can tell two of them apart.')} onChange={setNaming} />
+            <div className="srh-row" style={{ marginTop: 22 }}>
+              <button type="submit" className="srw-btn main" disabled={busy || naming.trim() === ''}>
+                {t('tablets.next', 'Next')}
+              </button>
+              <Btn onClick={() => setNaming(null)}>{t('tablets.cancel', 'Cancel')}</Btn>
+            </div>
+          </form>
+        )}
+        {offered === null ? null : paired !== undefined ? (
+          <Banner tone="pos" icon="check" title={t('tablets.connected', 'Done. The tablet belongs to {place}.', { place: place.name })} action={<Btn onClick={() => setOffered(null)}>{t('tablets.ok', 'All right')}</Btn>}>
+            {people.some((one) => one.state === 'none') ? t('tablets.connected.next', 'Now everybody needs a start code to choose a PIN with.') : null}
+          </Banner>
+        ) : left === 0 ? (
+          <Banner tone="warn" icon="clock" title={t('tablets.over', 'These digits are over.')} action={<Btn onClick={() => (setOffered(null), void reload())}>{t('tablets.ok', 'All right')}</Btn>}>
+            {t('tablets.over.what', 'They work for ten minutes. Connect the tablet once more to get new ones.')}
+          </Banner>
+        ) : (
+          <section className="srh-card pad srs-connect" data-part="connect">
+            <div style={{ textAlign: 'center' }}>
+              <div className="srs-digits" dir="ltr">
+                {threes(offered.code)}
+              </div>
+              <p className="srh-mut">{t('tablets.more', 'for {time} more', { time: `${String(Math.floor(left / 60))}:${String(left % 60).padStart(2, '0')}` })}</p>
+            </div>
+            <ol>
+              <li>
+                {t('tablets.step.open', 'Open this address on the tablet:')}{' '}
+                <b className="srw-n" dir="ltr" style={{ overflowWrap: 'anywhere' }}>
+                  {`${window.location.host}${DOOR_PATH}`}
+                </b>
+              </li>
+              <li>{t('tablets.step.type', 'Type these six digits there.')}</li>
+              <li>{t('tablets.step.done', 'Then it belongs to {place}, and this page says so.', { place: place.name })}</li>
+            </ol>
+            <Btn
+              disabled={busy}
+              onClick={() =>
+                void act(async () => {
+                  await said(() => endTablet(offered.id));
+                  setOffered(null);
+                })
+              }
+            >
+              {t('tablets.cancel', 'Cancel')}
+            </Btn>
+          </section>
+        )}
+        {listed.length === 0 && offered === null ? null : (
+          <section className="srh-card" data-part="pins">
+            <div className="srh-row" style={{ padding: '14px 18px', gap: 12 }}>
+              <h3 className="srh-h2">{t('tablets.pins', 'PINs')}</h3>
+              <span className="srh-mut srh-grow">{t('tablets.never', 'You never see a PIN.')}</span>
+              {people.length === 0 ? null : (
+                <Btn icon="printer" onClick={() => setAsking({ kind: 'several' })}>
+                  {t('tablets.several', 'Slips for several …')}
+                </Btn>
+              )}
+            </div>
+            {people.length === 0 ? (
+              <p className="srh-mut" style={{ padding: '0 18px 16px' }}>
+                {names ? t('tablets.nobody', 'Nobody works here yet.') : t('tablets.nobody.numbers', 'Nobody here can use it yet: the tablet asks for staff numbers, and nobody has one.')}
+              </p>
+            ) : width < 760 ? (
+              people.map((one, index) => (
+                <div key={one.memberId} className="srh-person" data-part="pin" style={{ borderTop: '1px solid var(--border-strong)' }}>
+                  <div className="srh-row">
+                    <Face name={one.name} index={index} />
+                    <b className="srh-grow"><bdi>{one.name}</bdi></b>
+                    {chip(one)}
+                  </div>
+                  <div className="srh-row">
+                    <span className="srh-mut srh-grow">{from(one)}</span>
+                    <Btn icon="key-round" onClick={() => setAsking({ kind: 'code', person: one })}>
+                      {t('tablets.new', 'New start code')}
+                    </Btn>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('tablets.name', 'Name')}</th>
+                    <th scope="col">{t('tablets.pin', 'PIN')}</th>
+                    <th scope="col">{t('tablets.last', 'Last start code')}</th>
+                    <th scope="col">
+                      <span className="sr-only">{t('tablets.new', 'New start code')}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {people.map((one, index) => (
+                    <tr key={one.memberId} data-part="pin">
+                      <th scope="row">
+                        <span className="srh-row" style={{ flexWrap: 'nowrap', gap: 10 }}>
+                          <Face name={one.name} index={index} /> <b><bdi>{one.name}</bdi></b>
+                        </span>
+                      </th>
+                      <td>{chip(one)}</td>
+                      <td>{from(one)}</td>
+                      <td className="srh-end">
                         <Btn icon="key-round" onClick={() => setAsking({ kind: 'code', person: one })}>
                           {t('tablets.new', 'New start code')}
                         </Btn>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">{t('tablets.name', 'Name')}</th>
-                        <th scope="col">{t('tablets.pin', 'PIN')}</th>
-                        <th scope="col">{t('tablets.last', 'Last start code')}</th>
-                        <th scope="col">
-                          <span className="sr-only">{t('tablets.new', 'New start code')}</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {people.map((one, index) => (
-                        <tr key={one.memberId} data-part="pin">
-                          <th scope="row">
-                            <span className="srh-row" style={{ flexWrap: 'nowrap', gap: 10 }}>
-                              <Face name={one.name} index={index} /> <b><bdi>{one.name}</bdi></b>
-                            </span>
-                          </th>
-                          <td>{chip(one)}</td>
-                          <td>{from(one)}</td>
-                          <td className="srh-end">
-                            <Btn icon="key-round" onClick={() => setAsking({ kind: 'code', person: one })}>
-                              {t('tablets.new', 'New start code')}
-                            </Btn>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </section>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
-          </>
+          </section>
         )}
       </div>
       {asking === null ? null : asking.kind === 'code' ? (

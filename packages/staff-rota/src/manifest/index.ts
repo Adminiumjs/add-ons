@@ -4,6 +4,7 @@
  * test fails when it is behind.
  */
 import { AUTOMATIONS, EMAIL_TEMPLATES, OUTBOX } from '../messages/index.ts';
+import { CLOCK_DOOR } from './door.ts';
 import { LEDGERS } from './ledgers.ts';
 import { LISTS, NAV_GROUPS, SCREEN_GROUPS, SCREENS } from './pages.ts';
 import { ROLES } from './roles.ts';
@@ -15,7 +16,7 @@ import { message, type Doc } from './words.ts';
 
 export const KEY = 'staff-rota';
 /** The oldest Adminium that knows every word used here. */
-export const FLOOR = '0.4.15';
+export const FLOOR = '0.4.17';
 export const TABLES: readonly Doc[] = [...SETUP, ...PEOPLE, ...WEEK, ...HOURS];
 
 export function buildManifest(version: string): Doc {
@@ -33,6 +34,7 @@ export function buildManifest(version: string): Doc {
     capabilities: [],
     requiredSchema: { prefixed: true, tables: TABLES },
     roles: ROLES,
+    pinDoors: [CLOCK_DOOR],
     navGroups: NAV_GROUPS,
     pages: LISTS,
     // One row of numbers from the first day: the planner looks at them and changes them, nobody has to make them.

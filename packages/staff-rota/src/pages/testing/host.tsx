@@ -52,7 +52,7 @@ export class Refused extends Error {
 }
 
 export interface Call {
-  kind: 'create' | 'update' | 'remove' | 'updateEach' | 'createEach' | 'tree' | 'dryRun' | 'move' | 'list' | 'get' | 'look-up' | 'document' | 'export' | 'download' | 'upload' | 'api';
+  kind: 'create' | 'update' | 'remove' | 'updateEach' | 'createEach' | 'tree' | 'dryRun' | 'move' | 'list' | 'get' | 'look-up' | 'document' | 'export' | 'download' | 'upload' | 'work-out' | 'api';
   table: string;
   key?: string;
   values?: unknown;
@@ -83,6 +83,8 @@ export const world = {
   lookUp: null as null | ((typed: string) => unknown),
   /** Answers a call of the dashboard's own `api`, by method and path; absent, an empty object. */
   api: null as null | ((method: string, path: string, payload: unknown) => unknown),
+  /** What comes of a row that is worked out again; the default finds nothing to do. */
+  workOut: ((_key: string) => 'nothing') as (key: string) => 'made' | 'nothing' | 'not-due' | 'refused',
   /** What a create hands back once beside its row: a code and a print token. */
   once: null as null | ((table: string, row: Row) => unknown[]),
   /** Answers a row-by-row create; absent, every row is made. */
@@ -117,6 +119,7 @@ export function resetWorld(): void {
   world.before = null;
   world.lookUp = null;
   world.api = null;
+  world.workOut = () => 'nothing';
   world.once = null;
   world.createEach = null;
   world.search = {};
@@ -205,6 +208,12 @@ function useRecords(table: string, options: ListOptions = {}) {
   } catch (caught) {
     return { rows: [], hasMore: false, loading: false, error: asRefusal(caught), refetch: () => undefined };
   }
+}
+
+/** A line that never breaks: every answer is the server's own of just now. */
+function useKept(_name: string, options: ListOptions & { table: string }) {
+  const { table, ...asked } = options;
+  return { ...useRecords(table, { ...asked, pageSize: 500 }), live: true, asOf: new Date(), cut: false };
 }
 
 function useRecord(table: string, key: string | number | null) {
@@ -794,6 +803,15 @@ installAddOnRuntime({
       ConfirmModal: box('confirm'),
       Link: ({ to, children }: Props) => <a href={to}>{children}</a>,
       useRecords,
+      useKept,
+      useWorkOutAgain: () => ({
+        ask: async (one: { table: string; key: string; posting: string }) => {
+          world.calls.push({ kind: 'work-out', table: one.table, key: one.key, values: one.posting });
+          return { state: world.workOut(one.key) };
+        },
+        asking: false,
+        error: null,
+      }),
       useRecord,
       // A new object every draw, as a host may hand one: a screen that keyed an effect on it would never settle.
       useRead: () => ({ ...reads }),

@@ -16,8 +16,8 @@ const ACCOUNTS = [
   { id: 'u-demo', name: 'Made up', sample: true },
 ];
 
-/** Signed in as the owner; `door`: this Adminium has a shared tablet. */
-export function openShop(door = true): PinDoor {
+/** Signed in as the owner. */
+export function openShop(): PinDoor {
   resetWorld();
   const tablet = new PinDoor([], 'Selin Aydin');
   seed('settings', [{ id: 1, ...PRESETS.de, preset: null, break_ask_after: 5, numbers_checked_on: null, numbers_checked_by: null, numbers_checked: null, forgot_after_hours: 2, forgot_most_hours: 12, late_out_hours: 16, tablet: false, digits: 4, tablet_names: true, who_is_in: true, keep_years: 2, set_up: 'place' }]);
@@ -37,7 +37,6 @@ export function openShop(door = true): PinDoor {
     if (path.startsWith('/api/v1/pin-')) {
       // Whoever may change the places looks after all of them.
       tablet.places.splice(0, tablet.places.length, ...(world.tables['places'] ?? []).map((one) => ({ key: String(one['id']), name: String(one['name']) })));
-      if (!door) throw Object.assign(new Error(''), { code: 'NOT_FOUND', status: 404 });
       return tablet.answer(method, path, payload);
     }
     if (path === '/api/v1/connections' || path.endsWith('/kit')) throw Object.assign(new Error(''), { code: 'FORBIDDEN', status: 403 });

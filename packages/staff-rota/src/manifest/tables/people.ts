@@ -3,7 +3,7 @@
  * place, and everything that is theirs hangs on that row: what they are at
  * one place says nothing about another.
  */
-import { account, bool, clockTime, date, empty, fk, follows, int, madeAt, moment, ofSample, one, personal, pk, receiptOf, taken, text, words, type Doc } from '../words.ts';
+import { account, bool, clockTime, date, empty, fk, follows, int, madeAt, moment, NAMED, ofSample, one, personal, pk, receiptOf, taken, text, words, type Doc } from '../words.ts';
 
 /** Seen by the colleagues of the person's places: a short name and a colour, nothing else. */
 const people: Doc = {
@@ -84,6 +84,7 @@ const members: Doc = {
 
 const personPrivate: Doc = {
   ref: 'person_private',
+  ...NAMED,
   label: words('Personal details'),
   labelPlural: words('Personal details'),
   keyField: 'full_name',
@@ -105,6 +106,7 @@ const personPrivate: Doc = {
  */
 const personContact: Doc = {
   ref: 'person_contact',
+  ...NAMED,
   label: words('How to reach somebody'),
   labelPlural: words('How to reach somebody'),
   belongs: [{ column: 'user_id', identity: true }],
@@ -137,6 +139,7 @@ const personContact: Doc = {
 
 const memberPay: Doc = {
   ref: 'member_pay',
+  ...NAMED,
   label: words('Payroll number'),
   labelPlural: words('Payroll numbers'),
   belongs: [{ via: 'member_id' }],
@@ -145,6 +148,7 @@ const memberPay: Doc = {
 
 const memberPrivate: Doc = {
   ref: 'member_private',
+  ...NAMED,
   label: words('Details at a place'),
   labelPlural: words('Details at a place'),
   belongs: [{ via: 'member_id' }],
@@ -176,6 +180,7 @@ const memberJobs: Doc = {
 
 const availability: Doc = {
   ref: 'availability',
+  ...NAMED,
   label: words('Availability'),
   labelPlural: words('Availability'),
   belongs: [{ via: 'member_id' }],
@@ -201,6 +206,7 @@ const availability: Doc = {
  */
 const away: Doc = {
   ref: 'away',
+  ...NAMED,
   label: words('Away'),
   labelPlural: words('Away'),
   indexes: [['member_id', 'last_day']],

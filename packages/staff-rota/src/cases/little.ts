@@ -37,15 +37,7 @@ export interface Little extends Stage {
   post(ledger: string, action: string, posting: string, phase: 'post' | 'reverse', source: { table: string; row: string }, inputs: PostingInput['lines'][number]['inputs'], round?: number): { rows: number; refused: string | null };
 }
 
-/** A moment on the hands of a clock somewhere, with no word about where: as SQLite hands it over. */
-function onTheClockOf(zone: string, value: unknown): unknown {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T.*Z$/.test(value)) return value;
-  const part = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(value)).map((one) => [one.type, one.value]));
-  return `${part['year']!}-${part['month']!}-${part['day']!} ${part['hour']!}:${part['minute']!}:${part['second']!}`;
-}
-
-/** `clock`: the zone of a server whose database keeps moments on its own clock. */
-export function littleStage(built: PostingRowsProvider, clock?: string): Little {
+export function littleStage(built: PostingRowsProvider): Little {
   const rows: Record<string, Row[]> = Object.fromEntries(TABLES.map((one) => [String(one['ref']), []]));
   const widest: Record<string, number> = {};
   let now = Date.parse('2026-12-01T08:00:00Z');
@@ -99,8 +91,7 @@ export function littleStage(built: PostingRowsProvider, clock?: string): Little 
         widest[read.as] = Math.max(widest[read.as] ?? 0, reads[read.as]!.length);
         expect(reads[read.as]!.length, `the read ${read.as}`).toBeLessThanOrEqual(1000);
       }
-      const told = (row: Row): Row => Object.fromEntries(Object.entries(row).map(([name, value]) => [name, onTheClockOf(clock!, value)]));
-      const input: PostingInput = { contract: 'posting-rows@1', ledger: ledgerId, action: actionId, posting, phase, mode: 'save', origin: 'staff', now: new Date(now).toISOString(), today: berlinDay(new Date(now).toISOString()), zone: 'Europe/Berlin', currency: 'EUR', source, lines: [{ line: '', lineTable: '', inputs: (clock === undefined ? inputs : told(inputs as Row)) as never, multipliers: {}, round }], reads: (clock === undefined ? reads : Object.fromEntries(Object.entries(reads).map(([as, found]) => [as, found.map(told)]))) as never, settings: (rows['settings']![0] ?? {}) as never, written: {}, version: '1.0.0' };
+      const input: PostingInput = { contract: 'posting-rows@1', ledger: ledgerId, action: actionId, posting, phase, mode: 'save', origin: 'staff', now: new Date(now).toISOString(), today: berlinDay(new Date(now).toISOString()), zone: 'Europe/Berlin', currency: 'EUR', source, lines: [{ line: '', lineTable: '', inputs: inputs as never, multipliers: {}, round }], reads: reads as never, settings: (rows['settings']![0] ?? {}) as never, written: {}, version: '1.0.0' };
       const answer = (little.provider ?? built).rows(input);
       expect(postingOutputSchema.safeParse(answer).success, JSON.stringify(answer).slice(0, 800)).toBe(true);
       expect(rowsOutsideWrites(answer, ledger.writes)).toEqual([]);

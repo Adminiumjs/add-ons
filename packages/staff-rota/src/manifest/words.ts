@@ -39,12 +39,6 @@ export const clockTime = (ref: string, label: string, more: Doc = {}): Doc => te
 export const follows = (via: string, from: string): Doc => ({ copy: { via, from, mode: 'always', follow: true, clearsWithLink: true } });
 /** A value of the row a link names, as it was when the row was made. */
 export const taken = (via: string, from: string): Doc => ({ copy: { via, from, mode: 'always' } });
-/**
- * What it was before stands in Adminium's audit log and not in the row's own
- * history, which everybody reads who reads the row: a colleague reads a shift
- * as it is, never what it was.
- */
-export const quietly = (column: Doc): Doc => ({ ...column, rules: { ...((column['rules'] as Doc | undefined) ?? {}), history: 'audit' } });
 /** Who did it, or when: written by Adminium when the state changes, and by nobody else. */
 export const stamped = (set: 'now' | 'user-id', column: string, values: readonly string[]): Doc => ({ stamp: { set, on: { column, values: [...values] }, strict: true } });
 /** The day the years a row is kept are counted from. One name on every table of hours, so that all of a week goes in one night. */
@@ -56,9 +50,16 @@ export const personal = { personal: true } as const;
 export const OF_SAMPLE = { here: 'Of the sample', away: 'Put away' } as const;
 export const ofSample = (rules?: Doc): Doc => one('sample', 'Of the sample', OF_SAMPLE, { nullable: true, hidden: true, ...(rules === undefined ? {} : { rules }) });
 
+/**
+ * Read by the roles that name the table, and by no other: a role of the
+ * business that was given every table does not get these with them.
+ */
+export const NAMED = { access: 'named' } as const;
+
 /** The receipts of one ledger: exactly the columns Adminium writes, and no other. */
 export const receipts = (ref: string, label: string, plural: string): Doc => ({
   ref,
+  ...NAMED,
   label: words(label),
   labelPlural: words(plural),
   columns: [

@@ -4,7 +4,7 @@
   "weekAnchor": "thu",
   "tables": [
     { "ref": "settings", "rows": [
-      {"@label":"settings","@onlyIfEmpty":true,"@fillEmpty":true,"sample":"here","business_name":"Bäckerei Ostwind","preset":"de","set_up":"done"}
+      {"@label":"settings","@onlyIfEmpty":true,"@fillEmpty":true,"sample":"here","business_name":"Bäckerei Ostwind","preset":"de","set_up":"done","tablet":true}
     ] },
     { "ref": "jobs", "rows": [
       {"@label":"job-counter","name":{"@t":{"en-US":"Counter","de-DE":"Theke","fr-FR":"Comptoir","cs-CZ":"Prodejna","da-DK":"Butik","ar-EG":"المنضدة","zh-CN":"柜台","zh-TW":"櫃檯"}},"position":0,"sample":"here"},

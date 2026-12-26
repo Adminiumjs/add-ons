@@ -13,7 +13,8 @@ const screen = (name: string, title: string, icon: string, order: number | null,
 });
 
 export const SCREENS: readonly Doc[] = [
-  screen('me', 'My shifts', 'smartphone', 5, true),
+  // On the way to work there may be no signal: whoever opens it reads their own shifts, the notes with them and the clock, until the day after.
+  { ...screen('me', 'My shifts', 'smartphone', 5, true), offline: { reads: ['members', 'places', 'weeks', 'people', 'shifts', 'shift_notes', 'shift_answers', 'stints', 'away', 'requests', 'availability', 'member_jobs'], hours: 36, rows: 500 } },
   screen('week', 'Week', 'calendar-days', 10, true),
   screen('requests', 'Requests', 'arrow-left-right', 20),
   screen('clear-up', 'To clear up', 'circle-question-mark', 30),

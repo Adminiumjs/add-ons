@@ -160,7 +160,15 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
       else if (question.kind === 'asked') await (act.do === 'no' ? sayNo(ports, question.correction, act.why) : sayYes(ports, question.correction, question.stay));
       else if (act.do === 'know' && 'weekOf' in question) await know(ports, question.place.id, question.weekOf, act.keys, setUp.reader.userId, Date.now());
       else if (act.do === 'settle' && question.kind === 'noted') await doors.settle(question.noted.id, act.count);
-      else if (act.do === 'work-out' && question.kind === 'raw') for (const tap of question.taps) await doors.workOut?.(tap.id);
+      else if (act.do === 'work-out' && question.kind === 'raw') {
+        // The first of them that makes hours makes those of all: what comes after it says that there is nothing left.
+        const answers: string[] = [];
+        for (const tap of question.taps) answers.push(await doors.workOut(tap.id));
+        if (!answers.includes('made')) {
+          await reload();
+          return setRefused({ question, why: answers.every((one) => one === 'not-due') ? t('hours.meanwhile.changed', 'These hours have changed. Look at them once more.') : t('hours.raw.nothing', 'No hours came of these taps. Write them down yourself.') });
+        }
+      }
       await reload();
       speak(t('hours.saved', '{name}: saved.', { name: question.member.name }));
       goOn(question.key);
@@ -275,7 +283,6 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
         now={now}
         busy={busy !== null}
         refused={refused?.question.key === question.key ? refused.why : undefined}
-        canWorkOut={doors.workOut !== undefined}
         {...(inner === true ? { inner } : {})}
         onAct={(act) => void run(setUp, question, act)}
       />

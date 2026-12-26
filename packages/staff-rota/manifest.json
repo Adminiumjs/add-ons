@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.15",
+    "minAdminiumVersion": "0.4.17",
     "requires": []
   },
   "capabilities": [],
@@ -2476,6 +2476,7 @@
       },
       {
         "ref": "person_private",
+        "access": "named",
         "label": {
           "en-US": "Personal details",
           "de-DE": "Persönliche Angaben",
@@ -2573,6 +2574,7 @@
       },
       {
         "ref": "person_contact",
+        "access": "named",
         "label": {
           "en-US": "How to reach somebody",
           "de-DE": "Kontaktangaben",
@@ -2836,6 +2838,7 @@
       },
       {
         "ref": "member_private",
+        "access": "named",
         "label": {
           "en-US": "Details at a place",
           "de-DE": "Angaben zum Standort",
@@ -2946,6 +2949,7 @@
       },
       {
         "ref": "member_pay",
+        "access": "named",
         "label": {
           "en-US": "Payroll number",
           "de-DE": "Lohnnummer",
@@ -3183,6 +3187,7 @@
       },
       {
         "ref": "availability",
+        "access": "named",
         "label": {
           "en-US": "Availability",
           "de-DE": "Verfügbarkeit",
@@ -3482,6 +3487,7 @@
       },
       {
         "ref": "away",
+        "access": "named",
         "label": {
           "en-US": "Away",
           "de-DE": "Abwesend",
@@ -4142,6 +4148,7 @@
       },
       {
         "ref": "week_private",
+        "access": "named",
         "label": {
           "en-US": "Kept beside a week",
           "de-DE": "Zu einer Woche gespeichert",
@@ -4272,6 +4279,7 @@
       },
       {
         "ref": "offers",
+        "access": "named",
         "label": {
           "en-US": "Offer of open shifts",
           "de-DE": "Angebot offener Schichten",
@@ -4619,6 +4627,7 @@
       },
       {
         "ref": "shifts",
+        "history": "named",
         "label": {
           "en-US": "Shift",
           "de-DE": "Schicht",
@@ -4712,9 +4721,6 @@
               "ar-EG": "الأسبوع",
               "zh-CN": "周排班",
               "zh-TW": "週班表"
-            },
-            "rules": {
-              "history": "audit"
             }
           },
           {
@@ -4737,8 +4743,7 @@
                 "via": "week_id",
                 "from": "place_id",
                 "mode": "always"
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -4801,8 +4806,7 @@
                     "zh-TW": "已結束"
                   }
                 }
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -4828,8 +4832,7 @@
                     "as": "place_id"
                   }
                 ]
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -4854,8 +4857,7 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -4881,8 +4883,7 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
-              },
-              "history": "audit"
+              }
             },
             "hidden": true
           },
@@ -4900,10 +4901,7 @@
               "zh-CN": "岗位",
               "zh-TW": "崗位"
             },
-            "nullable": true,
-            "rules": {
-              "history": "audit"
-            }
+            "nullable": true
           },
           {
             "ref": "job_name",
@@ -4927,8 +4925,7 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -4943,9 +4940,6 @@
               "ar-EG": "اليوم",
               "zh-CN": "日期",
               "zh-TW": "日期"
-            },
-            "rules": {
-              "history": "audit"
             }
           },
           {
@@ -4960,9 +4954,6 @@
               "ar-EG": "البداية",
               "zh-CN": "开始",
               "zh-TW": "開始"
-            },
-            "rules": {
-              "history": "audit"
             }
           },
           {
@@ -4981,8 +4972,7 @@
             "rules": {
               "notBefore": {
                 "column": "starts_at"
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5003,8 +4993,7 @@
               "validation": {
                 "min": 0,
                 "max": 240
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5039,8 +5028,7 @@
                     "break_minutes"
                   ]
                 }
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5074,8 +5062,7 @@
                     ]
                   }
                 ]
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5142,8 +5129,7 @@
                     "zh-TW": "已取消"
                   }
                 }
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5250,8 +5236,7 @@
                     ]
                   }
                 ]
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5277,8 +5262,7 @@
                   "column": "state",
                   "eq": "asked"
                 }
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5296,10 +5280,7 @@
               "zh-TW": "隨哪次通知寄出"
             },
             "nullable": true,
-            "hidden": true,
-            "rules": {
-              "history": "audit"
-            }
+            "hidden": true
           },
           {
             "ref": "to_answer",
@@ -5325,8 +5306,7 @@
                   "column": "waits",
                   "eq": 1
                 }
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5351,8 +5331,7 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5412,8 +5391,7 @@
                   1,
                   0
                 ]
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5436,8 +5414,7 @@
                 "from": "stints",
                 "via": "shift_id",
                 "count": true
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5462,8 +5439,7 @@
                 "mode": "always",
                 "follow": true,
                 "clearsWithLink": true
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5486,8 +5462,7 @@
                 "via": "place_id",
                 "from": "clocked_on",
                 "mode": "always"
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5504,10 +5479,7 @@
               "zh-CN": "无需询问",
               "zh-TW": "無需詢問"
             },
-            "hidden": true,
-            "rules": {
-              "history": "audit"
-            }
+            "hidden": true
           },
           {
             "ref": "sample",
@@ -5559,8 +5531,7 @@
                     "zh-TW": "已收起"
                   }
                 }
-              },
-              "history": "audit"
+              }
             }
           },
           {
@@ -5667,14 +5638,14 @@
                   1,
                   0
                 ]
-              },
-              "history": "audit"
+              }
             }
           }
         ]
       },
       {
         "ref": "missed",
+        "access": "named",
         "label": {
           "en-US": "Shift nobody clocked",
           "de-DE": "Schicht, die niemand gestempelt hat",
@@ -5786,6 +5757,7 @@
       },
       {
         "ref": "shift_notes",
+        "access": "named",
         "label": {
           "en-US": "Note",
           "de-DE": "Notiz",
@@ -6311,6 +6283,7 @@
       },
       {
         "ref": "shift_answers",
+        "access": "named",
         "label": {
           "en-US": "Answer to a shift",
           "de-DE": "Antwort auf eine Schicht",
@@ -6479,6 +6452,7 @@
       },
       {
         "ref": "requests",
+        "access": "named",
         "label": {
           "en-US": "Request",
           "de-DE": "Anfrage",
@@ -6610,7 +6584,59 @@
               "withdrawn",
               "over"
             ]
-          }
+          },
+          "effects": [
+            {
+              "on": {
+                "to": "approved"
+              },
+              "where": [
+                {
+                  "column": "kind",
+                  "eq": "swap"
+                }
+              ],
+              "exchange": {
+                "column": "member_id",
+                "while": [
+                  "assigned"
+                ],
+                "between": [
+                  {
+                    "via": "shift_id",
+                    "holds": "from_member"
+                  },
+                  {
+                    "via": "other_shift_id",
+                    "holds": "to_member"
+                  }
+                ]
+              }
+            },
+            {
+              "on": {
+                "to": "approved"
+              },
+              "where": [
+                {
+                  "column": "kind",
+                  "eq": "take"
+                }
+              ],
+              "hand": {
+                "via": "shift_id",
+                "column": "member_id",
+                "holds": null,
+                "gives": "from_member",
+                "while": [
+                  "open"
+                ],
+                "set": {
+                  "state": "assigned"
+                }
+              }
+            }
+          ]
         },
         "columns": [
           {
@@ -7391,6 +7417,7 @@
       },
       {
         "ref": "busy_asks",
+        "access": "named",
         "label": {
           "en-US": "Already busy?",
           "de-DE": "Schon belegt?",
@@ -7497,6 +7524,7 @@
       },
       {
         "ref": "busy_lines",
+        "access": "named",
         "label": {
           "en-US": "Busy at that time?",
           "de-DE": "Zu dieser Zeit belegt?",
@@ -8227,6 +8255,7 @@
       },
       {
         "ref": "stints",
+        "access": "named",
         "label": {
           "en-US": "Stay at work",
           "de-DE": "Anwesenheit",
@@ -9019,6 +9048,7 @@
       },
       {
         "ref": "stint_versions",
+        "access": "named",
         "label": {
           "en-US": "Version",
           "de-DE": "Fassung",
@@ -9394,6 +9424,7 @@
       },
       {
         "ref": "corrections",
+        "access": "named",
         "label": {
           "en-US": "Correction",
           "de-DE": "Korrektur",
@@ -10073,6 +10104,7 @@
       },
       {
         "ref": "sheets",
+        "access": "named",
         "label": {
           "en-US": "Hours of a week",
           "de-DE": "Stunden einer Woche",
@@ -10637,6 +10669,7 @@
       },
       {
         "ref": "exports",
+        "access": "named",
         "label": {
           "en-US": "Pay file",
           "de-DE": "Lohndatei",
@@ -10893,6 +10926,7 @@
       },
       {
         "ref": "export_lines",
+        "access": "named",
         "label": {
           "en-US": "Line of a pay file",
           "de-DE": "Zeile einer Lohndatei",
@@ -11190,6 +11224,7 @@
       },
       {
         "ref": "messages",
+        "access": "named",
         "label": {
           "en-US": "Message",
           "de-DE": "Nachricht",
@@ -11723,6 +11758,7 @@
       },
       {
         "ref": "day_receipts",
+        "access": "named",
         "label": {
           "en-US": "Receipt of an absence",
           "de-DE": "Beleg einer Abwesenheit",
@@ -12007,6 +12043,7 @@
       },
       {
         "ref": "hour_receipts",
+        "access": "named",
         "label": {
           "en-US": "Receipt of hours",
           "de-DE": "Beleg über Stunden",
@@ -12358,6 +12395,7 @@
         "table:@shifts:create",
         "table:@shifts:update",
         "table:@shifts:delete",
+        "table:@shifts:history",
         "table:@offers:read",
         "table:@offers:create",
         "table:@missed:read",
@@ -12507,6 +12545,7 @@
         "table:@shifts:create",
         "table:@shifts:update",
         "table:@shifts:delete",
+        "table:@shifts:history",
         "table:@offers:read",
         "table:@offers:create",
         "table:@missed:read",
@@ -13509,6 +13548,372 @@
             }
           }
         }
+      }
+    }
+  ],
+  "pinDoors": [
+    {
+      "id": "clock",
+      "title": {
+        "en-US": "Clock in and out",
+        "de-DE": "Kommen und Gehen",
+        "fr-FR": "Pointer l’arrivée et le départ",
+        "da-DK": "Stempl ind og ud",
+        "cs-CZ": "Příchod a odchod",
+        "ar-EG": "تسجيل الحضور والانصراف",
+        "zh-CN": "上下班打卡",
+        "zh-TW": "上下班打卡"
+      },
+      "people": {
+        "table": "members",
+        "who": "person_id",
+        "name": "short_name",
+        "place": "place_id",
+        "where": [
+          {
+            "column": "active",
+            "eq": true
+          }
+        ],
+        "number": "staff_no",
+        "here": {
+          "column": "clock_state",
+          "in": [
+            "in",
+            "break"
+          ]
+        },
+        "user": "user_id"
+      },
+      "places": {
+        "table": "places",
+        "name": "name",
+        "timeZone": "time_zone"
+      },
+      "keepers": {
+        "table": "members",
+        "place": "place_id",
+        "user": "user_id",
+        "while": "lead"
+      },
+      "acts": [
+        {
+          "id": "in",
+          "icon": "in",
+          "label": {
+            "en-US": "In",
+            "de-DE": "Kommen",
+            "fr-FR": "Arrivée",
+            "da-DK": "Ind",
+            "cs-CZ": "Příchod",
+            "ar-EG": "حضور",
+            "zh-CN": "上班",
+            "zh-TW": "上班"
+          },
+          "done": {
+            "en-US": "In at {time}.",
+            "de-DE": "Gekommen um {time}.",
+            "fr-FR": "Arrivée à {time}.",
+            "da-DK": "Ind kl. {time}.",
+            "cs-CZ": "Příchod v {time}.",
+            "ar-EG": "الحضور الساعة {time}.",
+            "zh-CN": "{time} 上班。",
+            "zh-TW": "{time} 上班。"
+          },
+          "first": {
+            "column": "clock_state",
+            "in": [
+              "out"
+            ]
+          },
+          "create": {
+            "table": "taps",
+            "set": {
+              "kind": "in"
+            }
+          }
+        },
+        {
+          "id": "break",
+          "icon": "break",
+          "label": {
+            "en-US": "Break",
+            "de-DE": "Pause",
+            "fr-FR": "Pause",
+            "da-DK": "Pause",
+            "cs-CZ": "Přestávka",
+            "ar-EG": "استراحة",
+            "zh-CN": "休息",
+            "zh-TW": "休息"
+          },
+          "done": {
+            "en-US": "Break since {time}.",
+            "de-DE": "Pause seit {time}.",
+            "fr-FR": "En pause depuis {time}.",
+            "da-DK": "Pause siden kl. {time}.",
+            "cs-CZ": "Přestávka od {time}.",
+            "ar-EG": "استراحة منذ {time}.",
+            "zh-CN": "{time} 开始休息。",
+            "zh-TW": "{time} 開始休息。"
+          },
+          "first": {
+            "column": "clock_state",
+            "in": [
+              "in"
+            ]
+          },
+          "create": {
+            "table": "taps",
+            "set": {
+              "kind": "break"
+            }
+          }
+        },
+        {
+          "id": "back",
+          "icon": "back",
+          "label": {
+            "en-US": "Back",
+            "de-DE": "Zurück",
+            "fr-FR": "Reprise",
+            "da-DK": "Tilbage",
+            "cs-CZ": "Návrat",
+            "ar-EG": "عودة",
+            "zh-CN": "休息结束",
+            "zh-TW": "休息結束"
+          },
+          "done": {
+            "en-US": "Back at {time}.",
+            "de-DE": "Zurück um {time}.",
+            "fr-FR": "Reprise à {time}.",
+            "da-DK": "Tilbage kl. {time}.",
+            "cs-CZ": "Návrat v {time}.",
+            "ar-EG": "العودة الساعة {time}.",
+            "zh-CN": "{time} 休息结束。",
+            "zh-TW": "{time} 休息結束。"
+          },
+          "first": {
+            "column": "clock_state",
+            "in": [
+              "break"
+            ]
+          },
+          "create": {
+            "table": "taps",
+            "set": {
+              "kind": "back"
+            }
+          }
+        },
+        {
+          "id": "out",
+          "icon": "out",
+          "label": {
+            "en-US": "Out",
+            "de-DE": "Gehen",
+            "fr-FR": "Départ",
+            "da-DK": "Ud",
+            "cs-CZ": "Odchod",
+            "ar-EG": "انصراف",
+            "zh-CN": "下班",
+            "zh-TW": "下班"
+          },
+          "done": {
+            "en-US": "Out at {time}.",
+            "de-DE": "Gegangen um {time}.",
+            "fr-FR": "Départ à {time}.",
+            "da-DK": "Ud kl. {time}.",
+            "cs-CZ": "Odchod v {time}.",
+            "ar-EG": "الانصراف الساعة {time}.",
+            "zh-CN": "{time} 下班。",
+            "zh-TW": "{time} 下班。"
+          },
+          "first": {
+            "column": "clock_state",
+            "in": [
+              "in",
+              "break"
+            ]
+          },
+          "create": {
+            "table": "taps",
+            "set": {
+              "kind": "out"
+            }
+          }
+        },
+        {
+          "id": "out-rested",
+          "icon": "out",
+          "label": {
+            "en-US": "Out",
+            "de-DE": "Gehen",
+            "fr-FR": "Départ",
+            "da-DK": "Ud",
+            "cs-CZ": "Odchod",
+            "ar-EG": "انصراف",
+            "zh-CN": "下班",
+            "zh-TW": "下班"
+          },
+          "hint": {
+            "en-US": "I had my break",
+            "de-DE": "Ich habe Pause gemacht",
+            "fr-FR": "J’ai pris ma pause",
+            "da-DK": "Jeg holdt pause",
+            "cs-CZ": "Přestávka byla",
+            "ar-EG": "أخذتُ استراحتي",
+            "zh-CN": "我休息过了",
+            "zh-TW": "我休息過了"
+          },
+          "done": {
+            "en-US": "Out at {time}.",
+            "de-DE": "Gegangen um {time}.",
+            "fr-FR": "Départ à {time}.",
+            "da-DK": "Ud kl. {time}.",
+            "cs-CZ": "Odchod v {time}.",
+            "ar-EG": "الانصراف الساعة {time}.",
+            "zh-CN": "{time} 下班。",
+            "zh-TW": "{time} 下班。"
+          },
+          "only": {
+            "column": "break_due_at",
+            "past": true
+          },
+          "create": {
+            "table": "taps",
+            "set": {
+              "kind": "out",
+              "break_said": true
+            }
+          }
+        }
+      ],
+      "sortedUntil": "ask_at",
+      "writes": {
+        "row": "member_id",
+        "saidAt": "said_at",
+        "saidOn": "said_on",
+        "dayBefore": "said_prev",
+        "device": "device",
+        "codeRound": "code_round",
+        "doubt": "doubt",
+        "late": "late",
+        "channel": {
+          "column": "via",
+          "is": "tablet"
+        },
+        "key": "client_key"
+      },
+      "next": {
+        "table": "shifts",
+        "row": "member_id",
+        "starts": "starts_at",
+        "ends": "ends_at",
+        "while": {
+          "column": "week_state",
+          "in": [
+            "published",
+            "past"
+          ]
+        },
+        "says": "job_name",
+        "label": {
+          "en-US": "Your shift {value}",
+          "de-DE": "Ihre Schicht {value}",
+          "fr-FR": "Votre poste {value}",
+          "da-DK": "Din vagt {value}",
+          "cs-CZ": "Vaše směna {value}",
+          "ar-EG": "ورديتك {value}",
+          "zh-CN": "你的班次 {value}",
+          "zh-TW": "您的班次 {value}"
+        },
+        "none": {
+          "en-US": "No shift planned",
+          "de-DE": "Keine Schicht geplant",
+          "fr-FR": "Aucun poste prévu",
+          "da-DK": "Ingen vagt planlagt",
+          "cs-CZ": "Žádná naplánovaná směna",
+          "ar-EG": "لا توجد وردية مقررة",
+          "zh-CN": "没有排班",
+          "zh-TW": "沒有排班"
+        }
+      },
+      "shows": [
+        {
+          "column": "since",
+          "label": {
+            "en-US": "Since {value}",
+            "de-DE": "Seit {value}",
+            "fr-FR": "Depuis {value}",
+            "da-DK": "Siden {value}",
+            "cs-CZ": "Od {value}",
+            "ar-EG": "منذ {value}",
+            "zh-CN": "自 {value}",
+            "zh-TW": "自 {value}"
+          }
+        },
+        {
+          "column": "week_minutes",
+          "label": {
+            "en-US": "This week {value}",
+            "de-DE": "Diese Woche {value}",
+            "fr-FR": "Cette semaine {value}",
+            "da-DK": "Denne uge {value}",
+            "cs-CZ": "Tento týden {value}",
+            "ar-EG": "هذا الأسبوع {value}",
+            "zh-CN": "本周 {value}",
+            "zh-TW": "本週 {value}"
+          },
+          "as": "minutes"
+        },
+        {
+          "column": "changed_day",
+          "label": {
+            "en-US": "Your lead changed {value}",
+            "de-DE": "Von Ihrer Leitung geändert: {value}",
+            "fr-FR": "Modifié par votre responsable : {value}",
+            "da-DK": "Ændret af din leder: {value}",
+            "cs-CZ": "Upraveno vedením: {value}",
+            "ar-EG": "عدّله المشرف: {value}",
+            "zh-CN": "负责人已修改：{value}",
+            "zh-TW": "負責人已修改：{value}"
+          },
+          "more": [
+            {
+              "column": "changed_minutes",
+              "label": {
+                "en-US": "That day {value}",
+                "de-DE": "An diesem Tag {value}",
+                "fr-FR": "Ce jour-là {value}",
+                "da-DK": "Den dag {value}",
+                "cs-CZ": "Ten den {value}",
+                "ar-EG": "في ذلك اليوم {value}",
+                "zh-CN": "当天 {value}",
+                "zh-TW": "當天 {value}"
+              },
+              "as": "minutes"
+            },
+            {
+              "column": "changed_why",
+              "label": {
+                "en-US": "“{value}”",
+                "de-DE": "„{value}“",
+                "fr-FR": "« {value} »",
+                "da-DK": "”{value}”",
+                "cs-CZ": "„{value}“",
+                "ar-EG": "«{value}»",
+                "zh-CN": "“{value}”",
+                "zh-TW": "「{value}」"
+              }
+            }
+          ]
+        }
+      ],
+      "settings": {
+        "on": "tablet",
+        "digits": "digits",
+        "names": "tablet_names",
+        "here": "who_is_in"
       }
     }
   ],
@@ -19699,6 +20104,10 @@
                 "read": "members",
                 "column": "taps_kept"
               }
+            },
+            "again": {
+              "table": "corrections",
+              "may": "update"
             }
           },
           "correct": {
@@ -19708,8 +20117,8 @@
               "stint": "link?",
               "what": "text",
               "day": "date?",
-              "came": "text?",
-              "left": "text?",
+              "came": "timestamp?",
+              "left": "timestamp?",
               "pause": "number?",
               "why": "text"
             },
@@ -19839,6 +20248,11 @@
               "post",
               "reverse"
             ],
+            "holdsPeople": {
+              "away": [
+                "who"
+              ]
+            },
             "reads": [
               {
                 "as": "people",
@@ -19997,7 +20411,25 @@
           "group": "staff-rota",
           "order": 5
         },
-        "detail": true
+        "detail": true,
+        "offline": {
+          "reads": [
+            "members",
+            "places",
+            "weeks",
+            "people",
+            "shifts",
+            "shift_notes",
+            "shift_answers",
+            "stints",
+            "away",
+            "requests",
+            "availability",
+            "member_jobs"
+          ],
+          "hours": 36,
+          "rows": 500
+        }
       },
       {
         "ref": "staff-rota-week",

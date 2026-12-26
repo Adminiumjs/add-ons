@@ -15,12 +15,6 @@ describe('how taps become hours', () => {
   });
 });
 
-describe.each(['Europe/Berlin', 'UTC', 'America/New_York', 'Asia/Kolkata'])('on a database that keeps moments on the clock of a server in %s', (zone) => {
-  it.each(HOURS_CASES.filter((one) => one.twice !== true || zone !== 'Europe/Berlin').map((one) => [one.name, one] as const))('%s', async (_name, one) => {
-    await one.play(littleStage(builtProvider(), zone));
-  });
-});
-
 describe('a tap is never lost', () => {
   const broken = { rows: () => ({ rows: [] }) };
 
@@ -37,15 +31,16 @@ describe('a tap is never lost', () => {
     expect((await stage.stints(jon.A)).map((stint) => said(stint['minutes']))).toEqual(['6:30']);
   });
 
-  it('one that waited, on a database with a clock of its own, is not worked out from a guess', async () => {
-    const stage = littleStage(builtProvider(), 'UTC');
+  it('one that waited is worked out later, from its own time', async () => {
+    const stage = littleStage(builtProvider());
     await stage.at(wall('2026-12-14 09:00'));
     const jon = await stage.person('Jon');
     stage.provider = broken;
     const id = await stage.tap(jon.A, 'in', wall('2026-12-14 09:00'));
     stage.provider = null;
     await stage.at(wall('2026-12-14 11:07'));
-    expect(stage.post('hours', 'tap', 'worked-out', 'post', { table: 'taps', row: String(id) }, { member: jon.A as number, person: 1, kind: 'in', on: '2026-12-14', before: '2026-12-13', after: '2026-12-15' })).toEqual({ rows: 0, refused: null });
+    expect(stage.post('hours', 'tap', 'worked-out', 'post', { table: 'taps', row: String(id) }, { member: jon.A as number, person: 1, kind: 'in', on: '2026-12-14', before: '2026-12-13', after: '2026-12-15' })).toMatchObject({ rows: expect.any(Number), refused: null });
+    expect((await stage.stints(jon.A)).map((stint) => [stint['in_at'], stint['state']])).toEqual([[wall('2026-12-14 09:00'), 'running']]);
     await stage.at(wall('2026-12-14 12:00'));
     await stage.tap(jon.A, 'out', wall('2026-12-14 12:00'));
     expect((await stage.stints(jon.A)).map((stint) => [stint['in_at'], said(stint['minutes'])])).toEqual([[wall('2026-12-14 09:00'), '3:00']]);

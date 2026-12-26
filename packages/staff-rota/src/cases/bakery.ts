@@ -21,6 +21,8 @@ export interface Bakery {
   day: (name: string, date: string, from: string, to: string, pause?: readonly [string, string]) => Promise<void>;
   /** What Adminium does when a correction is said yes to: asks the ledger, and keeps the row as it was where it refuses. */
   apply: (correction: Row, by: string) => string | null;
+  /** What Adminium does when a tap that made nothing is worked out again. */
+  again: (tap: string) => 'made' | 'nothing';
   stay: (name: string, day: string) => Row;
   sheet: (name: string, from: string) => Row;
 }
@@ -89,6 +91,12 @@ export async function emptyBakery(built: PostingRowsProvider): Promise<Bakery> {
       if (said.refused === null) Object.assign(row, { decided_by: by, decided_at: new Date(now).toISOString() });
       stamp();
       return said.refused;
+    },
+    again: (key) => {
+      const row = little.all('taps').find((one) => String(one['id']) === key)!;
+      const said = little.post('hours', 'tap', 'worked-out', 'post', { table: 'taps', row: key }, { member: row['member_id'] as number, person: row['person_id'] as number, kind: row['kind'] as string, on: row['said_on'] as string, before: row['said_prev'] as string, after: row['said_next'] as string }, 2);
+      stamp();
+      return said.rows > 0 ? 'made' : 'nothing';
     },
     stay: (name, day) => little.all('stints').find((row) => row['member_id'] === who[name] && String(row['day']).slice(0, 10) === day && row['state'] !== 'void')!,
     sheet: (name, from) => little.all('sheets').find((row) => row['member_id'] === who[name] && String(row['from_day']).slice(0, 10) === from)!,

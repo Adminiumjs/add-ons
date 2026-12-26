@@ -46,7 +46,7 @@ export function pack(key: string, version: string, files: Readonly<Record<string
 /** An add-on's folder as its release packs it; `version` packs it as another one, and `other` holds files said in place of its own. */
 export function packAddOn(dir: string, version?: string, other: Readonly<Record<string, string>> = {}): Bundle {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<string, unknown> & { name: string; version: string };
-  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as { key: string; version: string };
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as { key: string; version: string; compatibility: Record<string, unknown> };
   const read = (path: string): unknown => (existsSync(join(dir, path)) ? JSON.parse(readFileSync(join(dir, path), 'utf8')) : undefined);
   const as = version ?? pkg.version;
   const files: Record<string, Buffer | string> = {};
@@ -61,6 +61,8 @@ export function packAddOn(dir: string, version?: string, other: Readonly<Record<
   for (const own of ['devDependencies', 'scripts', 'private', 'heldBack']) delete (shipped as Record<string, unknown>)[own];
   Object.assign(files, other);
   files['package.json'] = JSON.stringify(shipped);
-  files['manifest.json'] = JSON.stringify({ ...manifest, version: as });
+  // To try it on an Adminium that calls itself older than it asks for, while the one it asks for is not out: `CONTRACT_NEEDS=0.4.15`.
+  const needs = process.env['CONTRACT_NEEDS'];
+  files['manifest.json'] = JSON.stringify({ ...manifest, version: as, ...(needs === undefined ? {} : { compatibility: { ...manifest.compatibility, minAdminiumVersion: needs } }) });
   return pack(manifest.key, as, files);
 }

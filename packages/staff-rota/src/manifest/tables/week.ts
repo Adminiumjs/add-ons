@@ -1,5 +1,5 @@
 /** The week as it is meant to be: shifts, notes on them, and what people ask of each other. Staff write no shift by any way. */
-import { account, bool, date, empty, fk, follows, int, madeAt, moment, ofSample, one, pk, quietly, stamped, taken, text, words, type Doc } from '../words.ts';
+import { account, bool, date, empty, fk, follows, int, madeAt, moment, NAMED, ofSample, one, pk, stamped, taken, text, words, type Doc } from '../words.ts';
 
 const weeks: Doc = {
   ref: 'weeks',
@@ -38,6 +38,7 @@ const weeks: Doc = {
  */
 const weekPrivate: Doc = {
   ref: 'week_private',
+  ...NAMED,
   label: words('Kept beside a week'),
   labelPlural: words('Kept beside the weeks'),
   belongs: [{ via: 'week_id' }],
@@ -68,6 +69,7 @@ const shown = int('shown', 'Shown to', { ...empty, hidden: true, rules: { formul
  */
 const offers: Doc = {
   ref: 'offers',
+  ...NAMED,
   label: words('Offer of open shifts'),
   labelPlural: words('Offers of open shifts'),
   indexes: [['state', 'place_id']],
@@ -133,6 +135,8 @@ const NOBODY_CLOCKED: readonly Doc[] = [
  */
 const shifts: Doc = {
   ref: 'shifts',
+  // A colleague reads a shift as it is, never that it was another one before: only a role that says so reads its history.
+  history: 'named',
   label: words('Shift'),
   labelPlural: words('Shifts'),
   keyField: 'day',
@@ -180,7 +184,7 @@ const shifts: Doc = {
     moment('week_out_at', 'Week went out', { ...empty, hidden: true, rules: follows('week_id', 'out_at') }),
     int('soon', 'Of the next hours', { ...empty, hidden: true, rules: { formula: { if: [soonAt('starts_at', 'week_out_at'), 1, 0] } } }),
     ...NOBODY_CLOCKED,
-  ].map((column) => (column === pk ? column : quietly(column))),
+  ],
 };
 
 /**
@@ -190,6 +194,7 @@ const shifts: Doc = {
  */
 const missed: Doc = {
   ref: 'missed',
+  ...NAMED,
   label: words('Shift nobody clocked'),
   labelPlural: words('Shifts nobody clocked'),
   belongs: [{ via: 'place_id' }],
@@ -218,6 +223,7 @@ const missed: Doc = {
  */
 const shiftNotes: Doc = {
   ref: 'shift_notes',
+  ...NAMED,
   label: words('Note'),
   labelPlural: words('Notes'),
   indexes: [['shift_id', 'member_id']],
@@ -253,6 +259,7 @@ const shiftNotes: Doc = {
  */
 const shiftAnswers: Doc = {
   ref: 'shift_answers',
+  ...NAMED,
   label: words('Answer to a shift'),
   labelPlural: words('Answers to shifts'),
   indexes: [['shift_id', 'member_id']],
@@ -270,6 +277,7 @@ const shiftAnswers: Doc = {
 const FITS = { column: 'fits', eq: 1 };
 const requests: Doc = {
   ref: 'requests',
+  ...NAMED,
   label: words('Request'),
   labelPlural: words('Requests'),
   indexes: [['state', 'shift_id']],
@@ -298,6 +306,16 @@ const requests: Doc = {
       { from: 'agreed', to: 'over', at: { column: 'begins_at' } },
     ],
     lock: { when: ['approved', 'refused', 'withdrawn', 'over'] },
+    /*
+     * The yes and the week are one save. Somebody else has the shift by now:
+     * nothing is changed, the yes neither. What becomes of a shift given away
+     * the lead says with it (somebody gets it, or it is offered), so the page
+     * does that one.
+     */
+    effects: [
+      { on: { to: 'approved' }, where: [{ column: 'kind', eq: 'swap' }], exchange: { column: 'member_id', while: ['assigned'], between: [{ via: 'shift_id', holds: 'from_member' }, { via: 'other_shift_id', holds: 'to_member' }] } },
+      { on: { to: 'approved' }, where: [{ column: 'kind', eq: 'take' }], hand: { via: 'shift_id', column: 'member_id', holds: null, gives: 'from_member', while: ['open'], set: { state: 'assigned' } } },
+    ],
   },
   columns: [
     pk,
@@ -354,6 +372,7 @@ const requests: Doc = {
  */
 const busyAsks: Doc = {
   ref: 'busy_asks',
+  ...NAMED,
   label: words('Already busy?'),
   labelPlural: words('Already busy?'),
   belongs: [{ via: 'place_id' }],
@@ -362,6 +381,7 @@ const busyAsks: Doc = {
 const SAME_PLACE: Doc = { same: [{ column: 'place_id', as: 'place_id' }] };
 const busyLines: Doc = {
   ref: 'busy_lines',
+  ...NAMED,
   label: words('Busy at that time?'),
   labelPlural: words('Busy at that time?'),
   belongs: [{ via: 'ask_id' }],
