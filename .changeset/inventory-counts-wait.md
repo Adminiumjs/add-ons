@@ -6,4 +6,6 @@
 
 Where you say that staff may not hold more than there is, an order that is too large to be checked is refused too, instead of being saved to be checked later.
 
+A large order is worked out about twenty times faster: twenty dishes of twenty ingredients from five deliveries no longer run out of time on a slow computer.
+
 Inventory now needs Adminium 0.4.17 or later. Your items, stock and counts stay as they are.
