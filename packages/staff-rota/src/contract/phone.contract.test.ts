@@ -306,17 +306,16 @@ describe.each(ENGINES)('the phone: %s', (engine) => {
     expect((await office.lena.list('shift_answers', [{ column: 'shift_id', op: 'eq', value: Number(shiftId.jon) }])).map((row) => String(row['member_id'])).sort()).toEqual([at('jon@A'), at('mia@A')].sort());
   });
 
-  it('a yes that was cut short is finished, and tells nobody twice', async () => {
+  it('a yes to an open shift hands it over with the request, and what was cut short after it tells nobody twice', async () => {
     const asked = requestIn((await askFor(phones.jon.ports, { kind: 'take', shiftId: shiftId.open2, memberId: at('jon@A') }, newKey())) as never);
     const found = (await item('lena', asked.id))!;
     // The line broke right after the request was moved.
     await office.lena.answer(asked.id, 'asked', { state: 'approved' });
+    expect(await holder(shiftId.open2)).toBe(at('jon@A'));
     clock += 60_000;
     await world.clock(clock);
-    expect((await item('lena', asked.id))?.standing).toBe('unfinished');
     await finish(office.lena, found);
     await finish(office.lena, found);
-    expect(await holder(shiftId.open2)).toBe(at('jon@A'));
     expect((await office.lena.list('shift_notes', [{ column: 'shift_id', op: 'eq', value: Number(shiftId.open2) }])).map((row) => row['change'])).toEqual(['given']);
     expect(await item('lena', asked.id)).toBeUndefined();
   });
@@ -344,7 +343,15 @@ describe.each(ENGINES)('the phone: %s', (engine) => {
     expect(await outcome(refuse(office.pia, first, ''))).toBe(new Answered('').name);
     const second = requestIn((await askFor(phones.mia.ports, { kind: 'drop', shiftId: shiftId.miaSun, memberId: at('mia@A') }, newKey())) as never);
     expect(second.id).not.toBe(first.id);
-    await offer(office.lena, (await item('lena', second.id))!);
+    // The line broke right after the yes: a shift given away moves in a step of its own, and somebody is asked to finish it.
+    await office.lena.answer(second.id, 'asked', { state: 'approved' });
+    expect(await holder(shiftId.miaSun)).toBe(at('mia@A'));
+    clock += 60_000;
+    await world.clock(clock);
+    const cut = (await item('lena', second.id))!;
+    expect(cut.standing).toBe('unfinished');
+    await offer(office.lena, cut);
+    expect(await item('lena', second.id)).toBeUndefined();
     expect(await world.row('shifts', shiftId.miaSun)).toMatchObject({ state: 'open', member_id: null });
     const jon = await phones.jon.me();
     expect((await phones.jon.ports.ask(ask.open(placeIds(jon), TODAY))).map((row) => String(row['id']))).toContain(shiftId.miaSun);

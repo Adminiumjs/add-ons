@@ -322,7 +322,7 @@
   "requests.state.refused": "Afvist",
   "requests.title": "Anmodninger",
   "requests.unfinished": "Godkendt, men ugen er ikke ændret endnu.",
-  "requests.unfinishedBody": "Forbindelsen røg undervejs. Begge har stadig de vagter, de havde.",
+  "requests.unfinishedBody": "Forbindelsen røg undervejs. Vagten ligger stadig hos den, der ville give den fra sig.",
   "requests.wait": "{count, plural, one {1 venter på dig} other {# venter på dig}}",
   "requests.waiting": "Venter på {name}",
   "requests.why": "Hvorfor ikke? (kan stå tomt)",

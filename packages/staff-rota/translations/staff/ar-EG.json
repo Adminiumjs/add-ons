@@ -322,7 +322,7 @@
   "requests.state.refused": "مرفوض",
   "requests.title": "الطلبات",
   "requests.unfinished": "اعتُمد الطلب، ولم يتغير الأسبوع بعد.",
-  "requests.unfinishedBody": "انقطع الاتصال في الأثناء. ما زالت ورديات الطرفين كما كانت.",
+  "requests.unfinishedBody": "انقطع الاتصال في الأثناء. ما زالت الوردية لدى من أراد التنازل عنها.",
   "requests.wait": "{count, plural, zero {لا طلبات بانتظارك} one {طلب واحد بانتظارك} two {طلبان بانتظارك} few {# طلبات بانتظارك} many {# طلبًا بانتظارك} other {# طلب بانتظارك}}",
   "requests.waiting": "بانتظار {name}",
   "requests.why": "سبب الرفض (اختياري)",

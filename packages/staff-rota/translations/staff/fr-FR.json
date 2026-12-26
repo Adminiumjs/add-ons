@@ -322,7 +322,7 @@
   "requests.state.refused": "Refusé",
   "requests.title": "Demandes",
   "requests.unfinished": "Validé, mais la semaine n’est pas encore modifiée.",
-  "requests.unfinishedBody": "La connexion a été coupée entre-temps. Les deux personnes ont encore leurs créneaux d’avant.",
+  "requests.unfinishedBody": "La connexion a été coupée entre-temps. Le créneau est toujours à la personne qui voulait le céder.",
   "requests.wait": "{count, plural, one {1 vous attend} other {# vous attendent}}",
   "requests.waiting": "En attente de : {name}",
   "requests.why": "Pourquoi ? (peut rester vide)",

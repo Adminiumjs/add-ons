@@ -322,7 +322,7 @@
   "requests.state.refused": "已拒绝",
   "requests.title": "申请",
   "requests.unfinished": "已批准，但周排班尚未更新。",
-  "requests.unfinishedBody": "中途连接断开。双方的班次仍与之前相同。",
+  "requests.unfinishedBody": "中途连接断开。班次仍属于想让出它的人。",
   "requests.wait": "{count, plural, other {# 项等你处理}}",
   "requests.waiting": "等待 {name}",
   "requests.why": "为什么不行？（可不填）",

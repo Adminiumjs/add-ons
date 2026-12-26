@@ -322,7 +322,7 @@
   "requests.state.refused": "Refused",
   "requests.title": "Requests",
   "requests.unfinished": "Approved, and the week is not changed yet.",
-  "requests.unfinishedBody": "The line broke in between. Both still have the shifts they had.",
+  "requests.unfinishedBody": "The line broke in between. The shift is still with whoever gave it away.",
   "requests.wait": "{count, plural, one {1 waits for you} other {# wait for you}}",
   "requests.waiting": "Waiting for {name}",
   "requests.why": "Why not? (can stay empty)",

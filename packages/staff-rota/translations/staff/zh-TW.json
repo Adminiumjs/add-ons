@@ -322,7 +322,7 @@
   "requests.state.refused": "已拒絕",
   "requests.title": "申請",
   "requests.unfinished": "已核准，但週班表尚未更新。",
-  "requests.unfinishedBody": "中途連線中斷。雙方的班次仍與之前相同。",
+  "requests.unfinishedBody": "中途連線中斷。班次仍屬於想讓出它的人。",
   "requests.wait": "{count, plural, other {# 項等您處理}}",
   "requests.waiting": "等待{name}",
   "requests.why": "為什麼不行？（可不填）",

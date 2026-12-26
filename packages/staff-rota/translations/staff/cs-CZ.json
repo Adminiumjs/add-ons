@@ -322,7 +322,7 @@
   "requests.state.refused": "Odmítnuto",
   "requests.title": "Žádosti",
   "requests.unfinished": "Schváleno, ale týden ještě není změněný.",
-  "requests.unfinishedBody": "Mezitím vypadlo spojení. Oba mají pořád své původní směny.",
+  "requests.unfinishedBody": "Mezitím vypadlo spojení. Směna je pořád u toho, kdo ji chtěl přenechat.",
   "requests.wait": "{count, plural, one {1 čeká na vás} few {# čekají na vás} many {# čeká na vás} other {# čeká na vás}}",
   "requests.waiting": "Čeká se: {name}",
   "requests.why": "Proč ne? (nemusíte vyplnit)",

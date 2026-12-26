@@ -322,7 +322,7 @@
   "requests.state.refused": "Abgelehnt",
   "requests.title": "Anfragen",
   "requests.unfinished": "Genehmigt, aber die Woche ist noch nicht geändert.",
-  "requests.unfinishedBody": "Die Verbindung ist dazwischen abgebrochen. Beide haben noch ihre bisherigen Schichten.",
+  "requests.unfinishedBody": "Die Verbindung ist dazwischen abgebrochen. Die Schicht liegt noch bei der Person, die sie abgeben wollte.",
   "requests.wait": "{count, plural, one {1 wartet auf Sie} other {# warten auf Sie}}",
   "requests.waiting": "Wartet auf {name}",
   "requests.why": "Warum nicht? (kann leer bleiben)",

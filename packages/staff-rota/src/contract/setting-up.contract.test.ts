@@ -257,8 +257,7 @@ describe.each(ENGINES)('setting up: %s', (engine) => {
     expect(typeof own['serverTimezone']).toBe('string');
   });
 
-  it('an Adminium without a shared tablet answers as the page expects', async () => {
-    const reply = await who.pia.send('GET', '/api/v1/pin-devices?addOn=staff-rota&door=clock');
-    expect([reply.status, reply.code]).toEqual([404, 'NOT_FOUND']);
+  it('the page of the tablets asks for a door that is there', async () => {
+    expect((await who.pia.send('GET', '/api/v1/pin-devices?addOn=staff-rota&door=clock')).status).toBe(200);
   });
 });
