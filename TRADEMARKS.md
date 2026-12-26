@@ -73,6 +73,7 @@ including the ones that name no company.
 | Customiser | `packages/customiser` | `CZ` | *(none)* | — |
 | Earnings | `packages/earnings` | `ERN` | *(none)* | — |
 | Media | `packages/media` | `MED` | *(none)* | — |
+| Deliveries | `packages/deliveries` | `DLV` | *(none)* | — |
 | Staff rota and time clock | `packages/staff-rota` | `ROT` | *(none)* | — |
 | Card payments | `packages/payments-stripe` | `CP` | **Stripe**, **Link**; ways to pay it names: **PayPal**, **Apple Pay**, **Google Pay**, **Klarna**; card schemes: **Visa**, **Mastercard**, **American Express**, **Interac** | Stripe, Inc.; PayPal, Inc.; Apple Inc.; Google LLC; Klarna Bank AB; Visa Inc.; Mastercard International Incorporated; American Express Company; Interac Corp. |
 | Wallet payments | `packages/payments-paypal` | `WP` | **PayPal** | PayPal, Inc. |
@@ -1245,6 +1246,36 @@ of this section, and it is empty. The package's `sources.test.ts` checks that
 list, that the manifest declares no connection, and that no source file names
 an address; `dist.test.ts` reads every built byte for the words that may not
 ship.
+
+---
+
+# Deliveries — references no third-party trademarks
+
+## Why an add-on of vans and rounds references no mark
+
+"Round", "stop", "van" and "depot" are ordinary words for bringing something to
+a door. **Every stop, round and handover here is the operator's own row**,
+written by them, by their drivers or by Adminium for them, and kept in their
+own database.
+
+- **No carrier.** The vans are the operator's own. A parcel handed to another
+  company belongs to the carrier add-ons, which name theirs.
+- **No map company.** *Drive there* opens whatever map app the phone uses; the
+  page asks no map service and names none. Map pictures, where the owner of an
+  Adminium switched them on, are Adminium's own feature with its own notice.
+- **No maker of vans or phones.** A van has the name its owner gives it.
+
+## Affiliation
+
+The add-on is not affiliated with, endorsed by or sponsored by any company,
+because it deals with none: it connects to nothing, holds no credential, names
+no service and reaches no address.
+
+## How the claim is kept true
+
+`COMPANY_MARKS` in `packages/deliveries/src/add-on-facts.ts` is empty, and the
+package's `sources.test.ts` holds its files to that. Naming a map service on a
+button, or a carrier in a list, is a reason to come back to this section first.
 
 ---
 

@@ -7,20 +7,27 @@ packages/host/              the ONE mirror of the host seam + the contracts
 packages/host-kit/          the AddOnHost seam and its guards, for a host app to adopt (never published)
 packages/shipping-kit/      the screens, copy and demo every carrier add-on shares (bundled, never published)
 packages/barcode-labels/    Barcode Labels: document-render@1, connects to nothing
+packages/calendar-google/   Google Calendar: calendar-provider@1, oauth2, one account per person
+packages/calendar-microsoft/ Outlook Calendar: calendar-provider@1, oauth2, one account per person
 packages/customiser/        Customiser: design-check@1, posting-rows@1, connects to nothing
+packages/deliveries/        Deliveries: posting-rows@1, connects to nothing, not released yet
+packages/earnings/          Earnings: posting-rows@1, connects to nothing
 packages/forms/             Forms & surveys: no contract, connects to nothing
+packages/google-reviews/    Google reviews: no contract, a sandboxed frame, a browser key of the owner's
 packages/live-chat/         Live chat: no contract, connects to nothing
 packages/lead-finder/       Lead finder: lead-source@1, six sources, a key of the owner's per keyed source
+packages/media/             Media: no contract, connects to nothing
 packages/pages/             Landing pages: no contract, connects to nothing
 packages/holiday-calendars/ Holiday Calendars: no contract, no egress, connects to nothing
 packages/inventory/         Inventory: posting-rows@1, connects to nothing
 packages/invoices/          Invoices & Receipts: document-render@1, connects to nothing
 packages/offers/            Offers & gift cards: posting-rows@1, price-adjust@1, document-render@1, connects to nothing
-packages/payments-gocardless/ Bank debit payments: payment-provider@1, subscription-provider@1, api-key, not released yet
+packages/payments-gocardless/ Bank debit payments: payment-provider@1, subscription-provider@1, api-key, one per server
 packages/payments-paypal/   Wallet payments: payment-provider@1, api-key, one per server
 packages/payments-stripe/   Card payments: payment-provider@1, card-terminal@1, api-key, one per server
 packages/payments-square/   Card readers: card-terminal@1, api-key, one per server
 packages/shipping-dhl/      DHL Shipping: shipping-carrier@1, api-key
+packages/shipping-shippo/   Shipping labels: shipping-carrier@1, api-key
 packages/staff-rota/        Staff rota and time clock: posting-rows@1, connects to nothing, not released yet
 packages/design-studio/     Design Studio: retired, artwork-source@1, connects to nothing
 packages/import-canva/      Canva Import: retired, artwork-source@1, oauth2
