@@ -135,13 +135,18 @@ describe.each(ENGINES)('an order and its stop, on %s', (engine) => {
   });
 
   it('lets an order through while the add-on is switched off, and catches up when it is back', async () => {
-    const made = await order();
+    const [made, planned] = [await order(), await order()];
+    await pack(planned);
+    expect(await stopsOf(planned)).toHaveLength(1);
     await b.world.switchAddOn(false);
     try {
       await pack(made);
       expect(await stopsOf(made)).toEqual([]);
-      // Corrected in the meantime: refused, because nobody can say what became of the first address.
-      expect((await b.world.change('counter_orders', made['id'], { address_line1: 'Am Anger 1' })).status).toBeGreaterThan(399);
+      // Corrected in the meantime: nothing was made of the first address yet, so the stop gets the right one.
+      expect((await b.world.change('counter_orders', made['id'], { address_line1: 'Am Anger 1' })).status).toBe(200);
+      // An order with a stop is another matter: the stop would keep the old address, and nobody would know.
+      expect((await b.world.change('counter_orders', planned['id'], { address_line1: 'Am Anger 1' })).status).toBe(409);
+      expect((await stopsOf(planned))[0]).toMatchObject({ line1: 'Lindenweg 4' });
     } finally {
       await b.world.switchAddOn(true);
     }
@@ -150,7 +155,7 @@ describe.each(ENGINES)('an order and its stop, on %s', (engine) => {
     const [stop] = await stopsOf(made);
     expect(await itemsOf(stop!)).toHaveLength(1);
     await heard(b, made, 'the stop that was missed', (row) => row['delivery_state'] === 'waiting');
-    expect(stop).toMatchObject({ line1: 'Lindenweg 4', state: 'waiting' });
+    expect(stop).toMatchObject({ line1: 'Am Anger 1', state: 'waiting' });
     await b.world.set(T('settings'), 1, { take_later: false });
     const strict = await order();
     await b.world.switchAddOn(false);
