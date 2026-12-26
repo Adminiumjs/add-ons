@@ -80,6 +80,10 @@ export class Caller {
       return { status: response.status, body: parsed as T, code: error?.code, details: error?.details ?? {} };
     }
   }
+  /** A page or a file as it is served. */
+  async text(path: string): Promise<string> {
+    return String(ok(await this.send<unknown>('GET', path.replace(this.base, ''))));
+  }
   async signIn(email: string, password: string): Promise<void> {
     ok(await this.send('POST', '/api/v1/auth/login', { email, password }));
     this.csrf = ok(await this.send<{ data: { csrfToken: string } }>('GET', '/api/v1/bootstrap')).data.csrfToken;
@@ -124,7 +128,7 @@ async function serve(env: Record<string, string>): Promise<{ base: string; clock
   const clockFile = join(env['CONTRACT_DATA']!, `clock-${port}`);
   const child: ChildProcess = spawn(process.execPath, [`--import=${new URL('./clock.mjs', import.meta.url).href}`, fileURLToPath(new URL('./server.mjs', import.meta.url))], {
     cwd: join(REPO, 'apps', 'e2e'),
-    env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: 'offers', ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
+    env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: 'offers,invoices', ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let said = '';
@@ -297,6 +301,8 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
     change,
     readTables,
     tables: () => Object.keys(ids),
+    /** Where the rows of a table are read and written. */
+    at,
     row: async (table: string, id: unknown): Promise<Row> => ok(await root.send<{ data: Row }>('GET', `${at(table)}/${String(id)}`)).data,
     make: async (table: string, values: Row, children?: Record<string, Row[]>): Promise<Row> => ok(await save(table, values, children)).data,
     set: async (table: string, id: unknown, values: Row): Promise<Row> => ok(await change(table, id, values)).data,

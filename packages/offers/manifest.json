@@ -277,6 +277,69 @@
                 "max": 1
               }
             }
+          },
+          {
+            "ref": "address_lines",
+            "type": "text",
+            "maxLength": 300,
+            "nullable": true,
+            "rules": {
+              "personal": false
+            },
+            "label": {
+              "en-US": "Your address, at the foot of cards, vouchers and mails",
+              "de-DE": "Ihre Adresse, unten auf Karten, Gutscheinen und E-Mails",
+              "fr-FR": "Votre adresse, au bas des cartes, des bons et des e-mails",
+              "da-DK": "Din adresse, nederst på kort, vouchere og e-mails",
+              "cs-CZ": "Vaše adresa, dole na kartách, poukazech a v e-mailech",
+              "ar-EG": "عنوانك، أسفل البطاقات والقسائم والرسائل",
+              "zh-CN": "您的地址，印在礼品卡、代金券和邮件底部",
+              "zh-TW": "您的地址，印在禮品卡、兌換券和郵件底部"
+            }
+          },
+          {
+            "ref": "tax_name",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "personal": false
+            },
+            "label": {
+              "en-US": "The word before your tax number (VAT ID)",
+              "de-DE": "Das Wort vor Ihrer Steuernummer (USt-IdNr.)",
+              "fr-FR": "Le mot devant votre numéro fiscal (N° TVA)",
+              "da-DK": "Ordet foran dit skattenummer (CVR-nr.)",
+              "cs-CZ": "Slovo před vaším daňovým číslem (DIČ)",
+              "ar-EG": "الكلمة التي تسبق رقمك الضريبي (الرقم الضريبي)",
+              "zh-CN": "税号前面的文字（税号）",
+              "zh-TW": "稅號前面的文字（統一編號）"
+            }
+          },
+          {
+            "ref": "tax_number",
+            "type": "text",
+            "maxLength": 60,
+            "nullable": true,
+            "rules": {
+              "personal": false
+            },
+            "label": {
+              "en-US": "Your tax number (GB123456789)",
+              "de-DE": "Ihre Steuernummer (DE123456789)",
+              "fr-FR": "Votre numéro fiscal (FR12345678901)",
+              "da-DK": "Dit skattenummer (12345678)",
+              "cs-CZ": "Vaše daňové číslo (CZ12345678)",
+              "ar-EG": "رقمك الضريبي (123-456-789)",
+              "zh-CN": "您的税号（1234567890）",
+              "zh-TW": "您的稅號（12345678）"
+            }
+          },
+          {
+            "ref": "foot_from",
+            "type": "text",
+            "maxLength": 80,
+            "nullable": true
           }
         ]
       },
@@ -4869,7 +4932,11 @@
             "points_warn_days",
             "points_terms",
             "points_terms_version",
-            "points_since"
+            "points_since",
+            "address_lines",
+            "tax_name",
+            "tax_number",
+            "foot_from"
           ]
         },
         "vouchers": {
@@ -7819,6 +7886,16 @@
                 },
                 {
                   "column": "from_name"
+                },
+                {
+                  "column": "address_lines",
+                  "control": "textarea"
+                },
+                {
+                  "column": "tax_name"
+                },
+                {
+                  "column": "tax_number"
                 }
               ]
             }
@@ -7857,7 +7934,11 @@
         }
       },
       "requestValues": [
-        "first"
+        "first",
+        "issuer",
+        "address",
+        "taxName",
+        "taxNumber"
       ],
       "where": {
         "column": "kind",
@@ -7895,7 +7976,11 @@
         }
       },
       "requestValues": [
-        "first"
+        "first",
+        "issuer",
+        "address",
+        "taxName",
+        "taxNumber"
       ],
       "where": {
         "column": "kind",
@@ -8025,7 +8110,13 @@
         "useBy": {
           "column": "expires_on"
         }
-      }
+      },
+      "requestValues": [
+        "issuer",
+        "address",
+        "taxName",
+        "taxNumber"
+      ]
     },
     {
       "kind": "voucher-strip",
@@ -8066,7 +8157,13 @@
         "useBy": {
           "column": "expires_on"
         }
-      }
+      },
+      "requestValues": [
+        "issuer",
+        "address",
+        "taxName",
+        "taxNumber"
+      ]
     }
   ],
   "publicKeys": {
@@ -8898,7 +8995,10 @@
         "card.link_token",
         "card.expires_on",
         "app_url.balance",
-        "card.source_row"
+        "card.source_row",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -8996,7 +9096,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "Ihre Geschenkkarte von {{appName}}",
@@ -9093,7 +9193,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "Votre carte cadeau {{appName}}",
@@ -9190,7 +9290,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "Dit gavekort fra {{appName}}",
@@ -9287,7 +9387,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "Vaše dárková karta od {{appName}}",
@@ -9384,7 +9484,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "بطاقة هديتك من {{appName}}",
@@ -9481,7 +9581,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "您的 {{appName}} 礼品卡",
@@ -9578,7 +9678,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "您的 {{appName}} 禮品卡",
@@ -9675,7 +9775,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -9697,7 +9797,10 @@
         "card.code.qr",
         "card.link_token",
         "card.expires_on",
-        "app_url.balance"
+        "app_url.balance",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -9762,7 +9865,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "Ihre Geschenkkarte läuft bald ab",
@@ -9826,7 +9929,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "Votre carte cadeau expire bientôt",
@@ -9890,7 +9993,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "Dit gavekort udløber snart",
@@ -9954,7 +10057,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "Platnost vaší dárkové karty brzy skončí",
@@ -10018,7 +10121,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "بطاقة هديتك تنتهي قريبًا",
@@ -10082,7 +10185,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "您的礼品卡即将到期",
@@ -10146,7 +10249,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "您的禮品卡即將到期",
@@ -10210,7 +10313,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -10228,7 +10331,10 @@
       },
       "vars": [
         "card.sender_name",
-        "card.label"
+        "card.label",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -10274,7 +10380,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "Ihre Geschenkkarte von {{appName}} wurde storniert",
@@ -10319,7 +10425,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "Votre carte cadeau {{appName}} a été annulée",
@@ -10364,7 +10470,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "Dit gavekort fra {{appName}} er annulleret",
@@ -10409,7 +10515,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "Vaše dárková karta od {{appName}} byla zrušena",
@@ -10454,7 +10560,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "تم إلغاء بطاقة الهدية من {{appName}}",
@@ -10499,7 +10605,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "您在 {{appName}} 的礼品卡已作废",
@@ -10544,7 +10650,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "您在 {{appName}} 的禮品卡已作廢",
@@ -10589,7 +10695,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -10610,7 +10716,10 @@
         "voucher.code.grouped",
         "voucher.code.qr",
         "voucher.expires_on",
-        "voucher.usable_from"
+        "voucher.usable_from",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -10663,7 +10772,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "Ihr Gutschein von {{appName}}",
@@ -10715,7 +10824,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "Votre bon {{appName}}",
@@ -10767,7 +10876,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "Din voucher fra {{appName}}",
@@ -10819,7 +10928,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "Váš poukaz od {{appName}}",
@@ -10871,7 +10980,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "قسيمتك من {{appName}}",
@@ -10923,7 +11032,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "您的 {{appName}} 代金券",
@@ -10975,7 +11084,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "您的 {{appName}} 兌換券",
@@ -11027,7 +11136,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -11044,7 +11153,10 @@
         "zh-TW": "儲值金"
       },
       "vars": [
-        "card.balance.money"
+        "card.balance.money",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -11074,7 +11186,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "Sie haben ein Guthaben bei {{appName}}",
@@ -11103,7 +11215,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "Vous avez un avoir chez {{appName}}",
@@ -11132,7 +11244,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "Du har et tilgodehavende hos {{appName}}",
@@ -11161,7 +11273,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "Máte kredit u {{appName}}",
@@ -11190,7 +11302,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "لديك رصيد لدى {{appName}}",
@@ -11219,7 +11331,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "您在 {{appName}} 有储值余额",
@@ -11248,7 +11360,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "您在 {{appName}} 有儲值金",
@@ -11277,7 +11389,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -11296,7 +11408,10 @@
       "vars": [
         "voucher.public_name",
         "voucher.uses_left.number",
-        "voucher.expires_on"
+        "voucher.expires_on",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -11327,7 +11442,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "Ihr Paket geht zur Neige",
@@ -11357,7 +11472,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "Votre forfait est bientôt épuisé",
@@ -11387,7 +11502,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "Dit klippekort er næsten brugt",
@@ -11417,7 +11532,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "Ve vašem balíčku už zbývá málo",
@@ -11447,7 +11562,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "باقتك توشك على النفاد",
@@ -11477,7 +11592,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "您的次数包即将用完",
@@ -11507,7 +11622,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "您的次數包即將用完",
@@ -11537,7 +11652,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -11558,7 +11673,10 @@
         "voucher.uses_left",
         "voucher.uses_left.number",
         "voucher.uses_total.number",
-        "voucher.expires_on"
+        "voucher.expires_on",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -11601,7 +11719,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "Ihr Paket endet am {{voucher.expires_on}}",
@@ -11643,7 +11761,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "Votre forfait se termine le {{voucher.expires_on}}",
@@ -11685,7 +11803,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "Dit klippekort udløber {{voucher.expires_on}}",
@@ -11727,7 +11845,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "Platnost vašeho balíčku končí {{voucher.expires_on}}",
@@ -11769,7 +11887,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "تنتهي باقتك في {{voucher.expires_on}}",
@@ -11811,7 +11929,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "您的次数包将于 {{voucher.expires_on}} 到期",
@@ -11853,7 +11971,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "您的次數包將於 {{voucher.expires_on}} 到期",
@@ -11895,7 +12013,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -11914,7 +12032,10 @@
       "vars": [
         "member.joined_at",
         "member.joined_by",
-        "practice.points_terms"
+        "practice.points_terms",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -11952,7 +12073,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "Sie sind im Punkteprogramm von {{appName}}",
@@ -11989,7 +12110,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "Vous êtes dans le programme de points de {{appName}}",
@@ -12026,7 +12147,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "Du er med i pointprogrammet hos {{appName}}",
@@ -12063,7 +12184,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "Jste v bodovém programu {{appName}}",
@@ -12100,7 +12221,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "أنت الآن في برنامج نقاط {{appName}}",
@@ -12137,7 +12258,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "您已加入{{appName}}的积分计划",
@@ -12174,7 +12295,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "您已加入{{appName}}的點數計畫",
@@ -12211,7 +12332,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -12229,7 +12350,10 @@
       },
       "vars": [
         "lot.points_left",
-        "lot.ends_on"
+        "lot.ends_on",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -12254,7 +12378,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "{{lot.points_left}} Punkte enden am {{lot.ends_on}}",
@@ -12278,7 +12402,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "{{lot.points_left}} points prennent fin le {{lot.ends_on}}",
@@ -12302,7 +12426,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "{{lot.points_left}} point udløber den {{lot.ends_on}}",
@@ -12326,7 +12450,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "{{lot.points_left}} bodů končí {{lot.ends_on}}",
@@ -12350,7 +12474,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "تنتهي {{lot.points_left}} نقطة في {{lot.ends_on}}",
@@ -12374,7 +12498,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "{{lot.points_left}}积分将于{{lot.ends_on}}到期",
@@ -12398,7 +12522,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "{{lot.points_left}}點將於{{lot.ends_on}}到期",
@@ -12422,7 +12546,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     },
@@ -12443,7 +12567,10 @@
         "voucher.public_name",
         "voucher.issued_at",
         "voucher.issued_by",
-        "voucher.expires_on"
+        "voucher.expires_on",
+        "practice.address_lines",
+        "practice.tax_name",
+        "practice.tax_number"
       ],
       "locales": {
         "en-US": {
@@ -12474,7 +12601,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "de-DE": {
           "subject": "{{voucher.points_spent}} Punkte wurden an der Kasse eingelöst",
@@ -12504,7 +12631,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "fr-FR": {
           "subject": "{{voucher.points_spent}} points ont été utilisés en caisse",
@@ -12534,7 +12661,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "da-DK": {
           "subject": "{{voucher.points_spent}} point blev brugt ved kassen",
@@ -12564,7 +12691,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "cs-CZ": {
           "subject": "{{voucher.points_spent}} bodů bylo použito u pokladny",
@@ -12594,7 +12721,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "ar-EG": {
           "subject": "استُخدمت {{voucher.points_spent}} نقطة عند الصندوق",
@@ -12624,7 +12751,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} ⁦{{practice.tax_number}}⁩"
         },
         "zh-CN": {
           "subject": "已在收银台使用{{voucher.points_spent}}积分",
@@ -12654,7 +12781,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         },
         "zh-TW": {
           "subject": "已在收銀台使用{{voucher.points_spent}}點",
@@ -12684,7 +12811,7 @@
               }
             }
           ],
-          "footer": "{{appName}}"
+          "footer": "{{appName}}\n{{practice.address_lines}}\n{{practice.tax_name}} {{practice.tax_number}}"
         }
       }
     }

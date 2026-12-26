@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { CodeChips } from '../shared/codes.tsx';
+import { useFoot } from '../shared/foot.ts';
 import { Alert, Button, KeyValueList, SheetFooter, Stack, asDataError, useDocument, type AddOnTranslate, type OnceValue } from '../shared/host.ts';
 import { refusal } from '../shared/refusal.ts';
 import { SheetPane } from '../shared/SheetPane.tsx';
@@ -18,12 +19,13 @@ export interface Made {
 
 export function Result({ t, title, made, onDone }: { t: AddOnTranslate; title: string; made: Made; onDone: () => void }): ReactNode {
   const documents = useDocument();
+  const foot = useFoot();
   const [said, setSaid] = useState<string | null>(null);
   const print = async (): Promise<void> => {
     setSaid(null);
     try {
-      // The first print shows what the card was loaded with, not a balance on a day.
-      await documents.open(made.document, made.table, made.key, { print: true, values: { first: '1' }, ...(made.once === null ? {} : { once: made.once.print }) });
+      // The first print shows what the card was loaded with, not a balance on a day. A voucher has no such word.
+      await documents.open(made.document, made.table, made.key, { print: true, values: { ...(made.document === 'gift-card' ? { first: '1' } : {}), ...foot.values }, ...(made.once === null ? {} : { once: made.once.print }) });
     } catch (caught) {
       setSaid(refusal(t, asDataError(caught), 'print').message);
     }
@@ -39,7 +41,7 @@ export function Result({ t, title, made, onDone }: { t: AddOnTranslate; title: s
         </Stack>
       </SheetPane>
       <SheetFooter>
-        <Button variant="secondary" loading={documents.opening} onClick={() => void print()}>
+        <Button variant="secondary" loading={documents.opening || foot.loading} onClick={() => void print()}>
           {t('issue.print', 'Print')}
         </Button>
         <Button variant="primary" onClick={() => onDone()}>

@@ -29,5 +29,9 @@
   "documents.worth": "Værdi",
   "documents.value": "Værdi",
   "documents.usesLeftSlot": "Klip tilbage",
-  "documents.usesTotal": "Klip i alt"
+  "documents.usesTotal": "Klip i alt",
+  "documents.issuer": "Navn nederst",
+  "documents.address": "Adresse nederst",
+  "documents.taxNumber": "Skattenummer nederst",
+  "documents.taxName": "Ord foran skattenummeret"
 }

@@ -29,5 +29,9 @@
   "documents.worth": "القيمة",
   "documents.value": "القيمة",
   "documents.usesLeftSlot": "مرات الاستخدام المتبقية",
-  "documents.usesTotal": "إجمالي مرات الاستخدام"
+  "documents.usesTotal": "إجمالي مرات الاستخدام",
+  "documents.issuer": "الاسم في الأسفل",
+  "documents.address": "العنوان في الأسفل",
+  "documents.taxNumber": "الرقم الضريبي في الأسفل",
+  "documents.taxName": "الكلمة قبل الرقم الضريبي"
 }

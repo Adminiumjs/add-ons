@@ -80,19 +80,20 @@ describe.skipIf(REPO === '' || !SAYS.proof).each(ENGINES)('wrong proofs, and peo
     for (const one of [who, other]) await k.finished(one, '60.00');
     ok(await k.swap(who, coffee, desk, String(who['mobile']).slice(-3)));
     const phone = String(who['mobile']);
-    const kept = JSON.stringify(await privacy('phone/erase/preview', { phone }));
+    const kept = JSON.stringify(await privacy('erase/preview', { phone }));
     expect(kept).toContain('points_members');
     expect(['Bo Other', other['email'], other['mobile']].filter((word) => kept.includes(String(word)))).toEqual([]);
-    await privacy('phone/erase', { phone, confirm: phone });
+    await privacy('erase', { phone, confirm: phone });
     expect(await k.saying(phone, 'Una')).toEqual([]);
     expect(await k.member(who)).toMatchObject({ name: null, mobile: null });
     expect(await k.agreed(who)).toBe(10);
     expect((await k.swap(who, coffee, manager, null)).status).toBe(409);
     expect(await k.member(other)).toMatchObject({ name: 'Bo Other', mobile: other['mobile'] });
-    // Whoever gave an address as well is theirs by the address: the mobile takes the mobile alone.
-    await privacy('phone/erase', { phone: other['mobile'], confirm: other['mobile'] });
-    expect(await k.saying(other['mobile'])).toEqual([]);
-    expect(await k.member(other)).toMatchObject({ name: 'Bo Other', email: other['email'], mobile: null });
+    // Whoever gave an address as well is found by the mobile too, and goes altogether by the address; the sums stay, and are nobody's.
+    expect(JSON.stringify(await privacy('find', { phone: other['mobile'] }))).toContain('Bo Other');
+    await privacy('erase', { address: other['email'], confirm: other['email'] });
+    expect(await k.saying(other['mobile'], other['email'], 'Bo Other')).toEqual([]);
+    expect(await k.agreed(other)).toBe(60);
   });
 
   it('two people joined into one member: a copy for either holds their own row and nothing of the other', async () => {

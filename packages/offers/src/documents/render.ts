@@ -69,6 +69,27 @@ const plain = (value: unknown): string => {
   return /^-?\d+\.\d+$/.test(read) ? read.replace(/0+$/, '').replace(/\.$/, '') : read;
 };
 
+/** A line of the foot. A number with dashes in it (123-456-789) keeps its order behind Arabic words, where it would be read from its end. */
+const footLine = (line: string): string =>
+  `<div dir="auto">${line.split(/(?<![0-9A-Za-z])(?=[A-Za-z\-/.]*[0-9])([0-9A-Za-z]+(?:[-/.][0-9A-Za-z]+)+)/).map((part, at) => (at % 2 === 1 ? `<bdi dir="ltr">${part}</bdi>` : escape(part))).join('')}</div>`;
+
+/**
+ * The foot: the business's address and tax number as it typed them in
+ * Settings, a line each, under the name its mails are signed with where that
+ * is not the name at the head. The number stands behind its own word, and in
+ * its own order whatever way the word is written. With neither typed there is
+ * no foot, whatever the name, and the page is drawn as if there were no such
+ * thing.
+ */
+export function footOf(subject: DocumentSubject): { text: string; html: string }[] {
+  const said = (field: string): string => text(subject.fields[field]).trim();
+  const address = said('address').split(/\r\n|\r|\n/).map((line) => line.trim()).filter((line) => line !== '');
+  const [name, word, number] = [said('issuer'), said('taxName'), said('taxNumber')];
+  const typed = address.map((line) => ({ text: line, html: footLine(line) }));
+  if (number !== '') typed.push(word === '' ? { text: number, html: footLine(number) } : { text: `${word} ${number}`, html: `<div dir="auto">${escape(word)} <bdi dir="ltr">${escape(number)}</bdi></div>` });
+  return typed.length === 0 || name === '' || name === subject.business.name.trim() ? typed : [{ text: name, html: footLine(name) }, ...typed];
+}
+
 export interface Drawn {
   html: string;
   /** Every piece of text on the page, for a writer that must know what it draws. */
@@ -96,6 +117,7 @@ export function draw(kind: string, subject: DocumentSubject): Drawn {
   else if (worth === 'pack' && text(fields['usesTotal']) !== '') figure = say('usesLeft', locale, { left: text(fields['usesLeft']) || text(fields['usesTotal']), total: text(fields['usesTotal']) });
 
   const lines = [subject.business.name, title, figure, code, useBy === '' ? '' : say('useBy', locale, { date: useBy }), say('show', locale)];
+  const foot = footOf(subject);
   const strip = isStrip(kind);
   const page = strip ? '80mm auto' : 'A6';
   const html = `<!doctype html>
@@ -114,7 +136,7 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans"
 .code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: ${strip ? '12pt' : '14pt'}; font-weight: 600; letter-spacing: 0.06em; white-space: nowrap; margin: 3mm 0; unicode-bidi: isolate; }
 .qr { width: ${strip ? '34mm' : '40mm'}; height: ${strip ? '34mm' : '40mm'}; image-rendering: pixelated; }
 .small { font-size: 9pt; margin: 2mm 0; }
-</style>
+${foot.length === 0 ? '' : `.issuer { font-size: 7.5pt; line-height: 1.35; margin-top: 4mm; padding-top: 2mm; border-top: 0.2mm solid #bbb; color: #444; overflow-wrap: anywhere; }\n`}</style>
 </head>
 <body>
 <div class="card">
@@ -122,9 +144,9 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans"
 <div class="title">${escape(title)}</div>
 ${figure === '' ? '' : `<div class="figure"><bdi>${escape(figure)}</bdi></div>\n`}${qr === undefined ? '' : `<img class="qr" alt="" src="${escape(qr.png)}">\n`}<div class="code" dir="ltr">${escape(code)}</div>
 ${useBy === '' ? '' : `<div class="small">${escape(say('useBy', locale, { date: useBy }))}</div>\n`}<div class="small">${escape(say('show', locale))}</div>
-</div>
+${foot.length === 0 ? '' : `<div class="issuer">${foot.map((line) => line.html).join('')}</div>\n`}</div>
 </body>
 </html>
 `;
-  return { html, words: lines.filter((line) => line !== '') };
+  return { html, words: [...lines, ...foot.map((line) => line.text)].filter((line) => line !== '') };
 }

@@ -20,6 +20,7 @@ const subject = (fields: Record<string, unknown>, more: Partial<DocumentSubject>
 // Money reaches a provider in the currency's smallest unit, a whole number.
 const CARD = { code: 'GC-7K2MW3HNQ4XP', qr: QR, amount: 1900, useBy: '2027-08-03', printedAt: NOW.iso };
 const VOUCHER = { code: 'AAAABBBB7K2M', qr: { ...QR, text: 'AAAABBBB7K2M' }, name: '10 classes', worth: 'pack', value: null, usesLeft: 6, usesTotal: 10, useBy: null, printedAt: NOW.iso };
+const FOOT = ['issuer', 'address', 'taxName', 'taxNumber'];
 /** A printed card of a batch, as a row of the sheet's list: still to be sold, or sold and good until a day. */
 const ON_SHEET = (n: number, more: Record<string, unknown> = {}) => ({ code: `GC-7K2MW3HN${String(n).padStart(4, '0')}`, qr: { ...QR, text: `GC-7K2MW3HN${String(n).padStart(4, '0')}` }, amount: 2500, status: 'inactive', useBy: null, ...more });
 const sheetOf = (count: number, more: Record<string, unknown> = {}): Partial<DocumentSubject> => ({ collections: { cards: Array.from({ length: count }, (_, at) => ON_SHEET(at + 1, more)) } });
@@ -65,7 +66,9 @@ describe('what Offers prints', () => {
       for (const asked of one.requestValues ?? []) expect(slots.map((slot) => slot.id)).toContain(asked);
     }
     // A credit has no code: no card is printed for one.
-    expect(declared[0]).toMatchObject({ where: { column: 'kind', in: ['card'] }, requestValues: ['first'] });
+    expect(declared[0]).toMatchObject({ where: { column: 'kind', in: ['card'] }, requestValues: ['first', ...FOOT] });
+    // Who issues it is handed over by whoever prints: on a page and on a strip, and nowhere on the small cards of a sheet.
+    expect(Object.fromEntries(declared.map((one) => [one.kind, (one.requestValues ?? []).filter((id) => FOOT.includes(id)).length]))).toEqual({ 'gift-card': 4, 'gift-card-strip': 4, 'gift-card-sheet': 0, 'gift-card-sheet-one': 0, voucher: 4, 'voucher-strip': 4 });
     // The figure a card prints is what is on it, and the QR code is of the code as it is stored.
     expect(declared[0]!.mapping).toEqual({ code: { column: 'code' }, qr: { column: 'code' }, amount: { column: 'balance' }, useBy: { column: 'expires_on' } });
   });
@@ -118,6 +121,33 @@ describe('what Offers prints', () => {
     expect(page).toContain('<div class="code" dir="ltr">GC-7K2M-W3HN-Q4XP</div>');
     expect(page).toContain('بطاقة هدية');
     expect(page).toMatch(/<div class="figure"><bdi>[^<]+<\/bdi><\/div>/);
+  });
+
+  it('who issues it stands at the foot, a line each, on a page and on a strip; with neither address nor number the print is as it was', async () => {
+    const foot = { issuer: 'Harbour Tours', address: 'Kai 7\r\n\n 20457 Hamburg ', taxNumber: 'USt-IdNr. DE123456789 <b>' };
+    const lines = '<div dir="auto">Kai 7</div><div dir="auto">20457 Hamburg</div><div dir="auto">USt-IdNr. DE123456789 &lt;b&gt;</div>';
+    for (const [kind, of] of [['gift-card', CARD], ['gift-card-strip', CARD], ['voucher', VOUCHER], ['voucher-strip', VOUCHER]] as const) {
+      const page = await html(kind, { ...of, ...foot });
+      expect(page, kind).toContain(`<div class="issuer"><div dir="auto">Harbour Tours</div>${lines}</div>`);
+      // Below everything the card says.
+      expect(page.indexOf('class="issuer"'), kind).toBeGreaterThan(page.lastIndexOf('class="small"'));
+      const without = await html(kind, of);
+      expect(without, kind).not.toContain('issuer');
+      // A name alone is no foot, and empty words are none.
+      expect(await html(kind, { ...of, issuer: 'Harbour Tours' }), kind).toBe(without);
+      expect(await html(kind, { ...of, issuer: '', address: ' \n ', taxNumber: null }), kind).toBe(without);
+      // The name at the head is not said twice.
+      expect(await html(kind, { ...of, ...foot, issuer: 'Daybreak Coffee' }), kind).toContain(`<div class="issuer">${lines}</div>`);
+    }
+    // On an Arabic card each line runs its own way.
+    expect(await html('voucher', { ...VOUCHER, address: 'شارع النيل ٧\nCairo', taxNumber: '' }, { locale: 'ar-EG' })).toContain('<div class="issuer"><div dir="auto">شارع النيل ٧</div><div dir="auto">Cairo</div></div>');
+  });
+
+  it('a tax number with dashes is read from its beginning behind Arabic words', async () => {
+    expect(await html('voucher', { ...VOUCHER, taxName: 'الرقم الضريبي', taxNumber: '123 456-789' }, { locale: 'ar-EG' })).toContain('<div class="issuer"><div dir="auto">الرقم الضريبي <bdi dir="ltr">123 456-789</bdi></div></div>');
+    // The word alone says nothing, and a number typed with its word is kept in order too.
+    expect(await html('voucher', { ...VOUCHER, taxName: 'VAT ID' })).toBe(await html('voucher', VOUCHER));
+    expect(await html('voucher', { ...VOUCHER, taxNumber: 'الرقم الضريبي 123-456-789' }, { locale: 'ar-EG' })).toContain('<div class="issuer"><div dir="auto">الرقم الضريبي <bdi dir="ltr">123-456-789</bdi></div></div>');
   });
 
   it('the strip is 80 mm wide, the card A6, and neither is drawn on the other\'s paper', async () => {
