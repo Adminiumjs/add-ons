@@ -1,5 +1,11 @@
 # @adminium/add-on-offers
 
+## 1.0.59
+
+### Patch Changes
+
+- e605501: **Amounts read the same on every database.** On PostgreSQL the screens showed two noughts too many: €38.4000 where €38.40 was meant. Only what is shown changes; the amounts were always right.
+
 ## 1.0.58
 
 ### Patch Changes

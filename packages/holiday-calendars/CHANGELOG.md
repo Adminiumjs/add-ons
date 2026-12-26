@@ -1,5 +1,11 @@
 # @adminium/add-on-holiday-calendars
 
+## 1.0.59
+
+### Patch Changes
+
+- 493484d: **Tours and Clubs can use Holiday Calendars.** A closed day of either app can link to a public holiday.
+
 ## 1.0.58
 
 ## 1.0.57
