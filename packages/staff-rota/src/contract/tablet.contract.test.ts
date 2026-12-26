@@ -19,7 +19,7 @@ const MINUTE = 60_000;
 interface Let {
   state: string;
   ticket?: string;
-  acts?: { id: string }[];
+  acts?: { id: string; first: boolean; extra: boolean }[];
   at?: string;
 }
 
@@ -40,6 +40,9 @@ class Tablet {
   open = (person: unknown, pin: string) => this.ask<Let>('open', { person: String(person), pin });
   press = (ticket: string, act: string, at: number) => this.ask<Let>('act', { ticket, act, key: randomUUID(), saidAt: new Date(at).toISOString() });
 }
+
+/** What stands large: what fits the person now, and what is only offered now. The others stand smaller beside it. */
+const large = (said: Let): string[] => said.acts!.filter((one) => one.first || one.extra).map((one) => one.id).sort();
 
 describe.each(ENGINES)('the shared tablet: %s', (engine) => {
   let world: World;
@@ -104,7 +107,7 @@ describe.each(ENGINES)('the shared tablet: %s', (engine) => {
   it('a start code is made by the lead, told to whoever has an account, and is a PIN once', async () => {
     for (const caller of [crew.jon, crew.pat, crew.kai]) expect((await caller.send('POST', `/api/v1/pin-codes/${id('mia@A')}/reset`, DOOR)).status).toBe(404);
     const set = await choose('jon@A', '2580');
-    expect([set.state, set.acts!.map((one) => one.id)]).toEqual(['set', ['in']]);
+    expect([set.state, large(set), set.acts!.length]).toEqual(['set', ['in'], 4]);
     const { code, told } = await startCode('mia@A');
     expect(told).toBe(true);
     const mail = await until(async () => (await world.mails()).find((one) => one.to.includes(crew.mia.address) && /start code/i.test(one.subject)), 'the mail about a start code');
@@ -117,16 +120,17 @@ describe.each(ENGINES)('the shared tablet: %s', (engine) => {
   it('two people one after the other: each tap is the person’s own, from the moment it was pressed', async () => {
     for (const at of ['jon@A', 'olga@A'] as const) {
       const let_ = await tablet.open(id(at), pins[at]!);
-      expect([let_.state, let_.acts!.map((one) => one.id)]).toEqual(['open', ['in']]);
+      expect([let_.state, large(let_)]).toEqual(['open', ['in']]);
       const pressed = now();
       expect((await tablet.press(let_.ticket!, 'in', pressed)).state).toBe('done');
       // One PIN is one press.
       expect((await tablet.press(let_.ticket!, 'in', now())).state).toBe('over');
       const [tap, ...more] = await taps(at);
-      expect([more.length, tap!['kind'], tap!['via'], tap!['device'], Number(tap!['code_round']), String(tap!['said_on']).slice(0, 10), String(tap!['said_prev']).slice(0, 10)]).toEqual([0, 'in', 'tablet', 'Counter', 1, '2027-06-09', '2027-06-08']);
+      // Olga was given two start codes, and her tap says that it goes back to the second.
+      expect([more.length, tap!['kind'], tap!['via'], tap!['device'], Number(tap!['code_round']), String(tap!['said_on']).slice(0, 10), String(tap!['said_prev']).slice(0, 10)]).toEqual([0, 'in', 'tablet', 'Counter', at === 'olga@A' ? 2 : 1, '2027-06-09', '2027-06-08']);
       expect(Math.abs(Date.parse(String(tap!['said_at'])) - pressed)).toBeLessThan(2000);
       const [stay] = (await world.rows('stints')).filter((row) => String(row['member_id']) === id(at));
-      expect([stay!['state'], Date.parse(String(stay!['in_at']))]).toEqual(['running', Date.parse(String(tap!['said_at']))]);
+      expect([stay!['state'], Date.parse(String(stay!['in_at']))]).toEqual(['running', Math.floor(Date.parse(String(tap!['said_at'])) / MINUTE) * MINUTE]);
     }
     const said = await tablet.names();
     expect(said.people!.filter((one) => one.here).map((one) => one.name).sort()).toEqual(['Jon B.', 'Olga S.']);
@@ -136,7 +140,7 @@ describe.each(ENGINES)('the shared tablet: %s', (engine) => {
   });
 
   it('offers a break and going to who is there, and "I had my break" only once one is due', async () => {
-    const acts = async (): Promise<string[]> => (await tablet.open(id('jon@A'), pins['jon@A']!)).acts!.map((one) => one.id).sort();
+    const acts = async (): Promise<string[]> => large(await tablet.open(id('jon@A'), pins['jon@A']!));
     expect(await acts()).toEqual(['break', 'out']);
     await clock(Date.parse(wall('2027-06-09 15:40')));
     expect(await acts()).toEqual(['break', 'out', 'out-rested']);
@@ -172,8 +176,13 @@ describe.each(ENGINES)('the shared tablet: %s', (engine) => {
   });
 
   it('after thirty wrong ones within an hour it says no longer which PIN is right, and the lead is told', async () => {
+    await choose('kai@A', '7410');
+    await until(async () => (await world.mails()).find((one) => one.to.includes(crew.kai.address)), 'the mail about his start code');
     const before = (await world.mails()).length;
-    for (let i = 0; i < 40 && (await tablet.open(id('kai@A'), '9517')).state !== 'alike'; i += 1);
+    for (let i = 0; i < 40 && (await tablet.open(id('kai@A'), '9517')).state !== 'alike'; i += 1) {
+      // A tablet takes only so many presses a minute.
+      if (i % 15 === 14) await clock(now() + 2 * MINUTE);
+    }
     expect((await tablet.open(id('olga@A'), pins['olga@A']!)).state).toBe('alike');
     const mail = await until(async () => (await world.mails()).slice(before).find((one) => one.to.includes(crew.lena.address)), 'the mail about many wrong PINs');
     expect(mail.subject).toContain('Counter');

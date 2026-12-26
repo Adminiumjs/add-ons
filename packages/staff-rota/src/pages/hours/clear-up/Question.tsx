@@ -27,7 +27,8 @@ export type Act =
   | { do: 'each'; answers: readonly Answer[] }
   | { do: 'know'; keys: readonly string[] }
   | { do: 'apart' }
-  | { do: 'settle'; count: boolean }
+  /** `act`: what was pressed, where the tablet did not come to ask. */
+  | { do: 'settle'; count: boolean; act?: string }
   | { do: 'work-out' };
 
 export interface QuestionProps {
@@ -401,10 +402,12 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
       );
       break;
     case 'noted': {
-      const { noted, stay } = question;
+      const { noted, tries, stay } = question;
       const act = noted.act === 'in' || noted.act === 'out' || noted.act === 'break' || noted.act === 'back' ? actWord(t, noted.act) : t('hours.noted.tap', 'A tap');
       const said =
-        noted.why === 'wrong'
+        tries.length > 0
+          ? t('hours.many.text', '{count, plural, one {# tap, the PIN did not fit.} other {# taps, the PIN did not fit.}}', { count: tries.length + 1 })
+          : noted.why === 'wrong'
           ? t('hours.noted.wrong', '{act}, the PIN did not fit.', { act })
           : noted.why === 'locked'
             ? t('hours.noted.locked', '{act}, after too many wrong PINs.', { act })
@@ -424,7 +427,7 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
         </Btn>
       ) : (
         <>
-          <Btn tall disabled={busy} onClick={() => onAct({ do: 'settle', count: true })}>
+          <Btn tall disabled={busy} {...(noted.act === null ? { on: open === 'what', onClick: () => toggle('what') } : { onClick: () => onAct({ do: 'settle', count: true }) })}>
             {t('hours.noted.was', 'It was {who}', { who: first(member.name) })}
           </Btn>
           <Btn tall disabled={busy} onClick={() => onAct({ do: 'settle', count: false })}>
@@ -433,6 +436,19 @@ export function QuestionView({ t, locale, setUp, question, taps, shifts, version
         </>
       );
       if (open === 'day' && stay !== null) body = line(stay, { at: noted.saidAt, word: act });
+      if (open === 'what')
+        body = (
+          <>
+            <p>{t('hours.noted.what', 'What did {who} want to do?', { who: first(member.name) })}</p>
+            <div className="srh-acts">
+              {(['in', 'break', 'back', 'out'] as const).map((one) => (
+                <Btn key={one} tall disabled={busy} onClick={() => onAct({ do: 'settle', count: true, act: one })}>
+                  {actWord(t, one)}
+                </Btn>
+              ))}
+            </div>
+          </>
+        );
       break;
     }
     case 'raw': {

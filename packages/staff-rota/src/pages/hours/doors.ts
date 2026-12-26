@@ -30,8 +30,8 @@ export interface Noted {
 export interface Doors {
   noted: (setUp: SetUp) => Promise<{ presses: readonly Noted[]; more: boolean }>;
   tablets: (setUp: SetUp) => Promise<readonly Tablet[]>;
-  /** Counts one press, or closes it. */
-  settle: (id: string, count: boolean) => Promise<void>;
+  /** Counts one press, or closes it. `act`: what was pressed, where nobody knows. */
+  settle: (id: string, count: boolean, act?: string) => Promise<void>;
   /** "None of these count": what a tablet handed in between two moments, but for what fits a shift. */
   closeAll: (tablet: string, from: number, to: number) => Promise<{ closed: number; left: number }>;
   workOut: (tapId: string) => Promise<'made' | 'nothing' | 'not-due' | 'refused'>;
@@ -69,7 +69,7 @@ export const DOORS: Omit<Doors, 'workOut'> = {
           return { presses: rows(reply['data']).map(notedIn), more: reply['more'] === true };
         }, { presses: [], more: false }),
   tablets: (setUp) => (!hasTablet(setUp) ? Promise.resolve([]) : orNone(async () => (await tabletsHere()).tablets, [])),
-  settle: async (id, count) => void (await said(() => http.post(`/api/v1/pin-noted/${encodeURIComponent(id)}/settle`, { count }))),
+  settle: async (id, count, act) => void (await said(() => http.post(`/api/v1/pin-noted/${encodeURIComponent(id)}/settle`, { count, ...(act === undefined ? {} : { act }) }))),
   closeAll: async (tablet, from, to) => {
     const reply = row(await said(() => http.post('/api/v1/pin-noted/close', { ...AT, tablet, from: new Date(from).toISOString(), to: new Date(to).toISOString() })));
     const answer = 'closed' in reply ? reply : row(reply['data']);

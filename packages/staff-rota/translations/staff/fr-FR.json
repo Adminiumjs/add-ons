@@ -463,6 +463,7 @@
   "hours.noted.tap": "Un pointage",
   "hours.noted.was": "C’était {who}",
   "hours.noted.wasNot": "Pas cette personne",
+  "hours.noted.what": "Que voulait faire {who} ?",
   "hours.noted.wrong": "{act}, le code PIN ne correspondait pas.",
   "hours.older": "{count, plural, one {# semaine plus ancienne n’est pas validée.} other {# semaines plus anciennes ne sont pas validées.}}",
   "hours.older.look": "Voir la plus ancienne",

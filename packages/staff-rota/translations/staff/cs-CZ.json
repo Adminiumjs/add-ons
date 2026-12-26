@@ -463,6 +463,7 @@
   "hours.noted.tap": "Záznam",
   "hours.noted.was": "Je to {who}",
   "hours.noted.wasNot": "Ne, není",
+  "hours.noted.what": "{who}: co to mělo být?",
   "hours.noted.wrong": "{act}, PIN nesouhlasil.",
   "hours.older": "{count, plural, one {# starší týden není schválený.} few {# starší týdny nejsou schválené.} many {# staršího týdne není schváleno.} other {# starších týdnů není schváleno.}}",
   "hours.older.look": "Zobrazit nejstarší",

@@ -463,6 +463,7 @@
   "hours.noted.tap": "A tap",
   "hours.noted.was": "It was {who}",
   "hours.noted.wasNot": "It was not",
+  "hours.noted.what": "What did {who} want to do?",
   "hours.noted.wrong": "{act}, the PIN did not fit.",
   "hours.older": "{count, plural, one {# older week is not approved.} other {# older weeks are not approved.}}",
   "hours.older.look": "Look at the oldest",

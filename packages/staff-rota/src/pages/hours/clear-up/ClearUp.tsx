@@ -159,7 +159,11 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
       else if (act.do === 'each') for (const answer of act.answers) await correct(ports, answer);
       else if (question.kind === 'asked') await (act.do === 'no' ? sayNo(ports, question.correction, act.why) : sayYes(ports, question.correction, question.stay));
       else if (act.do === 'know' && 'weekOf' in question) await know(ports, question.place.id, question.weekOf, act.keys, setUp.reader.userId, Date.now());
-      else if (act.do === 'settle' && question.kind === 'noted') await doors.settle(question.noted.id, act.count);
+      else if (act.do === 'settle' && question.kind === 'noted') {
+        await doors.settle(question.noted.id, act.count, act.act);
+        // It is one press, however often the PIN was typed: the others count for nothing.
+        for (const one of question.tries) await doors.settle(one.id, false).catch((caught: unknown) => (refusalOf(caught).code === 'CONFLICT' ? undefined : Promise.reject(caught as Error)));
+      }
       else if (act.do === 'work-out' && question.kind === 'raw') {
         // The first of them that makes hours makes those of all: what comes after it says that there is nothing left.
         const answers: string[] = [];
@@ -223,11 +227,11 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
   // Many presses of one tablet on one day are one question, but for those that fit a shift.
   const bundles = new Map<string, { tablet: Noted['tablet']; place: Place; day: string; questions: Question[]; presses: Noted[] }>();
   for (const one of questions) {
-    if (one.kind !== 'noted' || one.own || one.noted.fits === true) continue;
+    if (one.kind !== 'noted' || one.own || [one.noted, ...one.tries].some((press) => press.fits === true)) continue;
     const key = `${one.noted.tablet.id} ${one.day}`;
     const bundle = bundles.get(key) ?? { tablet: one.noted.tablet, place: one.place, day: one.day, questions: [], presses: [] };
     bundle.questions.push(one);
-    bundle.presses.push(one.noted);
+    bundle.presses.push(one.noted, ...one.tries);
     bundles.set(key, bundle);
   }
   const together = [...bundles].filter(([key, bundle]) => bundle.questions.length > TOGETHER && !apart.has(key));
@@ -421,7 +425,7 @@ export function ClearUp({ t }: { t: AddOnTranslate }): ReactNode {
                   }
                   text={
                     <>
-                      {t('hours.many.text', '{count, plural, one {# tap, the PIN did not fit.} other {# taps, the PIN did not fit.}}', { count: bundle.questions.length })} <span className="srh-mut">{t('hours.noted.not', 'Not counted until you say.')}</span>
+                      {t('hours.many.text', '{count, plural, one {# tap, the PIN did not fit.} other {# taps, the PIN did not fit.}}', { count: bundle.presses.length })} <span className="srh-mut">{t('hours.noted.not', 'Not counted until you say.')}</span>
                     </>
                   }
                   acts={

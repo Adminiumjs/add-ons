@@ -463,6 +463,7 @@
   "hours.noted.tap": "Eine Stempelung",
   "hours.noted.was": "Das war {who}",
   "hours.noted.wasNot": "War es nicht",
+  "hours.noted.what": "Was wollte {who} machen?",
   "hours.noted.wrong": "{act}, die PIN passte nicht.",
   "hours.older": "{count, plural, one {# ältere Woche ist nicht genehmigt.} other {# ältere Wochen sind nicht genehmigt.}}",
   "hours.older.look": "Die älteste ansehen",

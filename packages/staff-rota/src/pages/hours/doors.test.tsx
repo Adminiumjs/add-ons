@@ -109,4 +109,40 @@ describe('presses a tablet kept', () => {
     expect(asked[0]).toEqual({ path: '/api/v1/pin-noted/n1/settle', payload: { count: true } });
     expect(screen.queryAllByRole('alert').length).toBe(0);
   });
+
+  it('a wrong PIN typed several times is one question, and the lead says what was meant', async () => {
+    bakery.tables['settings']![0]!['tablet'] = true;
+    const asked: { path: string; payload: unknown }[] = [];
+    signIn(bakery, 'u-lena');
+    const rest = world.api!;
+    const wrong = (id: string, minute: string, more: Record<string, unknown> = {}) => press(id, { act: null, why: 'wrong', fits: null, saidAt: `2027-06-09T04:${minute}:00Z`, ...more });
+    world.api = (method, path, payload) => {
+      if (method.toUpperCase() !== 'GET') asked.push({ path, payload });
+      if (path === '/api/v1/pin-noted/n2/settle') throw Object.assign(new Error(''), { code: 'CONFLICT', status: 409 });
+      // Newest first, as a list may come; the last one is of another hour.
+      if (path.startsWith('/api/v1/pin-noted?')) return { data: asked.length === 0 ? [wrong('n4', '40'), wrong('n3', '02', { why: 'locked' }), wrong('n2', '01'), wrong('n1', '00')] : [], more: false };
+      if (path.startsWith('/api/v1/pin-devices')) return { data: { places: [], devices: [] } };
+      return path.includes('/pin-') ? {} : rest(method, path, payload);
+    };
+    render(<Page />);
+    const rows = await waitFor(() => {
+      const found = [...document.querySelectorAll<HTMLElement>('[data-kind="noted"]')];
+      expect(found.length, document.body.textContent ?? '').toBe(2);
+      return found;
+    });
+    expect(rows[0]!.textContent).toContain('3 taps, the PIN did not fit.');
+    expect(rows[1]!.textContent).toContain('A tap, the PIN did not fit.');
+    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'It was Jon' }));
+    expect(asked).toEqual([]);
+    expect(rows[0]!.textContent).toContain('What did Jon want to do?');
+    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'In' }));
+    await waitFor(() => expect(asked.length).toBe(3));
+    expect(asked).toEqual([
+      { path: '/api/v1/pin-noted/n1/settle', payload: { count: true, act: 'in' } },
+      { path: '/api/v1/pin-noted/n2/settle', payload: { count: false } },
+      { path: '/api/v1/pin-noted/n3/settle', payload: { count: false } },
+    ]);
+    // One of them was looked at by somebody else meanwhile: that is no fault.
+    expect(screen.queryAllByRole('alert').length).toBe(0);
+  });
 });

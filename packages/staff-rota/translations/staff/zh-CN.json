@@ -463,6 +463,7 @@
   "hours.noted.tap": "打卡",
   "hours.noted.was": "是 {who} 本人",
   "hours.noted.wasNot": "不是本人",
+  "hours.noted.what": "{who}当时想做什么？",
   "hours.noted.wrong": "{act}，PIN 码不符。",
   "hours.older": "{count, plural, other {还有 # 个较早的周未批准。}}",
   "hours.older.look": "查看最早的一周",

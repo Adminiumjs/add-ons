@@ -463,6 +463,7 @@
   "hours.noted.tap": "تسجيل",
   "hours.noted.was": "هذا فعلًا {who}",
   "hours.noted.wasNot": "ليس كذلك",
+  "hours.noted.what": "ما الإجراء المطلوب لـ {who}؟",
   "hours.noted.wrong": "{act}، والرقم السري غير مطابق.",
   "hours.older": "{count, plural, zero {كل الأسابيع السابقة معتمدة.} one {أسبوع سابق غير معتمد.} two {أسبوعان سابقان غير معتمدين.} few {# أسابيع سابقة غير معتمدة.} many {# أسبوعًا سابقًا غير معتمد.} other {# أسبوع سابق غير معتمد.}}",
   "hours.older.look": "عرض الأقدم",

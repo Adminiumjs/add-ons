@@ -463,6 +463,7 @@
   "hours.noted.tap": "En stempling",
   "hours.noted.was": "Det var {who}",
   "hours.noted.wasNot": "Det var det ikke",
+  "hours.noted.what": "Hvad ville {who} gøre?",
   "hours.noted.wrong": "{act}, pinkoden passede ikke.",
   "hours.older": "{count, plural, one {# ældre uge er ikke godkendt.} other {# ældre uger er ikke godkendt.}}",
   "hours.older.look": "Se den ældste",
