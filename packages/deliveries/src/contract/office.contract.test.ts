@@ -454,7 +454,7 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
       expect(await said(planner!.update('stops', own.id, values)), JSON.stringify(values)).toBe('done');
     }
     // Nor by first cutting the stop from its order, or by saying the order had said so.
-    for (const values of [{ source_table: null, source_row: null }, { address_given: null }, { address_given: 'Am Anger 1', line1: 'Am Anger 1' }, { emptied: true }] as Values[]) expect(await said(planner!.update('stops', id, values)), JSON.stringify(values)).toBe('COLUMN_FORBIDDEN');
+    for (const values of [{ source_table: null, source_row: null }, { given_mark: 9 }, { given_mark: 9, line1: 'Am Anger 1' }, { address_given: 'Am Anger 1', line1: 'Am Anger 1' }, { emptied: true }] as Values[]) expect(await said(planner!.update('stops', id, values)), JSON.stringify(values)).toBe('COLUMN_FORBIDDEN');
     expect(await stopNow(id)).toEqual(before);
     // What is the office's to say about it stays the office's.
     expect(await said(planner!.update('stops', id, { note: 'Second door', place: { lat: 51.66, lng: 9.64 } as never }))).toBe('done');

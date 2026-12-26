@@ -102,6 +102,7 @@ describe.each(ENGINES.flatMap((engine) => WAYS.map(([what, updated]) => ({ engin
   it('leaves an order’s address to the order, whichever version wrote it', async () => {
     const office = b.as(b.planner);
     for (const values of [{ line1: 'Elsewhere 1' }, { town: 'Elsewhere' }, { postcode: null }]) expect(await office.trySet('stops', stops['planned']!['id'], values), JSON.stringify(values)).not.toBe('ok');
+    if (updated) expect(await office.trySet('stops', stops['planned']!['id'], { address_given: null })).not.toBe('ok');
     expect(await office.trySet('stops', carlas['id'], { town: 'Mühldorf am Inn' })).toBe('ok');
   });
 
