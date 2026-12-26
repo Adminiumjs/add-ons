@@ -58,11 +58,26 @@ E-Mails über ein anderes Unternehmen, schreiben Sie das dazu.
 
 ## Jemand möchte, dass die eigenen Angaben gelöscht werden
 
-Öffnen Sie den Stopp und tippen Sie auf **Angaben zu dieser Person entfernen**. Name, Adresse,
-Telefon, E-Mail, Notizen, Fotos und Unterschriften werden endgültig gelöscht, ebenso Notiz und
-Kartenpunkt dieser Tür im Adressbuch, wenn kein anderer offener Stopp sie braucht. Was wann
-geliefert wurde, bleibt. Machen Sie das bei jedem Stopp dieser Person. Die Bestellung in Ihrem Shop
-hat ihre eigenen Angaben: Löschen Sie sie auch dort.
+**Kam die Bestellung aus Ihrem Shop?** Entfernen Sie die Person dort oder in Adminium unter
+*Datenschutz*. Wo die App Ihres Shops sagt, dass das auch die Lieferungen erreicht, werden alle ihre
+Stopps mit geleert: Name, Adresse, Telefon, E-Mail, Notizen, wer angenommen hat, Fotos,
+Unterschriften und die gesendeten E-Mails. Die Seite *Datenschutz* zeigt vorher, was gelöscht wird.
+Die Datei, die Sie dort für jemanden herunterladen, der wissen möchte, was Sie gespeichert haben,
+enthält das alles außer den Bildern: Sie nennt sie nur. Nicht sicher, ob es die Stopps erreicht hat? Öffnen Sie einen davon und sehen Sie nach.
+
+**Haben Sie den Stopp selbst eingetragen oder importiert?** Öffnen Sie ihn und tippen Sie auf
+**Angaben zu dieser Person entfernen**. Machen Sie das bei jedem Stopp dieser Person. Damit werden
+auch Notiz und Kartenpunkt dieser Tür im Adressbuch gelöscht, wenn kein anderer offener Stopp sie
+braucht. Fotos und Unterschriften kommen in den Papierkorb von Adminium, der nach 30 Tagen geleert
+wird. Gibt es in Ihrem Shop eine Bestellung dazu, hat sie ihre eigenen Angaben: Löschen Sie sie auch
+dort.
+
+**Ein Stopp, der noch zu fahren ist,** bleibt auf seiner Tour, mit Nummer und Inhalt. Wer fährt, liest
+*Kein Name und keine Adresse* und fragt Sie. Stornieren Sie ihn, wenn ihn niemand bekommen soll.
+
+Es bleibt, was wann geliefert wurde, mit der Nummer der Bestellung und wer von Ihren Leuten gefahren
+ist. Das Adressbuch behält die Tür mit Kartenpunkt und Notiz, ohne Name. Entfernen Sie die Person nur
+im Shop, bleibt dieser Eintrag; der Knopf am Stopp löscht ihn.
 
 ## Was von selbst verschwindet
 

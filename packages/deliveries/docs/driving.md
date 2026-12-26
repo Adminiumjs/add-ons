@@ -29,6 +29,8 @@ Look at your phone only when the van stands still.
 - **“Do not deliver”:** bring it back with you.
 - **The pin is wrong?** Open the stop, press *This pin is wrong* and write where it
   really is.
+- **“No name and no address”:** the customer had them removed. Ask the office what to
+  do with the stop.
 - **Money to collect:** the amount stands on the stop. Not enough? Write what was
   paid.
 

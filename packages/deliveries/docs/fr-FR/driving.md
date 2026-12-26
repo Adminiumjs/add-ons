@@ -34,6 +34,8 @@ Ne regardez votre téléphone que lorsque le véhicule est à l’arrêt.
 - **« Ne pas livrer » :** rapportez-le.
 - **Le repère est mal placé ?** Ouvrez l’arrêt, appuyez sur *Ce repère est faux* et
   écrivez où c’est vraiment.
+- **« Ni nom ni adresse » :** ils ont été effacés. Demandez au bureau quoi faire de cet
+  arrêt.
 - **De l’argent à encaisser :** le montant est indiqué sur l’arrêt. Pas assez ? Notez ce
   qui a été payé.
 

@@ -34,6 +34,8 @@ Schauen Sie nur aufs Handy, wenn der Wagen steht.
 - **„Nicht liefern“:** Bringen Sie es wieder mit.
 - **Der Kartenpunkt stimmt nicht?** Öffnen Sie den Stopp, tippen Sie auf *Dieser
   Kartenpunkt ist falsch* und schreiben Sie, wo es wirklich ist.
+- **„Kein Name und keine Adresse“:** Sie wurden gelöscht. Fragen Sie das Büro, was mit dem
+  Stopp geschehen soll.
 - **Es ist Geld zu kassieren:** Der Betrag steht am Stopp. Zu wenig? Schreiben Sie auf,
   was bezahlt wurde.
 

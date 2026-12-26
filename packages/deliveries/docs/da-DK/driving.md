@@ -29,6 +29,8 @@ Se kun på telefonen, når bilen holder stille.
 - **”Lever ikke”:** Tag det med hjem igen.
 - **Sidder kortnålen forkert?** Åbn stoppet, tryk på *Kortnålen er forkert*, og skriv, hvor
   det er i virkeligheden.
+- **”Intet navn og ingen adresse”:** De er blevet slettet. Spørg kontoret, hvad der skal ske
+  med stoppet.
 - **Penge, der skal opkræves:** Beløbet står på stoppet. Ikke penge nok? Skriv, hvad der
   blev betalt.
 

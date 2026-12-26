@@ -31,6 +31,7 @@ Dívejte se do telefonu, jen když auto stojí.
 - **„Nedoručovat“:** Přivezte to zpátky.
 - **Špendlík je jinde?** Otevřete zastávku, klepněte na *Tento špendlík je špatně* a
   napište, kde to opravdu je.
+- **„Bez jména a bez adresy“:** Údaje byly smazány. Zeptejte se v kanceláři, co se zastávkou.
 - **Máte vybrat peníze:** Částka je uvedená u zastávky. Je to málo? Zapište, kolik se
   zaplatilo.
 

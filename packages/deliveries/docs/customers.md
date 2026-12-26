@@ -59,11 +59,26 @@ through another company, say so.
 
 ## Somebody wants their details removed
 
-Open their stop and press **Remove this person's details**. Name, address, phone,
-mail, notes, pictures and signatures go for good, and so does the address book's
-note and pin for that door, unless another open stop needs them. What was
-delivered and when stays. Do it for each of their stops. The order in your shop
-keeps its own copy: remove it there too.
+**Did the order come from your shop?** Remove the customer there, or in Adminium
+under *Privacy*. Where your shop's app says that this reaches Deliveries, all their
+stops are emptied with it: name, address, phone, mail, notes, who took it, pictures,
+signatures and the mails that went out. Adminium's *Privacy* page shows what will go
+before you agree. The file you download there, for somebody who asks what you know
+about them, has all of it but the pictures: it only names those. Not sure that it reached the stops? Open one of them and look.
+
+**Did you type the stop in, or import it?** Open it and press **Remove this person's
+details**. Do it for each of their stops. The button also clears the address book's
+note and pin for that door, unless another open stop needs them. Pictures and
+signatures go to Adminium's trash, which is emptied after 30 days. If there is an
+order in your shop, that keeps its own copy: remove it there too.
+
+**A stop that is still to be driven** stays on its round, with its number and what is
+in it. The driver reads *No name and no address* and asks you. Call it off if nobody
+is to get it.
+
+What stays is what was delivered and when, with the number of the order, and which of
+your people drove. The address book keeps a door with its pin and note, and no name.
+Removing a customer in the shop does not clear it; the button at the stop does.
 
 ## What goes by itself
 
