@@ -80,6 +80,8 @@ describe.skipIf(REPO === '' || BEFORE === '').each(ENGINES)('the update on %s', 
 
   it('keeps every row, every balance and every hold, and sends nobody a mail', async () => {
     same(await all());
+    // Nobody's address or tax number is made up for a business that never typed one.
+    expect((await w.rows('offers_settings'))[0]).toMatchObject({ address_lines: null, tax_number: null, foot_from: null });
     expect((await w.mails()).length).toBe(sent);
     const cards = await w.rows('offers_gift_cards');
     expect(['card', 'credit', 'later'].map((name) => Number(cards.find((row) => row['id'] === at[name]!['id'])!['balance']))).toEqual([37.5, 12.34, 25]);

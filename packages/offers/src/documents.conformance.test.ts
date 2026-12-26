@@ -143,6 +143,10 @@ describe('what Offers prints', () => {
     expect(await html('voucher', { ...VOUCHER, address: 'شارع النيل ٧\nCairo', taxNumber: '' }, { locale: 'ar-EG' })).toContain('<div class="issuer"><div dir="auto">شارع النيل ٧</div><div dir="auto">Cairo</div></div>');
   });
 
+  it('a tax number with dashes is read from its beginning behind Arabic words', async () => {
+    expect(await html('voucher', { ...VOUCHER, taxNumber: 'الرقم الضريبي 123-456-789' }, { locale: 'ar-EG' })).toContain('<div class="issuer"><div dir="auto">الرقم الضريبي <bdi dir="ltr">123-456-789</bdi></div></div>');
+  });
+
   it('the strip is 80 mm wide, the card A6, and neither is drawn on the other\'s paper', async () => {
     expect(await html('gift-card-strip', CARD)).toContain('@page { size: 80mm auto;');
     expect(await html('gift-card', CARD)).toContain('@page { size: A6;');

@@ -292,7 +292,8 @@ export default defineConfig({
      * `/invoices`, a shell that does not exist in this package; they are being
      * ported onto the harness in `src/page/testing/`.
      */
-    exclude: ['**/node_modules/**'],
+    // The contract needs a built Adminium and databases: `vitest.contract.ts`.
+    exclude: ['**/node_modules/**', 'src/contract/**'],
     /*
      * The page's component suites need a DOM and a HOST. `host.tsx` publishes
      * the runtime their imports read — before any test file is imported, which

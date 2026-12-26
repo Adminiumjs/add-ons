@@ -128,7 +128,7 @@ async function serve(env: Record<string, string>): Promise<{ base: string; clock
   const clockFile = join(env['CONTRACT_DATA']!, `clock-${port}`);
   const child: ChildProcess = spawn(process.execPath, [`--import=${new URL('./clock.mjs', import.meta.url).href}`, fileURLToPath(new URL('./server.mjs', import.meta.url))], {
     cwd: join(REPO, 'apps', 'e2e'),
-    env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: 'offers', ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
+    env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: 'offers,invoices', ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let said = '';

@@ -84,6 +84,10 @@ export function footOf(subject: DocumentSubject): string[] {
   return typed.length === 0 || name === '' || name === subject.business.name.trim() ? typed : [name, ...typed];
 }
 
+/** A line of the foot. A number with dashes in it (123-456-789) keeps its order behind Arabic words, where it would be read from its end. */
+const footLine = (line: string): string =>
+  `<div dir="auto">${line.split(/(?<![0-9A-Za-z])(?=[A-Za-z\-/.]*[0-9])([0-9A-Za-z]+(?:[-/.][0-9A-Za-z]+)+)/).map((part, at) => (at % 2 === 1 ? `<bdi dir="ltr">${part}</bdi>` : escape(part))).join('')}</div>`;
+
 export interface Drawn {
   html: string;
   /** Every piece of text on the page, for a writer that must know what it draws. */
@@ -138,7 +142,7 @@ ${foot.length === 0 ? '' : `.issuer { font-size: 7.5pt; line-height: 1.35; margi
 <div class="title">${escape(title)}</div>
 ${figure === '' ? '' : `<div class="figure"><bdi>${escape(figure)}</bdi></div>\n`}${qr === undefined ? '' : `<img class="qr" alt="" src="${escape(qr.png)}">\n`}<div class="code" dir="ltr">${escape(code)}</div>
 ${useBy === '' ? '' : `<div class="small">${escape(say('useBy', locale, { date: useBy }))}</div>\n`}<div class="small">${escape(say('show', locale))}</div>
-${foot.length === 0 ? '' : `<div class="issuer">${foot.map((line) => `<div dir="auto">${escape(line)}</div>`).join('')}</div>\n`}</div>
+${foot.length === 0 ? '' : `<div class="issuer">${foot.map(footLine).join('')}</div>\n`}</div>
 </body>
 </html>
 `;

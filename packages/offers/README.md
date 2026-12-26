@@ -407,7 +407,7 @@ an app that prints a card or a voucher itself sends `issuer`, `address` and
 **An app that knows the business may fill them in, once.** It reads the row of
 `offers/settings`, and only when `address_lines`, `tax_number` and `foot_from`
 are all empty does it write the three in one save, `foot_from` being its own
-key, with `expect` saying that the three were empty. Where somebody was faster
+key, with `seen` saying that the three were empty. Where somebody was faster
 Adminium answers 409 and the app leaves it. `foot_from` stays, so what the owner
 changes or empties afterwards is never filled in again. An app showing its
 sample hands over nothing, and Offers' own sample leaves the three empty.

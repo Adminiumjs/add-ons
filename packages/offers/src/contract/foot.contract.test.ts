@@ -26,7 +26,7 @@ describe.skipIf(REPO === '').each(ENGINES)('the foot on %s', (engine) => {
   const settings = (): Promise<Row> => w.row('offers_settings', id);
   /** What an app does with a business it knows: its words, only while the row is as it saw it, empty. */
   const suggest = (app: string, address_lines: string, caller: Caller = manager): Promise<Reply<{ data: Row }>> =>
-    caller.send('PATCH', `${w.at('offers_settings')}/${String(id)}`, { values: { address_lines, tax_number: TAX, foot_from: app }, expect: { address_lines: null, tax_number: null, foot_from: null } });
+    caller.send('PATCH', `${w.at('offers_settings')}/${String(id)}`, { values: { address_lines, tax_number: TAX, foot_from: app }, seen: { address_lines: null, tax_number: null, foot_from: null } });
   const printed = async (kind: string, table: string, key: unknown, values: Row): Promise<string> => {
     const { printUrl } = ok(await manager.send<{ printUrl: string }>('POST', '/api/v1/add-ons/offers/documents/render', { kind, table, key: String(key), locale: 'de-DE', values }));
     return manager.text(printUrl);
