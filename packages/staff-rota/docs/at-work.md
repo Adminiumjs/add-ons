@@ -16,11 +16,25 @@ press **Break** and then **Back**.
 
 - **Clocked out by mistake?** Clock in again. Within two minutes it is as if
   nothing had happened.
-- **No signal?** If the page is open, press anyway. Your phone keeps it, with the
-  right time, and sends it later. Don't sign out before that. Opening the page
-  without a signal does not work yet; that comes with Adminium 0.4.17.
+- **No signal?** Press anyway. Your phone keeps it, with the right time, and sends
+  it later. Don't sign out before that. *My shifts* opens without a signal too, if
+  you opened it on this phone in the last day and a half and stayed signed in.
 - **Forgot to clock out?** You are asked when you left. Say it, and your lead
   looks at it.
+
+## On the shared tablet
+
+Some places have a tablet at the door. The first time, your lead gives you a start
+code of six digits. Touch your name, type it, and choose a PIN that only you know.
+
+After that: touch your name, type your PIN, press **In**, **Break**, **Back** or
+**Out**.
+
+- **Wrong PIN?** Try again. After five wrong ones in a row, your lead looks at your
+  taps for the next fifteen minutes. Nothing is lost: press anyway.
+- **Forgotten it?** Ask your lead for a new start code.
+- **Did somebody else make you a new start code?** You are told. If you did not ask
+  for one, speak to them.
 
 ## Swap, ask, give away
 

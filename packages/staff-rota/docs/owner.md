@@ -75,11 +75,12 @@ Hours are kept for at least two years; you set how long under *Rota settings*.
 *Old hours* shows what would be old enough to go. Adminium cannot remove hours
 yet, so everything stays for now.
 
-## What does not work yet
+## The shared tablet
 
-These two wait for Adminium 0.4.17:
+Switch it on under *Rota settings*. Any tablet or old phone with a browser will do.
+You choose how many digits a PIN has, whether the tablet lists the names or asks for
+a staff number, and whether it shows who is in. The lead of a place connects it and
+gives out the start codes.
 
-- **The shared tablet at the door.** Until then people clock in on their own
-  phone, and a lead writes down the hours of those who have none.
-- **Opening the phone page without a signal.** A page that is open already
-  keeps what you press and sends it later. Opening it needs a connection.
+Use an address that begins with https. Without it, a PIN typed while there is no
+signal is not locked away safely, so such a tap only waits for the lead.
