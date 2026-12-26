@@ -19,7 +19,6 @@ import { SCREENS } from './manifest/pages.ts';
 import { ROLES } from './manifest/roles.ts';
 import type { Doc } from './manifest/words.ts';
 import { REMOVES } from './shared/keeping.ts';
-import { asReleased } from './testing/released.ts';
 
 const table = (ref: string): Doc => TABLES.find((one) => one['ref'] === ref)!;
 const columns = (ref: string): Doc[] => table(ref)['columns'] as Doc[];
@@ -34,7 +33,7 @@ const PRIVATE = [...HOURS, 'member_private', 'member_pay', 'availability', 'away
 describe('the file', () => {
   it('is what the sources say, and Adminium takes it', () => {
     for (const [name, text] of Object.entries(manifestFiles() as Record<string, string>)) expect(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'), `${name}: run npm run manifest`).toBe(text);
-    const read = validateManifest(asReleased(manifest));
+    const read = validateManifest(manifest);
     expect(read.ok ? [] : read.issues.map((issue) => `${issue.path}: ${issue.message}`)).toEqual([]);
   });
 
@@ -76,7 +75,7 @@ describe('how long hours are kept', () => {
 
   // Red the day an add-on may say it: then the class moves out of `pending.ts`, and `REMOVES` goes to true with the word that waits for a yes.
   it.fails('Adminium takes the class from an add-on, with the law on working time', () => {
-    expect(validateManifest({ ...asReleased(manifest), recordClasses: [HOURS_KEPT] }).ok).toBe(true);
+    expect(validateManifest({ ...manifest, recordClasses: [HOURS_KEPT] }).ok).toBe(true);
   });
 });
 
