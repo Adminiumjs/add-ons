@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import type { Warning } from '../../rules/index.ts';
 import { addDays, dayBegins, weekOf } from '../../shared/time.ts';
+import { GuideLink } from '../shared/guide.tsx';
 import { useAccess, useLocaleTag, useNavigate, useSearch, type AddOnTranslate } from '../shared/host.ts';
 import { kept, stop } from '../shared/marks.ts';
 import { leaversIn } from '../shared/leaving.ts';
@@ -679,6 +680,7 @@ export function Week({ t, shiftId }: { t: AddOnTranslate; shiftId?: string }): R
             </div>
           </>
         )}
+        <GuideLink t={t} guide="office" />
         {!wide && panelShown ? (
           <Over title={t('week.shift.title', 'Shift')} closeLabel={t('week.close', 'Close')} onClose={() => closer.current()}>
             {trouble_}

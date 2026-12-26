@@ -1,5 +1,9 @@
 {
   "shared.failed.title": "无法加载",
+  "shared.guide": "使用说明",
+  "shared.guide.beside": "在新标签页中打开",
+  "shared.guide.english": "使用说明（英文）",
+  "shared.guide.staff": "怎么用",
   "shared.loading": "正在加载",
   "shared.mark.colon": "{a}：{b}",
   "shared.mark.comma": "{a}，{b}",

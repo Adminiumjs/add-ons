@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { addDays, dayAt, HOUR, MINUTE } from '../../shared/time.ts';
+import { GuideLink } from '../shared/guide.tsx';
 import { useAccess, useNavigate, type AddOnTranslate } from '../shared/host.ts';
 import { listed, stop } from '../shared/marks.ts';
 import { ME, under, WEEK } from '../shared/paths.ts';
@@ -59,6 +60,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
   const next = own.shifts.find((shift) => shift.startsAt > now && !todays.includes(shift));
   const beside = useBeside(read, addDays(today, -1), today, todays.length > 0);
   const zone = me === null ? phoneZone() : zoneIn(me);
+  const guide = <GuideLink t={t} guide="work" held={asOf !== null || phone.offline || phone.lines.some((line) => line.state === 'waiting' || line.state === 'sending')} />;
   const time = (at: number): ReactNode => <span className="srm-n">{clockAt(zone, at)}</span>;
   const until = awayUntil(own.away, today);
   // Out the day before yesterday is no news; out a little before midnight still is.
@@ -122,6 +124,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
         {me.all.length === 0 && planner ? <Press icon="calendar-days" onClick={() => void go({ to: WEEK })}>{t('me.none.week', 'Open the week')}</Press> : null}
         <Unsent t={t} the={the} zone={zone} memory={phone.queue.kept() === 'memory'} onSend={() => void phone.queue.send()} onDrop={(one) => void phone.queue.remove(one.lineId)} />
         {me.all.length === 0 ? null : <Press icon="clock" onClick={() => void go({ to: under(ME, 'hours') })}>{t('me.hours.title', 'My hours')}</Press>}
+        {guide}
       </Screen>
     );
   }
@@ -302,6 +305,7 @@ export function Today({ t }: { t: AddOnTranslate }): ReactNode {
           ))}
         </ul>
       </nav>
+      {guide}
     </Screen>
   );
 }

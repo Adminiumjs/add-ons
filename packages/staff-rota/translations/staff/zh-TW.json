@@ -1,5 +1,9 @@
 {
   "shared.failed.title": "無法載入",
+  "shared.guide": "使用說明",
+  "shared.guide.beside": "在新分頁中開啟",
+  "shared.guide.english": "使用說明（英文）",
+  "shared.guide.staff": "怎麼用",
   "shared.loading": "載入中",
   "shared.mark.colon": "{a}：{b}",
   "shared.mark.comma": "{a}，{b}",

@@ -5,7 +5,7 @@
  */
 
 /** Addresses that appear in the sources without ever being called. */
-export const INERT_ORIGINS: readonly { origin: string; why: string }[] = [{ origin: 'https://adminium.dev', why: "the publisher's own page, written into the manifest" }];
+export const INERT_ORIGINS: readonly { origin: string; why: string }[] = [{ origin: 'https://adminium.dev', why: "the publisher's own page, written into the manifest" }, { origin: 'https://github.com', why: 'the guides of the running version, opened by a press on a link and called by nothing' }];
 
 /**
  * Text that must never reach a browser. There is none: the add-on connects to

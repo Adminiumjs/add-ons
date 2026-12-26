@@ -1,5 +1,9 @@
 {
   "shared.failed.title": "تعذّر تحميل هذا",
+  "shared.guide": "طريقة الاستخدام",
+  "shared.guide.beside": "يُفتح في علامة تبويب جديدة",
+  "shared.guide.english": "طريقة الاستخدام (بالإنجليزية)",
+  "shared.guide.staff": "كيف تعمل هذه الصفحة",
   "shared.loading": "جارٍ التحميل",
   "shared.mark.colon": "{a}: {b}",
   "shared.mark.comma": "{a}، {b}",

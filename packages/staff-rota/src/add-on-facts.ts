@@ -1,11 +1,11 @@
 /**
  * WHAT THIS ADD-ON REACHES, HIDES AND NAMES — the three lists the shared gates
- * read. All three are empty, and each says why, because an empty list is the
- * same shape a forgotten one takes.
+ * read. The two that are empty say why, because an empty list is the same shape
+ * a forgotten one takes.
  */
 
-/** Addresses that appear in the sources without ever being called. There is none: this add-on calls nothing and names no address. */
-export const INERT_ORIGINS: readonly { origin: string; why: string }[] = [];
+/** Addresses that appear in the sources without ever being called: this add-on calls nothing. */
+export const INERT_ORIGINS: readonly { origin: string; why: string }[] = [{ origin: 'https://github.com', why: 'the guides of the running version, opened by a press on a link and called by nothing' }];
 
 /** Text that must never reach a browser. There is none: the add-on connects to nothing and holds no credential. A PIN is Adminium's own and never stands in a table here. */
 export const NEVER_IN_A_BROWSER: readonly { text: string; why: string }[] = [];

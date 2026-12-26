@@ -1,5 +1,9 @@
 {
   "shared.failed.title": "This could not be loaded",
+  "shared.guide": "How to use it",
+  "shared.guide.beside": "opens in a new tab",
+  "shared.guide.english": "How to use it (in English)",
+  "shared.guide.staff": "How this works",
   "shared.loading": "Loading",
   "shared.mark.colon": "{a}: {b}",
   "shared.mark.comma": "{a}, {b}",

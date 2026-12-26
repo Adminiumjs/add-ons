@@ -1,6 +1,7 @@
 /** The round: how far it is, the one stop that is next, and all the others under it. */
 import { useState, type ReactNode } from 'react';
 
+import { GuideLink } from '../shared/guide.tsx';
 import { hasMap, MapView, useNavigate, type AddOnTranslate } from '../shared/host.ts';
 import { colon, comma, dotted, kept } from '../shared/marks.ts';
 import { roundName } from '../shared/names.ts';
@@ -278,6 +279,7 @@ export function RoundScreen(props: StepProps): ReactNode {
           </div>
         ) : null}
       </section>
+      <GuideLink t={t} guide="driver" held={asOf !== null || driver.phone.offline || driver.phone.waiting > 0} />
       {/* Room under the last row for what has just been done, which lies over the page. */}
       {over === null || over === undefined ? null : <div style={{ minHeight: '8.5rem' }} />}
     </Screen>
@@ -314,6 +316,7 @@ export function Rounds({ t, driver, rounds }: { t: AddOnTranslate; driver: Drive
           </button>
         );
       })}
+      <GuideLink t={t} guide="driver" held={driver.asOf !== null || driver.phone.offline || driver.phone.waiting > 0} />
     </Screen>
   );
 }

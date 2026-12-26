@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { PageFrame, useSaid } from '../../shared/PageFrame.tsx';
 import { NO_LAW, nextOpen, shutOn } from '../../../shared/days.ts';
+import { GuideLink } from '../../shared/guide.tsx';
 import { useAccess, type AddOnTranslate } from '../../shared/host.ts';
 import { joined, sentences } from '../../shared/marks.ts';
 import { roundName as called } from '../../shared/names.ts';
@@ -427,6 +428,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
             </div>
           </div>
         )}
+        <GuideLink t={t} guide="office" />
         {drawer && size !== 'wide' ? (
           <Over side title={t('day.waiting.label', 'Not on a round yet')} closeLabel={t('shared.office.close', 'Close')} onClose={() => setDrawer(false)}>
             <div className={`dvo dvo-${size === 'narrow' ? 'narrow' : 'mid'}${isTouch() ? ' dvo-touch' : ''}`} style={{ gap: 0, minHeight: '100%' }} data-part="waiting">

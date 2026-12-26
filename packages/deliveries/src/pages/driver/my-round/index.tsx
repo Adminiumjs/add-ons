@@ -1,6 +1,7 @@
 /** The driver's own round, stop by stop. Which step is on the screen is in the address, so the phone's back button goes one step back. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { GuideLink } from '../../shared/guide.tsx';
 import { useNavigate, useParams } from '../../shared/host.ts';
 import { wordsFor } from '../../shared/messages.ts';
 import { roundName, type Named } from '../../shared/names.ts';
@@ -214,6 +215,7 @@ function MyRound(): ReactNode {
         <End icon="calendar" title={t('myRound.none', 'No round for you today')}>
           {t('myRound.none.body', 'When the office gives you one, it stands here.')}
         </End>
+        <GuideLink t={t} guide="driver" held={driver.asOf !== null || driver.phone.offline || driver.phone.waiting > 0} />
       </Screen>
     );
   }

@@ -92,7 +92,7 @@ describe('the round', () => {
     expect(link('Drive there').getAttribute('href')).toMatch(/^(geo|maps):/);
     // Nothing on the page goes to anybody's server by itself.
     expect(document.querySelectorAll('img, iframe, script').length).toBe(0);
-    for (const one of document.querySelectorAll('a')) expect(one.getAttribute('href')).toMatch(/^(geo:|maps:|tel:|\/)/);
+    for (const one of document.querySelectorAll('a')) expect(one.getAttribute('href')).toMatch(/^(geo:|maps:|tel:|\/|https:\/\/github\.com\/Adminiumjs\/add-ons\/blob\/v)/);
   });
 
   it('says that there is none, and that this one is not theirs any more', async () => {

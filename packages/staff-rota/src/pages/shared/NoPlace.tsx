@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { Look } from '../week/look.tsx';
 import { Banner } from '../week/parts.tsx';
+import { GuideLink } from './guide.tsx';
 import { useNavigate, type AddOnTranslate } from './host.ts';
 import { SETTINGS, under } from './paths.ts';
 
@@ -23,6 +24,7 @@ export function NoPlace({ t }: { t: AddOnTranslate }): ReactNode {
         >
           {t('start.noPlace.body', 'A place, the people, your numbers: it takes a few minutes, and you can stop and go on.')}
         </Banner>
+        <GuideLink t={t} guide="office" />
       </div>
     </>
   );

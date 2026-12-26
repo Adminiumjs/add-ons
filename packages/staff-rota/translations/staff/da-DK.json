@@ -1,5 +1,9 @@
 {
   "shared.failed.title": "Det kunne ikke indlæses",
+  "shared.guide": "Sådan bruger du det",
+  "shared.guide.beside": "åbner i en ny fane",
+  "shared.guide.english": "Sådan bruger du det (på engelsk)",
+  "shared.guide.staff": "Sådan fungerer det",
   "shared.loading": "Indlæser",
   "shared.mark.colon": "{a}: {b}",
   "shared.mark.comma": "{a}, {b}",
