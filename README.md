@@ -10,7 +10,7 @@ packages/barcode-labels/    Barcode Labels: document-render@1, connects to nothi
 packages/calendar-google/   Google Calendar: calendar-provider@1, oauth2, one account per person
 packages/calendar-microsoft/ Outlook Calendar: calendar-provider@1, oauth2, one account per person
 packages/customiser/        Customiser: design-check@1, posting-rows@1, connects to nothing
-packages/deliveries/        Deliveries: posting-rows@1, connects to nothing, not released yet
+packages/deliveries/        Deliveries: posting-rows@1, connects to nothing
 packages/earnings/          Earnings: posting-rows@1, connects to nothing
 packages/forms/             Forms & surveys: no contract, connects to nothing
 packages/google-reviews/    Google reviews: no contract, a sandboxed frame, a browser key of the owner's
@@ -28,7 +28,7 @@ packages/payments-stripe/   Card payments: payment-provider@1, card-terminal@1, 
 packages/payments-square/   Card readers: card-terminal@1, api-key, one per server
 packages/shipping-dhl/      DHL Shipping: shipping-carrier@1, api-key
 packages/shipping-shippo/   Shipping labels: shipping-carrier@1, api-key
-packages/staff-rota/        Staff rota and time clock: posting-rows@1, connects to nothing, not released yet
+packages/staff-rota/        Staff rota and time clock: posting-rows@1, connects to nothing
 packages/design-studio/     Design Studio: retired, artwork-source@1, connects to nothing
 packages/import-canva/      Canva Import: retired, artwork-source@1, oauth2
 packages/personalizer/      Live Personalizer: retired, product-personalizer@1, connects to nothing
