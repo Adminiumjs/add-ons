@@ -65,6 +65,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { TIERING_WORDS } from './testing/tiering.ts';
+
 /** The repo root: `packages/host/src` → up three. */
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 
@@ -76,6 +78,39 @@ const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
  * path and a path is not a word.
  */
 const BANNED = ['pricing', 'plan', 'tier', 'billing', 'upgrade', 'free', 'premium', '/mo'];
+
+/**
+ * A guide written in another language: `packages/<add-on>/docs/<language>/`.
+ *
+ * Three of the runs are inside everyday words there (`Dienstplan`, `planning`,
+ * `métier`, `freigeben`), so in these files, and only in these, the three are
+ * matched as whole words, the way each package sweeps its own word files. The
+ * other runs stay substrings, and the language's own words for the same ideas
+ * come on top.
+ */
+const TRANSLATED = /^packages\/[^/]+\/docs\/([a-z]{2}-[A-Z]{2})\//;
+const WHOLE_WORDS_WHEN_TRANSLATED = new Set(['plan', 'tier', 'free']);
+
+function runs(file: string): { name: string; pattern: RegExp }[] {
+  const language = TRANSLATED.exec(file)?.[1];
+  const english = BANNED.map((banned) => {
+    const source = banned.replace('/', '\\/');
+    const whole = language !== undefined && WHOLE_WORDS_WHEN_TRANSLATED.has(banned);
+    return {
+      name: banned,
+      pattern: whole
+        ? new RegExp(`(?<![\\p{L}\\p{N}])${source}(?![\\p{L}\\p{N}])`, 'giu')
+        : new RegExp(source, 'gi'),
+    };
+  });
+  if (language === undefined) return english;
+  const own = TIERING_WORDS[language];
+  if (own === undefined) throw new Error(`no word list for the language "${language}"`);
+  return [
+    ...english,
+    ...own.map((word) => ({ name: word.source, pattern: new RegExp(word.source, 'gi') })),
+  ];
+}
 
 /** Every Markdown file this repo ships, ignoring anything installed. */
 function docs(dir: string = ROOT, out: string[] = []): string[] {
@@ -113,8 +148,8 @@ describe('the documents describe the bans without tripping them', () => {
     ({ file }) => {
       const text = readFileSync(join(ROOT, file), 'utf8');
       const offences: string[] = [];
-      for (const banned of BANNED) {
-        for (const match of text.matchAll(new RegExp(banned.replace('/', '\\/'), 'gi'))) {
+      for (const { name: banned, pattern } of runs(file)) {
+        for (const match of text.matchAll(pattern)) {
           const line = text.slice(0, match.index).split('\n').length;
           offences.push(
             `line ${line}: “${tokenAround(text, match.index, match[0].length)}” carries “${banned}”`,
