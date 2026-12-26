@@ -28,7 +28,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // @ts-expect-error a plain script of the repo, read as the release runs it
-import { declaredEntryPoints, publishManifest, REQUIRED, xray } from '../../../scripts/tarball-shape.mjs';
+import { declaredEntryPoints, publishManifest, releasedReadme, REQUIRED, xray } from '../../../scripts/tarball-shape.mjs';
 
 const PACKAGES = join(new URL('../..', import.meta.url).pathname);
 const REPO = join(PACKAGES, '..');
@@ -164,5 +164,25 @@ describe.each(found)('release tarballs: $name', (addOn) => {
   it('passes the X-ray the release runs over it', () => {
     const label = `${addOn.name} as released`;
     expect(() => (xray as (label: string, entries: string[], addOn: { manifest: unknown; read: unknown }) => void)(label, [...members.keys()].map((path) => `package/${path}`), { manifest: addOn.manifest, read: addOn.read })).not.toThrow();
+  });
+});
+
+describe('release tarballs: the README', () => {
+  const links = (text: string): string[] => [...text.matchAll(/\]\(([^()\s]+)\)/g)].map((one) => one[1]!);
+  const HERE = 'https://github.com/Adminiumjs/add-ons/blob/';
+
+  it.each(found.map((addOn) => ({ name: addOn.name, addOn })))('$name links to files that are in it, or to this version of them', ({ addOn }) => {
+    const { files } = publishManifest(addOn, { read: addOn.read }) as { files: string[] };
+    const version = String(addOn.pkg['version']);
+    const text = releasedReadme(readFileSync(join(addOn.dir, 'README.md'), 'utf8'), { name: addOn.name, version, files }) as string;
+    for (const to of links(text)) {
+      if (to.startsWith(`${HERE}v`)) {
+        expect(to.startsWith(`${HERE}v${version}/`), `${to} is another version`).toBe(true);
+        expect(existsSync(join(REPO, to.slice(`${HERE}v${version}/`.length).replace(/#.*$/, ''))), `${to} is not in the tree`).toBe(true);
+      } else if (!/^[a-z]+:|^#/.test(to)) {
+        const path = to.replace(/^\.\//, '');
+        expect(files.some((one) => path === one || path.startsWith(`${one}/`)), `${to} is not in the tarball`).toBe(true);
+      }
+    }
   });
 });

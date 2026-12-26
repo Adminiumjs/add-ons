@@ -106,6 +106,19 @@ export function publishManifest({ pkg, manifest }, { scope, read } = {}) {
   return out;
 }
 
+/** Where a file of a package stands on GitHub at the tag its version is released under. */
+export const sourceAt = (name, version, path) => new URL(path, `https://github.com/Adminiumjs/add-ons/blob/v${version}/packages/${name}/`).href;
+
+/**
+ * The README as a release packs it. A link to a file beside it works in the
+ * repository; one to a file the tarball does not hold would point at nothing,
+ * so it goes to that file at the tag of this very release.
+ */
+export function releasedReadme(text, { name, version, files }) {
+  const packed = (path) => files.some((one) => path === one || path.startsWith(`${one}/`));
+  return text.replace(/\]\((?![a-z][a-z0-9+.-]*:|#|\/)([^()\s]+)\)/gi, (link, to) => (packed(to.replace(/^\.\//, '').replace(/#.*$/, '')) ? link : `](${sourceAt(name, version, to)})`));
+}
+
 /**
  * The X-ray. Refuses a tarball that grew, shrank, or lost a declared half.
  *
