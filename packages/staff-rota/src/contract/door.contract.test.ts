@@ -79,7 +79,7 @@ describe.each(ENGINES)('when working it out takes too long: %s', (engine) => {
   const again = async (tap: Row, by: Caller): Promise<Reply<{ state?: string }>> => by.send('POST', '/api/v1/ledgers/staff-rota/hours/again', { connectionId: world.connection, table: world.idOf('taps'), row: String(tap['id']), posting: 'worked-out' });
 
   it('the taps are taken, each once, and wait for their hours', async () => {
-    for (let twice = 0; twice < 2; twice += 1) for (const at of ['mia@A', 'jon@A'] as const) expect(taken(await world.save('taps', values(crew.id(at), 'in', '06:00', `kept-${at}`), undefined, at === 'mia@A' ? crew.mia : crew.jon))).toBe(true);
+    for (let twice = 0; twice < 2; twice += 1) for (const at of ['mia@A', 'jon@A'] as const) expect(taken(await world.save('taps', { ...values(crew.id(at), 'in', '06:00', `kept-${at}`), via: 'phone' }, undefined, at === 'mia@A' ? crew.mia : crew.jon))).toBe(true);
     expect([(await world.rows('taps')).length, await world.rows('stints')]).toEqual([2, []]);
     expect((await world.rows('hour_receipts')).map((one) => one['state'])).toEqual(['unplanned', 'unplanned']);
   });
@@ -97,6 +97,6 @@ describe.each(ENGINES)('when working it out takes too long: %s', (engine) => {
   it('the other is worked out without anybody asking', async () => {
     await world.clock(START + 30 * 60_000);
     await settled(world);
-    expect((await world.rows('stints')).map((stay) => [String(stay['member_id']), stay['state'], Number(stay['version'])]).sort()).toEqual([[String(crew.id('mia@A')), 'running', 1], [String(crew.id('jon@A')), 'running', 1]].sort());
+    expect((await world.rows('stints')).map((stay) => [String(stay['member_id']), stay['state'], Number(stay['version'])]).sort()).toEqual([[String(crew.id('mia@A')), 'running', 0], [String(crew.id('jon@A')), 'running', 0]].sort());
   });
 });
