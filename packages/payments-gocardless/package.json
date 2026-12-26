@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-payments-gocardless",
-  "version": "1.0.57",
+  "version": "1.0.58",
   "type": "module",
   "description": "Bank debit payments — lets a business collect memberships and single payments by direct debit, with its own GoCardless account.",
   "license": "MIT",

@@ -1,5 +1,7 @@
 # @adminium/add-on-earnings
 
+## 1.0.58
+
 ## 1.0.57
 
 ### Patch Changes

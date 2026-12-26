@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-deliveries",
-  "version": "1.0.57",
+  "version": "1.0.58",
   "type": "module",
   "description": "Deliveries — rounds for your own vans: stops put together at a desk, handed over with a phone, and the customer told when.",
   "license": "MIT",

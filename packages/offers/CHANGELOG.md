@@ -1,5 +1,23 @@
 # @adminium/add-on-offers
 
+## 1.0.58
+
+### Patch Changes
+
+- 7d07503: **Your address and tax number at the foot.** New fields in the settings of Offers & gift cards: your address lines, your tax number and the word before it. What you type there stands small at the foot of every gift card and voucher you print, and of every mail Offers sends. Leave them empty and everything looks as it did. An app that knows your business may fill them in once as a suggestion, and never changes what you typed. The small cards printed ten to a sheet have no room for it, and a mail you reworded yourself keeps your own foot.
+
+  A voucher prints right after you issue it: that button could be refused before.
+
+- c0ab3c6: **Points for your regulars.** Offers can now give points for orders and swap them for rewards. It is off until you switch it on, on the new **Points** page: how many points an order gives (by its money, or one stamp an order), what they buy (money off, from a smallest order on if you like, or a thing), levels with a member price of their own, when points end, and the terms your members say yes to. The new **Members** page finds a member by name, number, address or mobile, takes one in, undoes a reward nobody used, and joins two members that are one person. At the till a swap asks for the last digits of the mobile or the email; after ten wrong ones in a day no more are taken for that member until a manager lets them try again. A refund takes its points back by itself; rewards not used yet are undone first. Three mails: the welcome with your terms, a word a month before points end, and a word when a reward is taken at the counter. In eight languages.
+
+  After two members are joined, both of their addresses go on finding the one who stays. The privacy page finds a member by email or mobile, hands out what is kept about them and erases it, and leaves only sums that are nobody's.
+
+  Members with an account in one of your apps can join, swap, undo and leave by themselves, and read their own points, once that app shows it. The update asks you before it opens this.
+
+  Orders give points once the app that rings them up says so: the Points page tells you which of your apps do.
+
+  Offers now needs Adminium 0.4.17 or later. Your cards, vouchers, offers and their balances stay as they are.
+
 ## 1.0.57
 
 ## 1.0.56

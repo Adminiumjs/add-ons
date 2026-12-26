@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-staff-rota",
-  "version": "1.0.57",
+  "version": "1.0.58",
   "type": "module",
   "description": "Staff rota and time clock — shifts for each week, clocking in and out on a phone or a shared tablet, and hours a lead signs off before they go to payroll.",
   "license": "MIT",
