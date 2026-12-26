@@ -56,7 +56,7 @@ async function withoutHours(ports: Pick<FilePorts, 'list'>, range: Range, today:
     .filter((shift) => !sheets.some((sheet) => sheet.memberId === shift.memberId && sheet.from <= shift.day && sheet.to >= shift.day) && !stays.some((stay) => stay.personId === shift.personId && stay.day === shift.day));
   if (shifts.length === 0) return [];
   const person = (memberId: string | null): string | undefined => members.filter((row) => String(row['id']) === memberId).map((row) => String(row['person_id']))[0];
-  const [away, passed] = await Promise.all([loadAway(ports, members.filter((row) => shifts.some((shift) => shift.personId === String(row['person_id']))).map((row) => String(row['id'])), range.from, last), loadPassed(ports, places.filter((place) => shifts.some((shift) => shift.placeId === place.id)), range.from, last)]);
+  const [away, passed] = await Promise.all([loadAway(ports, members.length, members.filter((row) => shifts.some((shift) => shift.personId === String(row['person_id']))).map((row) => String(row['id'])), range.from, last), loadPassed(ports, places.filter((place) => shifts.some((shift) => shift.placeId === place.id)), range.from, last)]);
   const days = new Map<string, string[]>();
   for (const shift of shifts) {
     const place = placeOf(shift.placeId)!;

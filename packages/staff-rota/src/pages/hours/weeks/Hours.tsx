@@ -21,7 +21,7 @@ import { EVERY, pickPlaces, PlacePicker } from '../clear-up/ClearUp.tsx';
 import { lastWeek, loadHours, NOTHING, placeOf, sheetIn, type HoursData, type SetUp } from '../data.ts';
 import { HoursLook } from '../look.tsx';
 import { Btn, Change, FaceOf, Num, Nums } from '../parts.tsx';
-import { listIn, refusalOf } from '../ports.ts';
+import { listOf, refusalOf } from '../ports.ts';
 import { difference, fieldWord, ruleText, ruleWhen, saysIn, spanIn, whoApproves, whoIs } from '../say.ts';
 import { useHours } from '../use-hours.ts';
 import { usePorts } from '../use-ports.ts';
@@ -73,7 +73,7 @@ export function Hours({ t }: { t: AddOnTranslate }): ReactNode {
       const to = addDays(day, 6);
       const [data, before] = await Promise.all([
         loadHours(ports, setUp, members, from, to),
-        listIn(ports, 'sheets', 'member_id', members.filter((one) => one.userId !== setUp.reader.userId || one.userId === null).map((one) => one.id), [{ column: 'state', op: 'in', value: ['open', 'changed'] }, { column: 'to_day', op: 'lt', value: from }, { column: 'minutes', op: 'gt', value: 0 }]),
+        listOf(ports, setUp.members.length, 'sheets', members.filter((one) => one.userId !== setUp.reader.userId || one.userId === null).map((one) => one.id), [{ column: 'state', op: 'in', value: ['open', 'changed'] }, { column: 'to_day', op: 'lt', value: from }, { column: 'minutes', op: 'gt', value: 0 }]),
       ]);
       const open = before.map(sheetIn).map((sheet) => ({ week: weekOf(sheet.from, placeOf(setUp, sheet.memberId).starts), placeId: placeOf(setUp, sheet.memberId).id }));
       const oldest = [...open].sort((a, b) => a.week.localeCompare(b.week))[0];
