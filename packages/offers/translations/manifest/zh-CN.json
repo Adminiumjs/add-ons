@@ -98,5 +98,14 @@
   "Mail before a pack ends": "次数包到期前发送邮件",
   "Sent this many days before the end": "到期前多少天发送",
   "Pack running low": "次数包即将用完",
-  "Pack about to end": "次数包即将到期"
+  "Pack about to end": "次数包即将到期",
+  "Points out there": "未使用的积分",
+  "with members who can still use them": "会员仍可使用",
+  "Rewards not used yet": "尚未使用的奖励",
+  "vouchers swapped for points": "用积分兑换的代金券",
+  "Points: welcome": "积分：欢迎",
+  "Points: about to end": "积分：即将到期",
+  "Points: used at the till": "积分：在收银台使用",
+  "Points": "积分",
+  "Members": "会员"
 }

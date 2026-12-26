@@ -60,7 +60,13 @@ export class Book {
   private readonly points = new Map<string, Point>();
   private readonly levels = new Map<string, Level>();
   private readonly batches = new Map<string, Ref>();
+  /** The levels this answer adds, by the point they are of. */
+  private readonly added = new Map<Point, Level[]>();
   private readonly updated = new Set<string>();
+  private readonly noted = new Set<string>();
+  /** The rows read, by the text of one of their columns: a call of forty kits looks at its levels hundreds of times. */
+  private readonly indexes = new Map<string, Map<string, Row[]>>();
+  private places: Set<string> | undefined;
 
   readonly input: PostingInput;
 
@@ -70,6 +76,25 @@ export class Book {
 
   read(name: string): Row[] {
     return (this.input.reads[name] ?? []) as Row[];
+  }
+
+  /** The rows read whose column holds this key, in the order they were read: none for an empty key. */
+  readBy(name: string, column: string, key: unknown): readonly Row[] {
+    if (blank(key)) return [];
+    const of = `${name}.${column}`;
+    let index = this.indexes.get(of);
+    if (index === undefined) {
+      index = new Map();
+      for (const row of this.read(name)) {
+        if (blank(row[column])) continue;
+        const at = String(row[column]);
+        const rows = index.get(at);
+        if (rows === undefined) index.set(at, [row]);
+        else rows.push(row);
+      }
+      this.indexes.set(of, index);
+    }
+    return index.get(String(key)) ?? [];
   }
 
   written(name: string): Row[] {
@@ -102,13 +127,15 @@ export class Book {
   }
 
   note(line: string, note: PostingNote, item?: string): void {
-    if (this.notes.some((one) => one.line === line && one.note === note && one.item === item)) return;
+    const mark = JSON.stringify([line, note, item]);
+    if (this.noted.has(mark)) return;
+    this.noted.add(mark);
     this.notes.push(item === undefined ? { line, note } : { line, note, item });
   }
 
   /** The item of a key, from the rows read; a call that names one it was not handed has nothing to stand on. */
   item(id: unknown): Row {
-    const found = this.read('items').find((row) => same(row['id'], id));
+    const found = this.readBy('items', 'id', id)[0];
     if (found === undefined) throw new Error(`item ${String(id)} was not read`);
     return found;
   }
@@ -119,8 +146,11 @@ export class Book {
    * can be added only there.
    */
   private shown(place: unknown): boolean {
-    if (this.read('places').some((row) => same(row['id'], place))) return true;
-    return Object.values(this.input.reads).some((rows) => (rows as Row[]).some((row) => PLACE_LINKS.some((column) => same(row[column], place))));
+    if (this.places === undefined) {
+      this.places = new Set(this.read('places').flatMap((row) => (blank(row['id']) ? [] : [String(row['id'])])));
+      for (const rows of Object.values(this.input.reads)) for (const row of rows as Row[]) for (const column of PLACE_LINKS) if (!blank(row[column])) this.places.add(String(row[column]));
+    }
+    return !blank(place) && this.places.has(String(place));
   }
 
   /**
@@ -132,7 +162,7 @@ export class Book {
     const key = `${String(item['id'])}:${String(place)}`;
     const known = this.points.get(key);
     if (known !== undefined) return known;
-    const row = this.read('points').find((one) => same(one['item_id'], item['id']) && same(one['place_id'], place)) ?? null;
+    const row = this.readBy('points', 'item_id', item['id']).find((one) => same(one['place_id'], place)) ?? null;
     let point: Point;
     if (row !== null) point = { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place) };
     else if (!this.shown(place)) return null;
@@ -148,18 +178,15 @@ export class Book {
 
   /** The stock point of an item in a place as it was read, or nothing: a question never adds one. */
   pointRead(item: Row, place: unknown): Point | null {
-    const row = this.read('points').find((one) => same(one['item_id'], item['id']) && same(one['place_id'], place));
+    const row = this.readBy('points', 'item_id', item['id']).find((one) => same(one['place_id'], place));
     return row === undefined ? null : { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place) };
   }
 
   /** The levels a stock point holds, as read. A point this answer adds holds none yet. */
   levelsOf(point: Point): Level[] {
-    if (point.row === null) return [...this.levels.values()].filter((level) => level.point === point);
-    const read = this.read('levels')
-      .filter((row) => same(row['stock_point_id'], point.row?.['id']))
-      .map((row) => this.levelOfRow(point, row));
-    const added = [...this.levels.values()].filter((level) => level.point === point && level.row === null);
-    return [...read, ...added];
+    const added = this.added.get(point) ?? [];
+    if (point.row === null) return [...added];
+    return [...this.readBy('levels', 'stock_point_id', point.row['id']).map((row) => this.levelOfRow(point, row)), ...added];
   }
 
   private levelOfRow(point: Point, row: Row): Level {
@@ -175,7 +202,7 @@ export class Book {
   level(line: string, point: Point, batch: Ref, unassigned: boolean): Level {
     const batchKey = typeof batch === 'object' ? batch['@row'] : String(batch);
     if (point.row !== null && typeof batch !== 'object') {
-      const row = this.read('levels').find((one) => same(one['stock_point_id'], point.row?.['id']) && same(one['batch_id'], batch));
+      const row = this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => same(one['batch_id'], batch));
       if (row !== undefined) return this.levelOfRow(point, row);
     }
     const label = `l:${point.key}:${batchKey}`;
@@ -184,6 +211,7 @@ export class Book {
     this.insert(line, 'levels', { stock_point_id: point.ref as Value | { '@row': string }, batch_id: batch as Value | { '@row': string } }, label);
     const level: Level = { key: label, ref: { '@row': label }, row: null, point, unassigned, batch: batchKey };
     this.levels.set(label, level);
+    this.added.set(point, [...(this.added.get(point) ?? []), level]);
     return level;
   }
 
@@ -192,7 +220,7 @@ export class Book {
     const key = String(item['id']);
     const known = this.batches.get(key);
     if (known !== undefined) return known;
-    const row = this.read('batches').find((one) => same(one['item_id'], item['id']) && yes(one['unassigned']));
+    const row = this.readBy('batches', 'item_id', item['id']).find((one) => yes(one['unassigned']));
     let ref: Ref;
     if (row !== undefined) ref = row['id'] as PostingScalar;
     else {
@@ -210,7 +238,7 @@ export class Book {
    */
   codedBatch(line: string, item: Row, code: string, values: { expires: Value; received: Value }): { ref: Ref; made: boolean; row: Row | null } {
     const key = `${String(item['id'])}:${code}`;
-    const row = this.read('batches').find((one) => same(one['item_id'], item['id']) && !yes(one['unassigned']) && String(one['code']) === code);
+    const row = this.readBy('batches', 'item_id', item['id']).find((one) => !yes(one['unassigned']) && String(one['code']) === code);
     if (row !== undefined) return { ref: row['id'] as PostingScalar, made: false, row };
     const known = this.batches.get(key);
     if (known !== undefined) return { ref: known, made: true, row: null };
@@ -224,13 +252,13 @@ export class Book {
   /** The level of a batch in a stock point as it was read, or nothing: for an action that may add none. */
   levelRead(point: Point, batch: Ref): Level | null {
     if (point.row === null || typeof batch === 'object') return null;
-    const row = this.read('levels').find((one) => same(one['stock_point_id'], point.row?.['id']) && same(one['batch_id'], batch));
+    const row = this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => same(one['batch_id'], batch));
     return row === undefined ? null : this.levelOfRow(point, row);
   }
 
   /** The level of the batch nobody has named, in a stock point. */
   unassignedLevel(line: string, point: Point): Level {
-    const read = point.row === null ? undefined : this.read('levels').find((one) => same(one['stock_point_id'], point.row?.['id']) && yes(one['unassigned']));
+    const read = point.row === null ? undefined : this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => yes(one['unassigned']));
     if (read !== undefined) return this.levelOfRow(point, read);
     return this.level(line, point, this.unassignedBatch(line, point.item), true);
   }

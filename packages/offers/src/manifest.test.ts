@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
 import { BATCH_CARDS_MAX } from './rows/cards.ts';
+import { asReleased } from './testing/released.ts';
 
 interface Column {
   ref: string;
@@ -107,7 +108,7 @@ const balances = (table: Table): string[] => table.columns.flatMap((column) => (
 
 describe('the manifest', () => {
   it('validates, and names every built file', () => {
-    const result = validateManifest(manifest);
+    const result = validateManifest(asReleased(manifest));
     const issues = result.ok ? [] : result.issues.map((issue) => `${String(issue.path)}: ${issue.message}`);
     expect(issues).toEqual([]);
     // One file answers both questions: which rows a posting makes, and what an order's reductions come to.
@@ -131,13 +132,13 @@ describe('the manifest', () => {
   });
 
   it('asks for the server that runs a price rule, and for no app', () => {
-    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.0-rc.14', requires: [] });
+    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.17', requires: [] });
     expect(manifest.addOns.suggests.map((one) => one.key)).toEqual(['invoices']);
   });
 });
 
 describe('the tables', () => {
-  it('are the twenty-two of the design, each with a key of its own, first', () => {
+  it('are the twenty-nine of the design, each with a key of its own, first', () => {
     expect(tables.map((table) => table.ref).sort()).toEqual(
       [
         'applied',
@@ -162,6 +163,13 @@ describe('the tables', () => {
         'voucher_actions',
         'voucher_batches',
         'vouchers',
+        'points_rewards',
+        'points_levels',
+        'points_members',
+        'points_lots',
+        'points_entries',
+        'points_actions',
+        'points_adjustments',
       ].sort(),
     );
     for (const table of tables) {
@@ -171,15 +179,20 @@ describe('the tables', () => {
   });
 
   it('bound every text column, so each can be indexed on every database', () => {
+    // The terms of the points program are a page of text, and the months a reward's points came from are as many as there are: nothing looks one up by them.
+    const unbound = tables.flatMap((table) => table.columns.filter((one) => one.type === 'text' && one.maxLength === undefined).map((one) => `${table.ref}.${one.ref}`));
+    expect(unbound).toEqual(['settings.points_terms', 'vouchers.points_lots']);
     for (const table of tables) {
-      for (const column of table.columns.filter((one) => one.type === 'text')) expect(column.maxLength, `${table.ref}.${column.ref}`).toBeGreaterThan(0);
+      for (const column of table.columns.filter((one) => one.type === 'text' && !unbound.includes(`${table.ref}.${one.ref}`))) expect(column.maxLength, `${table.ref}.${column.ref}`).toBeGreaterThan(0);
     }
   });
 
   it('no unique set names a column that may be empty', () => {
     const sets = tables.flatMap((table) => (table.unique ?? []).map((set) => ({ table: table.ref, set })));
-    expect(sets.map((one) => `${one.table}: ${one.set.join(', ')}`).sort()).toEqual(['group_members: group_id, email', 'offer_breaks: offer_id, from_qty', 'offer_targets: offer_id, kind, source_table, source_row']);
-    for (const { table, set } of sets) for (const ref of set) expect(columnOf(table, ref).nullable, `${table}.${ref}`).not.toBe(true);
+    expect(sets.map((one) => `${one.table}: ${one.set.join(', ')}`).sort()).toEqual(['group_members: group_id, email', 'offer_breaks: offer_id, from_qty', 'offer_targets: offer_id, kind, source_table, source_row', 'points_lots: member_id, month', 'points_members: old_table, old_row']);
+    // Somebody in a group who asked to be forgotten leaves a row with no address.
+    // Most members come from no older table: a set with an empty column in it holds nobody apart, on all three databases.
+    for (const { table, set } of sets.filter((one) => one.table !== 'points_members')) for (const ref of set) if (`${table}.${ref}` !== 'group_members.email') expect(columnOf(table, ref).nullable, `${table}.${ref}`).not.toBe(true);
     // A column that is unique by itself may be empty only where a row may have none: a credit has no code, a card that was
     // never moved no old key, a card nobody opened by link no token. A discount code and a name are never empty.
     const alone = tables.flatMap((table) => table.columns.filter((column) => column.unique === true).map((column) => `${table.ref}.${column.ref}${column.nullable === true ? ' (may be empty)' : ''}`));
@@ -191,6 +204,11 @@ describe('the tables', () => {
       'gift_cards.link_token (may be empty)',
       'gift_cards.moved_from (may be empty)',
       'groups.name',
+      // One request asked twice is one act; a member may be known by an address, by a mobile, or (gone) by neither.
+      'points_actions.client_key (may be empty)',
+      'points_levels.from_points (may be empty)',
+      'points_members.email (may be empty)',
+      'points_members.mobile (may be empty)',
       'reasons.label',
       'vouchers.code',
     ]);
@@ -267,7 +285,14 @@ describe('codes', () => {
     // published on a leaflet, so its column is plain text kept as codes are compared; one is made on request, before the save.
     expect(columnOf('codes', 'code')).toEqual({ ref: 'code', type: 'text', maxLength: 24, unique: true, rules: { normalize: 'code' } });
     expect(manifest.addOn.adjuster.codes).toMatchObject({ table: 'codes', column: 'code', reserved: ['GC', 'VC', 'PK'] });
-    expect(manifest.addOn.adjuster.vouchers).toEqual({ table: 'vouchers', column: 'code', prefixes: ['VC-', 'PK-'], held: 'holder_key' });
+    expect(manifest.addOn.adjuster.vouchers).toEqual({
+      table: 'vouchers',
+      column: 'code',
+      prefixes: ['VC-', 'PK-'],
+      held: 'holder_key',
+      // Without a holder, staff may name only a voucher from points, and none whose holder asked to be forgotten: every other one is found by its code alone.
+      unheld: { where: [{ column: 'points_member_id', set: true }, { column: 'holder_forgotten', eq: false }] },
+    });
   });
 
   it('a list shows the last four of a code it never shows', () => {
@@ -325,8 +350,11 @@ describe('the limits', () => {
       ['customer', 'offer_id'],
     ]);
     expect(tableOf('applied').indexes).toEqual([['source_table', 'source_row']]);
-    expect(tableOf('vouchers').indexes).toEqual([['sale_table', 'sale_row']]);
-    expect(tableOf('messages').indexes).toEqual([['card_id'], ['voucher_id']]);
+    expect(tableOf('vouchers').indexes).toEqual([['sale_table', 'sale_row'], ['points_member_id'], ['points_reward_id']]);
+    expect(tableOf('messages').indexes).toEqual([['card_id'], ['voucher_id'], ['member_id'], ['lot_id'], ['lot_member_id'], ['reward_member_id']]);
+    expect(tableOf('points_entries').indexes).toEqual([['source_table', 'source_row'], ['member_id', 'at'], ['lot_id'], ['voucher_id']]);
+    expect(tableOf('points_lots').indexes).toEqual([['state', 'ends_on']]);
+    expect(tableOf('points_members').indexes).toEqual([['state', 'last_at'], ['merged_into']]);
   });
 });
 
@@ -405,8 +433,8 @@ describe('the states', () => {
 });
 
 describe('the ledger', () => {
-  it('is one ledger of seventeen actions, and money fails closed', () => {
-    expect(ledgers).toHaveLength(1);
+  it('is one ledger of eighteen actions beside the one of points, and money fails closed', () => {
+    expect(ledgers.map((ledger) => ledger.id)).toEqual(['value', 'points']);
     expect(value).toMatchObject({ id: 'value', receipts: 'postings', refusal: 'value' });
     expect(Object.keys(value.actions).sort()).toEqual(['activate', 'card-action', 'expire', 'issue', 'make', 'make-cards', 'move', 'recall', 'recall-pack', 'redeem', 'refund', 'sell', 'sell-pack', 'spend', 'void', 'voucher-action', 'group-member'].sort());
     // No action lets a save through while the add-on cannot answer.
@@ -629,9 +657,16 @@ describe('the ledger', () => {
       'card_batches make-cards → make-cards',
       'gift_cards expire → expire',
       'gift_cards void → void',
+      'points_actions points-join → points-join',
+      'points_actions points-leave → points-close',
+      'points_actions points-merge → points-merge',
+      'points_actions points-swap → points-swap',
+      'points_actions points-wipe → points-wipe',
+      'points_adjustments points-adjust → points-close',
+      'points_lots points-end → points-close',
       'voucher_actions voucher-action → voucher-action via voucher_id',
     ]);
-    for (const table of tables) for (const posting of table.postings ?? []) expect(posting.into, `${table.ref}.${posting.id}`).toMatchObject({ addOn: 'offers', ledger: 'value' });
+    for (const table of tables) for (const posting of table.postings ?? []) expect(posting.into, `${table.ref}.${posting.id}`).toMatchObject({ addOn: 'offers', ledger: table.ref.startsWith('points_') ? 'points' : 'value' });
     // A card closed by a person or by the clock writes its closing row from the move itself, and nothing takes that back.
     const cards = tableOf('gift_cards').postings!;
     expect(cards.map((posting) => posting.post?.on)).toEqual([{ to: ['void'] }, { to: ['expired'] }]);
@@ -683,10 +718,12 @@ describe('the screens that are code', () => {
   type CodePage = { ref: string; title: { key: string; fallback: string }; titles: Record<string, string>; icon: string; client: string; nav?: { group: string; order: number }; detail?: boolean };
   const pages = manifest.addOn.pages as unknown as CodePage[];
 
-  it('are four, each built to a file of its own, and the Issue sheet is in no rail', () => {
+  it('are six, each built to a file of its own, and the Issue sheet is in no rail', () => {
     expect(manifest.addOn.hostApi).toBe(2);
     expect(pages.map((page) => `${page.ref} ${page.client} ${page.nav === undefined ? 'unlisted' : `${page.nav.group} ${String(page.nav.order)}`}${page.detail === true ? ' detail' : ''}`)).toEqual([
       'offers-discounts dist/pages/discounts.js offers 10 detail',
+      'offers-points dist/pages/points.js offers 46',
+      'offers-members dist/pages/members.js offers 47 detail',
       'offers-look-up dist/pages/look-up.js offers 50',
       'offers-issue dist/pages/issue.js unlisted',
       'offers-rules dist/pages/rules.js offers-setup 100',
@@ -749,5 +786,48 @@ describe('printed gift cards', () => {
     expect(columnOf('card_activations', 'paid_by')).toMatchObject({ enum: ['cash', 'card', 'other'], default: 'cash' });
     // The code typed goes to the ledger too, which checks it is the card's.
     expect(tableOf('card_activations').postings).toEqual([{ id: 'activate', into: { addOn: 'offers', ledger: 'value', action: 'activate' }, post: { on: { create: true } }, map: { card: 'card_id', code: 'card_code', reason: 'note' } }]);
+  });
+});
+
+describe('the ledger of points', () => {
+  const points = ledgers[1]!;
+
+  it('is six actions with receipts of the same book, and no save waits for it to be told no', () => {
+    expect(points).toMatchObject({ id: 'points', receipts: 'postings' });
+    expect(Object.keys(points.actions)).toEqual(['points-earn', 'points-return', 'points-join', 'points-swap', 'points-close', 'points-merge', 'points-wipe']);
+    for (const [name, action] of Object.entries(points.actions)) {
+      expect(action.reads.length, name).toBeLessThanOrEqual(6);
+      for (const ref of action.writes ?? []) expect(Object.keys(points.writes), `${name} → ${ref}`).toContain(ref);
+      for (const lock of action.locks) expect(action.reads.map((read) => read.as), `${name} locks ${lock.read}`).toContain(lock.read);
+    }
+  });
+
+  it('every act on somebody\'s points locks the member first: two at once are one after the other', () => {
+    for (const [name, action] of Object.entries(points.actions)) expect(action.locks[0], name).toMatchObject({ table: 'points_members', column: name === 'points-wipe' ? 'member_id' : 'id' });
+  });
+
+  it('writes no balance: what a member, a lot and a level have is counted from the rows', () => {
+    for (const [ref, scope] of Object.entries(points.writes)) {
+      const counted = tableOf(ref).columns.filter((column) => column.rules?.['rollup'] !== undefined || decided(column)).map((column) => column.ref);
+      for (const name of [...(scope.insert ?? []), ...(scope.update?.set ?? [])]) {
+        expect(tableOf(ref).columns.map((column) => column.ref), `${ref}.${name}`).toContain(name);
+        expect(counted, `${ref}.${name}`).not.toContain(name);
+      }
+      if (scope.insert !== undefined) expect(columnOf(ref, 'receipt_id'), ref).toMatchObject({ type: 'fk', references: 'postings', nullable: true });
+    }
+    expect(rollupOf('points_members', 'balance')).toEqual({ from: 'points_entries', via: 'member_id', sum: 'points' });
+    expect(rollupOf('points_members', 'ever')).toEqual({ from: 'points_entries', via: 'member_id', sum: 'counts' });
+    expect(rollupOf('points_lots', 'points_left')).toEqual({ from: 'points_entries', via: 'lot_id', sum: 'points' });
+    // No entry is ever written over but to follow a member who was joined to another.
+    expect(points.writes['points_entries']!.update).toEqual({ by: ['id'], set: ['member_id', 'lot_id'] });
+  });
+
+  it('a member is personal data in one spelling, and the lots keep only what a mail needs', () => {
+    expect(columnOf('points_members', 'email').rules).toMatchObject({ personal: true, normalize: 'email' });
+    expect(columnOf('points_members', 'member_key').rules).toEqual({ customerKey: { of: 'email' } });
+    for (const ref of ['name', 'mobile']) expect(columnOf('points_members', ref).rules, ref).toMatchObject({ personal: true });
+    for (const ref of ['email', 'name', 'mobile', 'proof']) expect(columnOf('points_actions', ref).rules, ref).toMatchObject({ personal: true });
+    // What was bought is not kept: an entry has the order\'s number and its sum, no name and no address.
+    expect(tableOf('points_entries').columns.filter((column) => column.rules?.['personal'] === true)).toEqual([]);
   });
 });

@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.14",
+    "minAdminiumVersion": "0.4.17",
     "requires": []
   },
   "capabilities": [],
@@ -170,6 +170,113 @@
             "ref": "cards_paused",
             "type": "bool",
             "default": false
+          },
+          {
+            "ref": "points_state",
+            "type": "enum",
+            "enum": [
+              "off",
+              "on",
+              "ending"
+            ],
+            "default": "off"
+          },
+          {
+            "ref": "points_by",
+            "type": "enum",
+            "enum": [
+              "money",
+              "order"
+            ],
+            "default": "money"
+          },
+          {
+            "ref": "points_each",
+            "type": "decimal",
+            "scale": 2,
+            "default": 1,
+            "rules": {
+              "validation": {
+                "min": 0.01,
+                "max": 10000
+              }
+            }
+          },
+          {
+            "ref": "points_from",
+            "type": "money",
+            "scale": "currency",
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "points_months",
+            "type": "int",
+            "default": 36,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 120
+              }
+            }
+          },
+          {
+            "ref": "points_months_before",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 120
+              }
+            }
+          },
+          {
+            "ref": "points_months_since",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "points_warn_days",
+            "type": "int",
+            "default": 30,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 90
+              }
+            }
+          },
+          {
+            "ref": "points_terms",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "ref": "points_terms_version",
+            "type": "text",
+            "maxLength": 30,
+            "nullable": true
+          },
+          {
+            "ref": "points_since",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "points_programme",
+            "type": "int",
+            "default": 1,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 1
+              }
+            }
           }
         ]
       },
@@ -242,7 +349,8 @@
               "validation": {
                 "format": "email"
               }
-            }
+            },
+            "nullable": true
           },
           {
             "ref": "member_key",
@@ -271,12 +379,42 @@
             }
           },
           {
+            "ref": "stays",
+            "type": "enum",
+            "enum": [
+              "no",
+              "yes"
+            ],
+            "default": "no"
+          },
+          {
+            "ref": "forgotten",
+            "type": "bool",
+            "default": false
+          },
+          {
             "ref": "receipt_id",
             "type": "fk",
             "references": "postings",
             "nullable": true
           }
-        ]
+        ],
+        "holders": {
+          "live": {
+            "status": "stays",
+            "open": [
+              "yes"
+            ],
+            "left": "held"
+          },
+          "people": [
+            {
+              "email": "email",
+              "key": "member_key",
+              "forgotten": "forgotten"
+            }
+          ]
+        }
       },
       {
         "ref": "reasons",
@@ -1669,12 +1807,103 @@
             "ref": "own_reminders",
             "type": "bool",
             "default": false
+          },
+          {
+            "ref": "min_spend",
+            "type": "money",
+            "scale": "currency",
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "not_alone",
+            "type": "bool",
+            "nullable": true
+          },
+          {
+            "ref": "points_member_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true
+          },
+          {
+            "ref": "points_reward_id",
+            "type": "fk",
+            "references": "points_rewards",
+            "nullable": true
+          },
+          {
+            "ref": "points_spent",
+            "type": "int",
+            "nullable": true
+          },
+          {
+            "ref": "points_lots",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "ref": "points_owing",
+            "type": "bool",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "points_member_id",
+                "from": "left_owing",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "points_below",
+            "type": "bool",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "points_member_id",
+                "from": "below",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "uses_kept",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "points_member_id"
+                  },
+                  {
+                    "coalesce": [
+                      "uses_left",
+                      "uses_total"
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
           }
         ],
         "indexes": [
           [
             "sale_table",
             "sale_row"
+          ],
+          [
+            "points_member_id"
+          ],
+          [
+            "points_reward_id"
           ]
         ],
         "holders": {
@@ -1683,7 +1912,7 @@
             "open": [
               "issued"
             ],
-            "left": "uses_left",
+            "left": "uses_kept",
             "until": "expires_on"
           },
           "people": [
@@ -3165,6 +3394,18 @@
           ],
           [
             "voucher_id"
+          ],
+          [
+            "member_id"
+          ],
+          [
+            "lot_id"
+          ],
+          [
+            "lot_member_id"
+          ],
+          [
+            "reward_member_id"
           ]
         ],
         "columns": [
@@ -3186,7 +3427,10 @@
               "voucher",
               "voucher_again",
               "pack_low",
-              "pack_ends"
+              "pack_ends",
+              "points_welcome",
+              "points_ending",
+              "points_used"
             ]
           },
           {
@@ -3254,6 +3498,1254 @@
             "type": "fk",
             "references": "vouchers",
             "nullable": true
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true
+          },
+          {
+            "ref": "lot_id",
+            "type": "fk",
+            "references": "points_lots",
+            "nullable": true
+          },
+          {
+            "ref": "lot_member_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "lot_id",
+                "from": "member_id",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "reward_member_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "voucher_id",
+                "from": "points_member_id",
+                "mode": "default"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "points_rewards",
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80
+          },
+          {
+            "ref": "points",
+            "type": "int",
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 1000000
+              }
+            }
+          },
+          {
+            "ref": "worth",
+            "type": "enum",
+            "enum": [
+              "amount",
+              "thing"
+            ],
+            "default": "amount"
+          },
+          {
+            "ref": "value",
+            "type": "money",
+            "scale": "currency",
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "worth",
+                "in": [
+                  "amount"
+                ]
+              },
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "what",
+            "type": "enum",
+            "enum": [
+              "item",
+              "category",
+              "type",
+              "tag"
+            ],
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "worth",
+                "in": [
+                  "thing"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "default": "",
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "default": ""
+          },
+          {
+            "ref": "app",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true
+          },
+          {
+            "ref": "min_spend",
+            "type": "money",
+            "scale": "currency",
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "not_alone",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "valid_days",
+            "type": "int",
+            "default": 30,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 365
+              }
+            }
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "ref": "position",
+            "type": "int",
+            "default": 0
+          },
+          {
+            "ref": "swapped",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "vouchers",
+                "via": "points_reward_id",
+                "count": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "points_levels",
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "programme",
+            "type": "int",
+            "default": 1,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 1
+              }
+            }
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 40
+          },
+          {
+            "ref": "from_points",
+            "type": "int",
+            "nullable": true,
+            "unique": true,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 1000000000
+              }
+            }
+          },
+          {
+            "ref": "group_id",
+            "type": "fk",
+            "references": "groups",
+            "nullable": true
+          },
+          {
+            "ref": "position",
+            "type": "int",
+            "default": 0
+          },
+          {
+            "ref": "members",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "points_members",
+                "via": "level_id",
+                "count": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "points_members",
+        "keyField": "name",
+        "unique": [
+          [
+            "old_table",
+            "old_row"
+          ]
+        ],
+        "indexes": [
+          [
+            "state",
+            "last_at"
+          ],
+          [
+            "merged_into"
+          ]
+        ],
+        "holders": {
+          "live": {
+            "status": "stays",
+            "open": [
+              "yes"
+            ],
+            "left": "balance"
+          },
+          "people": [
+            {
+              "email": "email",
+              "name": "name",
+              "phone": "mobile",
+              "key": "member_key",
+              "forgotten": "forgotten"
+            },
+            {
+              "email": "address_too",
+              "key": "address_key",
+              "forgotten": "forgotten"
+            }
+          ]
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "email",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "unique": true,
+            "rules": {
+              "personal": true,
+              "normalize": "email",
+              "validation": {
+                "format": "email"
+              }
+            }
+          },
+          {
+            "ref": "mobile",
+            "type": "text",
+            "maxLength": 24,
+            "nullable": true,
+            "unique": true,
+            "rules": {
+              "personal": true,
+              "normalize": "trim"
+            }
+          },
+          {
+            "ref": "member_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "rules": {
+              "customerKey": {
+                "of": "email"
+              }
+            }
+          },
+          {
+            "ref": "address_too",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "normalize": "email"
+            }
+          },
+          {
+            "ref": "address_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "rules": {
+              "customerKey": {
+                "of": "address_too"
+              }
+            }
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "plainText": true
+            }
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 12,
+            "nullable": true
+          },
+          {
+            "ref": "merged_into",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "active",
+              "left"
+            ],
+            "default": "active"
+          },
+          {
+            "ref": "joined_at",
+            "type": "timestamptz"
+          },
+          {
+            "ref": "joined_in",
+            "type": "text",
+            "maxLength": 40
+          },
+          {
+            "ref": "joined_by",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "ref": "terms_version",
+            "type": "text",
+            "maxLength": 30
+          },
+          {
+            "ref": "left_at",
+            "type": "timestamptz",
+            "nullable": true
+          },
+          {
+            "ref": "left_owing",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "below",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "old_table",
+            "type": "text",
+            "maxLength": 96,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "old_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true
+          },
+          {
+            "ref": "old_number",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true
+          },
+          {
+            "ref": "balance",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "points_entries",
+                "via": "member_id",
+                "sum": "points"
+              }
+            }
+          },
+          {
+            "ref": "ever",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "points_entries",
+                "via": "member_id",
+                "sum": "counts"
+              }
+            }
+          },
+          {
+            "ref": "level_id",
+            "type": "fk",
+            "references": "points_levels",
+            "nullable": true
+          },
+          {
+            "ref": "group_id",
+            "type": "fk",
+            "references": "groups",
+            "nullable": true
+          },
+          {
+            "ref": "last_at",
+            "type": "timestamptz",
+            "nullable": true
+          },
+          {
+            "ref": "last_app",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true
+          },
+          {
+            "ref": "day_orders",
+            "type": "text",
+            "maxLength": 20,
+            "nullable": true
+          },
+          {
+            "ref": "many_on",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "many_orders",
+            "type": "int",
+            "nullable": true
+          },
+          {
+            "ref": "stays",
+            "type": "enum",
+            "enum": [
+              "no",
+              "yes"
+            ],
+            "default": "no"
+          },
+          {
+            "ref": "forgotten",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "postings",
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "points_lots",
+        "indexes": [
+          [
+            "state",
+            "ends_on"
+          ]
+        ],
+        "unique": [
+          [
+            "member_id",
+            "month"
+          ]
+        ],
+        "holders": {
+          "live": {
+            "status": "stays",
+            "open": [
+              "yes"
+            ],
+            "left": "points_left"
+          },
+          "people": [
+            {
+              "email": "email",
+              "key": "email_key",
+              "forgotten": "forgotten"
+            }
+          ]
+        },
+        "states": {
+          "column": "state",
+          "initial": "open",
+          "moves": {
+            "open": [
+              {
+                "to": "ended",
+                "roles": [
+                  "manager"
+                ]
+              }
+            ],
+            "ended": [
+              {
+                "to": "open",
+                "planned": true
+              }
+            ]
+          },
+          "timed": [
+            {
+              "from": "open",
+              "to": "ended",
+              "at": {
+                "column": "ends_on",
+                "time": "00:00",
+                "plus": {
+                  "days": 1
+                }
+              }
+            }
+          ]
+        },
+        "postings": [
+          {
+            "id": "points-end",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-close"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "ended"
+                ]
+              }
+            },
+            "map": {
+              "kind": {
+                "value": "end"
+              },
+              "member": "member_id"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "points_members"
+          },
+          {
+            "ref": "month",
+            "type": "text",
+            "maxLength": 14
+          },
+          {
+            "ref": "email",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "copy": {
+                "via": "member_id",
+                "from": "email",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "email_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "rules": {
+              "customerKey": {
+                "of": "email"
+              }
+            }
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 12,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "member_id",
+                "from": "language",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "ends_on",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "remind_on",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "ended",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "points_entries",
+                "via": "lot_id",
+                "sum": "points",
+                "where": {
+                  "column": "kind",
+                  "eq": "end"
+                }
+              }
+            }
+          },
+          {
+            "ref": "points_left",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "points_entries",
+                "via": "lot_id",
+                "sum": "points"
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "open",
+              "ended"
+            ],
+            "default": "open"
+          },
+          {
+            "ref": "stays",
+            "type": "enum",
+            "enum": [
+              "no",
+              "yes"
+            ],
+            "default": "no"
+          },
+          {
+            "ref": "forgotten",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "postings",
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "points_entries",
+        "indexes": [
+          [
+            "source_table",
+            "source_row"
+          ],
+          [
+            "member_id",
+            "at"
+          ],
+          [
+            "lot_id"
+          ],
+          [
+            "voucher_id"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true
+          },
+          {
+            "ref": "lot_id",
+            "type": "fk",
+            "references": "points_lots",
+            "nullable": true
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "earn",
+              "return",
+              "swap",
+              "undo",
+              "adjust",
+              "end",
+              "bring",
+              "leave"
+            ]
+          },
+          {
+            "ref": "points",
+            "type": "int"
+          },
+          {
+            "ref": "counts",
+            "type": "int",
+            "default": 0
+          },
+          {
+            "ref": "base",
+            "type": "decimal",
+            "scale": 4,
+            "nullable": true
+          },
+          {
+            "ref": "rate",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true
+          },
+          {
+            "ref": "per",
+            "type": "enum",
+            "enum": [
+              "money",
+              "order"
+            ],
+            "nullable": true
+          },
+          {
+            "ref": "app",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 96,
+            "default": "",
+            "rules": {
+              "tableRef": true
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "default": ""
+          },
+          {
+            "ref": "source_label",
+            "type": "text",
+            "maxLength": 80,
+            "nullable": true
+          },
+          {
+            "ref": "voucher_id",
+            "type": "fk",
+            "references": "vouchers",
+            "nullable": true
+          },
+          {
+            "ref": "reason",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz"
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "postings",
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "points_actions",
+        "indexes": [
+          [
+            "member_id"
+          ]
+        ],
+        "postings": [
+          {
+            "id": "points-join",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-join"
+            },
+            "only": {
+              "column": "kind",
+              "eq": "join"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "email": "email",
+              "mobile": "mobile",
+              "name": "name",
+              "language": "language",
+              "app": "app",
+              "by": "by"
+            }
+          },
+          {
+            "id": "points-swap",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-swap"
+            },
+            "only": {
+              "column": "kind",
+              "in": [
+                "swap",
+                "undo"
+              ]
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "kind": "kind",
+              "member": "member_id",
+              "email": "email",
+              "proof": "proof",
+              "reward": "reward_id",
+              "voucher": "voucher_id",
+              "app": "app",
+              "label": "label"
+            }
+          },
+          {
+            "id": "points-leave",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-close"
+            },
+            "only": {
+              "column": "kind",
+              "eq": "leave"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "kind": {
+                "value": "leave"
+              },
+              "member": "member_id",
+              "email": "email",
+              "app": "app"
+            }
+          },
+          {
+            "id": "points-merge",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-merge"
+            },
+            "only": {
+              "column": "kind",
+              "eq": "merge"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "member": "member_id",
+              "other": "other_id"
+            }
+          },
+          {
+            "id": "points-wipe",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-wipe"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "asked": "id"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "join",
+              "swap",
+              "undo",
+              "leave",
+              "merge"
+            ]
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "kind",
+                "in": [
+                  "merge"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "other_id",
+            "type": "fk",
+            "references": "points_members",
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "kind",
+                "in": [
+                  "merge"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "email",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "normalize": "email",
+              "validation": {
+                "format": "email"
+              }
+            }
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "plainText": true
+            }
+          },
+          {
+            "ref": "mobile",
+            "type": "text",
+            "maxLength": 24,
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "normalize": "trim"
+            }
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 12,
+            "nullable": true
+          },
+          {
+            "ref": "proof",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "reward_id",
+            "type": "fk",
+            "references": "points_rewards",
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "kind",
+                "in": [
+                  "swap"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "voucher_id",
+            "type": "fk",
+            "references": "vouchers",
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "kind",
+                "in": [
+                  "undo"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "app",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true
+          },
+          {
+            "ref": "label",
+            "type": "text",
+            "maxLength": 80,
+            "nullable": true
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "unique": true
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "postings",
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "points_adjustments",
+        "indexes": [
+          [
+            "member_id"
+          ]
+        ],
+        "postings": [
+          {
+            "id": "points-adjust",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-close"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "kind": {
+                "value": "adjust"
+              },
+              "member": "member_id",
+              "points": "points",
+              "reason": "reason"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "member_id",
+            "type": "fk",
+            "references": "points_members"
+          },
+          {
+            "ref": "points",
+            "type": "int",
+            "rules": {
+              "validation": {
+                "min": -1000000,
+                "max": 1000000
+              }
+            }
+          },
+          {
+            "ref": "reason",
+            "type": "text",
+            "maxLength": 200
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
           }
         ]
       }
@@ -3318,6 +4810,20 @@
         "table:@ceilings:update",
         "table:@messages:read",
         "table:@messages:update",
+        "table:@points_rewards:read",
+        "table:@points_rewards:create",
+        "table:@points_rewards:update",
+        "table:@points_levels:read",
+        "table:@points_levels:create",
+        "table:@points_levels:update",
+        "table:@points_members:read",
+        "table:@points_members:read_pii",
+        "table:@points_lots:read",
+        "table:@points_entries:read",
+        "table:@points_actions:read",
+        "table:@points_actions:create",
+        "table:@points_adjustments:read",
+        "table:@points_adjustments:create",
         "page:@offers-overview:view",
         "page:@offers-discounts:view",
         "page:@offers-codes:view",
@@ -3325,6 +4831,8 @@
         "page:@offers-voucher-batches:view",
         "page:@offers-gift-cards:view",
         "page:@offers-card-batches:view",
+        "page:@offers-points:view",
+        "page:@offers-members:view",
         "page:@offers-look-up:view",
         "page:@offers-issue:view",
         "page:@offers-activity:view",
@@ -3350,7 +4858,18 @@
             "pack_ends_mail",
             "pack_ends_days",
             "from_name",
-            "tax_later"
+            "tax_later",
+            "points_state",
+            "points_by",
+            "points_each",
+            "points_from",
+            "points_months",
+            "points_months_before",
+            "points_months_since",
+            "points_warn_days",
+            "points_terms",
+            "points_terms_version",
+            "points_since"
           ]
         },
         "vouchers": {
@@ -3491,6 +5010,76 @@
             "group_id",
             "email"
           ]
+        },
+        "points_rewards": {
+          "creatable": [
+            "name",
+            "points",
+            "worth",
+            "value",
+            "what",
+            "source_table",
+            "source_row",
+            "app",
+            "min_spend",
+            "not_alone",
+            "valid_days",
+            "active",
+            "position"
+          ],
+          "writable": [
+            "name",
+            "points",
+            "worth",
+            "value",
+            "what",
+            "source_table",
+            "source_row",
+            "app",
+            "min_spend",
+            "not_alone",
+            "valid_days",
+            "active",
+            "position"
+          ]
+        },
+        "points_levels": {
+          "creatable": [
+            "name",
+            "from_points",
+            "group_id",
+            "position"
+          ],
+          "writable": [
+            "name",
+            "from_points",
+            "group_id",
+            "position"
+          ]
+        },
+        "points_actions": {
+          "creatable": [
+            "kind",
+            "member_id",
+            "email",
+            "name",
+            "mobile",
+            "language",
+            "proof",
+            "reward_id",
+            "voucher_id",
+            "app",
+            "label",
+            "client_key",
+            "other_id"
+          ]
+        },
+        "points_adjustments": {
+          "creatable": [
+            "member_id",
+            "points",
+            "reason"
+          ]
         }
       }
     },
@@ -3517,9 +5106,18 @@
         "table:@redemptions:read",
         "table:@applied:read",
         "table:@reasons:read",
+        "table:@points_rewards:read",
+        "table:@points_levels:read",
+        "table:@points_members:read",
+        "table:@points_members:read_pii",
+        "table:@points_lots:read",
+        "table:@points_entries:read",
+        "table:@points_actions:read",
+        "table:@points_actions:create",
         "page:@offers-overview:view",
         "page:@offers-vouchers:view",
         "page:@offers-gift-cards:view",
+        "page:@offers-members:view",
         "page:@offers-look-up:view",
         "page:@offers-issue:view",
         "page:@offers-activity:view",
@@ -3593,7 +5191,16 @@
             "only_at",
             "notify",
             "remind_on",
-            "own_reminders"
+            "own_reminders",
+            "min_spend",
+            "not_alone",
+            "points_member_id",
+            "points_reward_id",
+            "points_spent",
+            "points_lots",
+            "points_owing",
+            "points_below",
+            "uses_kept"
           ],
           "creatable": [
             "worth",
@@ -3676,6 +5283,92 @@
             "made",
             "unsold"
           ]
+        },
+        "points_members": {
+          "readable": [
+            "name",
+            "language",
+            "state",
+            "merged_into",
+            "forgotten",
+            "joined_at",
+            "joined_in",
+            "joined_by",
+            "terms_version",
+            "left_at",
+            "old_number",
+            "balance",
+            "ever",
+            "level_id",
+            "last_at",
+            "last_app",
+            "many_on",
+            "many_orders"
+          ]
+        },
+        "points_lots": {
+          "readable": [
+            "member_id",
+            "month",
+            "ends_on",
+            "remind_on",
+            "points_left",
+            "ended",
+            "state"
+          ]
+        },
+        "points_entries": {
+          "readable": [
+            "member_id",
+            "lot_id",
+            "kind",
+            "points",
+            "counts",
+            "base",
+            "rate",
+            "per",
+            "app",
+            "source_table",
+            "source_row",
+            "source_label",
+            "voucher_id",
+            "at"
+          ]
+        },
+        "points_actions": {
+          "readable": [
+            "kind",
+            "member_id",
+            "other_id",
+            "reward_id",
+            "voucher_id",
+            "app",
+            "label",
+            "by",
+            "at"
+          ],
+          "creatable": [
+            "kind",
+            "member_id",
+            "email",
+            "name",
+            "mobile",
+            "language",
+            "proof",
+            "reward_id",
+            "voucher_id",
+            "app",
+            "label",
+            "client_key"
+          ],
+          "creatableValues": {
+            "kind": [
+              "join",
+              "swap",
+              "undo",
+              "leave"
+            ]
+          }
         }
       }
     },
@@ -3701,6 +5394,12 @@
         "table:@reasons:read",
         "table:@ceilings:read",
         "table:@messages:read",
+        "table:@points_rewards:read",
+        "table:@points_levels:read",
+        "table:@points_members:read",
+        "table:@points_members:read_pii",
+        "table:@points_lots:read",
+        "table:@points_entries:read",
         "page:@offers-overview:view",
         "page:@offers-discounts:view",
         "page:@offers-codes:view",
@@ -3708,6 +5407,8 @@
         "page:@offers-voucher-batches:view",
         "page:@offers-gift-cards:view",
         "page:@offers-card-batches:view",
+        "page:@offers-points:view",
+        "page:@offers-members:view",
         "page:@offers-look-up:view",
         "page:@offers-activity:view",
         "page:@offers-uses:view"
@@ -3767,7 +5468,16 @@
             "only_at",
             "notify",
             "remind_on",
-            "own_reminders"
+            "own_reminders",
+            "min_spend",
+            "not_alone",
+            "points_member_id",
+            "points_reward_id",
+            "points_spent",
+            "points_lots",
+            "points_owing",
+            "points_below",
+            "uses_kept"
           ]
         },
         "card_ledger": {
@@ -3817,7 +5527,11 @@
             "skip_reason",
             "repeat_key",
             "card_id",
-            "voucher_id"
+            "voucher_id",
+            "member_id",
+            "lot_id",
+            "lot_member_id",
+            "reward_member_id"
           ]
         },
         "group_members": {
@@ -3837,6 +5551,57 @@
             "at",
             "made",
             "unsold"
+          ]
+        },
+        "points_members": {
+          "readable": [
+            "name",
+            "language",
+            "state",
+            "merged_into",
+            "forgotten",
+            "joined_at",
+            "joined_in",
+            "joined_by",
+            "terms_version",
+            "left_at",
+            "old_number",
+            "balance",
+            "ever",
+            "level_id",
+            "last_at",
+            "last_app",
+            "many_on",
+            "many_orders"
+          ]
+        },
+        "points_lots": {
+          "readable": [
+            "member_id",
+            "month",
+            "ends_on",
+            "remind_on",
+            "points_left",
+            "ended",
+            "state"
+          ]
+        },
+        "points_entries": {
+          "readable": [
+            "member_id",
+            "lot_id",
+            "kind",
+            "points",
+            "counts",
+            "base",
+            "rate",
+            "per",
+            "app",
+            "source_table",
+            "source_row",
+            "source_label",
+            "voucher_id",
+            "at"
           ]
         }
       }
@@ -4912,6 +6677,137 @@
                     }
                   ],
                   "limit": 6
+                }
+              }
+            },
+            {
+              "i": "points-out",
+              "widget": "kpi-stat-card",
+              "x": 0,
+              "y": 30,
+              "w": 6,
+              "h": 3,
+              "config": {
+                "title": "Points out there",
+                "titles": {
+                  "en-US": "Points out there",
+                  "de-DE": "Punkte im Umlauf",
+                  "fr-FR": "Points en circulation",
+                  "da-DK": "Point i omløb",
+                  "cs-CZ": "Body v oběhu",
+                  "ar-EG": "النقاط لدى الأعضاء",
+                  "zh-CN": "未使用的积分",
+                  "zh-TW": "未使用的點數"
+                },
+                "deltaMode": "none",
+                "showSparkline": false,
+                "metricFormat": "number",
+                "metricLabel": "with members who can still use them",
+                "metricLabels": {
+                  "en-US": "with members who can still use them",
+                  "de-DE": "bei Mitgliedern, die sie noch einlösen können",
+                  "fr-FR": "chez des membres qui peuvent encore les utiliser",
+                  "da-DK": "hos medlemmer, der stadig kan bruge dem",
+                  "cs-CZ": "u členů, kteří je ještě mohou uplatnit",
+                  "ar-EG": "لدى أعضاء ما زال بإمكانهم استخدامها",
+                  "zh-CN": "会员仍可使用",
+                  "zh-TW": "會員仍可使用"
+                },
+                "iconName": "award",
+                "href": "/add-ons/offers/offers-members",
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "points_members",
+                    "type": "table"
+                  },
+                  "shape": "metric+delta",
+                  "aggregations": [
+                    {
+                      "fn": "sum",
+                      "column": "balance",
+                      "alias": "points"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "column": "state",
+                      "op": "eq",
+                      "value": "active"
+                    },
+                    {
+                      "column": "forgotten",
+                      "op": "eq",
+                      "value": false
+                    },
+                    {
+                      "column": "balance",
+                      "op": "gt",
+                      "value": 0
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "i": "points-swapped",
+              "widget": "kpi-stat-card",
+              "x": 6,
+              "y": 30,
+              "w": 6,
+              "h": 3,
+              "config": {
+                "title": "Rewards not used yet",
+                "titles": {
+                  "en-US": "Rewards not used yet",
+                  "de-DE": "Prämien noch offen",
+                  "fr-FR": "Récompenses pas encore utilisées",
+                  "da-DK": "Belønninger, der ikke er brugt endnu",
+                  "cs-CZ": "Dosud nevyužité odměny",
+                  "ar-EG": "مكافآت لم تُستخدم بعد",
+                  "zh-CN": "尚未使用的奖励",
+                  "zh-TW": "尚未使用的獎勵"
+                },
+                "deltaMode": "none",
+                "showSparkline": false,
+                "metricFormat": "number",
+                "metricLabel": "vouchers swapped for points",
+                "metricLabels": {
+                  "en-US": "vouchers swapped for points",
+                  "de-DE": "für Punkte eingetauschte Gutscheine",
+                  "fr-FR": "bons échangés contre des points",
+                  "da-DK": "vouchere byttet for point",
+                  "cs-CZ": "poukazy vyměněné za body",
+                  "ar-EG": "قسائم مستبدلة بالنقاط",
+                  "zh-CN": "用积分兑换的代金券",
+                  "zh-TW": "用點數兌換的兌換券"
+                },
+                "iconName": "gift",
+                "href": "/add-ons/offers/offers-members",
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "vouchers",
+                    "type": "table"
+                  },
+                  "shape": "metric+delta",
+                  "aggregations": [
+                    {
+                      "fn": "count",
+                      "alias": "rewards"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "column": "points_member_id",
+                      "op": "not_null"
+                    },
+                    {
+                      "column": "status",
+                      "op": "eq",
+                      "value": "issued"
+                    }
+                  ]
                 }
               }
             }
@@ -6246,7 +8142,9 @@
         "usable_from",
         "only_at",
         "sale_table",
-        "sale_row"
+        "sale_row",
+        "min_spend",
+        "points_spent"
       ],
       "filters": [
         {
@@ -6289,6 +8187,134 @@
           "value": "active"
         }
       ]
+    },
+    {
+      "table": "points_actions",
+      "methods": [
+        "POST"
+      ],
+      "level": "verified",
+      "heldBy": {
+        "address": "email"
+      },
+      "writable": [
+        "kind",
+        "reward_id",
+        "voucher_id",
+        "name",
+        "language",
+        "client_key"
+      ],
+      "writableValues": {
+        "kind": [
+          "join",
+          "swap",
+          "undo",
+          "leave"
+        ]
+      },
+      "select": [
+        "id",
+        "kind"
+      ],
+      "appColumn": "app",
+      "clientKey": "client_key",
+      "requires": [
+        "client_key"
+      ],
+      "perPerson": {
+        "day": 20
+      }
+    },
+    {
+      "table": "points_members",
+      "methods": [
+        "GET"
+      ],
+      "level": "verified",
+      "heldBy": {
+        "address": "email"
+      },
+      "select": [
+        "id",
+        "balance",
+        "ever",
+        "level_id",
+        "joined_at",
+        "state"
+      ]
+    },
+    {
+      "table": "points_lots",
+      "methods": [
+        "GET"
+      ],
+      "level": "verified",
+      "visibleWith": {
+        "table": "points_members",
+        "via": "member_id"
+      },
+      "select": [
+        "id",
+        "month",
+        "ends_on",
+        "points_left",
+        "state"
+      ]
+    },
+    {
+      "table": "points_entries",
+      "methods": [
+        "GET"
+      ],
+      "level": "verified",
+      "visibleWith": {
+        "table": "points_members",
+        "via": "member_id"
+      },
+      "select": [
+        "id",
+        "at",
+        "kind",
+        "points",
+        "source_label",
+        "app"
+      ]
+    },
+    {
+      "table": "points_rewards",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "id",
+        "name",
+        "points",
+        "worth",
+        "value",
+        "min_spend",
+        "not_alone",
+        "valid_days",
+        "app"
+      ],
+      "filters": [
+        {
+          "column": "active",
+          "op": "eq",
+          "value": true
+        }
+      ]
+    },
+    {
+      "table": "points_levels",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "id",
+        "name",
+        "from_points"
+      ]
     }
   ],
   "outbox": {
@@ -6306,7 +8332,11 @@
     },
     "links": {
       "card": "card_id",
-      "voucher": "voucher_id"
+      "voucher": "voucher_id",
+      "member": "member_id",
+      "lot": "lot_id",
+      "lot_member": "lot_member_id",
+      "reward_member": "reward_member_id"
     },
     "recipient": {
       "via": "card_id",
@@ -6336,7 +8366,10 @@
       "voucher": "offers-voucher",
       "voucher_again": "offers-voucher",
       "pack_low": "offers-pack-low",
-      "pack_ends": "offers-pack-ends"
+      "pack_ends": "offers-pack-ends",
+      "points_welcome": "offers-points-welcome",
+      "points_ending": "offers-points-ending",
+      "points_used": "offers-points-used"
     },
     "producers": [
       {
@@ -6675,6 +8708,156 @@
           "name": "holder_name",
           "language": "language"
         }
+      },
+      {
+        "kind": "points_welcome",
+        "link": "member_id",
+        "onCreate": {
+          "table": "points_members",
+          "where": [
+            {
+              "column": "email",
+              "isNull": false
+            },
+            {
+              "column": "state",
+              "eq": "active"
+            }
+          ]
+        },
+        "recipient": {
+          "column": "email",
+          "name": "name",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "points_welcome",
+        "link": "member_id",
+        "onChange": {
+          "table": "points_members",
+          "columns": [
+            "email"
+          ],
+          "changed": true,
+          "where": [
+            {
+              "column": "email",
+              "isNull": false
+            },
+            {
+              "column": "state",
+              "eq": "active"
+            },
+            {
+              "column": "merged_into",
+              "isNull": true
+            }
+          ]
+        },
+        "recipient": {
+          "column": "email",
+          "name": "name",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "points_ending",
+        "link": "lot_id",
+        "onCreate": {
+          "table": "points_lots",
+          "where": {
+            "column": "remind_on",
+            "isNull": false
+          }
+        },
+        "due": {
+          "date": "remind_on",
+          "days": 0,
+          "at": "09:00"
+        },
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "ended"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "points_left",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "recipient": {
+          "column": "email",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "points_ending",
+        "link": "lot_id",
+        "onChange": {
+          "table": "points_lots",
+          "columns": [
+            "remind_on"
+          ],
+          "changed": true,
+          "where": {
+            "column": "remind_on",
+            "isNull": false
+          }
+        },
+        "due": {
+          "date": "remind_on",
+          "days": 0,
+          "at": "09:00"
+        },
+        "dropWhen": [
+          {
+            "column": "state",
+            "in": [
+              "ended"
+            ],
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "points_left",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "recipient": {
+          "column": "email",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "points_used",
+        "link": "voucher_id",
+        "onCreate": {
+          "table": "vouchers",
+          "where": [
+            {
+              "column": "holder_email",
+              "isNull": false
+            },
+            {
+              "column": "points_member_id",
+              "isNull": false
+            },
+            {
+              "column": "quiet",
+              "eq": true
+            }
+          ]
+        },
+        "recipient": {
+          "column": "holder_email",
+          "name": "holder_name",
+          "language": "language"
+        }
       }
     ],
     "classes": {
@@ -6687,7 +8870,10 @@
       "voucher": "service",
       "voucher_again": "service",
       "pack_low": "service",
-      "pack_ends": "service"
+      "pack_ends": "service",
+      "points_welcome": "service",
+      "points_ending": "service",
+      "points_used": "service"
     }
   },
   "emailTemplates": [
@@ -9712,6 +11898,795 @@
           "footer": "{{appName}}"
         }
       }
+    },
+    {
+      "key": "offers-points-welcome",
+      "name": {
+        "en-US": "Points: welcome",
+        "de-DE": "Punkte: Willkommen",
+        "fr-FR": "Points : bienvenue",
+        "da-DK": "Point: velkommen",
+        "cs-CZ": "Body: vítejte",
+        "ar-EG": "النقاط: ترحيب",
+        "zh-CN": "积分：欢迎",
+        "zh-TW": "點數：歡迎"
+      },
+      "vars": [
+        "member.joined_at",
+        "member.joined_by",
+        "practice.points_terms"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "You are in the points program of {{appName}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "You are in"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You said yes on {{member.joined_at}}. From now on your finished orders earn points, and you can swap them for rewards."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "These are the terms you said yes to:",
+                "onlyWith": "practice.points_terms"
+              }
+            },
+            {
+              "block": "email.quote",
+              "data": {
+                "text": "{{practice.points_terms}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Not you, or you do not want this any more? Tell our staff, and your name, number and address are deleted from the program."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "Sie sind im Punkteprogramm von {{appName}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Sie sind dabei"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Sie haben am {{member.joined_at}} Ja gesagt. Ab jetzt sammeln Ihre abgeschlossenen Bestellungen Punkte, und Sie können sie gegen Prämien eintauschen."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Das sind die Bedingungen, zu denen Sie Ja gesagt haben:",
+                "onlyWith": "practice.points_terms"
+              }
+            },
+            {
+              "block": "email.quote",
+              "data": {
+                "text": "{{practice.points_terms}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Das waren nicht Sie, oder Sie möchten nicht mehr? Sagen Sie es unserem Team, dann löschen wir Name, Nummer und Adresse aus dem Programm."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "Vous êtes dans le programme de points de {{appName}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "C’est fait, vous y êtes"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Vous avez dit oui le {{member.joined_at}}. Désormais, vos commandes terminées rapportent des points que vous pouvez échanger contre des récompenses."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Voici les conditions que vous avez acceptées :",
+                "onlyWith": "practice.points_terms"
+              }
+            },
+            {
+              "block": "email.quote",
+              "data": {
+                "text": "{{practice.points_terms}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ce n’est pas vous, ou vous ne le souhaitez plus ? Dites-le à notre équipe : votre nom, votre numéro et votre adresse seront supprimés du programme."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "Du er med i pointprogrammet hos {{appName}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Du er med"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Du sagde ja den {{member.joined_at}}. Fra nu af giver dine afsluttede ordrer point, som du kan bytte til belønninger."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Her er de vilkår, du sagde ja til:",
+                "onlyWith": "practice.points_terms"
+              }
+            },
+            {
+              "block": "email.quote",
+              "data": {
+                "text": "{{practice.points_terms}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Var det ikke dig, eller vil du ikke være med længere? Sig det til personalet, så slettes dit navn, nummer og din adresse fra programmet."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "Jste v bodovém programu {{appName}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "Jste členem"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Souhlasili jste {{member.joined_at}}. Od teď vám dokončené objednávky přinášejí body, které můžete vyměnit za odměny."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Toto jsou podmínky, se kterými jste souhlasili:",
+                "onlyWith": "practice.points_terms"
+              }
+            },
+            {
+              "block": "email.quote",
+              "data": {
+                "text": "{{practice.points_terms}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nejste to vy, nebo už nechcete být členem? Řekněte to našemu personálu a vaše jméno, číslo i adresa budou z programu smazány."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "أنت الآن في برنامج نقاط {{appName}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "تم انضمامك"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "وافقت في {{member.joined_at}}. من الآن تكسب طلباتك المكتملة نقاطًا يمكنك استبدالها بمكافآت."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "هذه هي الشروط التي وافقت عليها:",
+                "onlyWith": "practice.points_terms"
+              }
+            },
+            {
+              "block": "email.quote",
+              "data": {
+                "text": "{{practice.points_terms}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لست أنت، أو لم تعد ترغب في ذلك؟ أخبر فريقنا وسنحذف اسمك ورقمك وعنوانك من البرنامج."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "您已加入{{appName}}的积分计划",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您已加入"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "您于{{member.joined_at}}同意加入。从现在起，已完成的订单会获得积分，可用来兑换奖励。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "以下是您同意的条款：",
+                "onlyWith": "practice.points_terms"
+              }
+            },
+            {
+              "block": "email.quote",
+              "data": {
+                "text": "{{practice.points_terms}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不是您本人，或不想继续参加？请告诉我们的员工，您的姓名、号码和地址会从计划中删除。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "您已加入{{appName}}的點數計畫",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "您已加入"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "您於{{member.joined_at}}同意加入。從現在起，已完成的訂單會獲得點數，可用來兌換獎勵。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "以下是您同意的條款：",
+                "onlyWith": "practice.points_terms"
+              }
+            },
+            {
+              "block": "email.quote",
+              "data": {
+                "text": "{{practice.points_terms}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不是您本人，或不想繼續參加？請告訴我們的員工，您的姓名、號碼和地址會從計畫中刪除。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "offers-points-ending",
+      "name": {
+        "en-US": "Points: about to end",
+        "de-DE": "Punkte: enden bald",
+        "fr-FR": "Points : bientôt expirés",
+        "da-DK": "Point: udløber snart",
+        "cs-CZ": "Body: brzy skončí",
+        "ar-EG": "النقاط: قاربت على الانتهاء",
+        "zh-CN": "积分：即将到期",
+        "zh-TW": "點數：即將到期"
+      },
+      "vars": [
+        "lot.points_left",
+        "lot.ends_on"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "{{lot.points_left}} points end on {{lot.ends_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{lot.points_left}} points end on {{lot.ends_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "You can swap them for a reward at {{appName}} until then."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Not you, or you do not want this any more? Tell our staff, and your name, number and address are deleted from the program."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "{{lot.points_left}} Punkte enden am {{lot.ends_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{lot.points_left}} Punkte enden am {{lot.ends_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Bis dahin können Sie sie bei {{appName}} gegen eine Prämie eintauschen."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Das waren nicht Sie, oder Sie möchten nicht mehr? Sagen Sie es unserem Team, dann löschen wir Name, Nummer und Adresse aus dem Programm."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "{{lot.points_left}} points prennent fin le {{lot.ends_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{lot.points_left}} points prennent fin le {{lot.ends_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "D’ici là, vous pouvez les échanger contre une récompense chez {{appName}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ce n’est pas vous, ou vous ne le souhaitez plus ? Dites-le à notre équipe : votre nom, votre numéro et votre adresse seront supprimés du programme."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "{{lot.points_left}} point udløber den {{lot.ends_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{lot.points_left}} point udløber den {{lot.ends_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Indtil da kan du bytte dem til en belønning hos {{appName}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Var det ikke dig, eller vil du ikke være med længere? Sig det til personalet, så slettes dit navn, nummer og din adresse fra programmet."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "{{lot.points_left}} bodů končí {{lot.ends_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{lot.points_left}} bodů končí {{lot.ends_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Do té doby je můžete u {{appName}} vyměnit za odměnu."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nejste to vy, nebo už nechcete být členem? Řekněte to našemu personálu a vaše jméno, číslo i adresa budou z programu smazány."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "تنتهي {{lot.points_left}} نقطة في {{lot.ends_on}}",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "تنتهي {{lot.points_left}} نقطة في {{lot.ends_on}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "يمكنك حتى ذلك الحين استبدالها بمكافأة لدى {{appName}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لست أنت، أو لم تعد ترغب في ذلك؟ أخبر فريقنا وسنحذف اسمك ورقمك وعنوانك من البرنامج."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "{{lot.points_left}}积分将于{{lot.ends_on}}到期",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{lot.points_left}}积分将于{{lot.ends_on}}到期"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在此之前，您可以在{{appName}}用它们兑换奖励。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不是您本人，或不想继续参加？请告诉我们的员工，您的姓名、号码和地址会从计划中删除。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "{{lot.points_left}}點將於{{lot.ends_on}}到期",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{lot.points_left}}點將於{{lot.ends_on}}到期"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "在此之前，您可以在{{appName}}用它們兌換獎勵。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不是您本人，或不想繼續參加？請告訴我們的員工，您的姓名、號碼和地址會從計畫中刪除。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
+    },
+    {
+      "key": "offers-points-used",
+      "name": {
+        "en-US": "Points: used at the till",
+        "de-DE": "Punkte: an der Kasse eingelöst",
+        "fr-FR": "Points : utilisés en caisse",
+        "da-DK": "Point: brugt ved kassen",
+        "cs-CZ": "Body: použité u pokladny",
+        "ar-EG": "النقاط: استُخدمت عند الصندوق",
+        "zh-CN": "积分：在收银台使用",
+        "zh-TW": "點數：在收銀台使用"
+      },
+      "vars": [
+        "voucher.points_spent",
+        "voucher.public_name",
+        "voucher.issued_at",
+        "voucher.issued_by",
+        "voucher.expires_on"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "{{voucher.points_spent}} points were used at the till",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.points_spent}} points were used at the till"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{voucher.public_name}}, {{voucher.issued_at}}, with {{voucher.issued_by}}. If you have not used it yet, it is good until {{voucher.expires_on}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Not you? Tell us, and we look at it."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Not you, or you do not want this any more? Tell our staff, and your name, number and address are deleted from the program."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "de-DE": {
+          "subject": "{{voucher.points_spent}} Punkte wurden an der Kasse eingelöst",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.points_spent}} Punkte wurden an der Kasse eingelöst"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{voucher.public_name}}, {{voucher.issued_at}}, bei {{voucher.issued_by}}. Falls noch nicht eingelöst, gilt der Gutschein bis {{voucher.expires_on}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Das waren nicht Sie? Sagen Sie es uns, wir sehen nach."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Das waren nicht Sie, oder Sie möchten nicht mehr? Sagen Sie es unserem Team, dann löschen wir Name, Nummer und Adresse aus dem Programm."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "fr-FR": {
+          "subject": "{{voucher.points_spent}} points ont été utilisés en caisse",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.points_spent}} points ont été utilisés en caisse"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{voucher.public_name}}, {{voucher.issued_at}}, avec {{voucher.issued_by}}. S’il n’est pas encore utilisé, il est valable jusqu’au {{voucher.expires_on}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ce n’était pas vous ? Dites-le-nous, nous vérifierons."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Ce n’est pas vous, ou vous ne le souhaitez plus ? Dites-le à notre équipe : votre nom, votre numéro et votre adresse seront supprimés du programme."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "da-DK": {
+          "subject": "{{voucher.points_spent}} point blev brugt ved kassen",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.points_spent}} point blev brugt ved kassen"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{voucher.public_name}}, {{voucher.issued_at}}, hos {{voucher.issued_by}}. Er den ikke brugt endnu, gælder den til {{voucher.expires_on}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Var det ikke dig? Sig det til os, så ser vi på det."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Var det ikke dig, eller vil du ikke være med længere? Sig det til personalet, så slettes dit navn, nummer og din adresse fra programmet."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "cs-CZ": {
+          "subject": "{{voucher.points_spent}} bodů bylo použito u pokladny",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "{{voucher.points_spent}} bodů bylo použito u pokladny"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{voucher.public_name}}, {{voucher.issued_at}}, obsluha {{voucher.issued_by}}. Pokud ještě není využitá, platí do {{voucher.expires_on}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nebyli jste to vy? Řekněte nám to a prověříme to."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "Nejste to vy, nebo už nechcete být členem? Řekněte to našemu personálu a vaše jméno, číslo i adresa budou z programu smazány."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "ar-EG": {
+          "subject": "استُخدمت {{voucher.points_spent}} نقطة عند الصندوق",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "استُخدمت {{voucher.points_spent}} نقطة عند الصندوق"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{voucher.public_name}}، {{voucher.issued_at}}، مع {{voucher.issued_by}}. إن لم تُستخدم بعد فهي صالحة حتى {{voucher.expires_on}}."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لم تكن أنت؟ أخبرنا وسنتحقق من ذلك."
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "لست أنت، أو لم تعد ترغب في ذلك؟ أخبر فريقنا وسنحذف اسمك ورقمك وعنوانك من البرنامج."
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-CN": {
+          "subject": "已在收银台使用{{voucher.points_spent}}积分",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "已在收银台使用{{voucher.points_spent}}积分"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{voucher.public_name}}，{{voucher.issued_at}}，经手人{{voucher.issued_by}}。如尚未使用，有效期至{{voucher.expires_on}}。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不是您本人？请告诉我们，我们会核查。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不是您本人，或不想继续参加？请告诉我们的员工，您的姓名、号码和地址会从计划中删除。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        },
+        "zh-TW": {
+          "subject": "已在收銀台使用{{voucher.points_spent}}點",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "data": {
+                "text": "已在收銀台使用{{voucher.points_spent}}點"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "{{voucher.public_name}}，{{voucher.issued_at}}，經手人{{voucher.issued_by}}。如尚未使用，有效期至{{voucher.expires_on}}。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不是您本人？請告訴我們，我們會查核。"
+              }
+            },
+            {
+              "block": "email.text",
+              "data": {
+                "text": "不是您本人，或不想繼續參加？請告訴我們的員工，您的姓名、號碼和地址會從計畫中刪除。"
+              }
+            }
+          ],
+          "footer": "{{appName}}"
+        }
+      }
     }
   ],
   "addOns": {
@@ -9844,7 +12819,8 @@
             "holder_name",
             "sold",
             "awaiting_sale",
-            "batch_id"
+            "batch_id",
+            "points_below"
           ],
           "rows": {
             "table": "redemptions",
@@ -9960,6 +12936,53 @@
         "nav": {
           "group": "offers",
           "order": 10
+        },
+        "detail": true
+      },
+      {
+        "ref": "offers-points",
+        "title": {
+          "key": "addon.offers.page.points",
+          "fallback": "Points"
+        },
+        "titles": {
+          "en-US": "Points",
+          "de-DE": "Punkte",
+          "fr-FR": "Points",
+          "da-DK": "Point",
+          "cs-CZ": "Body",
+          "ar-EG": "النقاط",
+          "zh-CN": "积分",
+          "zh-TW": "點數"
+        },
+        "icon": "award",
+        "client": "dist/pages/points.js",
+        "nav": {
+          "group": "offers",
+          "order": 46
+        }
+      },
+      {
+        "ref": "offers-members",
+        "title": {
+          "key": "addon.offers.page.members",
+          "fallback": "Members"
+        },
+        "titles": {
+          "en-US": "Members",
+          "de-DE": "Mitglieder",
+          "fr-FR": "Membres",
+          "da-DK": "Medlemmer",
+          "cs-CZ": "Členové",
+          "ar-EG": "الأعضاء",
+          "zh-CN": "会员",
+          "zh-TW": "會員"
+        },
+        "icon": "users",
+        "client": "dist/pages/members.js",
+        "nav": {
+          "group": "offers",
+          "order": 47
         },
         "detail": true
       },
@@ -11054,6 +14077,881 @@
             ]
           }
         }
+      },
+      {
+        "id": "points",
+        "receipts": "postings",
+        "refusal": "value",
+        "writes": {
+          "points_members": {
+            "insert": [
+              "email",
+              "address_too",
+              "mobile",
+              "name",
+              "language",
+              "joined_at",
+              "joined_in",
+              "joined_by",
+              "terms_version",
+              "old_table",
+              "old_row",
+              "old_number",
+              "level_id",
+              "group_id"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "email",
+                "mobile",
+                "name",
+                "language",
+                "state",
+                "left_at",
+                "left_owing",
+                "below",
+                "old_table",
+                "old_row",
+                "old_number",
+                "level_id",
+                "group_id",
+                "last_at",
+                "last_app",
+                "day_orders",
+                "many_on",
+                "many_orders",
+                "merged_into",
+                "address_too"
+              ]
+            }
+          },
+          "points_lots": {
+            "insert": [
+              "member_id",
+              "month",
+              "ends_on",
+              "remind_on"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "member_id",
+                "month",
+                "ends_on",
+                "state"
+              ]
+            }
+          },
+          "points_entries": {
+            "insert": [
+              "member_id",
+              "lot_id",
+              "kind",
+              "points",
+              "counts",
+              "base",
+              "rate",
+              "per",
+              "app",
+              "source_table",
+              "source_row",
+              "source_label",
+              "voucher_id",
+              "reason",
+              "at"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "member_id",
+                "lot_id"
+              ]
+            }
+          },
+          "vouchers": {
+            "insert": [
+              "worth",
+              "value",
+              "what",
+              "source_table",
+              "source_row",
+              "units",
+              "public_name",
+              "uses_total",
+              "expires_on",
+              "holder_email",
+              "holder_name",
+              "language",
+              "quiet",
+              "min_spend",
+              "not_alone",
+              "points_member_id",
+              "points_reward_id",
+              "points_spent",
+              "points_lots"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "status",
+                "points_member_id",
+                "holder_email",
+                "holder_name"
+              ]
+            }
+          },
+          "group_members": {
+            "insert": [
+              "group_id",
+              "email",
+              "active",
+              "held"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "active",
+                "held",
+                "email"
+              ]
+            }
+          },
+          "points_actions": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "email",
+                "name",
+                "mobile",
+                "proof"
+              ]
+            }
+          }
+        },
+        "actions": {
+          "points-earn": {
+            "inputs": {
+              "member": "link?",
+              "email": "text?",
+              "base": "decimal?",
+              "on": "date?",
+              "app": "text?",
+              "label": "text?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "named",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": "input.email"
+                  }
+                ]
+              },
+              {
+                "as": "mine",
+                "table": "points_entries",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "source.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
+                "as": "member",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "input.member",
+                      "named.merged_into",
+                      "mine.member_id"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "lots",
+                "table": "points_lots",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": [
+                      "member.id",
+                      "named.id",
+                      "member.merged_into"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "levels",
+                "table": "points_levels",
+                "by": [
+                  {
+                    "column": "programme",
+                    "from": "setting.points_programme"
+                  }
+                ]
+              },
+              {
+                "as": "people",
+                "table": "group_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": [
+                      "member.email",
+                      "named.email"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "named",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "member",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "member",
+                "column": "merged_into",
+                "table": "points_members"
+              },
+              {
+                "read": "levels",
+                "column": "group_id",
+                "table": "groups"
+              }
+            ],
+            "writes": [
+              "points_members",
+              "points_lots",
+              "points_entries",
+              "group_members"
+            ]
+          },
+          "points-return": {
+            "inputs": {
+              "order": "rowRef",
+              "amount": "decimal?",
+              "order_base": "decimal?",
+              "order_total": "decimal?",
+              "app": "text?",
+              "label": "text?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "mine",
+                "table": "points_entries",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "input.order.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "input.order.row"
+                  }
+                ]
+              },
+              {
+                "as": "member",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "mine.member_id"
+                  }
+                ]
+              },
+              {
+                "as": "lots",
+                "table": "points_lots",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": "mine.member_id"
+                  }
+                ]
+              },
+              {
+                "as": "vouchers",
+                "table": "vouchers",
+                "by": [
+                  {
+                    "column": "points_member_id",
+                    "from": "mine.member_id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "status",
+                    "eq": "issued"
+                  }
+                ]
+              },
+              {
+                "as": "levels",
+                "table": "points_levels",
+                "by": [
+                  {
+                    "column": "programme",
+                    "from": "setting.points_programme"
+                  }
+                ]
+              },
+              {
+                "as": "people",
+                "table": "group_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": "member.email"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "member",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "vouchers",
+                "column": "id",
+                "table": "vouchers"
+              },
+              {
+                "read": "levels",
+                "column": "group_id",
+                "table": "groups"
+              }
+            ],
+            "writes": [
+              "points_members",
+              "points_lots",
+              "points_entries",
+              "vouchers",
+              "group_members"
+            ]
+          },
+          "points-join": {
+            "inputs": {
+              "email": "text?",
+              "mobile": "text?",
+              "name": "text?",
+              "language": "text?",
+              "app": "text?",
+              "by": "text?",
+              "old_number": "text?",
+              "kept": "number?",
+              "ever": "number?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "by_email",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": "input.email"
+                  }
+                ]
+              },
+              {
+                "as": "by_mobile",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "mobile",
+                    "from": "input.mobile"
+                  }
+                ]
+              },
+              {
+                "as": "stays",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "by_email.merged_into",
+                      "by_mobile.merged_into"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "lots",
+                "table": "points_lots",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": [
+                      "by_email.id",
+                      "by_mobile.id",
+                      "stays.id"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "levels",
+                "table": "points_levels",
+                "by": [
+                  {
+                    "column": "programme",
+                    "from": "setting.points_programme"
+                  }
+                ]
+              },
+              {
+                "as": "people",
+                "table": "group_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": [
+                      "input.email",
+                      "by_mobile.email",
+                      "stays.email"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "by_email",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "by_mobile",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "stays",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "levels",
+                "column": "group_id",
+                "table": "groups"
+              }
+            ],
+            "writes": [
+              "points_members",
+              "points_lots",
+              "points_entries",
+              "group_members"
+            ]
+          },
+          "points-swap": {
+            "inputs": {
+              "kind": "text",
+              "member": "link?",
+              "email": "text?",
+              "proof": "text?",
+              "reward": "link?",
+              "voucher": "link?",
+              "app": "text?",
+              "label": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "proof": {
+              "input": "proof",
+              "of": [
+                "member",
+                "email"
+              ]
+            },
+            "reads": [
+              {
+                "as": "named",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": "input.email"
+                  }
+                ]
+              },
+              {
+                "as": "member",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "input.member",
+                      "named.id",
+                      "named.merged_into"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "lots",
+                "table": "points_lots",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": [
+                      "input.member",
+                      "named.id",
+                      "named.merged_into"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "reward",
+                "table": "points_rewards",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.reward"
+                  }
+                ]
+              },
+              {
+                "as": "voucher",
+                "table": "vouchers",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.voucher"
+                  }
+                ]
+              },
+              {
+                "as": "others",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "merged_into",
+                    "from": "member.id"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "member",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "voucher",
+                "column": "id",
+                "table": "vouchers"
+              }
+            ],
+            "writes": [
+              "points_members",
+              "points_lots",
+              "points_entries",
+              "vouchers"
+            ]
+          },
+          "points-close": {
+            "inputs": {
+              "kind": "text",
+              "member": "link?",
+              "email": "text?",
+              "points": "number?",
+              "reason": "text?",
+              "app": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "named",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": "input.email"
+                  }
+                ]
+              },
+              {
+                "as": "member",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "input.member",
+                      "named.id",
+                      "named.merged_into"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "lots",
+                "table": "points_lots",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": [
+                      "input.member",
+                      "named.id",
+                      "named.merged_into"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "vouchers",
+                "table": "vouchers",
+                "by": [
+                  {
+                    "column": "points_member_id",
+                    "from": [
+                      "input.member",
+                      "named.id",
+                      "named.merged_into"
+                    ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "status",
+                    "eq": "issued"
+                  }
+                ]
+              },
+              {
+                "as": "people",
+                "table": "group_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": "member.email"
+                  }
+                ]
+              },
+              {
+                "as": "others",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "merged_into",
+                    "from": "member.id"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "member",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "vouchers",
+                "column": "id",
+                "table": "vouchers"
+              },
+              {
+                "read": "member",
+                "column": "group_id",
+                "table": "groups"
+              }
+            ],
+            "writes": [
+              "points_members",
+              "points_lots",
+              "points_entries",
+              "vouchers",
+              "group_members"
+            ]
+          },
+          "points-merge": {
+            "inputs": {
+              "member": "link",
+              "other": "link"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "member",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "input.member",
+                      "input.other"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "lots",
+                "table": "points_lots",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": [
+                      "input.member",
+                      "input.other"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "entries",
+                "table": "points_entries",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": "input.other"
+                  }
+                ]
+              },
+              {
+                "as": "vouchers",
+                "table": "vouchers",
+                "by": [
+                  {
+                    "column": "points_member_id",
+                    "from": "input.other"
+                  }
+                ]
+              },
+              {
+                "as": "levels",
+                "table": "points_levels",
+                "by": [
+                  {
+                    "column": "programme",
+                    "from": "setting.points_programme"
+                  }
+                ]
+              },
+              {
+                "as": "people",
+                "table": "group_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": "member.email"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "member",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "vouchers",
+                "column": "id",
+                "table": "vouchers"
+              },
+              {
+                "read": "levels",
+                "column": "group_id",
+                "table": "groups"
+              },
+              {
+                "read": "member",
+                "column": "group_id",
+                "table": "groups"
+              }
+            ],
+            "writes": [
+              "points_members",
+              "points_lots",
+              "points_entries",
+              "vouchers",
+              "group_members"
+            ]
+          },
+          "points-wipe": {
+            "inputs": {
+              "asked": "link?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "asked",
+                "table": "points_actions",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.asked"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "asked",
+                "column": "member_id",
+                "table": "points_members"
+              }
+            ],
+            "writes": [
+              "points_actions"
+            ]
+          }
+        }
       }
     ],
     "adjuster": {
@@ -11113,7 +15011,19 @@
           "VC-",
           "PK-"
         ],
-        "held": "holder_key"
+        "held": "holder_key",
+        "unheld": {
+          "where": [
+            {
+              "column": "points_member_id",
+              "set": true
+            },
+            {
+              "column": "holder_forgotten",
+              "eq": false
+            }
+          ]
+        }
       },
       "applied": {
         "table": "applied",
@@ -12221,6 +16131,28 @@
         },
         "messages": {
           "is": "The emails this add-on queues and sends: a gift card, store credit or a voucher to the person it is for."
+        },
+        "points_members": {
+          "is": "A member of the points program: somebody who said yes. Points are earned on finished orders and swapped for a voucher. Not a gift card: points are no money.",
+          "columns": {
+            "balance": "Points they have now; below 0 after a refund of points already used.",
+            "ever": "Points ever earned, less what refunds took back: this decides the level.",
+            "many_on": "The last day they had more than five orders.",
+            "level_id": "Their level."
+          }
+        },
+        "points_rewards": {
+          "is": "What a member can swap points for: money off or one thing. Swapping makes a voucher in their name.",
+          "columns": {
+            "points": "How many points it costs.",
+            "swapped": "How often it was swapped."
+          }
+        },
+        "points_levels": {
+          "is": "A level of the points program, reached by points ever earned; it may give the member price of a group."
+        },
+        "points_entries": {
+          "is": "Every movement of points: earned, taken back after a refund, swapped, given back, ended, by hand. Names the order and never what was bought."
         }
       },
       "questions": [

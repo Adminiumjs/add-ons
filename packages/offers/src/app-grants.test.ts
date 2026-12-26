@@ -47,3 +47,30 @@ describe('an app\'s counter role', () => {
     expect(hold({ table: 'postings', actions: ['read'] }).actions).toEqual([]);
   });
 });
+
+/** What the cashier of an app that gives points asks for: a member found, and what points buy. */
+const CASHIER: readonly Omit<Grant, 'addOn'>[] = [
+  { table: 'points_members', actions: ['read', 'read_pii'], limit: { readable: ['name', 'state', 'balance', 'level_id', 'joined_at'] } },
+  { table: 'points_rewards', actions: ['read'], limit: { readable: ['name', 'points', 'worth', 'value', 'min_spend', 'active'] } },
+];
+
+describe('an app\'s cashier and the points', () => {
+  it('is given every grant it asks for, whole', () => {
+    for (const grant of CASHIER) {
+      const given = hold(grant);
+      expect(given.skipped, grant.table).toBeUndefined();
+      expect(given.narrowed, grant.table).toBeUndefined();
+      expect(given.actions, grant.table).toEqual(grant.actions);
+    }
+  });
+
+  it('asks for a member by its app\'s own rows, whose postings Offers carries out: the requests typed here are forgotten by the ledger, so they are its own', () => {
+    expect(hold({ table: 'points_actions', actions: ['read', 'create'], limit: { readable: ['kind', 'at'], creatable: ['kind', 'member_id'] } }).actions).toEqual(['read']);
+    expect(hold({ table: 'points_adjustments', actions: ['read'] }).actions).toEqual(['read']);
+  });
+
+  it('never writes a balance, a month or a voucher', () => {
+    for (const table of ['points_members', 'points_lots', 'points_entries']) expect(hold({ table, actions: ['read', 'create', 'update', 'delete'] }).actions, table).toEqual(['read']);
+    expect(hold({ table: 'vouchers', actions: ['read', 'update'] }).actions).not.toContain('update');
+  });
+});

@@ -56,7 +56,7 @@ describe('the three roles', () => {
       for (const permission of role.permissions) {
         // A page it opens (below), or a table it reads or writes.
         if (/^page:@offers-[a-z-]+:view$/.test(permission)) continue;
-        const [, table, action] = /^table:@([a-z_]+):(read|create|update|delete)$/.exec(permission) ?? [];
+        const [, table, action] = /^table:@([a-z_]+):(read|read_pii|create|update|delete)$/.exec(permission) ?? [];
         expect(action, `${role.key}: ${permission}`).toBeDefined();
         expect(tables.map((one) => one.ref), `${role.key}: ${permission}`).toContain(table);
       }
@@ -73,8 +73,8 @@ describe('the three roles', () => {
     const sees = (role: Role): string[] => role.permissions.flatMap((permission) => /^page:@offers-([a-z-]+):view$/.exec(permission)?.[1] ?? []).sort();
     // The manager opens every page there is — a new page with no grant fails here.
     expect(sees(manager)).toEqual(pages);
-    expect(sees(desk)).toEqual(['activity', 'gift-cards', 'issue', 'look-up', 'overview', 'uses', 'vouchers']);
-    expect(sees(viewer)).toEqual(['activity', 'card-batches', 'codes', 'discounts', 'gift-cards', 'look-up', 'overview', 'uses', 'voucher-batches', 'vouchers']);
+    expect(sees(desk)).toEqual(['activity', 'gift-cards', 'issue', 'look-up', 'members', 'overview', 'uses', 'vouchers']);
+    expect(sees(viewer)).toEqual(['activity', 'card-batches', 'codes', 'discounts', 'gift-cards', 'look-up', 'members', 'overview', 'points', 'uses', 'voucher-batches', 'vouchers']);
     // A page a role opens is one whose table it reads: a list it could open and not read would be an empty promise.
     for (const role of roles) for (const ref of sees(role)) expect(pages, `${role.key}: ${ref}`).toContain(ref);
   });
@@ -104,6 +104,13 @@ describe('the three roles', () => {
       applied: 'r',
       postings: 'r',
       messages: 'ru',
+      points_rewards: 'rcu',
+      points_levels: 'rcu',
+      points_members: 'r',
+      points_lots: 'r',
+      points_entries: 'r',
+      points_actions: 'rc',
+      points_adjustments: 'rc',
     });
     expect(grid(desk)).toEqual({
       settings: 'r',
@@ -121,6 +128,12 @@ describe('the three roles', () => {
       card_ledger: 'r',
       redemptions: 'r',
       applied: 'r',
+      points_rewards: 'r',
+      points_levels: 'r',
+      points_members: 'r',
+      points_lots: 'r',
+      points_entries: 'r',
+      points_actions: 'rc',
     });
     expect(grid(viewer)).toEqual({
       settings: 'r',
@@ -141,6 +154,11 @@ describe('the three roles', () => {
       redemptions: 'r',
       applied: 'r',
       messages: 'r',
+      points_rewards: 'r',
+      points_levels: 'r',
+      points_members: 'r',
+      points_lots: 'r',
+      points_entries: 'r',
     });
   });
 
@@ -223,7 +241,7 @@ describe('desk and viewer', () => {
   });
 
   it('the viewer writes nothing at all', () => {
-    expect(viewer.permissions.filter((permission) => !permission.endsWith(':read') && !permission.startsWith('page:'))).toEqual([]);
+    expect(viewer.permissions.filter((permission) => !/:read(_pii)?$/.test(permission) && !permission.startsWith('page:'))).toEqual([]);
   });
 });
 
@@ -243,16 +261,19 @@ describe('the manager', () => {
     expect(columns(manager, 'offers', 'update').slice().sort()).toEqual(columnsOf('offers').filter((ref) => !kept.includes(ref)).sort());
     expect(columns(manager, 'offers', 'create').slice().sort()).toEqual(columnsOf('offers').filter((ref) => ![...kept, 'status'].includes(ref)).sort());
     // No role writes a column the ledger sets on a row that is there.
-    const ledger = manifest.addOn.ledgers[0] as unknown as { writes: Record<string, { update?: { set: string[] } }> };
+    const ledgers = manifest.addOn.ledgers as unknown as { writes: Record<string, { update?: { set: string[] } }> }[];
     for (const role of roles) {
-      for (const [table, scope] of Object.entries(ledger.writes)) {
+      for (const [table, scope] of ledgers.flatMap((ledger) => Object.entries(ledger.writes))) {
         for (const ref of scope.update?.set ?? []) {
           // A state is moved by a person where a move lists them, and a voucher's last day is the manager's to change.
           // Why a card was cancelled goes with that move, whoever makes it: a manager by hand, or a sale undone.
-          if (ref === 'status' || (table === 'vouchers' && ref === 'expires_on') || (table === 'gift_cards' && ref === 'void_reason')) continue;
+          // Whose voucher it is, a manager may change; joining two members changes it for the rewards that move.
+          // Whom a person is in a group by, staff write; the ledger only takes it away from a row that holds nobody.
+          if (ref === 'status' || (table === 'group_members' && ref === 'email') || (table === 'vouchers' && (ref === 'holder_email' || ref === 'holder_name')) || (table === 'vouchers' && ref === 'expires_on') || (table === 'gift_cards' && ref === 'void_reason')) continue;
           expect(columns(role, table, 'update'), `${role.key} changes ${table}.${ref}`).not.toContain(ref);
-          // …nor starts a row with one, but for what a voucher made for a sale line says of itself.
-          if (!(table === 'vouchers' && ref === 'awaiting_sale')) expect(columns(role, table, 'create'), `${role.key} creates ${table}.${ref}`).not.toContain(ref);
+          // …nor starts a row with one, but for what a voucher made for a sale line says of itself, and what a person types
+          // to join or to be known by: the ledger only wipes that once it has read it.
+          if (table !== 'points_actions' && !(table === 'vouchers' && ref === 'awaiting_sale')) expect(columns(role, table, 'create'), `${role.key} creates ${table}.${ref}`).not.toContain(ref);
         }
       }
     }
@@ -279,7 +300,7 @@ describe('the mover\'s columns', () => {
       }
     }
     // The manager changes every other setting.
-    expect(columns(manager, 'settings', 'update').slice().sort()).toEqual(columnsOf('settings').filter((ref) => ref !== 'cards_paused').sort());
+    expect(columns(manager, 'settings', 'update').slice().sort()).toEqual(columnsOf('settings').filter((ref) => !['cards_paused', 'points_programme'].includes(ref)).sort());
   });
 });
 
@@ -306,5 +327,35 @@ describe('printed gift cards', () => {
       expect(holds(role, 'card_batches'), role.key).toBe('r');
       expect(holds(role, 'card_activations'), role.key).toBe('');
     }
+  });
+});
+
+describe('points', () => {
+  it('desk and viewer see who a member is by name and number, never by address or mobile', () => {
+    for (const role of [desk, viewer]) {
+      const read = columns(role, 'points_members', 'read');
+      for (const kept of ['email', 'mobile', 'member_key', 'old_table', 'old_row']) expect(read, `${role.key}: ${kept}`).not.toContain(kept);
+      expect(read).toContain('name');
+      expect(columns(role, 'points_lots', 'read'), role.key).not.toContain('email');
+    }
+    // What was typed to join or to prove who somebody is is read by no desk.
+    for (const kept of ['email', 'name', 'mobile', 'proof']) expect(columns(desk, 'points_actions', 'read'), kept).not.toContain(kept);
+    // Why points were given by hand, and by whom, is the manager's to see.
+    for (const role of [desk, viewer]) for (const kept of ['reason', 'by']) expect(columns(role, 'points_entries', 'read'), `${role.key}: ${kept}`).not.toContain(kept);
+  });
+
+  it('nobody writes a member, a lot or an entry: points move by an act, and the ledger decides', () => {
+    for (const role of roles) {
+      for (const table of ['points_members', 'points_lots', 'points_entries']) expect(holds(role, table), `${role.key}: ${table}`).toBe('r');
+      for (const table of ['points_actions', 'points_adjustments', 'points_rewards', 'points_levels']) expect(may(role, table, 'delete'), `${role.key}: ${table}`).toBe(false);
+    }
+  });
+
+  it('the desk takes in, swaps, undoes and lets leave; only the manager gives points by hand and joins two members', () => {
+    expect(desk.limits?.['points_actions']?.creatableValues).toEqual({ kind: ['join', 'swap', 'undo', 'leave'] });
+    expect(columns(desk, 'points_actions', 'create')).not.toContain('other_id');
+    expect(columns(manager, 'points_actions', 'create')).toContain('other_id');
+    expect(may(desk, 'points_adjustments', 'create')).toBe(false);
+    expect(columns(manager, 'points_adjustments', 'create')).toEqual(['member_id', 'points', 'reason']);
   });
 });

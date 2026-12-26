@@ -45,7 +45,7 @@ const combines = (offer: Offer, input: AdjustInput): boolean => (offer.row['comb
  * offer that does not combine and was past the twelfth, with no run of its
  * own.
  */
-export function best(question: Question, start: Standing, eligible: readonly Offer[], vouchers: readonly TypedVoucher[]): { won: Run; runs: Run[]; left: Offer[]; staff: Refused | null } {
+export function best(question: Question, start: Standing, eligible: readonly Offer[], vouchers: readonly TypedVoucher[]): { won: Run; runs: Run[]; left: Offer[]; staff: Refused | null; short: Refused[] } {
   const input = question.input;
   // Read once: which lines each offer touches, and the turn each takes — by pass, then an offer over some lines before
   // one over the whole order (fifteen percent off the mugs, then ten percent of what the order has left), then by key.
@@ -83,6 +83,6 @@ export function best(question: Question, start: Standing, eligible: readonly Off
     runs.push(run(alone, code, [...beside(code), alone]));
   }
   const won = runs.reduce(better);
-  values(question, won.standing, vouchers);
-  return { won, runs, left: apart.slice(ALONE_MAX), staff: staffReduction(question, won.standing) };
+  const short = values(question, won.standing, vouchers);
+  return { won, runs, short, left: apart.slice(ALONE_MAX), staff: staffReduction(question, won.standing) };
 }

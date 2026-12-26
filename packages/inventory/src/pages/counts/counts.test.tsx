@@ -81,6 +81,24 @@ describe('a count sheet', () => {
     expect((screen.getByLabelText('Counted, Alcohol swab') as HTMLInputElement).value).toBe('7');
   });
 
+  it('a count that has to wait for what was sold before it says what waits, and that it may be tried again', async () => {
+    sheet([line(1, 'Alcohol swab', {})]);
+    render(<CountSheet t={t} countId="5" />);
+    world.before = () => {
+      throw new Refused('POSTING_REFUSED', '', { reason: 'rows-waiting', waiting: 3 });
+    };
+    const field = () => screen.getByLabelText('Counted, Alcohol swab') as HTMLInputElement;
+    await screen.findByLabelText('Counted, Alcohol swab');
+    fireEvent.change(field(), { target: { value: '7' } });
+    fireEvent.blur(field());
+    expect(await screen.findByText(/still being worked out in the stock: 3\..*Try again in a moment/)).toBeTruthy();
+    expect(field().value).toBe('7');
+    // The same number, sent once more, is saved.
+    world.before = () => undefined;
+    fireEvent.blur(field());
+    expect(await screen.findByText('Saved')).toBeTruthy();
+  });
+
   it('Find or scan asks the server and shows the item\'s lines, wherever they are in the sheet', async () => {
     // 250 lines: the scanned one is on the third page.
     sheet(Array.from({ length: 250 }, (_unused, index) => line(index + 1, `Item ${String(index + 1).padStart(3, '0')}`)));

@@ -41,10 +41,10 @@ describe('the sample file', () => {
   });
 
   it('holds these rows, and settings only where there are none yet', () => {
-    expect(Object.fromEntries(file.tables.map((table) => [table.ref, table.rows.length]))).toEqual({ settings: 1, groups: 3, group_members: 6, reasons: 4, ceilings: 2, offers: 6, offer_targets: 2, codes: 3, voucher_batches: 1, vouchers: 206, voucher_actions: 9, gift_cards: 12, card_ledger: 21, redemptions: 171, applied: 260 });
+    expect(Object.fromEntries(file.tables.map((table) => [table.ref, table.rows.length]))).toEqual({ settings: 1, groups: 4, group_members: 8, reasons: 4, ceilings: 2, offers: 8, offer_targets: 2, codes: 3, voucher_batches: 1, points_rewards: 5, points_levels: 3, points_members: 8, points_lots: 19, vouchers: 210, voucher_actions: 9, gift_cards: 12, card_ledger: 21, redemptions: 174, applied: 263, points_entries: 38 });
     expect(file.tables.filter((table) => table.onlyIfEmpty === true).map((table) => table.ref)).toEqual(['settings']);
     // No receipt, no hand action on a card and no mail is made up: a sample's history sends nothing and undoes nothing.
-    for (const never of ['postings', 'card_actions', 'messages', 'batch_chunks', 'offer_breaks']) expect(file.tables.map((table) => table.ref)).not.toContain(never);
+    for (const never of ['postings', 'card_actions', 'points_actions', 'points_adjustments', 'messages', 'batch_chunks', 'offer_breaks']) expect(file.tables.map((table) => table.ref)).not.toContain(never);
   });
 
   it('writes only columns its tables have, values a choice allows, and links to rows that are in the file', () => {
@@ -72,8 +72,8 @@ describe('the sample file', () => {
   });
 
   it('names nobody real: every address ends in .example, and no customer key is anybody\'s', () => {
-    const addresses = [...rows('group_members').map((row) => row['email']), ...rows('gift_cards').flatMap((row) => (row['owner_email'] === undefined ? [] : [row['owner_email']]))];
-    expect(addresses).toHaveLength(8);
+    const addresses = [...rows('group_members').map((row) => row['email']), ...rows('gift_cards').flatMap((row) => (row['owner_email'] === undefined ? [] : [row['owner_email']])), ...rows('points_members').flatMap((row) => (row['email'] === undefined ? [] : [row['email']]))];
+    expect(addresses).toHaveLength(17);
     for (const address of addresses) expect(String(address)).toMatch(/\.example$/);
     for (const row of rows('redemptions')) if (row['customer'] !== undefined) expect(String(row['customer'])).toMatch(/^sample:c\d{3}$/);
     // No card or voucher has anybody to write to, so nothing is ever sent for one.
@@ -82,7 +82,7 @@ describe('the sample file', () => {
 
   it('every code is twelve characters of its own, and a card keeps its two letters', () => {
     const codes = rows('vouchers').map((row) => String(row['code']));
-    expect(new Set(codes).size).toBe(206);
+    expect(new Set(codes).size).toBe(210);
     for (const code of codes) expect(code).toMatch(/^[2-9A-HJKMNP-TV-Z]{12}$/);
     for (const row of rows('vouchers')) expect(row['code_last4']).toBe(String(row['code']).slice(-4));
     expect(sampleCode(1)).toBe(sampleCode(1));
@@ -99,14 +99,17 @@ describe('the sample file', () => {
   });
 });
 
+/** What a member swapped points for: older than the month whose orders the figures below are of. */
+const byPoints = (row: Row): boolean => refOf(row['voucher_id'])?.startsWith('voucher:points:') === true;
+
 describe('the figures the sample shows', () => {
-  const uses = rows('redemptions');
+  const uses = rows('redemptions').filter((row) => !byPoints(row));
   const byRule = uses.filter((row) => row['offer_id'] !== undefined);
   const of = (label: string): Row[] => byRule.filter((row) => refOf(row['offer_id']) === label);
 
   it('126 uses of discounts for $610.18, discount by discount', () => {
     expect(`${String(byRule.length)} / ${sum(byRule, 'amount')}`).toBe('126 / 610.18');
-    expect(rows('offers').map((offer) => `${String(offer['name'])} ${String(of(String(offer['@label'])).length)} / ${sum(of(String(offer['@label'])), 'amount')}`)).toEqual(['Welcome 10 41 / 117.48', 'Monday mugs 9 / 22.50', 'Tote pair 6 / 90.00', 'Autumn 5 20 / 100.00', 'Launch week 50 / 280.20', 'Summer close-out 0 / 0.00']);
+    expect(rows('offers').map((offer) => `${String(offer['name'])} ${String(of(String(offer['@label'])).length)} / ${sum(of(String(offer['@label'])), 'amount')}`)).toEqual(['Welcome 10 41 / 117.48', 'Monday mugs 9 / 22.50', 'Tote pair 6 / 90.00', 'Autumn 5 20 / 100.00', 'Launch week 50 / 280.20', 'Summer close-out 0 / 0.00', 'Regulars, member price 0 / 0.00', 'Friends of the house, member price 0 / 0.00']);
     // Launch week is used up — the stored flag — and still active; its code holds fifty uses and has had fifty.
     expect(rows('offers').find((offer) => offer['name'] === 'Launch week')).toMatchObject({ status: 'active', used_up: true, max_uses: 50 });
     expect(uses.filter((row) => refOf(row['code_id']) === 'code:LAUNCH20')).toHaveLength(50);
@@ -136,7 +139,7 @@ describe('the figures the sample shows', () => {
   });
 
   it('what each line had taken off adds up to what each use took, order by order', () => {
-    const applied = rows('applied');
+    const applied = rows('applied').filter((row) => !byPoints(row));
     expect(sum(applied, 'amount')).toBe('800.66');
     const byOrder = (list: Row[]): Map<string, number> => {
       const out = new Map<string, number>();
@@ -212,5 +215,49 @@ describe('the figures the sample shows', () => {
       .sort((a, b) => b.balance - a.balance || (a.issued < b.issued ? -1 : 1))
       .slice(0, 6);
     expect(cards.map((card) => `${card.label} ${dollars(card.balance)}`)).toEqual(['NP3H 100.00', 'K4WD 100.00', 'T7QF 62.00', '8KJD 50.00', 'R2MC 50.00', '2HVT 35.75']);
+  });
+});
+
+describe("the sample's members", () => {
+  const entries = rows('points_entries');
+  const member = (key: string): Row => rows('points_members').find((row) => row['@label'] === `member:${key}`)!;
+  const of = (key: string, column: string): number => entries.filter((row) => refOf(row['member_id']) === `member:${key}`).reduce((total, row) => total + Number(row[column]), 0);
+
+  it('have these points, and had these in all', () => {
+    expect(Object.fromEntries(rows('points_members').map((row) => String(row['@label']).slice(7)).map((key) => [key, [of(key, 'points'), of(key, 'counts')]]))).toEqual({ aisha: [1565, 2765], dana: [1083, 1583], luis: [432, 432], grace: [161, 411], maya: [286, 286], kwame: [-20, 230], omar: [230, 230], elena: [0, 0] });
+  });
+
+  it('stand on the level their points come to, and in its group where they have an address', () => {
+    const levels = rows('points_levels').map((row) => ({ label: String(row['@label']), from: Number(row['from_points']), group: refOf(row['group_id']) }));
+    for (const row of rows('points_members')) {
+      const reached = levels.filter((level) => level.from <= of(String(row['@label']).slice(7), 'counts')).at(-1)!;
+      expect(refOf(row['level_id']), String(row['name'])).toBe(reached.label);
+      expect(rows('group_members').some((held) => held['email'] === row['email'] && refOf(held['group_id']) === reached.group), String(row['name'])).toBe(row['email'] !== undefined && reached.group !== null);
+    }
+  });
+
+  it('earned the floor of what is still paid of each order, whatever came back since', () => {
+    const orders = new Map<string, { paid: number; points: number }>();
+    for (const row of entries.filter((one) => one['kind'] === 'earn' || one['kind'] === 'return')) {
+      const order = orders.get(String(row['source_label'])) ?? { paid: 0, points: 0 };
+      orders.set(String(row['source_label']), { paid: order.paid + cents(row['base']), points: order.points + Number(row['points']) });
+    }
+    for (const [label, order] of orders) expect(order.points, label).toBe(Math.floor(order.paid / 100));
+  });
+
+  it('paid for each reward out of the months that end first, and the voucher says which', () => {
+    const vouchers = rows('vouchers').filter((row) => String(row['@label']).startsWith('voucher:points:'));
+    expect(vouchers).toHaveLength(4);
+    for (const voucher of vouchers) {
+      const took = String(voucher['points_lots']).split(',').map((part) => Number(part.split(':')[1]));
+      expect(took.reduce((a, b) => a + b, 0)).toBe(voucher['points_spent']);
+      expect(entries.filter((row) => refOf(row['voucher_id']) === voucher['@label']).map((row) => -Number(row['points']))).toEqual(took);
+    }
+  });
+
+  it('one of them brought in six coffees on a day, one is known by a mobile alone, and no mail is planned for any', () => {
+    expect(member('omar')['many_orders']).toBe(6);
+    expect(rows('points_members').filter((row) => row['email'] === undefined).map((row) => row['name'])).toEqual(['Luis Romano']);
+    for (const lot of rows('points_lots')) expect(lot['remind_on']).toBeUndefined();
   });
 });

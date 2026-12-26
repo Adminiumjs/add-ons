@@ -1,7 +1,7 @@
 /**
  * THE MAILS, AS THEY ARE DECLARED.
  *
- * Ten kinds of message from seven templates. What goes out when, to whom
+ * Thirteen kinds of message from ten templates. What goes out when, to whom
  * and with which code is proved where there is a database and a clock (the
  * engine's suite); here the declaration is held to what a wrong mail would
  * come from: which change a kind hears, whose address it is sent to, which
@@ -42,16 +42,22 @@ const variablesIn = (value: unknown): string[] => [...JSON.stringify(value).matc
 const english = (key: string): Block[] => template(key).locales['en-US']!.blocks;
 const shape = (blocks: Block[]): string[] => blocks.map((block) => `${block.block}${block.data['onlyWith'] === undefined ? '' : ` with ${String(block.data['onlyWith'])}`}${block.data['onlyWithout'] === undefined ? '' : ` without ${String(block.data['onlyWithout'])}`}`);
 
+/** The table each word of a template and each link of the log is about. */
+const ROWS: Record<string, string> = { card: 'gift_cards', voucher: 'vouchers', member: 'points_members', lot: 'points_lots', practice: 'settings' };
+const LINKED: Record<string, string> = { card_id: 'gift_cards', voucher_id: 'vouchers', member_id: 'points_members', lot_id: 'points_lots' };
+/** The only figures a subject line says: none is a code, and none is what somebody bought. */
+const IN_A_SUBJECT: Record<string, string[]> = { 'offers-pack-ends': ['voucher.expires_on'], 'offers-points-ending': ['lot.points_left', 'lot.ends_on'], 'offers-points-used': ['voucher.points_spent'] };
+
 describe('the outbox', () => {
   it('logs to `messages`, which keeps who, when and why — and no body, so no code', () => {
     expect(m.outbox.table).toBe('messages');
     for (const column of Object.values(m.outbox.columns)) expect(columnsOf('messages')).toContain(column);
     for (const never of ['body', 'subject', 'html', 'text', 'code']) expect(columnsOf('messages')).not.toContain(never);
-    expect(m.outbox.links).toEqual({ card: 'card_id', voucher: 'voucher_id' });
+    expect(m.outbox.links).toEqual({ card: 'card_id', voucher: 'voucher_id', member: 'member_id', lot: 'lot_id', lot_member: 'lot_member_id', reward_member: 'reward_member_id' });
   });
 
-  it('has ten kinds from seven templates, and every kind the log can hold is one of them', () => {
-    expect(m.outbox.kinds).toEqual({ gift_card: 'offers-gift-card', gift_card_dated: 'offers-gift-card', gift_card_again: 'offers-gift-card', gift_card_expiring: 'offers-gift-card-expiring', gift_card_cancelled: 'offers-gift-card-cancelled', credit: 'offers-credit', voucher: 'offers-voucher', voucher_again: 'offers-voucher', pack_low: 'offers-pack-low', pack_ends: 'offers-pack-ends' });
+  it('has thirteen kinds from ten templates, and every kind the log can hold is one of them', () => {
+    expect(m.outbox.kinds).toEqual({ gift_card: 'offers-gift-card', gift_card_dated: 'offers-gift-card', gift_card_again: 'offers-gift-card', gift_card_expiring: 'offers-gift-card-expiring', gift_card_cancelled: 'offers-gift-card-cancelled', credit: 'offers-credit', voucher: 'offers-voucher', voucher_again: 'offers-voucher', pack_low: 'offers-pack-low', pack_ends: 'offers-pack-ends', points_welcome: 'offers-points-welcome', points_ending: 'offers-points-ending', points_used: 'offers-points-used' });
     const kinds = tables.find((table) => table.ref === 'messages')!.columns.find((column) => column.ref === 'kind')!.enum!;
     expect([...kinds].sort()).toEqual(Object.keys(m.outbox.kinds).sort());
     expect([...new Set(m.outbox.producers.map((producer) => producer.kind))].sort()).toEqual(Object.keys(m.outbox.kinds).sort());
@@ -119,13 +125,48 @@ describe('the outbox', () => {
 
   it('every mail is addressed from the row it is about: a card to its recipient, credit to its owner, a voucher to its holder', () => {
     const to = Object.fromEntries(m.outbox.producers.map((producer) => [producer.kind, `${producer.link} → ${producer.recipient.column}`]));
-    expect(to).toEqual({ gift_card: 'card_id → recipient_email', gift_card_dated: 'card_id → recipient_email', gift_card_again: 'card_id → recipient_email', gift_card_expiring: 'card_id → recipient_email', gift_card_cancelled: 'card_id → recipient_email', credit: 'card_id → owner_email', voucher: 'voucher_id → holder_email', voucher_again: 'voucher_id → holder_email', pack_low: 'voucher_id → holder_email', pack_ends: 'voucher_id → holder_email' });
+    expect(to).toEqual({ gift_card: 'card_id → recipient_email', gift_card_dated: 'card_id → recipient_email', gift_card_again: 'card_id → recipient_email', gift_card_expiring: 'card_id → recipient_email', gift_card_cancelled: 'card_id → recipient_email', credit: 'card_id → owner_email', voucher: 'voucher_id → holder_email', voucher_again: 'voucher_id → holder_email', pack_low: 'voucher_id → holder_email', pack_ends: 'voucher_id → holder_email', points_welcome: 'member_id → email', points_ending: 'lot_id → email', points_used: 'voucher_id → holder_email' });
     for (const producer of m.outbox.producers) {
-      const table = producer.link === 'card_id' ? 'gift_cards' : 'vouchers';
+      const table = LINKED[producer.link]!;
       for (const column of [producer.recipient.column, producer.recipient.name, producer.recipient.language]) if (column !== undefined) expect(columnsOf(table), `${producer.kind}: ${column}`).toContain(column);
     }
     // A voucher with nobody's address is nobody's mail, and a quiet pack (a membership's period's) is told by the app's own mail.
     expect(m.outbox.producers.find((one) => one.kind === 'voucher')!.onCreate).toEqual({ table: 'vouchers', where: [{ column: 'holder_email', isNull: false }, { column: 'quiet', eq: false }] });
+  });
+});
+
+describe('the three mails about points', () => {
+  const of = (kind: string): Producer[] => m.outbox.producers.filter((one) => one.kind === kind);
+
+  it('a member is welcomed once, on joining: two members made one are no new member', () => {
+    const [joined, given] = of('points_welcome');
+    const reached = [{ column: 'email', isNull: false }, { column: 'state', eq: 'active' }];
+    expect(joined!.onCreate).toEqual({ table: 'points_members', where: reached });
+    // An address comes to a member's row only from somebody joined into them, who was welcomed at it: the row names itself then.
+    expect(given!.onChange).toEqual({ table: 'points_members', columns: ['email'], changed: true, where: [...reached, { column: 'merged_into', isNull: true }] });
+    for (const one of [joined!, given!]) expect(one.repeat).toBeUndefined();
+  });
+
+  it('the notice goes on the day the lot says, and not for points that are spent, taken back or lost by then', () => {
+    const [ending, changed] = of('points_ending');
+    // Said of a row changed too: a ledger's new row is told of only where changes of its table are heard.
+    expect(changed!.onChange).toEqual({ table: 'points_lots', columns: ['remind_on'], changed: true, where: { column: 'remind_on', isNull: false } });
+    expect([changed!.due, changed!.dropWhen]).toEqual([ending!.due, ending!.dropWhen]);
+    expect(ending!.onCreate).toEqual({ table: 'points_lots', where: { column: 'remind_on', isNull: false } });
+    expect(ending!.due).toEqual({ date: 'remind_on', days: 0, at: '09:00' });
+    expect(ending!.dropWhen).toEqual([{ column: 'state', in: ['ended'], reason: 'no-longer-needed' }, { column: 'points_left', lte: 0, reason: 'no-longer-needed' }]);
+  });
+
+  it('a voucher from points is told of once, and never by the mail that carries a code', () => {
+    const [used] = of('points_used');
+    expect(used!.onCreate).toEqual({ table: 'vouchers', where: [{ column: 'holder_email', isNull: false }, { column: 'points_member_id', isNull: false }, { column: 'quiet', eq: true }] });
+    // The voucher's own mail leaves the quiet ones out: no voucher has both.
+    expect(of('voucher')[0]!.onCreate!.where).toContainEqual({ column: 'quiet', eq: false });
+    expect(variablesIn(Object.values(template('offers-points-used').locales).map((words) => words.blocks)).filter((variable) => variable.includes('code'))).toEqual([]);
+  });
+
+  it('the welcome holds what was said yes to, word for word', () => {
+    for (const [locale, words] of Object.entries(template('offers-points-welcome').locales)) expect(variablesIn(words.blocks), locale).toContain('practice.points_terms');
   });
 });
 
@@ -167,7 +208,7 @@ describe('the templates', () => {
         expect(one.vars.map((declared) => declared.split('.').slice(0, 2).join('.')), `${one.key}: ${variable}`).toContain(bare);
         const [row, column] = variable.split('.');
         if (row === 'app_url') expect(Object.keys(m.outbox.pages.app), variable).toContain(column);
-        else expect(columnsOf(row === 'card' ? 'gift_cards' : 'vouchers'), variable).toContain(column);
+        else expect(columnsOf(ROWS[row!]!), variable).toContain(column);
       }
       // And a condition names a variable the same way.
       for (const block of english(one.key)) {
@@ -175,7 +216,7 @@ describe('the templates', () => {
           if (block.data[mark] === undefined) continue;
           const [row, column] = String(block.data[mark]).split('.');
           if (row === 'app_url') expect(Object.keys(m.outbox.pages.app), `${one.key}: ${String(block.data[mark])}`).toContain(column);
-          else expect(columnsOf(row === 'card' ? 'gift_cards' : 'vouchers'), `${one.key}: ${String(block.data[mark])}`).toContain(column);
+          else expect(columnsOf(ROWS[row!]!), `${one.key}: ${String(block.data[mark])}`).toContain(column);
         }
       }
     }
@@ -186,7 +227,7 @@ describe('the templates', () => {
     expect([...new Set(all.filter((variable) => /code/.test(variable)))].sort()).toEqual(['card.code.grouped', 'card.code.qr', 'voucher.code.grouped', 'voucher.code.qr']);
     // Never in a subject line, which a lock screen shows.
     // The day a pack ends is no secret, and staff may move it: the subject says the day, so it is true whenever it goes.
-    for (const one of m.emailTemplates) for (const words of Object.values(one.locales)) expect(variablesIn(words.subject).filter((variable) => variable !== 'appName'), one.key).toEqual(one.key === 'offers-pack-ends' ? ['voucher.expires_on'] : []);
+    for (const one of m.emailTemplates) for (const words of Object.values(one.locales)) expect(variablesIn(words.subject).filter((variable) => variable !== 'appName'), one.key).toEqual(IN_A_SUBJECT[one.key] ?? []);
     // The card's own link is only ever the end of the balance button's address.
     const tokens = m.emailTemplates.flatMap((one) => Object.values(one.locales).flatMap((words) => words.blocks.filter((block) => JSON.stringify(block.data).includes('link_token'))));
     // And the button is there only where an app serves a balance page: a link to nowhere with a card's token on it is never sent.

@@ -23,6 +23,12 @@ and gives them back when it is cancelled. Adminium asks this add-on which rows
 that makes, checks the answer and writes it with the order. The add-on decides;
 Adminium reads and writes.
 
+An item that may go below zero is sold also while this add-on gives no answer;
+Adminium works the sale out afterwards. A count needs those sales first, or
+they would be taken off twice: typing a count has them worked out at once, and
+while some still wait the count is not saved and says so. This needs Adminium
+0.4.17 or later.
+
 It attaches to no app in particular, and works with none at all: stock can be
 received, counted and moved from its own screens.
 

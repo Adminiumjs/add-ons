@@ -16,6 +16,8 @@ export interface WhatTable {
   ref: string;
   label: string;
   as: 'item' | 'category' | 'type';
+  /** The app whose orders sell from it, by its key. */
+  app?: string | null;
 }
 
 export interface Adjusted {
@@ -54,7 +56,7 @@ export async function mapped(): Promise<Mapped> {
   for (const adjusted of reply.adjusts) {
     for (const entry of adjusted.what) {
       if (entry.as !== 'item' && entry.as !== 'category' && entry.as !== 'type') continue;
-      what.set(`${entry.table} ${entry.as}`, { table: entry.table, ref: entry.ref ?? entry.table, label: entry.label, as: entry.as });
+      what.set(`${entry.table} ${entry.as}`, { table: entry.table, ref: entry.ref ?? entry.table, label: entry.label, as: entry.as, app: adjusted.owner });
     }
   }
   const tags = reply.adjusts.some((adjusted) => ((adjusted.adjust['lines'] ?? []) as { what?: { as?: string }[] }[]).some((part) => (part.what ?? []).some((entry) => entry.as === 'tag')));
@@ -64,6 +66,8 @@ export async function mapped(): Promise<Mapped> {
 export interface Thing {
   key: string;
   label: string;
+  /** What it costs, where its table has a column of that name. */
+  price?: string;
 }
 
 /** A row's name: its first text that is not its key, else the key. */
@@ -78,5 +82,20 @@ export async function things(connectionId: string, table: string, search: string
   if (search.trim() !== '') query.set('q', search.trim());
   if (newest) query.set('order', 'id.desc');
   const reply = await api.get<{ data: DataRow[] }>(`/api/v1/data/${encodeURIComponent(connectionId)}/${encodeURIComponent(table)}?${query.toString()}`);
-  return reply.data.map((row) => ({ key: String(row['id'] ?? ''), label: nameOf(row) })).filter((thing) => thing.key !== '');
+  return reply.data.map(thingOf).filter((thing) => thing.key !== '');
+}
+
+/** A row as a thing that can be picked: its key, its name, and its price where it has one. */
+export function thingOf(row: DataRow): Thing {
+  const price = row['price'];
+  return { key: String(row['id'] ?? ''), label: nameOf(row), ...(price === null || price === undefined || !/^\d+(\.\d+)?$/.test(String(price)) ? {} : { price: String(price) }) };
+}
+
+/** One such row by its key: null where it is gone; undefined where the reader may not look. */
+export async function thingAt(connectionId: string, table: string, key: string): Promise<Thing | null | undefined> {
+  try {
+    return thingOf((await api.get<{ data: DataRow }>(`/api/v1/data/${encodeURIComponent(connectionId)}/${encodeURIComponent(table)}/${encodeURIComponent(key)}`)).data);
+  } catch (caught) {
+    return typeof caught === 'object' && caught !== null && (caught as { code?: unknown }).code === 'NOT_FOUND' ? null : undefined;
+  }
 }

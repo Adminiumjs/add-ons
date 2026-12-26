@@ -34,6 +34,7 @@
   "refusal.outOfStock": "Der er ikke nok tilbage til at fortryde denne linje",
   "refusal.outOfStockLeft": "Der er kun {left} {unit} af {item} tilbage i batch {batch}: denne linje kan ikke fortrydes",
   "refusal.receiptOpen": "{rows, plural, one {# række holder} other {# rækker holder}} på lager: læg dem tilbage først",
+  "refusal.rowsWaiting": "Rækker gemt tidligere er stadig ved at blive bogført på lageret: {waiting}. For at intet tælles to gange, ventes der på dem, og dette er ikke gemt endnu. Prøv igen om lidt. Bliver det ved, så sig det til den, der passer Adminium.",
   "refusal.stock": "Lageret kunne ikke opdateres. Intet blev ændret for denne linje. Prøv igen; bliver det ved med at fejle, så sig det til den, der passer Adminium.",
   "refusal.tooLarge": "Denne linje er for stor til at bogføre på én gang. Del den op i mindre linjer.",
   "receive.another": "Modtag en levering mere",

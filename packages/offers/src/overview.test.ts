@@ -43,7 +43,7 @@ const LAST_MONTH = { column: 'at', last: 1, unit: 'month', calendar: true, offse
 const said = (binding: Binding): string => `${binding.source.name} · ${(binding.aggregations ?? []).map((agg) => (agg.column === undefined ? agg.fn : `${agg.fn}(${agg.column})`)).join(', ')} · ${(binding.filters ?? []).map((filter) => `${filter.column} ${filter.op}${filter.value === undefined ? '' : ` ${JSON.stringify(filter.value)}`}`).join(' and ')}`;
 
 describe('the Overview', () => {
-  it('is the first page of the rail, a dashboard of three and two tiles, two rankings and four lists', () => {
+  it('is the first page of the rail, a dashboard of three and two tiles, two rankings, four lists and two tiles of points', () => {
     expect(page.template).toBe('page-dashboard');
     expect(page.nav).toMatchObject({ group: 'manifest:offers', order: 5 });
     expect((manifest.pages as unknown as { ref: string }[])[0]?.ref).toBe('offers-overview');
@@ -59,6 +59,8 @@ describe('the Overview', () => {
       'batches mini-table 4,14 w4',
       'packs mini-table 8,14 w4',
       'activity mini-table 0,21 w12',
+      'points-out kpi-stat-card 0,30 w6',
+      'points-swapped kpi-stat-card 6,30 w6',
     ]);
     // Twelve columns, and no two cards on the same ground.
     for (const one of items) expect(one.x + one.w, one.i).toBeLessThanOrEqual(12);
@@ -77,6 +79,12 @@ describe('the Overview', () => {
     // What is owed is owed now; the other four are last month's.
     expect(item('owed').config.binding.window).toBeUndefined();
     for (const id of ['given', 'uses', 'issued', 'spent', 'discounts', 'staff']) expect(item(id).config.binding.window, id).toEqual(LAST_MONTH);
+  });
+
+  it('the two tiles of points count what stands now: whoever is below nothing owes no points to anybody', () => {
+    expect(said(item('points-out').config.binding)).toBe('points_members · sum(balance) · state eq "active" and forgotten eq false and balance gt 0');
+    expect(said(item('points-swapped').config.binding)).toBe('vouchers · count · points_member_id not_null and status eq "issued"');
+    for (const id of ['points-out', 'points-swapped']) expect(item(id).config.binding.window, id).toBeUndefined();
   });
 
   it('the two rankings group last month by discount and by reason, most given first, with the uses beside', () => {
@@ -118,7 +126,7 @@ describe('the Overview', () => {
   });
 
   it('no card reads a whole code, a link token or anybody\'s address', () => {
-    const NEVER = ['code', 'link_token', 'recipient_email', 'owner_email', 'holder_email', 'to_address'];
+    const NEVER = ['code', 'link_token', 'recipient_email', 'owner_email', 'holder_email', 'to_address', 'email', 'mobile'];
     for (const one of items) {
       const binding = one.config.binding;
       const read = [...(binding.select ?? []), ...(binding.groupBy ?? []), ...(binding.filters ?? []).map((filter) => filter.column), ...(binding.aggregations ?? []).map((agg) => agg.column ?? ''), ...(binding.lookups ?? []).flatMap((lookup) => (lookup.split(':')[1] ?? '').split('.')), ...(binding.groupLabel ?? '').split('.')];
@@ -153,6 +161,8 @@ describe('the Overview', () => {
       batches: '/p/offers-voucher-batches',
       packs: '/p/offers-vouchers?f.worth=eq:pack',
       activity: '/p/offers-activity',
+      'points-out': '/add-ons/offers/offers-members',
+      'points-swapped': '/add-ons/offers/offers-members',
     });
     const refs = new Set((manifest.pages as unknown as { ref: string }[]).map((one) => one.ref));
     for (const one of items) {

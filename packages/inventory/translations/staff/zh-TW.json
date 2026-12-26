@@ -34,6 +34,7 @@
   "refusal.outOfStock": "剩餘數量不足，無法復原此行",
   "refusal.outOfStockLeft": "批次 {batch} 的{item}只剩 {left} {unit}：此行無法復原",
   "refusal.receiptOpen": "{rows, plural, other {有 # 列}}正保留庫存：請先放回",
+  "refusal.rowsWaiting": "先前儲存的列仍在計入庫存：{waiting}。為避免重複計算，需要等待它們完成，此項尚未儲存。請稍後再試。如果一直這樣，請告知負責 Adminium 的人。",
   "refusal.stock": "無法更新庫存。此行沒有任何變更。請再試一次；如果持續失敗，請通知負責管理 Adminium 的人。",
   "refusal.tooLarge": "此行數量太大，無法一次過帳。請拆成較小的幾行。",
   "receive.another": "再收一批貨",

@@ -98,5 +98,14 @@
   "Mail before a pack ends": "بريد قبل انتهاء الباقة",
   "Sent this many days before the end": "يُرسل قبل الانتهاء بهذا العدد من الأيام",
   "Pack running low": "باقة توشك على النفاد",
-  "Pack about to end": "باقة توشك على الانتهاء"
+  "Pack about to end": "باقة توشك على الانتهاء",
+  "Points out there": "النقاط لدى الأعضاء",
+  "with members who can still use them": "لدى أعضاء ما زال بإمكانهم استخدامها",
+  "Rewards not used yet": "مكافآت لم تُستخدم بعد",
+  "vouchers swapped for points": "قسائم مستبدلة بالنقاط",
+  "Points: welcome": "النقاط: ترحيب",
+  "Points: about to end": "النقاط: قاربت على الانتهاء",
+  "Points: used at the till": "النقاط: استُخدمت عند الصندوق",
+  "Points": "النقاط",
+  "Members": "الأعضاء"
 }

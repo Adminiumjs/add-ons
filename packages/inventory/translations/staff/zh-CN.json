@@ -34,6 +34,7 @@
   "refusal.outOfStock": "剩余数量不足，无法撤销此行",
   "refusal.outOfStockLeft": "批次 {batch} 中的 {item} 只剩 {left} {unit}：此行无法撤销",
   "refusal.receiptOpen": "{rows, plural, other {# 行}}仍占用库存：请先放回",
+  "refusal.rowsWaiting": "先前保存的行仍在计入库存：{waiting}。为避免重复计算，需要等待它们完成，此项尚未保存。请稍后再试。如果一直这样，请告知负责 Adminium 的人。",
   "refusal.stock": "无法更新库存。此行未作任何更改。请重试；如果一直失败，请告知负责 Adminium 的人。",
   "refusal.tooLarge": "此行数量太大，无法一次过账。请拆分成几行较小的。",
   "receive.another": "再收一批货",

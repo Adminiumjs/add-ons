@@ -83,17 +83,19 @@ export function typedOf(input: AdjustInput, offers: Offer[]): { vouchers: TypedV
         ? 'void'
         : status === 'expired' || (lastDay !== null && lastDay < input.today)
           ? 'expired'
-          : yes(row['awaiting_sale'])
-            ? 'inactive'
+          : yes(row['awaiting_sale']) || (yes(row['points_below']) && own(id) < 1)
+            ? // Not sold yet; or swapped for points that went back since, and in no order that had it before.
+              'inactive'
             : (wholeOf(row['uses_left']) ?? wholeOf(row['uses_total']) ?? 1) + own(id) < 1
               ? 'used-up'
               : holder !== null && input.customer?.key !== holder
-                ? // A named voucher is its holder's: staff are told so, and nobody else is told it exists.
-                  input.origin === 'staff'
+                ? // A named voucher is its holder's: staff are asked who it is for while the order names nobody, and nobody else is told it exists.
+                  input.origin === 'staff' && input.customer == null
                   ? 'needs-customer'
                   : 'unknown'
                 : // Its holder asked to be forgotten and it was emptied: given back later, it is still nobody's to take online.
-                  holder === null && yes(row['holder_forgotten']) && input.origin !== 'staff'
+                  // One swapped for points went with its member, for everybody but the order that had it before.
+                  holder === null && yes(row['holder_forgotten']) && (input.origin !== 'staff' || (textOf(row['points_member_id']) !== null && own(id) < 1))
                   ? 'unknown'
                   : // Good from a day still to come. Last, so only its holder and staff ever hear it.
                     firstDay !== null && firstDay > input.today
