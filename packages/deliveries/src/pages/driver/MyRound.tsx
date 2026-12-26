@@ -6,7 +6,7 @@ import { hasMap, MapView, useNavigate, type AddOnTranslate } from '../shared/hos
 import { colon, comma, dotted, kept } from '../shared/marks.ts';
 import { roundName } from '../shared/names.ts';
 import { clockOf, dayOf, todayOf } from './clock.ts';
-import { DriveThere, type StepProps } from './Stop.tsx';
+import { DriveThere, Nobody, type StepProps } from './Stop.tsx';
 import { Address, Chip, End, Icon, N, Own, Press, Say, Screen, Window } from './parts.tsx';
 import { to } from './paths.ts';
 import { isEnded, isOpen, nextOf, type Round, type Stop, sums } from './round.ts';
@@ -228,7 +228,9 @@ export function RoundScreen(props: StepProps): ReactNode {
               </span>
             ) : null}
           </button>
-          {next.now === 'way' ? (
+          {next.nobody ? (
+            <Nobody t={t} />
+          ) : next.now === 'way' ? (
             <div className="drv-two">
               <DriveThere {...props} stop={next} look="w s" />
               <Press look="p w s" icon="package-check" onClick={() => void go({ to: to.stop(round.id, next.id, 'hand') })}>

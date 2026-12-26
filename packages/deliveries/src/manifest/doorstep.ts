@@ -9,7 +9,7 @@
  */
 import { all, any, becomes, bool, choice, createdAt, empty, en, eq, fk, int, isLate, moment, personal, picture, pk, sentOnce, stamped, text, worked, yes, type Doc } from './build.ts';
 import { LEFT_AT, NO_PROOF } from '../shared/doorstep.ts';
-import { LATE_WHY, TAKES_BACK } from '../shared/late.ts';
+import { LATE_WHY } from '../shared/late.ts';
 import { STOP_KEPT_DAYS, STOP_STATES } from './stops.ts';
 
 export const PROOF_KEPT_DAYS = 90;
@@ -145,12 +145,14 @@ export const lateActs: Doc = {
   indexes: [['by_id'], ['state'], ['stop_ref']],
   belongs: [{ column: 'by_id' }],
   expire: { after: 'received_at', days: LATE_ACT_KEPT_DAYS },
-  postings: [{ id: 'doubt', into: { addOn: 'deliveries', ledger: 'rounds', action: 'doubt' }, only: { column: 'why', in: [...TAKES_BACK] }, post: { on: { create: true } }, map: { stop: 'stop_ref' } }],
+  postings: [{ id: 'doubt', into: { addOn: 'deliveries', ledger: 'rounds', action: 'doubt' }, post: { on: { create: true } }, map: { stop: 'stop_ref' } }],
   states: { column: 'state', initial: 'open', moves: { open: [{ to: 'settled', roles: ['planner'] }], settled: [{ to: 'open', roles: ['planner'] }] } },
   columns: [
     pk,
     // Numbers, not links: this is written exactly when the stop is no longer the driver's, and a link names only what its writer reaches.
     int('stop_ref', 'Number of the stop', empty),
+    // The same stop as a link, written by the ledger where there is one: what is said here goes with the person the stop was for.
+    fk('stop_id', 'Stop', 'stops', empty),
     int('run_ref', 'Number of the round', empty),
     choice('kind', 'What the driver did', { handover: 'Handed over', try: 'Could not deliver', start: 'Started the round', finish: 'Finished the round' }),
     moment('said_at', 'When, as the phone says'),

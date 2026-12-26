@@ -1,13 +1,14 @@
-/** The parts of an address in one text: columns, and what stands between two that are both filled. The manifest and the ledger both read this, and must write the same. */
-export const WHOLE_ADDRESS = ['line1', ', ', 'postcode', ' ', 'town', ', ', 'line2', 'country'] as const;
-const isColumn = (part: string): boolean => /^[a-z]/.test(part);
-
-/** As Adminium joins the columns: an empty one is left out, with the text beside it. */
-export function wholeAddress(row: Readonly<Record<string, unknown>>): string | null {
-  const filled = (at: number): string => {
-    const part = WHOLE_ADDRESS[at];
-    return part === undefined ? '' : String(row[part] ?? '').trim();
-  };
-  const said = WHOLE_ADDRESS.map((part, at) => (isColumn(part) ? filled(at) : filled(at - 1) !== '' && filled(at + 1) !== '' ? part : '')).join('').trim();
-  return said === '' ? null : said;
+type Written = string | null | undefined;
+/**
+ * An address in short, as Adminium writes a code: capitals, without spaces and
+ * dashes. The same street stands in many towns: without a postcode the town
+ * says which, and without either, or without a street, there is no short
+ * address and nothing is shared by it.
+ */
+export function shortOf(door: { postcode: Written; line1: Written; town?: Written }): string {
+  const [postcode, line1, town] = [door.postcode, door.line1, door.town].map((one) => (one ?? '').trim());
+  const where = postcode === '' ? town : postcode;
+  return line1 === '' || where === '' ? '' : `${where} ${line1}`.toUpperCase().replace(/[\s-]+/g, '').slice(0, 160);
 }
+/** As a stop keeps it. */
+export const keyOf = (door: { postcode: Written; line1: Written; town?: Written }): string | null => shortOf(door) || null;

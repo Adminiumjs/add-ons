@@ -39,7 +39,7 @@ export const stopReceipts: Doc = {
 
 /** The columns an app may hand over that a later change of the order writes again, at most twenty with the code's own. */
 export const REWRITTEN = ['name', 'phone', 'email', 'line1', 'line2', 'postcode', 'town', 'country', 'note', 'amount_open', 'wanted_day', 'window_from', 'window_to'] as const;
-const OWN = ['place', 'state', 'changed_at', 'recalled', 'needs_look', 'address_given'] as const;
+const OWN = ['place', 'state', 'changed_at', 'recalled', 'needs_look', 'address_key', 'given_mark'] as const;
 
 const settings = { as: 'set', table: 'settings', by: [{ column: 'id', from: 'setting.id' }] };
 /** Every stop this order ever had here: the newest is the one that counts. */
@@ -67,6 +67,10 @@ export const ledgers: Doc[] = [
        * The order has a stop, or has it no longer. Posted once, never again on
        * a change: the stop answers the order only as long as the order holds
        * the posting that made it, and a second posting would be another one.
+       *
+       * It is the one that says whom its rows hold: they are found by the
+       * posting that added the stop. `address` only writes on it, so an app
+       * that removes a person names the posting that says `stop`.
        */
       stop: {
         inputs: { reference: 'text', language: 'text?', currency: 'text?', package_count: 'number?' },
@@ -76,6 +80,7 @@ export const ledgers: Doc[] = [
         writes: ['stops'],
         unavailable: later,
         tells: { table: 'stops', columns: [...TOLD] },
+        holdsPeople: HOLDS_PEOPLE,
       },
       /** Who and where. Posted again when the order's address changes; its rule's name sorts after the stop's, so the stop is there. */
       address: {
@@ -105,6 +110,7 @@ export const ledgers: Doc[] = [
     refusal: 'value',
     writes: {
       stops: { update: { by: ['id'], set: ['released_at', 'loaded_at', 'left_news_at', 'ended_at', 'outcome', 'ended_how', 'state', 'left_note', 'before', 'settings_id', 'run_id', 'position', 'left_run_id', 'on_way_said_at', 'window_from', 'window_to', 'kept_from', 'kept_to', 'again_on', 'told_off'] } },
+      late_acts: { update: { by: ['id'], set: ['stop_id'] } },
     },
     actions: {
       round: {
@@ -131,7 +137,7 @@ export const ledgers: Doc[] = [
         locks: [{ read: 'stop', column: 'run_id', table: 'runs' }, { read: 'stop', column: 'id', table: 'stops' }],
         writes: ['stops'],
       },
-      /** A driver takes their own hand-over back, beside the stop: until the office answers it is not delivered, and not failed either. */
+      /** A message beside the stop is linked to it. One that takes the driver's own hand-over back does more: until the office answers, the stop is not delivered, and not failed either. */
       doubt: {
         inputs: { stop: 'number?' },
         phases: ['post'],
@@ -141,7 +147,7 @@ export const ledgers: Doc[] = [
           { as: 'handovers', table: 'handovers', by: [{ column: 'stop_id', from: 'stop.id' }], limit: 100 },
         ],
         locks: [{ read: 'stop', column: 'id', table: 'stops' }],
-        writes: ['stops'],
+        writes: ['stops', 'late_acts'],
       },
     },
   },
@@ -151,6 +157,7 @@ export const ledgers: Doc[] = [
     refusal: 'value',
     writes: {
       stops: { update: { by: ['id'], set: [...HOLDS_PEOPLE.stops, 'emptied', 'reference'] } },
+      stop_items: { update: { by: ['id'], set: [...HOLDS_PEOPLE.stop_items] } },
       handovers: { update: { by: ['id'], set: [...HOLDS_PEOPLE.handovers, 'emptied'] } },
       tries: { update: { by: ['id'], set: [...HOLDS_PEOPLE.tries, 'emptied'] } },
       late_acts: { update: { by: ['id'], set: [...HOLDS_PEOPLE.late_acts] } },
@@ -162,6 +169,7 @@ export const ledgers: Doc[] = [
         phases: ['post'],
         reads: [
           { as: 'stops', table: 'stops', by: [{ column: 'id', from: 'input.stop' }] },
+          { as: 'stop_items', table: 'stop_items', by: [{ column: 'stop_id', from: 'stops.id' }], limit: 1000 },
           { as: 'handovers', table: 'handovers', by: [{ column: 'stop_id', from: 'stops.id' }], limit: 200 },
           { as: 'tries', table: 'tries', by: [{ column: 'stop_id', from: 'stops.id' }], limit: 200 },
           { as: 'late_acts', table: 'late_acts', by: [{ column: 'stop_ref', from: 'stops.id' }], limit: 200 },

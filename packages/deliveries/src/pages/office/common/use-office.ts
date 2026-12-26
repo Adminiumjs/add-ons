@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useLiveTable as follow, useRecords, type AddOnTranslate, type DataError, type DataRow } from '../../shared/host.ts';
-import { findPlaces, Meanwhile, NoSignIn } from './acts.ts';
+import { findPlaces, linkLate, Meanwhile, NoSignIn } from './acts.ts';
 import { loadShop, type Followed } from './load.ts';
 import { refusalOf, type Ports } from './ports.ts';
 import type { Shop, Stop } from './rows.ts';
@@ -115,6 +115,16 @@ export function usePlaces(ports: Ports, stops: readonly Stop[] | undefined, relo
       () => undefined,
     );
   }, [ports, stops, reload]);
+}
+
+/** Links what phones said before such messages were linked, once while the screen is open. Refused, they stay as they are and go after their ninety days. */
+export function useLateLinks(ports: Ports): void {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    linkLate(ports).catch(() => undefined);
+  }, [ports]);
 }
 
 export interface Trouble {

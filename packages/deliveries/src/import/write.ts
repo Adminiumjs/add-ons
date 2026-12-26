@@ -110,6 +110,7 @@ export const stopValues = (row: Row, zone: string, currency: string | null, at: 
   postcode: orNull(row.postcode),
   town: orNull(row.town),
   country: orNull(row.country),
+  address_key: orNull(row.key),
   reference: row.unnamed ? listNumber(row, at) : row.reference,
   import_key: importKey(row),
   note: orNull(row.note),

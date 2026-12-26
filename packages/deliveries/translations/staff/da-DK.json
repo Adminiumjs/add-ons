@@ -1221,6 +1221,8 @@
   "myRound.noStops": "Der er ingen stop på denne rute.",
   "myRound.none": "Ingen rute til dig i dag",
   "myRound.none.body": "Når kontoret giver dig en, står den her.",
+  "myRound.nobody": "Intet navn og ingen adresse",
+  "myRound.nobody.how": "De er blevet fjernet, eller butikken har aldrig sendt dem. Spørg kontoret, hvad der skal ske med dette stop.",
   "myRound.not.already": "Der er allerede skrevet noget andet om dette stop.",
   "myRound.not.alreadyBy": "Allerede indtastet af {name}, {time}.",
   "myRound.not.kept": "Kontoret ved det. De kan se, hvad du skrev, med klokkeslæt.",

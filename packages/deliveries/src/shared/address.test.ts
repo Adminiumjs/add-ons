@@ -1,12 +1,13 @@
-import { joinText } from '@adminiumjs/manifest';
 import { expect, it } from 'vitest';
 
-import { WHOLE_ADDRESS, wholeAddress } from './address.ts';
+import { keyOf, shortOf } from './address.ts';
 
-it('joins an address letter for letter as Adminium does, whatever of it is empty', () => {
-  const columns = ['line1', 'line2', 'postcode', 'town', 'country'];
-  for (let which = 0; which < 2 ** columns.length; which += 1) {
-    const row = Object.fromEntries(columns.map((column, at) => [column, (which >> at) & 1 ? ` ${column} 1 ` : at % 2 === 0 ? null : '']));
-    expect(wholeAddress(row), JSON.stringify(row)).toBe(joinText(WHOLE_ADDRESS, row));
-  }
+it.each([
+  [{ postcode: '37170', line1: 'Salbei-weg 3 a', town: 'Uslar' }, '37170SALBEIWEG3A'],
+  [{ postcode: ' ', line1: ' Hof 3 ', town: 'Uslar' }, 'USLARHOF3'],
+  [{ postcode: null, line1: 'Hof 3', town: undefined }, null],
+  [{ postcode: '37170', line1: null, town: 'Uslar' }, null],
+])('writes an address in short, or none: %j', (door, short) => {
+  expect(keyOf(door)).toBe(short);
+  expect(shortOf(door)).toBe(short ?? '');
 });

@@ -1221,6 +1221,8 @@
   "myRound.noStops": "Cette tournée n’a aucun arrêt.",
   "myRound.none": "Pas de tournée pour vous aujourd’hui",
   "myRound.none.body": "Quand le bureau vous en donne une, elle s’affiche ici.",
+  "myRound.nobody": "Ni nom ni adresse",
+  "myRound.nobody.how": "Ils ont été supprimés, ou la boutique ne les a jamais envoyés. Demandez au bureau que faire de cet arrêt.",
   "myRound.not.already": "Autre chose est déjà noté pour cet arrêt.",
   "myRound.not.alreadyBy": "Déjà saisi par {name}, {time}.",
   "myRound.not.kept": "Le bureau est au courant. Il voit ce que vous avez saisi, avec l’heure.",

@@ -369,6 +369,20 @@ describe('at a door', () => {
     expect(text()).toContain('the office sees both');
   });
 
+  it('a stop whose person was removed: its number, its things, and the office to ask', async () => {
+    phone.newRound();
+    await open('/round/1/stop/11');
+    await changed(() => Object.assign(table('stops')[0]!, { name: null, phone: null, email: null, line1: null, line2: null, postcode: null, town: null, place: null, note: null, address_key: null, changed_at: '2027-03-11T12:41:00Z' }));
+    expect(text()).toContain('No name and no address');
+    expect(text()).toContain('Ask the office what to do with this stop.');
+    expect(text()).not.toContain('Anna Berger');
+    expect(screen.queryByRole('link', { name: 'Drive there' })).toBeNull();
+    expect(button('Could not deliver')).toBeTruthy();
+    cleanup();
+    await open('/round/1');
+    expect(text()).toContain('No name and no address');
+  });
+
   it('a wrong pin sends the address as text from then on', async () => {
     phone.newRound();
     await open('/round/1/stop/11');

@@ -166,6 +166,8 @@ describe('the sample', () => {
     for (const [table, list] of [['handovers', handovers!], ['tries', tries!], ['late_acts', lates!]] as const) {
       for (const row of list) {
         const { id: _id, by_id, by_name: _name, received_at, kept_from: _kept, created_at: _made, ...said } = row;
+        // The ledger links it; whoever says it only names the number.
+        if (table === 'late_acts') delete said['stop_id'];
         add(received_at, () => real.create(reach(by_id), table, said as Row));
       }
     }
@@ -181,6 +183,7 @@ describe('the sample', () => {
     const shown = (kernel: Kernel, row: Row): Record<string, unknown> =>
       Object.fromEntries(['name', 'state', 'outcome', 'ended_how', 'left_note', 'before', 'stage', 'news', 'part_said', 'call_us', 'told_day', 'day_news', 'run_id', 'run_state', ...['ended_at', 'ended_heard_at', 'closes_at', 'on_way_at', 'loaded_at'].map((one) => `${one}!`)].map((name) => (name.endsWith('!') ? [name, momentOf(row[name.slice(0, -1)] ?? null)] : [name, kernel.row('stops', row['id'])![name] ?? null])));
     for (const row of meant.tables['stops']!) expect(shown(meant, row), String(row['name'])).toEqual(shown(real, real.row('stops', row['id'])!));
+    expect(real.tables['late_acts']!.map((row) => [row['stop_ref'], row['stop_id']])).toEqual(lates!.map((row) => [row['stop_ref'], row['stop_id']]));
     for (const row of meant.tables['runs']!) {
       const made = real.row('runs', row['id'])!;
       for (const name of ['state', 'driver_id', 'drove_id', 'stops_all', 'stops_open', 'stops_done', 'stops_failed', 'may_end']) expect([name, made[name]], `${String(row['name'])} ${String(row['day'])}`).toEqual([name, row[name]]);

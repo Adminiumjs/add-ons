@@ -16,7 +16,7 @@ import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Over, PickRow, Ref
 import { rides, type Round, type Stop } from '../common/rows.ts';
 import { driverName, firstName, nameOf, useSay } from '../common/say.ts';
 import { addDays, dayAt, isDay, timeAt } from '../common/time.ts';
-import { refusedWords, useBusy, useOffice, usePlaces } from '../common/use-office.ts';
+import { refusedWords, useBusy, useLateLinks, useOffice, usePlaces } from '../common/use-office.ts';
 import { usePorts } from '../common/use-ports.ts';
 import { dayPath, importPath, roundPath, setupPath, useGo } from '../common/where.ts';
 import { NewStop } from './NewStop.tsx';
@@ -46,6 +46,7 @@ export function DayBoard({ t, asked }: { t: AddOnTranslate; asked: string | unde
   const read = useOffice(ports, `${day} ${today}`, (at) => loadDay(at, day, today));
   const { shop, data } = read;
   const { busy, trouble, clear, run } = useBusy(t, read);
+  useLateLinks(ports);
   usePlaces(ports, useMemo(() => (data === null ? undefined : [...data.waiting, ...data.stops]), [data]), read.reload);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setChosen] = useState<string | null>(null);

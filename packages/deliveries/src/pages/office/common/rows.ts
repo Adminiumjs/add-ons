@@ -4,7 +4,7 @@ import { stageOf, type Stage } from '../../../shared/stages.ts';
 import type { DataRow } from '../../shared/host.ts';
 import { lawIn, type Law } from '../../../shared/days.ts';
 import { leftAtOf, noProofOf, type LeftAt, type NoProof } from '../../../shared/doorstep.ts';
-import { LATE_WHY, TAKES_BACK } from '../../../shared/late.ts';
+import { LATE_WHY, saysTakenBack } from '../../../shared/late.ts';
 import { inOrder as actsInOrder, lastOf } from '../../../shared/order-of-acts.ts';
 import { momentOf } from './time.ts';
 import { NO_CLOCK, type MailClock } from '../../shared/mail-clock.ts';
@@ -374,7 +374,7 @@ export const lateIn = (row: DataRow): LateAct => ({
 });
 
 /** The driver took their own hand-over back. */
-export const takesBack = (act: Pick<LateAct, 'why'>): boolean => (TAKES_BACK as readonly string[]).includes(act.why);
+export const takesBack = (act: Pick<LateAct, 'why'>): boolean => saysTakenBack(act.why);
 
 export interface Message {
   id: string;

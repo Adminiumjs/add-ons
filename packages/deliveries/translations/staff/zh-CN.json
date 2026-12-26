@@ -1221,6 +1221,8 @@
   "myRound.noStops": "此车次没有站点。",
   "myRound.none": "今天没有你的车次",
   "myRound.none.body": "办公室安排后会显示在这里。",
+  "myRound.nobody": "没有姓名和地址",
+  "myRound.nobody.how": "它们已被删除，或者商店从未发来。请问办公室这一站该怎么处理。",
   "myRound.not.already": "这一站已经有其他记录。",
   "myRound.not.alreadyBy": "{name} 已在 {time} 填写。",
   "myRound.not.kept": "办公室已经知道，能看到你填写的内容和时间。",

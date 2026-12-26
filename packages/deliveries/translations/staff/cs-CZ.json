@@ -1221,6 +1221,8 @@
   "myRound.noStops": "Na této trase není žádná zastávka.",
   "myRound.none": "Dnes žádnou trasu nemáte",
   "myRound.none.body": "Až vám ji kancelář dá, bude tady.",
+  "myRound.nobody": "Bez jména a bez adresy",
+  "myRound.nobody.how": "Byly odstraněny, nebo je obchod nikdy neposlal. Zeptejte se kanceláře, co s touto zastávkou.",
   "myRound.not.already": "U této zastávky už je zapsáno něco jiného.",
   "myRound.not.alreadyBy": "Už zapsáno: {name}, {time}.",
   "myRound.not.kept": "Kancelář to ví. Vidí, co jste zapsali, i s časem.",

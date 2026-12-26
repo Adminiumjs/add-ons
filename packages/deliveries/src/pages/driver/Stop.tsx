@@ -50,6 +50,13 @@ export function DriveThere({ t, driver, round, stop, look }: Pick<StepProps, 't'
   );
 }
 
+/** Where the name and the address would stand, once somebody had them removed. */
+export const Nobody = ({ t }: Pick<StepProps, 't'>): ReactNode => (
+  <Say icon="eraser" title={t('myRound.nobody', 'No name and no address')}>
+    {t('myRound.nobody.how', 'They were removed, or the shop never sent them. Ask the office what to do with this stop.')}
+  </Say>
+);
+
 /** What was said about a stop, and when. */
 export function Was({ t, driver, stop, struck }: Pick<StepProps, 't' | 'driver'> & { stop: Stop; struck?: boolean }): ReactNode {
   if (stop.last === null) return null;
@@ -99,9 +106,9 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
   const out = round.state === 'out';
 
   const two = (
-    <div className="drv-two">
-      <DriveThere {...props} look={way ? 's' : 'p s'} />
-      <Press look={way ? 'p s' : 's'} icon="package-check" onClick={() => void go({ to: to.stop(round.id, stop.id, 'hand') })}>
+    <div className={stop.nobody ? undefined : 'drv-two'}>
+      {stop.nobody ? null : <DriveThere {...props} look={way ? 's' : 'p s'} />}
+      <Press look={stop.nobody ? 'q w' : way ? 'p s' : 's'} icon="package-check" onClick={() => void go({ to: to.stop(round.id, stop.id, 'hand') })}>
         {t('myRound.handOver', 'Hand over')}
       </Press>
     </div>
@@ -131,7 +138,7 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
   } else if (failed) {
     foot = (
       <>
-        {stop.recalled ? null : (
+        {stop.recalled || stop.nobody ? null : (
           <p className="drv-mut drv-small">{stop.hasMail && driver.shop.tellsNext ? t('myRound.drive.noNew', 'Opens your map app. {name} gets no new message.', { name: stop.name }) : t('myRound.drive.opens', 'Drive there opens your map app.')}</p>
         )}
         {stop.recalled ? null : two}
@@ -147,7 +154,7 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
   } else {
     foot = (
       <>
-        {way ? null : (
+        {way || stop.nobody ? null : (
           <p className="drv-mut drv-small">{!stop.hasMail || !driver.shop.tellsNext ? t('myRound.drive.opens', 'Drive there opens your map app.') : asOf !== null ? t('myRound.drive.waits', 'The message to {name} waits for a connection.', { name: stop.name }) : t('myRound.drive.tellsThere', 'Drive there tells {name} you are coming.', { name: stop.name })}</p>
         )}
         {two}
@@ -207,7 +214,9 @@ export function StopScreen(props: StepProps & { stop: Stop }): ReactNode {
           </p>
         </div>
       )}
-      {ended || called ? null : stop.pinWrong ? (
+      {ended || called ? null : stop.nobody ? (
+        <Nobody t={t} />
+      ) : stop.pinWrong ? (
         <Say icon="map-pin-off">{t('myRound.pin.marked', 'You marked the pin as wrong. The address goes to your map app as text.')}</Say>
       ) : stop.place === null ? (
         <Say icon="map-pin">{t('myRound.pin.none', 'No pin. The address goes to your map app as text.')}</Say>

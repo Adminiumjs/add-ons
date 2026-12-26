@@ -8,4 +8,5 @@ export const LATE_WHY = {
   not_after_all: 'Not handed over after all',
 };
 /** The two that take the driver's own hand-over back: the stop is in doubt until the office answers. */
-export const TAKES_BACK = ['mistake', 'not_after_all'] as const;
+const TAKES_BACK: readonly unknown[] = ['mistake', 'not_after_all'];
+export const saysTakenBack = (why: unknown): boolean => TAKES_BACK.includes(why);

@@ -15,7 +15,7 @@
 import type { PostingInput, PostingLine, PostingOutput } from '@adminium/add-on-contracts';
 
 import { amount, type Book, day, isYes, letters, type Read, safely, same, type Values, words } from './book.ts';
-import { wholeAddress } from '../shared/address.ts';
+import { keyOf } from '../shared/address.ts';
 import { LENGTHS } from './lengths.ts';
 
 const OPEN = ['waiting', 'planned', 'on_way', 'in_doubt', 'failed'];
@@ -72,14 +72,13 @@ export function address(input: PostingInput): PostingOutput {
       if (found === undefined || !isOpen(found) || isYes(found['emptied'])) continue;
       const { inputs } = line;
       const text = (name: keyof typeof LENGTHS): string | null => words(inputs[name], LENGTHS[name]);
+      const door = { line1: text('line1'), postcode: text('postcode'), town: text('town') };
       const set: Values = {
         name: text('name'),
         phone: text('phone'),
         email: text('email'),
-        line1: text('line1'),
+        ...door,
         line2: text('line2'),
-        postcode: text('postcode'),
-        town: text('town'),
         country: letters(inputs['country'], 2),
         note: text('note'),
         amount_open: amount(inputs['amount_open']),
@@ -91,7 +90,8 @@ export function address(input: PostingInput): PostingOutput {
       const changed = before && ['name', 'phone', 'note', ...WHERE].some((column) => !same(found[column], set[column]));
       book.update(line, 'stops', found, {
         ...set,
-        address_given: wholeAddress(set),
+        address_key: keyOf(door),
+        given_mark: Number(found['given_mark'] ?? 0) + 1,
         // A pin belongs to an address, so it goes with it.
         ...(moved ? { place: null } : {}),
         ...(changed && ['ready', 'out'].includes(String(book.one('runs', found['run_id'])?.['state'])) ? { changed_at: book.input.now } : {}),

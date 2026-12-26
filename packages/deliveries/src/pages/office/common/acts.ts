@@ -8,6 +8,7 @@ import { comesOff, moveTo, putOn, takeOff, type Save } from '../../../shared/on-
 import type { DataError } from '../../shared/host.ts';
 import { Refusal, refusalOf, type Changed, type Ports, type Values } from './ports.ts';
 import { dayFor, handoverIn, inOrder, itemIn, lackOf, lastSaid, lateIn, placeOf, rides, roundIn, stopIn, takesBack, tryIn, type Item, type LateAct, type Round, type Said, type Shop, type Stop, type Van } from './rows.ts';
+import { keyOf } from '../../../shared/address.ts';
 import { ownNumber } from '../../../shared/forget.ts';
 import { inWindow, offOn, windowFor } from '../../../shared/days.ts';
 import type { Line } from './way.ts';
@@ -309,6 +310,7 @@ export function typedValues(typed: Typed, zone: string, currency: string | null)
     line2: orNull(typed.line2),
     postcode: orNull(typed.postcode),
     town: orNull(typed.town),
+    address_key: keyOf(typed),
     phone: orNull(typed.phone),
     email: orNull(typed.email),
     reference: orNull(typed.reference) ?? NO_NUMBER,
@@ -378,6 +380,20 @@ export async function setPin(ports: Ports, stop: Stop, where: { lat: number; lng
   return saved;
 }
 
+/**
+ * What a phone said beside a stop is linked to it as it comes in, so that it
+ * goes with the person the stop was for. What came in before Deliveries did so
+ * is linked here, by the number it names.
+ */
+export async function linkLate(ports: Ports): Promise<void> {
+  const bare = await ports.list('late_acts', [{ column: 'stop_id', op: 'empty' }, { column: 'stop_ref', op: 'notEmpty' }]);
+  const named = [...new Set(bare.map((row) => Number(row['stop_ref'])))];
+  for (let from = 0; from < named.length; from += 50) {
+    const there = new Set((await ports.list('stops', [{ column: 'id', op: 'in', value: named.slice(from, from + 50) }])).map((row) => Number(row['id'])));
+    await each(bare.filter((row) => there.has(Number(row['stop_ref']))), (row) => ports.update('late_acts', String(row['id']), { stop_id: Number(row['stop_ref']) }));
+  }
+}
+
 /** Another address for a stop that was typed. The pin of the old one goes; a driver who has the round sees that it changed. */
 export async function changeAddress(ports: Ports, stop: Stop, next: Pick<Typed, 'name' | 'line1' | 'line2' | 'postcode' | 'town' | 'phone' | 'email' | 'note'>, now: number): Promise<Stop> {
   const moved = next.line1.trim() !== stop.line1 || next.postcode.trim() !== stop.postcode || next.town.trim() !== stop.town;
@@ -389,6 +405,7 @@ export async function changeAddress(ports: Ports, stop: Stop, next: Pick<Typed, 
       line2: orNull(next.line2),
       postcode: orNull(next.postcode),
       town: orNull(next.town),
+      address_key: keyOf(next),
       phone: orNull(next.phone),
       email: orNull(next.email),
       note: orNull(next.note),
@@ -618,6 +635,7 @@ const sameDoor = (old: Stop): Values => ({
   line2: orNull(old.line2),
   postcode: orNull(old.postcode),
   town: orNull(old.town),
+  address_key: keyOf(old),
   country: orNull(old.country),
   phone: orNull(old.phone),
   email: orNull(old.email),

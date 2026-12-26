@@ -13,6 +13,7 @@
  * as history, no ledger runs on them and nobody is told. A test hands the same
  * presses to the ledger and compares.
  */
+import { keyOf } from '../src/shared/address.ts';
 import { HAS_GONE, MANY_AHEAD } from '../src/shared/stages.ts';
 import { accountOf, DEPOT, DRIVERS, FAULTS, GOODS, NAMES, NEXT, NORTH, NORTH_LEFT, OFFICE, PAST, pinOf, SAID, SHOP, SOUTH, SOUTH_BACK, SOUTH_LEFT, TOWNS, VANS, WAITING, type Driver, type OldRound, type Stop, type Van, type Words } from './facts.ts';
 import { PICTURES } from './pictures.ts';
@@ -62,6 +63,7 @@ function base(one: Stop, created: Row): Row {
     ...(one.mail === false ? {} : { email: `${plain(one.name)}@example.com` }),
     line1: one.line1,
     postcode: one.postcode,
+    address_key: keyOf(one),
     town: middle.town,
     country: 'DE',
     ...(one.pin === 'none' ? {} : { place: one.pin === 'town' ? { placeId: middle.id } : pinOf(one.line1, one.postcode) }),
@@ -166,7 +168,7 @@ function ride(trip: Trip, one: Stop, position: number, before: number | null): v
     add(label, one, trip.created, { ...shown, ...open, state: 'in_doubt', ended_heard_at: heard, closes_at: heard });
     handovers.push({ ...act, by_customer: true });
     const back = trip.at(end.back);
-    lateActs.push({ stop_ref: ref(label), run_ref: ref(`run-${trip.key}`), kind: 'handover', why: 'mistake', how: 'door', by_customer: true, said_at: back, received_at: back, words: say(end.words), ...by });
+    lateActs.push({ stop_ref: ref(label), stop_id: ref(label), run_ref: ref(`run-${trip.key}`), kind: 'handover', why: 'mistake', how: 'door', by_customer: true, said_at: back, received_at: back, words: say(end.words), ...by });
     return;
   }
   const left = end.how === 'left' ? { left_at: end.place, left_where: end.where } : {};
@@ -256,7 +258,7 @@ const faults: Row[] = [
 ];
 const drivers = (Object.keys(DRIVERS) as Driver[]).map((who): Row => ({ user_id: accountOf(who), name: DRIVERS[who].name, phone: DRIVERS[who].phone, ...(who === 'piet' ? { presence: 'away', away_from: { '@day': -1 }, away_to: { '@day': 3 } } : {}), ...longAgo }));
 /** What the shop has learned of a door, for whoever types a stop there again. */
-const addresses = NORTH.filter((one) => one.note === SAID.bell || one.note === SAID.garage).map((one): Row => ({ address_key: `${one.postcode}${one.line1.replaceAll(" ", "").toUpperCase()}`, place: pinOf(one.line1, one.postcode), note: say(one.note!), set_by: OFFICE, last_used_at: LAST_NIGHT.placed }));
+const addresses = NORTH.filter((one) => one.note === SAID.bell || one.note === SAID.garage).map((one): Row => ({ address_key: keyOf(one), place: pinOf(one.line1, one.postcode), note: say(one.note!), set_by: OFFICE, last_used_at: LAST_NIGHT.placed }));
 
 /** Parents first: a row only names one that stands above it. */
 export function buildSample(): Bundle {

@@ -22,7 +22,6 @@
  * they are, and customer, counter and order are to read so.
  */
 import { all, amount, any, becomes, bool, choice, createdAt, day, empty, en, eq, fk, int, isLate, moment, money, oneOf, personal, pk, stamped, text, worked, yes, type Doc } from './build.ts';
-import { WHOLE_ADDRESS } from '../shared/address.ts';
 import { HAS_GONE, STAGE } from '../shared/stages.ts';
 import { dayNews, ENDS, NEWS, news, offNews, OTHER_END } from '../status/news.ts';
 
@@ -44,11 +43,6 @@ const partly = all(eq('state', 'delivered'), { lt: ['things_in', 'things_all'] }
 const where = (column: string, values: string[]): Doc => ({ requires: { where: [{ column, in: values }] } });
 /** Asked of what the round is, not of its state: the save that takes the stop off empties that one with the link. */
 const notOut: Doc = { requires: { where: [{ column: 'van_out', eq: 0 }] } };
-/** Nothing, as a text: a join of what is empty. */
-const noText = (column: string): Doc => ({ join: [column, column] });
-const doorKey: Doc = {
-  if: [{ isNull: 'line1' }, noText('line1'), { if: [{ isNull: 'postcode' }, { if: [{ isNull: 'town' }, noText('town'), { join: ['town', ' ', 'line1'] }] }, { join: ['postcode', 'line1'] }] }],
-};
 /** Nothing, as a number. */
 const none: Doc = { div: [0, 0] };
 const lying = (column: string): Doc => ({ column, plus: { days: LYING_DAYS } });
@@ -125,12 +119,16 @@ export const stops: Doc = {
     text('town', 'Town', 120, empty),
     text('country', 'Country', 2, empty),
     { ref: 'place', type: 'json', label: en('Place on the map'), ...personal({ place: true }) },
-    // The same street stands in many towns: without a postcode the town says which, and without either, or without a street, there is no short address and nothing is shared by it.
-    text('address_key', 'Address in short', 160, personal({ formula: doorKey, normalize: 'code' })),
-    // An order's address is the order's: the shop is asked, not the office. What the order gave is kept beside what the row says, and a save that makes the two differ is refused.
-    text('address_said', 'Whole address', 600, personal({ formula: { join: [...WHOLE_ADDRESS] } })),
+    // Written by whoever writes the address (`shortOf`), not worked out: a column Adminium works out is one nobody can empty, and it would go on saying where somebody lives.
+    text('address_key', 'Address in short', 160, personal({ normalize: 'code' })),
+    // An order's address is the order's: the shop is asked, not the office. The mark moves each time the order gives it, and a save that changes the address without it is refused.
+    int('given_mark', 'How often its order gave the address', empty),
+    moment('given_at', 'Its order gave the address', stamped('now', { columns: ['given_mark'] })),
+    moment('address_at', 'Address written', stamped('now', { columns: ['line1', 'line2', 'postcode', 'town', 'country'] })),
+    worked('address_ok', 'Address as in its order', { if: [any({ isNull: 'address_at' }, all({ isNull: 'given_mark' }, { isNull: 'address_given' }), { gte: [{ hoursBetween: ['address_at', 'given_at'] }, 0] }), 1, 0] }, { rules: { personal: true, validation: { min: 1 } } }),
+    // Both written up to 1.0.58 and by nobody since. They stand here so that what is in them goes with the person, and the second so that such a stop's address is still its order's.
+    text('address_said', 'Whole address', 600, personal()),
     text('address_given', 'Whole address, as the order gave it', 600, personal()),
-    worked('address_ok', 'Address as in its order', { if: [any({ isNull: 'address_given' }, { same: ['address_said', 'address_given'] }), 1, 0] }, { rules: { personal: true, validation: { min: 1 } } }),
     bool('emptied', 'A person’s details were removed', false),
     // What.
     text('reference', 'Reference', 80),

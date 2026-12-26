@@ -10,18 +10,20 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { packAddOn, type Bundle } from './pack.ts';
+import { packAddOn, type Bundle, readBundle } from './pack.ts';
 
 export type Engine = 'sqlite' | 'postgres' | 'mysql';
 export type Row = Record<string, unknown>;
 
 export const REPO = process.env['ADMINIUM_REPO'] ?? '';
+/** A released version of this add-on, as npm hands it out: `CONTRACT_BEFORE=<file>.tgz`. */
+export const BEFORE: Bundle | null = (process.env['CONTRACT_BEFORE'] ?? '') === '' ? null : readBundle(process.env['CONTRACT_BEFORE']!);
 export const PACKAGE = fileURLToPath(new URL('../..', import.meta.url));
 const only = (process.env['CONTRACT_ENGINES'] ?? '').split(',').filter((one) => one !== '');
 const reach: Record<Engine, boolean> = { sqlite: true, postgres: (process.env['TEST_POSTGRES_URL'] ?? '') !== '', mysql: (process.env['TEST_MYSQL_URL'] ?? '') !== '' };
@@ -81,6 +83,12 @@ export class Caller {
       return { status: response.status, body: parsed as T, code: error?.code, details: error?.details ?? {} };
     }
   }
+  /** A file, as it is handed over. */
+  async file(path: string): Promise<Uint8Array> {
+    const reply = await fetch(`${this.base}${path}`, { headers: { origin: this.base, cookie: this.cookie } });
+    if (reply.status !== 200) throw new Error(`got ${String(reply.status)}: ${(await reply.text()).slice(0, 600)}`);
+    return new Uint8Array(await reply.arrayBuffer());
+  }
   async signIn(email: string, password: string): Promise<void> {
     ok(await this.send('POST', '/api/v1/auth/login', { email, password }));
     this.csrf = ok(await this.send<{ data: { csrfToken: string } }>('GET', '/api/v1/bootstrap')).data.csrfToken;
@@ -106,17 +114,33 @@ const e2e = createRequire(join(REPO === '' ? PACKAGE : REPO, 'apps', 'e2e', 'pac
 const driver = async (name: string): Promise<Record<string, never> & { default: never }> => import(pathToFileURL(e2e.resolve(name)).href) as never;
 
 /** Runs one statement on the server itself, outside any Adminium. */
-export async function sql(engine: Engine, url: string, statement: string): Promise<void> {
+export async function sql(engine: Engine, url: string, statement: string): Promise<Row[]> {
   if (engine === 'postgres') {
-    const { default: pg } = (await driver('pg')) as unknown as { default: { Client: new (o: object) => { connect(): Promise<void>; query(s: string): Promise<unknown>; end(): Promise<void> } } };
+    const { default: pg } = (await driver('pg')) as unknown as { default: { Client: new (o: object) => { connect(): Promise<void>; query(s: string): Promise<{ rows: Row[] }>; end(): Promise<void> } } };
     const client = new pg.Client({ connectionString: url });
     await client.connect();
-    await client.query(statement).finally(() => client.end());
+    return (await client.query(statement).finally(() => client.end())).rows;
   } else {
-    const mysql = (await driver('mysql2/promise')) as unknown as { createConnection(o: object): Promise<{ query(s: string): Promise<unknown>; end(): Promise<void> }> };
+    const mysql = (await driver('mysql2/promise')) as unknown as { createConnection(o: object): Promise<{ query(s: string): Promise<[Row[]]>; end(): Promise<void> }> };
     const client = await mysql.createConnection({ uri: url });
-    await client.query(statement).finally(() => client.end());
+    return (await client.query(statement).finally(() => client.end()))[0];
   }
+}
+/** Every row of a database as text, by its table: what somebody finds who opens the file itself. */
+async function told(engine: Engine, url: string): Promise<[string, string][]> {
+  const readable = (rows: Row[]): string => JSON.stringify(rows, (_, value: unknown) => ((value as { type?: string } | null)?.type === 'Buffer' ? Buffer.from((value as unknown as { data: number[] }).data).toString('latin1') : value));
+  if (engine === 'sqlite') {
+    const { default: Database } = (await driver('better-sqlite3')) as unknown as { default: new (path: string, o: object) => { prepare(s: string): { all(): Row[] }; close(): void } };
+    const file = new Database(url, { readonly: true });
+    const names = file.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => String(row['name']));
+    const all = names.map((name): [string, string] => [name, readable(file.prepare(`SELECT * FROM "${name}"`).all())]);
+    file.close();
+    return all;
+  }
+  const names = (await sql(engine, url, `SELECT table_name AS name FROM information_schema.tables WHERE table_type = 'BASE TABLE' AND table_schema = ${engine === 'postgres' ? 'current_schema()' : 'DATABASE()'}`)).map((row) => String(row['name']));
+  const all: [string, string][] = [];
+  for (const name of names) all.push([name, readable(await sql(engine, url, `SELECT * FROM ${engine === 'postgres' ? `"${name}"` : `\`${name}\``}`))]);
+  return all;
 }
 const urlTo = (base: string, database: string): string => Object.assign(new URL(base), { pathname: `/${database}` }).href;
 
@@ -313,6 +337,24 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
     /** Why the ledger's answers were not taken, as an operator reads it. */
     why: async (): Promise<string> => JSON.stringify(ok(await root.send<{ entries: Row[] }>('GET', '/api/v1/audit?limit=100')).entries.filter((one) => JSON.stringify(one).includes('planner-failed')).map((one) => one['meta'] ?? one['details'] ?? one)),
     log: () => servers.map((one) => one.log()).join('\n'),
+    /** How many pictures lie in Adminium's own store of files. */
+    pictures: (): number =>
+      readdirSync(data, { recursive: true, withFileTypes: true }).filter((one) => one.isFile() && readFileSync(join(one.parentPath, one.name)).subarray(1, 4).toString('latin1') === 'PNG').length,
+    /** What is in a download: the names of its files, and all that can be read in them. */
+    unzipped: async (path: string): Promise<{ names: string[]; text: string }> => {
+      const { unzipSync } = (await import(pathToFileURL(createRequire(join(REPO, 'apps', 'server', 'package.json')).resolve('fflate')).href)) as { unzipSync(file: Uint8Array): Record<string, Uint8Array> };
+      const files = Object.entries(unzipSync(await root.file(path)));
+      return { names: files.map(([name]) => name), text: files.map(([, bytes]) => Buffer.from(bytes).toString('utf8')).join('\n') };
+    },
+    /** Where each word still stands, in the business's own database and in Adminium's, with a little of what is around it. */
+    standing: async (words: readonly string[]): Promise<string[]> => {
+      const files = engine === 'sqlite' ? readdirSync(data).filter((one) => /\.(sqlite|db)$/.test(one)).map((one) => join(data, one)) : databases.map((one) => urlTo(server, one));
+      const all = (await Promise.all(files.map((one) => told(engine, one)))).flat();
+      return words.flatMap((word) => all.flatMap(([table, text]) => {
+        const at = text.toLowerCase().indexOf(word.toLowerCase());
+        return at < 0 ? [] : [`${word}: ${table}: …${text.slice(Math.max(0, at - 60), at + 60)}…`];
+      })).sort();
+    },
     close: async (): Promise<void> => {
       for (const one of servers) await one.stop();
       for (const database of databases) await sql(engine, server, `DROP DATABASE IF EXISTS ${database}`).catch(() => undefined);

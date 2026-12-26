@@ -43,6 +43,14 @@ export function pack(key: string, version: string, files: Readonly<Record<string
   return { key, version, buffer, integrity: `sha512-${createHash('sha512').update(buffer).digest('base64')}` };
 }
 
+/** A package as it was released. */
+export function readBundle(path: string): Bundle {
+  const buffer = readFileSync(path);
+  const [, key, version] = /([a-z-]+)-(\d+\.\d+\.\d+)\.tgz$/.exec(path) ?? [];
+  if (key === undefined || version === undefined) throw new Error(`no key and version in the name of ${path}`);
+  return { key: key.replace(/^adminiumjs-add-on-/, ''), version, buffer, integrity: `sha512-${createHash('sha512').update(buffer).digest('base64')}` };
+}
+
 /** An add-on's folder as its release packs it; `version` packs it as another one, and `other` holds files said in place of its own. */
 export function packAddOn(dir: string, version?: string, other: Readonly<Record<string, string>> = {}): Bundle {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<string, unknown> & { name: string; version: string };

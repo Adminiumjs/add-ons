@@ -42,6 +42,18 @@ function asked(more: Partial<Ports> = {}): Asked {
   return out;
 }
 
+describe('late messages an earlier version wrote', () => {
+  it('are tied to their stop where it is still there, and asked for once', async () => {
+    const saved: unknown[] = [];
+    const { ports } = asked({
+      list: async (table) => (table === 'late_acts' ? [{ id: 1, stop_ref: 11 }, { id: 2, stop_ref: 99 }, { id: 3, stop_ref: 11 }] : [{ id: 11 }]),
+      update: async (table, key, values) => (saved.push([table, key, values]), {}),
+    });
+    await acts.linkLate(ports);
+    expect(saved).toEqual([['late_acts', '1', { stop_id: 11 }], ['late_acts', '3', { stop_id: 11 }]]);
+  });
+});
+
 describe('places and numbers', () => {
   it('keeps the places the stops hold, and counts through where they hold none', () => {
     const line = [stop(1, { position: 2 }), stop(2, { position: 5 }), stop(3, { position: 9 })];

@@ -4,6 +4,7 @@
  * reason. Nothing is dropped without a word.
  */
 import { amountOf, countryOf, dayOf, decimalOf, doorOf, codeTown, hasNumber, isBroken, isEither, isPostBox, mailOf, oneLine, orderOf, phoneOf, pointIn, pointOf, postcodeOf, spanOf, thingsOf, tidy, windowOf, type DayOrder, type Door, type Span, type Thing } from './clean.ts';
+import { shortOf } from '../shared/address.ts';
 import { MANY, OF_ADDRESSES, type Field, type Mapping } from './columns.ts';
 import type { Line } from './table.ts';
 
@@ -88,15 +89,6 @@ export interface Asked {
 const ROOM = { name: 120, phone: 40, email: 254, line1: 200, line2: 200, postcode: 20, town: 120, reference: 80, note: 500, item: 200, unit: 40 } as const;
 const NOTE_OF_ADDRESS = 300;
 const FAR = 400;
-
-/** An address in short, as Adminium writes it: capitals, without spaces and dashes. */
-export const shortOf = (door: Pick<Door, 'postcode' | 'line1' | 'town'>): string =>
-  (door.line1 === '' || (door.postcode === '' && door.town === '') ? [] : [door.postcode === '' ? door.town : door.postcode, door.line1])
-    .filter((one) => one !== '')
-    .join(' ')
-    .toUpperCase()
-    .replace(/[\s-]+/g, '')
-    .slice(0, 160);
 
 /** The same door written another way: "Hauptstr. 5" and "Hauptstraße 5" are one within a list. */
 const alike = (door: Door): string =>

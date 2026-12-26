@@ -102,6 +102,8 @@ export interface Stop {
   /** When the shop last changed something here while the round was out. */
   changedAt: number | null;
   hasMail: boolean;
+  /** No name and no address: they were removed, or never came. Its number stands where the name would. */
+  nobody: boolean;
   pinWrong: boolean;
   onWayAt: number | null;
   goods: Goods[];
@@ -261,13 +263,14 @@ export function stopsOf(runId: string, rows: Rows, lines: readonly QueueLine[]):
     const now = last === null || doubted
       ? state === 'delivered' || state === 'failed' ? state : state === 'on_way' || drive !== undefined ? 'way' : 'open'
       : last.type === 'handover' ? 'delivered' : last.type === 'try' ? 'failed' : 'open';
+    const nobody = text(row['name']) === '' && text(row['line1']) === '';
     return {
       id, runId, n: numbered ? places[at]! : at + 1,
-      name: text(row['name']), phone: text(row['phone']), line1: text(row['line1']), line2: text(row['line2']), postcode: text(row['postcode']), town: text(row['town']), country: text(row['country']),
+      name: nobody ? text(row['reference']) : text(row['name']), phone: text(row['phone']), line1: text(row['line1']), line2: text(row['line2']), postcode: text(row['postcode']), town: text(row['town']), country: text(row['country']),
       place: placeOf(row['place']), reference: text(row['reference']), note: text(row['note']),
       open: count(row['amount_open']) > 0 ? text(row['amount_open']) : null, currency: idOf(row['currency']),
       from: momentOf(row['window_from']), to: momentOf(row['window_to']),
-      recalled: yes(row['recalled']), changedAt: momentOf(row['changed_at']), hasMail: yes(row['has_mail']), pinWrong: yes(row['pin_wrong']) || pin !== undefined, onWayAt,
+      recalled: yes(row['recalled']), changedAt: momentOf(row['changed_at']), hasMail: yes(row['has_mail']) && !nobody, nobody, pinWrong: yes(row['pin_wrong']) || pin !== undefined, onWayAt,
       goods: rows.items.filter((item) => idOf(item['stop_id']) === id).map((item) => goodsOf(item, latest('goods', (line) => line.op.type === 'update' && String(line.op.id) === text(item['id'])))),
       acts: about, now, last: doubted ? null : last,
     };

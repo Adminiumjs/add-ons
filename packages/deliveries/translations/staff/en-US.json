@@ -1219,6 +1219,8 @@
   "myRound.next": "Next stop",
   "myRound.nextIs": "Next: {name}",
   "myRound.noStops": "There is no stop on this round.",
+  "myRound.nobody": "No name and no address",
+  "myRound.nobody.how": "They were removed, or the shop never sent them. Ask the office what to do with this stop.",
   "myRound.none": "No round for you today",
   "myRound.none.body": "When the office gives you one, it stands here.",
   "myRound.not.already": "Something else is already written down for this stop.",

@@ -26,7 +26,7 @@ export const DRIVER_READS_OF_A_STOP = [
 export const DRIVER_WRITES_OF_A_STOP = ['state', 'on_way_said_at', 'pin_wrong', 'pin_note'] as const;
 /** What the office writes of a stop: all but where it came from, what its order gave, and what a removal leaves behind. */
 export const PLANNER_WRITES_OF_A_STOP = [
-  'name', 'phone', 'email', 'language', 'line1', 'line2', 'postcode', 'town', 'country', 'place', 'reference', 'note', 'amount_open', 'currency', 'package_count',
+  'name', 'phone', 'email', 'language', 'line1', 'line2', 'postcode', 'town', 'country', 'address_key', 'place', 'reference', 'note', 'amount_open', 'currency', 'package_count',
   'wanted_day', 'window_from', 'window_to', 'changed_at', 'recalled', 'needs_look', 'run_id', 'position', 'released_at', 'loaded_at', 'left_news_at', 'on_way_said_at',
   'pin_wrong', 'pin_note', 'told_delivered', 'state', 'ended_at', 'outcome', 'again_on', 'before', 'asked_at', 'ended_how', 'left_note', 'again_said', 'kept_from', 'kept_to', 'left_run_id', 'rest_settled',
 ] as const;

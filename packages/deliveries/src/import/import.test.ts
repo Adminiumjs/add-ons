@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import translations from '../../translations/index.json' with { type: 'json' };
 
-import { against, counted, daysOf, leftOut, needsLook, rowsOf, shortOf, type Known, type Row } from './check.ts';
+import { shortOf } from '../shared/address.ts';
+import { against, counted, daysOf, leftOut, needsLook, rowsOf, type Known, type Row } from './check.ts';
 import { amountOf, codeTown, countryOf, dayOf, decimalOf, doorOf, mailOf, orderOf, phoneOf, pointIn, postcodeOf, spanOf, thingsOf, tidy, windowOf } from './clean.ts';
 import { alsoCalled, assigned, headed, kindOf, letterOf, meantBy } from './columns.ts';
 import { FileRefused, openList } from './file.ts';
@@ -462,7 +463,7 @@ function shelf(more: { fail?: (table: string, call: number) => boolean; perCall?
         if (at >= (more.perCall ?? 500)) return { ok: false, notRun: true };
         if (table === 'addresses' && rows['addresses']!.some((row) => row['address_key'] === values['address_key'])) return { ok: false, error: { code: 'UNIQUE_VIOLATION', message: '' } };
         id += 1;
-        rows[table]!.push({ state: 'waiting', ...values, id, ...(table === 'stops' ? { address_key: shortOf({ postcode: String(values['postcode'] ?? ''), line1: String(values['line1'] ?? ''), town: String(values['town'] ?? '') }) } : {}) });
+        rows[table]!.push({ state: 'waiting', ...values, id });
         return { ok: true, key: String(id) };
       });
     },

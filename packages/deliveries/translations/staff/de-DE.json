@@ -1221,6 +1221,8 @@
   "myRound.noStops": "Auf dieser Tour ist kein Stopp.",
   "myRound.none": "Heute keine Tour für Sie",
   "myRound.none.body": "Wenn das Büro Ihnen eine gibt, steht sie hier.",
+  "myRound.nobody": "Kein Name und keine Adresse",
+  "myRound.nobody.how": "Sie wurden entfernt, oder der Shop hat sie nie geschickt. Fragen Sie das Büro, was mit diesem Stopp geschehen soll.",
   "myRound.not.already": "Für diesen Stopp ist schon etwas anderes eingetragen.",
   "myRound.not.alreadyBy": "Schon eingetragen von {name}, {time} Uhr.",
   "myRound.not.kept": "Das Büro weiß es. Es sieht, was Sie eingetragen haben, mit der Uhrzeit.",

@@ -1,6 +1,7 @@
 /** A shop with its own van: the add-on, an app beside it, a planner, two drivers and somebody at the counter, each signed in as themselves. */
 import { putOn } from '../shared/on-a-round.ts';
 import { Caller, type Engine, ok, openWorld, type Row, until, type World } from './harness.ts';
+import type { Bundle } from './pack.ts';
 import { shopBundle } from './shop.ts';
 
 /** A Thursday in March, eight in the morning in Berlin. */
@@ -36,8 +37,8 @@ export interface Hand {
 
 const said = (reply: { status: number; code: string | undefined }): string => (reply.status < 300 ? 'ok' : (reply.code ?? String(reply.status)));
 
-export async function open(engine: Engine, file: number, twoServers = false): Promise<Business> {
-  const world = await openWorld({ engine, file, now: NOW, app: shopBundle(), twoServers });
+export async function open(engine: Engine, file: number, twoServers = false, other: { app?: Bundle; addOn?: Bundle } = {}): Promise<Business> {
+  const world = await openWorld({ engine, file, now: NOW, app: shopBundle(), twoServers, ...other });
   try {
     const planner = await world.hire('Delivery planner');
     const ali = await world.hire('Driver');

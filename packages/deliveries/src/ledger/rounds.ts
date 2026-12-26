@@ -9,6 +9,7 @@ import { HOLDS_PEOPLE, MARKED, namesThem, ownNumber } from '../shared/forget.ts'
 import { MANY_AHEAD } from '../shared/stages.ts';
 import { heardIn, inOrder, lastOf } from '../shared/order-of-acts.ts';
 import { leftAtOf } from '../shared/doorstep.ts';
+import { saysTakenBack } from '../shared/late.ts';
 import { momentOf } from '../shared/times.ts';
 import { ENDS } from '../status/news.ts';
 import { type Book, isYes, type Read, safely, same, type Values } from './book.ts';
@@ -107,7 +108,7 @@ export function forget(input: PostingInput): PostingOutput {
   return safely(input, (book) => {
     const [line] = input.lines;
     if (line === undefined) return;
-    for (const table of ['stops', 'handovers', 'tries', 'late_acts'] as const) {
+    for (const table of ['stops', 'stop_items', 'handovers', 'tries', 'late_acts'] as const) {
       const marked = (MARKED as readonly string[]).includes(table);
       for (const row of book.read(table)) {
         const full = HOLDS_PEOPLE[table].filter((column) => (row[column] ?? null) !== null);
@@ -125,13 +126,16 @@ export const DOUBTED_WITHIN_DAYS = 3;
  * "Pressed by mistake", or "not handed over after all". The message names the
  * stop by its number, which anybody could make up. So it counts only from the
  * one whose own hand-over is the last word on that stop; any other is a line
- * for the office to read, and changes nothing.
+ * for the office to read, and changes nothing. Whatever it says, it is linked
+ * to its stop, for the day its customer's details are to go.
  */
 export function doubt(input: PostingInput): PostingOutput {
   return safely(input, (book) => {
     const [line] = input.lines;
     const [stop, act, last] = [book.read('stop')[0], book.read('act')[0], lastOf(book.read('handovers'), heardIn)];
-    if (line === undefined || stop === undefined || act === undefined || last === null || stop['state'] !== 'delivered') return;
+    if (line === undefined || stop === undefined || act === undefined) return;
+    book.update(line, 'late_acts', act, { stop_id: stop['id'] ?? null });
+    if (!saysTakenBack(act['why']) || last === null || stop['state'] !== 'delivered') return;
     if (isYes(last['by_office']) || (last['by_id'] ?? null) === null || !same(last['by_id'], act['by_id'])) return;
     const [then, now] = [heardIn(last), heardIn(act)];
     if (inOrder(then, now) > 0 || now.receivedAt - then.receivedAt > DOUBTED_WITHIN_DAYS * 86_400_000) return;

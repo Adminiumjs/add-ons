@@ -63,7 +63,7 @@ describe('the manifest', () => {
   });
   it('says no word that is still waited for', () => {
     expect(new Set(PENDING.map((one) => one.id)).size).toBe(PENDING.length);
-    for (const word of ['holdsPeople', '"timestamp?"', '"offline"']) expect(JSON.stringify(manifest)).not.toContain(word);
+    for (const word of ['"timestamp?"', '"offline"']) expect(JSON.stringify(manifest)).not.toContain(word);
   });
   it('brings one row of settings and seven reasons in eight languages', () => {
     expect(manifest.seeds.map((seed) => [seed.table, seed.rows.length])).toEqual([['settings', 1], ['fail_reasons', 7]]);
@@ -113,8 +113,23 @@ describe('what is deleted, and when', () => {
   });
   it('empties every column of a person when their details are to go', () => {
     for (const ref of ['stops', 'handovers', 'tries', 'late_acts'] as const) {
-      // Worked out of the others, so emptied with them.
-      expect([...HOLDS_PEOPLE[ref]].sort(), ref).toEqual(personal(ref).filter((column) => table(ref).columns.find((one) => one.ref === column)?.rules?.['formula'] === undefined).sort());
+      // A yes or a no that Adminium works out, and nobody's name.
+      const emptied = HOLDS_PEOPLE[ref] as readonly string[];
+      expect(personal(ref).filter((column) => !emptied.includes(column) && !['has_mail', 'address_ok'].includes(column)), ref).toEqual([]);
+      // Neither says who somebody is by itself; both go with the address.
+      expect(emptied.filter((column) => !personal(ref).includes(column)), ref).toEqual(ref === 'stops' ? ['town', 'given_mark'] : []);
+    }
+  });
+  it('says so once, for the office’s own button and for an app that removes a person', () => {
+    const { stop, address } = manifest.addOn.ledgers.find((one) => one.id === 'stops')!.actions as unknown as Record<string, { holdsPeople?: unknown }>;
+    expect(stop!.holdsPeople).toEqual(HOLDS_PEOPLE);
+    // The rows are found by the posting that added the stop: under the other one an app would believe itself safe, and none would be found.
+    expect(address!.holdsPeople).toBeUndefined();
+  });
+  it('keeps nothing of a person where nobody could empty it: in a column Adminium works out', () => {
+    for (const ref of Object.keys(HOLDS_PEOPLE).filter((one) => HOLDS_PEOPLE[one as keyof typeof HOLDS_PEOPLE] !== 'delete')) {
+      const held = [...(HOLDS_PEOPLE[ref as 'stops'] as readonly string[])];
+      for (const column of table(ref).columns.filter((one) => one.type === 'text' && one.rules?.['formula'] !== undefined)) expect(held.filter((one) => JSON.stringify(column.rules!['formula']).includes(`"${one}"`)), `${ref}.${column.ref}`).toEqual([]);
     }
   });
 });
@@ -150,7 +165,7 @@ describe('who sees what', () => {
     // The line of a list a stop was made from is written with it, and never after.
     expect(creatable).toEqual([...writable!, 'import_key']);
     const decided = (column: Column): boolean => column.ref === 'id' || ['stamp', 'formula', 'copy', 'rollup'].some((rule) => column.rules?.[rule] !== undefined);
-    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'created_at', 'emptied', 'import_key', 'receipt_id', 'settings_id', 'source_row', 'source_table', 'told_off', 'turn']);
+    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'address_said', 'created_at', 'emptied', 'given_mark', 'import_key', 'receipt_id', 'settings_id', 'source_row', 'source_table', 'told_off', 'turn']);
   });
   it('gives an app no address, whatever it asks for', () => {
     const grants = tables.filter((one) => (one as { appGrants?: unknown }).appGrants !== undefined) as (Table & { appGrants: { actions: string[]; readable: string[] } })[];

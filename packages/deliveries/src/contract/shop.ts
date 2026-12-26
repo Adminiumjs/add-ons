@@ -5,6 +5,9 @@
  * asks no `only`: a copy that follows its order cannot be read by a rule, and
  * the line of an order without a stop writes nothing and is not frozen. From
  * shipped on the order is locked but for what it hears.
+ *
+ * WHO ITS CUSTOMERS ARE it says only where asked: `known` names them and their
+ * orders, `reached` also that the van's stop carries them.
  */
 import { type Bundle, pack } from './pack.ts';
 
@@ -17,7 +20,14 @@ const at = { to: ['packed', 'shipped'] };
 const back = { to: ['paid', 'cancelled'], from: ['packed'] };
 const heard = ['delivery_state', 'delivery_stage', 'delivered_at', 'delivery_note', 'window_from', 'window_to', 'delivery_day', 'again_on'];
 
-export function shopBundle(version = '1.0.0'): Bundle {
+type People = 'known' | 'reached';
+/** What an erasure takes off an order. */
+const COPIES = [['ship_name', 'name'], ['email', 'email'], ['address_line1', 'details'], ['phone', 'details'], ['note', 'details']];
+const people = (how: People): Doc[] => [
+  { table: 'customers', kind: 'people', email: 'email', name: 'name', copies: [...COPIES.map(([column, holds]) => ({ table: 'orders', column, holds, via: 'customer_id' })), ...(how === 'reached' ? [{ posting: 'van' }] : [])] },
+];
+
+export function shopBundle(version = '1.0.0', who?: People): Bundle {
   const manifest = {
     kind: 'app',
     manifestVersion: 1,
@@ -28,7 +38,7 @@ export function shopBundle(version = '1.0.0'): Bundle {
     license: 'MIT',
     description: { key: 'mft.counter.desc', fallback: 'A shop that sends orders out with its own van.' },
     categories: ['operations'],
-    compatibility: { minAdminiumVersion: '0.4.15', engines: ['postgres', 'mysql', 'sqlite'] },
+    compatibility: { minAdminiumVersion: who === 'reached' ? '0.4.17' : '0.4.15', engines: ['postgres', 'mysql', 'sqlite'] },
     pages: [{ ref: 'counter-orders', template: 'page-crud', title: { key: 'mft.counter.orders', fallback: 'Orders' }, nav: { group: 'manage', icon: 'list', order: 1 }, bindings: { main: 'orders' } }],
     frontends: [{ side: 'staff', kind: 'spa' }],
     addOns: {
@@ -36,9 +46,11 @@ export function shopBundle(version = '1.0.0'): Bundle {
       features: [{ id: 'own-van', label: { 'en-US': 'Own van' }, requires: ['deliveries'] }],
     },
     roles: [{ key: 'packer', name: 'Packer', permissions: ['table:@orders:read', 'table:@orders:read_pii', 'table:@orders:update', 'table:@order_lines:read'] }],
+    ...(who === undefined ? {} : { people: people(who) }),
     requiredSchema: {
       prefixed: true,
       tables: [
+        ...(who === undefined ? [] : [{ ref: 'customers', keyField: 'name', columns: [pk, text('name', 300, { rules: { personal: true } }), text('email', 254, { rules: { personal: true, normalize: 'email' } })] }]),
         {
           ref: 'orders',
           postings: [
@@ -48,6 +60,7 @@ export function shopBundle(version = '1.0.0'): Bundle {
           states: { column: 'status', initial: 'paid', moves: { paid: ['packed', 'cancelled'], packed: ['paid', 'shipped', 'cancelled'], shipped: ['done'] }, lock: { when: ['shipped', 'done'], except: ['address_line1', ...heard] } },
           columns: [
             pk,
+            ...(who === undefined ? [] : [{ ref: 'customer_id', type: 'fk', references: 'customers', ...nullable }]),
             { ref: 'status', type: 'enum', enum: ['paid', 'packed', 'shipped', 'done', 'cancelled'], default: 'paid' },
             text('number', 40),
             { ref: 'by_van', type: 'bool', default: true },
