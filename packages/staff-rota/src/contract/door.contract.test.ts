@@ -1,16 +1,14 @@
 /**
- * MANY AT THE DOOR AT ONCE. Working out the hours of a tap takes about a
- * thousandth of a second, and Adminium waits a quarter of one for it, by the
- * clock on the wall: on a computer that is busy with other things that can be
- * too short. The tap is then refused (`planner-failed`) and nothing is saved.
- * So whoever sends it keeps it and sends it again under the same key.
+ * MANY AT THE DOOR AT ONCE, and a tap whose hours cannot be worked out now.
+ * It is taken all the same; Adminium asks for its hours again by itself, and
+ * a lead who does not want to wait asks for them with a press.
  */
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { crewOf, type Crew } from './crew.ts';
-import { ENGINES, ok, openWorld, type Caller, type Row, type World } from './harness.ts';
+import { ENGINES, ok, openWorld, until, type Caller, type Reply, type Row, type World } from './harness.ts';
 import { packAddOn } from './pack.ts';
 
 const PACKAGE = fileURLToPath(new URL('../../', import.meta.url));
@@ -20,6 +18,8 @@ const values = (member: unknown, kind: string, time: string, key: string): Row =
 
 /** Saved, or there already under this key: to whoever sent it that is the same. */
 const taken = (reply: { status: number; code?: string | undefined; details: Row }): boolean => reply.status === 201 || (reply.code === 'UNIQUE_VIOLATION' && JSON.stringify(reply.details['columns']) === '["client_key"]');
+
+const settled = async (world: World): Promise<true> => until(async () => ((await world.rows('hour_receipts')).some((one) => one['state'] === 'unplanned') ? undefined : (true as const)), 'the hours of every tap', 150_000);
 
 describe.each(ENGINES)('many at the door: %s', (engine) => {
   let world: World;
@@ -37,15 +37,9 @@ describe.each(ENGINES)('many at the door: %s', (engine) => {
 
   it('while others are added and given shifts, every tap is there once, with the hours it makes', async () => {
     const week = await world.make('weeks', { place_id: crew.places.A['id'], week_of: '2027-03-22' });
-    let tooLong = 0;
     const send = async (row: Row, by: Caller): Promise<void> => {
-      for (let tries = 0; tries < 20; tries += 1) {
-        const reply = await world.save('taps', row, undefined, by);
-        if (taken(reply)) return;
-        expect([reply.code, reply.details['reason']]).toEqual(['POSTING_REFUSED', 'planner-failed']);
-        tooLong += 1;
-      }
-      throw new Error('never taken');
+      const reply = await world.save('taps', row, undefined, by);
+      if (!taken(reply)) throw new Error(`got ${String(reply.status)}: ${JSON.stringify(reply.body).slice(0, 800)}`);
     };
     const times = [['in', '06:00'], ['break', '09:00'], ['back', '09:30'], ['out', '12:00']] as const;
     // Each is sent twice, through two servers where there are two, and in no order at all.
@@ -64,11 +58,12 @@ describe.each(ENGINES)('many at the door: %s', (engine) => {
     };
     await Promise.all([adding(), ...Array.from({ length: 24 }, lane)]);
     expect((await world.rows('taps')).length).toBe(48);
+    // Where the computer was too busy for an answer in time, it comes a little later.
+    await settled(world);
     const stays = (await world.rows('stints')).filter((stay) => stay['state'] !== 'void');
     expect(stays.map((stay) => [Number(stay['minutes']), Number(stay['break_minutes']), stay['state']])).toEqual(stays.map(() => [330, 30, 'done']));
     expect(new Set(stays.map((stay) => String(stay['person_id']))).size).toBe(12);
     expect(stays.length).toBe(12);
-    if (tooLong > 0) console.info(`${engine}: ${String(tooLong)} taps were refused for the time it took, and taken when sent again`);
   });
 });
 
@@ -81,17 +76,27 @@ describe.each(ENGINES)('when working it out takes too long: %s', (engine) => {
   });
   afterAll(async () => world?.close());
 
-  // Adminium keeps a tap while the code cannot be asked (`unavailable`), and not yet when it was asked and was too slow.
-  it.fails('Adminium keeps the tap all the same', async () => {
-    expect((await world.save('taps', values(crew.id('jon@A'), 'in', '07:00', 'kept'))).status).toBe(201);
+  const again = async (tap: Row, by: Caller): Promise<Reply<{ state?: string }>> => by.send('POST', '/api/v1/ledgers/staff-rota/hours/again', { connectionId: world.connection, table: world.idOf('taps'), row: String(tap['id']), posting: 'worked-out' });
+
+  it('the taps are taken, each once, and wait for their hours', async () => {
+    for (let twice = 0; twice < 2; twice += 1) for (const at of ['mia@A', 'jon@A'] as const) expect(taken(await world.save('taps', values(crew.id(at), 'in', '06:00', `kept-${at}`), undefined, at === 'mia@A' ? crew.mia : crew.jon))).toBe(true);
+    expect([(await world.rows('taps')).length, await world.rows('stints')]).toEqual([2, []]);
+    expect((await world.rows('hour_receipts')).map((one) => one['state'])).toEqual(['unplanned', 'unplanned']);
   });
 
-  it('the tap is refused by that name, and is one tap when it is sent again', async () => {
-    const first = await world.save('taps', values(crew.id('mia@A'), 'in', '06:00', 'late-one'));
-    expect([first.status, first.code, first.details['reason']]).toEqual([409, 'POSTING_REFUSED', 'planner-failed']);
-    expect(await world.rows('taps')).toEqual([]);
+  it('once it can be asked, a lead of the place has one worked out at once, and nobody else', async () => {
     await world.update(packAddOn(PACKAGE, '1.0.58'));
-    for (let again = 0; again < 2; again += 1) expect(taken(await world.save('taps', values(crew.id('mia@A'), 'in', '06:00', 'late-one')))).toBe(true);
-    expect([(await world.rows('taps')).length, (await world.rows('stints')).map((stay) => stay['state'])]).toEqual([1, ['running']]);
+    const mine = (await world.rows('taps')).find((tap) => String(tap['member_id']) === String(crew.id('mia@A')))!;
+    for (const caller of [crew.mia, crew.jon, crew.kai, crew.pat]) expect([403, 404]).toContain((await again(mine, caller)).status);
+    expect(await world.rows('stints')).toEqual([]);
+    expect(ok(await again(mine, crew.lena)).state).toBe('made');
+    expect(ok(await again(mine, crew.pia)).state).toBe('not-due');
+    expect((await world.rows('stints')).map((stay) => [String(stay['member_id']), stay['state']])).toEqual([[String(crew.id('mia@A')), 'running']]);
+  });
+
+  it('the other is worked out without anybody asking', async () => {
+    await world.clock(START + 30 * 60_000);
+    await settled(world);
+    expect((await world.rows('stints')).map((stay) => [String(stay['member_id']), stay['state'], Number(stay['version'])]).sort()).toEqual([[String(crew.id('mia@A')), 'running', 1], [String(crew.id('jon@A')), 'running', 1]].sort());
   });
 });

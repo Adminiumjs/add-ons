@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { HOURS_CASES } from '../cases/hours.ts';
 import { live, said, wall, yes } from '../cases/stage.ts';
-import { ENGINES, openWorld, PACKAGE, type World } from './harness.ts';
+import { ENGINES, openWorld, PACKAGE, until, type World } from './harness.ts';
 import { packAddOn } from './pack.ts';
 import { realStage } from './stage.ts';
 
@@ -91,12 +91,7 @@ describe.each(ENGINES)('while the code cannot be asked: %s', (engine) => {
     await world.update(packAddOn(PACKAGE, '1.0.58'));
     // Some while later: the taps have waited.
     await world.clock(START + 127 * 60_000);
-    expect(await stage.catchUp()).toMatchObject({ planned: 4, refused: [], left: 0 });
-    if (engine === 'sqlite') {
-      // A moment comes with no zone there, and a tap that waited does not tell it: no hours from a guess. The next tap makes them.
-      expect(await stage.stints(jon.A)).toEqual([]);
-      await stage.tap(jon.A, 'out', wall('2027-03-28 06:01'));
-    }
+    await until(async () => ((await world.rows('hour_receipts')).some((receipt) => receipt['state'] === 'unplanned') ? undefined : true), 'the hours of what waited', 150_000);
     expect(live(await stage.stints(jon.A)).map((stint) => said(stint['minutes']))).toEqual(['6:30']);
   });
 });
