@@ -515,6 +515,22 @@ const HOST_ROOTS: readonly { name: string; root: string }[] = [
       process.env.ADMINIUM_FITNESS_STUDIO ??
       fileURLToPath(new URL('../../../../fitness-studio', import.meta.url)),
   },
+  /*
+   * Tours (`tours`) and Clubs (`clubs`) link their closures to Holiday
+   * Calendars' rows from their first release. Neither mounts add-on slots.
+   */
+  {
+    name: 'tours',
+    root:
+      process.env.ADMINIUM_TOURS ??
+      fileURLToPath(new URL('../../../../tours', import.meta.url)),
+  },
+  {
+    name: 'clubs-associations',
+    root:
+      process.env.ADMINIUM_CLUBS_ASSOCIATIONS ??
+      fileURLToPath(new URL('../../../../clubs-associations', import.meta.url)),
+  },
 ];
 
 /** The checked-out directory a host name stands for. */

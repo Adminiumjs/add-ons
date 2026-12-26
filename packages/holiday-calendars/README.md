@@ -75,6 +75,10 @@ and whether they close one location or all of them, and the app writes its own c
 days are copied, so a later change here moves no class. The German set holds the nine days kept in
 every state: a studio types its own state's further days itself.
 
+**Tours (`tours`) and Clubs (`clubs`) link to its rows the same way**, on `^0.1.0`, their first release.
+A day on which there are no tours, or no training, can link to the holiday row it is closed for.
+Without the add-on, staff type those days.
+
 A seed file holds at most 200 rows. Two reviewed years are 150 rows; a third would be 225, so adding
 a year means dropping a past one from the seed (the panel and the read surface are not limited). Starting rows are written into an empty table only, so an install that
 already has the table keeps its rows when a later release adds a year.

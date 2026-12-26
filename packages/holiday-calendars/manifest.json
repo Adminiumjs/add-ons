@@ -116,7 +116,9 @@
       { "app": "printing", "range": "^0.2.0" },
       { "app": "bookings", "range": "^0.2.0" },
       { "app": "helpdesk", "range": "^0.2.0" },
-      { "app": "fitness", "range": "^0.1.0 || ^0.2.0" }
+      { "app": "fitness", "range": "^0.1.0 || ^0.2.0" },
+      { "app": "tours", "range": "^0.1.0" },
+      { "app": "clubs", "range": "^0.1.0" }
     ],
     "provides": [],
     "consumes": [],

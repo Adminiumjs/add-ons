@@ -211,6 +211,20 @@ jobs:
           repository: Adminiumjs/fitness-studio
           path: .hosts/fitness-studio
 
+      # Tours and Clubs link their closures to Holiday Calendars' rows:
+      # registered in `HOST_ROOTS` and here in one change, as the apps above are.
+      - name: Check out the tours app
+        uses: actions/checkout@v4
+        with:
+          repository: Adminiumjs/tours
+          path: .hosts/tours
+
+      - name: Check out the clubs-associations app
+        uses: actions/checkout@v4
+        with:
+          repository: Adminiumjs/clubs-associations
+          path: .hosts/clubs-associations
+
       # The mock answers in well under a second, but a service container is
       # not waited for: ask until it answers, for 60 seconds at most.
       - name: Wait for stripe-mock
@@ -239,6 +253,8 @@ jobs:
           ADMINIUM_HOTEL_RESERVATIONS: ${{ github.workspace }}/.hosts/hotel-reservations
           ADMINIUM_BOOKING_SCHEDULER: ${{ github.workspace }}/.hosts/booking-scheduler
           ADMINIUM_FITNESS_STUDIO: ${{ github.workspace }}/.hosts/fitness-studio
+          ADMINIUM_TOURS: ${{ github.workspace }}/.hosts/tours
+          ADMINIUM_CLUBS_ASSOCIATIONS: ${{ github.workspace }}/.hosts/clubs-associations
           # Only the two add-on HOSTS are required: `host-mirror.test.ts` is the
           # guard this covers, and it compares vendored files that only those two
           # carry. The two target apps above are read by a different suite, which
