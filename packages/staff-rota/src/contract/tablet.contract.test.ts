@@ -187,7 +187,7 @@ describe.each(ENGINES)('the shared tablet: %s', (engine) => {
     const mail = await until(async () => (await world.mails()).slice(before).find((one) => one.to.includes(crew.lena.address)), 'the mail about many wrong PINs');
     expect(mail.subject).toContain('Counter');
     // Only who leads this place.
-    expect((await world.mails()).slice(before).flatMap((one) => one.to)).not.toContain(crew.kai.address);
+    expect((await world.mails()).filter((one) => one.subject === mail.subject).flatMap((one) => one.to)).toEqual([crew.lena.address]);
     const { devices } = ok(await crew.lena.send<{ data: { devices: { id: string; state: string }[] } }>('GET', `/api/v1/pin-devices?${QUERY}`)).data;
     expect((await crew.kai.send('POST', `/api/v1/pin-devices/${devices[0]!.id}/fine`, {})).status).toBe(404);
     ok(await crew.lena.send('POST', `/api/v1/pin-devices/${devices[0]!.id}/fine`, {}));
