@@ -23,7 +23,7 @@ const CSS = `
 .bc-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;align-items:stretch}
 .bc-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
 .bc-aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:14px;align-items:start}
-.bc-kv{display:grid;gap:0}.bc-kv>div{display:flex;gap:12px;justify-content:space-between;padding:8px 0;align-items:baseline}.bc-kv>div+div{border-top:1px solid var(--border)}.bc-kv dt{color:var(--fg-muted);min-width:0;overflow-wrap:anywhere}.bc-kv dd{font-weight:600;text-align:end;min-width:0;overflow-wrap:anywhere}
+.bc-kv{display:grid;gap:0}.bc-kv>div{display:flex;gap:12px;justify-content:space-between;padding:8px 0;align-items:baseline}.bc-kv>div+div{border-top:1px solid var(--border)}.bc-kv dt{color:var(--fg-muted);min-width:0;overflow-wrap:anywhere}.bc-kv dd{font-weight:600;text-align:end;flex-shrink:0;max-width:66%;overflow-wrap:anywhere}
 .bc-sum{display:flex;gap:12px;align-items:baseline;border-top:2px solid var(--fg-subtle);padding-top:10px;margin-top:6px}
 .bc-step{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
 .bc-now{background:var(--accent);color:var(--accent-fg)}.bc-later{box-shadow:none;background:var(--surface-2)}
