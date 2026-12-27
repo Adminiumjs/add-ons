@@ -178,7 +178,7 @@ function Standing(view: OpenView): ReactNode {
       <div className="bc-three">
         <Stat label={t('statSent')} value={counts.sent} hint={t('since', { d: talk.day(company.startDay) })} onOpen={() => go('documents', 'in', 'sent')} />
         <Stat label={t('statNotYet')} value={counts['needs-you'] + counts.waiting + counts['on-its-way']} hint={t(company.byFile ? 'statFileText' : 'statNotYetText', { a: counts['needs-you'], b: counts.waiting, c: counts['on-its-way'] })} onOpen={() => go('documents')} />
-        <Stat label={t('statOut')} value={counts['left-out']} hint={t('statOutText')} onOpen={() => go('documents', 'in', 'left-out')} />
+        <Stat label={t('listOut')} value={counts['left-out']} hint={t('statOutText')} onOpen={() => go('documents', 'in', 'left-out')} />
       </div>
       <section className="bc-card bc-flat" aria-label={t('switches')}>
         <ul>
