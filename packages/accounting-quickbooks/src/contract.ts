@@ -3,7 +3,7 @@
  * holds every answer to its own strict shape; these are the same words for the
  * compiler, until the published contract package has them.
  */
-export type ErrorCode = 'UNAUTHORIZED' | 'PERMISSION_MISSING' | 'COMPANY_MISSING' | 'RATE_LIMITED' | 'UNAVAILABLE' | 'CLOSED' | 'NOT_MATCHED' | 'NUMBER_TAKEN' | 'TARGET_MISSING' | 'PLAN_LIMIT' | 'REFUSED';
+export type ErrorCode = 'UNAUTHORIZED' | 'PERMISSION_MISSING' | 'SETTING_NEEDED' | 'COMPANY_MISSING' | 'RATE_LIMITED' | 'UNAVAILABLE' | 'CLOSED' | 'NOT_MATCHED' | 'NUMBER_TAKEN' | 'TARGET_MISSING' | 'PLAN_LIMIT' | 'REFUSED';
 export type ErrorPart = 'account' | 'tax' | 'party' | 'currency';
 /** Only `UNAVAILABLE` may mean "perhaps it was saved". Every other word promises that nothing was. */
 export interface Refused {

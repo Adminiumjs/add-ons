@@ -77,13 +77,17 @@ accountant to look at the matching once.
   before it waits here and asks you which day it should have.
 - **In the United States** one document can have one sales tax only. An invoice with two
   different ones stays here and says so.
-- **Your subscription can have limits.** *QuickBooks Free* takes two invoices a month unless
-  you use Intuit's own payments. What is over a limit stays here and says so. Take a larger
-  subscription, or wait for the next month, and send it again.
+- **Your subscription can have limits.** The one that costs nothing takes
+  two invoices a month unless you use Intuit's own payments. What is over a limit stays
+  here and says so. Take a larger subscription, or wait for the next month, and send it
+  again.
 - **Another currency** needs *Multicurrency* in QuickBooks and an exchange rate for that
   day. Without one the document waits here: we don't guess a rate.
 - **Numbers** may have 21 characters: plain letters, digits and signs. An invoice whose
   number is longer or holds an `Ä` stays here and says so.
+- **To end it**, disconnect it here. That ends the access at Intuit too. If Intuit does not
+  confirm it, you get a notice: in QuickBooks open *Integrations*, *Manage integrations*,
+  and choose *Disconnect* beside the app.
 - **Every 100 days at least** it has to talk to QuickBooks, or you sign in again. With the
   switches on it does so by itself. After five years Intuit asks for a new sign-in in any
   case.

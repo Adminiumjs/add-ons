@@ -40,7 +40,7 @@ export async function put(client: Client, { company, mark, repeatKey, document }
   const entity = ENTITY[kind];
   if (!goesAsNumber(number)) return refuse('REFUSED');
   // Without this setting QuickBooks counts by itself, and nothing could be found again.
-  if (kind !== 'payment' && !rules.ownNumbers) return refuse('REFUSED');
+  if (kind !== 'payment' && !rules.ownNumbers) return refuse('SETTING_NEEDED');
   if (rules.closedUntil !== null && day <= rules.closedUntil) return refuse('CLOSED');
   const rate = await rateOf(client, company, rules, currency, day);
   if (refused(rate)) return rate;

@@ -41,6 +41,7 @@
       "authorizeUrl": "https://appcenter.intuit.com/connect/oauth2",
       "tokenUrl": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
       "revokeUrl": "https://developer.api.intuit.com/v2/oauth2/tokens/revoke",
+      "accessUrl": "https://c1.qbo.intuit.com/qbo1/login?pagereq=appcenter/myapps",
       "scopes": [
         "openid",
         "com.intuit.quickbooks.accounting"

@@ -52,7 +52,7 @@ describe('an invoice', () => {
   });
   it('is not sent where QuickBooks counts by itself: it could not be found again', async () => {
     const { put, there } = made({ ownNumbers: false });
-    expect(await put(invoice('1'))).toEqual({ accountingError: 'REFUSED' });
+    expect(await put(invoice('1'))).toEqual({ accountingError: 'SETTING_NEEDED' });
     expect(there.lists.Invoice).toEqual([]);
   });
   it('uses the service that is there, whatever its name became, and no other', async () => {
