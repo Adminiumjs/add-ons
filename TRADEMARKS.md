@@ -80,6 +80,7 @@ including the ones that name no company.
 | Bank debit payments | `packages/payments-gocardless` | `BD` | **GoCardless** | GoCardless Ltd |
 | Card readers | `packages/payments-square` | `CR` | **Square**, **Square Terminal**; a card scheme it names: **Interac** | Block, Inc.; Interac Corp. |
 | Files for DATEV | `packages/accounting-datev` | `DTV` | **DATEV** | DATEV eG |
+| QuickBooks Online | `packages/accounting-quickbooks` | `QBO` | **QuickBooks**, **Intuit** | Intuit Inc. |
 | Xero | `packages/accounting-xero` | `XRO` | **Xero** | Xero Limited |
 | Lead finder | `packages/lead-finder` | `LF` | **Hunter**, **OpenCorporates**; public registers it names: Companies House, the Register of France (Recherche d’entreprises), the Register of Norway (Brønnøysundregistrene) | Hunter Web Services, Inc.; OpenCorporates Ltd |
 
@@ -1221,6 +1222,35 @@ DATEV logo, colour or typeface appears in its code, its README or its guide.
 SKR03 and SKR04 are charts of accounts DATEV publishes. The add-on holds the
 numbers of the accounts it offers or refuses, and words of its own for them. It
 does not carry a copy of a chart.
+
+---
+
+# QuickBooks Online — QuickBooks, Intuit
+
+**QuickBooks** and **Intuit** are trademarks of Intuit Inc. They are referenced
+**nominatively only**: to say which service this add-on sends to, and which words a
+person finds on that service's own pages.
+
+## Not affiliated
+This is an independent add-on. It is not made by, endorsed by, sponsored by,
+certified by or in partnership with Intuit Inc., and it is not listed in the
+QuickBooks App Store. Each business signs in with an app it makes at Intuit itself.
+
+## How the names are written
+"QuickBooks Online" is used to name the service, never as part of a name of ours
+beyond the add-on's own title in the list, and never in a possessive form of the mark
+as a title. The words of its forms ("Keys and credentials", "Custom transaction
+numbers") are quoted so that a person finds them there.
+
+## No logo, no brand colour
+No QuickBooks or Intuit logo, colour or typeface appears in its code, its README or
+its guide.
+
+## Their interface
+Written from the pages Intuit publishes for developers:
+<https://developer.intuit.com/app/developer/qbo/docs/get-started>. The stand-in the
+tests use is our own, about made-up companies; it calls no real service and holds no
+key.
 
 ---
 

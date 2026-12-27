@@ -100,9 +100,10 @@ function packAsReleased(addOn: AddOn): Map<string, number> {
 }
 
 describe('release tarballs: discovery', () => {
-  it('packs all twenty-eight add-ons, and refuses to pass over none', () => {
+  it('packs all twenty-nine add-ons, and refuses to pass over none', () => {
     expect(found.map((addOn) => addOn.name)).toEqual([
       'accounting-datev',
+      'accounting-quickbooks',
       'accounting-xero',
       'barcode-labels',
       'calendar-google',
