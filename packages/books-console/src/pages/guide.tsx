@@ -8,7 +8,7 @@ import { Alert, Button, Input } from '../kit.ts';
 import { PRACTICE } from '../model.ts';
 import type { BooksGuide } from '../service.ts';
 import { Loading, NoView, Page, usePath, type View } from '../parts/gate.tsx';
-import { CopyButton, Icon, Mono, Refusal, useWish } from '../parts/parts.tsx';
+import { Card, CopyButton, Heading, Icon, Mono, Refusal, useWish } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 
 export function Guide({ service, state, me, guide }: View & { guide: BooksGuide }): ReactNode {
@@ -19,7 +19,7 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
   const signsIn = state.addOns.some((key) => key === service.key || key.startsWith(`${service.key}~`) || key === PRACTICE.service);
   const found = useAsk(me.connect && signsIn ? `connection ${service.key}` : null, () => doors.connection(service.key));
   const [pair, setPair] = useState({ clientId: '', clientSecret: '' });
-  const [unknown, setUnknown] = useState(false);
+  const [wrong, setWrong] = useState<'unknown' | 'not-asked' | null>(null);
   const [again, setAgain] = useState(false);
   const { busy, error, wish } = useWish();
   if (!me.connect) {
@@ -36,10 +36,10 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
   const texts = { name: { label: t('appName'), value: 'Adminium' }, home: { label: t('companyAddress'), value: state.server.address ?? '' }, back: { label: t('backAddress'), value: redirectUri ?? '' } };
   const last = guide.steps.length + 2;
   const save = async (): Promise<void> => {
-    setUnknown(false);
+    setWrong(null);
     const went = await wish('save', async () => {
       const { known } = await doors.saveApp(service.key, { clientId: pair.clientId.trim(), clientSecret: pair.clientSecret.trim() });
-      if (!known) return setUnknown(true);
+      if (known !== true) return setWrong(known === null ? 'not-asked' : 'unknown');
       setPair({ clientId: '', clientSecret: '' });
       setAgain(false);
       return found.again();
@@ -81,13 +81,15 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
           >
             <Input label="Client ID" dir="ltr" autoComplete="off" value={pair.clientId} placeholder={t('pasteHere')} onChange={(event) => setPair({ ...pair, clientId: event.target.value })} />
             <Input label="Client secret" dir="ltr" type="password" autoComplete="off" value={pair.clientSecret} placeholder={t('pasteHere')} hint={t('sealed')} onChange={(event) => setPair({ ...pair, clientSecret: event.target.value })} />
-            {unknown ? <Alert role="alert" tone="danger" title={t('pairUnknown', { s: service.name })} body={t('pairUnknownText')} /> : null}
+            {wrong === 'unknown' ? <Alert role="alert" tone="danger" title={t('pairUnknown', { s: service.name })} body={t('pairUnknownText')} /> : null}
+            {wrong === 'not-asked' ? <Alert role="alert" tone="warn" title={t('notAsked', { s: service.name })} body={t('notAskedText')} /> : null}
             <Refusal error={error} />
             <div><Button type="submit" variant="primary" loading={busy === 'save'} disabled={pair.clientId.trim() === '' || pair.clientSecret.trim() === ''}>{t('check')}</Button></div>
           </form>
         </Step>
         <Step at={last} is={done ? 'now' : 'later'} title={t('signIn')}>
           <p>{t('signInText', { s: service.name })}</p>
+          {guide.choose === undefined ? null : <p>{t(guide.choose)}</p>}
           <Refusal error={error} />
           <div className="bc-row bc-wrap">
             <Button variant="primary" loading={busy === 'sign-in'} onClick={() => void wish('sign-in', async () => window.location.assign((await doors.signIn(service.key)).url))}>{t('signInTo', { s: service.name })}</Button>
@@ -95,6 +97,14 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
           </div>
         </Step>
       </ol>
+      {guide.troubles === undefined ? null : (
+        <Card>
+          <Heading title={t('goesWrong')} />
+          <dl style={{ display: 'grid', gap: 12 }}>
+            {guide.troubles.map(([what, then]) => <div key={what} style={{ display: 'grid', gap: 3 }}><dt style={{ fontWeight: 600 }}>{t(what)}</dt><dd className="bc-mut">{t(then)}</dd></div>)}
+          </dl>
+        </Card>
+      )}
     </Page>
   );
 }

@@ -7,4 +7,4 @@ export { Card, CopyButton, Heading, Icon, Mono, Refusal, useWish } from './parts
 export { useGo } from './gate.tsx';
 export { useTalk } from './talk.tsx';
 export { filled, slotsOf } from '../words/message.ts';
-export type { BooksLine, Company, Entry, FileNote } from '../doors.ts';
+export type { BooksLine, BooksLists, Company, Entry, FileNote } from '../doors.ts';

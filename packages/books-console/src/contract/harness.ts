@@ -128,9 +128,9 @@ async function databases(engine: Engine, data: string, port: number): Promise<{ 
   return { dsn: at(name), meta: at(`${name}_meta`), drop };
 }
 
-async function serve(env: Record<string, string>, trusted: readonly string[]) {
+async function serve(env: Record<string, string>, trusted: readonly string[], load: readonly string[]) {
   const clockFile = join(env['CONTRACT_DATA']!, 'clock');
-  const child: ChildProcess = spawn(process.execPath, [`--import=${pathToFileURL(join(HERE, 'clock.mjs')).href}`, join(HERE, 'server.mjs')], {
+  const child: ChildProcess = spawn(process.execPath, [...[join(HERE, 'clock.mjs'), ...load].map((one) => `--import=${pathToFileURL(one).href}`), join(HERE, 'server.mjs')], {
     cwd: join(REPO, 'apps', 'e2e'),
     env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: trusted.join(','), ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -176,12 +176,14 @@ export interface WorldOptions {
   addOns?: readonly Bundle[];
   /** Installed before the apps: an app may be built on them. */
   first?: readonly Bundle[];
+  /** Loaded into the server before anything else: what stands in for a service on the internet. */
+  load?: readonly string[];
 }
-export async function openWorld({ now, port = Number(process.env['CONTRACT_PORT'] ?? 47900), engine = 'sqlite', apps = [till(), shop()], addOns, first = [] }: WorldOptions) {
+export async function openWorld({ now, port = Number(process.env['CONTRACT_PORT'] ?? 47900), engine = 'sqlite', apps = [till(), shop()], addOns, first = [], load = [] }: WorldOptions) {
   const shown = addOns ?? (await Promise.all((['service', 'file'] as const).map((kind) => showingAddOn(kind))));
   const data = mkdtempSync(join(tmpdir(), 'books-console-'));
   const { dsn, meta, drop } = await databases(engine, data, port);
-  const server = await serve({ CONTRACT_PORT: String(port), CONTRACT_ENGINE: engine, CONTRACT_DSN: dsn, CONTRACT_META: meta, CONTRACT_SECRET: randomBytes(32).toString('hex'), CONTRACT_DATA: data, CONTRACT_SEED: '1', CONTRACT_EMAIL: PERSON.email, CONTRACT_PASSWORD: PERSON.password, CONTRACT_NOW: String(now), TZ: 'UTC' }, [...first, ...shown].map((one) => one.key));
+  const server = await serve({ CONTRACT_PORT: String(port), CONTRACT_ENGINE: engine, CONTRACT_DSN: dsn, CONTRACT_META: meta, CONTRACT_SECRET: randomBytes(32).toString('hex'), CONTRACT_DATA: data, CONTRACT_SEED: '1', CONTRACT_EMAIL: PERSON.email, CONTRACT_PASSWORD: PERSON.password, CONTRACT_NOW: String(now), TZ: 'UTC' }, [...first, ...shown].map((one) => one.key), load);
   const close = async (): Promise<void> => {
     await server.stop();
     await drop();

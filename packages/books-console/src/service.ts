@@ -28,6 +28,10 @@ export interface BooksGuide {
   steps: readonly GuideStep[];
   /** Where the two texts are found, said above their fields. */
   paste: WordKey;
+  /** What the service asks while somebody signs in. */
+  choose?: WordKey;
+  /** What may go wrong there, and what to do then: this page is not told of it. */
+  troubles?: readonly (readonly [what: WordKey, then: WordKey])[];
   /**
    * The day somebody went through these steps at the service itself. Null:
    * nobody has yet, and the page says so.
@@ -74,6 +78,8 @@ export interface BooksService {
   /** Where its own site opens. */
   home?: string;
   guide?: BooksGuide;
+  /** How an account that money lies on in between is made there. */
+  holding?: WordKey;
   file?: FileBooks;
 }
 
@@ -86,18 +92,27 @@ export const CHOICES = [
   { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', who: 'quickbooksWho', what: 'quickbooksApp', time: 'about20' },
 ] as const satisfies readonly { key: string; name: string; kind: BooksKind; who: WordKey; what: WordKey; time: WordKey }[];
 
-/** Xero's own pages, as its help describes them. */
+/** Xero's own pages, as they were on 27 December 2026. */
 export const XERO_GUIDE: BooksGuide = {
   steps: [
     {
       title: 'xeroStep1',
-      say: ['xeroNew'],
+      say: ['xeroNew', 'xeroWhoUses', 'xeroBuilding'],
       open: { label: 'xeroOpen', url: 'https://developer.xero.com/app/manage' },
-      copies: ['name', 'home', 'back'],
+      copies: ['name'],
       note: 'xeroOwner',
     },
+    { title: 'xeroStep2', say: ['xeroAddresses'], copies: ['home', 'back'] },
+    { title: 'xeroStep3', say: ['xeroBoxes'], note: 'xeroNoTraining' },
   ],
   paste: 'xeroPaste',
+  choose: 'xeroChoose',
+  troubles: [
+    ['xeroErrorPage', 'xeroErrorPageText'],
+    ['xeroNotListed', 'xeroNotListedText'],
+    ['xeroWrongOne', 'xeroWrongOneText'],
+    ['xeroDenied', 'xeroDeniedText'],
+  ],
   walked: null,
 };
 

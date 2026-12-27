@@ -326,7 +326,8 @@ export interface Doors {
   fileUrl(id: string): string;
   handed(id: string): Promise<unknown>;
   connection(key: string): Promise<Connection>;
-  saveApp(key: string, pair: { clientId: string; clientSecret: string }): Promise<{ known: boolean }>;
+  /** Null: the service could not be asked. Only a pair it knows is saved. */
+  saveApp(key: string, pair: { clientId: string; clientSecret: string }): Promise<{ known: boolean | null }>;
   /** The address of the service's own sign-in. */
   signIn(key: string): Promise<{ url: string }>;
 }
@@ -386,6 +387,7 @@ export const SERVER: Doors = {
     // Asked first: a mistyped secret never takes the place of one that works.
     const { result } = await api.post<{ result: string }>(`${connect}/check`, { grant: 'pair', ...pair });
     if (result === 'refused' || result === 'expired') return { known: false };
+    if (result === 'unreachable') return { known: null };
     await api.put(`${connect}/app`, pair);
     return { known: true };
   },

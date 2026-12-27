@@ -99,7 +99,7 @@ function Matching(view: OpenView): ReactNode {
               </tbody>
             </table>
             {group === 'debts' && cards !== undefined ? <CardsTax {...view} /> : null}
-            {group === 'money' ? <p className="bc-over bc-mut" style={{ padding: '13px 20px' }}><b style={{ color: 'var(--fg)' }}>{t('whyHolding')}</b> {t('whyHoldingText')}</p> : null}
+            {group === 'money' ? <p className="bc-over bc-mut" style={{ padding: '13px 20px' }}><b style={{ color: 'var(--fg)' }}>{t('whyHolding')}</b> {t('whyHoldingText')}{service.holding === undefined ? null : <> {t(service.holding)}</>}</p> : null}
           </section>
         );
       })}

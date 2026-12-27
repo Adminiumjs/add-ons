@@ -11,7 +11,7 @@ import { pack, type Bundle } from './pack.ts';
 
 type Doc = Record<string, unknown>;
 /** The first Adminium whose apps can say what belongs in the books. */
-const FLOOR = '0.4.22';
+export const FLOOR = '0.4.22';
 const pk = { ref: 'id', type: 'int', role: 'pk' };
 const money = (ref: string): Doc => ({ ref, type: 'decimal', scale: 2, default: 0 });
 const moment = (ref: string): Doc => ({ ref, type: 'timestamptz', nullable: true });

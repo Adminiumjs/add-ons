@@ -183,6 +183,23 @@ describe('connecting', () => {
     press('Sign in to Xero');
     await waitFor(() => expect(wished(sample)).toEqual(['save-app', 'save-app', 'sign-in']));
   });
+  it('the guide says it could not ask, and what may go wrong at Xero itself', async () => {
+    open('start', ['guide'], { at: 'new' }, { saveApp: () => Promise.resolve({ known: null }) });
+    fireEvent.change(await screen.findByLabelText('Client ID'), { target: { value: 'an-id' } });
+    fireEvent.change(screen.getByLabelText('Client secret'), { target: { value: 'long enough' } });
+    press('Check');
+    await screen.findByText('Xero could not be asked');
+    expect(screen.queryByText('Xero does not know this pair')).toBeNull();
+    // Nothing was saved, so what was typed stays.
+    expect(screen.getByLabelText<HTMLInputElement>('Client secret').value).toBe('long enough');
+    for (const what of ['Xero shows an error instead of its sign-in', 'Your organisation is not in Xero’s list', 'You chose the wrong organisation', 'You did not allow access']) expect(screen.getByText(what).tagName).toBe('DT');
+  });
+  it('a company that is missing is chosen by signing in again', async () => {
+    open('start', ['company'], { at: 'signed-in' });
+    await screen.findByText(/Is your company missing here/);
+    press('Sign in again');
+    expect(world.went).toEqual(['/add-ons/accounting-xero/accounting-xero-start/guide']);
+  });
   it('opens the company only once its name is typed', async () => {
     const sample = open('start', ['company'], { at: 'signed-in' });
     fireEvent.click(await screen.findByRole('radio', { name: 'Cafe Morgenrot' }));

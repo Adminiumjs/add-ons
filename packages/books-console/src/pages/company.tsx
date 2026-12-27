@@ -94,6 +94,10 @@ function ByAccount({ service, state }: View): ReactNode {
               </RadioGroup>
             </Card>
           )}
+          <div className="bc-row bc-wrap">
+            <p className="bc-mut">{t('otherCompany', { s: service.name })}</p>
+            <Button variant="ghost" onClick={() => go('start', service.guide === undefined ? 'choose' : 'guide')}>{t('signInAgain')}</Button>
+          </div>
           {company === undefined ? null : (
             <Card>
               <div className="bc-row">
