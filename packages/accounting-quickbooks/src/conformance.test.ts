@@ -3,4 +3,5 @@ import { accountingProviderConformance } from '@adminium/add-on-contracts/testin
 
 import { options } from './testing/conformance.ts';
 
-accountingProviderConformance(options);
+// The published words do not have `PLAN_LIMIT` yet.
+accountingProviderConformance(options as Parameters<typeof accountingProviderConformance>[0]);

@@ -3,7 +3,7 @@
  * it asks Intuit's addresses is answered by the stand-in, and everything else
  * goes where it always went. `STAND_IN_PAIR` is `id:secret`, both invented.
  * `STAND_IN_BOOKS` names a file that holds, after each call, what the practice
- * company then has.
+ * company then has. `STAND_IN_OWN_NUMBERS=off`: the companies count by themselves.
  */
 import { writeFileSync } from 'node:fs';
 
@@ -11,6 +11,7 @@ import { API_HOSTS, BRITISH, createFakeQuickBooks } from './fake-quickbooks.ts';
 
 const [clientId = '', clientSecret = ''] = (process.env['STAND_IN_PAIR'] ?? '').split(':');
 const quickbooks = createFakeQuickBooks({ pair: { clientId, clientSecret } });
+if (process.env['STAND_IN_OWN_NUMBERS'] === 'off') for (const one of quickbooks.companies) one.ownNumbers = false;
 const HOSTS = new Set([...API_HOSTS, 'appcenter.intuit.com', 'oauth.platform.intuit.com', 'developer.api.intuit.com']);
 const real = globalThis.fetch;
 const books = process.env['STAND_IN_BOOKS'];

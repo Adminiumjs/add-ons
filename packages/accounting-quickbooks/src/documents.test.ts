@@ -280,6 +280,13 @@ describe('what QuickBooks refuses', () => {
     expect(await put(invoice('2'))).toEqual({ accountingError: 'CLOSED' });
     expect(there.lists.Invoice).toEqual([]);
   });
+  it.each([['invoice', 'invoice'], ['service', 'item'], ['customer', 'customer']])('a subscription that allows no more is said for the %s, and nothing is made', async (_name, entity) => {
+    const { quickbooks, put, there } = made();
+    quickbooks.failNext(makes(entity), () => fault(400, '6570', 'Usage Limit Exceeded'));
+    expect(await put(invoice('1'))).toEqual({ accountingError: 'PLAN_LIMIT' });
+    expect(there.lists.Invoice).toEqual([]);
+    expect(await saved(put(invoice('1'), { repeatKey: 'later' }))).toMatchObject({ number: '1' });
+  });
   it('an answer that was lost says that it may be there, and the same key makes no second', async () => {
     const { quickbooks, put, there } = made();
     const real = quickbooks.http;

@@ -77,6 +77,9 @@ accountant to look at the matching once.
   before it waits here and asks you which day it should have.
 - **In the United States** one document can have one sales tax only. An invoice with two
   different ones stays here and says so.
+- **Your subscription can have limits.** *QuickBooks Free* takes two invoices a month unless
+  you use Intuit's own payments. What is over a limit stays here and says so. Take a larger
+  subscription, or wait for the next month, and send it again.
 - **Another currency** needs *Multicurrency* in QuickBooks and an exchange rate for that
   day. Without one the document waits here: we don't guess a rate.
 - **Numbers** may have 21 characters: plain letters, digits and signs. An invoice whose

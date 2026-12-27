@@ -31,6 +31,8 @@ const COMMON: Readonly<Record<string, Refused['accountingError']>> = {
   '3100': 'PERMISSION_MISSING',
   '5020': 'PERMISSION_MISSING',
   '6190': 'PERMISSION_MISSING',
+  // "Usage Limit Exceeded": the subscription allows no more of these.
+  '6570': 'PLAN_LIMIT',
   '130': 'UNAVAILABLE',
   '140': 'UNAVAILABLE',
   '150': 'UNAVAILABLE',
