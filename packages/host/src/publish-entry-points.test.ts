@@ -58,7 +58,7 @@ describe('the files a manifest names', () => {
   it('packs every file the manifest names outside dist, each by its own path, and no folder whole', () => {
     expect(filesFor(inventory)).toEqual(['dist', 'seeds/inventory.sample.json', 'manifest.json', 'TRADEMARKS.md', 'README.md', 'LICENSE']);
     // The 1.0.16 release dropped these: starting rows are named by `seeds[].file`, not by sample data.
-    expect(filesFor(holidays)).toEqual(['dist', 'seeds/holidays.json', 'manifest.json', 'TRADEMARKS.md', 'README.md', 'LICENSE']);
+    expect(filesFor(holidays)).toEqual(['dist', 'seeds/holidays-2028.json', 'seeds/holidays.json', 'manifest.json', 'TRADEMARKS.md', 'README.md', 'LICENSE']);
     expect(filesFor(invoices)).toEqual(['dist', 'manifest.json', 'TRADEMARKS.md', 'README.md', 'LICENSE']);
   });
 

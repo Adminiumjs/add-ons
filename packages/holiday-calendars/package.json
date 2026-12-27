@@ -13,8 +13,8 @@
   "bugs": "https://github.com/Adminiumjs/add-ons/issues",
   "files": [
     "dist",
-    "seeds/holidays.json",
     "seeds/holidays-2028.json",
+    "seeds/holidays.json",
     "translations",
     "manifest.json",
     "TRADEMARKS.md",
