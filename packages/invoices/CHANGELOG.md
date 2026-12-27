@@ -1,5 +1,11 @@
 # @adminium/add-on-invoices
 
+## 1.0.60
+
+### Patch Changes
+
+- 3ae6942: **A document with no currency writes its figures in its own language.** A German paper says 1.200,50 where it said 1,200.50, and still guesses no sign.
+
 ## 1.0.59
 
 ## 1.0.58

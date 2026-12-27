@@ -1,5 +1,12 @@
 # @adminium/add-on-offers
 
+## 1.0.60
+
+### Patch Changes
+
+- ba738fa: **An app can show how points work without a copy of its own.** Offers answers its points settings on an app's key while points are on or ending: the name, how much earns how many, when points end, the terms, and whether somebody can join. Nothing else of the settings is said. On an install that has Offers already, whoever updates it is asked to allow the new read; an app that keeps its own copy goes on as before.
+- 4575221: **A card printed with no currency set shows a plain figure.** With no currency said, a gift card or voucher writes the amount with two decimals as the paper's language does, and no sign.
+
 ## 1.0.59
 
 ### Patch Changes

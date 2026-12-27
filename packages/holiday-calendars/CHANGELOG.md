@@ -1,5 +1,13 @@
 # @adminium/add-on-holiday-calendars
 
+## 1.0.60
+
+### Patch Changes
+
+- 3b1b881: **2028, for every country and area.** Checked against each state's own list or act, with the one-off 17 June in Berlin.
+- 3b1b881: **The public holidays of every German state.** Each of the sixteen states is an area of its own, with the nine national days and what its own act adds. A day that only some towns keep is never guessed: Bavaria has a set with and one without Mariä Himmelfahrt, Saxony and Thuringia one with and one without Fronleichnam, and Augsburg one of its own. The panel says which towns those are and where to look yours up.
+- 3b1b881: **Add an area's days to the list the apps offer.** The panel says how many of the days on the screen your apps cannot offer yet, and adds them when you ask: a German state, or a year that came after you installed the add-on. An app that does not ask where you are offers the days of every area in the list, so add only your own.
+
 ## 1.0.59
 
 ### Patch Changes

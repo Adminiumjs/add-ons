@@ -1,5 +1,7 @@
 # @adminium/add-on-payments-gocardless
 
+## 1.0.60
+
 ## 1.0.59
 
 ## 1.0.58

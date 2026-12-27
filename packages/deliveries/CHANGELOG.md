@@ -1,5 +1,11 @@
 # @adminium/add-on-deliveries
 
+## 1.0.60
+
+### Patch Changes
+
+- db1a5db: **A stop that names nobody any more says nothing of an address.** The line "The address belongs to the order. Change it there, and it changes here." is gone from it: there is none left to change.
+
 ## 1.0.59
 
 ### Patch Changes
