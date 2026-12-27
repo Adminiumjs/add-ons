@@ -5,7 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 
-import { FakeBooks, Turned, answered, type Row } from './fake-books.ts';
+import { FakeBooks, Turned, answered, type Form, type Row } from './fake-books.ts';
 
 export interface FakeCompany {
   realm: string;
@@ -122,7 +122,21 @@ export function createFakeQuickBooks(options: { companies?: FakeCompany[]; pair?
   /** An answer kept under its key: the same request again gets it again. */
   const answers = new Map<string, { status: number; answer: string }>();
 
+  /** What a person, or a script that plays one, does there and this add-on never does. */
+  function changed(realm: string, entity: Form, request: FakeRequest): Response {
+    const mine = books(realm);
+    const { Id, SyncToken } = JSON.parse(request.body) as Row;
+    const row = mine.row(entity, String(Id));
+    if (row === undefined) return fault(400, '610', 'Object Not Found');
+    if (row['SyncToken'] !== SyncToken) return fault(400, '5010', 'Stale Object Error');
+    const deletes = request.url.searchParams.get('operation') === 'delete';
+    if (deletes) mine.remove(entity, String(Id));
+    else mine.void(entity, String(Id));
+    return json(200, { [entity]: deletes ? { Id, status: 'Deleted', domain: 'QBO' } : row, time: '2026-12-27T10:00:00.000-08:00' });
+  }
   function create(realm: string, name: string, request: FakeRequest): Response | Promise<Response> {
+    const entity = { invoice: 'Invoice', salesreceipt: 'SalesReceipt', creditmemo: 'CreditMemo', payment: 'Payment', customer: 'Customer', item: 'Item', vendor: 'Vendor' }[name];
+    if (request.url.searchParams.has('operation')) return changed(realm, entity as Form, request);
     const key = request.url.searchParams.get('requestid');
     if (key === null || key.length > 50) return fault(400, '2130', 'Invalid Request Id Format');
     const before = answers.get(`${realm} ${key}`);
@@ -131,9 +145,8 @@ export function createFakeQuickBooks(options: { companies?: FakeCompany[]; pair?
     const body = JSON.parse(request.body) as Row;
     let response: Response;
     try {
-      const entity = { invoice: 'Invoice', salesreceipt: 'SalesReceipt', creditmemo: 'CreditMemo', payment: 'Payment', customer: 'Customer', item: 'Item' }[name];
       if (entity === undefined || body['Id'] !== undefined) return fault(400, '500', 'Unsupported Operation');
-      const row = entity === 'Customer' ? mine.customer(body) : entity === 'Item' ? mine.item(body) : entity === 'Payment' ? mine.payment(body) : mine.form(entity as 'Invoice', body);
+      const row = entity === 'Customer' ? mine.customer(body) : entity === 'Vendor' ? mine.supplier(body) : entity === 'Item' ? mine.item(body) : entity === 'Payment' ? mine.payment(body) : mine.form(entity as 'Invoice', body);
       response = json(200, { [entity]: row, time: '2026-12-27T10:00:00.000-08:00' });
     } catch (error) {
       if (!(error instanceof Turned)) throw error;
@@ -153,6 +166,11 @@ export function createFakeQuickBooks(options: { companies?: FakeCompany[]; pair?
     if (name === 'companyinfo' && id === realm) return json(200, { CompanyInfo: { Id: '1', CompanyName: mine.name, LegalName: mine.name, Country: mine.country, domain: 'QBO', sparse: false, SyncToken: '4', NameValue: [{ Name: 'OfferingSku', Value: 'QuickBooks Online Plus' }] }, time: '2026-12-27T10:00:00.000-08:00' });
     if (name === 'preferences')
       return json(200, { Preferences: { Id: '1', domain: 'QBO', SyncToken: '6', AccountingInfoPrefs: { UseAccountNumbers: true, ...(mine.closed === undefined ? {} : { BookCloseDate: mine.closed }) }, SalesFormsPrefs: { CustomTxnNumbers: mine.ownNumbers, AutoApplyCredit: false }, TaxPrefs: { UsingSalesTax: mine.taxes, ...(mine.country === 'US' ? { PartnerTaxEnabled: mine.automatic !== undefined } : {}) }, CurrencyPrefs: { HomeCurrency: { value: mine.home }, MultiCurrencyEnabled: mine.currencies === true } }, time: '2026-12-27T10:00:00.000-08:00' });
+    const one = (Object.keys(books(realm).lists) as Form[]).find((entity) => entity.toLowerCase() === name);
+    if (one !== undefined) {
+      const row = books(realm).row(one, id);
+      return row === undefined ? fault(400, '610', 'Object Not Found') : json(200, { [one]: row, time: '2026-12-27T10:00:00.000-08:00' });
+    }
     if (name !== 'query') return json(404, {});
     const { list, rows, start } = answered({ ...books(realm).lists, Account: mine.accounts, TaxCode: mine.codes, TaxRate: mine.rates, ExchangeRate: mine.exchange ?? [] }, request.url.searchParams.get('query') ?? '');
     return json(200, { QueryResponse: rows.length === 0 ? {} : { [list]: rows, startPosition: start, maxResults: rows.length }, time: '2026-12-27T10:00:00.000-08:00' });

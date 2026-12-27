@@ -53,6 +53,10 @@ export class FakeBooks {
     this.lists.Customer.push(row);
     return row;
   }
+  supplier(body: Row): Row {
+    (this.of.suppliers ??= []).push(String(body['DisplayName']));
+    return this.#new(body);
+  }
   item(body: Row): Row {
     const name = String(body['Name'] ?? '');
     if (name === '' || name.length > 100 || name.includes(':')) turn('2050', 'Invalid String Length');
@@ -214,14 +218,14 @@ export function answered(lists: Readonly<Record<string, readonly Row[]>>, query:
     const value = path.split('.').reduce<unknown>((at, key) => (at as Row | undefined)?.[key], row);
     return typeof value === 'object' && value !== null ? String((value as Row)['value']) : String(value ?? '');
   };
-  const TERM = /^\s*([A-Za-z.]+) (=|>=|IN) (\((?:'(?:\\'|[^'\\])*'(?:, )?|true|false|, )+\)|'(?:\\'|[^'\\])*')\s*(?: AND |$)/;
+  const TERM = /^\s*([A-Za-z.]+) (=|>=|IN|LIKE) (\((?:'(?:\\'|[^'\\])*'(?:, )?|true|false|, )+\)|'(?:\\'|[^'\\])*')\s*(?: AND |$)/;
   const terms: ((row: Row) => boolean)[] = [];
   for (let rest = where; rest !== '';) {
     const term = TERM.exec(rest);
     if (term === null) throw new Error(`The stand-in does not know this filter: ${rest}`);
     const [whole, path = '', sign, value = ''] = term;
     const values = [...value.matchAll(/'((?:\\'|[^'\\])*)'|\b(true|false)\b/g)].map((one) => (one[1] ?? one[2] ?? '').replaceAll('\\\'', '\'').toLowerCase());
-    terms.push((row) => { const mine = field(row, path).toLowerCase(); return sign === '>=' ? Date.parse(mine.toUpperCase()) >= Date.parse(values[0]!.toUpperCase()) : values.includes(mine); });
+    terms.push((row) => { const mine = field(row, path).toLowerCase(); return sign === 'LIKE' ? mine.includes(values[0]!.replaceAll('%', '')) : sign === '>=' ? Date.parse(mine.toUpperCase()) >= Date.parse(values[0]!.toUpperCase()) : values.includes(mine); });
     rest = rest.slice(whole.length);
   }
   const named = ['Customer', 'Item', 'Account', 'TaxCode'].includes(list) && !/\bActive\b/.test(where);
