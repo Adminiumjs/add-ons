@@ -80,6 +80,9 @@ Was bezahlt wurde, ist in beiden gleich.
 Nichts. Kein Name, keine Adresse, keine Mail und keine Steuernummer steht darin. Eine
 Rechnung steht mit Nummer, Datum, Fälligkeit und Beträgen da.
 
+**Die Nummer kommt so hinein, wie sie ist.** Steht in Ihren Rechnungsnummern der Name
+eines Kunden, etwa `RE-Müller-12`, dann steht er auch in der Datei.
+
 ## Was Sie mit Ihrem Steuerbüro klären
 
 - Dürfen die Einnahmen als eine Summe je Tag kommen und alle Rechnungen über ein

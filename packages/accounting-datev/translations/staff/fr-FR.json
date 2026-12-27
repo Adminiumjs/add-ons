@@ -69,5 +69,9 @@
   "docNumberTwice": "Dans DATEV, le numéro « {r} » serait identique à un autre de ce mois. Modifiez l’un des deux dans l’application.",
   "docTax": "Sa taxe ne correspond pas au compte {a} : DATEV trouverait un écart de plus de quelques centimes. Voyez-le avec votre cabinet.",
   "docNothing": "Il n’y a rien à comptabiliser.",
-  "docLarge": "Un montant dépasse ce que DATEV accepte sur une ligne."
+  "docLarge": "Un montant dépasse ce que DATEV accepte sur une ligne.",
+  "taxMore": "Pour ces fichiers, nous comptons {d} de taxe de plus dans DATEV que dans vos applications.",
+  "taxLess": "Pour ces fichiers, nous comptons {d} de taxe de moins dans DATEV que dans vos applications.",
+  "tickBy": "Indiqué par {n} le {d}.",
+  "tickOwner": "Pas encore indiqué. Une personne autorisée à gérer les modules coche cette case."
 }

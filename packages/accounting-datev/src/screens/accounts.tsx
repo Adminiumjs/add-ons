@@ -1,6 +1,6 @@
 /** WHAT DATEV DOES WITH AN ACCOUNT, said while it is typed: a wrong one would book a wrong tax without a word. */
 import type { AccountsHelp } from '@adminium/add-on-books-console';
-import { Card, Checkbox, lineName, Refusal, useAskAll, useWish, type BooksLine, type Company } from '@adminium/add-on-books-console/parts';
+import { Card, Checkbox, lineName, Refusal, useAskAll, useTalk, useWish, type BooksLine, type Company } from '@adminium/add-on-books-console/parts';
 import type { ReactNode } from 'react';
 
 import { accountProblem, codeOf, startAccount, type AccountProblem, type StartName } from '../charts.ts';
@@ -30,6 +30,7 @@ const DOCUMENT: Readonly<Record<string, DatevWord>> = {
   'tax-does-not-fit': 'docTax',
   'nothing-in-it': 'docNothing',
   'too-large': 'docLarge',
+  'reverse-charge': 'handReverse',
 };
 /** Why a document did not get into the file, by the writer's own code. */
 export function whyNot(code: string, ref: string | null, tag: string): string | null {
@@ -67,11 +68,13 @@ export function usualFor({ chart, digits }: Pick<Datev, 'chart' | 'digits'>, lin
 /** Every pair of account and tax code the lines go to. */
 export const pairsOf = (lines: readonly BooksLine[]): string[] => lines.filter((one) => one.account !== null && byHand(one, 'en-US') === null).map((one) => pairOf(one.account!, one.taxCode));
 
-export function useAccounts(lines: readonly BooksLine[] | undefined, { may }: { company: Company; may: boolean }): AccountsHelp {
+export function useAccounts(lines: readonly BooksLine[] | undefined, { company, may }: { company: Company; may: boolean }): AccountsHelp {
   const { tag, say } = useSay();
   const settings = useDatevSettings(may);
   const datev = settings.data == null ? null : readSettings(settings.data).datev;
-  const agreed = datev === null || lines === undefined ? null : isAgreed(datev, pairsOf(lines));
+  const here = datev === null || lines === undefined ? null : isAgreed(datev, pairsOf(lines));
+  // The server says it to everybody; the settings themselves are told only to who may change them.
+  const agreed = here === true ? true : (company.agreed?.holds ?? here);
   return {
     refuse: (line, account, taxCode) => byHand(line, tag) ?? whyOf(datev, account, taxCode, say),
     usual: (line) => (datev === null ? null : usualFor(datev, line)),
@@ -79,7 +82,8 @@ export function useAccounts(lines: readonly BooksLine[] | undefined, { may }: { 
     usualText: say('usualText', { c: `SKR ${datev?.chart ?? ''}` }),
     agreed,
     agreeFirst: { title: say('agreeFirst'), text: say('agreeFirstText') },
-    Last: datev === null || lines === undefined ? null : <Tick datev={datev} lines={lines} agreed={agreed === true} />,
+    // Not drawn for a moment as something only others may press.
+    Last: agreed === null || (may && (settings.data === undefined || lines === undefined) && settings.error === undefined) ? null : <Tick by={company.agreed} agreed={agreed} {...(datev === null || lines === undefined ? {} : { change: { datev, lines } })} />,
   };
 }
 function whyOf(datev: Datev | null, account: string, taxCode: string | null, say: Say): string | null {
@@ -88,18 +92,22 @@ function whyOf(datev: Datev | null, account: string, taxCode: string | null, say
 }
 
 /** The one thing nobody can check from here: whether these are the right accounts. */
-function Tick({ datev, lines, agreed }: { datev: Datev; lines: readonly BooksLine[]; agreed: boolean }): ReactNode {
+function Tick({ change, agreed, by }: { change?: { datev: Datev; lines: readonly BooksLine[] }; agreed: boolean; by: Company['agreed'] }): ReactNode {
   const { say } = useSay();
+  const talk = useTalk();
   const door = useSettingsDoor();
   const askAll = useAskAll();
   const { busy, error, wish } = useWish();
-  const keep = (on: boolean): void =>
-    void wish('agreed', () => door.save({ agreed_accounts: on ? agreement(datev, pairsOf(lines)) : '' })).then((went) => (went ? askAll() : undefined));
+  const keep = (on: boolean): void => {
+    if (change === undefined) return;
+    void wish('agreed', () => door.save({ agreed_accounts: on ? agreement(change.datev, pairsOf(change.lines)) : '' })).then((went) => (went ? askAll() : undefined));
+  };
+  const who = agreed && by?.holds === true && by.by !== null && by.at !== null ? say('tickBy', { n: by.by, d: talk.dayAt(by.at) }) : change === undefined && !agreed ? say('tickOwner') : null;
   return (
     <Card label={say('tickTitle')}>
       <div className="bc-row bc-top">
-        <Checkbox id="datev-agreed" checked={agreed} disabled={busy !== null} onCheckedChange={keep} />
-        <div className="bc-grow"><label htmlFor="datev-agreed"><b>{say('tick')}</b></label><p className="bc-mut">{say('tickText')}</p></div>
+        <Checkbox id="datev-agreed" checked={agreed} disabled={busy !== null || change === undefined} onCheckedChange={keep} />
+        <div className="bc-grow"><label htmlFor="datev-agreed"><b>{say('tick')}</b></label>{who === null ? null : <p>{who}</p>}<p className="bc-mut">{say('tickText')}</p></div>
       </div>
       <Refusal error={error} />
     </Card>

@@ -19,11 +19,13 @@ const CUSTOMER = '=cmd|\' /C calc\'!A0;"Müller"\r\n;99,99';
 
 describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
   let world: World;
+  /** Somebody with only the role that keeps the books. */
+  let keeper: World['owner'];
   const press = (name: string | RegExp): void => void fireEvent.click(screen.getByRole('button', { name }));
   const fill = (label: string, value: string): void => void fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const company = async (): Promise<string> => (await stateOf(world.owner)).company!.id;
   const listed = async (list: string): Promise<Entry[]> => ok(await world.owner.send<{ entries: Entry[] }>('GET', `/api/v1/books/company/${await company()}/entries?list=${list}`)).entries;
-  interface Made { id: string; name: string; kinds: string[]; entries: number; lines: number; sums: { currency: string; total: number }[]; handedAt: number | null }
+  interface Made { id: string; name: string; kinds: string[]; entries: number; lines: number; sums: { currency: string; total: number }[]; notes: { code: string; ref: string | null }[]; handedAt: number | null }
   const made = async (): Promise<Made[]> => ok(await world.owner.send<{ files: Made[] }>('GET', `/api/v1/books/company/${await company()}/files`)).files;
   const fetched = async (kind: string): Promise<{ file: Made; read: Read; bytes: Uint8Array }> => {
     const file = (await made()).find((one) => one.kinds.includes(kind))!;
@@ -57,6 +59,7 @@ describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
     const now = Date.parse('2027-06-27T06:00:00Z');
     vi.useFakeTimers({ now, toFake: ['Date'] });
     world = await openWorld({ now, engine, first: [invoices()], apps: [till(), shop(), biller()], addOns: [built()] });
+    keeper = await world.hire('Ben Keeper', ['Bookkeeper']);
     client = await world.make('practice_biller_clients', { company: CUSTOMER.replace(/\s/g, ' '), address: 'Hafenstr. 1', tax_number: 'DE123456789' });
     kept['D-0'] = await order({ number: 'D-0', status: 'open', paid: '50.00' });
     await pay(kept['D-0'], '50.00', '2027-06-26T15:00:00Z');
@@ -104,7 +107,8 @@ describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
     // A day with each rate, a gift card sold, a tip, and an order paid ahead before the books began.
     kept['T-1'] = await order({ number: 'T-1', status: 'paid', net: '100.00', tax: '19.00', total: '119.00', paid: '119.00', closed_at: `${one}T09:00:00Z` });
     kept['T-1 paid'] = await pay(kept['T-1'], '119.00', `${one}T09:00:00Z`);
-    await sell(world, 'till', 'T-2', `${one}T10:00:00Z`, { net: '20.00', tax: '1.40', total: '21.40', rate: '7', way: 'card' });
+    // Rounded item by item, as a till does: 7 % out of 21.40 is 1.40.
+    await sell(world, 'till', 'T-2', `${one}T10:00:00Z`, { net: '20.01', tax: '1.39', total: '21.40', rate: '7', way: 'card' });
     await sell(world, 'till', 'T-3', `${one}T11:00:00Z`, { net: '10.00', tax: '0.00', total: '10.00', rate: '0' });
     await sell(world, 'till', 'T-4', `${one}T12:00:00Z`, { net: '0.00', tax: '0.00', total: '50.00', cards: '50.00', rate: '19', way: 'card' });
     await sell(world, 'till', 'T-5', `${one}T13:00:00Z`, { net: '10.00', tax: '1.90', total: '11.90', tip: '2.00', rate: '19', way: 'card' });
@@ -160,13 +164,23 @@ describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
     // Pressed past the page, there is still none.
     expect((await world.owner.send('POST', `/api/v1/books/company/${await company()}/files`, { month: '2027-06', anyway: true })).status).toBeGreaterThanOrEqual(400);
     expect(await made()).toEqual([]);
+    // Who keeps the books and may not manage add-ons is told that it is missing, and whose word it is.
+    visit(keeper, DATEV, 'matching');
+    await screen.findByText('Not said yet. Somebody who may manage add-ons ticks this.', {}, LONG);
     visit(world.owner, DATEV, 'matching');
     fireEvent.click(await screen.findByRole('checkbox', { name: /My adviser has looked at these accounts/ }, LONG));
     await waitFor(() => expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(true), LONG);
+    await waitFor(async () => expect((await stateOf(keeper)).company!.agreed).toMatchObject({ holds: true, by: expect.any(String) }), LONG);
+    visit(keeper, DATEV, 'matching');
+    await screen.findByText(/^Said by .+ on July 1\.$/, {}, LONG);
+    expect(screen.getByRole<HTMLInputElement>('checkbox').disabled).toBe(true);
   });
   it('makes three files, and names what cannot be in them', async () => {
-    // What waited for an account is looked at again within the hour.
-    await night('2027-07-01T04:45:00', (counts) => counts['on-its-way'] === 10 && counts['needs-you'] === 1, 'all that has its accounts');
+    // What waited for an account is looked at again as soon as it has one, at the same hour.
+    await until(async () => {
+      const { counts, lookingAgain } = (await stateOf(world.owner)).company!;
+      return counts['on-its-way'] === 10 && counts['needs-you'] === 1 && lookingAgain === 0 ? true : undefined;
+    }, 'all that has its accounts');
     visit(world.owner, DATEV, 'files', '2027-06');
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Make the files' }).disabled).toBe(false), LONG);
     press('Make the files');
@@ -178,6 +192,9 @@ describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
       ['EXTF_Tageseinnahmen_2027-06.csv', 4, [expect.anything()]],
       ['EXTF_Zahlungen_2027-06.csv', 1, [expect.anything()]],
     ]);
+    // The one cent by which the till rounded another way; everything else comes out the same.
+    expect((await made()).map((one) => [one.kinds[0], one.notes]).sort()).toEqual([['invoice', []], ['payment', []], ['takings', [{ code: 'cents-apart', ref: '1' }]]]);
+    await waitFor(() => expect(text()).toContain('For these files we reckon €0.01 more tax in DATEV than in your apps.'), LONG);
     const open = await listed('needs-you');
     expect(open.map((one) => [one.number, one.code, one.part, one.ref])).toEqual(expect.arrayContaining([['R-3', 'no-match', 'account', 'practice-biller:reverse-charge'], ['R-5', 'not-in-file', 'only-euro', 'USD']]));
     visit(world.owner, DATEV, 'documents', 'entry', open.find((one) => one.number === 'R-5')!.id);
@@ -213,6 +230,14 @@ describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
       expect(file.head.slice(10, 16)).toEqual(['29098', '55003', '20270101', '4', '20270627', '20270630']);
     }
   });
+  it('is made once when it is asked for twice at the same moment, and the other is told to wait', async () => {
+    const id = await company();
+    const ask = (): Promise<{ status: number; body: unknown }> => world.owner.send('POST', `/api/v1/books/company/${id}/files`, { month: '2027-06', anyway: true });
+    const both = await Promise.all([ask(), ask(), ask()]);
+    for (const one of both) if (one.status !== 200) expect([one.status, JSON.stringify(one.body)]).toEqual([409, expect.stringContaining('"busy"')]);
+    expect(both.some((one) => one.status === 200)).toBe(true);
+    expect(await made()).toHaveLength(3);
+  });
   it('stays as it is once the adviser has it', async () => {
     const before = await fetched('takings');
     visit(world.owner, DATEV, 'files', '2027-06');
@@ -222,5 +247,14 @@ describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
     const after = await fetched('takings');
     expect(after.file.handedAt).not.toBeNull();
     expect(Buffer.from(after.bytes).equals(Buffer.from(before.bytes))).toBe(true);
+  });
+  it('refuses by its name a line that has an account all the same, and says that nothing else is left', async () => {
+    ok(await world.owner.send('PUT', `/api/v1/books/company/${await company()}/lines`, { lines: [{ line: 'practice-biller:reverse-charge', account: '8290', taxCode: 'auto-0' }] }));
+    await until(async () => ((await listed('on-its-way')).some((one) => one.number === 'R-3') ? true : undefined), 'the one that has an account now');
+    expect((await stateOf(world.owner)).company!.agreed).toMatchObject({ holds: true });
+    const answer = await world.owner.send('POST', `/api/v1/books/company/${await company()}/files`, { month: '2027-06', anyway: true });
+    expect(answer.status).toBe(409);
+    expect(JSON.stringify(answer.body)).toContain('open-problems');
+    expect((await listed('needs-you')).map((one) => [one.number, one.code, one.part])).toContainEqual(['R-3', 'not-in-file', 'reverse-charge']);
   });
 });

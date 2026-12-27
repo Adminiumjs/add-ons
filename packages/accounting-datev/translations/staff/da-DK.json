@@ -69,5 +69,9 @@
   "docNumberTwice": "I DATEV ville nummeret “{r}” se ud som et andet fra denne måned. Ret det ene af dem i appen.",
   "docTax": "Momsen passer ikke til konto {a}: DATEV ville komme frem til mere end nogle få cents forskel. Se på det med din revisor.",
   "docNothing": "Der er intet at bogføre i det.",
-  "docLarge": "Et beløb er større, end DATEV tager på én linje."
+  "docLarge": "Et beløb er større, end DATEV tager på én linje.",
+  "taxMore": "For disse filer regner vi med {d} mere moms i DATEV end i dine apps.",
+  "taxLess": "For disse filer regner vi med {d} mindre moms i DATEV end i dine apps.",
+  "tickBy": "Sagt af {n} den {d}.",
+  "tickOwner": "Ikke sagt endnu. En, der må administrere tilføjelser, sætter dette flueben."
 }

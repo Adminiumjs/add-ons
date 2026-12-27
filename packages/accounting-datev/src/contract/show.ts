@@ -33,6 +33,8 @@ try {
     const at = (hour: string): string => `2027-06-${String(day).padStart(2, '0')}T${hour}:00Z`;
     await sell(world, 'till', `T-${String(day * 10)}`, at('09:10'), cents(4180 + ((day * 1373) % 6000), 7));
     await sell(world, 'till', `T-${String(day * 10 + 1)}`, at('12:40'), { ...cents(6390 + ((day * 2711) % 9000), 19), way: 'card', ...(day % 3 === 0 ? { tip: '4.00' } : {}) });
+    // A few small ones, so that the tax added up order by order is not the tax of the sum.
+    for (const more of [5, 6, 7]) await sell(world, 'till', `T-${String(day * 10 + more)}`, at('13:30'), cents(310 + day * more, 19));
     if (day % 7 === 0) await sell(world, 'till', `T-${String(day * 10 + 2)}`, at('15:00'), { net: '0.00', tax: '0.00', total: '50.00', cards: '50.00', rate: '19', way: 'card' });
   }
   const client = await world.make('practice_biller_clients', { company: 'Atelier Nord', address: 'Hafenstr. 1, Hamburg' });

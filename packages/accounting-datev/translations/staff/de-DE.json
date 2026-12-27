@@ -69,5 +69,9 @@
   "docNumberTwice": "In DATEV sähe die Nummer „{r}“ genauso aus wie eine andere aus diesem Monat. Ändern Sie eine der beiden in der App.",
   "docTax": "Seine Steuer passt nicht zu Konto {a}: DATEV käme auf einen Unterschied von mehr als ein paar Cent. Sehen Sie es mit Ihrem Steuerbüro an.",
   "docNothing": "Darin ist nichts zu buchen.",
-  "docLarge": "Ein Betrag ist größer, als DATEV ihn in einer Zeile nimmt."
+  "docLarge": "Ein Betrag ist größer, als DATEV ihn in einer Zeile nimmt.",
+  "taxMore": "Für diese Dateien rechnen wir mit {d} mehr Steuer in DATEV als in Ihren Apps.",
+  "taxLess": "Für diese Dateien rechnen wir mit {d} weniger Steuer in DATEV als in Ihren Apps.",
+  "tickBy": "Gesagt von {n} am {d}.",
+  "tickOwner": "Noch nicht gesagt. Das Häkchen setzt jemand, der Add-ons verwalten darf."
 }

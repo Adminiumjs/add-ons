@@ -15,6 +15,34 @@ const cells = (bytes: Uint8Array, line: number): string[] => ['', ...text(bytes)
 const sale = (number: string, account: string, code: string | null, net: number, tax: number): FileDocument => document('takings', number, '2027-06-14', { lines: [[account, code, net, tax]], money: [['1000', net + tax]] });
 const codeFor = (one: FileDocument, more: Partial<FileInput> = {}): string | undefined => build([one], more).problems[0]?.code;
 
+describe('what the server asks beside the file', () => {
+  const MATCHES = [{ line: 'till:sales.1900', account: '8400', taxCode: 'auto-19' }, { line: 'cash', account: '1000', taxCode: null }];
+  const holds = (matches: typeof MATCHES, held = settings()): boolean => accountingFile.agreed({ settings: held, matches }).holds;
+  it('says whether the adviser looked at every account as it is now', () => {
+    expect(accountingFile.agreed({ settings: settings(), matches: MATCHES })).toEqual({ setting: 'agreed_accounts', holds: true });
+    expect(holds([...MATCHES, { line: 'tips', account: '4711', taxCode: null }])).toBe(false);
+    expect(holds(MATCHES, { ...settings(), agreed_accounts: '' })).toBe(false);
+    expect(holds(MATCHES, {})).toBe(false);
+  });
+  it('leaves out of that a line that never stands in a file', () => {
+    expect(holds([...MATCHES, { line: 'invoices:reverse-charge', account: '4711', taxCode: null }])).toBe(true);
+  });
+  it('refuses a line whose tax the customer pays by its name, whatever its account', () => {
+    const bill = document('invoice', 'RE-1', '2027-06-14', { lines: [['8290', 'auto-0', 95000, 0]] });
+    expect(codeFor(bill)).toBeUndefined();
+    expect(codeFor({ ...bill, lines: bill.lines.map((one) => ({ ...one, line: 'invoices:reverse-charge' })) })).toBe('reverse-charge');
+  });
+  it('notes the cents DATEV’s tax is above or below what was charged, a credit the other way', () => {
+    // 119.00 holds 19.00 of tax; the apps, order by order, came to 18.98.
+    const day = sale('K-1', '8400', 'auto-19', 10002, 1898);
+    expect(build([day]).notes).toEqual([{ code: 'cents-apart', ref: '2' }]);
+    expect(build([sale('K-2', '8400', 'auto-19', 10000, 1900)])).not.toHaveProperty('notes');
+    expect(build([document('credit', 'G-1', '2027-06-14', { on: 'RE-1', lines: [['8400', 'auto-19', 10002, 1898]] })]).notes).toEqual([{ code: 'cents-apart', ref: '-2' }]);
+    // A day that gave back more than it sold.
+    expect(build([sale('K-3', '8400', 'auto-19', -10002, -1898)]).notes).toEqual([{ code: 'cents-apart', ref: '-2' }]);
+  });
+});
+
 describe('against files written by hand from the published format', () => {
   it('a day: two rates, a gift card sold, tips, a deposit used, two ways of paying', () => {
     const day = document('takings', 'K-2027-06-14', '2027-06-14', {

@@ -69,5 +69,9 @@
   "docNumberTwice": "In DATEV the number “{r}” would look just like another one of this month. Change one of the two in the app.",
   "docTax": "Its tax does not fit account {a}: DATEV would work out more than a few cents of difference. Look at it with your adviser.",
   "docNothing": "There is nothing to book in it.",
-  "docLarge": "An amount is larger than DATEV takes in one line."
+  "docLarge": "An amount is larger than DATEV takes in one line.",
+  "taxMore": "For these files we reckon {d} more tax in DATEV than in your apps.",
+  "taxLess": "For these files we reckon {d} less tax in DATEV than in your apps.",
+  "tickBy": "Said by {n} on {d}.",
+  "tickOwner": "Not said yet. Somebody who may manage add-ons ticks this."
 }

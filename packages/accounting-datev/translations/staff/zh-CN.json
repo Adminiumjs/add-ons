@@ -69,5 +69,9 @@
   "docNumberTwice": "在 DATEV 中，编号“{r}”会与本月另一个编号相同。请在应用中更改其中一个。",
   "docTax": "其税额与科目 {a} 不符：DATEV 算出的差额会超过几分钱。请与顾问一起查看。",
   "docNothing": "其中没有可记账的内容。",
-  "docLarge": "某个金额超过 DATEV 单行可接受的上限。"
+  "docLarge": "某个金额超过 DATEV 单行可接受的上限。",
+  "taxMore": "对于这些文件，我们估计 DATEV 中的税额比您的应用多 {d}。",
+  "taxLess": "对于这些文件，我们估计 DATEV 中的税额比您的应用少 {d}。",
+  "tickBy": "由 {n} 于 {d} 确认。",
+  "tickOwner": "尚未确认。由可以管理插件的人勾选。"
 }

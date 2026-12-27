@@ -41,7 +41,13 @@ export const LONGEST_NUMBER = 36;
 /** Rounding ticket by ticket, and no more: 2 cents and 3 of a thousand. A share of another rate in the day is further away. */
 const near = (gross: number, tax: number, rateBp: number): boolean => Math.abs(tax - (gross * rateBp) / (10_000 + rateBp)) <= 2 + Math.abs(gross) * 0.003;
 
-type Written = { ok: true; bookings: Booking[] } | { ok: false; code: string; ref?: string };
+/** The tax DATEV takes out of a sum, to the cent, the same for money given back. */
+const taxIn = (gross: number, rateBp: number): number => Math.sign(gross) * Math.round((Math.abs(gross) * rateBp) / (10_000 + rateBp));
+/** The customer pays this tax, and DATEV wants each one's tax number beside it. The file carries none, so such a line never goes in, whatever its account. */
+const isReverseCharge = (line: string | undefined): boolean => line !== undefined && /(?:^|:)reverse-charge(?:\.|$)/.test(line);
+
+/** `apart`: for each line, the cents DATEV's own tax is above what was charged. */
+type Written = { ok: true; bookings: Booking[]; apart: number[] } | { ok: false; code: string; ref?: string };
 const no = (code: string, ref?: string): Written => ({ ok: false, code, ...(ref === undefined || ref === '' ? {} : { ref: ref.slice(0, 191) }) });
 
 function textOf(one: FileDocument): string {
@@ -71,16 +77,20 @@ function bookingsOf(datev: Datev, one: FileDocument): Written {
   if (number.length > LONGEST_NUMBER) return no('number-too-long', wanted);
   const text = cellText(textOf(one), 60);
   const bookings: Booking[] = [];
+  const apart: number[] = [];
   /** `cents` on the debit side of `account`; a negative one is the same on the other side. */
   const book = (account: string, against: string, cents: number, key: string, due: string | null = null): void => {
     if (cents !== 0) bookings.push({ cents: Math.abs(cents), side: cents > 0 ? 'S' : 'H', account, against, key, day: one.day, number, due, text });
   };
   for (const line of one.lines) {
+    if (isReverseCharge(line.line)) return no('reverse-charge');
     const wrong = accountProblem(datev, line.account, line.taxCode);
     if (wrong !== null) return no(wrong, line.account);
     const gross = line.net + line.tax;
     if (!near(gross, line.tax, codeOf(line.taxCode)?.rateBp ?? 0) || (line.taxCode === null && line.tax !== 0)) return no('tax-does-not-fit', line.account);
     const key = codeOf(line.taxCode)?.key ?? '';
+    const more = taxIn(gross, codeOf(line.taxCode)?.rateBp ?? 0) - line.tax;
+    apart.push(one.kind === 'credit' ? -more : more);
     if (one.kind === 'takings') book(datev.dayAccount, line.account, gross, key);
     else book(datev.customersAccount, line.account, one.kind === 'credit' ? -gross : gross, key, one.kind === 'invoice' ? one.due : null);
   }
@@ -91,7 +101,7 @@ function bookingsOf(datev: Datev, one: FileDocument): Written {
   }
   if (bookings.length === 0) return no('nothing-in-it');
   if (bookings.some((booking) => booking.cents > LARGEST)) return no('too-large');
-  return { ok: true, bookings };
+  return { ok: true, bookings, apart };
 }
 
 /** Numbers of these documents that are two on paper and would be one in DATEV. */
@@ -120,6 +130,12 @@ export const accountingFile: FileWriter = {
     };
   },
 
+  agreed({ settings, matches }) {
+    const { datev } = readSettings(settings);
+    const pairs = matches.filter((one) => !isReverseCharge(one.line)).map((one) => pairOf(one.account, one.taxCode));
+    return { setting: 'agreed_accounts', holds: datev !== null && isAgreed(datev, pairs) };
+  },
+
   build({ settings, from, to, madeAt, part, documents }): FileAnswer {
     const { datev } = readSettings(settings);
     if (datev === null) throw new Error('the settings do not say whose books these are');
@@ -131,6 +147,7 @@ export const accountingFile: FileWriter = {
     const lines: string[] = [];
     const placed: FileAnswer['placed'] = [];
     const problems: FileAnswer['problems'] = [];
+    const apart: number[] = [];
     for (const one of documents) {
       const same = [one.number, one.on].find((number) => number !== null && twice.has(number));
       const written = same === undefined || same === null ? bookingsOf(datev, one) : no('number-twice', same);
@@ -140,6 +157,7 @@ export const accountingFile: FileWriter = {
       }
       placed.push({ document: one.key, line: ABOVE + lines.length + 1 });
       lines.push(...written.bookings.map(bookingLine));
+      apart.push(...written.apart);
     }
     const kind = TITLES[documents[0]?.kind ?? 'takings'];
     const [year, month] = [from.slice(0, 4), from.slice(5, 7)];
@@ -151,6 +169,8 @@ export const accountingFile: FileWriter = {
       lines: lines.length,
       placed,
       problems,
+      // Rounding goes both ways: what it comes to for the whole file, in cents.
+      ...(apart.some((one) => one !== 0) ? { notes: [{ code: 'cents-apart', ref: String(apart.reduce((sum, one) => sum + one, 0)) }] } : {}),
     };
   },
 };

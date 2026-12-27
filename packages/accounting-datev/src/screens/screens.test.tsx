@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { DoorsContext, FilesPage, MatchingPage, StartPage } from '@adminium/add-on-books-console';
-import type { BooksLine } from '@adminium/add-on-books-console/parts';
+import type { BooksLine, Company } from '@adminium/add-on-books-console/parts';
 import { sampleBooks, type Sample } from '@adminium/add-on-books-console/sample';
 import { Refused, resetWorld, world } from '@adminium/add-on-books-console/testing';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -35,13 +35,15 @@ const leave = (label: string, value: string): void => {
 };
 
 interface Set { sample: Sample; saved: FileSettings[]; held: () => FileSettings; matched: unknown[] }
-function open(page: 'start' | 'matching' | 'files', rest: string[], { held = {}, lines = LINES(), at = 'open', me = {} }: { held?: FileSettings; lines?: BooksLine[]; at?: 'new' | 'open'; me?: Record<string, boolean> } = {}): Set {
+function open(page: 'start' | 'matching' | 'files', rest: string[], { held = {}, lines = LINES(), at = 'open', me = {}, over = {}, company = {} }: { over?: Record<string, unknown>; company?: Partial<Company>; held?: FileSettings; lines?: BooksLine[]; at?: 'new' | 'open'; me?: Record<string, boolean> } = {}): Set {
   const sample = sampleBooks({ kind: 'file', at, me, refuse: (status, message, reason) => new Refused(status, message, reason) });
   let now = held;
   const saved: FileSettings[] = [];
   const matched: unknown[] = [];
   const doors = {
     ...sample,
+    ...over,
+    state: async () => { const state = await sample.state(); return { ...state, company: state.company === null ? null : { ...state.company, ...company } }; },
     lists: async () => ({ accounts: [], taxCodes: TAX_CODES.map(({ id, name, rateBp }) => ({ id, name, rateBp, active: true })) }),
     lines: async () => ({ lines: structuredClone(lines) }),
     match: async (_id: string, some: readonly { line: string; account: string | null; taxCode: string | null }[]) => {
@@ -173,11 +175,34 @@ describe('the accounts', () => {
   });
 });
 
+describe('the adviser’s yes, for somebody who may not change it', () => {
+  const KEEPER = { connect: false };
+  it('is shown with who said it, and cannot be pressed', async () => {
+    open('matching', [], { me: KEEPER, lines: MATCHED(), company: { agreed: { holds: true, by: 'Maya Winter', at: new Date(2027, 5, 14, 9).getTime() } } });
+    const tick = await screen.findByRole<HTMLInputElement>('checkbox', { name: /My adviser has looked at these accounts/ });
+    expect([tick.checked, tick.disabled]).toEqual([true, true]);
+    expect(text()).toContain('Said by Maya Winter on June 14.');
+  });
+  it('says who can give it where nobody has, and holds the files back', async () => {
+    open('matching', [], { me: KEEPER, lines: MATCHED(), company: { agreed: { holds: false, by: null, at: null } } });
+    await screen.findByText('Not said yet. Somebody who may manage add-ons ticks this.');
+    cleanup();
+    open('files', ['2027-06'], { me: KEEPER, lines: MATCHED(), company: { agreed: { holds: false, by: null, at: null } } });
+    await screen.findByText('First your adviser looks at the accounts');
+    expect(button('Make the files').disabled).toBe(true);
+  });
+});
+
 describe('the month', () => {
   it('makes no file before the adviser’s yes', async () => {
     open('files', ['2027-06'], { held: { ...filledIn(), agreed_accounts: '' }, lines: MATCHED() });
     await screen.findByText('First your adviser looks at the accounts');
     expect(button('Make the files').disabled).toBe(true);
+  });
+  it('says how far DATEV’s tax is from the apps’, by the writer’s own reckoning', async () => {
+    const file = (id: string, notes: { code: string; ref: string | null }[]) => ({ id, name: `${id}.csv`, from: '2027-06-01', to: '2027-06-30', kinds: ['takings'], part: 1, lines: 4, madeAt: 1, handedAt: null, entries: 1, sums: [], notes });
+    open('files', ['2027-06'], { held: filledIn(), lines: MATCHED(), over: { files: async () => ({ files: [file('a', [{ code: 'cents-apart', ref: '-5' }]), file('b', [{ code: 'cents-apart', ref: '2' }]), file('c', [])] }) } });
+    await screen.findByText('For these files we reckon €0.03 less tax in DATEV than in your apps.');
   });
   it('makes them after it, and says what DATEV does with the tax', async () => {
     open('files', ['2027-06'], { held: filledIn(['8400/auto-19', '8300/auto-7', '1755', '1000']), lines: MATCHED() });

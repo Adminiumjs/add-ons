@@ -75,6 +75,9 @@ is the same in both.
 Nothing. No name, address, mail or tax number is written. An invoice is there with
 its number, its day, the day it is due and its amounts.
 
+**The number goes in as it is.** If your invoice numbers hold a customer's name, such
+as `RE-Miller-12`, that name is in the file too.
+
 ## Things to settle with your adviser
 
 - May the takings come as one sum a day, and all invoices over one account?

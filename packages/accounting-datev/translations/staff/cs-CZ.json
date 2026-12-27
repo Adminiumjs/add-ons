@@ -69,5 +69,9 @@
   "docNumberTwice": "V DATEV by číslo „{r}“ vypadalo stejně jako jiné z tohoto měsíce. Jedno z nich v aplikaci změňte.",
   "docTax": "Jeho daň nesedí k účtu {a}: DATEV by vypočítal rozdíl větší než pár centů. Podívejte se na to s poradcem.",
   "docNothing": "Není v něm co účtovat.",
-  "docLarge": "Některá částka je větší, než DATEV na jednom řádku přijme."
+  "docLarge": "Některá částka je větší, než DATEV na jednom řádku přijme.",
+  "taxMore": "U těchto souborů počítáme s daní v DATEV o {d} vyšší než ve vašich aplikacích.",
+  "taxLess": "U těchto souborů počítáme s daní v DATEV o {d} nižší než ve vašich aplikacích.",
+  "tickBy": "Potvrzeno: {n}, {d}.",
+  "tickOwner": "Zatím nepotvrzeno. Zaškrtne to někdo, kdo smí spravovat doplňky."
 }
