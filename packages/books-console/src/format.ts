@@ -34,6 +34,11 @@ export function amount(minor: number, currency: string, tag: string, decimals?: 
 }
 
 /** Hundredths of a percent. */
+/** A name of the books' own inside a control, kept in its own direction where the page reads from the right: "200 Sales", not "Sales 200". */
+export const ownWay = (text: string, tag: string): string => (/^ar\b/.test(tag) ? `\u2068${text}\u2069` : text);
+
+/** A count, in the figures the dashboard writes everything else in. */
+export const count = (value: number, tag: string): string => new Intl.NumberFormat(tagForFigures(tag)).format(value);
 export const percent = (bp: number, tag: string): string => new Intl.NumberFormat(tagForFigures(tag), { style: 'percent', maximumFractionDigits: 2 }).format(bp / 10_000);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

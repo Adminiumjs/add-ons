@@ -133,6 +133,9 @@ export function Refusal({ error }: { error: unknown }): ReactNode {
 /** A question before something is done. */
 export function Ask({ title, icon, tone, yes, busy = false, off = false, error, onYes, onClose, no, children }: { title: string; icon: string; tone?: Tone; yes: string; busy?: boolean; off?: boolean; error?: unknown; onYes: () => void; onClose: () => void; no?: string; children?: ReactNode }): ReactNode {
   const { t, tag } = useTalk();
+  // It is taken away whole when it closes, so the way back to what opened it is kept here.
+  const [opener] = useState(() => document.activeElement);
+  useEffect(() => () => void setTimeout(() => (opener instanceof HTMLElement && opener.isConnected ? opener.focus() : undefined)), [opener]);
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogHeader icon={<Icon name={icon} size={18} />} {...(tone === undefined ? {} : { tone })} title={title} closeLabel={t('close')} />

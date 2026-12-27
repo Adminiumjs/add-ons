@@ -1,8 +1,9 @@
 /** DOCUMENTS: every one, list by list, page by page. What needs the person comes first. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useAsk } from '../ask.ts';
 import { useDoors, type Entry, type ListName } from '../doors.ts';
+import { count } from '../format.ts';
 import { Button, EmptyState, Link, SegmentedControl, Skeleton } from '../kit.ts';
 import type { BooksService } from '../service.ts';
 import { OpenGate, Page, useGo, usePath, useWhere, type OpenView } from '../parts/gate.tsx';
@@ -47,17 +48,20 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
   // The pages behind the first belong to one reading of the list: a new first page ends them.
   const reading = `${list} ${String(found.data?.entries[0]?.id)} ${String(found.data?.after)} ${String(company.counts[list])}`;
   useEffect(() => setMore(null), [reading]);
+  const tabs = useRef<HTMLDivElement>(null);
+  // On a phone the lists stand in a strip wider than the page: the chosen one is brought into sight.
+  useEffect(() => tabs.current?.querySelector('[aria-checked="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }), [list]);
   const after = more === null ? (found.data?.after ?? null) : more.after;
   const rows = found.data === undefined ? undefined : [...found.data.entries, ...(more?.entries ?? [])];
   const [, , empty] = LISTS.find(([one]) => one === list)!;
   return (
     <Page title={t('documents')} sub={t('sinceStart', { d: talk.day(company.startDay) })} actions={<Button onClick={() => go('documents', 'compare')} iconLeft={<Icon name="scale" size={15} />}><HeadWord>{t('compare')}</HeadWord></Button>}>
-      <div className="bc-scroll">
+      <div className="bc-scroll" ref={tabs}>
         <SegmentedControl
           aria-label={t('whichDocuments')}
           value={list}
           onValueChange={(to) => go('documents', 'in', to)}
-          options={LISTS.map(([value, word]) => ({ value, label: `${t(word)} ${new Intl.NumberFormat(tag).format(company.counts[value])}` }))}
+          options={LISTS.map(([value, word]) => ({ value, label: `${t(word)} ${count(company.counts[value], tag)}` }))}
         />
       </div>
       {list === 'left-out' ? <p className="bc-mut">{t('outText')}</p> : list === 'changed' ? <p className="bc-mut">{t('changedText')}</p> : null}

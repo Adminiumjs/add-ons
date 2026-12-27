@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { useAsk } from '../ask.ts';
 import { useDoors } from '../doors.ts';
+import { count } from '../format.ts';
 import { Alert, Button, Input } from '../kit.ts';
 import type { BooksGuide } from '../service.ts';
 import { Loading, NoView, Page, usePath, type View } from '../parts/gate.tsx';
@@ -99,7 +100,7 @@ function Step({ at, is, title, children }: { at: number; is: 'now' | 'done' | 'l
   const { t, tag } = useTalk();
   return (
     <li className={`bc-card bc-row bc-top ${is === 'now' ? '' : 'bc-later'}`} style={{ padding: is === 'now' ? '18px 20px 20px' : '13px 20px', gap: 14 }}>
-      <span className={`bc-step ${is === 'now' ? 'bc-now' : is === 'done' ? 'bc-pos' : 'bc-neutral'}`} aria-hidden="true">{is === 'done' ? <Icon name="check" size={15} /> : new Intl.NumberFormat(tag).format(at)}</span>
+      <span className={`bc-step ${is === 'now' ? 'bc-now' : is === 'done' ? 'bc-pos' : 'bc-neutral'}`} aria-hidden="true">{is === 'done' ? <Icon name="check" size={15} /> : count(at, tag)}</span>
       <div className="bc-grow" style={{ paddingTop: 3, display: 'grid', gap: 13 }}>
         <h2 className="bc-h2">{title}{is === 'done' ? <span className="bc-hidden"> ({t('done')})</span> : null}</h2>
         {is === 'now' ? children : null}

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type Figures, type ProofList, type ProvedRow, type SeenRow, type Span, type Whole } from '../doors.ts';
+import { count } from '../format.ts';
 import { Alert, Button, Field, Pagination, Select, Textarea, useNavigate } from '../kit.ts';
 import { PROOF_ORDER, SEE_TO, lengthsOf, monthOf, monthsSince, pagesOf, recordPath, sidesOf, spanOf } from '../model.ts';
 import { NoView, Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
@@ -133,7 +134,7 @@ function List({ app, list, rows, whole, me, may, busy, onSee, onOpen, onReal, on
   const navigate = useNavigate();
   const { title, text } = WORDS[list];
   const seeable = SEE_TO.has(list as 'differ') && may;
-  const heading = `${t(title)} (${new Intl.NumberFormat(tag).format(whole.count)})`;
+  const heading = `${t(title)} (${count(whole.count, tag)})`;
   return (
     <details className="bc-line" open={list !== 'open' && list !== 'seen' && list !== 'real'}>
       <summary>{heading}</summary>

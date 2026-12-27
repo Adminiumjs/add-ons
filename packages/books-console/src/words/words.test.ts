@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amount, dayWord, decimalOf, percent } from '../format.ts';
+import { amount, dayWord, decimalOf, ownWay, percent } from '../format.ts';
 import { filled, slotsOf } from './message.ts';
 import { EN, WORDS, wordsFor, type WordKey } from './index.ts';
 
@@ -48,6 +48,10 @@ describe('figures', () => {
     expect(amount(1500, 'JPY', 'en-US')).toBe('¥1,500');
     expect(amount(5000, 'EUR', 'ar-EG')).toContain('50.00');
     expect(percent(700, 'de-DE')).toBe('7\u00a0%');
+    // One way of writing figures in Arabic, in a sentence as in an amount.
+    expect(filled('{n, plural, other {#}}', { n: 8 }, 'ar-EG').join('')).toBe('8');
+    expect(ownWay('200 Sales', 'ar-EG')).toBe('\u2068200 Sales\u2069');
+    expect(ownWay('200 Sales', 'de-DE')).toBe('200 Sales');
   });
   it('say the year only of another one', () => expect([dayWord('2027-06-14', 'en-US', '2027-01-01'), dayWord('2026-06-14', 'en-US', '2027-01-01')]).toEqual(['June 14', 'June 14, 2026']));
 });

@@ -320,6 +320,14 @@ describe('documents', () => {
     await screen.findByText('This has changed meanwhile.');
     await waitFor(() => expect(read).toBeGreaterThan(1));
   });
+  it('a question that is closed leads back to the button that asked it', async () => {
+    open('documents', ['entry', 'stuck']);
+    const opener = await screen.findByRole('button', { name: 'Leave it out' });
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(dialog().getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
   it('two presses send once', async () => {
     const sample = open('documents', ['entry', 'look']);
     const send = await screen.findByRole('button', { name: 'Send' });

@@ -5,6 +5,8 @@
  * that never breaks, a name kept in its own direction), so a sentence comes
  * back in pieces.
  */
+import { count as figure } from '../format.ts';
+
 export type Piece = string | { slot: string } | { slot: string; forms: Readonly<Record<string, readonly Piece[]>> } | { count: true };
 
 const read = new Map<string, readonly Piece[]>();
@@ -60,7 +62,7 @@ export function piecesOf(text: string): readonly Piece[] {
 
 /** A sentence's pieces with its slots filled. A slot nobody filled stays as it is written, so a slip shows. */
 export function filled<T>(text: string, values: Readonly<Record<string, T | string | number>>, tag: string, count?: number): (T | string)[] {
-  const number = (value: number): string => new Intl.NumberFormat(tag).format(value);
+  const number = (value: number): string => figure(value, tag);
   const fill = (pieces: readonly Piece[], of: number | undefined): (T | string)[] =>
     pieces.flatMap((piece): (T | string)[] => {
       if (typeof piece === 'string') return [piece];

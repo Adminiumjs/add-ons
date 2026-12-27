@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type BooksLine, type BooksLists } from '../doors.ts';
+import { ownWay } from '../format.ts';
 import { Alert, Button, Combobox, EmptyState, Input, SegmentedControl, Select } from '../kit.ts';
 import { codesFor, fits, GROUPS, isMatched } from '../model.ts';
 import type { BooksService } from '../service.ts';
@@ -115,7 +116,8 @@ function Line({ line, lists, group, name, shown, code, typed, may, busy, error, 
   const ok = isMatched(line) && draft === null;
   const by = lists?.accounts.filter((one) => fits(group, one.use)) ?? [];
   const other = lists?.accounts.filter((one) => !fits(group, one.use)) ?? [];
-  const options = [...by.map((one) => ({ value: one.id, label: [one.code, one.name].filter((part) => part !== null).join(' ') })), ...other.map((one) => ({ value: one.id, label: [one.code, one.name].filter((part) => part !== null).join(' '), description: t('otherKind') }))];
+  const nameOf = (one: BooksLists['accounts'][number]): string => ownWay([one.code, one.name].filter((part) => part !== null).join(' '), talk.tag);
+  const options = [...by.map((one) => ({ value: one.id, label: nameOf(one) })), ...other.map((one) => ({ value: one.id, label: nameOf(one), description: t('otherKind') }))];
   if (account !== null && !options.some((one) => one.value === account)) options.unshift({ value: account, label: typed ? account : t('accountGone', { a: account }) });
   return (
     <tr>
@@ -131,7 +133,7 @@ function Line({ line, lists, group, name, shown, code, typed, may, busy, error, 
             aria-label={t('taxFor', { l: name })}
             value={line.taxCode ?? ''}
             disabled={busy || account === null || none}
-            options={[{ value: '', label: t('chooseCode'), disabled: true }, ...codes.map((one) => ({ value: one.id, label: one.rateBp === null ? one.name : `${one.name} · ${talk.rate(one.rateBp)}` }))]}
+            options={[{ value: '', label: t('chooseCode'), disabled: true }, ...codes.map((one) => ({ value: one.id, label: ownWay(one.rateBp === null ? one.name : `${one.name} · ${talk.rate(one.rateBp)}`, talk.tag) }))]}
             onChange={(event) => {
               if (account === null) return;
               setDraft(null);

@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 
 import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type Entry } from '../doors.ts';
+import { count } from '../format.ts';
 import { Button, Skeleton } from '../kit.ts';
 import { accountOf, headlineOf, isMatched, ownerOf, shiftDays, writerOf, type Beside } from '../model.ts';
 import type { BooksService } from '../service.ts';
@@ -205,7 +206,7 @@ function Stat({ label, value, hint, onOpen }: { label: string; value: number; hi
     <Card>
       <div>
         <button type="button" className="bc-link" onClick={onOpen}>{label}</button>
-        <div className="bc-big bc-f">{new Intl.NumberFormat(tag).format(value)}</div>
+        <div className="bc-big bc-f">{count(value, tag)}</div>
         <div className="bc-mut bc-small">{hint}</div>
       </div>
     </Card>

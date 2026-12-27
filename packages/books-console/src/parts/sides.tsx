@@ -19,18 +19,18 @@ export function Sides({ document, company }: { document: BooksDocument; company:
   const code = (id: string): string => lists.data?.taxCodes.find((one) => one.id === id)?.name ?? id;
   const { currency, decimals } = document;
   const row = (key: string, what: ReactNode, minor: number, to: ReactNode, tax: ReactNode): ReactNode => (
-    <div key={key} className="bc-over" style={{ padding: '9px 0' }}>
-      <div className="bc-row" style={{ alignItems: 'baseline' }}><dt className="bc-grow bc-any" style={{ fontWeight: 600 }}>{what}</dt><dd style={{ fontWeight: 600 }}><Money minor={minor} currency={currency} decimals={decimals} /></dd></div>
+    <li key={key} className="bc-over" style={{ padding: '9px 0' }}>
+      <div className="bc-row" style={{ alignItems: 'baseline' }}><span className="bc-grow bc-any" style={{ fontWeight: 600 }}>{what}</span><span style={{ fontWeight: 600 }}><Money minor={minor} currency={currency} decimals={decimals} /></span></div>
       <div className="bc-mut bc-small">{to}</div>
       {tax}
-    </div>
+    </li>
   );
   return (
     <div className="bc-two">
       {document.lines.length === 0 ? null : <Card label={t('whatSold')}>
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           <h3 className="bc-h2" style={{ marginBottom: 6 }}>{t('whatSold')}</h3>
-          <dl style={{ flex: 1 }}>
+          <ul style={{ flex: 1 }}>
             {document.lines.map((line, index) =>
               row(
                 String(index),
@@ -40,7 +40,7 @@ export function Sides({ document, company }: { document: BooksDocument; company:
                 line.taxCode === null ? null : <div className="bc-row" style={{ alignItems: 'baseline', marginTop: 3 }}><span className="bc-grow bc-mut">{t('tax')} · {code(line.taxCode)}</span><Money minor={line.tax} currency={currency} decimals={decimals} /></div>,
               ),
             )}
-          </dl>
+          </ul>
           <div className="bc-sum"><b className="bc-grow">{t('total')}</b><b style={{ fontSize: 17 }}><Money minor={document.total} currency={currency} decimals={decimals} /></b></div>
         </div>
       </Card>}
@@ -48,7 +48,7 @@ export function Sides({ document, company }: { document: BooksDocument; company:
         <Card label={t('howPaid')}>
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <h3 className="bc-h2" style={{ marginBottom: 6 }}>{t('howPaid')}</h3>
-            <dl style={{ flex: 1 }}>{document.money.map((one, index) => row(String(index), account(one.account), one.amount, null, null))}</dl>
+            <ul style={{ flex: 1 }}>{document.money.map((one, index) => row(String(index), account(one.account), one.amount, null, null))}</ul>
             <div className="bc-sum"><b className="bc-grow">{t('total')}</b><b style={{ fontSize: 17 }}><Money minor={document.total} currency={currency} decimals={decimals} /></b></div>
           </div>
         </Card>
