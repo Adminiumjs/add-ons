@@ -101,7 +101,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
   ];
   const rules: Rule[] = [
     { rule: 'days:till', words: { key: 'days', app: 'Point of Sale' }, gear: 'first', sinceDay: day(1), waits: [] },
-    { rule: 'days:shop', words: { key: 'days', app: 'Online Shop' }, gear: 'off', sinceDay: null, waits: ['one-rate:shop'] },
+    { rule: 'days:shop', words: { key: 'days', app: 'Online Shop' }, gear: 'off', sinceDay: null, waits: [] },
     { rule: 'invoices', words: { key: 'invoices', app: null }, gear: 'self', sinceDay: day(1), waits: [] },
     { rule: 'corrections', words: { key: 'corrections', app: null }, gear: 'self', sinceDay: day(1), waits: [] },
   ];
@@ -219,7 +219,8 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     async turn(_id, rule, gear: Gear) {
       did('turn', { rule, gear });
       const at = rules.findIndex((one) => one.rule === rule);
-      if (gear !== 'off' && rules[at]!.waits.length > 0) throw refuse(409, 'A question about this switch is still open. Answer it first, then switch it on.', 'needs-answer');
+      const open = questions.find((one) => one.needed !== null && one.answer !== one.needed && one.question.endsWith(rule.slice(rule.indexOf(':') + 1)));
+      if (gear !== 'off' && open !== undefined) throw refuse(409, 'A question about this switch is still open. Answer it first, then switch it on.', 'needs-answer');
       rules[at] = { ...rules[at]!, gear, sinceDay: gear === 'off' ? null : (rules[at]!.sinceDay ?? today) };
       return done;
     },
@@ -230,7 +231,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       const { needed } = questions[at];
       rules.forEach((one, index) => {
         if (needed === null || !name.endsWith(one.rule.slice(one.rule.indexOf(':') + 1))) return;
-        rules[index] = { ...one, waits: answer === needed ? [] : [name], gear: answer === needed ? one.gear : 'off' };
+        rules[index] = { ...one, waits: answer === needed || one.gear === 'off' ? [] : [name] };
       });
       return done;
     },

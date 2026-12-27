@@ -26,6 +26,7 @@ export interface Talk {
   month: (month: string) => string;
   /** The day of a moment, and its time. */
   dayAt: (at: number) => string;
+  dayAtShort: (at: number) => string;
   timeAt: (at: number) => string;
   rate: (bp: number) => string;
   /** What a line of the books is called. */
@@ -56,6 +57,7 @@ export function talkIn(tag: string, now: number): Talk {
     weekday: (day) => weekday(day, tag),
     month: (month) => monthWord(month, tag),
     dayAt: (at) => dayWord(localDay(at), tag, today),
+    dayAtShort: (at) => dayShort(localDay(at), tag, today),
     timeAt: (at) => clock(at, tag),
     rate,
     line: (name) => {

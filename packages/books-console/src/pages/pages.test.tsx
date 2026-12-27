@@ -108,6 +108,17 @@ describe('start', () => {
   });
 });
 
+it('a copy of the add-on keeps its own address', async () => {
+  open('start', [], { at: 'new' });
+  await screen.findByRole('heading', { name: 'Connect your books' });
+  cleanup();
+  const { key } = XERO;
+  world.key = `${key}~second`;
+  render(<DoorsContext.Provider value={sampleBooks({ at: 'new' })}><StartPage service={XERO} /></DoorsContext.Provider>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Choose your books' }));
+  expect(world.went).toEqual(['/add-ons/accounting-xero~second/accounting-xero-start/choose']);
+});
+
 describe('who may not', () => {
   it.each([
     [401, 'You are signed out'],

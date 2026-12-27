@@ -32,7 +32,9 @@ function Switches({ service, company, me }: OpenView): ReactNode {
   };
   const askedOf = (rule: Rule): Question | undefined => company.questions.find((one) => one.needed !== null && one.question === `one-rate:${rule.rule.slice(rule.rule.indexOf(':') + 1)}`);
   const turn = (rule: Rule, gear: Gear): void => {
-    const waits = company.questions.find((one) => rule.waits.includes(one.question));
+    // A switch that is off names no question it would wait for, so its own is looked at here.
+    const own = askedOf(rule);
+    const waits = company.questions.find((one) => rule.waits.includes(one.question)) ?? (own !== undefined && own.answer !== own.needed ? own : undefined);
     if (gear !== 'off' && waits !== undefined) {
       clear();
       setAnswer('');
@@ -133,7 +135,7 @@ function Plain({ title, text, children }: { title: string; text: string; childre
   return (
     <div className="bc-line bc-row bc-top">
       <div className="bc-grow"><b>{title}</b><div className="bc-mut">{text}</div></div>
-      {children}
+      <div className="bc-fix">{children}</div>
     </div>
   );
 }

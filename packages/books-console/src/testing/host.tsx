@@ -56,7 +56,7 @@ const Combobox = ({ options, value, onValueChange, emptyText: _empty, error: _er
     {(options as Option[]).map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}
   </select>
 );
-const Button = ({ children, loading, variant, size: _size, iconLeft, ...rest }: Props) => <button type="button" data-variant={variant} data-loading={loading === true ? '' : undefined} {...rest}>{iconLeft}{children}</button>;
+const Button = ({ children, loading, variant = 'primary', size: _size, iconLeft, ...rest }: Props) => <button type="button" data-variant={variant} data-loading={loading === true ? '' : undefined} {...rest}>{iconLeft}{children}</button>;
 const Alert = ({ title, body, action, role, tone }: Props) => <div role={role ?? 'status'} data-tone={tone ?? 'info'}><b>{title}</b>{body === undefined ? null : <span>{body}</span>}{action}</div>;
 const Choices = React.createContext<{ value: string; onValueChange: (value: string) => void }>({ value: '', onValueChange: () => undefined });
 const RadioGroup = ({ value, onValueChange, children, ...aria }: Props) => <div role="radiogroup" {...aria}><Choices.Provider value={{ value, onValueChange }}>{children}</Choices.Provider></div>;
@@ -72,13 +72,6 @@ const SegmentedControl = ({ options, value, onValueChange, disabled, ...aria }: 
 const Switch = ({ checked, onCheckedChange, ...rest }: Props) => <input type="checkbox" role="switch" checked={checked} onChange={(event) => onCheckedChange(event.target.checked)} {...rest} />;
 const Checkbox = ({ checked, onCheckedChange, ...rest }: Props) => <input type="checkbox" checked={checked} onChange={(event) => onCheckedChange(event.target.checked)} {...rest} />;
 const Modal = ({ open, children }: Props) => (open === true ? <div role="dialog">{children}</div> : null);
-const DataTable = ({ columns, rows, rowKey, onRowClick, empty }: Props) =>
-  rows === undefined || rows.length === 0 ? <div>{rows === undefined ? 'loading' : empty}</div> : (
-    <table>
-      <thead><tr>{columns.map((one: Props) => <th key={one['key']}>{one['label']}</th>)}</tr></thead>
-      <tbody>{rows.map((row: unknown) => <tr key={rowKey(row)} onClick={() => onRowClick?.(row)}>{columns.map((one: Props) => <td key={one['key']}>{one['render'](row)}</td>)}</tr>)}</tbody>
-    </table>
-  );
 const Pagination = ({ page, pageCount, onPageChange, previousLabel, nextLabel, label }: Props) => (
   <nav aria-label={label}>
     <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>{previousLabel}</button>
@@ -105,6 +98,6 @@ installAddOnRuntime({
       lucideByName: (name: string) => () => <span aria-hidden="true" data-icon={name} />,
       useLocaleTag: () => world.locale,
     },
-    data: { version: 1, Skeleton: () => <span data-part="skeleton" />, Field, Input, Textarea: (props: Props) => <textarea {...props} />, DateInput: (props: Props) => <input type="date" {...props} />, Select, Combobox, Checkbox, Switch, RadioGroup, RadioCard, Link: ({ to, children }: Props) => <a href={to}>{children}</a>, Pagination, DataTable },
+    data: { version: 1, Skeleton: () => <span data-part="skeleton" />, Field, Input, Textarea: (props: Props) => <textarea {...props} />, DateInput: (props: Props) => <input type="date" {...props} />, Select, Combobox, Checkbox, Switch, RadioGroup, RadioCard, Link: ({ to, children }: Props) => <a href={to}>{children}</a>, Pagination },
   } as never,
 });

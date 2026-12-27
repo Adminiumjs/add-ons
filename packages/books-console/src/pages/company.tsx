@@ -5,16 +5,17 @@ import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors } from '../doors.ts';
 import { Alert, Button, Checkbox, DateInput, EmptyState, Field, Input, RadioCard, RadioGroup, Skeleton, useNavigate } from '../kit.ts';
 import { accountOf, writerOf } from '../model.ts';
-import { Page, pathOf, useGo, type View } from '../parts/gate.tsx';
+import { Page, usePath, useGo, type View } from '../parts/gate.tsx';
 import { Card, Heading, Icon, Mono, Name, Refusal, reasonOf, useWish, wordFor } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 
 export function CompanyPage(view: View): ReactNode {
   const { t } = useTalk();
   const { service, me } = view;
+  const path = usePath(service);
   if (!me.manage) {
     return (
-      <Page title={t('rightCompany')} back={pathOf(service.key, 'start')} width={760}>
+      <Page title={t('rightCompany')} back={path('start')} width={760}>
         <Alert tone="info" title={t('ownerMust')} body={t('ownerConnects')} />
       </Page>
     );
@@ -49,7 +50,7 @@ function ByAccount({ service, state }: View): ReactNode {
   const [typed, setTyped] = useState('');
   const { startDay, field } = useStart();
   const { busy, error, wish } = useWish();
-  const back = pathOf(service.key, 'start', 'choose');
+  const back = usePath(service)('start', 'choose');
   const all = found.data?.companies ?? [];
   const company = all.find((one) => one.id === picked) ?? (all.length === 1 ? all[0] : undefined);
   const right = company !== undefined && typed.trim() === company.name.trim();
@@ -123,7 +124,7 @@ function ByFile({ service, state }: View): ReactNode {
   const [agreed, setAgreed] = useState<readonly string[]>([]);
   const { startDay, field } = useStart();
   const { busy, error, wish } = useWish();
-  const back = pathOf(service.key, 'start', 'choose');
+  const back = usePath(service)('start', 'choose');
   const fields = writer?.customer ?? [];
   const needs = writer === undefined || writer.company === null || writer.problems.length > 0;
   if (needs) {

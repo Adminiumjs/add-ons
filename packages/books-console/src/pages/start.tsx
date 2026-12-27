@@ -7,7 +7,7 @@ import { Button, Skeleton } from '../kit.ts';
 import { accountOf, headlineOf, isMatched, ownerOf, shiftDays, writerOf, type Beside } from '../model.ts';
 import type { BooksService } from '../service.ts';
 import { Gate, Page, ReadOnly, useGo, useWhere, type OpenView, type View } from '../parts/gate.tsx';
-import { Big, Card, Chip, Icon, Money, Refusal, useWish } from '../parts/parts.tsx';
+import { Big, Card, Chip, Icon, Money, Name, Refusal, useWish } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { holdWords, ruleLook, ruleName, whatIs } from '../parts/words-of.tsx';
 import { Choose } from './choose.tsx';
@@ -146,11 +146,12 @@ function Standing(view: OpenView): ReactNode {
     }
   })();
 
-  const entryRow = (entry: Entry): ReactNode => {
+  // The first of them is the one to press; the others are as quiet as what can wait.
+  const entryRow = (entry: Entry, at: number): ReactNode => {
     const look = entry.state === 'prepared';
     return (
-      <Todo key={entry.id} icon={look ? 'eye' : 'circle-alert'} tone={look ? 'info' : 'warn'} title={look && entry.kind === 'takings' ? talk.say('dayToLookAt', { w: talk.weekday(entry.day), d: talk.day(entry.day) }) : whatIs(entry, talk)} text={<>{<Money minor={entry.total} currency={entry.currency} strong />}. {entry.say}</>}>
-        <Button variant={look ? 'secondary' : 'primary'} onClick={() => go('documents', 'entry', entry.id)}>{look ? t('lookAtIt') : t('seeWhat')}</Button>
+      <Todo key={entry.id} icon={look ? 'eye' : 'circle-alert'} tone={look ? 'info' : 'warn'} title={look && entry.kind === 'takings' ? talk.say('dayToLookAt', { w: talk.weekday(entry.day), d: talk.day(entry.day) }) : whatIs(entry, talk)} text={<>{<Money minor={entry.total} currency={entry.currency} strong />}{entry.say === null ? null : <>. {entry.say}</>}</>}>
+        <Button variant={look || at > 0 ? 'secondary' : 'primary'} onClick={() => go('documents', 'entry', entry.id)}>{look ? t('lookAtIt') : t('seeWhat')}</Button>
       </Todo>
     );
   };
@@ -185,7 +186,7 @@ function Standing(view: OpenView): ReactNode {
             return (
               <li key={rule.rule} className="bc-line bc-row" style={{ paddingBlock: 11 }}>
                 <Icon name={look.icon} className="bc-ink-neutral" />
-                <div className="bc-grow"><b>{ruleName(rule, talk)}</b><div className="bc-mut">{t(look.does)}</div></div>
+                <div className="bc-grow"><b>{rule.words.app === null ? ruleName(rule, talk) : <Name>{rule.words.app}</Name>}</b><div className="bc-mut">{t(rule.words.key === 'days' ? 'ruleDaysHere' : look.does)}</div></div>
                 {rule.gear === 'self' ? <Chip tone="pos">{t('gearSelfSays')}</Chip> : rule.gear === 'first' ? <Chip tone="info">{t('gearFirstSays')}</Chip> : <Chip tone="neutral">{t('gearOff')}</Chip>}
               </li>
             );

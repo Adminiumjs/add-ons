@@ -5,7 +5,7 @@ import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors } from '../doors.ts';
 import { Alert, Button, Checkbox, DateInput, Field, RadioCard, RadioGroup } from '../kit.ts';
 import { accountOf } from '../model.ts';
-import { Page, ReadOnly, pathOf, useGo, type OpenView } from '../parts/gate.tsx';
+import { Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
 import { Ask, Card, CopyButton, Facts, Heading, Icon, Money, Mono, Name, Refusal, reasonOf, useWish, wordFor } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 
@@ -14,6 +14,7 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
   const { t } = talk;
   const doors = useDoors();
   const go = useGo(service);
+  const path = usePath(service);
   const askAll = useAskAll();
   const { busy, error, wish, clear } = useWish();
   const [startDay, setStartDay] = useState(company.startDay);
@@ -40,7 +41,7 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
   };
   const sums = out.data ?? [];
   return (
-    <Page title={t('settings')} sub={`${service.name} · ${company.name}`} back={pathOf(service.key, 'start')} width={760}>
+    <Page title={t('settings')} sub={`${service.name} · ${company.name}`} back={path('start')} width={760}>
       <ReadOnly me={me} />
       <Card>
         <div className="bc-row bc-wrap">
@@ -59,6 +60,11 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
         </div>
         {wentAlready ? <p className="bc-mut">{t('startStays')}</p> : null}
       </Card>
+      {company.rules.every((one) => one.gear === 'off') ? (
+        <Card>
+          <Heading title={t('nextMatch')} text={t('nextMatchText')} {...(me.manage ? { action: <Button variant="primary" onClick={() => go('matching')}>{t('toMatching')}</Button> } : {})} />
+        </Card>
+      ) : null}
       {sums.length === 0 ? null : (
         <Card>
           <Heading

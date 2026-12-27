@@ -5,7 +5,7 @@ import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type Figures, type ProofList, type ProvedRow, type SeenRow, type Span, type Whole } from '../doors.ts';
 import { Alert, Button, Field, Pagination, Select, Textarea, useNavigate } from '../kit.ts';
 import { PROOF_ORDER, SEE_TO, lengthsOf, monthOf, monthsSince, pagesOf, recordPath, sidesOf, spanOf } from '../model.ts';
-import { NoView, Page, ReadOnly, pathOf, useGo, type OpenView } from '../parts/gate.tsx';
+import { NoView, Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
 import { Ask, Card, Chip, Facts, Heading, Money, Mono, Name, Refusal, useWish } from '../parts/parts.tsx';
 import { Skeleton } from '../kit.ts';
 import { useTalk } from '../parts/talk.tsx';
@@ -46,7 +46,7 @@ export function ComparePage(view: OpenView & { month: string | undefined }): Rea
   const [seeing, setSeeing] = useState<Seeing | null>(null);
   const [note, setNote] = useState('');
   const may = me.manage && company.open;
-  const back = pathOf(service.key, 'documents');
+  const back = usePath(service)('documents');
   const act = async (name: string, what: () => Promise<unknown>): Promise<void> => {
     const went = await wish(name, what);
     await askAll();
@@ -142,7 +142,8 @@ function List({ app, list, rows, whole, me, may, busy, onSee, onOpen, onReal, on
           <p className="bc-mut bc-wide">{t(text)}</p>
           {seeable && rows.length > 1 ? <Button size="sm" onClick={() => onSee(rows)} aria-label={`${t('seenAll', { n: rows.length })}: ${app}, ${heading}`}>{t('seenAll', { n: rows.length })}</Button> : null}
         </div>
-        {whole.sums.map((sum) => <Sums key={sum.currency} figures={sum.figures} currency={sum.currency} label={t('wholeList')} />)}
+        {/* Of one line, its own sums say it. */}
+        {whole.count < 2 ? null : whole.sums.map((sum) => <Sums key={sum.currency} figures={sum.figures} currency={sum.currency} label={t('wholeList')} />)}
         {rows.length === 0 ? <p className="bc-mut">{t('otherPages')}</p> : null}
         <ul style={{ display: 'grid' }}>
           {rows.map((row) => {

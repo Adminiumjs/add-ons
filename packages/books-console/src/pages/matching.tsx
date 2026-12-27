@@ -6,7 +6,7 @@ import { useDoors, type BooksLine, type BooksLists } from '../doors.ts';
 import { Alert, Button, Combobox, EmptyState, Input, SegmentedControl, Select } from '../kit.ts';
 import { codesFor, fits, GROUPS, isMatched } from '../model.ts';
 import type { BooksService } from '../service.ts';
-import { Loading, NoView, OpenGate, Page, ReadOnly, pathOf, useGo, useWhere, type OpenView } from '../parts/gate.tsx';
+import { Loading, NoView, OpenGate, Page, ReadOnly, usePath, useGo, useWhere, type OpenView } from '../parts/gate.tsx';
 import { Chip, CopyButton, Heading, Icon, Card, Refusal, useWish } from '../parts/parts.tsx';
 import { Sides } from '../parts/sides.tsx';
 import { useTalk } from '../parts/talk.tsx';
@@ -190,7 +190,7 @@ function Example({ service, company }: OpenView): ReactNode {
     const newest = days.reduce<(typeof days)[number] | undefined>((best, one) => (best === undefined || one.day > best.day ? one : best), undefined) ?? waiting.entries[0];
     return newest === undefined ? null : doors.entry(newest.id);
   });
-  const back = pathOf(service.key, 'matching');
+  const back = usePath(service)('matching');
   if (found.data === undefined) return found.error === undefined ? <Loading title={t('matching')} back={back} /> : <NoView title={t('matching')} error={found.error} again={found.again} back={back} />;
   const now = found.data?.now;
   const document = now?.ok === true ? now.document : null;

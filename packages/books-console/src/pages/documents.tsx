@@ -3,9 +3,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { useAsk } from '../ask.ts';
 import { useDoors, type Entry, type ListName } from '../doors.ts';
-import { Button, DataTable, EmptyState, SegmentedControl, type TableColumn } from '../kit.ts';
+import { Button, EmptyState, Link, SegmentedControl, Skeleton } from '../kit.ts';
 import type { BooksService } from '../service.ts';
-import { OpenGate, Page, useGo, useWhere, type OpenView } from '../parts/gate.tsx';
+import { OpenGate, Page, useGo, usePath, useWhere, type OpenView } from '../parts/gate.tsx';
 import { Card, Icon, Money, Mono, Refusal, StateChip, useWish } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { whatIs } from '../parts/words-of.tsx';
@@ -37,6 +37,7 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
   const { t, tag } = talk;
   const doors = useDoors();
   const go = useGo(service);
+  const path = usePath(service);
   const first = LISTS.find(([list]) => company.counts[list] > 0 && list !== 'changed')?.[0] ?? 'sent';
   const list = LISTS.find(([one]) => one === wanted)?.[0] ?? first;
   const found = useAsk(`entries ${list} ${company.id}`, () => doors.entries(company.id, list));
@@ -47,13 +48,6 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
   useEffect(() => setMore(null), [reading]);
   const after = more === null ? (found.data?.after ?? null) : more.after;
   const rows = found.data === undefined ? undefined : [...found.data.entries, ...(more?.entries ?? [])];
-  const columns: readonly TableColumn<Entry>[] = [
-    { key: 'day', label: t('day'), render: (one) => <span className="bc-nw">{talk.dayShort(one.day)}</span> },
-    { key: 'what', label: t('what'), render: (one) => <div style={{ minWidth: 160 }}><b>{whatIs(one, talk)}</b>{one.say === null ? null : <div className="bc-mut bc-small" style={{ whiteSpace: 'normal' }}>{one.say}</div>}</div> },
-    { key: 'number', label: t('number'), render: (one) => <Mono>{one.number}</Mono> },
-    { key: 'total', label: t('sum'), align: 'end', render: (one) => <Money minor={one.total} currency={one.currency} /> },
-    { key: 'state', label: t('state'), render: (one) => <div className="bc-row bc-wrap" style={{ gap: 8 }}><StateChip entry={one} />{one.sentAt === null ? null : <span className="bc-mut bc-small bc-nw">{t('at', { d: talk.dayAt(one.sentAt), t: talk.timeAt(one.sentAt) })}</span>}</div> },
-  ];
   const [, , empty] = LISTS.find(([one]) => one === list)!;
   return (
     <Page title={t('documents')} sub={t('sinceStart', { d: talk.day(company.startDay) })} actions={<Button onClick={() => go('documents', 'compare')} iconLeft={<Icon name="scale" size={15} />}>{t('compare')}</Button>}>
@@ -69,7 +63,28 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
       {found.error !== undefined && found.data === undefined ? (
         <Card><EmptyState title={t('noAnswer')} body={t('noAnswerText')} actions={<Button onClick={() => void found.again()}>{t('tryAgain')}</Button>} /></Card>
       ) : (
-        <DataTable columns={columns} rows={rows} rowKey={(one) => one.id} loading={rows === undefined} cardsBelow={680} onRowClick={(one) => go('documents', 'entry', one.id)} empty={<EmptyState preset={list === 'needs-you' ? 'all-caught-up' : 'no-data'} title={t(empty)} />} />
+        <section className="bc-card bc-flat" {...(rows === undefined ? { 'aria-busy': true } : {})}>
+          {rows === undefined ? (
+            <div className="bc-pad"><Skeleton height={18} /><br /><Skeleton height={18} width="70%" /></div>
+          ) : rows.length === 0 ? (
+            <div className="bc-pad"><EmptyState preset={list === 'needs-you' ? 'all-caught-up' : 'no-data'} title={t(empty)} /></div>
+          ) : (
+            <table className="bc-lines bc-docs">
+              <thead><tr><th scope="col">{t('day')}</th><th scope="col">{t('what')}</th><th scope="col">{t('number')}</th><th scope="col" className="bc-end">{t('sum')}</th><th scope="col">{t('state')}</th></tr></thead>
+              <tbody>
+                {rows.map((one) => (
+                  <tr key={one.id}>
+                    <td className="bc-nw">{talk.dayShort(one.day)}</td>
+                    <td><Link to={path('documents', 'entry', one.id)}><b>{whatIs(one, talk)}</b></Link>{one.say === null ? null : <div className="bc-mut bc-small">{one.say}</div>}</td>
+                    <td><Mono>{one.number}</Mono></td>
+                    <td className="bc-end bc-nw"><Money minor={one.total} currency={one.currency} /></td>
+                    <td><div className="bc-row bc-wrap" style={{ gap: 8 }}><StateChip entry={one} />{one.sentAt === null ? null : <span className="bc-mut bc-small bc-nw">{t('at', { d: talk.dayAtShort(one.sentAt), t: talk.timeAt(one.sentAt) })}</span>}</div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
       )}
       <Refusal error={error} />
       {after === null ? null : (

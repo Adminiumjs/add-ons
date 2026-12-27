@@ -6,7 +6,7 @@ import { useDoors, type BooksFile, type Company, type Doors, type Entry, type Li
 import { Alert, Button, EmptyState } from '../kit.ts';
 import { inSpan, lastDay, monthOf, monthsSince, shiftDays, spanOf } from '../model.ts';
 import type { BooksService } from '../service.ts';
-import { Loading, NoView, OpenGate, Page, ReadOnly, pathOf, useGo, useWhere, type OpenView } from '../parts/gate.tsx';
+import { Loading, NoView, OpenGate, Page, ReadOnly, usePath, useGo, useWhere, type OpenView } from '../parts/gate.tsx';
 import { Ask, Big, Card, Chip, Facts, Heading, Icon, Money, Mono, Refusal, reasonOf, useWish } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { whatIs } from '../parts/words-of.tsx';
@@ -82,7 +82,7 @@ function Month({ service, company, me, month }: OpenView & { month: string }): R
   const open = useAsk(`open ${company.id} ${month}`, () => openOf(doors, company, month));
   const { busy, error, wish, clear } = useWish();
   const [asking, setAsking] = useState<'anyway' | 'handed' | null>(null);
-  const back = pathOf(service.key, 'files');
+  const back = usePath(service)('files');
   const title = t('filesOf', { m: talk.month(month) });
   if (files.data === undefined) return files.error === undefined ? <Loading title={title} back={back} /> : <NoView title={title} error={files.error} again={files.again} back={back} />;
   const mine = filesOf(files.data.files, month);

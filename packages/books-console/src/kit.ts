@@ -7,7 +7,7 @@
 import data from '@adminium/add-on-contracts/runtime/data';
 import router from '@adminium/add-on-contracts/runtime/router';
 import ui from '@adminium/add-on-contracts/runtime/ui';
-import type { ChangeEventHandler, ComponentType, KeyboardEventHandler, MouseEventHandler, ReactElement, ReactNode } from 'react';
+import { createElement, type ChangeEventHandler, type ComponentType, type KeyboardEventHandler, type MouseEventHandler, type ReactElement, type ReactNode } from 'react';
 
 export { ApiError, PageActions, PageSurface, api, lucideByName, useLocaleTag } from '@adminium/add-on-contracts/runtime/app';
 
@@ -27,7 +27,9 @@ export interface ButtonProps {
   'aria-describedby'?: string;
   children?: ReactNode;
 }
-export const Button = part<ButtonProps>(ui, 'Button');
+const HostButton = part<ButtonProps>(ui, 'Button');
+/** The host draws a button that says nothing about itself as the one that matters. Here that is said where it is meant, and one that says nothing is quiet. */
+export const Button = ({ variant = 'secondary', ...rest }: ButtonProps): ReactElement => createElement(HostButton, { variant, ...rest });
 export const Alert = part<{ tone?: 'info' | 'pos' | 'warn' | 'danger'; icon?: ReactNode; title: ReactNode; body?: ReactNode; action?: ReactNode; role?: 'alert' | 'status' }>(ui, 'Alert');
 export const EmptyState = part<{ title: ReactNode; body?: ReactNode; actions?: ReactNode; preset?: 'no-data' | 'all-caught-up' | 'no-matches' }>(ui, 'EmptyState');
 export const SegmentedControl = part<{ options: readonly { value: string; label: ReactNode; disabled?: boolean }[]; value: string; onValueChange: (value: string) => void; disabled?: boolean; 'aria-label'?: string }>(ui, 'SegmentedControl');
@@ -50,17 +52,6 @@ export const RadioGroup = part<{ value: string; onValueChange: (value: string) =
 export const RadioCard = part<{ value: string; title: ReactNode; description?: ReactNode; disabled?: boolean }>(data, 'RadioCard');
 export const Link = part<{ to: string; children?: ReactNode }>(data, 'Link');
 export const Pagination = part<{ page: number; pageCount: number; onPageChange: (page: number) => void; label: string; previousLabel: string; nextLabel: string; pageLabel: (page: number) => string }>(data, 'Pagination');
-
-export type TableRow = Readonly<Record<string, unknown>>;
-export interface TableColumn<Row> {
-  key: string;
-  label: string;
-  align?: 'start' | 'end';
-  render: (row: Row) => ReactNode;
-}
-const HostTable = part<{ columns: readonly TableColumn<never>[]; rows: readonly unknown[] | undefined; rowKey: (row: never) => string; onRowClick?: (row: never) => void; loading?: boolean; empty?: ReactNode; cardsBelow?: number }>(data, 'DataTable');
-/** The host's grid, which draws each row as a card where there is no room for its columns. */
-export const DataTable = HostTable as unknown as <Row>(props: { columns: readonly TableColumn<Row>[]; rows: readonly Row[] | undefined; rowKey: (row: Row) => string; onRowClick?: (row: Row) => void; loading?: boolean; empty?: ReactNode; cardsBelow?: number }) => ReactElement;
 
 const routes = router as unknown as Parts;
 export const useNavigate = routes['useNavigate'] as () => (to: { to: string; replace?: boolean }) => unknown;

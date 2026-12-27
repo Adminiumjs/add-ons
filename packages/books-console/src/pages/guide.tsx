@@ -5,7 +5,7 @@ import { useAsk } from '../ask.ts';
 import { useDoors } from '../doors.ts';
 import { Alert, Button, Input } from '../kit.ts';
 import type { BooksGuide } from '../service.ts';
-import { Loading, NoView, Page, pathOf, type View } from '../parts/gate.tsx';
+import { Loading, NoView, Page, usePath, type View } from '../parts/gate.tsx';
 import { CopyButton, Icon, Mono, Refusal, useWish } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 
@@ -13,7 +13,7 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
   const { t } = useTalk();
   const doors = useDoors();
   const title = t('connectTo', { s: service.name });
-  const back = pathOf(service.key, 'start', 'choose');
+  const back = usePath(service)('start', 'choose');
   const found = useAsk(me.connect ? `connection ${service.key}` : null, () => doors.connection(service.key));
   const [pair, setPair] = useState({ clientId: '', clientSecret: '' });
   const [unknown, setUnknown] = useState(false);

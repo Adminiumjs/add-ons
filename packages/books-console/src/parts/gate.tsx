@@ -26,12 +26,17 @@ export function useWhere(): readonly string[] {
   });
 }
 export const pathOf = (key: string, page: BooksPage, ...rest: readonly string[]): string => [`/add-ons/${key}/${key}-${page}`, ...rest.map(encodeURIComponent)].join('/');
+/** The addresses of an add-on's screens. A copy of the add-on has an address of its own, which stands in this page's: every way on keeps it. */
+export function usePath(service: Pick<BooksService, 'key'>): (page: BooksPage, ...rest: readonly string[]) => string {
+  const address = useParams({ strict: false })['key'];
+  const mine = address !== undefined && (address === service.key || address.startsWith(`${service.key}~`)) ? address : service.key;
+  return (page, ...rest) => pathOf(service.key, page, ...rest).replace(`/add-ons/${service.key}/`, `/add-ons/${mine}/`);
+}
 /** Goes to another screen of the same add-on. */
 export function useGo(service: Pick<BooksService, 'key'>): (page: BooksPage, ...rest: readonly string[]) => void {
   const navigate = useNavigate();
-  // A copy of the add-on has an address of its own, which stands in this page's: every way on keeps it.
-  const address = useParams({ strict: false })['key'];
-  return (page, ...rest) => void navigate({ to: pathOf(service.key, page, ...rest).replace(`/add-ons/${service.key}/`, `/add-ons/${address ?? service.key}/`) });
+  const path = usePath(service);
+  return (page, ...rest) => void navigate({ to: path(page, ...rest) });
 }
 
 export interface View {

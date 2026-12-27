@@ -444,7 +444,7 @@
   "startDay": "Start day",
   "startStays": "Something was sent already, so this day stays.",
   "statNotYet": "Not sent yet",
-  "statNotYetText": "{a} need you, {b} to look at, {c} on the way",
+  "statNotYetText": "{a, plural, one {# needs you} other {# need you}}, {b} to look at, {c} on the way",
   "statOut": "Not in your books",
   "statOutText": "left out, or from before the start day",
   "statSent": "Sent",
@@ -494,7 +494,7 @@
   "whichDocuments": "Which documents",
   "wholeDay": "The whole day",
   "wholeDayOut": "The whole day, {e}, is not in your books. We never fill a gap by guessing.",
-  "wholeList": "The whole list",
+  "wholeList": "All of them together",
   "why": "Why?",
   "whyHolding": "Why an account “holding”?",
   "whyHoldingText": "The bank pays you later, and less, because of fees. So money first goes to an account of its own. When the bank line comes, you move it over and enter the fee.",
@@ -514,5 +514,8 @@
   "xeroStep1": "Make your own app at Xero",
   "xeroWho": "You keep your books in Xero.",
   "yesHasThem": "Yes, they have them",
-  "yesMine": "Yes, this is my company"
+  "yesMine": "Yes, this is my company",
+  "ruleDaysHere": "Takings, one sum a day",
+  "nextMatch": "Next: the accounts, then the switches",
+  "nextMatchText": "Nothing is sent yet. Once an app is switched on, what was still open before your first day is counted, and stands here for you to enter by hand."
 }

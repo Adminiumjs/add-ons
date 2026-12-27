@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { Alert, Button, useNavigate } from '../kit.ts';
 import { CHOICES } from '../service.ts';
-import { Page, pathOf, useGo, type View } from '../parts/gate.tsx';
+import { Page, pathOf, usePath, useGo, type View } from '../parts/gate.tsx';
 import { Icon } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 
@@ -11,12 +11,13 @@ export function Choose({ service, state, me }: View): ReactNode {
   const { t } = useTalk();
   const go = useGo(service);
   const navigate = useNavigate();
+  const path = usePath(service);
   const here = new Set([...state.addOns, ...state.files.map((one) => one.key), service.key]);
   // Without an address on the internet no service can send the person back after signing in.
   const local = state.server.address === null;
   const choices = CHOICES.some((one) => one.key === service.key) ? CHOICES : [{ key: service.key, name: service.name, kind: service.kind, who: 'practiceWho', what: 'practiceNeeds', time: 'about5' } as const, ...CHOICES];
   return (
-    <Page title={t('accounting')} sub={t('whereBooks')} back={pathOf(service.key, 'start')}>
+    <Page title={t('accounting')} sub={t('whereBooks')} back={path('start')}>
       {local ? <Alert tone="info" title={t('noAddress')} body={t('noAddressText')} /> : null}
       <div className="bc-three">
         {choices.map((one) => {

@@ -5,7 +5,7 @@ import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type EntryView } from '../doors.ts';
 import { Alert, Button, Input, RadioCard, RadioGroup, useNavigate } from '../kit.ts';
 import { recordPath, rowsIn, wishesOf, type Wish } from '../model.ts';
-import { Loading, NoView, Page, ReadOnly, pathOf, useGo, type OpenView } from '../parts/gate.tsx';
+import { Loading, NoView, Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
 import { Ask, Card, CopyButton, Facts, Heading, Icon, Money, Mono, Name, Refusal, StateChip, useWish } from '../parts/parts.tsx';
 import { Sides } from '../parts/sides.tsx';
 import { useTalk } from '../parts/talk.tsx';
@@ -25,7 +25,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
   const found = useAsk(`entry ${id}`, () => doors.entry(id));
   const { busy, error, wish, clear } = useWish();
   const [asking, setAsking] = useState<'leave-out' | 'without' | 'send-today' | null>(null);
-  const back = pathOf(service.key, 'documents');
+  const back = usePath(service)('documents');
   if (found.data === undefined) return found.error === undefined ? <Loading title={t('document')} back={back} /> : <NoView title={t('document')} error={found.error} again={found.again} back={back} />;
   const { entry, now, rows } = found.data;
   const may = me.manage && company.open;
@@ -47,7 +47,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
     void act(one, () => (one === 'send' && now?.ok === true ? doors.send(entry.id, now.seen) : one === 'by-hand' ? doors.leaveOut(entry.id, t('byHandReason')) : doors.act(entry.id, one as 'same')));
   };
   const buttons = (of: readonly Wish[]): ReactNode => of.map((one, index) => (
-    <Button key={one} variant={one === 'leave-out' ? 'ghost' : index === 0 ? 'primary' : 'secondary'} loading={busy === one} onClick={() => press(one)}>{t(YES[one])}</Button>
+    <Button key={one} variant={one === 'leave-out' ? 'ghost' : index === 0 ? 'primary' : 'secondary'} loading={busy === one} {...(one === 'send' ? { iconLeft: <Icon name="send" size={15} className="bc-flip" /> } : {})} onClick={() => press(one)}>{t(YES[one])}</Button>
   ));
   const open = (row: (typeof blamed)[number]): ReactNode => {
     const to = recordPath(me.tables, row);
@@ -106,6 +106,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
         </div>
       ) : null}
       <About view={found.data} service={service.name} />
+      {document === null && !problem ? <Card><Facts facts={[...(entry.tax === null ? [] : [[t('tax'), <Money key="t" minor={entry.tax} currency={entry.currency} />] as const]), [t('total'), <Money key="s" minor={entry.total} currency={entry.currency} />]]} /></Card> : null}
       {document === null ? null : <Sides document={document} company={company} service={service} />}
       {document !== null && !problem ? <Card><Heading title={t('checkedTitle')} /><ul style={{ display: 'grid', gap: 6 }}>{(document.money.length > 0 && document.lines.length > 0 ? (['checkSides', 'checkPayments', 'checkAccounts'] as const) : (['checkSums', 'checkAccounts'] as const)).map((key) => <li key={key} className="bc-row bc-top" style={{ gap: 10 }}><Icon name="check" size={17} className="bc-ink-pos" style={{ marginTop: 1 }} /><span>{t(key)}</span></li>)}</ul><p className="bc-mut">{entry.kind === 'takings' ? t('taxByTicket') : null}</p></Card> : null}
       <Records rows={rowsIn(rows)} tables={me.tables} kind={entry.kind} />
