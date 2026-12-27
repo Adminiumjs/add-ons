@@ -36,7 +36,7 @@
   "wrongDay": "Diesen Tag gibt es nicht.",
   "wrongHere": "DATEV braucht dieses Konto für etwas anderes. Fragen Sie Ihr Steuerbüro nach einem ohne Steuer.",
   "notReadTitle": "Probieren Sie zuerst einen Monat aus",
-  "notReadText": "Die Datei folgt dem Format, das DATEV veröffentlicht. Noch hat kein Steuerbüro eine in sein DATEV eingelesen. Geben Sie Ihrem einen Monat und bitten Sie es, ihn anzusehen, bevor Sie weitermachen.",
+  "notReadText": "Die Datei folgt dem Format, das DATEV veröffentlicht. Das Prüfprogramm von DATEV hat nichts beanstandet; eingelesen hat noch kein Steuerbüro eine. Geben Sie Ihrem einen Monat und bitten Sie es, ihn anzusehen, bevor Sie weitermachen.",
   "taxTitle": "DATEV rechnet die Steuer neu aus",
   "taxText": "Ihre Apps addieren die Steuer Bestellung für Bestellung. DATEV rechnet sie aus der Summe jedes Tages heraus. Das kann um einige Cent abweichen und ist Rundung. Was bezahlt wurde, ist in beiden gleich.",
   "usualWord": "Übliche Konten eintragen",

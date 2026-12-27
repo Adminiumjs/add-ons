@@ -36,7 +36,7 @@
   "wrongDay": "This day is not on the calendar.",
   "wrongHere": "DATEV uses this account for something else. Ask your adviser for one without tax.",
   "notReadTitle": "Try one month first",
-  "notReadText": "The file follows the format DATEV publishes. No tax adviser has read one into their DATEV yet. Give yours one month, and ask them to look at it before you go on.",
+  "notReadText": "The file follows the format DATEV publishes. DATEV’s own checking program found nothing wrong; no tax adviser has read one in yet. Give yours one month, and ask them to look at it before you go on.",
   "taxTitle": "DATEV works out the tax again",
   "taxText": "Your apps add up the tax order by order. DATEV takes it out of the sum of each day. That can differ by a few cents, and it is rounding. What was paid is the same in both.",
   "usualWord": "Fill in the usual accounts",

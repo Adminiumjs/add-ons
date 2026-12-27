@@ -36,7 +36,7 @@
   "wrongDay": "Ce jour n’existe pas.",
   "wrongHere": "DATEV utilise ce compte pour autre chose. Demandez à votre cabinet un compte sans taxe.",
   "notReadTitle": "Essayez d’abord un mois",
-  "notReadText": "Le fichier suit le format publié par DATEV. Aucun cabinet n’en a encore importé un dans son DATEV. Donnez un mois au vôtre et demandez-lui de le vérifier avant de continuer.",
+  "notReadText": "Le fichier suit le format publié par DATEV. Le programme de contrôle de DATEV n’a rien trouvé à redire ; aucun cabinet n’en a encore importé un. Donnez un mois au vôtre et demandez-lui de le vérifier avant de continuer.",
   "taxTitle": "DATEV recalcule la taxe",
   "taxText": "Vos applications additionnent la taxe commande par commande. DATEV la calcule à partir de la somme de chaque journée. L’écart peut être de quelques centimes, c’est l’arrondi. Ce qui a été payé est identique des deux côtés.",
   "usualWord": "Remplir les comptes habituels",

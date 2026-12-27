@@ -36,7 +36,7 @@
   "wrongDay": "Takový den v kalendáři není.",
   "wrongHere": "DATEV používá tento účet k něčemu jinému. Zeptejte se poradce na účet bez daně.",
   "notReadTitle": "Nejdřív vyzkoušejte jeden měsíc",
-  "notReadText": "Soubor odpovídá formátu, který DATEV zveřejňuje. Žádný poradce ho ještě do svého DATEV nenačetl. Dejte svému jeden měsíc a požádejte ho o kontrolu, než budete pokračovat.",
+  "notReadText": "Soubor odpovídá formátu, který DATEV zveřejňuje. Kontrolní program společnosti DATEV nenašel žádnou chybu; žádný poradce ho ještě nenačetl. Dejte svému jeden měsíc a požádejte ho o kontrolu, než budete pokračovat.",
   "taxTitle": "DATEV počítá daň znovu",
   "taxText": "Vaše aplikace sčítají daň objednávku po objednávce. DATEV ji počítá ze součtu každého dne. Může se to lišit o pár centů, jde o zaokrouhlení. Zaplacená částka je v obou stejná.",
   "usualWord": "Vyplnit obvyklé účty",

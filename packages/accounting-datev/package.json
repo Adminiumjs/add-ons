@@ -26,7 +26,8 @@
     "typecheck": "tsc -b --force",
     "test": "vitest run",
     "contract": "vitest run --config vitest.contract.ts",
-    "show": "node src/contract/show.ts"
+    "show": "node src/contract/show.ts",
+    "files": "node src/contract/files.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0"

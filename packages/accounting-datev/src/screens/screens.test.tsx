@@ -113,10 +113,10 @@ describe('what the adviser tells', () => {
     expect((await screen.findByLabelText<HTMLInputElement>('Adviser number')).disabled).toBe(true);
     expect(text()).toContain('close the books first');
   });
-  it('says that no tax adviser has read a file in yet', async () => {
+  it('says what a file was checked with, and that no tax adviser has read one in yet', async () => {
     first();
     await screen.findByText('Try one month first');
-    expect(text()).toContain('No tax adviser has read one into their DATEV yet.');
+    expect(text()).toContain('DATEV’s own checking program found nothing wrong; no tax adviser has read one in yet.');
   });
 });
 

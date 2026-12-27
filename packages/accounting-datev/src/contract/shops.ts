@@ -6,7 +6,7 @@ import { pack, type Bundle } from '@adminium/add-on-books-console/contract';
 
 type Doc = Record<string, unknown>;
 const ROOT = join(import.meta.dirname, '../..');
-const FLOOR = '0.4.21';
+const FLOOR = '0.4.22';
 
 /** The package as it is on disk: `npm run build` comes first. */
 export function built(): Bundle {

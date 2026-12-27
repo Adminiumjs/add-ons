@@ -1200,8 +1200,9 @@ of it.
 
 Adminium and this add-on are not affiliated with, sponsored by, endorsed by,
 certified by or in partnership with DATEV eG. The files are written from the
-format DATEV publishes for everybody. DATEV has not tested or approved them, and
-the add-on's guide says that no tax adviser has read one in yet.
+format DATEV publishes for everybody, and were put through the checking program
+DATEV gives out. DATEV itself has not tested or approved them, and the add-on's
+guide says that no tax adviser has read one in yet.
 
 ## How the name is written
 

@@ -4,8 +4,9 @@ Ihr Steuerbüro führt Ihre Bücher in DATEV. Hier entstehen einmal im Monat Dat
 mit dem, was Ihre Apps verkauft haben, so wie DATEV sie lesen kann. Sie laden sie
 herunter und geben sie weiter.
 
-**Noch hat kein Steuerbüro eine dieser Dateien in sein DATEV eingelesen.** Sie
-folgen dem Format, das DATEV veröffentlicht. Geben Sie Ihrem Steuerbüro zuerst
+**Das Prüfprogramm von DATEV hat nichts beanstandet; eingelesen hat noch kein
+Steuerbüro eine.** Das Programm prüft die Form einer Datei, nicht ob Ihre Konten
+und Ihre Steuer stimmen. Geben Sie Ihrem Steuerbüro zuerst
 einen Monat und bitten Sie es, ihn anzusehen, bevor Sie weitermachen.
 
 Sie finden alles im Menü unter **Buchhaltung**. Diese Anleitung gibt es auch

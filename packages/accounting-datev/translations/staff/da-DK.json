@@ -36,7 +36,7 @@
   "wrongDay": "Den dag findes ikke.",
   "wrongHere": "DATEV bruger denne konto til noget andet. Spørg din revisor om en uden moms.",
   "notReadTitle": "Prøv en måned først",
-  "notReadText": "Filen følger det format, DATEV offentliggør. Ingen revisor har læst en ind i sit DATEV endnu. Giv din en måned, og bed om et blik på den, før du går videre.",
+  "notReadText": "Filen følger det format, DATEV offentliggør. DATEVs eget kontrolprogram fandt ingen fejl; ingen revisor har læst en ind endnu. Giv din en måned, og bed om et blik på den, før du går videre.",
   "taxTitle": "DATEV beregner momsen igen",
   "taxText": "Dine apps lægger momsen sammen ordre for ordre. DATEV tager den ud af summen for hver dag. Det kan afvige med nogle få cent, og det er afrunding. Det betalte er det samme begge steder.",
   "usualWord": "Udfyld de sædvanlige konti",

@@ -3,8 +3,9 @@
 Your tax adviser keeps your books in DATEV. This writes what your apps sold into
 files DATEV can read, once a month. You download them and pass them on.
 
-**No tax adviser has read one of these files into their DATEV yet.** They follow
-the format DATEV publishes. Give yours one month first, and ask them to look at
+**DATEV's own checking program found nothing wrong; no tax adviser has read one
+in yet.** That program looks at the form of a file, not at whether your accounts
+and tax are right. Give yours one month first, and ask them to look at
 it before you go on.
 
 You find it in the menu under **Accounting**. This guide is also there

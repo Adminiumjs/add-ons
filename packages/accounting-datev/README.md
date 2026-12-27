@@ -5,7 +5,8 @@ takings, invoices and payments, each in a file of its own. You download them and
 pass them on. Nothing leaves your server by itself.
 
 > **Not yet read in by a tax adviser.** The files follow the format DATEV
-> publishes. No tax adviser has read one into their own DATEV yet. Give yours
+> publishes, and DATEV's own checking program found nothing wrong with them. No
+> tax adviser has read one into their own DATEV yet. Give yours
 > **one month first**, and ask them to look at it before you go on.
 
 The guide: [English](docs/README.md) · [Deutsch](docs/de-DE/README.md)
