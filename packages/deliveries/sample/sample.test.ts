@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { Kernel, type Row, type Who } from '../demo/kernel.ts';
 import type { Doc } from '../src/manifest/build.ts';
@@ -36,6 +36,10 @@ const portsOf = (kernel: Kernel): Ports =>
     few: async (table: string, filter: never[], sort: { column: string; direction: 'asc' | 'desc' }, count: number) => kernel.list(planner, table, { filter, sort: [sort], pageSize: count }).rows,
     get: async (table: string, key: string) => kernel.list(planner, table, { filter: [{ column: 'id', op: 'eq', value: key }] }).rows[0] ?? null,
   }) as unknown as Ports;
+
+// These tests compute for seconds without a pause. Vitest gives up on a file that leaves its messages unread for a minute,
+// which a slow machine reaches: so each test is followed by a moment in which they are read.
+afterEach(() => new Promise((go) => setTimeout(go, 10)));
 
 describe('the sample', () => {
   it('is the file that is shipped, with its pictures', () => {

@@ -4,7 +4,7 @@
  * those the ledger makes of its taps.
  */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { Kernel, type Row } from '../demo/kernel.ts';
 import { TABLES } from '../src/manifest/index.ts';
@@ -25,6 +25,10 @@ const nobody = { id: 'tablet', roles: [] };
 
 /** These take long: the runner is let in between, so that it knows the test is alive. */
 const breath = (): Promise<void> => new Promise((done) => setImmediate(done));
+
+// These tests compute for seconds without a pause. Vitest gives up on a file that leaves its messages unread for a minute,
+// which a slow machine reaches: so each test is followed by a moment in which they are read.
+afterEach(() => new Promise((go) => setTimeout(go, 10)));
 
 describe('the sample', () => {
   it('is the file that is shipped', () => {
