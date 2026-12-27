@@ -32,19 +32,25 @@ const CSS = `
 .bc-link{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;font-size:inherit;font-family:inherit;cursor:pointer;text-align:start}
 .bc-link:focus-visible,.bc summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .bc summary{cursor:pointer;font-weight:600}
-.bc-docs a{color:inherit;text-decoration:none}.bc-docs a:hover{text-decoration:underline;text-underline-offset:3px}.bc-docs tr:hover td{background:var(--surface-2)}.bc-docs td{vertical-align:top}.bc-docs th:nth-child(1){width:104px}.bc-docs th:nth-child(3){width:200px}.bc-docs th:nth-child(4){width:130px}.bc-docs th:nth-child(5){width:270px}.bc-lines .bc-end{text-align:end}
+.bc-docs a{color:inherit;text-decoration:none}.bc-docs a:hover{text-decoration:underline;text-underline-offset:3px}.bc-docs tr:hover td{background:var(--surface-2)}.bc-docs td{vertical-align:top}.bc-docs th:nth-child(1){width:104px}.bc-docs th:nth-child(3){width:190px}.bc-docs th:nth-child(4){width:120px}.bc-docs th:nth-child(5){width:230px}.bc-lines .bc-end{text-align:end}
 .bc-fix{flex-shrink:0}
 .bc-scroll{overflow-x:auto;max-width:100%}
 .bc-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:620px){.bc-headword{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 [dir="rtl"] .bc-flip{transform:scaleX(-1)}
 .bc[lang^="ar"] *,.bc[lang^="ar"]{letter-spacing:0}
 @container bc (max-width:760px){.bc-aside{grid-template-columns:minmax(0,1fr)}}
 @container bc (max-width:620px){
 .bc-lines,.bc-lines tbody,.bc-lines tr,.bc-lines td{display:block;width:100%}.bc-lines thead{display:none}.bc-lines tr{padding:12px 16px;border-top:1px solid var(--border)}.bc-lines tr:first-child{border-top:0}.bc-lines td{padding:4px 0;border:0}
-.bc-docs tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.bc-docs td{width:auto;padding:0}.bc-docs td:nth-child(1){order:3}.bc-docs td:nth-child(2){order:1}.bc-docs td:nth-child(4){order:2;font-weight:700}.bc-docs td:nth-child(3){order:4}.bc-docs td:nth-child(5){order:5;grid-column:1/-1}.bc-docs a{display:block;min-height:24px}
+.bc-docs tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.bc-docs td{width:auto;padding:0}.bc-docs td:nth-child(1){order:4}.bc-docs td:nth-child(2){display:contents}.bc-docs td:nth-child(2)>a{order:1}.bc-docs td:nth-child(2)>div{order:3;grid-column:1/-1}.bc-docs td:nth-child(4){order:2;font-weight:700}.bc-docs td:nth-child(3){order:5}.bc-docs td:nth-child(5){order:6;grid-column:1/-1}.bc-docs a{display:block;min-height:24px}
 .bc-line{padding:14px 16px}.bc-pad{padding:16px}.bc-acts{width:100%}.bc-acts button{min-height:44px;flex:1 1 auto}.bc-big{font-size:20px}
 }
 `;
+
+/** The words of a button in the page's head: on a phone its picture stands alone, so the title keeps its room, and a screen reader still says them. */
+export function HeadWord({ children }: { children: ReactNode }): ReactNode {
+  return <span className="bc-headword">{children}</span>;
+}
 
 /** The width a page takes: the box its parts measure themselves by, not the window. */
 export function Frame({ width = 960, tag, children }: { width?: number; tag: string; children: ReactNode }): ReactNode {

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { Entry } from '../doors.ts';
 import { ok, openWorld, type Caller, type World } from './harness.ts';
-import { COMPANY, nightOf, sell, stateOf } from './stage.ts';
+import { advance, COMPANY, nightOf, sell, stateOf } from './stage.ts';
 import { dialog, SERVICE, text, visit, wentTo } from './visit.tsx';
 
 const LONG = { timeout: 30_000 };
@@ -43,6 +43,7 @@ describe('beginning', () => {
   });
   it('opens the company by its name, from a day on, and says what comes next', async () => {
     await world.practice();
+    await advance(world, 'T-1000', '80.00');
     visit(world.owner, SERVICE, 'start', 'company');
     fireEvent.click(await screen.findByRole('radio', { name: COMPANY }, LONG));
     fireEvent.change(await screen.findByLabelText('Type its name, so nothing lands in the wrong books'), { target: { value: COMPANY } });
@@ -83,6 +84,7 @@ describe('days', () => {
     await screen.findByRole('heading', { name: 'Everything is sent' }, LONG);
     visit(world.owner, SERVICE, 'start', 'company');
     await screen.findByText(/One sum your books need once/, {}, LONG);
+    expect(text()).toContain('€80.00');
     const [first] = await listed('sent');
     expect(first!.total).toBe(42_000);
     visit(world.owner, SERVICE, 'documents', 'in', 'sent');

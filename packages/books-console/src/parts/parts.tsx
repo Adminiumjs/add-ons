@@ -5,6 +5,7 @@ import { ApiError, Alert, Button, Dialog, DialogBody, DialogFooter, DialogHeader
 import { markOf, type Mark } from '../model.ts';
 import type { Entry } from '../doors.ts';
 import type { WordKey } from '../words/index.ts';
+import { HeadWord } from './look.tsx';
 import { useTalk, wordOf, type Talk } from './talk.tsx';
 
 /** Icons that point somewhere, and point the other way where one reads from the right. */
@@ -150,7 +151,7 @@ export function Ask({ title, icon, tone, yes, busy = false, off = false, error, 
 }
 
 /** Text to paste elsewhere. What is copied is said aloud, too. */
-export function CopyButton({ text, label, shown }: { text: string; label: string; /** What stands on it, where its name says more. */ shown?: string }): ReactNode {
+export function CopyButton({ text, label, shown, head = false }: { text: string; label: string; /** What stands on it, where its name says more. */ shown?: string; /** It stands in the page's head. */ head?: boolean }): ReactNode {
   const { t } = useTalk();
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -158,10 +159,11 @@ export function CopyButton({ text, label, shown }: { text: string; label: string
     const timer = setTimeout(() => setDone(false), 2500);
     return () => clearTimeout(timer);
   }, [done]);
+  const word = done ? t('copied') : (shown ?? label);
   return (
     <>
       <Button iconLeft={<Icon name={done ? 'check' : 'copy'} size={15} />} onClick={() => void navigator.clipboard?.writeText(text).then(() => setDone(true), () => undefined)} aria-label={label}>
-        {done ? t('copied') : (shown ?? label)}
+        {head ? <HeadWord>{word}</HeadWord> : word}
       </Button>
       <span role="status" className="bc-hidden">{done ? t('copied') : ''}</span>
     </>

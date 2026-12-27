@@ -8,6 +8,7 @@ import { accountOf, headlineOf, isMatched, ownerOf, shiftDays, writerOf, type Be
 import type { BooksService } from '../service.ts';
 import { Gate, Page, ReadOnly, useGo, useWhere, type OpenView, type View } from '../parts/gate.tsx';
 import { Big, Card, Chip, Icon, Money, Name, Refusal, useWish } from '../parts/parts.tsx';
+import { HeadWord } from '../parts/look.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { holdWords, ruleLook, ruleName, whatIs } from '../parts/words-of.tsx';
 import { Choose } from './choose.tsx';
@@ -169,7 +170,7 @@ function Standing(view: OpenView): ReactNode {
   ];
 
   return (
-    <Page title={t('accounting')} sub={`${service.name} · ${company.name}`} actions={<Button variant="ghost" onClick={() => go('start', 'company')} iconLeft={<Icon name="settings" size={15} />}>{t('settings')}</Button>}>
+    <Page title={t('accounting')} sub={`${service.name} · ${company.name}`} actions={<Button variant="ghost" onClick={() => go('start', 'company')} iconLeft={<Icon name="settings" size={15} />}><HeadWord>{t('settings')}</HeadWord></Button>}>
       {top}
       <Refusal error={error} />
       {needs.data === undefined && needs.error === undefined && counts['needs-you'] > 0 ? <Card><Skeleton height={18} /><Skeleton height={18} width="70%" /></Card> : null}

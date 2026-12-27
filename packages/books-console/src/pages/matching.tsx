@@ -48,7 +48,7 @@ function Matching(view: OpenView): ReactNode {
   const forCopy = GROUPS.flatMap((group) => [`${t(GROUP_WORDS[group])}`, ...all.filter((one) => one.group === group).map((one) => `${nameOf(one)}\t${accountOf(one.account)}\t${codeOf(one)}`), '']).join('\n');
   const cards = company.questions.find((one) => one.question === 'cards-tax');
   return (
-    <Page title={t('matching')} sub={`${service.name} · ${company.name}`} actions={all.length === 0 ? undefined : <CopyButton label={t('copyList')} text={forCopy} />}>
+    <Page title={t('matching')} sub={`${service.name} · ${company.name}`} actions={all.length === 0 ? undefined : <CopyButton label={t('copyList')} text={forCopy} head />}>
       {all.length === 0 ? (
         <Card><EmptyState title={t('noLines')} body={t('noLinesText')} /></Card>
       ) : done < all.length ? (

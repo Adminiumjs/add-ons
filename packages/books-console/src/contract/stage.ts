@@ -15,6 +15,12 @@ export async function sell(world: World, app: 'till' | 'shop', number: string, a
   return id;
 }
 
+/** An order still open on the evening before the first day, with a part of it paid in advance. */
+export async function advance(world: World, number: string, sum: string): Promise<void> {
+  const id = await world.make('practice_till_orders', { number, status: 'open', rate: '20', paid: sum });
+  await world.make('practice_till_order_payments', { order_id: id, method: 'cash', amount: sum, paid_at: '2027-05-31T15:00:00Z' });
+}
+
 /**
  * The day is over: the clock goes to an hour of the next night, never more
  * than a day on, because a server that stood still for longer asks first. Then
@@ -61,6 +67,7 @@ export async function turnOn(world: World, app: 'till' | 'shop', gear: 'first' |
 
 /** Two days sent, a third with a payment that is short, a fourth to look at, and a line without a day. */
 export async function tradeAWeek(world: World): Promise<void> {
+  await advance(world, 'T-1000', '80.00');
   await openBooks(world);
   await sell(world, 'till', 'T-1001', '2027-06-01T09:00:00Z', { net: '100.00', tax: '20.00', total: '120.00' });
   await sell(world, 'till', 'T-1002', '2027-06-01T11:00:00Z', { net: '250.00', tax: '50.00', total: '300.00', way: 'card' });

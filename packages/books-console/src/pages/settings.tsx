@@ -31,7 +31,10 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
       if (next.after === null) break;
       after = next.after;
     }
-    return found.filter((one) => one.kind === 'opening');
+    // One that holds nothing says that nothing was open: there is nothing to enter.
+    const sums = found.filter((one) => one.kind === 'opening');
+    const held = await Promise.all(sums.map(async (one) => one.total !== 0 || (await doors.entry(one.id)).rows.length > 0));
+    return sums.filter((_, at) => held[at]);
   });
   const old = company.questions.find((one) => one.question === 'old-invoices' && one.options.length > 1);
   const act = async (name: string, what: () => Promise<unknown>): Promise<boolean> => {

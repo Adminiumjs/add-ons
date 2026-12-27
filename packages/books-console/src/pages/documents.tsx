@@ -7,6 +7,7 @@ import { Button, EmptyState, Link, SegmentedControl, Skeleton } from '../kit.ts'
 import type { BooksService } from '../service.ts';
 import { OpenGate, Page, useGo, usePath, useWhere, type OpenView } from '../parts/gate.tsx';
 import { Card, Icon, Money, Mono, Refusal, StateChip, useWish } from '../parts/parts.tsx';
+import { HeadWord } from '../parts/look.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { whatIs } from '../parts/words-of.tsx';
 import type { WordKey } from '../words/index.ts';
@@ -50,7 +51,7 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
   const rows = found.data === undefined ? undefined : [...found.data.entries, ...(more?.entries ?? [])];
   const [, , empty] = LISTS.find(([one]) => one === list)!;
   return (
-    <Page title={t('documents')} sub={t('sinceStart', { d: talk.day(company.startDay) })} actions={<Button onClick={() => go('documents', 'compare')} iconLeft={<Icon name="scale" size={15} />}>{t('compare')}</Button>}>
+    <Page title={t('documents')} sub={t('sinceStart', { d: talk.day(company.startDay) })} actions={<Button onClick={() => go('documents', 'compare')} iconLeft={<Icon name="scale" size={15} />}><HeadWord>{t('compare')}</HeadWord></Button>}>
       <div className="bc-scroll">
         <SegmentedControl
           aria-label={t('whichDocuments')}

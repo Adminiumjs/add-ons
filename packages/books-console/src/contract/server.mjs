@@ -34,7 +34,7 @@ const env = loadCliEnv(
 const runtime = await openRuntime(env, { blockLoopback: false });
 if (CONTRACT_SEED) {
   await firstRun(runtime.metaStore.meta);
-  await createFirstSuperAdmin(runtime.metaStore.meta, { email: CONTRACT_EMAIL, name: 'Contract', passwordHash: await hashPassword(CONTRACT_PASSWORD) });
+  await createFirstSuperAdmin(runtime.metaStore.meta, { email: CONTRACT_EMAIL, name: 'Maya Winter', passwordHash: await hashPassword(CONTRACT_PASSWORD) });
   // Nothing here asks adminium.dev for anything.
   for (const key of ['addOns.catalogEnabled', 'apps.catalogEnabled', 'templates.catalogEnabled']) await settingsRepo(runtime.metaStore.meta).set(key, false, { updatedBy: null, at: Date.now() });
 }
