@@ -35,14 +35,19 @@ export function groupedCode(stored: string, word: string): string {
  * An amount as the language writes it. A money slot arrives in the currency's
  * smallest unit, a whole number (1900 is $19.00); a voucher's value is a
  * plain figure as it is kept (`5.000`).
+ *
+ * With no currency said, the figure alone, with two decimals: a sign would be
+ * a guess about somebody else's money.
  */
 export function money(value: unknown, subject: DocumentSubject, locale: string, minor: boolean): string {
   const amount = Number(text(value));
   if (text(value) === '' || !Number.isFinite(amount)) return '';
   // Adminium's own count of a currency's decimals, never the language data's: the two differ for a few currencies,
   // and a figure divided by the wrong one is out by a hundred.
-  const scale = currencyScale(subject.currency);
-  const format = new Intl.NumberFormat(locale, { style: 'currency', currency: subject.currency, minimumFractionDigits: scale, maximumFractionDigits: scale });
+  const currency = text(subject.currency).trim();
+  const scale = currencyScale(currency);
+  const places = { minimumFractionDigits: scale, maximumFractionDigits: scale };
+  const format = new Intl.NumberFormat(locale, currency === '' ? places : { ...places, style: 'currency', currency });
   return format.format(minor ? amount / 10 ** scale : amount);
 }
 

@@ -84,6 +84,14 @@ describe('what Offers prints', () => {
     expect(await html('gift-card', { ...CARD, amount: 19000, first: '1' }, { currency: 'KWD' })).toMatch(/19\.000/);
   });
 
+  it('with no currency said, a figure is a plain number with two decimals, as the paper\'s language writes one', async () => {
+    const card = { ...CARD, amount: 120050, first: '1' };
+    expect(await html('gift-card', card, { currency: '' })).toContain('<div class="figure"><bdi>1,200.50</bdi></div>');
+    expect(await html('gift-card', card, { currency: '', locale: 'de-DE' })).toContain('<div class="figure"><bdi>1.200,50</bdi></div>');
+    // A voucher's value is kept as a plain figure, not in the smallest unit.
+    expect(await html('voucher', { ...VOUCHER, worth: 'amount', value: '5.000' }, { currency: '', locale: 'de-DE' })).toContain('<bdi>5,00</bdi>');
+  });
+
   it('a re-print shows the balance and the day', async () => {
     const page = await html('gift-card', CARD);
     expect(page).toContain('Balance $19.00 on Oct 1, 2026');
