@@ -100,6 +100,10 @@ const PAGES = [
 /** One of the screens as an add-on ships it. Built in a process of its own: the bundler does not run beside a page's window. */
 const screen = async (...said: [service: Doc, exported: string, sample: boolean]): Promise<string> => (await promisify(execFile)(process.execPath, [join(import.meta.dirname, 'screen.ts'), JSON.stringify(said)], { maxBuffer: 64 * 1024 * 1024, env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'production' } })).stdout;
 
+/** Halves that do nothing: the engine's own practice books are behind these screens. */
+const NO_PROVIDER = "const no = async () => ({ ok: false, code: 'UNAVAILABLE' }); export const createAccountingProvider = () => ({ key: 'none', traits: {}, companies: no, accounts: no, taxCodes: no, closedUntil: no, find: no, put: no, read: no, marked: no });\n";
+const NO_WRITER = "export const accountingFile = { key: 'none', about: () => ({ company: null, files: [], accounts: [], taxCodes: [], problems: [], customer: [] }), build: () => null };\n";
+
 export async function showingAddOn(shown: Shown): Promise<Bundle> {
   const sample = shown !== 'service' && shown !== 'file';
   const kind = shown === 'file' || shown === 'accounting-datev' ? 'file' : 'service';
@@ -123,11 +127,13 @@ export async function showingAddOn(shown: Shown): Promise<Bundle> {
       attaches: [{ app: '*' }],
       scope: 'server',
       connect: { kind: 'none' },
+      // What makes an add-on one for the books, so that a bookkeeper sees its pages.
+      provides: [{ contract: kind === 'file' ? 'accounting-file' : 'accounting-provider', version: 1, server: 'dist/server.js' }],
       hostApi: 2,
       navGroups: [{ key, label: { key: `addon.${key}.nav`, fallback: 'Accounting' }, labels: { 'en-US': 'Accounting' }, order: 5 }],
       pages: pages.map(([page, title, icon], order) => ({ ref: `${key}-${page}`, title: { key: `addon.${key}.page.${page}`, fallback: title }, titles: { 'en-US': title }, icon, client: `dist/pages/${page}.js`, nav: { group: key, order } })),
     },
     settings: [],
   };
-  return pack(manifest, { 'package.json': JSON.stringify({ name: `@adminiumjs/add-on-${key}`, version: '1.0.0' }), ...files });
+  return pack(manifest, { 'package.json': JSON.stringify({ name: `@adminiumjs/add-on-${key}`, version: '1.0.0' }), 'dist/server.js': kind === 'file' ? NO_WRITER : NO_PROVIDER, ...files });
 }

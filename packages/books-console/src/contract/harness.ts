@@ -70,6 +70,12 @@ export class Caller {
       return { status: response.status, body: parsed as T };
     }
   }
+  /** A file as it is, byte for byte. */
+  async bytes(path: string): Promise<Uint8Array> {
+    const response = await fetch(`${this.base}${path}`, { headers: { cookie: this.cookie } });
+    if (!response.ok) throw new Error(`got ${String(response.status)} for ${path}`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
   async signIn(): Promise<void> {
     ok(await this.send('POST', '/api/v1/auth/login', { email: this.email, password: this.password }));
     this.csrf = ok(await this.send<{ data: { csrfToken: string } }>('GET', '/api/v1/bootstrap')).data.csrfToken;

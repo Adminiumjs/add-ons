@@ -44,7 +44,7 @@ export function ruleName(rule: Pick<Rule, 'words' | 'rule'>, talk: Talk): string
 }
 
 /** Why everything stands still, and what a person can do about it. */
-export function holdWords(company: Pick<Company, 'hold' | 'holdAbout' | 'holdSince' | 'name'>, service: string, talk: Talk): { title: string; text: string; tone: 'danger' | 'info' | 'warn'; icon: string; way: 'sign-in' | 'guide' | 'go-on' | 'none'; yes: WordKey } {
+export function holdWords(company: Pick<Company, 'hold' | 'holdAbout' | 'holdSay' | 'holdSince' | 'name'>, service: string, talk: Talk): { title: string; text: string; tone: 'danger' | 'info' | 'warn'; icon: string; way: 'sign-in' | 'guide' | 'go-on' | 'none'; yes: WordKey } {
   const values = { s: service, c: company.name, n: company.holdAbout ?? '', d: company.holdSince === null ? '' : talk.dayAt(company.holdSince) };
   const of = (title: WordKey, text: WordKey, tone: 'danger' | 'info' | 'warn', icon: string, way: 'sign-in' | 'guide' | 'go-on' | 'none', yes: WordKey = 'goOn') => ({ title: talk.t(title, values), text: talk.t(text, values), tone, icon, way, yes });
   switch (company.hold) {
@@ -69,6 +69,6 @@ export function holdWords(company: Pick<Company, 'hold' | 'holdAbout' | 'holdSin
     case 'paused':
       return of('holdPaused', 'holdPausedText', 'info', 'circle-pause', 'go-on');
     default:
-      return of('holdUnknown', 'holdUnknownText', 'warn', 'circle-alert', 'none');
+      return { ...of('holdUnknown', 'holdUnknownText', 'warn', 'circle-alert', 'none'), ...(company.holdSay === null ? {} : { text: company.holdSay }) };
   }
 }

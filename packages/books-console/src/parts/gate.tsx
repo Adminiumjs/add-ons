@@ -108,7 +108,8 @@ export function Gate({ service, title, children }: { service: BooksService; titl
   if (shut || (state.data === undefined && state.error !== undefined)) return <NoView title={title} error={state.error} again={again} />;
   if (me.data === undefined && me.error !== undefined) return <NoView title={title} error={me.error} again={me.again} />;
   if (state.data === undefined || me.data === undefined) return <Loading title={title} />;
-  return children({ service, state: state.data, me: me.data });
+  const may = { ...me.data, manage: state.data.mayDecide };
+  return children({ service, state: state.data, me: may });
 }
 
 /** A screen that is about open books of this add-on. Without them it says where to begin. */

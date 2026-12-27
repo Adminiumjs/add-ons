@@ -547,5 +547,14 @@
   "noOpening": "Vaše účetnictví odsud žádnou částku nepotřebuje",
   "noOpeningText": "Večer před {d} nebyla otevřená žádná objednávka.",
   "byHand": "Ručně",
-  "change": "Změnit"
+  "change": "Změnit",
+  "comparedAt": "{m}, porovnáno {d} v {t}",
+  "comparingMonth": "Prochází se každá objednávka měsíce. Ve velkém obchodě to může trvat půl minuty.",
+  "comparingAgain": "Právě se porovnává znovu.",
+  "openingWait": "Sčítá se, co bylo předtím otevřené",
+  "openingWaitText": "Prochází se každá objednávka z doby před {d}. Ve velkém obchodě to trvá asi 12 sekund.",
+  "sidesGone": "Už ne řádek po řádku",
+  "sidesGoneText": "Aplikace teď říká něco jiného, než co bylo odesláno. Zůstaly tu proto jen tehdejší součty. Co bylo odesláno, zůstává, jak je.",
+  "noSignIn": "Tady není žádné přihlášení",
+  "noSignInText": "Tento doplněk se nikam nepřihlašuje, a proto nepotřebuje návod."
 }

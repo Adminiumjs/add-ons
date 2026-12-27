@@ -1,5 +1,5 @@
 /** MATCHING: every line an app can have, and the account and tax code it goes to. Each choice is kept as it is made. */
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type BooksLine, type BooksLists } from '../doors.ts';
@@ -32,6 +32,8 @@ function Matching(view: OpenView): ReactNode {
   const lines = useAsk(`lines ${company.id}`, () => doors.lines(company.id));
   const lists = useAsk(me.manage && company.open ? `lists ${company.id}` : null, () => doors.lists(company.id));
   const { busy, error, wish } = useWish();
+  /** One after the other: whoever types fast is at the next line before this one is answered. */
+  const before = useRef<Promise<void>>(Promise.resolve());
   const [failed, setFailed] = useState<string | null>(null);
   const help = useAccounts(view, lines.data?.lines);
   if (lines.data === undefined) return lines.error === undefined ? <Loading title={t('matching')} /> : <NoView title={t('matching')} error={lines.error} again={lines.again} />;
@@ -43,10 +45,12 @@ function Matching(view: OpenView): ReactNode {
     const one = help.usual(line);
     return one === null ? [] : [{ line: line.line, ...one }];
   });
-  const keep = async (line: BooksLine, account: string | null, taxCode: string | null): Promise<void> => {
-    const went = await wish(line.line, () => doors.match(company.id, [{ line: line.line, account, taxCode }]));
-    setFailed(went ? null : line.line);
-    if (went) await askAll();
+  const keep = (line: BooksLine, account: string | null, taxCode: string | null): void => {
+    before.current = before.current.then(async () => {
+      const went = await wish(line.line, () => doors.match(company.id, [{ line: line.line, account, taxCode }]));
+      setFailed(went ? null : line.line);
+      if (went) await askAll();
+    });
   };
   const accountOf = (id: string | null): string => {
     const found = lists.data?.accounts.find((one) => one.id === id);
@@ -88,7 +92,7 @@ function Matching(view: OpenView): ReactNode {
               <thead><tr><th scope="col" style={{ width: '30%' }}>{t('inAdminium')}</th><th scope="col">{t('accountIn', { s: service.name })}</th><th scope="col" style={{ width: '24%' }}>{t('tax')}</th><th scope="col" style={{ width: 96 }}><span className="bc-hidden">{t('state')}</span></th></tr></thead>
               <tbody>
                 {mine.map((line) => (
-                  <Line key={line.line} line={line} lists={lists.data} group={group} name={nameOf(line)} shown={accountOf(line.account)} code={codeOf(line)} typed={company.byFile} hand={handOf(line)} refuse={help.refuse} taxName={(id) => service.file?.taxName(id, talk.tag) ?? null} may={me.manage && lists.data !== undefined} busy={busy === line.line} error={failed === line.line ? error : undefined} keep={(account, taxCode) => void keep(line, account, taxCode)} />
+                  <Line key={line.line} line={line} lists={lists.data} group={group} name={nameOf(line)} shown={accountOf(line.account)} code={codeOf(line)} typed={company.byFile} hand={handOf(line)} refuse={help.refuse} taxName={(id) => service.file?.taxName(id, talk.tag) ?? null} may={me.manage && lists.data !== undefined} busy={busy === line.line} error={failed === line.line ? error : undefined} keep={(account, taxCode) => keep(line, account, taxCode)} />
                 ))}
               </tbody>
             </table>
@@ -104,7 +108,7 @@ function Matching(view: OpenView): ReactNode {
           <span className="bc-mut">{t('everyKept')}</span>
         </div>
       )}
-      {service.kind !== 'file' ? null : service.file === undefined || !me.connect ? <p className="bc-mut">{t('adviserMustSay')}</p> : open.length > 0 || all.length === 0 ? null : help.Last}
+      {service.kind !== 'file' ? null : service.file === undefined || !me.connect ? <p className="bc-mut">{t('adviserMustSay')}</p> : all.some(isMatched) ? help.Last : null}
       <span role="status" className="bc-hidden">{busy === null && error === undefined ? '' : busy === null ? t('wrongTitle') : t('saving')}</span>
     </Page>
   );

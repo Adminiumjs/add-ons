@@ -7,7 +7,7 @@ import type { BooksLine, BooksLists, BooksState, Company, Entry, EntryView, Figu
 import type { BooksKind } from './service.ts';
 
 /** The practice books of a developer's server have keys of their own, and belong to whichever add-on is being tried. */
-const PRACTICE: Readonly<Record<BooksKind, string>> = { service: 'demo', file: 'demo-file' };
+export const PRACTICE: Readonly<Record<BooksKind, string>> = { service: 'demo', file: 'demo-file' };
 
 /** Whose the open books are: this add-on's, or the name and key of the one that has them. */
 export function ownerOf(state: BooksState, service: { key: string; kind: BooksKind }): { mine: true } | { mine: false; key: string | null; name: string } {
@@ -142,6 +142,8 @@ export function monthsSince(startDay: string, today: string): string[] {
 }
 /** The days of a month that are these books'. */
 export const spanOf = (month: string, startDay: string): Span => ({ from: `${month}-01` < startDay ? startDay : `${month}-01`, to: lastDay(month) });
+/** The month the first page speaks of: the last one that is over, or the first while none is. */
+export const lastMonthOf = (startDay: string, today: string): string => monthsSince(startDay, today)[1] ?? monthOf(startDay);
 export const inSpan = (day: string, span: Span): boolean => day >= span.from && day <= span.to;
 
 /** The page of a row's own table, where this person has one. */

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors } from '../doors.ts';
-import { Alert, Button, Checkbox, DateInput, Field, RadioCard, RadioGroup } from '../kit.ts';
+import { Alert, Button, Checkbox, DateInput, Field, RadioCard, RadioGroup, Skeleton } from '../kit.ts';
 import { accountOf } from '../model.ts';
 import { Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
 import { Taxed } from '../parts/figures.tsx';
@@ -59,6 +59,12 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
           <Heading title={t('nextMatch')} text={t('nextMatchText')} {...(me.manage ? { action: <Button variant="primary" onClick={() => go('matching')}>{t('toMatching')}</Button> } : {})} />
         </Card>
       ) : null}
+      {opening.data !== undefined ? null : opening.error !== undefined ? <Alert tone="warn" title={t('noAnswer')} body={t('noAnswerText')} action={<Button size="sm" onClick={() => void opening.again()}>{t('tryAgain')}</Button>} /> : (
+        <Card>
+          <div role="status"><Heading title={t('openingWait')} text={t('openingWaitText', { d: talk.day(asDay) })} /></div>
+          <Skeleton height={16} /><Skeleton height={16} width="60%" />
+        </Card>
+      )}
       {opening.data === undefined ? null : sums.length === 0 ? <Card><Heading title={t('noOpening')} text={t('noOpeningText', { d: talk.day(asDay) })} /></Card> : (
         <Card>
           <Heading

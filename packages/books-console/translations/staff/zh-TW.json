@@ -547,5 +547,14 @@
   "noOpening": "您的帳簿不需要從這裡補記金額",
   "noOpeningText": "{d} 前一天晚上沒有未結清的訂單。",
   "byHand": "手動",
-  "change": "變更"
+  "change": "變更",
+  "comparedAt": "{m}，比較於 {d} {t}",
+  "comparingMonth": "正在逐一檢查本月的每個訂單。大型商店可能需要半分鐘。",
+  "comparingAgain": "正在重新比較。",
+  "openingWait": "正在彙總此前未結的金額",
+  "openingWaitText": "正在逐一檢查 {d} 之前的每個訂單。大型商店大約需要 12 秒。",
+  "sidesGone": "無法再逐行顯示",
+  "sidesGoneText": "應用程式現在的內容與當時傳送的不同，因此這裡只保留當時的總額。已傳送的內容保持不變。",
+  "noSignIn": "這裡沒有登入",
+  "noSignInText": "此外掛不登入任何服務，因此不需要指南。"
 }

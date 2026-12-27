@@ -5,6 +5,7 @@ import { useAsk } from '../ask.ts';
 import { useDoors } from '../doors.ts';
 import { count } from '../format.ts';
 import { Alert, Button, Input } from '../kit.ts';
+import { PRACTICE } from '../model.ts';
 import type { BooksGuide } from '../service.ts';
 import { Loading, NoView, Page, usePath, type View } from '../parts/gate.tsx';
 import { CopyButton, Icon, Mono, Refusal, useWish } from '../parts/parts.tsx';
@@ -15,7 +16,8 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
   const doors = useDoors();
   const title = t('connectTo', { s: service.name });
   const back = usePath(service)('start', 'choose');
-  const found = useAsk(me.connect ? `connection ${service.key}` : null, () => doors.connection(service.key));
+  const signsIn = state.addOns.some((key) => key === service.key || key.startsWith(`${service.key}~`) || key === PRACTICE.service);
+  const found = useAsk(me.connect && signsIn ? `connection ${service.key}` : null, () => doors.connection(service.key));
   const [pair, setPair] = useState({ clientId: '', clientSecret: '' });
   const [unknown, setUnknown] = useState(false);
   const [again, setAgain] = useState(false);
@@ -27,6 +29,7 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
       </Page>
     );
   }
+  if (!signsIn) return <Page title={t('accounting')} sub={title} back={back} width={760}><Alert tone="info" title={t('noSignIn')} body={t('noSignInText')} /></Page>;
   if (found.data === undefined) return found.error === undefined ? <Loading title={title} back={back} /> : <NoView title={title} error={found.error} again={found.again} back={back} />;
   const { registered, install, redirectUri } = found.data;
   const done = registered && install === 'ready' && !again;

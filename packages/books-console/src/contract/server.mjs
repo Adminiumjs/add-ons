@@ -60,6 +60,17 @@ await new Promise((resolve) => smtp.listen(port + 1, host, resolve));
 const box = createServer((_request, response) => response.setHeader('content-type', 'application/json').end(JSON.stringify(messages)));
 await new Promise((resolve) => box.listen(port + 2, host, resolve));
 
+// The database's clock moves with this server's: a server whose clock is off from its database's sends nothing.
+const asked = new WeakSet();
+const { meta } = runtime.metaStore;
+meta.db = meta.db.withPlugin({
+  transformQuery: ({ node, queryId }) => {
+    if (node.kind === 'RawNode' && /clock_timestamp|unix_timestamp/.test(node.sqlFragments.join(''))) asked.add(queryId);
+    return node;
+  },
+  transformResult: async ({ queryId, result }) => (asked.has(queryId) ? { ...result, rows: result.rows.map((row) => ({ ...row, at: Number(row.at) + globalThis.contractAhead() })) } : result),
+});
+
 const { app } = await composeServer({
   env,
   metaStore: runtime.metaStore,

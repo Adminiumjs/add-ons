@@ -547,5 +547,14 @@
   "noOpening": "Your books need no sum from here",
   "noOpeningText": "No order was open on the evening before {d}.",
   "byHand": "By hand",
-  "change": "Change"
+  "change": "Change",
+  "comparedAt": "{m}, compared on {d} at {t}",
+  "comparingMonth": "Every order of the month is gone through. In a large shop this can take half a minute.",
+  "comparingAgain": "It is being compared again now.",
+  "openingWait": "What was open before is being added up",
+  "openingWaitText": "Every order from before {d} is gone through. In a large shop this takes about 12 seconds.",
+  "sidesGone": "Not line by line any more",
+  "sidesGoneText": "The app says something else by now than what was sent, so only the sums of that time are left here. What was sent stays as it is.",
+  "noSignIn": "There is no sign-in here",
+  "noSignInText": "This add-on does not sign in anywhere, so it needs no guide."
 }

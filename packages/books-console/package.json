@@ -9,7 +9,9 @@
     ".": "./src/index.ts",
     "./parts": "./src/parts/index.ts",
     "./sample": "./src/sample/index.tsx",
-    "./testing": "./src/testing/host.tsx"
+    "./testing": "./src/testing/host.tsx",
+    "./contract": "./src/contract/index.ts",
+    "./contract/visit": "./src/contract/visit.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

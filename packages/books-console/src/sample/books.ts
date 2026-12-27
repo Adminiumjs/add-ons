@@ -122,7 +122,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     ({ waiting: one.state === 'prepared', 'needs-you': one.state === 'needs-you' || one.state === 'closed-month', 'on-its-way': ['approved', 'looking', 'putting', 'unsure'].includes(one.state), sent: one.state === 'sent', changed: one.state === 'sent' && one.drift !== null, 'left-out': one.state === 'left-out' })[list];
   const counts = (): Company['counts'] => Object.fromEntries((['waiting', 'needs-you', 'on-its-way', 'sent', 'changed', 'left-out'] as const).map((list) => [list, held.filter((one) => inList(list, one.entry)).length])) as Company['counts'];
   const begin = (name: string, startDay: string): void => {
-    company = { id: 'books', name, open: true, accountId: service ? 'account' : null, addOn: service ? 'demo' : 'demo-file', byFile: !service, customer: [], startDay, hold: null, holdSince: null, holdAbout: null, holdWaits: false, trouble: null, troubleSince: null, last: { kind: 'takings', number: 'BK-270613-a13', day: day(13), sentAt: moment(14, 3) }, lookedAt: moment(16, 2), counts: counts(), rules, questions };
+    company = { id: 'books', name, open: true, accountId: service ? 'account' : null, addOn: service ? 'demo' : 'demo-file', byFile: !service, customer: [], startDay, hold: null, holdSince: null, holdAbout: null, holdSay: null, holdWaits: false, compared: null, trouble: null, troubleSince: null, last: { kind: 'takings', number: 'BK-270613-a13', day: day(13), sentAt: moment(14, 3) }, lookedAt: moment(16, 2), counts: counts(), rules, questions };
   };
   /** The two files of a month: the days, and the invoices. */
   const twoFiles = (id: string, of: string, handedAt: number | null): BooksFile[] => [
@@ -182,6 +182,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     accounts: service && signedIn ? [{ id: 'account', key: 'demo', name: 'Practice books', address: 'lena@example.com', signedIn: true }] : [],
     addOns: service ? ['demo'] : [],
     files: service ? [] : [{ key: 'demo-file', name: 'Practice file', company: { id: '10042', name: 'Cafe Morgenrot' }, problems: [], customer: ['name', 'country'] }],
+    mayDecide: me?.manage ?? true,
     company: company === null ? null : { ...company, counts: counts() },
   });
   const done = Promise.resolve({ ok: true });
@@ -195,7 +196,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
   return {
     asked,
     state: () => copy(state()),
-    me: () => copy({ manage: true, connect: true, tables: TABLES, ...me }),
+    me: () => copy({ connect: true, tables: TABLES, ...me }),
     companies: () => copy({ companies: [{ id: 'morgenrot', name: 'Cafe Morgenrot', country: 'DE', currency: 'EUR' }, { id: 'abendrot', name: 'Cafe Abendrot', country: 'DE', currency: 'EUR' }] }),
     async open(body) {
       did('open', body);

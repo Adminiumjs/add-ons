@@ -547,5 +547,14 @@
   "noOpening": "Ihre Bücher brauchen von hier keine Summe",
   "noOpeningText": "Am Abend vor dem {d} war keine Bestellung offen.",
   "byHand": "Von Hand",
-  "change": "Ändern"
+  "change": "Ändern",
+  "comparedAt": "{m}, verglichen am {d} um {t}",
+  "comparingMonth": "Jede Bestellung des Monats wird durchgesehen. In einem großen Geschäft kann das eine halbe Minute dauern.",
+  "comparingAgain": "Jetzt wird noch einmal verglichen.",
+  "openingWait": "Was vorher offen war, wird zusammengezählt",
+  "openingWaitText": "Jede Bestellung von vor dem {d} wird durchgesehen. In einem großen Geschäft dauert das etwa 12 Sekunden.",
+  "sidesGone": "Nicht mehr Zeile für Zeile",
+  "sidesGoneText": "Die App sagt inzwischen etwas anderes, als gesendet wurde. Hier sind deshalb nur noch die Summen von damals. Was gesendet wurde, bleibt, wie es ist.",
+  "noSignIn": "Hier gibt es keine Anmeldung",
+  "noSignInText": "Dieses Add-on meldet sich nirgends an und braucht deshalb keine Anleitung."
 }

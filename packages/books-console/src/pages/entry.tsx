@@ -116,6 +116,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
       ) : null}
       <About view={found.data} service={service.name} byFile={company.byFile} onOpen={(other) => go('documents', 'entry', other)} {...(may ? { onSeen: (change: string) => void act('seen', () => doors.changeSeen(entry.id, change)), seeing: busy === 'seen' } : {})} />
       {sides === null && !problem ? <Card><Facts facts={[...(entry.tax === null ? [] : [[t('tax'), <Money key="t" minor={entry.tax} currency={entry.currency} />] as const]), [t('total'), <Money key="s" minor={entry.total} currency={entry.currency} />]]} /></Card> : null}
+      {sides === null && entry.state === 'sent' ? <Alert tone="info" title={t('sidesGone')} body={t('sidesGoneText')} /> : null}
       <Sides view={found.data} company={company} service={service} even={!problem || now?.ok === true} />
       {sides !== null && now?.ok === true && !problem ? <Card><Heading title={t('checkedTitle')} /><ul style={{ display: 'grid', gap: 6 }}>{(sides.money.length > 0 && sides.lines.length > 0 ? (['checkSides', 'checkPayments', 'checkAccounts'] as const) : (['checkSums', 'checkAccounts'] as const)).map((key) => <li key={key} className="bc-row bc-top" style={{ gap: 10 }}><Icon name="check" size={17} className="bc-ink-pos" style={{ marginTop: 1 }} /><span>{t(key)}</span></li>)}</ul><p className="bc-mut">{entry.kind === 'takings' ? t('taxByTicket') : null}</p></Card> : null}
       <Records rows={rowsIn(rows)} tables={me.tables} kind={entry.kind} currency={entry.currency} />

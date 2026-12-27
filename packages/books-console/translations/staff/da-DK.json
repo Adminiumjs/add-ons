@@ -547,5 +547,14 @@
   "noOpening": "Dit regnskab skal ikke bruge nogen sum herfra",
   "noOpeningText": "Ingen ordre var åben om aftenen før {d}.",
   "byHand": "I hånden",
-  "change": "Ret"
+  "change": "Ret",
+  "comparedAt": "{m}, sammenlignet den {d} kl. {t}",
+  "comparingMonth": "Hver ordre i måneden gennemgås. I en stor butik kan det tage et halvt minut.",
+  "comparingAgain": "Der sammenlignes igen nu.",
+  "openingWait": "Det, der var åbent før, lægges sammen",
+  "openingWaitText": "Hver ordre fra før den {d} gennemgås. I en stor butik tager det cirka 12 sekunder.",
+  "sidesGone": "Ikke længere linje for linje",
+  "sidesGoneText": "Appen siger nu noget andet end det, der blev sendt. Derfor er kun summerne fra dengang tilbage her. Det, der blev sendt, forbliver, som det er.",
+  "noSignIn": "Her er der ingen login",
+  "noSignInText": "Denne tilføjelse logger ikke ind nogen steder og har derfor ikke brug for en vejledning."
 }

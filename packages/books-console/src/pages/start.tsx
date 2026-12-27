@@ -3,9 +3,9 @@ import { type ReactNode } from 'react';
 
 import { useAsk, useAskAll, useWatch } from '../ask.ts';
 import { useDoors, type Entry } from '../doors.ts';
-import { count } from '../format.ts';
+import { count, localDay } from '../format.ts';
 import { Button, Skeleton } from '../kit.ts';
-import { accountOf, headlineOf, ownerOf, shiftDays, writerOf, type Beside } from '../model.ts';
+import { accountOf, headlineOf, lastMonthOf, ownerOf, spanOf, writerOf, type Beside } from '../model.ts';
 import type { BooksService } from '../service.ts';
 import { Gate, Page, ReadOnly, useGo, useWhere, type OpenView, type View } from '../parts/gate.tsx';
 import { Big, Card, Chip, Icon, Money, Name, Refusal, useWish } from '../parts/parts.tsx';
@@ -100,10 +100,18 @@ function Standing(view: OpenView): ReactNode {
   const looks = useAsk(counts.waiting > 0 ? `entries waiting ${company.id}` : null, () => doors.entries(company.id, 'waiting'));
   const lines = useAsk(`lines ${company.id}`, () => doors.lines(company.id));
   // The last month against the books: what no entry says must not be hidden behind "all sent".
-  const from = shiftDays(talk.today, -31);
-  const span = { from: from < company.startDay ? company.startDay : from, to: talk.today };
-  const proof = useAsk(on.length > 0 && span.from <= span.to && counts.sent > 0 ? `proof ${company.id} ${span.from}` : null, () => doors.proof(company.id, span, 1));
-  const beside: Beside | undefined = proof.data === undefined ? undefined : { differ: proof.data.apps.reduce((sum, app) => sum + app.whole.differ.count, 0), tried: proof.data.apps.reduce((sum, app) => sum + app.whole.tried.count, 0), undated: proof.data.undated.count };
+  // The server keeps the newest it was asked for, which costs a large shop seconds: one of today is not made again.
+  const month = lastMonthOf(company.startDay, talk.today);
+  const span = spanOf(month, company.startDay);
+  const kept = company.compared !== null && company.compared.from === span.from && company.compared.to === span.to && localDay(company.compared.at) === talk.today ? company.compared : null;
+  const proof = useAsk(kept === null && on.length > 0 && span.from <= talk.today && counts.sent > 0 ? `proof ${company.id} ${span.from}` : null, async () => {
+    const { apps, say, undated } = await doors.proof(company.id, span, 1);
+    const sum = (list: 'differ' | 'tried'): number => apps.reduce((all, app) => all + app.whole[list].count, 0);
+    return { at: Date.now(), say, counts: { differ: sum('differ'), tried: sum('tried'), undated: undated.count } };
+  });
+  const compared = kept ?? proof.data;
+  const beside: Beside | undefined = compared?.counts;
+  const comparedAt = compared === undefined ? null : t('comparedAt', { m: talk.month(month), d: talk.dayAt(compared.at), t: talk.timeAt(compared.at) });
   const unmatched = openLines(service, lines.data?.lines ?? [], talk.tag).length > 0;
   const open = on.length === 0 ? 0 : openLines(service, lines.data?.lines ?? [], talk.tag).length;
   const moving = counts['on-its-way'] > 0;
@@ -146,7 +154,7 @@ function Standing(view: OpenView): ReactNode {
         if (company.byFile) return <Big tone="pos" icon="file-check" title={t('allInFiles')} text={t('allInFilesText')} action={toFiles} />;
         return <Big tone="pos" icon="circle-check" title={t('allSent')} text={lastText} action={home} />;
       default:
-        return proof.data === undefined && proof.error === undefined ? <Card><span role="status" className="bc-hidden">{t('comparing')}</span><Skeleton height={26} width="40%" /><Skeleton height={14} width="60%" /></Card> : <Big tone="neutral" icon="circle-check" title={t('nothingWaits')} text={t('nothingWaitsText')} action={home} />;
+        return compared === undefined && proof.error === undefined ? <Card><div role="status"><b>{t('comparing')}</b><p className="bc-mut">{t('comparingMonth')}</p></div><Skeleton height={26} width="40%" /></Card> : <Big tone="neutral" icon="circle-check" title={t('nothingWaits')} text={t('nothingWaitsText')} action={home} />;
     }
   })();
 
@@ -168,7 +176,7 @@ function Standing(view: OpenView): ReactNode {
     ...(looks.data?.entries ?? []).slice(0, SHOWN).map(entryRow),
     ...(counts.waiting > SHOWN ? [<Todo key="looks" icon="eye" tone="info" title={t('allToLookAt', { n: counts.waiting })}><Button onClick={() => go('documents', 'in', 'waiting')}>{t('seeAll')}</Button></Todo>] : []),
     ...(counts.changed > 0 ? [<Todo key="changed" icon="pencil" tone="warn" title={t('changedSince', { n: counts.changed })} text={t('changedSinceText')}><Button onClick={() => go('documents', 'in', 'changed')}>{t('seeAll')}</Button></Todo>] : []),
-    ...(beside !== undefined && beside.differ + beside.tried + beside.undated > 0 ? [<Todo key="beside" icon="scale" tone="warn" title={t('besideTitle')} text={proof.data?.say}><Button onClick={() => go('documents', 'compare')}>{t('compare')}</Button></Todo>] : []),
+    ...(beside !== undefined && beside.differ + beside.tried + beside.undated > 0 ? [<Todo key="beside" icon="scale" tone="warn" title={t('besideTitle')} text={<>{compared?.say}<div className="bc-small">{comparedAt}</div></>}><Button onClick={() => go('documents', 'compare', month)}>{t('compare')}</Button></Todo>] : []),
     ...(company.trouble !== null && company.hold === null ? [<Todo key="trouble" icon="hourglass" tone="info" title={t('slow', { s: service.name })} text={t('slowText')} />] : []),
   ];
 
@@ -183,6 +191,7 @@ function Standing(view: OpenView): ReactNode {
         <Stat label={t('statNotYet')} value={counts['needs-you'] + counts.waiting + counts['on-its-way']} hint={t(company.byFile ? 'statFileText' : 'statNotYetText', { a: counts['needs-you'], b: counts.waiting, c: counts['on-its-way'] })} onOpen={() => go('documents')} />
         <Stat label={t('listOut')} value={counts['left-out']} hint={t('statOutText')} onOpen={() => go('documents', 'in', 'left-out')} />
       </div>
+      {comparedAt === null || (beside !== undefined && beside.differ + beside.tried + beside.undated > 0) ? null : <p className="bc-mut bc-small">{comparedAt}: {compared?.say} <button type="button" className="bc-link" onClick={() => go('documents', 'compare', month)}>{t('compare')}</button></p>}
       <section className="bc-card bc-flat" aria-label={t('switches')}>
         <ul>
           {company.rules.filter((one) => one.words.key !== 'corrections').map((rule) => {

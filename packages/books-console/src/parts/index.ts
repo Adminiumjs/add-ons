@@ -6,4 +6,4 @@ export { lineName } from '../model.ts';
 export { Card, CopyButton, Heading, Icon, Mono, Refusal, useWish } from './parts.tsx';
 export { useGo } from './gate.tsx';
 export { filled, slotsOf } from '../words/message.ts';
-export type { BooksLine, Company } from '../doors.ts';
+export type { BooksLine, Company, Entry } from '../doors.ts';

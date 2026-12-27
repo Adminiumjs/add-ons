@@ -44,6 +44,7 @@ export function ComparePage(view: OpenView & { month: string | undefined }): Rea
   const [page, setPage] = useState(1);
   const proof = useAsk(beside ? null : `proof ${company.id} ${month} ${String(page)}`, () => doors.proof(company.id, span, page));
   const undated = useAsk(beside ? `undated ${company.id} ${String(page)}` : null, () => doors.undated(company.id, page));
+  const earlier = !beside && company.compared !== null && company.compared.from === span.from && company.compared.to === span.to ? company.compared : null;
   const { busy, error, wish, clear } = useWish();
   const [seeing, setSeeing] = useState<Seeing | null>(null);
   const [note, setNote] = useState('');
@@ -88,7 +89,13 @@ export function ComparePage(view: OpenView & { month: string | undefined }): Rea
         </div>
       </Card>
       {seeing === null ? <Refusal error={error} /> : null}
-      {asked.data === undefined ? <Card><span role="status" className="bc-hidden">{t('comparing')}</span><Skeleton height={22} width="60%" /><Skeleton height={16} /><Skeleton height={16} /></Card> : null}
+      {asked.data !== undefined ? null : (
+        <>
+          {/* What it came to the last time, until it is known anew. */}
+          {earlier === null ? null : <Alert tone="info" title={earlier.say} body={`${t('comparedAt', { m: talk.month(month), d: talk.dayAt(earlier.at), t: talk.timeAt(earlier.at) })}. ${t('comparingAgain')}`} />}
+          <Card><div role="status"><b>{t('comparing')}</b><p className="bc-mut">{t('comparingMonth')}</p></div><Skeleton height={16} /><Skeleton height={16} width="60%" /></Card>
+        </>
+      )}
       {proof.data === undefined || beside ? null : (
         <>
           <Alert role="status" tone={proof.data.equal ? 'pos' : 'warn'} title={proof.data.say} {...(proof.data.undated.count === 0 ? {} : { action: <Button size="sm" onClick={() => { setPage(1); go('documents', 'compare', 'undated'); }}>{t('seeUndated')}</Button> })} />

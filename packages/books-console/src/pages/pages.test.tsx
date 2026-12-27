@@ -237,6 +237,16 @@ describe('matching', () => {
     fireEvent.blur(field);
     await waitFor(() => expect(sample.asked).toEqual([{ what: 'match', with: [{ line: 'cash', account: '1001', taxCode: null }] }]));
   });
+  it('keeps every account of somebody who types faster than it is answered', async () => {
+    const sample = open('matching', [], { kind: 'file' });
+    await screen.findByRole('textbox', { name: 'Account for Cash' });
+    for (const [name, value] of [['Cash', '1001'], ['Card', '1002'], ['Gift cards', '1003']] as const) {
+      const field = screen.getByRole('textbox', { name: `Account for ${name}` });
+      fireEvent.change(field, { target: { value } });
+      fireEvent.blur(field);
+    }
+    await waitFor(() => expect(sample.asked.map((one) => (one.with as { line: string; account: string }[])[0])).toMatchObject([{ line: 'cash', account: '1001' }, { line: 'card', account: '1002' }, { line: 'cards', account: '1003' }]));
+  });
   it('shows a day with both its sides, and sends nothing', async () => {
     const sample = open('matching', ['example']);
     await screen.findByText('How it would stand in your books');
@@ -474,5 +484,54 @@ describe('the sample', () => {
       expect(net + tax).toBe(total);
       if (money.length > 0) expect(money.reduce((sum, line) => sum + line.amount, 0)).toBe(total);
     }
+  });
+});
+
+describe('what takes its time, or cannot be shown', () => {
+  const ENTRY_GONE = async (sample: Sample): Promise<Partial<Doors>> => {
+    const view = await sample.entry('sent-13');
+    return { entry: async () => ({ ...view, sides: null }) };
+  };
+  const COMPARED = { from: '2027-05-01', to: '2027-05-31', at: new Date(2027, 5, 16, 6, 10).getTime(), equal: true, say: 'Equal: May.', counts: { differ: 0, waiting: 0, apart: 0, tried: 0, open: 0, seen: 0, undated: 0 } };
+  it('the first page takes the month’s comparison of today as it was kept, and says when that was', async () => {
+    const proof = vi.fn();
+    open('start', [], {}, { ...withCompany({}, { counts: QUIET, startDay: '2027-04-01', rules: RULES_ON, compared: COMPARED }), proof });
+    await screen.findByText('Everything is sent');
+    expect(text()).toMatch(/May( 2027)?, compared on June 16 at .*6:10.*: Equal: May\./);
+    expect(proof).not.toHaveBeenCalled();
+  });
+  it('one of yesterday is asked for once more', async () => {
+    const sample = sampleBooks();
+    const proof = vi.fn(sample.proof);
+    open('start', [], {}, { ...withCompany({}, { counts: QUIET, startDay: '2027-04-01', compared: { ...COMPARED, at: COMPARED.at - 864e5 } }), proof });
+    await waitFor(() => expect(proof).toHaveBeenCalledWith('books', { from: '2027-05-01', to: '2027-05-31' }, 1));
+    await screen.findByText(/compared on June 16/);
+  });
+  it('shows what a month came to last while it is compared anew, and why that takes long', async () => {
+    open('documents', ['compare', '2027-05'], {}, { ...withCompany({}, { startDay: '2027-04-01', compared: COMPARED }), proof: () => new Promise(() => undefined) });
+    await screen.findByText('Equal: May.');
+    expect(text()).toContain('It is being compared again now.');
+    expect(text()).toContain('In a large shop this can take half a minute.');
+  });
+  it('says why what was open before is not there yet', async () => {
+    open('start', ['company'], {}, { openings: () => new Promise(() => undefined) });
+    await screen.findByText('What was open before is being added up');
+    expect(text()).toContain('takes about 12 seconds');
+  });
+  it('says that what went cannot be shown line by line any more', async () => {
+    open('documents', ['entry', 'sent-13'], {}, await ENTRY_GONE(sampleBooks()));
+    await screen.findByText('Not line by line any more');
+    expect(screen.queryByRole('region', { name: 'What you sold' })).toBeNull();
+  });
+  it('asks nothing of a sign-in there is not', async () => {
+    const sample = sampleBooks();
+    const connection = vi.fn();
+    open('start', ['guide'], {}, { connection, state: async () => ({ ...(await sample.state()), addOns: [] }) });
+    await screen.findByText('There is no sign-in here');
+    expect(connection).not.toHaveBeenCalled();
+  });
+  it('a hold without words here is said in the server’s', async () => {
+    open('start', [], {}, withCompany({}, { hold: 'something-new', holdSay: 'The books are being moved.' }));
+    await screen.findByText(/The books are being moved\./);
   });
 });

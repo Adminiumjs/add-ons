@@ -56,6 +56,8 @@ export interface Company {
   hold: string | null;
   holdSince: number | null;
   holdAbout: string | null;
+  /** The same in the server's words. */
+  holdSay: string | null;
   holdWaits: boolean;
   trouble: string | null;
   troubleSince: number | null;
@@ -64,6 +66,14 @@ export interface Company {
   counts: Readonly<Record<ListName, number>>;
   rules: readonly Rule[];
   questions: readonly Question[];
+  /** The last comparison of a whole month that is over, as it was at that moment. */
+  compared: Compared | null;
+}
+export interface Compared extends Span {
+  at: number;
+  equal: boolean;
+  say: string;
+  counts: Readonly<Record<'differ' | 'waiting' | 'apart' | 'tried' | 'open' | 'seen' | 'undated', number>>;
 }
 export interface FileWriter {
   key: string;
@@ -78,6 +88,8 @@ export interface BooksState {
   addOns: readonly string[];
   files: readonly FileWriter[];
   company: Company | null;
+  /** Whether this person may decide here, or only look. */
+  mayDecide: boolean;
 }
 export interface Entry {
   id: string;
@@ -273,7 +285,7 @@ export interface Me {
 
 export interface Doors {
   state(): Promise<BooksState>;
-  me(): Promise<Me>;
+  me(): Promise<Omit<Me, 'manage'>>;
   companies(account: string): Promise<{ companies: readonly { id: string; name: string; country: string | null; currency: string | null }[] }>;
   open(body: { accountId: string; company: string; name: string; startDay: string } | { addOn: string; company: string; startDay: string; customer: readonly string[] }): Promise<unknown>;
   close(company: string, anyway: boolean): Promise<unknown>;
@@ -327,7 +339,6 @@ export const SERVER: Doors = {
     const said = await api.get<Bootstrap & { data?: Bootstrap }>('/api/v1/bootstrap');
     const { systemActions = [], nav } = said.data ?? said;
     return {
-      manage: systemActions.includes('books.manage'),
       connect: systemActions.includes('manifests.manage'),
       tables: (nav?.groups ?? []).flatMap((group) => group.items.flatMap((item) => (item.sourceTable == null || item.connectionId == null || item.slug === '' ? [] : [{ connectionId: item.connectionId, table: item.sourceTable, slug: item.slug }]))),
     };

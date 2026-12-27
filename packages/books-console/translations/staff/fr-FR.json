@@ -547,5 +547,14 @@
   "noOpening": "Votre comptabilité n’a besoin d’aucune somme d’ici",
   "noOpeningText": "Aucune commande n’était ouverte au soir précédant le {d}.",
   "byHand": "À la main",
-  "change": "Modifier"
+  "change": "Modifier",
+  "comparedAt": "{m}, comparé le {d} à {t}",
+  "comparingMonth": "Chaque commande du mois est passée en revue. Dans un grand commerce, cela peut prendre une demi-minute.",
+  "comparingAgain": "Une nouvelle comparaison est en cours.",
+  "openingWait": "Le total de ce qui était ouvert avant est en cours de calcul",
+  "openingWaitText": "Chaque commande d’avant le {d} est passée en revue. Dans un grand commerce, cela prend environ 12 secondes.",
+  "sidesGone": "Plus de détail ligne par ligne",
+  "sidesGoneText": "L’application indique maintenant autre chose que ce qui a été envoyé. Il ne reste donc ici que les totaux d’alors. Ce qui a été envoyé reste tel quel.",
+  "noSignIn": "Il n’y a pas de connexion ici",
+  "noSignInText": "Ce module ne se connecte nulle part et n’a donc pas besoin de guide."
 }

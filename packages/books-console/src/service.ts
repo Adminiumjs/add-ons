@@ -47,7 +47,7 @@ export interface AccountsHelp {
   /** False: something is to be said before the first file is made, and `Last` asks for it. Null: this person is not told. */
   agreed: boolean | null;
   agreeFirst: { title: string; text: string };
-  /** Drawn under the accounts, once every line has one. */
+  /** Drawn under the accounts, once a line has one. */
   Last: ReactNode;
 }
 /** What only an add-on that writes files brings along. */
