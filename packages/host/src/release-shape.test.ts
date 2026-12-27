@@ -116,6 +116,8 @@ describe('release shape: discovery', () => {
       'payments-gocardless',
       // Files a tax adviser reads in, held back until one has (below).
       'accounting-datev',
+      // The first that provides `accounting-provider@1`: held back until it is proved with the real service (below).
+      'accounting-xero',
       'personalizer',
       'shipping-dhl',
       // The second carrier: a real one, on the shop's own account, with no demo.
@@ -147,7 +149,7 @@ describe('release shape: discovery', () => {
 describe('release shape: what a release leaves out', () => {
   it('names every add-on held back, with why, and no other', () => {
     const held = found.flatMap((addOn) => (heldBack(addOn.pkg) === null ? [] : [addOn.name]));
-    expect(held).toEqual(['accounting-datev']);
+    expect(held).toEqual(['accounting-datev', 'accounting-xero']);
   });
 
   it('refuses one held back without a reason, or not private', () => {

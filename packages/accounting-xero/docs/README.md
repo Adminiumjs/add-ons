@@ -1,0 +1,80 @@
+# Your sales in Xero
+
+You keep your books in Xero. This sends what your apps sold there, by itself, each
+document once. You find it in the menu under **Accounting**. This guide is also
+there [in German](de-DE/README.md).
+
+Your books stay yours: it only adds. It never changes, voids or deletes anything
+in Xero.
+
+## Connect
+
+Only the owner of the organisation in Xero can do this.
+
+1. Open **Accounting**, choose Xero, and follow the steps there. You make an app of
+   your own at Xero and copy two addresses into it.
+   - *Who will use the app?* **Just my organisation.** It costs nothing, and it
+     stays tied to that one organisation.
+   - *What are you building?* **Web apps, portals or online dashboards.**
+2. Paste the app's **client ID** and **secret** here. Xero shows the secret once.
+3. Press **Sign in to Xero**, choose your organisation there and allow access.
+4. Back here, type the organisation's name and choose the day to begin with.
+   Nothing before that day is ever sent.
+
+Your address must begin with `https`.
+
+## The accounts
+
+Make one account in Xero for each place money lies in between: *Cash in the till*,
+*Cards on their way*, and the like.
+
+1. In Xero, under the chart of accounts, add an account of the type **Current
+   Asset**.
+2. Tick **Enable payments to this account**.
+3. Here, under **Matching**, choose it for that way of paying.
+
+A bank account is not in the list. Xero does not let a day's takings name one. When
+the money reaches your bank, enter that line in Xero as a transfer from the account
+in between. What is left on that account is what is still on its way.
+
+Each kind of sale also gets its tax rate from your list in Xero. Ask your accountant
+to look at the matching once.
+
+## What you see in Xero
+
+- **A day's takings** are one sales invoice to the customer *Daily sales*. It comes
+  to **zero** and is marked as paid: what you sold stands on top, and below it, with
+  a minus, where the money went.
+- **Invoices, payments and credit notes** have the numbers from your app. A customer
+  who is there under the same name is used as they are.
+- **Money given back** is paid out of the credit note if there is one. Without a
+  credit note, the customer owes that money again, and an invoice *Money back* says so.
+- The field **Reference** holds a word of ours. Please leave it: we find each
+  document again by it.
+
+## Good to know
+
+- **How many invoices you may approve.** The smallest subscription of Xero allows
+  only a few approved invoices a month, and each day's takings count as one. Look at
+  yours before you turn it on.
+- **A closed month** stays closed. What belongs in one waits here and asks you which
+  day it should have.
+- **A day once sent** cannot be voided in Xero, because it comes to zero. If a sale
+  of that day changes, the difference goes as a second entry.
+- **Reminders.** If Xero reminds your customers by itself, it does so for invoices
+  sent from here too. Look at *Invoice reminders* there.
+- **Numbers.** Xero takes only plain letters, digits and signs. An invoice whose
+  number holds an `Ä` or a quote mark stays here and says so.
+- **Every 60 days at least** it has to talk to Xero, or you sign in again. With the
+  switches on it does so by itself.
+
+## If something goes wrong
+
+- *Xero does not know this pair*: copy the client ID and the secret once more. A new
+  secret makes the old one useless.
+- *Invalid redirect_uri* at Xero: the second address there is not letter by letter
+  the one shown here.
+- *Your organisation is not in the list*: your user there needs the role Standard,
+  Adviser or Administrator, and the right to connect apps.
+- *You chose the wrong one*: sign in again and choose the right one. Nothing is sent
+  before you confirm the name here.

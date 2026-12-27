@@ -80,6 +80,7 @@ including the ones that name no company.
 | Bank debit payments | `packages/payments-gocardless` | `BD` | **GoCardless** | GoCardless Ltd |
 | Card readers | `packages/payments-square` | `CR` | **Square**, **Square Terminal**; a card scheme it names: **Interac** | Block, Inc.; Interac Corp. |
 | Files for DATEV | `packages/accounting-datev` | `DTV` | **DATEV** | DATEV eG |
+| Xero | `packages/accounting-xero` | `XRO` | **Xero** | Xero Limited |
 | Lead finder | `packages/lead-finder` | `LF` | **Hunter**, **OpenCorporates**; public registers it names: Companies House, the Register of France (Recherche d’entreprises), the Register of Norway (Brønnøysundregistrene) | Hunter Web Services, Inc.; OpenCorporates Ltd |
 
 Adminium and the Adminium name are marks of the Adminium project. Every add-on
@@ -1220,6 +1221,34 @@ DATEV logo, colour or typeface appears in its code, its README or its guide.
 SKR03 and SKR04 are charts of accounts DATEV publishes. The add-on holds the
 numbers of the accounts it offers or refuses, and words of its own for them. It
 does not carry a copy of a chart.
+
+---
+
+# Xero — Xero
+
+**Xero** is a trademark of Xero Limited. It is referenced **nominatively only**: to
+say which service this add-on sends to, and which words a person finds on that
+service's own pages.
+
+## Not affiliated
+This is an independent add-on. It is not made by, endorsed by, sponsored by,
+certified by or in partnership with Xero Limited, and it is not listed in Xero's own
+App Store. Each business signs in with an app it makes at Xero itself.
+
+## How the name is written
+"Xero" is used to name the service, never as part of a name of ours beyond the
+add-on's own title in the list, and never in a possessive form of the mark as a
+title. The words of its forms ("Just my organisation", "Enable payments to this
+account") are quoted so that a person finds them there.
+
+## No logo, no brand colour
+No Xero logo, colour or typeface appears in its code, its README or its guide.
+
+## Their interface
+Written from the pages Xero publishes for developers:
+<https://developer.xero.com/documentation/api/accounting/overview>. The stand-in the
+tests use is our own, about made-up companies; it calls no real service and holds no
+key.
 
 ---
 
