@@ -61,6 +61,24 @@ describe.skipIf(REPO === '' || !SAYS.customers).each(ENGINES)('a member on their
     expect(ok(await nobody.reads('offers_points_rewards')).data.map((row) => row['name'])).toEqual(['Coffee']);
   });
 
+  it('how points work is anybody’s to read while there are points, and only the settings a page needs', async () => {
+    const said = async (): Promise<Row[]> => ok(await nobody.reads('offers_settings')).data;
+    const [kept] = await k.w.rows('offers_settings');
+    const [rules, ...more] = await said();
+    expect(more).toEqual([]);
+    expect(Object.keys(rules!).sort()).toEqual(['from_name', 'id', 'points_by', 'points_each', 'points_from', 'points_months', 'points_state', 'points_terms', 'points_terms_version', 'points_warn_days']);
+    expect(rules).toMatchObject({ points_state: 'on', points_by: 'money', points_terms: 'Points are kept for 36 months.', points_terms_version: '1' });
+    expect([Number(rules!['points_each']), Number(rules!['points_from']), Number(rules!['points_months']), Number(rules!['points_warn_days'])]).toEqual([1, 0, 36, 30]);
+    // Points that are ending are still said; points that are off are nobody's to know of.
+    for (const [state, rows] of [['ending', 1], ['off', 0], ['on', 1]] as const) {
+      await k.w.set('offers_settings', kept!['id'], { points_state: state });
+      expect((await said()).map((row) => row['points_state']), state).toEqual(rows === 1 ? [state] : []);
+    }
+    // Read, and nothing else.
+    expect((await nobody.send('PATCH', `/records/offers_settings/${String(kept!['id'])}`, { values: { points_each: 99 } })).status).toBeGreaterThanOrEqual(400);
+    expect(Number((await k.w.row('offers_settings', kept!['id']))['points_each'])).toBe(1);
+  });
+
   it('swaps with no proof but their sign-in, once however often the press arrives, and undoes only their own', async () => {
     const [one, two] = [await joined(), await joined()];
     const early = await one.page.asks(press({ kind: 'swap', reward_id: coffee['id'] }));

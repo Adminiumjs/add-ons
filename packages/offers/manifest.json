@@ -8412,6 +8412,34 @@
         "name",
         "from_points"
       ]
+    },
+    {
+      "table": "settings",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "id",
+        "from_name",
+        "points_state",
+        "points_by",
+        "points_each",
+        "points_from",
+        "points_months",
+        "points_warn_days",
+        "points_terms",
+        "points_terms_version"
+      ],
+      "filters": [
+        {
+          "column": "points_state",
+          "op": "in",
+          "value": [
+            "on",
+            "ending"
+          ]
+        }
+      ]
     }
   ],
   "outbox": {

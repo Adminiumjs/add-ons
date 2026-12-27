@@ -268,6 +268,15 @@ mail goes a month before.
   its grants and never writes `points_actions`, which is for this add-on's own
   screens. `points-join` also takes over a balance from before (`kept`, `ever`).
 
+**What an app's own pages show** comes from Offers itself, on the app's key:
+`settings` answers one row while points are on or ending (the name, by money or
+by order, how many, from which sum, after how many months they end, how many
+days before that somebody is told, and the terms), and none while they are off.
+Somebody can join while `points_state` is `on` and `points_terms_version` is
+filled. It has been there since 1.0.60: on an install that switched Offers on
+before, whoever updates has to allow the new read, so an app that keeps a copy
+of the row keeps it as its second answer.
+
 **What a refund does.** The points of an order are always the rate on what is
 still paid of it. Where they are spent already, rewards nobody used are undone,
 the newest first. What is still missing leaves the member below nothing: the

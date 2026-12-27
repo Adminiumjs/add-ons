@@ -41,8 +41,8 @@ const points = m.publicAccess.slice(4);
 const entryOf = (table: string): Entry => points.find((entry) => entry.table === table)!;
 
 describe('what Offers answers to the public', () => {
-  it('is two doors on gift cards, two reads of what a person holds, and a member\'s own points, and nothing else: no code, card row or use is public', () => {
-    expect(m.publicAccess.map((entry) => `${entry.table} ${entry.key ?? "the app's key"} ${entry.methods.join(',')}`)).toEqual(["gift_cards the app's key GET", 'gift_cards offers-link GET', "vouchers the app's key GET", "gift_cards the app's key GET", "points_actions the app's key POST", "points_members the app's key GET", "points_lots the app's key GET", "points_entries the app's key GET", "points_rewards the app's key GET", "points_levels the app's key GET"]);
+  it('is two doors on gift cards, two reads of what a person holds, and a member\'s own points, how points work, and nothing else: no code, card row or use is public', () => {
+    expect(m.publicAccess.map((entry) => `${entry.table} ${entry.key ?? "the app's key"} ${entry.methods.join(',')}`)).toEqual(["gift_cards the app's key GET", 'gift_cards offers-link GET', "vouchers the app's key GET", "gift_cards the app's key GET", "points_actions the app's key POST", "points_members the app's key GET", "points_lots the app's key GET", "points_entries the app's key GET", "points_rewards the app's key GET", "points_levels the app's key GET", "settings the app's key GET"]);
     expect(m.publicKeys).toEqual({ 'offers-link': {} });
   });
 
@@ -114,6 +114,17 @@ describe('what Offers answers to the public', () => {
     for (const entry of points) for (const never of ['email', 'mobile', 'address_too', 'member_key', 'by', 'joined_by', 'reason', 'many_on', 'base', 'source_row', 'source_table']) expect(entry.select, `${entry.table}.${never}`).not.toContain(never);
     expect(entryOf('points_rewards').filters).toEqual([{ column: 'active', op: 'eq', value: true }]);
     for (const table of ['points_rewards', 'points_levels']) expect(entryOf(table).level, table).toBeUndefined();
+  });
+
+  it('how points work is the same for anybody, and nothing else of the settings is said', () => {
+    const rules = entryOf('settings');
+    expect(rules.level).toBeUndefined();
+    expect(rules.select).toEqual(['id', 'from_name', 'points_state', 'points_by', 'points_each', 'points_from', 'points_months', 'points_warn_days', 'points_terms', 'points_terms_version']);
+    // While there are no points, there is no row to read.
+    expect(rules.filters).toEqual([{ column: 'points_state', op: 'in', value: ['on', 'ending'] }]);
+    const kept = (manifest.requiredSchema.tables as unknown as { ref: string; columns: { ref: string }[] }[]).find((table) => table.ref === 'settings')!.columns.map((column) => column.ref);
+    // A column added to the settings later stays inside until it is put on one of the two lists.
+    expect(kept.filter((column) => !rules.select.includes(column))).toEqual(['combine_default', 'card_expiry_months', 'card_reminder_days', 'card_min', 'card_max', 'pack_expiry_months', 'pack_low_mail', 'pack_low_uses', 'pack_ends_mail', 'pack_ends_days', 'tax_later', 'cards_paused', 'points_months_before', 'points_months_since', 'points_since', 'points_programme', 'address_lines', 'tax_name', 'tax_number', 'foot_from']);
   });
 
   it('neither door writes, lists or filters', () => {
