@@ -55,9 +55,9 @@ die Zuordnung einmal von Ihrer Buchhaltung ansehen.
 
 ## Gut zu wissen
 
-- **Wie viele Rechnungen Sie freigeben dürfen.** Das kleinste Paket von Xero erlaubt nur
-  wenige freigegebene Rechnungen im Monat, und jeder Tag zählt als eine. Sehen Sie nach,
-  bevor Sie es einschalten.
+- **Wie viele Rechnungen Sie freigeben dürfen.** Das kleinste Paket von Xero gibt nur
+  **20 Rechnungen im Monat** frei, und jeder Tag einer App zählt als eine. Sehen Sie nach,
+  bevor Sie einen Schalter umlegen.
 - **Ein abgeschlossener Monat** bleibt abgeschlossen. Was hineingehört, wartet hier und
   fragt Sie nach dem Tag.
 - **Ein gesendeter Tag** lässt sich in Xero nicht stornieren, weil er null ergibt. Ändert

@@ -54,9 +54,9 @@ to look at the matching once.
 
 ## Good to know
 
-- **How many invoices you may approve.** The smallest subscription of Xero allows
-  only a few approved invoices a month, and each day's takings count as one. Look at
-  yours before you turn it on.
+- **How many invoices you may approve.** The smallest subscription of Xero approves
+  only **20 invoices a month**, and each day of an app counts as one. Look at yours
+  before you turn a switch on.
 - **A closed month** stays closed. What belongs in one waits here and asks you which
   day it should have.
 - **A day once sent** cannot be voided in Xero, because it comes to zero. If a sale
