@@ -1,0 +1,320 @@
+/**
+ * WHAT THE SCREENS ASK FOR. One function for each question or wish, and one
+ * place that knows the addresses. The sample answers the same questions from
+ * memory (`sample/`), so a screen can be shown with no server behind it.
+ *
+ * Amounts are whole minor units, as the server says them: nothing here or in
+ * a screen adds two of them up.
+ */
+import { createContext, useContext } from 'react';
+
+import { api } from './kit.ts';
+
+export type Gear = 'off' | 'first' | 'self';
+export type ListName = 'waiting' | 'needs-you' | 'on-its-way' | 'sent' | 'changed' | 'left-out';
+export interface Words {
+  key: string;
+  app: string | null;
+}
+export interface Account {
+  id: string;
+  key: string;
+  name: string;
+  address: string | null;
+  signedIn: boolean;
+}
+export interface Rule {
+  rule: string;
+  words: Words;
+  gear: Gear;
+  sinceDay: string | null;
+  /** The questions that keep it off. */
+  waits: readonly string[];
+}
+export interface Question {
+  question: string;
+  words: Words;
+  options: readonly string[];
+  about: string | null;
+  answer: string | null;
+  needed: string | null;
+  saidBy: string | null;
+  saidAt: number | null;
+}
+export interface Company {
+  id: string;
+  name: string;
+  open: boolean;
+  accountId: string | null;
+  byFile: boolean;
+  customer: readonly string[];
+  startDay: string;
+  hold: string | null;
+  holdSince: number | null;
+  holdAbout: string | null;
+  holdWaits: boolean;
+  trouble: string | null;
+  troubleSince: number | null;
+  last: { kind: string; number: string; day: string; sentAt: number | null } | null;
+  lookedAt: number | null;
+  counts: Readonly<Record<ListName, number>>;
+  rules: readonly Rule[];
+  questions: readonly Question[];
+}
+export interface FileWriter {
+  key: string;
+  name: string;
+  company: { id: string; name: string } | null;
+  problems: readonly { setting: string; code: string }[];
+  customer: readonly string[];
+}
+export interface BooksState {
+  server: { address: string | null; name: string };
+  accounts: readonly Account[];
+  addOns: readonly string[];
+  files: readonly FileWriter[];
+  company: Company | null;
+}
+export interface Entry {
+  id: string;
+  kind: string;
+  number: string;
+  day: string;
+  asDay: string | null;
+  currency: string;
+  total: number;
+  tax: number | null;
+  state: 'prepared' | 'approved' | 'looking' | 'putting' | 'unsure' | 'sent' | 'needs-you' | 'closed-month' | 'left-out';
+  code: string | null;
+  part: string | null;
+  ref: string | null;
+  there: boolean;
+  unknown: boolean;
+  how: 'put' | 'found' | 'hand' | 'file' | null;
+  sentAt: number | null;
+  drift: string | null;
+  reason: string | null;
+  updatedAt: number;
+  say: string | null;
+}
+export interface RowRef {
+  connectionId: string;
+  tableName: string;
+  rowKey: string;
+}
+export interface BooksDocument {
+  number: string;
+  day: string;
+  due: string | null;
+  currency: string;
+  decimals: number;
+  party: string | null;
+  lines: readonly { text: string; account: string; taxCode: string | null; net: number; tax: number }[];
+  money: readonly { account: string; amount: number }[];
+  net: number;
+  tax: number;
+  total: number;
+}
+export interface About {
+  number: string;
+  day: string;
+  currency: string;
+  total: number;
+  tax: number | null;
+}
+export type RightNow =
+  | { ok: true; seen: string; about: About; document: BooksDocument | null; never: string | null; lookOnly: boolean }
+  | { ok: false; why: 'stuck' | 'gone' | 'off' | 'later'; seen: string | null; about: About | null; code: string | null; part: string | null; ref: string | null; rows: readonly (RowRef & { label: string })[]; say: string | null };
+export interface EntryView {
+  entry: Entry;
+  approvedBy: string | null;
+  settledBy: string | null;
+  rows: readonly (RowRef & { aspect: string })[];
+  now: RightNow | null;
+}
+export interface BooksLine {
+  line: string;
+  group: string;
+  taxed: boolean;
+  rateBp: number | null;
+  words: Words;
+  account: string | null;
+  taxCode: string | null;
+}
+export interface BooksLists {
+  accounts: readonly { id: string; code: string | null; name: string; use: string; active: boolean }[];
+  taxCodes: readonly { id: string; name: string; rateBp: number | null; active: boolean }[];
+}
+export type Figures = Readonly<Record<string, number | readonly number[]>>;
+export interface ProvedRow extends RowRef {
+  label: string;
+  currency: string;
+  figures: Figures;
+  why: string;
+  entry: string | null;
+  day: string | null;
+  seen: string;
+  say: string;
+}
+export interface SeenRow extends ProvedRow {
+  id: string;
+  by: string;
+  at: number;
+  note: string | null;
+}
+export interface Whole {
+  count: number;
+  sums: readonly { currency: string; figures: Figures }[];
+}
+export type ProofList = 'differ' | 'waiting' | 'apart' | 'tried' | 'open' | 'seen' | 'real';
+export interface ProofApp extends Readonly<Record<'differ' | 'waiting' | 'apart' | 'tried' | 'open', readonly ProvedRow[]>>, Readonly<Record<'seen' | 'real', readonly SeenRow[]>> {
+  place: string;
+  app: string;
+  of: 'days' | 'invoices';
+  currency: string | null;
+  orders: number;
+  equal: boolean;
+  whole: Readonly<Record<ProofList, Whole>>;
+}
+export interface Proof {
+  equal: boolean;
+  say: string;
+  apps: readonly ProofApp[];
+  undated: { count: number; seen: number; more: boolean };
+}
+export interface UndatedApp {
+  place: string;
+  app: string;
+  of: 'days' | 'invoices';
+  rows: readonly ProvedRow[];
+  seen: readonly SeenRow[];
+  real: readonly SeenRow[];
+  whole: Readonly<Record<'rows' | 'seen' | 'real', Whole>>;
+  more: boolean;
+}
+export interface BooksFile {
+  id: string;
+  name: string;
+  from: string;
+  to: string;
+  kinds: readonly string[];
+  part: number;
+  lines: number;
+  madeAt: number;
+  handedAt: number | null;
+}
+/** The add-on's own app at the service: what is saved, and where the sign-in comes back to. Never the secret. */
+export interface Connection {
+  registered: boolean;
+  clientId: string | null;
+  redirectUri: string | null;
+  reach: string;
+  install: 'not-set-up' | 'cannot-read-keys' | 'secret-refused' | 'ready';
+}
+export interface Span {
+  from: string;
+  to: string;
+}
+/** What this person may do, and the pages of the apps' own rows. */
+export interface Me {
+  manage: boolean;
+  connect: boolean;
+  tables: readonly { connectionId: string; table: string; slug: string }[];
+}
+
+export interface Doors {
+  state(): Promise<BooksState>;
+  me(): Promise<Me>;
+  companies(account: string): Promise<{ companies: readonly { id: string; name: string; country: string | null; currency: string | null }[] }>;
+  open(body: { accountId: string; company: string; name: string; startDay: string } | { addOn: string; company: string; startDay: string; customer: readonly string[] }): Promise<unknown>;
+  close(company: string, anyway: boolean): Promise<unknown>;
+  startOn(company: string, startDay: string): Promise<unknown>;
+  pause(company: string): Promise<unknown>;
+  goOn(company: string, hold: string): Promise<unknown>;
+  lists(company: string): Promise<BooksLists>;
+  lines(company: string): Promise<{ lines: readonly BooksLine[] }>;
+  match(company: string, lines: readonly { line: string; account: string | null; taxCode: string | null }[]): Promise<unknown>;
+  turn(company: string, rule: string, gear: Gear): Promise<unknown>;
+  answer(company: string, question: string, answer: string, about: string | null): Promise<unknown>;
+  entries(company: string, list: ListName, after?: string): Promise<{ entries: readonly Entry[]; after: string | null }>;
+  entry(id: string, asDay?: string): Promise<EntryView>;
+  send(id: string, seen: string, asDay?: string): Promise<unknown>;
+  leaveOut(id: string, reason: string): Promise<unknown>;
+  without(id: string, rows: readonly RowRef[], reason: string): Promise<unknown>;
+  act(id: string, what: 'put-back' | 'real-sale' | 'same' | 'look-again'): Promise<unknown>;
+  proof(company: string, span: Span, page: number): Promise<Proof>;
+  undated(company: string, page: number): Promise<{ apps: readonly UndatedApp[] }>;
+  seenTo(company: string, span: Span | null, rows: readonly (RowRef & { seen: string })[], note: string | null): Promise<{ kept: number }>;
+  notSeen(company: string, ids: readonly string[]): Promise<unknown>;
+  files(company: string): Promise<{ files: readonly BooksFile[] }>;
+  makeFiles(company: string, month: string, anyway: boolean): Promise<{ files: readonly string[]; left: number; undated: number }>;
+  fileUrl(id: string): string;
+  handed(id: string): Promise<unknown>;
+  connection(key: string): Promise<Connection>;
+  saveApp(key: string, pair: { clientId: string; clientSecret: string }): Promise<{ known: boolean }>;
+  /** The address of the service's own sign-in. */
+  signIn(key: string): Promise<{ url: string }>;
+}
+
+const BOOKS = '/api/v1/books';
+const at = (path: string, ...parts: readonly string[]): string => `${BOOKS}/${[path, ...parts.map(encodeURIComponent)].join('/')}`;
+const asked = (values: Readonly<Record<string, string | number | undefined>>): string => {
+  const query = new URLSearchParams(Object.entries(values).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])));
+  return query.size === 0 ? '' : `?${query.toString()}`;
+};
+
+interface Bootstrap {
+  systemActions?: readonly string[];
+  nav?: { groups?: readonly { items: readonly { slug: string; connectionId?: string | null; sourceTable?: string | null }[] }[] };
+}
+
+export const SERVER: Doors = {
+  state: () => api.get(BOOKS),
+  me: async () => {
+    const said = await api.get<Bootstrap & { data?: Bootstrap }>('/api/v1/bootstrap');
+    const { systemActions = [], nav } = said.data ?? said;
+    return {
+      manage: systemActions.includes('books.manage'),
+      connect: systemActions.includes('manifests.manage'),
+      tables: (nav?.groups ?? []).flatMap((group) => group.items.flatMap((item) => (item.sourceTable == null || item.connectionId == null || item.slug === '' ? [] : [{ connectionId: item.connectionId, table: item.sourceTable, slug: item.slug }]))),
+    };
+  },
+  companies: (account) => api.get(at('accounts', account, 'companies')),
+  open: (body) => api.post(at('company'), body),
+  close: (company, anyway) => api.post(at('company', company, 'close'), { anyway }),
+  startOn: (company, startDay) => api.put(at('company', company, 'start-day'), { startDay }),
+  pause: (company) => api.post(at('company', company, 'pause'), {}),
+  goOn: (company, hold) => api.post(at('company', company, 'go-on'), { hold }),
+  lists: (company) => api.get(at('company', company, 'lists')),
+  lines: (company) => api.get(at('company', company, 'lines')),
+  match: (company, lines) => api.put(at('company', company, 'lines'), { lines }),
+  turn: (company, rule, gear) => api.put(at('company', company, 'switches', rule), { gear }),
+  answer: (company, question, answer, about) => api.put(at('company', company, 'answers', question), { answer, about }),
+  entries: (company, list, after) => api.get(`${at('company', company, 'entries')}${asked({ list, after })}`),
+  entry: (id, asDay) => api.get(`${at('entries', id)}${asked({ asDay })}`),
+  send: (id, seen, asDay) => api.post(at('entries', id, 'send'), { seen, ...(asDay === undefined ? {} : { asDay }) }),
+  leaveOut: (id, reason) => api.post(at('entries', id, 'leave-out'), { reason }),
+  without: (id, rows, reason) => api.post(at('entries', id, 'without'), { rows: rows.map(({ connectionId, tableName, rowKey }) => ({ connectionId, tableName, rowKey })), reason }),
+  act: (id, what) => api.post(at('entries', id, what), {}),
+  proof: (company, span, page) => api.get(`${at('company', company, 'proof')}${asked({ ...span, page })}`),
+  undated: (company, page) => api.get(`${at('company', company, 'undated')}${asked({ page })}`),
+  seenTo: (company, span, rows, note) => api.post(at('company', company, 'seen'), { span, rows: rows.map(({ connectionId, tableName, rowKey, seen }) => ({ connectionId, tableName, rowKey, seen })), note }),
+  notSeen: (company, ids) => api.post(at('company', company, 'not-seen'), { ids }),
+  files: (company) => api.get(at('company', company, 'files')),
+  makeFiles: (company, month, anyway) => api.post(at('company', company, 'files'), { month, anyway }),
+  fileUrl: (id) => at('files', id),
+  handed: (id) => api.post(at('files', id, 'handed'), {}),
+  connection: (key) => api.get(`/api/v1/add-ons/${encodeURIComponent(key)}/connect/accounts`),
+  saveApp: async (key, pair) => {
+    const connect = `/api/v1/add-ons/${encodeURIComponent(key)}/connect`;
+    // Asked first: a mistyped secret never takes the place of one that works.
+    const { result } = await api.post<{ result: string }>(`${connect}/check`, { grant: 'pair', ...pair });
+    if (result === 'refused' || result === 'expired') return { known: false };
+    await api.put(`${connect}/app`, pair);
+    return { known: true };
+  },
+  signIn: (key) => api.post(`/api/v1/add-ons/${encodeURIComponent(key)}/connect/accounts/link`, {}),
+};
+
+export const DoorsContext = createContext<Doors>(SERVER);
+export const useDoors = (): Doors => useContext(DoorsContext);

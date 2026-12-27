@@ -1,0 +1,214 @@
+/** ONE DOCUMENT: both its sides, whether it is in the books, what is wrong with it, and what a person can do. */
+import { useState, type ReactNode } from 'react';
+
+import { useAsk, useAskAll } from '../ask.ts';
+import { useDoors, type EntryView } from '../doors.ts';
+import { Alert, Button, Input, RadioCard, RadioGroup, useNavigate } from '../kit.ts';
+import { recordPath, rowsIn, wishesOf, type Wish } from '../model.ts';
+import { Loading, NoView, Page, ReadOnly, pathOf, useGo, type OpenView } from '../parts/gate.tsx';
+import { Ask, Card, CopyButton, Facts, Heading, Icon, Money, Mono, Name, Refusal, StateChip, useWish } from '../parts/parts.tsx';
+import { Sides } from '../parts/sides.tsx';
+import { useTalk } from '../parts/talk.tsx';
+import { whatIs, whatText } from '../parts/words-of.tsx';
+import type { WordKey } from '../words/index.ts';
+
+const YES: Readonly<Record<Wish, WordKey>> = { send: 'send', 'send-today': 'bookToday', without: 'withoutThese', 'real-sale': 'realSale', 'put-back': 'putBack', same: 'itIsSame', 'look-again': 'lookAgain', 'leave-out': 'leaveOut', 'by-hand': 'didByHand', match: 'toMatching' };
+
+export function EntryPage(view: OpenView & { id: string }): ReactNode {
+  const { service, company, me, id } = view;
+  const talk = useTalk();
+  const { t } = talk;
+  const doors = useDoors();
+  const go = useGo(service);
+  const navigate = useNavigate();
+  const askAll = useAskAll();
+  const found = useAsk(`entry ${id}`, () => doors.entry(id));
+  const { busy, error, wish, clear } = useWish();
+  const [asking, setAsking] = useState<'leave-out' | 'without' | 'send-today' | null>(null);
+  const back = pathOf(service.key, 'documents');
+  if (found.data === undefined) return found.error === undefined ? <Loading title={t('document')} back={back} /> : <NoView title={t('document')} error={found.error} again={found.again} back={back} />;
+  const { entry, now, rows } = found.data;
+  const may = me.manage && company.open;
+  const wishes = may ? wishesOf(found.data) : [];
+  const document = now?.ok === true ? now.document : null;
+  const problem = ['needs-you', 'closed-month'].includes(entry.state) || (entry.state === 'prepared' && now?.ok === false);
+  const blamed = now?.ok === false ? now.rows : [];
+  const act = async (name: string, what: () => Promise<unknown>): Promise<boolean> => {
+    const went = await wish(name, what);
+    // Refused or not, what stands here may be another by now.
+    await askAll();
+    if (went) setAsking(null);
+    return went;
+  };
+  const press = (one: Wish): void => {
+    clear();
+    if (one === 'leave-out' || one === 'without' || one === 'send-today') return setAsking(one);
+    if (one === 'match') return go('matching');
+    void act(one, () => (one === 'send' && now?.ok === true ? doors.send(entry.id, now.seen) : one === 'by-hand' ? doors.leaveOut(entry.id, t('byHandReason')) : doors.act(entry.id, one as 'same')));
+  };
+  const buttons = (of: readonly Wish[]): ReactNode => of.map((one, index) => (
+    <Button key={one} variant={one === 'leave-out' ? 'ghost' : index === 0 ? 'primary' : 'secondary'} loading={busy === one} onClick={() => press(one)}>{t(YES[one])}</Button>
+  ));
+  const open = (row: (typeof blamed)[number]): ReactNode => {
+    const to = recordPath(me.tables, row);
+    return to === null ? null : <Button key={`${row.tableName} ${row.rowKey}`} onClick={() => void navigate({ to })}>{t('openRecord', { n: row.label })}</Button>;
+  };
+  const checkAgain = <Button loading={busy === 'again'} onClick={() => void act('again', () => Promise.resolve())}>{t('checkAgain')}</Button>;
+  const title = entry.state === 'sent' ? t('inYourBooks') : problem ? t('markNeeds') : entry.state === 'prepared' ? t('lookFirst') : t('document');
+
+  return (
+    <Page title={title} sub={whatText(entry, talk)} back={back}>
+      <ReadOnly me={me} />
+      {problem ? null : (
+        <section className="bc-card bc-row bc-wrap" style={{ padding: '18px 20px', gap: '14px 18px' }}>
+          <div className="bc-wide">
+            <div className="bc-row bc-wrap" style={{ gap: 10 }}><h2 className="bc-mid">{entry.kind === 'takings' ? t('weekdayDay', { w: talk.weekday(entry.day), d: talk.day(entry.day) }) : whatIs(entry, talk)}</h2><StateChip entry={entry} /></div>
+            <p className="bc-mut">{talk.say('numberIs', { k: <Mono>{entry.number}</Mono> })}{document?.party == null ? null : <> · <Name>{document.party}</Name></>}</p>
+          </div>
+          {wishes.length === 0 ? null : <div className="bc-row bc-wrap bc-acts" style={{ gap: 8, flexDirection: 'row-reverse' }}>{buttons(wishes)}</div>}
+        </section>
+      )}
+      {asking === null ? <Refusal error={error} /> : null}
+      {problem ? (
+        <div className="bc-aside">
+          <Card>
+            <h2 className="bc-mid">{talk.say('notInBooks', { w: whatIs(entry, talk) })}</h2>
+            <dl style={{ display: 'grid', gap: 12, fontSize: 14 }}>
+              <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatIsWrong')}</dt><dd>{(now?.ok === false ? now.say : null) ?? (now?.ok === false && now.why === 'later' ? t('appLater') : entry.say)}</dd></div>
+              <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatItDoes')}</dt><dd>{talk.say(entry.kind === 'takings' ? 'wholeDayOut' : entry.kind === 'invoice' ? 'invoiceOut' : 'entryOut', { e: <Money minor={entry.total} currency={entry.currency} strong /> })}</dd></div>
+            </dl>
+            {may ? (
+              <>
+                <div className="bc-row bc-wrap bc-acts" style={{ gap: 8 }}>
+                  {buttons(wishes.filter((one) => one !== 'leave-out'))}
+                  {blamed.map(open)}
+                  {checkAgain}
+                  {buttons(wishes.filter((one) => one === 'leave-out'))}
+                </div>
+                {now?.ok === true && entry.state === 'needs-you' && wishes.includes('send') ? <p className="bc-mut">{t('rightNow')}</p> : blamed.length > 0 ? <p className="bc-mut">{t('foundIt')}</p> : null}
+              </>
+            ) : null}
+          </Card>
+          <Card>
+            <Heading title={whatIs(entry, talk)} />
+            <Facts
+              facts={[
+                [t('number'), <Mono key="n">{entry.number}</Mono>],
+                ...(document?.party == null ? [] : [[t('customer'), <Name key="p">{document.party}</Name>] as const]),
+                [t('day'), talk.day(entry.day)],
+                ...(entry.tax === null ? [] : [[t('tax'), <Money key="t" minor={entry.tax} currency={entry.currency} />] as const]),
+                [t('total'), <Money key="s" minor={entry.total} currency={entry.currency} />],
+                [t('inYourBooksShort'), t(entry.there ? 'thereOther' : entry.unknown ? 'nobodyKnows' : 'no')],
+              ]}
+            />
+            {blamed.length === 0 ? null : <div className="bc-over" style={{ paddingTop: 10 }}><b>{t('notComplete')}</b><ul style={{ display: 'grid', gap: 4, marginTop: 6 }}>{blamed.map((row) => <li key={`${row.tableName} ${row.rowKey}`}><Mono>{row.label}</Mono></li>)}</ul></div>}
+          </Card>
+        </div>
+      ) : null}
+      <About view={found.data} service={service.name} />
+      {document === null ? null : <Sides document={document} company={company} service={service} />}
+      {document !== null && !problem ? <Card><Heading title={t('checkedTitle')} /><ul style={{ display: 'grid', gap: 6 }}>{(document.money.length > 0 && document.lines.length > 0 ? (['checkSides', 'checkPayments', 'checkAccounts'] as const) : (['checkSums', 'checkAccounts'] as const)).map((key) => <li key={key} className="bc-row bc-top" style={{ gap: 10 }}><Icon name="check" size={17} className="bc-ink-pos" style={{ marginTop: 1 }} /><span>{t(key)}</span></li>)}</ul><p className="bc-mut">{entry.kind === 'takings' ? t('taxByTicket') : null}</p></Card> : null}
+      <Records rows={rowsIn(rows)} tables={me.tables} kind={entry.kind} />
+      <History view={found.data} />
+      {asking === 'leave-out' ? <LeaveOut view={found.data} busy={busy === 'leave-out'} error={error} onClose={() => setAsking(null)} onYes={(reason) => void act('leave-out', () => doors.leaveOut(entry.id, reason))} /> : null}
+      {asking === 'without' ? (
+        <Ask title={t('withoutAsk', { d: talk.day(entry.day), n: new Intl.ListFormat(talk.tag).format(blamed.map((one) => one.label)) })} icon="circle-minus" yes={t('withoutThese')} busy={busy === 'without'} error={error} onClose={() => setAsking(null)} onYes={() => void act('without', () => doors.without(entry.id, blamed, t('withoutReason')))}>
+          <Facts facts={[[t('wholeDay'), <Money key="d" minor={entry.total} currency={entry.currency} />], ...blamed.map((one) => [<Mono key="n">{one.label}</Mono>, t('staysOut')] as const)]} />
+          <p className="bc-mut">{t('withoutText')}</p>
+        </Ask>
+      ) : null}
+      {asking === 'send-today' ? <Today entry={found.data} onClose={() => setAsking(null)} send={(seen, day) => act('send-today', () => doors.send(entry.id, seen, day))} busy={busy === 'send-today'} error={error} /> : null}
+    </Page>
+  );
+}
+
+/** What stands above a document that needs nothing: where it is, and that it never goes twice. */
+function About({ view, service }: { view: EntryView; service: string }): ReactNode {
+  const talk = useTalk();
+  const { t } = talk;
+  const { entry } = view;
+  if (entry.state === 'sent') {
+    if (entry.drift !== null) {
+      const words: Readonly<Record<string, WordKey>> = { changed: 'driftChanged', void: 'driftVoid', gone: 'driftGone', twice: 'driftTwice', app: 'driftApp' };
+      return <Alert tone="warn" title={t(words[entry.drift] ?? 'driftChanged', { s: service })} body={t(entry.drift === 'app' ? 'driftAppText' : 'driftText')} />;
+    }
+    const at = entry.sentAt === null ? null : { d: talk.dayAt(entry.sentAt), t: talk.timeAt(entry.sentAt), s: service };
+    return <Alert tone="pos" title={at === null ? t('inYourBooks') : t(entry.how === 'file' ? 'inFileSince' : 'hasItSince', at)} body={t(entry.how === 'hand' ? 'saidByHand' : entry.how === 'found' ? 'wasThere' : 'neverTwice')} />;
+  }
+  if (entry.state === 'left-out') return <Alert tone="info" title={entry.reason === null ? t('markOut') : t('leftOutBy', { n: view.settledBy ?? t('somebody') })} body={<>{entry.reason === null ? null : <>{t('reasonIs', { r: entry.reason })} </>}{entry.say}</>} />;
+  if (entry.state === 'unsure') return <Alert role="status" tone="warn" title={t('notKnownYet')} body={t('notKnownYetText', { s: service })} />;
+  if (['approved', 'looking', 'putting'].includes(entry.state)) return <Alert role="status" tone="info" title={t('weAreSending')} body={t('weAreSendingText', { s: service })} />;
+  return null;
+}
+
+/** The rows it is made of, one press from their own page where this person has one. */
+function Records({ rows, tables, kind }: { rows: readonly { connectionId: string; tableName: string; rowKey: string }[]; tables: OpenView['me']['tables']; kind: string }): ReactNode {
+  const { t } = useTalk();
+  if (rows.length === 0) return null;
+  return (
+    <Card>
+      <details>
+        <summary>{t(kind === 'takings' ? 'rowsInDay' : 'rowsIn', { n: rows.length })}</summary>
+        <ul style={{ display: 'grid', gap: 6, marginTop: 10 }}>
+          {rows.map((row) => <Record key={`${row.tableName} ${row.rowKey}`} row={row} to={recordPath(tables, row)} />)}
+        </ul>
+      </details>
+    </Card>
+  );
+}
+function Record({ row, to }: { row: { tableName: string; rowKey: string }; to: string | null }): ReactNode {
+  const navigate = useNavigate();
+  const name = <Mono>{`${row.tableName.slice(row.tableName.lastIndexOf('.') + 1)} ${row.rowKey}`}</Mono>;
+  return <li>{to === null ? name : <button type="button" className="bc-link" onClick={() => void navigate({ to })}>{name}</button>}</li>;
+}
+
+/** Who did what with it, as far as it is written down. */
+function History({ view }: { view: EntryView }): ReactNode {
+  const talk = useTalk();
+  const { t } = talk;
+  const { entry, approvedBy, settledBy } = view;
+  const at = (moment: number): string => t('at', { d: talk.dayAt(moment), t: talk.timeAt(moment) });
+  const facts: (readonly [ReactNode, ReactNode])[] = [
+    ...(approvedBy === null ? [] : [[t('saidYes'), <Name key="a">{approvedBy}</Name>] as const]),
+    ...(settledBy === null ? [] : [[t('decided'), <Name key="b">{settledBy}</Name>] as const]),
+    ...(entry.reason === null ? [] : [[t('reason'), entry.reason] as const]),
+    ...(entry.sentAt === null ? [] : [[t(entry.how === 'file' ? 'writtenIntoFile' : 'markSent'), at(entry.sentAt)] as const]),
+    ...(entry.asDay === null ? [] : [[t('bookedOn'), talk.day(entry.asDay)] as const]),
+    [t('lastChange'), at(entry.updatedAt)],
+  ];
+  return <Card><Heading title={t('history')} action={<CopyButton label={t('copyNumber')} text={entry.number} />} /><Facts facts={facts} /></Card>;
+}
+
+function LeaveOut({ view, busy, error, onYes, onClose }: { view: EntryView; busy: boolean; error: unknown; onYes: (reason: string) => void; onClose: () => void }): ReactNode {
+  const talk = useTalk();
+  const { t } = talk;
+  const [why, setWhy] = useState('hand');
+  const [own, setOwn] = useState('');
+  const reason = why === 'hand' ? t('byHandReason') : why === 'not' ? t('notTheseReason') : own.trim();
+  return (
+    <Ask title={t('leaveOutAsk', { w: whatText(view.entry, talk) })} icon="circle-minus" yes={t('leaveOut')} busy={busy} off={reason === ''} error={error} onYes={() => onYes(reason)} onClose={onClose}>
+      <p style={{ fontSize: 14 }}>{talk.say('leaveOutText', { e: <Money minor={view.entry.total} currency={view.entry.currency} strong /> })}</p>
+      <RadioGroup value={why} onValueChange={setWhy} aria-label={t('why')}>
+        <RadioCard value="hand" title={t('byHandReason')} />
+        <RadioCard value="not" title={t('notTheseReason')} />
+        <RadioCard value="own" title={t('otherReason')} />
+      </RadioGroup>
+      {why === 'own' ? <Input label={t('reason')} value={own} maxLength={500} onChange={(event) => setOwn(event.target.value)} /> : null}
+    </Ask>
+  );
+}
+
+/** Its month is closed in the books: it goes on today instead, once the person has seen what that is. */
+function Today({ entry: { entry }, send, busy, error, onClose }: { entry: EntryView; send: (seen: string, day: string) => Promise<boolean>; busy: boolean; error: unknown; onClose: () => void }): ReactNode {
+  const talk = useTalk();
+  const { t, today } = talk;
+  const doors = useDoors();
+  const found = useAsk(`entry ${entry.id} ${today}`, () => doors.entry(entry.id, today));
+  const now = found.data?.now;
+  return (
+    <Ask title={t('todayAsk', { d: talk.day(today) })} icon="lock" yes={t('bookToday')} busy={busy || (found.data === undefined && found.error === undefined)} off={now?.ok !== true} error={error ?? found.error} onYes={() => (now?.ok === true ? void send(now.seen, today) : undefined)} onClose={onClose}>
+      <p style={{ fontSize: 14 }}>{t('todayText', { m: talk.month(entry.day.slice(0, 7)) })}</p>
+      {now?.ok === true ? <Facts facts={[[whatIs(entry, talk), <Money key="t" minor={now.about.total} currency={now.about.currency} strong />], [t('bookedOn'), talk.day(now.about.day)]]} /> : now?.ok === false && now.say !== null ? <p>{now.say}</p> : null}
+    </Ask>
+  );
+}
