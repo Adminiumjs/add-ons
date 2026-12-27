@@ -91,7 +91,7 @@ export type BooksPage = 'start' | 'documents' | 'matching' | 'switches' | 'files
 export const CHOICES = [
   { key: 'accounting-xero', name: 'Xero', kind: 'service', who: 'xeroWho', what: 'xeroApp', time: 'about10' },
   { key: 'accounting-datev', name: 'DATEV', kind: 'file', who: 'datevWho', what: 'datevNeeds', time: 'about5' },
-  { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', who: 'quickbooksWho', what: 'quickbooksApp', time: 'about20' },
+  { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', who: 'quickbooksWho', what: 'quickbooksApp', time: 'aboutHour' },
 ] as const satisfies readonly { key: string; name: string; kind: BooksKind; who: WordKey; what: WordKey; time: WordKey }[];
 
 /** Xero's own pages, as they were on 27 December 2026. */
@@ -118,18 +118,27 @@ export const XERO_GUIDE: BooksGuide = {
   walked: null,
 };
 
-/** Intuit's own pages, as its help describes them. */
+/** Intuit's own pages, as its help described them on 27 December 2026. */
 export const QUICKBOOKS_GUIDE: BooksGuide = {
   steps: [
     {
       title: 'quickbooksStep1',
-      say: ['quickbooksNew'],
+      say: ['quickbooksNew', 'quickbooksScope'],
       open: { label: 'quickbooksOpen', url: 'https://developer.intuit.com/app/developer/dashboard' },
       copies: ['name'],
       note: 'quickbooksOwner',
     },
-    { title: 'quickbooksStep2', say: ['quickbooksAnswer', 'quickbooksAddress'], copies: ['home', 'back'] },
+    { title: 'quickbooksStep2', say: ['quickbooksDetails', 'quickbooksAnswer'], copies: ['home'], note: 'quickbooksWait' },
+    { title: 'quickbooksStep3', say: ['quickbooksAddress'], copies: ['back'], note: 'quickbooksHttps' },
   ],
   paste: 'quickbooksPaste',
+  choose: 'quickbooksChoose',
+  troubles: [
+    ['quickbooksErrorPage', 'quickbooksErrorPageText'],
+    ['quickbooksNotListed', 'quickbooksNotListedText'],
+    ['quickbooksWrongOne', 'quickbooksWrongOneText'],
+    // Nothing in these two names a service.
+    ['xeroDenied', 'xeroDeniedText'],
+  ],
   walked: null,
 };
