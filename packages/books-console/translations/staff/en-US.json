@@ -158,6 +158,8 @@
   "holdPermissionText": "Give them back there, or sign in with another account.",
   "holdRestored": "A backup was put back",
   "holdRestoredText": "Look through what waits before anything is sent again.",
+  "holdSetting": "A setting in {s} has to be changed",
+  "holdSettingText": "What waits goes by itself after that.",
   "holdSetup": "{s} refused this server’s app",
   "holdSetupText": "Check the client ID and the secret in the guide.",
   "holdSignIn": "Sign in to {s} again",

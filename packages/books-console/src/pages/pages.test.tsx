@@ -679,6 +679,14 @@ describe('what takes its time, or cannot be shown', () => {
     await screen.findByText('There is no sign-in here');
     expect(connection).not.toHaveBeenCalled();
   });
+  it('a setting that is missing there is named, and leads to the guide', async () => {
+    open('start', [], {}, withCompany({}, { hold: 'setting' }));
+    await screen.findByText('A setting in Xero has to be changed');
+    expect(text()).toContain('What waits goes by itself after that.');
+    expect(text()).toContain(WORDS['en-US']!.xeroLimitText);
+    press('Open the guide');
+    expect(world.went.at(-1)).toMatch(/guide$/);
+  });
   it('a hold without words here is said in the server’s', async () => {
     open('start', [], {}, withCompany({}, { hold: 'something-new', holdSay: 'The books are being moved.' }));
     await screen.findByText(/The books are being moved\./);

@@ -158,6 +158,8 @@
   "holdPermissionText": "請在那裡重新授予，或使用其他帳戶登入。",
   "holdRestored": "已還原備份",
   "holdRestoredText": "再次傳送之前，請先檢查等待中的內容。",
+  "holdSetting": "需要在 {s} 中變更一項設定",
+  "holdSettingText": "之後，等待中的內容會自動傳送。",
   "holdSetup": "{s} 拒絕了此伺服器的應用程式",
   "holdSetupText": "請檢查設定指南中的用戶端 ID 和密鑰。",
   "holdSignIn": "請重新登入 {s}",

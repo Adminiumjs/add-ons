@@ -158,6 +158,8 @@
   "holdPermissionText": "Giv dem tilbage der, eller log ind med en anden konto.",
   "holdRestored": "En sikkerhedskopi er lagt tilbage",
   "holdRestoredText": "Se det igennem, der venter, før noget bliver sendt igen.",
+  "holdSetting": "En indstilling i {s} skal ændres",
+  "holdSettingText": "Det, der venter, går af sig selv bagefter.",
   "holdSetup": "{s} afviste denne servers app",
   "holdSetupText": "Tjek klient-id og hemmelighed i vejledningen.",
   "holdSignIn": "Log ind i {s} igen",

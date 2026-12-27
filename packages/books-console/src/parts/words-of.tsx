@@ -52,6 +52,8 @@ export function holdWords(company: Pick<Company, 'hold' | 'holdAbout' | 'holdSay
       return of('holdSignIn', 'holdSignInText', 'danger', 'log-in', 'sign-in');
     case 'setup':
       return of('holdSetup', 'holdSetupText', 'danger', 'circle-x', 'guide');
+    case 'setting':
+      return of('holdSetting', 'holdSettingText', 'warn', 'sliders-horizontal', 'guide');
     case 'permission':
       return of('holdPermission', 'holdPermissionText', 'danger', 'log-in', 'sign-in');
     case 'company':

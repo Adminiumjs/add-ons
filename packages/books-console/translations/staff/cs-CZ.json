@@ -158,6 +158,8 @@
   "holdPermissionText": "Vraťte mu je tam, nebo se přihlaste jiným účtem.",
   "holdRestored": "Byla obnovena záloha",
   "holdRestoredText": "Než se zase něco odešle, projděte, co čeká.",
+  "holdSetting": "V {s} je třeba změnit nastavení",
+  "holdSettingText": "Co čeká, pak odejde samo.",
   "holdSetup": "{s} odmítlo aplikaci tohoto serveru",
   "holdSetupText": "Zkontrolujte ID klienta a tajný klíč v průvodci.",
   "holdSignIn": "Přihlaste se znovu k {s}",

@@ -158,6 +158,8 @@
   "holdPermissionText": "请在那里重新授予，或使用其他账户登录。",
   "holdRestored": "已恢复备份",
   "holdRestoredText": "再次发送之前，请先检查等待中的内容。",
+  "holdSetting": "需要在 {s} 中更改一项设置",
+  "holdSettingText": "之后，等待中的内容会自动发送。",
   "holdSetup": "{s} 拒绝了此服务器的应用",
   "holdSetupText": "请检查设置指南中的客户端 ID 和密钥。",
   "holdSignIn": "请重新登录 {s}",

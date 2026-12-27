@@ -158,6 +158,8 @@
   "holdPermissionText": "Rendez-les-lui là-bas, ou connectez-vous avec un autre compte.",
   "holdRestored": "Une sauvegarde a été restaurée",
   "holdRestoredText": "Vérifiez ce qui attend avant tout nouvel envoi.",
+  "holdSetting": "Un réglage doit être changé dans {s}",
+  "holdSettingText": "Ce qui attend part ensuite tout seul.",
   "holdSetup": "{s} a refusé l’application de ce serveur",
   "holdSetupText": "Vérifiez l’identifiant client et le secret dans le guide.",
   "holdSignIn": "Reconnectez-vous à {s}",

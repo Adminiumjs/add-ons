@@ -158,6 +158,8 @@
   "holdPermissionText": "Geben Sie sie dort zurück, oder melden Sie sich mit einem anderen Konto an.",
   "holdRestored": "Eine Sicherung wurde zurückgespielt",
   "holdRestoredText": "Sehen Sie durch, was wartet, bevor wieder etwas gesendet wird.",
+  "holdSetting": "In {s} muss eine Einstellung geändert werden",
+  "holdSettingText": "Was wartet, geht danach von selbst.",
   "holdSetup": "{s} hat die App dieses Servers abgelehnt",
   "holdSetupText": "Prüfen Sie Client-ID und Secret in der Anleitung.",
   "holdSignIn": "Melden Sie sich neu bei {s} an",

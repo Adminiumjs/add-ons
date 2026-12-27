@@ -131,7 +131,9 @@ function Standing(view: OpenView): ReactNode {
   const top = ((): ReactNode => {
     switch (headline) {
       case 'stopped': {
-        const { title, text, tone, icon, way, yes } = holdWords(company, service.name, talk);
+        const { title, text: said, tone, icon, way, yes } = holdWords(company, service.name, talk);
+        // Which setting it is, only the service's own words say.
+        const text = company.hold === 'setting' && service.before !== undefined ? `${t(service.before.text)} ${said}` : said;
         const action = way === 'none' ? null : way === 'go-on' ? (
           me.manage ? <Button variant="primary" loading={busy === 'go-on'} onClick={() => void act('go-on', () => doors.goOn(company.id, company.hold!))}>{t(yes)}</Button> : null
         ) : me.connect ? (
