@@ -39,6 +39,7 @@ import { ANNOUNCED_ANNUALLY, DAY_SETS, MAINTENANCE, YEARS, daySetFor, expandSet 
 import { strings } from "../i18n/strings.ts";
 import { register } from "../index.ts";
 import { SettingsPanel } from "./SettingsPanel.tsx";
+import { SharedDaysView } from "./SharedDays.tsx";
 
 const EN = strings["en-US"];
 const US = daySetFor("US")!;
@@ -128,7 +129,7 @@ describe("the picker shows the days before anything is taken", () => {
   });
 
   it("offers every area and every reviewed year", () => {
-    for (const set of DAY_SETS) expect(shows(html, EN[set.labelKey]), set.country).toBe(true);
+    for (const set of DAY_SETS) expect(shows(html, set.place === undefined ? EN[set.labelKey] : `${EN[set.labelKey]} — ${set.place}`), set.region ?? set.country).toBe(true);
     for (const year of YEARS) expect(html).toContain(String(year));
   });
 
@@ -136,8 +137,65 @@ describe("the picker shows the days before anything is taken", () => {
     // `2026-08-28` is how the set stores it and is not a date anybody reads.
     // The literal here is the en-US rendering, so it moves if the formatter
     // ever stops being asked for a long month.
-    expect(html).toContain("August 28, 2026");
+    expect(html).toContain("December 27, 2026");
     expect(html).not.toContain(US.derivation.reviewedOn);
+  });
+});
+
+/** A shop that took a state's days opens the panel on that state (`home.ts`). */
+describe("a German state on the picker", () => {
+  const taken = (region: string) => renderPanel({ days: [{ date: "2026-01-01", name: "Neujahr", from: { country: "DE", region, year: 2026 } }] });
+
+  it("says what the state adds and which act says so, with every blank filled in", () => {
+    const html = taken("Sachsen-Anhalt");
+    expect(shows(html, "The nine days kept in every German state, and what this area adds: Heilige Drei Könige, Reformationstag.")).toBe(true);
+    expect(shows(html, "Taken from the state's own law on holidays: Gesetz über die Sonn- und Feiertage (FeiertG LSA).")).toBe(true);
+    for (const set of DAY_SETS.filter((one) => one.place !== undefined)) expect(taken(set.place!), set.place).not.toMatch(/\{\w+\}/);
+  });
+
+  it("says of a day only some towns keep that it is left out, which towns those are, and what to choose instead", () => {
+    const html = taken("Bayern");
+    expect(html).not.toContain(">Mariä Himmelfahrt<");
+    expect(shows(html, "Mariä Himmelfahrt is a holiday only in some municipalities of Bayern and is not here. If yours is one of them, choose “Bayern mit Mariä Himmelfahrt”.")).toBe(true);
+    expect(shows(html, EN["addon.holiday-calendars.note.where-by"])).toBe(true);
+    expect(taken("Bayern mit Mariä Himmelfahrt")).toContain(">Mariä Himmelfahrt<");
+    expect(shows(taken("Augsburg"), EN["addon.holiday-calendars.note.augsburg"])).toBe(true);
+  });
+
+  it("says that Berlin has one more day in 2028, whichever year is looked at", () => {
+    expect(shows(taken("Berlin"), "One day is a holiday in 2028 only: 75. Jahrestag des Aufstandes vom 17. Juni 1953.")).toBe(true);
+  });
+
+  it("names the state on what is held", () => {
+    expect(shows(taken("Hessen"), "Germany — Hessen")).toBe(true);
+  });
+});
+
+/** What the panel says of the list the apps choose from; `shared-days.test.ts` holds the asking. */
+describe("the list the apps choose from", () => {
+  const view = (list: { missing: number; mayAdd: boolean }, more: { busy?: boolean; failed?: boolean } = {}) =>
+    renderToStaticMarkup(<SharedDaysView list={list} busy={more.busy ?? false} failed={more.failed ?? false} onAdd={() => {}} />);
+
+  it("says nothing where the host hands over no client of its own", () => {
+    expect(shows(renderPanel(), EN["addon.holiday-calendars.shared.title"])).toBe(false);
+  });
+
+  it("counts what is missing and offers to add it, to somebody who may", () => {
+    const html = view({ missing: 12, mayAdd: true });
+    expect(shows(html, "Days above that are not in it yet: 12.")).toBe(true);
+    expect(html).toContain("<button");
+    expect(shows(html, EN["addon.holiday-calendars.shared.note"])).toBe(true);
+    const reader = view({ missing: 12, mayAdd: false });
+    expect(reader).not.toContain("<button");
+    expect(shows(reader, EN["addon.holiday-calendars.shared.cannot"])).toBe(true);
+  });
+
+  it("offers nothing when every day is there, waits while adding, and says when some could not be added", () => {
+    const all = view({ missing: 0, mayAdd: true });
+    expect(all).not.toContain("<button");
+    expect(shows(all, EN["addon.holiday-calendars.shared.has"])).toBe(true);
+    expect(view({ missing: 3, mayAdd: true }, { busy: true })).toMatch(/<button[^>]* disabled=""/);
+    expect(shows(view({ missing: 3, mayAdd: true }, { failed: true }), EN["addon.holiday-calendars.shared.failed"])).toBe(true);
   });
 });
 
@@ -172,8 +230,8 @@ describe("the panel says who keeps the data current", () => {
 
   it("names the owner, the last read and the next one", () => {
     expect(shows(html, EN[MAINTENANCE.ownerKey])).toBe(true);
-    expect(html).toContain("August 28, 2026");
-    expect(html).toContain("August 31, 2027");
+    expect(html).toContain("December 27, 2026");
+    expect(html).toContain("October 31, 2027");
   });
 
   it("says where a wrong date should be reported", () => {

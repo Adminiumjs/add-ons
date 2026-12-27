@@ -26,12 +26,14 @@
  *      is a claim on trust alone.
  *   3. Where the set came from and when it was last read through, next to the
  *      days themselves rather than in a README nobody opens.
- *   4. Somewhere to write in a day that no country decrees.
- *   5. The countries this pack refuses to guess, by name, with the reason.
- *   6. Who keeps it current, when the next read-through is due, and where a
+ *   4. Whether the apps can choose those days too, and a button that adds them
+ *      to the list they choose from (`SharedDays.tsx`).
+ *   5. Somewhere to write in a day that no country decrees.
+ *   6. The countries this pack refuses to guess, by name, with the reason.
+ *   7. Who keeps it current, when the next read-through is due, and where a
  *      wrong date should be reported.
  *
- * Six sections is a long form for an add-on. Every one of them is a thing an
+ * Seven sections is a long form for an add-on. Every one of them is a thing an
  * operator cannot get anywhere else, and dropping the last two would leave a
  * data pack that looks complete and has no owner — which is the failure this
  * product is shaped around.
@@ -65,7 +67,7 @@ import {
   type DaySet,
 } from "../daysets.ts";
 import { homeOf, startingSet, type Home } from "../home.ts";
-import { useFormat, useT } from "../i18n/t.ts";
+import { useFormat, useT, type TFunction } from "../i18n/t.ts";
 import {
   Button,
   Eyebrow,
@@ -80,6 +82,7 @@ import {
   Typed,
   inputStyle,
 } from "./atoms.tsx";
+import { SharedDays } from "./SharedDays.tsx";
 
 /**
  * A set's identity as one `<select>` value.
@@ -89,6 +92,9 @@ import {
  * the middle of the list — and this component's state survives a re-render.
  */
 const valueOf = (set: DaySet): string => `${set.country}|${set.region ?? ""}`;
+
+/** An area as the picker says it: the country, and the part of it, which is a proper noun and stays as it is. */
+export const areaLabel = (t: TFunction, set: DaySet): string => (set.place === undefined ? t(set.labelKey) : `${t(set.labelKey)} — ${set.place}`);
 
 /** What the last import did, held here because it is a fact about this session. */
 type Outcome =
@@ -178,7 +184,7 @@ export function SettingsPanel({ payload, home }: { payload: SettingsPanelPayload
             >
               {DAY_SETS.map((candidate) => (
                 <option key={valueOf(candidate)} value={valueOf(candidate)}>
-                  {t(candidate.labelKey)}
+                  {areaLabel(t, candidate)}
                 </option>
               ))}
             </select>
@@ -244,8 +250,23 @@ export function SettingsPanel({ payload, home }: { payload: SettingsPanelPayload
           ))}
         </div>
 
-        <Note>{t(set.noteKey)}</Note>
-        <Note style={{ marginBlockStart: 5 }}>{t(set.derivation.statedIn)}</Note>
+        <Note>{t(set.noteKey, set.noteParams)}</Note>
+        {(set.more ?? []).map((more) => (
+          <Note key={more.key} style={{ marginBlockStart: 5 }}>
+            {t(more.key, more.params)}
+          </Note>
+        ))}
+        {/* A day the act names for one year is said in the other years too: it is why they have one day fewer. */}
+        {set.days
+          .filter((day) => day.only !== undefined)
+          .map((day) => (
+            <Note key={day.name} style={{ marginBlockStart: 5 }}>
+              {t("addon.holiday-calendars.note.once", { day: day.name, year: format.year(day.only!) })}
+            </Note>
+          ))}
+        <Note style={{ marginBlockStart: 5 }}>
+          {t(set.derivation.statedIn, set.derivation.law === undefined ? undefined : { law: set.derivation.law })}
+        </Note>
         {/* Whether a weekend day stays put or moves to the weekday the state names: see `weekendNoteKey`. */}
         <Note style={{ marginBlockStart: 5 }}>{t(weekendNoteKey(set))}</Note>
 
@@ -253,6 +274,8 @@ export function SettingsPanel({ payload, home }: { payload: SettingsPanelPayload
           <Button onClick={doImport}>{t("addon.holiday-calendars.pick.import")}</Button>
         </div>
       </Panel>
+
+      <SharedDays set={set} days={preview} />
 
       {outcome.kind === "refused" && (
         <Panel tone="danger">
@@ -437,7 +460,7 @@ function HeldDays({
                  * disappearing, so the days can always be removed.
                  */}
                 <span style={{ fontSize: 12.5, fontWeight: 700 }}>
-                  {set === undefined ? group.country : t(set.labelKey)}
+                  {set === undefined ? group.country : areaLabel(t, set)}
                 </span>
                 <Mono style={{ fontSize: 12, color: "var(--fg-muted)" }}>
                   {format.year(group.year)}

@@ -105,7 +105,10 @@
       }
     ]
   },
-  "seeds": [{"table": "holidays", "file": "seeds/holidays.json"}],
+  "seeds": [
+    {"table": "holidays", "file": "seeds/holidays.json"},
+    {"table": "holidays", "file": "seeds/holidays-2028.json"}
+  ],
   "addOn": {
     "attaches": [
       { "app": "hr", "range": "^0.2.0" },

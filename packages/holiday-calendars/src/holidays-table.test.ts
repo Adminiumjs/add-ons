@@ -21,12 +21,11 @@ import { addOnRoleTableHold, validateManifest, type AddOnManifest } from "@admin
 import { describe, expect, it } from "vitest";
 
 import manifest from "../manifest.json" with { type: "json" };
-import { DAY_SETS, YEARS, expandSet } from "./daysets.ts";
-import { holidayRows } from "./holidays-seed.ts";
+import { DAY_SETS, YEARS, expandSet, isSeeded } from "./daysets.ts";
+import { SEED_FILES, holidayRows } from "./holidays-seed.ts";
 
-const SEED = JSON.parse(
-  readFileSync(new URL("../seeds/holidays.json", import.meta.url), "utf8"),
-) as unknown[];
+const seedOf = (file: string): ReturnType<typeof holidayRows> =>
+  JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8")) as ReturnType<typeof holidayRows>;
 
 const table = manifest.requiredSchema.tables.find((entry) => entry.ref === "holidays")!;
 
@@ -106,14 +105,21 @@ describe("the holidays table", () => {
     expect(manifest.compatibility.minAdminiumVersion).toBe("0.3.28");
   });
 
-  it("starts with every reviewed set over every reviewed year, as the panel offers them", () => {
-    expect(manifest.seeds).toEqual([{ table: "holidays", file: "seeds/holidays.json" }]);
-    // The file is generated from daysets.ts (`npm run seed`); a stale file fails here.
-    expect(SEED).toEqual(holidayRows());
-    const expected = DAY_SETS.reduce((sum, set) => sum + YEARS.reduce((n, year) => n + expandSet(set, year).length, 0), 0);
-    expect(SEED).toHaveLength(expected);
-    // The installer refuses a seed file of more than 200 rows (two years are 150; three would be 225).
-    expect(SEED.length).toBeLessThanOrEqual(200);
+  it("starts with every set but the German states, over every reviewed year", () => {
+    expect(manifest.seeds).toEqual(Object.keys(SEED_FILES).map((file) => ({ table: "holidays", file })));
+    expect(Object.values(SEED_FILES).flat()).toEqual(YEARS);
+    // The files are generated from daysets.ts (`npm run seed`); a stale one fails here.
+    for (const [file, years] of Object.entries(SEED_FILES)) {
+      expect(seedOf(file), file).toEqual(holidayRows(years));
+      // The installer refuses a seed file of more than 200 rows: hence two of them.
+      expect(seedOf(file).length, file).toBeLessThanOrEqual(200);
+    }
+    const expected = DAY_SETS.filter(isSeeded).reduce((sum, set) => sum + YEARS.reduce((n, year) => n + expandSet(set, year).length, 0), 0);
+    expect(Object.keys(SEED_FILES).flatMap(seedOf)).toHaveLength(expected);
+  });
+
+  it("has no German state's days from the start: an app that asks for no area would close on all of them", () => {
+    expect([...new Set(holidayRows().filter((row) => row.country === "DE").map((row) => row.region))]).toEqual([null]);
   });
 
   it("carries the regional set apart from the national one, and the names as the state writes them", () => {

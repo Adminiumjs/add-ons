@@ -1,0 +1,452 @@
+[
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-01-01",
+    "name": "New Year's Day"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-01-17",
+    "name": "Birthday of Martin Luther King, Jr."
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-02-21",
+    "name": "Washington's Birthday"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-05-29",
+    "name": "Memorial Day"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-06-19",
+    "name": "Juneteenth National Independence Day"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-07-04",
+    "name": "Independence Day"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-09-04",
+    "name": "Labor Day"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-10-09",
+    "name": "Columbus Day"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-11-11",
+    "name": "Veterans Day"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-11-23",
+    "name": "Thanksgiving Day"
+  },
+  {
+    "country": "US",
+    "region": null,
+    "day": "2028-12-25",
+    "name": "Christmas Day"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-01-01",
+    "name": "Neujahr"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-04-14",
+    "name": "Karfreitag"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-04-17",
+    "name": "Ostermontag"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-05-01",
+    "name": "Tag der Arbeit"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-05-25",
+    "name": "Christi Himmelfahrt"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-06-05",
+    "name": "Pfingstmontag"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-10-03",
+    "name": "Tag der Deutschen Einheit"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-12-25",
+    "name": "Erster Weihnachtstag"
+  },
+  {
+    "country": "DE",
+    "region": null,
+    "day": "2028-12-26",
+    "name": "Zweiter Weihnachtstag"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-01-01",
+    "name": "Jour de l'An"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-04-17",
+    "name": "Lundi de Pâques"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-05-01",
+    "name": "Fête du Travail"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-05-08",
+    "name": "Victoire 1945"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-05-25",
+    "name": "Ascension"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-06-05",
+    "name": "Lundi de Pentecôte"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-07-14",
+    "name": "Fête nationale"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-08-15",
+    "name": "Assomption"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-11-01",
+    "name": "Toussaint"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-11-11",
+    "name": "Armistice 1918"
+  },
+  {
+    "country": "FR",
+    "region": null,
+    "day": "2028-12-25",
+    "name": "Noël"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-01-01",
+    "name": "Jour de l'An"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-04-14",
+    "name": "Vendredi saint"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-04-17",
+    "name": "Lundi de Pâques"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-05-01",
+    "name": "Fête du Travail"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-05-08",
+    "name": "Victoire 1945"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-05-25",
+    "name": "Ascension"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-06-05",
+    "name": "Lundi de Pentecôte"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-07-14",
+    "name": "Fête nationale"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-08-15",
+    "name": "Assomption"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-11-01",
+    "name": "Toussaint"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-11-11",
+    "name": "Armistice 1918"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-12-25",
+    "name": "Noël"
+  },
+  {
+    "country": "FR",
+    "region": "alsace-moselle",
+    "day": "2028-12-26",
+    "name": "Saint Étienne"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-01-01",
+    "name": "Nový rok a Den obnovy samostatného českého státu"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-04-14",
+    "name": "Velký pátek"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-04-17",
+    "name": "Velikonoční pondělí"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-05-01",
+    "name": "Svátek práce"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-05-08",
+    "name": "Den vítězství"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-07-05",
+    "name": "Den slovanských věrozvěstů Cyrila a Metoděje"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-07-06",
+    "name": "Den upálení mistra Jana Husa"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-09-28",
+    "name": "Den české státnosti"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-10-28",
+    "name": "Den vzniku samostatného československého státu"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-11-17",
+    "name": "Den boje za svobodu a demokracii a Mezinárodní den studentstva"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-12-24",
+    "name": "Štědrý den"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-12-25",
+    "name": "První svátek vánoční"
+  },
+  {
+    "country": "CZ",
+    "region": null,
+    "day": "2028-12-26",
+    "name": "Druhý svátek vánoční"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-01-01",
+    "name": "Nytårsdag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-04-13",
+    "name": "Skærtorsdag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-04-14",
+    "name": "Langfredag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-04-16",
+    "name": "Påskedag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-04-17",
+    "name": "Anden påskedag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-05-25",
+    "name": "Kristi himmelfartsdag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-06-04",
+    "name": "Pinsedag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-06-05",
+    "name": "Anden pinsedag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-12-25",
+    "name": "Juledag"
+  },
+  {
+    "country": "DK",
+    "region": null,
+    "day": "2028-12-26",
+    "name": "Anden juledag"
+  },
+  {
+    "country": "GB",
+    "region": "england-and-wales",
+    "day": "2028-01-03",
+    "name": "New Year's Day (substitute day)"
+  },
+  {
+    "country": "GB",
+    "region": "england-and-wales",
+    "day": "2028-04-14",
+    "name": "Good Friday"
+  },
+  {
+    "country": "GB",
+    "region": "england-and-wales",
+    "day": "2028-04-17",
+    "name": "Easter Monday"
+  },
+  {
+    "country": "GB",
+    "region": "england-and-wales",
+    "day": "2028-05-01",
+    "name": "Early May bank holiday"
+  },
+  {
+    "country": "GB",
+    "region": "england-and-wales",
+    "day": "2028-05-29",
+    "name": "Spring bank holiday"
+  },
+  {
+    "country": "GB",
+    "region": "england-and-wales",
+    "day": "2028-08-28",
+    "name": "Summer bank holiday"
+  },
+  {
+    "country": "GB",
+    "region": "england-and-wales",
+    "day": "2028-12-25",
+    "name": "Christmas Day"
+  },
+  {
+    "country": "GB",
+    "region": "england-and-wales",
+    "day": "2028-12-26",
+    "name": "Boxing Day"
+  }
+]
