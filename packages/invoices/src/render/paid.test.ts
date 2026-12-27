@@ -113,3 +113,19 @@ describe('the foot of an invoice', () => {
     expect((await drawn(invoice({ paid: 80_000, balance: 51_880 }, [BANK]), { locale })).foot).toContain(words.stillOpenLine.split('{amount}')[0]!.trim());
   });
 });
+
+describe('an invoice whose currency nobody said', () => {
+  const plain = (locale: string) => drawn({ ...invoice({ currency: '', subtotal: 120_050, tax: 0, total: 120_050, paid: null, balance: 120_050 }, [], { items: [{ desc: 'Brand strategy', qty: 1, rate: 120_050, amount: 120_050 }] }), currency: '' }, { locale });
+
+  it('writes plain figures with two decimals, as the paper\'s language does', async () => {
+    const german = await plain('de-DE');
+    expect(german.html).toContain('1.200,50');
+    expect(german.html).not.toContain('1,200.50');
+    expect(german.pdf).toContain('1.200,50');
+    expect((await plain('en-US')).html).toContain('1,200.50');
+  });
+
+  it('and guesses no sign', async () => {
+    for (const locale of LOCALES) expect((await plain(locale)).html.replace(/<style>.*?<\/style>/gs, ''), locale).not.toMatch(/[$€£¥]|USD|EUR/);
+  });
+});

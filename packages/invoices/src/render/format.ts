@@ -11,6 +11,9 @@
  * dinar — so a document never prints a fraction its currency does not have
  * (the same list Adminium's formulas round to).
  *
+ * With no currency said, the figure alone, written as the document's language
+ * writes one, with two decimals: `1.200,50` in German.
+ *
  * Two exceptions, both stated:
  *
  *  - A template authored before this rule carries a SYMBOL (`$`, `€`) rather
@@ -122,6 +125,11 @@ export function formatsFor(locale: string, currency: string, options: { latin: b
     if (options.latin && undrawnCharacters(formatter.format('0')).length > 0) {
       formatter = intl(locale, { ...base, currencyDisplay: 'code' });
     }
+    money = (decimal) => formatter.format(decimal === '' ? '0' : decimal);
+  } else if (currency.trim() === '') {
+    // No currency is said: a plain figure, never a sign nobody chose.
+    const places = options.cents ? 2 : 0;
+    const formatter = intl(locale, { minimumFractionDigits: places, maximumFractionDigits: places });
     money = (decimal) => formatter.format(decimal === '' ? '0' : decimal);
   } else {
     // An authored template's symbol, drawn by the law it was authored under.
