@@ -517,5 +517,14 @@
   "yesMine": "是，这是我的公司",
   "ruleDaysHere": "营业收入，每天一个总额",
   "nextMatch": "下一步：先选科目，再设开关",
-  "nextMatchText": "目前还没有发送任何内容。开启某个应用后，会统计您第一天之前仍未结清的金额并显示在这里，供您手动记入。"
+  "nextMatchText": "目前还没有发送任何内容。开启某个应用后，会统计您第一天之前仍未结清的金额并显示在这里，供您手动记入。",
+  "nextFiles": "{n, plural, other {有 # 条已准备好进入下一批文件}}",
+  "nextFilesText": "月份结束后由您生成文件并转交。",
+  "nextFile": "已准备好进入下一批文件",
+  "markFile": "等待下一批文件",
+  "statFileText": "{a, plural, other {# 条需要您处理}}，{b} 条待查看，{c} 条等待下一批文件",
+  "emptyFile": "没有等待下一批文件的内容",
+  "allInFiles": "全部已写入您的文件",
+  "allInFilesText": "每个月份的页面会显示顾问是否已收到。",
+  "toFiles": "前往文件"
 }

@@ -374,6 +374,14 @@ describe('the files of a month', () => {
     expect(screen.queryByRole('button', { name: 'Make them again' })).toBeNull();
     expect(text()).toContain('Not in these files');
   });
+  it('what is ready is not “on its way”: it is for the next files', async () => {
+    open('documents', ['in', 'on-its-way'], { kind: 'file', at: 'handed' });
+    await waitFor(() => expect(text()).toContain('INV-0144'));
+    expect(text()).toContain('For the next files');
+    expect(text()).not.toContain('On its way');
+    open('files', ['2027-06'], { kind: 'file', at: 'handed' });
+    await screen.findByText(/new since your adviser has the files/);
+  });
   it('a month that runs has none yet', async () => {
     open('files', [], { kind: 'file' });
     await screen.findByText('Ready to make from August 1');

@@ -1,7 +1,7 @@
 /** START: where everything stands, what needs the person, and the way in for whoever has no books here yet. */
-import { useEffect, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
-import { useAsk, useAskAll } from '../ask.ts';
+import { useAsk, useAskAll, useWatch } from '../ask.ts';
 import { useDoors, type Entry } from '../doors.ts';
 import { count } from '../format.ts';
 import { Button, Skeleton } from '../kit.ts';
@@ -105,11 +105,7 @@ function Standing(view: OpenView): ReactNode {
   const open = on.length === 0 ? 0 : (lines.data?.lines.filter((one) => !isMatched(one)).length ?? 0);
   const moving = counts['on-its-way'] > 0;
   const { again } = useAsk('state', (some) => some.state());
-  useEffect(() => {
-    if (!moving) return;
-    const timer = setInterval(() => void again(), 20_000);
-    return () => clearInterval(timer);
-  }, [moving, again]);
+  useWatch(moving && !company.byFile, again, 20);
 
   const headline = headlineOf(company, open, beside);
   const last = company.last?.sentAt == null ? null : { d: talk.dayAt(company.last.sentAt), t: talk.timeAt(company.last.sentAt) };
@@ -118,6 +114,7 @@ function Standing(view: OpenView): ReactNode {
   const act = async (name: string, what: () => Promise<unknown>): Promise<void> => {
     if (await wish(name, what)) await askAll();
   };
+  const toFiles = <Button onClick={() => go('files')}>{t('toFiles')}</Button>;
   const top = ((): ReactNode => {
     switch (headline) {
       case 'stopped': {
@@ -136,12 +133,14 @@ function Standing(view: OpenView): ReactNode {
       case 'look':
         return <Big tone="info" icon="eye" title={counts.waiting > 0 ? t('toLookAt', { n: counts.waiting }) : t('somethingToSee')} text={counts.waiting > 0 ? t('toLookAtText') : t('somethingToSeeText')} />;
       case 'moving':
+        if (company.byFile) return <Big tone="accent" icon="file-text" title={t('nextFiles', { n: counts['on-its-way'] })} text={t('nextFilesText')} action={toFiles} />;
         return <Big tone="neutral" icon="send" title={t('onTheWay', { n: counts['on-its-way'] })} text={t('onTheWayText', { s: service.name })} />;
       case 'off':
         return <Big tone="accent" icon="sliders-horizontal" title={t('allOff')} text={t('allOffText')} action={<Button variant="primary" onClick={() => go(open > 0 || lines.data?.lines.some((one) => !isMatched(one)) === true ? 'matching' : 'switches')}>{lines.data?.lines.some((one) => !isMatched(one)) === true ? t('toMatching') : t('toSwitches')}</Button>} />;
       case 'nothing-yet':
         return <Big tone="neutral" icon="clock" title={t('nothingYet')} text={t('nothingYetText')} />;
       case 'all-sent':
+        if (company.byFile) return <Big tone="pos" icon="file-check" title={t('allInFiles')} text={t('allInFilesText')} action={toFiles} />;
         return <Big tone="pos" icon="circle-check" title={t('allSent')} text={lastText} action={home} />;
       default:
         return proof.data === undefined && proof.error === undefined ? <Card><span role="status" className="bc-hidden">{t('comparing')}</span><Skeleton height={26} width="40%" /><Skeleton height={14} width="60%" /></Card> : <Big tone="neutral" icon="circle-check" title={t('nothingWaits')} text={t('nothingWaitsText')} action={home} />;
@@ -178,7 +177,7 @@ function Standing(view: OpenView): ReactNode {
       {todos.length === 0 ? null : <section className="bc-card bc-flat" aria-label={t('forYou')}><ul>{todos}</ul></section>}
       <div className="bc-three">
         <Stat label={t('statSent')} value={counts.sent} hint={t('since', { d: talk.day(company.startDay) })} onOpen={() => go('documents', 'in', 'sent')} />
-        <Stat label={t('statNotYet')} value={counts['needs-you'] + counts.waiting + counts['on-its-way']} hint={t('statNotYetText', { a: counts['needs-you'], b: counts.waiting, c: counts['on-its-way'] })} onOpen={() => go('documents')} />
+        <Stat label={t('statNotYet')} value={counts['needs-you'] + counts.waiting + counts['on-its-way']} hint={t(company.byFile ? 'statFileText' : 'statNotYetText', { a: counts['needs-you'], b: counts.waiting, c: counts['on-its-way'] })} onOpen={() => go('documents')} />
         <Stat label={t('statOut')} value={counts['left-out']} hint={t('statOutText')} onOpen={() => go('documents', 'in', 'left-out')} />
       </div>
       <section className="bc-card bc-flat" aria-label={t('switches')}>

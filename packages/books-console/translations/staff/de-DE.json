@@ -517,5 +517,14 @@
   "yesMine": "Ja, das ist meine Firma",
   "ruleDaysHere": "Einnahmen, eine Summe am Tag",
   "nextMatch": "Als Nächstes: die Konten, dann die Freigaben",
-  "nextMatchText": "Noch wird nichts gesendet. Sobald eine App freigegeben ist, wird gezählt, was vor Ihrem ersten Tag noch offen war. Es steht dann hier, damit Sie es von Hand eintragen."
+  "nextMatchText": "Noch wird nichts gesendet. Sobald eine App freigegeben ist, wird gezählt, was vor Ihrem ersten Tag noch offen war. Es steht dann hier, damit Sie es von Hand eintragen.",
+  "nextFiles": "{n, plural, one {Ein Beleg ist bereit für die nächsten Dateien} other {# Belege sind bereit für die nächsten Dateien}}",
+  "nextFilesText": "Sie erstellen die Dateien, wenn der Monat vorbei ist, und geben sie weiter.",
+  "nextFile": "Es ist bereit für die nächsten Dateien",
+  "markFile": "Für die nächsten Dateien",
+  "statFileText": "{a, plural, one {# wartet auf Sie} other {# warten auf Sie}}, {b} zum Ansehen, {c} für die nächsten Dateien",
+  "emptyFile": "Nichts ist bereit für die nächsten Dateien",
+  "allInFiles": "Alles steht in Ihren Dateien",
+  "allInFilesText": "Ob Ihr Steuerbüro sie hat, steht auf der Seite jedes Monats.",
+  "toFiles": "Zu den Dateien"
 }

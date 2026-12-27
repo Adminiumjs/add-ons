@@ -517,5 +517,14 @@
   "yesMine": "Oui, c’est ma société",
   "ruleDaysHere": "Recettes, une somme par jour",
   "nextMatch": "Ensuite : les comptes, puis les autorisations",
-  "nextMatchText": "Rien n’est encore envoyé. Dès qu’une application est autorisée, ce qui était encore ouvert avant votre premier jour est compté et s’affiche ici, pour que vous le saisissiez à la main."
+  "nextMatchText": "Rien n’est encore envoyé. Dès qu’une application est autorisée, ce qui était encore ouvert avant votre premier jour est compté et s’affiche ici, pour que vous le saisissiez à la main.",
+  "nextFiles": "{n, plural, one {Une écriture est prête pour les prochains fichiers} many {# écritures sont prêtes pour les prochains fichiers} other {# écritures sont prêtes pour les prochains fichiers}}",
+  "nextFilesText": "Vous créez les fichiers une fois le mois terminé, puis vous les transmettez.",
+  "nextFile": "C’est prêt pour les prochains fichiers",
+  "markFile": "Pour les prochains fichiers",
+  "statFileText": "{a, plural, one {# vous attend} many {# vous attendent} other {# vous attendent}}, {b} à regarder, {c} pour les prochains fichiers",
+  "emptyFile": "Rien n’est prêt pour les prochains fichiers",
+  "allInFiles": "Tout est dans vos fichiers",
+  "allInFilesText": "La page de chaque mois indique si votre cabinet les a.",
+  "toFiles": "Vers les fichiers"
 }

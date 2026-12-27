@@ -517,5 +517,14 @@
   "yesMine": "Yes, this is my company",
   "ruleDaysHere": "Takings, one sum a day",
   "nextMatch": "Next: the accounts, then the switches",
-  "nextMatchText": "Nothing is sent yet. Once an app is switched on, what was still open before your first day is counted, and stands here for you to enter by hand."
+  "nextMatchText": "Nothing is sent yet. Once an app is switched on, what was still open before your first day is counted, and stands here for you to enter by hand.",
+  "nextFiles": "{n, plural, one {One entry is ready for the next files} other {# entries are ready for the next files}}",
+  "nextFilesText": "You make the files once the month is over, and pass them on.",
+  "nextFile": "It is ready for the next files",
+  "markFile": "For the next files",
+  "statFileText": "{a, plural, one {# needs you} other {# need you}}, {b} to look at, {c} for the next files",
+  "emptyFile": "Nothing is ready for the next files",
+  "allInFiles": "Everything is in your files",
+  "allInFilesText": "Whether your adviser has them is on the page of each month.",
+  "toFiles": "To the files"
 }

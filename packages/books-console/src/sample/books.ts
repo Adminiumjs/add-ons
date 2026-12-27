@@ -15,7 +15,7 @@ export type Refuse = (status: number, message: string, reason?: string) => Error
 export interface SampleOptions {
   kind?: BooksKind;
   /** `new`: nothing is connected. `signed-in`: a company is to be chosen. `open`: the books are open. */
-  at?: 'new' | 'signed-in' | 'open';
+  at?: 'new' | 'signed-in' | 'open' | 'handed';
   me?: Partial<Me>;
   /** The day it is. */
   today?: string;
@@ -116,7 +116,12 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
   const begin = (name: string, startDay: string): void => {
     company = { id: 'books', name, open: true, accountId: service ? 'account' : null, byFile: !service, customer: [], startDay, hold: null, holdSince: null, holdAbout: null, holdWaits: false, trouble: null, troubleSince: null, last: { kind: 'takings', number: 'BK-270613-a13', day: day(13), sentAt: moment(14, 3) }, lookedAt: moment(16, 2), counts: counts(), rules, questions };
   };
-  if (at === 'open') begin('Cafe Morgenrot', day(1));
+  // A month whose files the adviser has, and an invoice that came after them.
+  if (at === 'handed') {
+    files = ['Buchungsstapel', 'Debitoren'].map((what, index) => ({ id: `handed-${String(index)}`, name: `EXTF_${what}_${year}-${month}.csv`, from: day(1), to: day(28), kinds: [], part: index + 1, lines: 148 - index * 131, madeAt: moment(16, 8), handedAt: moment(16, 9) }));
+    held.push({ entry: entry('late', 'invoice', 'INV-0144', 12, 23800, 3800, 'approved'), approvedBy: 'Lena Vogt', settledBy: null, now: null });
+  }
+  if (at === 'open' || at === 'handed') begin('Cafe Morgenrot', day(1));
   const change = (some: Partial<Company>): void => void (company = company === null ? null : { ...company, ...some });
   const find = (id: string): Held => {
     const one = held.find((other) => other.entry.id === id);

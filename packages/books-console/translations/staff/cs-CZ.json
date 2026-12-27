@@ -517,5 +517,14 @@
   "yesMine": "Ano, to je moje firma",
   "ruleDaysHere": "Tržby, jedna částka denně",
   "nextMatch": "Dále: účty, pak povolení",
-  "nextMatchText": "Zatím se nic neposílá. Jakmile bude některá aplikace povolená, spočítá se, co bylo otevřené před vaším prvním dnem, a objeví se to zde, abyste to zapsali ručně."
+  "nextMatchText": "Zatím se nic neposílá. Jakmile bude některá aplikace povolená, spočítá se, co bylo otevřené před vaším prvním dnem, a objeví se to zde, abyste to zapsali ručně.",
+  "nextFiles": "{n, plural, one {Jeden doklad je připravený pro další soubory} few {# doklady jsou připravené pro další soubory} many {# dokladu je připraveno pro další soubory} other {# dokladů je připraveno pro další soubory}}",
+  "nextFilesText": "Soubory vytvoříte, až měsíc skončí, a předáte je dál.",
+  "nextFile": "Je to připravené pro další soubory",
+  "markFile": "Pro další soubory",
+  "statFileText": "{a, plural, one {# čeká na vás} few {# čekají na vás} many {# čeká na vás} other {# čeká na vás}}, {b} k nahlédnutí, {c} pro další soubory",
+  "emptyFile": "Pro další soubory není nic připraveno",
+  "allInFiles": "Vše je ve vašich souborech",
+  "allInFilesText": "Zda je má váš účetní poradce, najdete na stránce každého měsíce.",
+  "toFiles": "K souborům"
 }

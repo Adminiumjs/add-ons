@@ -1,7 +1,7 @@
 /** DOCUMENTS: every one, list by list, page by page. What needs the person comes first. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { useAsk } from '../ask.ts';
+import { useAsk, useAskAll, useWatch } from '../ask.ts';
 import { useDoors, type Entry, type ListName } from '../doors.ts';
 import { count } from '../format.ts';
 import { Button, EmptyState, Link, SegmentedControl, Skeleton } from '../kit.ts';
@@ -38,6 +38,7 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
   const talk = useTalk();
   const { t, tag } = talk;
   const doors = useDoors();
+  const askAll = useAskAll();
   const go = useGo(service);
   const path = usePath(service);
   const first = LISTS.find(([list]) => company.counts[list] > 0 && list !== 'changed')?.[0] ?? 'sent';
@@ -48,6 +49,7 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
   // The pages behind the first belong to one reading of the list: a new first page ends them.
   const reading = `${list} ${String(found.data?.entries[0]?.id)} ${String(found.data?.after)} ${String(company.counts[list])}`;
   useEffect(() => setMore(null), [reading]);
+  useWatch(company.counts['on-its-way'] > 0 && !company.byFile, askAll, 20);
   const tabs = useRef<HTMLDivElement>(null);
   // On a phone the lists stand in a strip wider than the page: the chosen one is brought into sight.
   useEffect(() => tabs.current?.querySelector('[aria-checked="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }), [list]);
@@ -61,7 +63,7 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
           aria-label={t('whichDocuments')}
           value={list}
           onValueChange={(to) => go('documents', 'in', to)}
-          options={LISTS.map(([value, word]) => ({ value, label: `${t(word)} ${count(company.counts[value], tag)}` }))}
+          options={LISTS.map(([value, word]) => ({ value, label: `${t(company.byFile && value === 'on-its-way' ? 'markFile' : word)} ${count(company.counts[value], tag)}` }))}
         />
       </div>
       {list === 'left-out' ? <p className="bc-mut">{t('outText')}</p> : list === 'changed' ? <p className="bc-mut">{t('changedText')}</p> : null}
@@ -72,7 +74,7 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
           {rows === undefined ? (
             <div className="bc-pad"><Skeleton height={18} /><br /><Skeleton height={18} width="70%" /></div>
           ) : rows.length === 0 ? (
-            <div className="bc-pad"><EmptyState preset={list === 'needs-you' ? 'all-caught-up' : 'no-data'} title={t(empty)} /></div>
+            <div className="bc-pad"><EmptyState preset={list === 'needs-you' ? 'all-caught-up' : 'no-data'} title={t(company.byFile && list === 'on-its-way' ? 'emptyFile' : empty)} /></div>
           ) : (
             <table className="bc-lines bc-docs">
               <thead><tr><th scope="col">{t('day')}</th><th scope="col">{t('what')}</th><th scope="col">{t('number')}</th><th scope="col" className="bc-end">{t('sum')}</th><th scope="col">{t('state')}</th></tr></thead>
@@ -83,7 +85,7 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
                     <td><Link to={path('documents', 'entry', one.id)}><b>{whatIs(one, talk)}</b></Link>{one.say === null ? null : <div className="bc-mut bc-small">{one.say}</div>}</td>
                     <td><Mono>{one.number}</Mono></td>
                     <td className="bc-end bc-nw"><Money minor={one.total} currency={one.currency} /></td>
-                    <td><div className="bc-row bc-wrap" style={{ gap: 8 }}><StateChip entry={one} />{one.sentAt === null ? null : <span className="bc-mut bc-small bc-nw">{t('at', { d: talk.dayAtShort(one.sentAt), t: talk.timeAt(one.sentAt) })}</span>}</div></td>
+                    <td><div className="bc-row bc-wrap" style={{ gap: 8 }}><StateChip entry={one} byFile={company.byFile} />{one.sentAt === null ? null : <span className="bc-mut bc-small bc-nw">{t('at', { d: talk.dayAtShort(one.sentAt), t: talk.timeAt(one.sentAt) })}</span>}</div></td>
                   </tr>
                 ))}
               </tbody>

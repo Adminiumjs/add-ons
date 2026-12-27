@@ -1,7 +1,7 @@
 /** ONE DOCUMENT: both its sides, whether it is in the books, what is wrong with it, and what a person can do. */
 import { useState, type ReactNode } from 'react';
 
-import { useAsk, useAskAll } from '../ask.ts';
+import { useAsk, useAskAll, useWatch } from '../ask.ts';
 import { useDoors, type EntryView } from '../doors.ts';
 import { Alert, Button, Input, RadioCard, RadioGroup, useNavigate } from '../kit.ts';
 import { recordPath, rowsIn, wishesOf, type Wish } from '../model.ts';
@@ -23,6 +23,8 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
   const navigate = useNavigate();
   const askAll = useAskAll();
   const found = useAsk(`entry ${id}`, () => doors.entry(id));
+  // It answers by itself: whoever waits here sees it arrive. A month's file takes it later, and nothing is to watch for.
+  useWatch(!company.byFile && ['approved', 'looking', 'putting', 'unsure'].includes(found.data?.entry.state ?? ''), askAll, 5);
   const { busy, error, wish, clear } = useWish();
   const [asking, setAsking] = useState<'leave-out' | 'without' | 'send-today' | null>(null);
   const back = usePath(service)('documents');
@@ -62,7 +64,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
       {problem ? null : (
         <section className="bc-card bc-row bc-wrap" style={{ padding: '18px 20px', gap: '14px 18px' }}>
           <div className="bc-wide">
-            <div className="bc-row bc-wrap" style={{ gap: 10 }}><h2 className="bc-mid">{entry.kind === 'takings' ? t('weekdayDay', { w: talk.weekday(entry.day), d: talk.day(entry.day) }) : whatIs(entry, talk)}</h2><StateChip entry={entry} /></div>
+            <div className="bc-row bc-wrap" style={{ gap: 10 }}><h2 className="bc-mid">{entry.kind === 'takings' ? t('weekdayDay', { w: talk.weekday(entry.day), d: talk.day(entry.day) }) : whatIs(entry, talk)}</h2><StateChip entry={entry} byFile={company.byFile} /></div>
             <p className="bc-mut">{talk.say('numberIs', { k: <Mono>{entry.number}</Mono> })}{document?.party == null ? null : <> · <Name>{document.party}</Name></>}</p>
           </div>
           {wishes.length === 0 ? null : <div className="bc-row bc-wrap bc-acts" style={{ gap: 8, flexDirection: 'row-reverse' }}>{buttons(wishes)}</div>}
@@ -105,7 +107,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
           </Card>
         </div>
       ) : null}
-      <About view={found.data} service={service.name} />
+      <About view={found.data} service={service.name} byFile={company.byFile} />
       {document === null && !problem ? <Card><Facts facts={[...(entry.tax === null ? [] : [[t('tax'), <Money key="t" minor={entry.tax} currency={entry.currency} />] as const]), [t('total'), <Money key="s" minor={entry.total} currency={entry.currency} />]]} /></Card> : null}
       {document === null ? null : <Sides document={document} company={company} service={service} />}
       {document !== null && !problem ? <Card><Heading title={t('checkedTitle')} /><ul style={{ display: 'grid', gap: 6 }}>{(document.money.length > 0 && document.lines.length > 0 ? (['checkSides', 'checkPayments', 'checkAccounts'] as const) : (['checkSums', 'checkAccounts'] as const)).map((key) => <li key={key} className="bc-row bc-top" style={{ gap: 10 }}><Icon name="check" size={17} className="bc-ink-pos" style={{ marginTop: 1 }} /><span>{t(key)}</span></li>)}</ul><p className="bc-mut">{entry.kind === 'takings' ? t('taxByTicket') : null}</p></Card> : null}
@@ -124,7 +126,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
 }
 
 /** What stands above a document that needs nothing: where it is, and that it never goes twice. */
-function About({ view, service }: { view: EntryView; service: string }): ReactNode {
+function About({ view, service, byFile }: { view: EntryView; service: string; byFile: boolean }): ReactNode {
   const talk = useTalk();
   const { t } = talk;
   const { entry } = view;
@@ -138,6 +140,7 @@ function About({ view, service }: { view: EntryView; service: string }): ReactNo
   }
   if (entry.state === 'left-out') return <Alert tone="info" title={entry.reason === null ? t('markOut') : t('leftOutBy', { n: view.settledBy ?? t('somebody') })} body={<>{entry.reason === null ? null : <>{t('reasonIs', { r: entry.reason })} </>}{entry.say}</>} />;
   if (entry.state === 'unsure') return <Alert role="status" tone="warn" title={t('notKnownYet')} body={t('notKnownYetText', { s: service })} />;
+  if (byFile && entry.state === 'approved') return <Alert tone="info" title={t('nextFile')} body={t('nextFilesText')} />;
   if (['approved', 'looking', 'putting'].includes(entry.state)) return <Alert role="status" tone="info" title={t('weAreSending')} body={t('weAreSendingText', { s: service })} />;
   return null;
 }

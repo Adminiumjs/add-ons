@@ -517,5 +517,14 @@
   "yesMine": "Ja, det er mit firma",
   "ruleDaysHere": "Omsætning, én sum om dagen",
   "nextMatch": "Det næste: kontiene, så tilladelserne",
-  "nextMatchText": "Der bliver endnu ikke sendt noget. Når en app er slået til, bliver det, der stadig var åbent før din første dag, talt op og står her, så du kan skrive det ind i hånden."
+  "nextMatchText": "Der bliver endnu ikke sendt noget. Når en app er slået til, bliver det, der stadig var åbent før din første dag, talt op og står her, så du kan skrive det ind i hånden.",
+  "nextFiles": "{n, plural, one {Ét bilag er klar til de næste filer} other {# bilag er klar til de næste filer}}",
+  "nextFilesText": "Du laver filerne, når måneden er slut, og giver dem videre.",
+  "nextFile": "Det er klar til de næste filer",
+  "markFile": "Til de næste filer",
+  "statFileText": "{a, plural, one {# venter på dig} other {# venter på dig}}, {b} at se på, {c} til de næste filer",
+  "emptyFile": "Intet er klar til de næste filer",
+  "allInFiles": "Alt er i dine filer",
+  "allInFilesText": "Om din revisor har dem, står på siden for hver måned.",
+  "toFiles": "Til filerne"
 }

@@ -75,6 +75,15 @@ export function useAsk<T>(key: string | null, ask: (doors: Doors) => Promise<T>)
   return { data: one?.data as T | undefined, error: one?.error, again };
 }
 
+/** Asks again every so often, as long as something is on its way that nobody has to press for. */
+export function useWatch(on: boolean, again: () => Promise<void>, seconds: number): void {
+  useEffect(() => {
+    if (!on) return;
+    const timer = setInterval(() => void again(), seconds * 1000);
+    return () => clearInterval(timer);
+  }, [on, again, seconds]);
+}
+
 /** Asks everything a page shows again: after a wish was done, much of it may stand elsewhere. */
 export function useAskAll(): () => Promise<void> {
   const doors = useDoors();

@@ -33,10 +33,11 @@ const MARKS: Readonly<Record<Mark, { word: WordKey; tone: Tone; icon: string }>>
   changed: { word: 'markChanged', tone: 'warn', icon: 'pencil' },
   out: { word: 'markOut', tone: 'neutral', icon: 'circle-minus' },
 };
-export function StateChip({ entry }: { entry: Pick<Entry, 'state' | 'drift'> }): ReactNode {
+/** `byFile`: nothing travels there. What is ready stands by until the month's files are made. */
+export function StateChip({ entry, byFile }: { entry: Pick<Entry, 'state' | 'drift'>; byFile: boolean }): ReactNode {
   const { t } = useTalk();
   const mark = MARKS[markOf(entry)];
-  return <Chip tone={mark.tone} icon={mark.icon}>{t(mark.word)}</Chip>;
+  return byFile && mark === MARKS.moving ? <Chip tone="neutral" icon="file-text">{t('markFile')}</Chip> : <Chip tone={mark.tone} icon={mark.icon}>{t(mark.word)}</Chip>;
 }
 
 /** An amount: it never breaks, and its minus never lands on the other side in a language read from the right. */
