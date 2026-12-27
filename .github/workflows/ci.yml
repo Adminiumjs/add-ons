@@ -44,7 +44,7 @@ jobs:
   verify:
     name: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     # STRIPE'S OWN MOCK SERVER, for the card payments add-on's wire suite
     # (`packages/payments-stripe/src/stripe-mock.test.ts`): it checks every
