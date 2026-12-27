@@ -137,14 +137,27 @@ async function validatorOf(pkg: string): Promise<typeof validateManifest> {
   return ((await import(pathToFileURL(at).href)) as { validateManifest: typeof validateManifest }).validateManifest;
 }
 
+/**
+ * Add-ons for a contract no released validator knows yet, and the one place in
+ * their manifest it stumbles over. Such an add-on is held back.
+ */
+const AHEAD: Readonly<Record<string, string>> = { 'accounting-datev': 'addOn.provides.0.contract' };
+
 describe('the manifests pass @adminiumjs/manifest itself', () => {
-  it.each(manifests())('$pkg validates against the frozen v1 schema', async ({ pkg, manifest }) => {
+  it.each(manifests().filter((one) => !(one.pkg in AHEAD)))('$pkg validates against the frozen v1 schema', async ({ pkg, manifest }) => {
     const result = (await validatorOf(pkg))(manifest);
     const floor = (manifest as { compatibility?: { minAdminiumVersion?: string } }).compatibility?.minAdminiumVersion;
     expect(issuesOf(result), whyRejected(result, 'the real validator rejects this manifest', floor)).toEqual(
       [],
     );
     expect(result.ok).toBe(true);
+  });
+
+  it.each(Object.entries(AHEAD))('%s waits for a release that knows its contract, and for nothing else', async (pkg, path) => {
+    const { manifest } = manifests().find((one) => one.pkg === pkg)!;
+    expect(issuesOf((await validatorOf(pkg))(manifest)).map((issue) => issue.path), 'once this is empty, take it out of AHEAD').toEqual([path]);
+    const held = JSON.parse(readFileSync(join(PACKAGES, pkg, 'package.json'), 'utf8')) as { heldBack?: string };
+    expect(held.heldBack, `${pkg} is released although no released Adminium takes it`).toBeTruthy();
   });
 
   /**

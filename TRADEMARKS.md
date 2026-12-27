@@ -79,6 +79,7 @@ including the ones that name no company.
 | Wallet payments | `packages/payments-paypal` | `WP` | **PayPal** | PayPal, Inc. |
 | Bank debit payments | `packages/payments-gocardless` | `BD` | **GoCardless** | GoCardless Ltd |
 | Card readers | `packages/payments-square` | `CR` | **Square**, **Square Terminal**; a card scheme it names: **Interac** | Block, Inc.; Interac Corp. |
+| Files for DATEV | `packages/accounting-datev` | `DTV` | **DATEV** | DATEV eG |
 | Lead finder | `packages/lead-finder` | `LF` | **Hunter**, **OpenCorporates**; public registers it names: Companies House, the Register of France (Recherche d’entreprises), the Register of Norway (Brønnøysundregistrene) | Hunter Web Services, Inc.; OpenCorporates Ltd |
 
 Adminium and the Adminium name are marks of the Adminium project. Every add-on
@@ -1186,6 +1187,38 @@ An owner who saves a key is bound by that service's terms, not by Adminium's:
 
 This repository ships no keys. The add-on's tests answer from handwritten
 replies about made-up companies; none calls a real service.
+
+---
+
+# Files for DATEV — DATEV
+
+**DATEV** is a trademark of DATEV eG. It is referenced **nominatively only**: to
+say which program these files are for, and which numbers a tax adviser reads out
+of it.
+
+## Not affiliated
+
+Adminium and this add-on are not affiliated with, sponsored by, endorsed by,
+certified by or in partnership with DATEV eG. The files are written from the
+format DATEV publishes for everybody. DATEV has not tested or approved them, and
+the add-on's guide says that no tax adviser has read one in yet.
+
+## How the name is written
+
+The add-on is "Files for DATEV", never "DATEV" alone and never a possessive form
+of the mark. "DATEV-Format" and the names of its columns are quoted as that
+format's own words.
+
+## No logo, no brand colour
+
+The add-on is represented by a monogram tile in `--fg-muted` on `--surface-3`. No
+DATEV logo, colour or typeface appears in its code, its README or its guide.
+
+## Charts of accounts
+
+SKR03 and SKR04 are charts of accounts DATEV publishes. The add-on holds the
+numbers of the accounts it offers or refuses, and words of its own for them. It
+does not carry a copy of a chart.
 
 ---
 

@@ -1,0 +1,89 @@
+# Dateien für DATEV in Ihrem Steuerbüro
+
+Ihr Steuerbüro führt Ihre Bücher in DATEV. Hier entstehen einmal im Monat Dateien
+mit dem, was Ihre Apps verkauft haben, so wie DATEV sie lesen kann. Sie laden sie
+herunter und geben sie weiter.
+
+**Noch hat kein Steuerbüro eine dieser Dateien in sein DATEV eingelesen.** Sie
+folgen dem Format, das DATEV veröffentlicht. Geben Sie Ihrem Steuerbüro zuerst
+einen Monat und bitten Sie es, ihn anzusehen, bevor Sie weitermachen.
+
+Sie finden alles im Menü unter **Buchhaltung**. Diese Anleitung gibt es auch
+[auf Englisch](../README.md).
+
+## Zuerst das Steuerbüro fragen
+
+Drücken Sie **Fragen kopieren**. Das ist eine kurze Mail auf Deutsch. Sie fragen nach:
+
+- **Beraternummer** und **Mandantennummer**.
+- **Stellen eines Kontos**, meistens 4.
+- Dem Kontenrahmen, SKR03 oder SKR04.
+- Dem Monat, in dem Ihr Wirtschaftsjahr beginnt.
+- Ob die zwei Konten passen, über die alles läuft. Eines ist für die Einnahmen
+  eines Tages, eines für alle Kunden zusammen.
+
+Tragen Sie die Antworten ein und drücken Sie **Speichern**. Dann tippen Sie die
+beiden Nummern noch einmal, als Ja zu diesen Büchern, und wählen den Starttag.
+
+## Die Konten
+
+Unter **Zuordnung** gibt es eine Zeile für jede Art von Verkauf, jeden Steuersatz
+und jede Zahlungsart.
+
+1. Drücken Sie **Übliche Konten eintragen**. Das ist nur ein Anfang aus dem
+   Kontenrahmen, den Sie gewählt haben. Manche Zeilen haben kein übliches Konto und
+   bleiben offen.
+2. Kopieren Sie dort die Liste und senden Sie sie Ihrem Steuerbüro. Ändern Sie, was
+   man Ihnen sagt.
+3. Setzen Sie das Häkchen bei **Mein Steuerbüro hat diese Konten angesehen**. Vorher
+   entsteht keine Datei. Ändert sich später ein Konto, ist es neu zu setzen.
+
+Viele Konten rechnen die Steuer selbst aus. Andere brauchen einen Steuerschlüssel.
+Die Seite sagt, was gilt, und lehnt ein Konto ab, das nicht zur Zeile passt.
+
+## Jeden Monat
+
+1. Öffnen Sie unter **Dateien** den Monat und drücken Sie *Dateien erstellen*. Es
+   sind bis zu drei: Einnahmen, Rechnungen, Zahlungen.
+2. Laden Sie sie herunter und geben Sie sie weiter. Ihr Steuerbüro liest sie als
+   Stapel ein.
+3. Sind sie dort, drücken Sie *Mein Steuerbüro hat sie*. Ab dann bleiben die Dateien,
+   wie sie sind. Was sich später ändert, kommt in eine neue Datei.
+
+**Was nicht in den Dateien steht**, ist darunter aufgezählt, mit Nummer und Grund.
+Tragen Sie es von Hand ein, oder geben Sie es Ihrem Steuerbüro:
+
+- Rechnungen, bei denen der Kunde die Steuer zahlt,
+- alles, was nicht in Euro ist,
+- ein Betrag, dessen Steuer nicht zu seinem Konto passt.
+
+## Anzahlungen, Gutscheine, Trinkgeld und Erstattungen
+
+- **Vorab bezahlt**: kommt auf ein Konto für Anzahlungen und verlässt es am Tag des
+  Verkaufs. Unter *Freigaben* sagen Sie, ob die Steuer schon mit dem Geld zählt.
+- **Gutscheine**: Ein verkaufter Gutschein ist Geld, das Sie schulden. Zum Verkauf
+  wird er, wenn er eingelöst wird.
+- **Trinkgeld**: hat ein eigenes Konto ohne Steuer. Fragen Sie, welches: Es kommt
+  darauf an, ob es für Sie oder für Ihr Personal ist.
+- **Zurückgegebenes Geld**: läuft andersherum, an dem Tag, an dem es zurückging.
+- **Ein Verkauf, der zurückgenommen wird**, nachdem sein Tag gesendet war: kommt als
+  Unterschied an dem Tag, an dem er bemerkt wird.
+
+## Einige Cent Unterschied
+
+**DATEV rechnet die Steuer neu aus**, aus der Summe jedes Tages. Ihre Apps addieren
+sie Bestellung für Bestellung. Das kann um einige Cent abweichen und ist Rundung.
+Was bezahlt wurde, ist in beiden gleich.
+
+## Was die Dateien über Ihre Kunden sagen
+
+Nichts. Kein Name, keine Adresse, keine Mail und keine Steuernummer steht darin. Eine
+Rechnung steht mit Nummer, Datum, Fälligkeit und Beträgen da.
+
+## Was Sie mit Ihrem Steuerbüro klären
+
+- Dürfen die Einnahmen als eine Summe je Tag kommen und alle Rechnungen über ein
+  Konto?
+- Welche Konten für Anzahlungen, Gutscheine und Trinkgeld?
+- Diese Dateien sind nie festgeschrieben. Das macht Ihr Steuerbüro nach dem Einlesen.
+- Wie lange Sie die Dateien aufheben, und was dazu.
