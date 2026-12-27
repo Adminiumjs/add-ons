@@ -17,12 +17,13 @@ You find it in the menu under **Accounting**.
    there and paste two texts here. Nobody has walked these steps with a real
    account yet, and the page says so. If a page there looks different, follow
    what it says. They also need an Adminium with an address on the internet.
-   DATEV needs neither; it asks for your adviser's number and yours.
+   DATEV needs neither; it asks for what your tax adviser tells you: two numbers
+   and a few things about your accounts. The questions are there to copy.
 3. Check that the company is the right one and type its name, or its number.
    This keeps your sales out of somebody else's books.
 4. Choose the **Start day**. Nothing before it is ever sent. The first day of a
    month is easiest to compare later. It can change until something was sent.
-5. For files: say yes to each piece of customer data the file holds.
+5. For files: if they hold anything about your customers, say yes to each piece of it.
 
 ## Match the accounts
 
@@ -58,9 +59,9 @@ Three more things are on this page. Ask your accountant about the first two:
 
 ## Enter what was open before
 
-Once an app is on, **Settings** shows what was still open on the evening before your
-start day: orders paid ahead or still owed. This sum is never sent. Enter it in your
-books once, or give it to your accountant.
+**Settings** shows what was still open on the evening before your start day: orders
+paid ahead or still owed. It is there before any app is on. This sum is never sent.
+Enter it in your books once, or give it to your accountant.
 
 ## Each day
 
@@ -102,15 +103,15 @@ is named, with what to do about it.
 
 **Changed since**, under **Documents**, lists what somebody changed in your books, or
 in the app, after it was sent. It stays there as it is. If that was not wanted, put
-it right in your books.
+it right in your books. Press **I have seen it** and it leaves the list.
 
 ## Files for your adviser
 
 1. When a month is over, open it under **Files** and press **Make the files**. If
    something still needs you, you are asked first. **Make them without these**
    leaves it for the next files.
-2. Download them and pass them on. The very first time, ask your adviser to look at
-   the accounts before you do.
+2. Download them and pass them on. No file is made before you say that your adviser
+   has looked at the accounts.
 3. Press **My adviser has them**. From then on these files stay as they are.
 
 If something in that month changes afterwards, the page says so. Press **Make a file
@@ -120,7 +121,7 @@ of the new ones** and pass on that one too. The first files still count.
 
 - Whoever owns this Adminium, or may manage add-ons, connects the books and signs in.
 - A bookkeeper looks at days, sends them and leaves them out. Give this person the
-  role *Bookkeeper*, and a second role that may open these pages.
+  role *Bookkeeper*. It opens these pages and nothing else of your apps.
 - Everybody else sees nothing of the books.
 
 ## Pause, or change to other books

@@ -85,7 +85,7 @@ describe('start', () => {
     open('start', [], {}, withCompany({}, { hold }));
     await screen.findByRole('heading', { name: title });
     if (way !== null) button(way);
-    expect(text()).toContain('4 entries wait.');
+    expect(text()).toContain('5 entries wait.');
   });
   it('goes on with the stop it showed', async () => {
     const sample = open('start', [], {}, withCompany({}, { hold: 'restored' }));
@@ -101,7 +101,7 @@ describe('start', () => {
   });
   it('leads to the add-on that has the books', async () => {
     const sample = sampleBooks();
-    open('start', [], {}, { state: async () => { const state = await sample.state(); return { ...state, accounts: [{ ...state.accounts[0]!, key: 'accounting-quickbooks', name: 'QuickBooks' }] }; } });
+    open('start', [], {}, { state: async () => { const state = await sample.state(); return { ...state, company: { ...state.company!, addOn: 'accounting-quickbooks' }, accounts: [{ ...state.accounts[0]!, key: 'accounting-quickbooks', name: 'QuickBooks' }] }; } });
     await screen.findByRole('heading', { name: 'Your books are open with QuickBooks' });
     press('Open QuickBooks');
     expect(world.went).toEqual(['/add-ons/accounting-quickbooks/accounting-quickbooks-start']);
@@ -359,6 +359,58 @@ describe('documents', () => {
   });
 });
 
+describe('a document that went, or waits', () => {
+  it('shows both sides of a day that was sent, and what became of it', async () => {
+    open('documents', ['entry', 'sent-3']);
+    const paid = within(await screen.findByRole('region', { name: 'How it was paid' }));
+    expect(paid.getByText('1360')).toBeTruthy();
+    expect(text()).toContain(', takings of June 3');
+    expect(text()).toContain('We look at it in Xero again');
+    expect(button('Open it in Xero')).toBeTruthy();
+    fireEvent.click(screen.getByText('3 records of the day are in it'));
+    expect(text()).toContain('1041Sales at 19%€40.34 + €7.66 TaxPaid: Card€48.00');
+  });
+  it('puts no sum under how it was paid where the sides do not meet', async () => {
+    open('documents', ['entry', 'stuck']);
+    const sold = await screen.findByRole('region', { name: 'What you sold' });
+    expect(sold.textContent).toContain('Total');
+    expect(screen.getByRole('region', { name: 'How it was paid' }).textContent).not.toContain('Total');
+  });
+  it('a change made in the books is seen, and named no longer', async () => {
+    const sample = open('documents', ['entry', 'changed']);
+    await screen.findByText('Someone changed it in Xero');
+    press('I have seen it');
+    await waitFor(() => expect(sample.asked).toEqual([{ what: 'change-seen', with: { id: 'changed', change: 'changed:1' } }]));
+    await waitFor(() => expect(screen.queryByText('Someone changed it in Xero')).toBeNull());
+    expect(text()).toContain('The change was seen · Lena Vogt');
+  });
+  it('is not offered to somebody who may only read', async () => {
+    open('documents', ['entry', 'changed'], { me: { manage: false } });
+    await screen.findByText('Someone changed it in Xero');
+    expect(screen.queryByRole('button', { name: 'I have seen it' })).toBeNull();
+  });
+  it('a payment waits for its invoice, and leads there', async () => {
+    open('documents', ['in', 'on-its-way']);
+    await waitFor(() => expect(text()).toContain('Payment P-0088, Seehotel Brandt'));
+    expect(text()).toContain('Waits for its invoice');
+    cleanup();
+    open('documents', ['entry', 'pays']);
+    await screen.findByText(/^Waits for: /);
+    press('Open the entry');
+    expect(world.went).toEqual(['/add-ons/accounting-xero/accounting-xero-documents/entry/moving']);
+  });
+});
+
+describe('what was open before', () => {
+  it('stands there before any switch is on, line by line, and follows the day in the field', async () => {
+    open('start', ['company'], {}, withCompany({}, { counts: { ...QUIET, sent: 0 }, rules: [] }));
+    await screen.findByRole('heading', { name: 'One sum your books need once' });
+    expect(text()).toContain('Orders still open · Point of Sale3 orders, paid ahead or still owed€340.00');
+    fireEvent.change(screen.getByLabelText('Start day'), { target: { value: '2027-06-10' } });
+    await screen.findByRole('heading', { name: 'Your books need no sum from here' });
+  });
+});
+
 describe('the files of a month', () => {
   beforeEach(() => vi.setSystemTime(new Date(2027, 6, 2, 9)));
   it('are made with a word about what is missing, and stay once handed over', async () => {
@@ -381,6 +433,7 @@ describe('the files of a month', () => {
     expect(text()).not.toContain('On its way');
     open('files', ['2027-06'], { kind: 'file', at: 'handed' });
     await screen.findByText(/new since your adviser has the files/);
+    expect(text()).toContain('InvoicesEXTF_Rechnungen_2027-06.csvDocuments 2Lines 17Sum €416.50');
   });
   it('a month that runs has none yet', async () => {
     open('files', [], { kind: 'file' });

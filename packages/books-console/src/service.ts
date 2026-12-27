@@ -3,8 +3,9 @@
  * one of these and nothing else; what differs between two services stands
  * here, so no screen asks which one it is.
  */
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
+import type { BooksLine, Company } from './doors.ts';
 import type { WordKey } from './words/index.ts';
 
 /** `service`: it is called, and sends by itself. `file`: it writes a file each month, for a person to pass on. */
@@ -34,6 +35,36 @@ export interface BooksGuide {
   walked: string | null;
 }
 
+/** What the add-on that writes the files knows of the accounts somebody types. */
+export interface AccountsHelp {
+  /** Why this account will not do for this line. Null: nothing speaks against it. */
+  refuse: (line: Pick<BooksLine, 'line' | 'rateBp'>, account: string, taxCode: string | null) => string | null;
+  /** The account the chart has for it. Null: there is none that is surely right. */
+  usual: (line: Pick<BooksLine, 'line' | 'rateBp' | 'taxed'>) => { account: string; taxCode: string | null } | null;
+  /** The button that fills those in, and what is said beside it. */
+  usualWord: string;
+  usualText: string;
+  /** False: something is to be said before the first file is made, and `Last` asks for it. Null: this person is not told. */
+  agreed: boolean | null;
+  agreeFirst: { title: string; text: string };
+  /** Drawn under the accounts, once every line has one. */
+  Last: ReactNode;
+}
+/** What only an add-on that writes files brings along. */
+export interface FileBooks {
+  /** What the tax adviser has to say first. `open`: the books are open already. */
+  Setup: ComponentType<{ onDone: () => void; open: boolean; may: boolean }>;
+  setupTitle: (tag: string) => string;
+  /** Why this line never stands in a file, whatever its account: it is entered by hand. */
+  byHand: (line: Pick<BooksLine, 'line'>, tag: string) => string | null;
+  /** Why the program does not take a document, by the add-on's own code. */
+  whyNot: (code: string, ref: string | null, tag: string) => string | null;
+  taxName: (id: string, tag: string) => string | null;
+  /** Drawn under a month's files. */
+  MonthNote?: ComponentType<{ company: string; month: string }>;
+  useAccounts: (lines: readonly BooksLine[] | undefined, view: { company: Company; may: boolean }) => AccountsHelp;
+}
+
 export interface BooksService {
   /** The add-on's key. Its pages are `<key>-start`, `<key>-documents`, `<key>-matching`, `<key>-switches` and, for a file, `<key>-files`. */
   key: string;
@@ -43,8 +74,7 @@ export interface BooksService {
   /** Where its own site opens. */
   home?: string;
   guide?: BooksGuide;
-  /** What only this service says about a month's files, drawn under them. */
-  MonthNote?: ComponentType<{ company: string; month: string }>;
+  file?: FileBooks;
 }
 
 export type BooksPage = 'start' | 'documents' | 'matching' | 'switches' | 'files';

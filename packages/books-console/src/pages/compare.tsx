@@ -2,12 +2,13 @@
 import { useState, type ReactNode } from 'react';
 
 import { useAsk, useAskAll } from '../ask.ts';
-import { useDoors, type Figures, type ProofList, type ProvedRow, type SeenRow, type Span, type Whole } from '../doors.ts';
+import { useDoors, type ProofList, type ProvedRow, type SeenRow, type Span, type Whole } from '../doors.ts';
 import { count } from '../format.ts';
 import { Alert, Button, Field, Pagination, Select, Textarea, useNavigate } from '../kit.ts';
-import { PROOF_ORDER, SEE_TO, lengthsOf, monthOf, monthsSince, pagesOf, recordPath, sidesOf, spanOf } from '../model.ts';
+import { PROOF_ORDER, SEE_TO, lengthsOf, monthOf, monthsSince, pagesOf, recordPath, spanOf } from '../model.ts';
+import { Sums } from '../parts/figures.tsx';
 import { NoView, Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
-import { Ask, Card, Chip, Facts, Heading, Money, Mono, Name, Refusal, useWish } from '../parts/parts.tsx';
+import { Ask, Card, Chip, Mono, Name, Refusal, useWish } from '../parts/parts.tsx';
 import { Skeleton } from '../kit.ts';
 import { useTalk } from '../parts/talk.tsx';
 import type { WordKey } from '../words/index.ts';
@@ -174,16 +175,4 @@ function List({ app, list, rows, whole, me, may, busy, onSee, onOpen, onReal, on
       </div>
     </details>
   );
-}
-
-/** Figures of a row or of a whole list, as the server says them: what was sold, its tax, and how it was paid. */
-function Sums({ figures, currency, label }: { figures: Figures; currency: string; label?: string }): ReactNode {
-  const { t, line } = useTalk();
-  const { sales, money } = sidesOf(figures);
-  if (sales.length + money.length === 0) return null;
-  const shown = [
-    ...sales.map((one) => [line(one.line), <span key={one.line}><Money minor={one.net} currency={currency} />{one.tax === 0 ? null : <span className="bc-mut bc-small"> + <Money minor={one.tax} currency={currency} /> {t('tax')}</span>}</span>] as const),
-    ...money.map((one) => [t('paidBy', { l: line(one.line) }), <Money key={one.line} minor={one.amount} currency={currency} />] as const),
-  ];
-  return label === undefined ? <div className="bc-small" style={{ maxWidth: 520 }}><Facts facts={shown} /></div> : <Card label={label}><Heading title={label} /><Facts facts={shown} /></Card>;
 }

@@ -5,7 +5,7 @@ import { sampleBooks } from './sample/books.ts';
 import { accountOf, codesFor, headlineOf, isMatched, lastDay, lineName, markOf, monthsSince, nextMonth, ownerOf, pagesOf, recordPath, rowsIn, shiftDays, sidesOf, spanOf, wishesOf } from './model.ts';
 
 const NONE = { waiting: 0, 'needs-you': 0, 'on-its-way': 0, sent: 0, changed: 0, 'left-out': 0 };
-const on = { rule: 'invoices', words: { key: 'invoices', app: null }, gear: 'self', sinceDay: null, waits: [] } as const;
+const on = { rule: 'invoices', words: { key: 'invoices', app: null }, gear: 'self', sinceDay: null, waits: [], open: [] } as const;
 const books = (counts: Partial<Company['counts']>, more: Partial<Company> = {}) => ({ hold: null, trouble: null, rules: [on], questions: [], counts: { ...NONE, ...counts }, ...more });
 const nothing = { differ: 0, tried: 0, undated: 0 };
 
@@ -34,7 +34,7 @@ describe('the sentence on top', () => {
 });
 
 describe('what a person may do with a document', () => {
-  const entry = (state: Entry['state'], more: Partial<Entry> = {}): Entry => ({ id: 'a', kind: 'takings', number: 'n', day: '2027-06-14', asDay: null, currency: 'EUR', total: 1, tax: 0, state, code: null, part: null, ref: null, there: false, unknown: false, how: null, sentAt: null, drift: null, reason: null, updatedAt: 0, say: null, ...more });
+  const entry = (state: Entry['state'], more: Partial<Entry> = {}): Entry => ({ id: 'a', kind: 'takings', number: 'n', day: '2027-06-14', asDay: null, currency: 'EUR', total: 1, tax: 0, state, code: null, part: null, ref: null, there: false, unknown: false, how: null, sentAt: null, drift: null, reason: null, updatedAt: 0, say: null, app: null, decimals: 2, customer: null, waitsFor: null, nextAt: null, lookedAt: null, nextLookAt: null, link: null, driftAs: null, driftSeen: null, ...more });
   const ok = { ok: true, seen: '', never: null, lookOnly: false, about: { number: 'n', day: '', currency: 'EUR', total: 1, tax: 0 }, document: null } as RightNow;
   const stuck = (code: string, rows = 0): RightNow => ({ ok: false, why: 'stuck', seen: null, about: null, code, part: null, ref: null, rows: Array.from({ length: rows }, (_, n) => ({ connectionId: 'c', tableName: 't', rowKey: String(n), label: String(n) })), say: '' });
   const of = (one: Entry, now: RightNow | null): readonly string[] => wishesOf({ entry: one, now } as Pick<EntryView, 'entry' | 'now'>);
@@ -44,9 +44,10 @@ describe('what a person may do with a document', () => {
   it('books on today what came too late', () => expect(of(entry('closed-month'), ok)).toEqual(['send-today', 'by-hand', 'leave-out']));
   it('takes the order out of a day', () => expect(of(entry('needs-you'), stuck('order-paid', 1))).toEqual(['without', 'leave-out']));
   it('chooses an account first', () => expect(of(entry('needs-you'), stuck('no-match'))).toEqual(['match', 'leave-out']));
+  it('sends nobody to choose one for a line that is entered by hand', () => expect(wishesOf({ entry: entry('needs-you'), now: stuck('no-match') } as Pick<EntryView, 'entry' | 'now'>, true)).toEqual(['by-hand', 'leave-out']));
   it('nothing with what is on its way or sent', () => expect([of(entry('putting'), null), of(entry('sent'), null)]).toEqual([[], []]));
   it('puts back what a person left out, and nothing that never goes', () => expect([of(entry('left-out', { reason: 'mine' }), null), of(entry('left-out'), null), of(entry('left-out', { code: 'test-payment' }), null)]).toEqual([['put-back'], [], ['real-sale']]));
-  it('marks each state', () => expect([markOf(entry('sent')), markOf(entry('sent', { drift: 'void' })), markOf(entry('closed-month')), markOf(entry('unsure')), markOf(entry('looking'))]).toEqual(['sent', 'changed', 'needs', 'unsure', 'moving']));
+  it('marks each state', () => expect([markOf(entry('sent')), markOf(entry('sent', { drift: 'void' })), markOf(entry('closed-month')), markOf(entry('unsure')), markOf(entry('looking')), markOf(entry('approved', { waitsFor: { id: 'b', kind: 'invoice', number: 'A-1' } }))]).toEqual(['sent', 'changed', 'needs', 'unsure', 'moving', 'invoice']));
 });
 
 describe('days and months', () => {
@@ -69,16 +70,17 @@ describe('lines, figures and records', () => {
   it('keeps what was sold apart from how it was paid, and shows no rate as an amount', () => expect(sidesOf({ 'till:sales': [1, 2], 'm.cash': 3, 'r.1900': 19000 })).toEqual({ sales: [{ line: 'till:sales', net: 1, tax: 2 }], money: [{ line: 'm.cash', amount: 3 }] }));
   const row = { connectionId: 'c', tableName: 'main.orders', rowKey: 'a/b' };
   it('leads to a record only where there is a page of it', () => expect([recordPath([{ connectionId: 'c', table: 'main.orders', slug: 'orders' }], row), recordPath([], row)]).toEqual(['/p/orders/r/a%2Fb', null]));
-  it('names a record once', () => expect(rowsIn([row, { ...row }])).toHaveLength(1));
+  it('names a record once, with everything it gave', () => expect(rowsIn([{ ...row, aspect: 'sold', label: 'T-1', figures: { 'till:sales': [1, 2] } }, { ...row, aspect: 'paid', label: 'T-1', figures: { 'm.cash': 3 } }, { ...row, aspect: 'seen', label: 'T-1', figures: {} }])).toEqual([{ ...row, label: 'T-1', figures: [{ 'till:sales': [1, 2] }, { 'm.cash': 3 }] }]));
 });
 
 describe('whose the books are', () => {
   it('another add-on’s stay with it', async () => {
     const state = await sampleBooks().state();
     expect(ownerOf(state, { key: 'accounting-xero', kind: 'service' })).toEqual({ mine: true });
-    const other: BooksState = { ...state, accounts: [{ ...state.accounts[0]!, key: 'accounting-quickbooks', name: 'QuickBooks' }] };
+    const other: BooksState = { ...state, company: { ...state.company!, addOn: 'accounting-quickbooks' }, accounts: [{ ...state.accounts[0]!, key: 'accounting-quickbooks', name: 'QuickBooks' }] };
     expect(ownerOf(other, { key: 'accounting-xero', kind: 'service' })).toEqual({ mine: false, key: 'accounting-quickbooks', name: 'QuickBooks' });
     expect(ownerOf(other, { key: 'accounting-datev', kind: 'file' })).toMatchObject({ mine: false, name: 'QuickBooks' });
+    expect(ownerOf({ ...state, company: { ...state.company!, addOn: null }, accounts: [] }, { key: 'accounting-xero', kind: 'service' })).toEqual({ mine: true });
     expect(accountOf(state, { key: 'accounting-xero' })?.id).toBe('account');
   });
 });

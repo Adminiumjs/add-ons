@@ -29,12 +29,13 @@ const MARKS: Readonly<Record<Mark, { word: WordKey; tone: Tone; icon: string }>>
   look: { word: 'markLook', tone: 'info', icon: 'eye' },
   needs: { word: 'markNeeds', tone: 'warn', icon: 'circle-alert' },
   moving: { word: 'markMoving', tone: 'neutral', icon: 'send' },
+  invoice: { word: 'markInvoice', tone: 'neutral', icon: 'clock' },
   unsure: { word: 'markUnsure', tone: 'neutral', icon: 'hourglass' },
   changed: { word: 'markChanged', tone: 'warn', icon: 'pencil' },
   out: { word: 'markOut', tone: 'neutral', icon: 'circle-minus' },
 };
 /** `byFile`: nothing travels there. What is ready stands by until the month's files are made. */
-export function StateChip({ entry, byFile }: { entry: Pick<Entry, 'state' | 'drift'>; byFile: boolean }): ReactNode {
+export function StateChip({ entry, byFile }: { entry: Pick<Entry, 'state' | 'drift' | 'waitsFor'>; byFile: boolean }): ReactNode {
   const { t } = useTalk();
   const mark = MARKS[markOf(entry)];
   return byFile && mark === MARKS.moving ? <Chip tone="neutral" icon="file-text">{t('markFile')}</Chip> : <Chip tone={mark.tone} icon={mark.icon}>{t(mark.word)}</Chip>;

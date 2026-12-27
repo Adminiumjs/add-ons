@@ -10,7 +10,7 @@ import { OpenGate, Page, useGo, usePath, useWhere, type OpenView } from '../part
 import { Card, Icon, Money, Mono, Refusal, StateChip, useWish } from '../parts/parts.tsx';
 import { HeadWord } from '../parts/look.tsx';
 import { useTalk } from '../parts/talk.tsx';
-import { whatIs } from '../parts/words-of.tsx';
+import { whatIs, whyNot } from '../parts/words-of.tsx';
 import type { WordKey } from '../words/index.ts';
 import { ComparePage } from './compare.tsx';
 import { EntryPage } from './entry.tsx';
@@ -82,9 +82,9 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
                 {rows.map((one) => (
                   <tr key={one.id}>
                     <td className="bc-nw">{talk.dayShort(one.day)}</td>
-                    <td><Link to={path('documents', 'entry', one.id)}><b>{whatIs(one, talk)}</b></Link>{one.say === null ? null : <div className="bc-mut bc-small">{one.say}</div>}</td>
+                    <td><Link to={path('documents', 'entry', one.id)}><b>{whatIs(one, talk)}</b></Link>{one.say === null ? null : <div className="bc-mut bc-small">{whyNot(service, one, tag)}</div>}</td>
                     <td><Mono>{one.number}</Mono></td>
-                    <td className="bc-end bc-nw"><Money minor={one.total} currency={one.currency} /></td>
+                    <td className="bc-end bc-nw"><Money minor={one.total} currency={one.currency} decimals={one.decimals} /></td>
                     <td><div className="bc-row bc-wrap" style={{ gap: 8 }}><StateChip entry={one} byFile={company.byFile} />{one.sentAt === null ? null : <span className="bc-mut bc-small bc-nw">{t('at', { d: talk.dayAtShort(one.sentAt), t: talk.timeAt(one.sentAt) })}</span>}</div></td>
                   </tr>
                 ))}

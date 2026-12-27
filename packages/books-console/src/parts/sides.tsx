@@ -2,22 +2,27 @@
 import type { ReactNode } from 'react';
 
 import { useAsk } from '../ask.ts';
-import { useDoors, type BooksDocument, type Company } from '../doors.ts';
+import { useDoors, type Company, type EntryView } from '../doors.ts';
 import type { BooksService } from '../service.ts';
 import { Card, Money, Mono } from './parts.tsx';
 import { useTalk } from './talk.tsx';
 
-export function Sides({ document, company }: { document: BooksDocument; company: Company; service: BooksService }): ReactNode {
-  const { t } = useTalk();
+/** `even`: both sides come to the total of the entry. Where that did not hold, no sum stands under how it was paid. */
+export function Sides({ view, company, service, even = true }: { view: Pick<EntryView, 'entry' | 'sides'>; company: Company; service: BooksService; even?: boolean }): ReactNode {
+  const { t, tag, line: nameOf } = useTalk();
   const doors = useDoors();
   // Who may only read is not told the company's accounts: the account's own id then stands there.
   const lists = useAsk(company.open ? `lists ${company.id}` : null, () => doors.lists(company.id));
-  const account = (id: string): ReactNode => {
+  const { entry, sides } = view;
+  if (sides === null) return null;
+  const account = (id: string | null): ReactNode => {
+    if (id === null) return t(entry.state === 'sent' ? 'accountThen' : 'noAccountYet');
     const found = lists.data?.accounts.find((one) => one.id === id);
     return found === undefined ? <Mono>{id}</Mono> : <>{found.code === null ? null : <><Mono>{found.code}</Mono> </>}{found.name}</>;
   };
-  const code = (id: string): string => lists.data?.taxCodes.find((one) => one.id === id)?.name ?? id;
-  const { currency, decimals } = document;
+  const code = (id: string): string => service.file?.taxName(id, tag) ?? lists.data?.taxCodes.find((one) => one.id === id)?.name ?? id;
+  const { currency } = entry;
+  const { decimals } = sides;
   const row = (key: string, what: ReactNode, minor: number, to: ReactNode, tax: ReactNode): ReactNode => (
     <li key={key} className="bc-over" style={{ padding: '9px 0' }}>
       <div className="bc-row" style={{ alignItems: 'baseline' }}><span className="bc-grow bc-any" style={{ fontWeight: 600 }}>{what}</span><span style={{ fontWeight: 600 }}><Money minor={minor} currency={currency} decimals={decimals} /></span></div>
@@ -25,34 +30,31 @@ export function Sides({ document, company }: { document: BooksDocument; company:
       {tax}
     </li>
   );
+  const side = (title: string, rows: ReactNode, sum: boolean): ReactNode => (
+    <Card label={title}>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+        <h3 className="bc-h2" style={{ marginBottom: 6 }}>{title}</h3>
+        <ul style={{ flex: 1 }}>{rows}</ul>
+        {sum ? <div className="bc-sum"><b className="bc-grow">{t('total')}</b><b style={{ fontSize: 17 }}><Money minor={entry.total} currency={currency} decimals={decimals} /></b></div> : null}
+      </div>
+    </Card>
+  );
   return (
     <div className="bc-two">
-      {document.lines.length === 0 ? null : <Card label={t('whatSold')}>
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <h3 className="bc-h2" style={{ marginBottom: 6 }}>{t('whatSold')}</h3>
-          <ul style={{ flex: 1 }}>
-            {document.lines.map((line, index) =>
-              row(
-                String(index),
-                line.text,
-                line.net,
-                account(line.account),
-                line.taxCode === null ? null : <div className="bc-row" style={{ alignItems: 'baseline', marginTop: 3 }}><span className="bc-grow bc-mut">{t('tax')} · {code(line.taxCode)}</span><Money minor={line.tax} currency={currency} decimals={decimals} /></div>,
-              ),
-            )}
-          </ul>
-          <div className="bc-sum"><b className="bc-grow">{t('total')}</b><b style={{ fontSize: 17 }}><Money minor={document.total} currency={currency} decimals={decimals} /></b></div>
-        </div>
-      </Card>}
-      {document.money.length === 0 ? null : (
-        <Card label={t('howPaid')}>
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <h3 className="bc-h2" style={{ marginBottom: 6 }}>{t('howPaid')}</h3>
-            <ul style={{ flex: 1 }}>{document.money.map((one, index) => row(String(index), account(one.account), one.amount, null, null))}</ul>
-            <div className="bc-sum"><b className="bc-grow">{t('total')}</b><b style={{ fontSize: 17 }}><Money minor={document.total} currency={currency} decimals={decimals} /></b></div>
-          </div>
-        </Card>
+      {sides.lines.length === 0 ? null : side(
+        t('whatSold'),
+        sides.lines.map((line) =>
+          row(
+            line.line,
+            nameOf(line.line),
+            line.net,
+            account(line.account),
+            line.tax === 0 && line.taxCode === null ? null : <div className="bc-row" style={{ alignItems: 'baseline', marginTop: 3 }}><span className="bc-grow bc-mut">{line.taxCode === null ? t('tax') : `${t('tax')} · ${code(line.taxCode)}`}</span><Money minor={line.tax} currency={currency} decimals={decimals} /></div>,
+          ),
+        ),
+        true,
       )}
+      {sides.money.length === 0 ? null : side(t('howPaid'), sides.money.map((one) => row(one.line, nameOf(one.line), one.amount, account(one.account), null)), even || sides.lines.length === 0)}
     </div>
   );
 }

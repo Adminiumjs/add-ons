@@ -2,14 +2,15 @@
 import { useState, type ReactNode } from 'react';
 
 import { useAsk, useAskAll, useWatch } from '../ask.ts';
-import { useDoors, type EntryView } from '../doors.ts';
+import { useDoors, type EntryEvent, type EntryView } from '../doors.ts';
 import { Alert, Button, Input, RadioCard, RadioGroup, useNavigate } from '../kit.ts';
 import { recordPath, rowsIn, wishesOf, type Wish } from '../model.ts';
 import { Loading, NoView, Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
 import { Ask, Card, CopyButton, Facts, Heading, Icon, Money, Mono, Name, Refusal, StateChip, useWish } from '../parts/parts.tsx';
+import { Sums } from '../parts/figures.tsx';
 import { Sides } from '../parts/sides.tsx';
 import { useTalk } from '../parts/talk.tsx';
-import { whatIs, whatText } from '../parts/words-of.tsx';
+import { whatIs, whatText, whyNot } from '../parts/words-of.tsx';
 import type { WordKey } from '../words/index.ts';
 
 const YES: Readonly<Record<Wish, WordKey>> = { send: 'send', 'send-today': 'bookToday', without: 'withoutThese', 'real-sale': 'realSale', 'put-back': 'putBack', same: 'itIsSame', 'look-again': 'lookAgain', 'leave-out': 'leaveOut', 'by-hand': 'didByHand', match: 'toMatching' };
@@ -29,10 +30,11 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
   const [asking, setAsking] = useState<'leave-out' | 'without' | 'send-today' | null>(null);
   const back = usePath(service)('documents');
   if (found.data === undefined) return found.error === undefined ? <Loading title={t('document')} back={back} /> : <NoView title={t('document')} error={found.error} again={found.again} back={back} />;
-  const { entry, now, rows } = found.data;
+  const { entry, now, rows, sides } = found.data;
   const may = me.manage && company.open;
-  const wishes = may ? wishesOf(found.data) : [];
-  const document = now?.ok === true ? now.document : null;
+  const said = now?.ok === false && now.say !== null ? now : entry;
+  const hand = said.code === 'no-match' && said.ref !== null && (service.file?.byHand({ line: said.ref }, talk.tag) ?? null) !== null;
+  const wishes = may ? wishesOf(found.data, hand) : [];
   const problem = ['needs-you', 'closed-month'].includes(entry.state) || (entry.state === 'prepared' && now?.ok === false);
   const blamed = now?.ok === false ? now.rows : [];
   const act = async (name: string, what: () => Promise<unknown>): Promise<boolean> => {
@@ -65,9 +67,14 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
         <section className="bc-card bc-row bc-wrap" style={{ padding: '18px 20px', gap: '14px 18px' }}>
           <div className="bc-wide">
             <div className="bc-row bc-wrap" style={{ gap: 10 }}><h2 className="bc-mid">{entry.kind === 'takings' ? t('weekdayDay', { w: talk.weekday(entry.day), d: talk.day(entry.day) }) : whatIs(entry, talk)}</h2><StateChip entry={entry} byFile={company.byFile} /></div>
-            <p className="bc-mut">{talk.say('numberIs', { k: <Mono>{entry.number}</Mono> })}{document?.party == null ? null : <> · <Name>{document.party}</Name></>}</p>
+            <p className="bc-mut">{entry.app === null ? null : <><Name>{entry.app}</Name> · </>}{talk.say('numberIs', { k: <Mono>{entry.number}</Mono> })}</p>
           </div>
-          {wishes.length === 0 ? null : <div className="bc-row bc-wrap bc-acts" style={{ gap: 8, flexDirection: 'row-reverse' }}>{buttons(wishes)}</div>}
+          {wishes.length === 0 && entry.link === null ? null : (
+            <div className="bc-row bc-wrap bc-acts" style={{ gap: 8, flexDirection: 'row-reverse' }}>
+              {buttons(wishes)}
+              {entry.link === null ? null : <Button onClick={() => window.open(entry.link!, '_blank', 'noopener')} iconLeft={<Icon name="external-link" size={15} />}>{t('openThere', { s: service.name })}</Button>}
+            </div>
+          )}
         </section>
       )}
       {asking === null ? <Refusal error={error} /> : null}
@@ -76,7 +83,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
           <Card>
             <h2 className="bc-mid">{talk.say('notInBooks', { w: whatIs(entry, talk) })}</h2>
             <dl style={{ display: 'grid', gap: 12, fontSize: 14 }}>
-              <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatIsWrong')}</dt><dd>{(now?.ok === false ? now.say : null) ?? (now?.ok === false && now.why === 'later' ? t('appLater') : entry.say)}</dd></div>
+              <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatIsWrong')}</dt><dd>{now?.ok === false && now.say === null && now.why === 'later' ? t('appLater') : whyNot(service, said, talk.tag)}</dd></div>
               <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatItDoes')}</dt><dd>{talk.say(entry.kind === 'takings' ? 'wholeDayOut' : entry.kind === 'invoice' ? 'invoiceOut' : 'entryOut', { e: <Money minor={entry.total} currency={entry.currency} strong /> })}</dd></div>
             </dl>
             {may ? (
@@ -96,7 +103,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
             <Facts
               facts={[
                 [t('number'), <Mono key="n">{entry.number}</Mono>],
-                ...(document?.party == null ? [] : [[t('customer'), <Name key="p">{document.party}</Name>] as const]),
+                ...(entry.customer === null ? [] : [[t('customer'), <Name key="p">{entry.customer}</Name>] as const]),
                 [t('day'), talk.day(entry.day)],
                 ...(entry.tax === null ? [] : [[t('tax'), <Money key="t" minor={entry.tax} currency={entry.currency} />] as const]),
                 [t('total'), <Money key="s" minor={entry.total} currency={entry.currency} />],
@@ -107,12 +114,12 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
           </Card>
         </div>
       ) : null}
-      <About view={found.data} service={service.name} byFile={company.byFile} />
-      {document === null && !problem ? <Card><Facts facts={[...(entry.tax === null ? [] : [[t('tax'), <Money key="t" minor={entry.tax} currency={entry.currency} />] as const]), [t('total'), <Money key="s" minor={entry.total} currency={entry.currency} />]]} /></Card> : null}
-      {document === null ? null : <Sides document={document} company={company} service={service} />}
-      {document !== null && !problem ? <Card><Heading title={t('checkedTitle')} /><ul style={{ display: 'grid', gap: 6 }}>{(document.money.length > 0 && document.lines.length > 0 ? (['checkSides', 'checkPayments', 'checkAccounts'] as const) : (['checkSums', 'checkAccounts'] as const)).map((key) => <li key={key} className="bc-row bc-top" style={{ gap: 10 }}><Icon name="check" size={17} className="bc-ink-pos" style={{ marginTop: 1 }} /><span>{t(key)}</span></li>)}</ul><p className="bc-mut">{entry.kind === 'takings' ? t('taxByTicket') : null}</p></Card> : null}
-      <Records rows={rowsIn(rows)} tables={me.tables} kind={entry.kind} />
-      <History view={found.data} />
+      <About view={found.data} service={service.name} byFile={company.byFile} onOpen={(other) => go('documents', 'entry', other)} {...(may ? { onSeen: (change: string) => void act('seen', () => doors.changeSeen(entry.id, change)), seeing: busy === 'seen' } : {})} />
+      {sides === null && !problem ? <Card><Facts facts={[...(entry.tax === null ? [] : [[t('tax'), <Money key="t" minor={entry.tax} currency={entry.currency} />] as const]), [t('total'), <Money key="s" minor={entry.total} currency={entry.currency} />]]} /></Card> : null}
+      <Sides view={found.data} company={company} service={service} even={!problem || now?.ok === true} />
+      {sides !== null && now?.ok === true && !problem ? <Card><Heading title={t('checkedTitle')} /><ul style={{ display: 'grid', gap: 6 }}>{(sides.money.length > 0 && sides.lines.length > 0 ? (['checkSides', 'checkPayments', 'checkAccounts'] as const) : (['checkSums', 'checkAccounts'] as const)).map((key) => <li key={key} className="bc-row bc-top" style={{ gap: 10 }}><Icon name="check" size={17} className="bc-ink-pos" style={{ marginTop: 1 }} /><span>{t(key)}</span></li>)}</ul><p className="bc-mut">{entry.kind === 'takings' ? t('taxByTicket') : null}</p></Card> : null}
+      <Records rows={rowsIn(rows)} tables={me.tables} kind={entry.kind} currency={entry.currency} />
+      <History view={found.data} service={service.name} />
       {asking === 'leave-out' ? <LeaveOut view={found.data} busy={busy === 'leave-out'} error={error} onClose={() => setAsking(null)} onYes={(reason) => void act('leave-out', () => doors.leaveOut(entry.id, reason))} /> : null}
       {asking === 'without' ? (
         <Ask title={t('withoutAsk', { d: talk.day(entry.day), n: new Intl.ListFormat(talk.tag).format(blamed.map((one) => one.label)) })} icon="circle-minus" yes={t('withoutThese')} busy={busy === 'without'} error={error} onClose={() => setAsking(null)} onYes={() => void act('without', () => doors.without(entry.id, blamed, t('withoutReason')))}>
@@ -126,59 +133,72 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
 }
 
 /** What stands above a document that needs nothing: where it is, and that it never goes twice. */
-function About({ view, service, byFile }: { view: EntryView; service: string; byFile: boolean }): ReactNode {
+function About({ view, service, byFile, seeing = false, onSeen, onOpen }: { view: EntryView; service: string; byFile: boolean; seeing?: boolean; onSeen?: (change: string) => void; onOpen: (entry: string) => void }): ReactNode {
   const talk = useTalk();
   const { t } = talk;
   const { entry } = view;
   if (entry.state === 'sent') {
     if (entry.drift !== null) {
       const words: Readonly<Record<string, WordKey>> = { changed: 'driftChanged', void: 'driftVoid', gone: 'driftGone', twice: 'driftTwice', app: 'driftApp' };
-      return <Alert tone="warn" title={t(words[entry.drift] ?? 'driftChanged', { s: service })} body={t(entry.drift === 'app' ? 'driftAppText' : 'driftText')} />;
+      const seen = entry.driftAs === null || entry.drift === 'app' || onSeen === undefined ? null : <Button loading={seeing} onClick={() => onSeen(entry.driftAs!)}>{t('haveSeen')}</Button>;
+      return <Alert tone="warn" title={t(words[entry.drift] ?? 'driftChanged', { s: service })} body={t(entry.drift === 'app' ? 'driftAppText' : 'driftText')} {...(seen === null ? {} : { action: seen })} />;
     }
     const at = entry.sentAt === null ? null : { d: talk.dayAt(entry.sentAt), t: talk.timeAt(entry.sentAt), s: service };
     return <Alert tone="pos" title={at === null ? t('inYourBooks') : t(entry.how === 'file' ? 'inFileSince' : 'hasItSince', at)} body={t(entry.how === 'hand' ? 'saidByHand' : entry.how === 'found' ? 'wasThere' : 'neverTwice')} />;
   }
   if (entry.state === 'left-out') return <Alert tone="info" title={entry.reason === null ? t('markOut') : t('leftOutBy', { n: view.settledBy ?? t('somebody') })} body={<>{entry.reason === null ? null : <>{t('reasonIs', { r: entry.reason })} </>}{entry.say}</>} />;
-  if (entry.state === 'unsure') return <Alert role="status" tone="warn" title={t('notKnownYet')} body={t('notKnownYetText', { s: service })} />;
+  const again = entry.nextAt === null ? null : ` ${t('nextTry', { d: talk.dayAt(entry.nextAt), t: talk.timeAt(entry.nextAt) })}`;
+  if (entry.state === 'unsure') return <Alert role="status" tone="warn" title={t('notKnownYet')} body={<>{t('notKnownYetText', { s: service })}{again}</>} />;
+  const first = entry.waitsFor;
+  if (first !== null && ['approved', 'looking', 'putting'].includes(entry.state)) return <Alert tone="info" title={talk.say('waitsFor', { w: whatIs({ ...first, day: entry.day }, talk) })} body={t(byFile ? 'waitsForFile' : 'waitsForText')} action={<Button onClick={() => onOpen(first.id)}>{t('openEntry')}</Button>} />;
   if (byFile && entry.state === 'approved') return <Alert tone="info" title={t('nextFile')} body={t('nextFilesText')} />;
-  if (['approved', 'looking', 'putting'].includes(entry.state)) return <Alert role="status" tone="info" title={t('weAreSending')} body={t('weAreSendingText', { s: service })} />;
+  if (['approved', 'looking', 'putting'].includes(entry.state)) return <Alert role="status" tone="info" title={t('weAreSending')} body={<>{t('weAreSendingText', { s: service })}{again}</>} />;
   return null;
 }
 
-/** The rows it is made of, one press from their own page where this person has one. */
-function Records({ rows, tables, kind }: { rows: readonly { connectionId: string; tableName: string; rowKey: string }[]; tables: OpenView['me']['tables']; kind: string }): ReactNode {
+type Row = ReturnType<typeof rowsIn>[number];
+/** The orders it is made of, each with what it gave, one press from its own page where this person has one. */
+function Records({ rows, tables, kind, currency }: { rows: readonly Row[]; tables: OpenView['me']['tables']; kind: string; currency: string }): ReactNode {
   const { t } = useTalk();
   if (rows.length === 0) return null;
   return (
     <Card>
       <details>
         <summary>{t(kind === 'takings' ? 'rowsInDay' : 'rowsIn', { n: rows.length })}</summary>
-        <ul style={{ display: 'grid', gap: 6, marginTop: 10 }}>
-          {rows.map((row) => <Record key={`${row.tableName} ${row.rowKey}`} row={row} to={recordPath(tables, row)} />)}
+        <ul style={{ display: 'grid', marginTop: 10 }}>
+          {rows.map((row) => <Record key={`${row.tableName} ${row.rowKey}`} row={row} to={recordPath(tables, row)} currency={currency} />)}
         </ul>
       </details>
     </Card>
   );
 }
-function Record({ row, to }: { row: { tableName: string; rowKey: string }; to: string | null }): ReactNode {
+function Record({ row, to, currency }: { row: Row; to: string | null; currency: string }): ReactNode {
   const navigate = useNavigate();
-  const name = <Mono>{`${row.tableName.slice(row.tableName.lastIndexOf('.') + 1)} ${row.rowKey}`}</Mono>;
-  return <li>{to === null ? name : <button type="button" className="bc-link" onClick={() => void navigate({ to })}>{name}</button>}</li>;
+  const name = <Mono>{row.label ?? `${row.tableName.slice(row.tableName.lastIndexOf('.') + 1)} ${row.rowKey}`}</Mono>;
+  return (
+    <li className="bc-over" style={{ padding: '9px 0', display: 'grid', gap: 4 }}>
+      <b>{to === null ? name : <button type="button" className="bc-link" onClick={() => void navigate({ to })}>{name}</button>}</b>
+      {row.figures.map((one, index) => <Sums key={index} figures={one} currency={currency} />)}
+    </li>
+  );
 }
 
-/** Who did what with it, as far as it is written down. */
-function History({ view }: { view: EntryView }): ReactNode {
+const EVENTS: Readonly<Record<string, WordKey>> = { 'written-down': 'evWrittenDown', approved: 'saidYes', asked: 'evAsked', sent: 'markSent', 'looked-at': 'evLookedAt', changed: 'evChanged', seen: 'evSeen', 'left-out': 'markOut' };
+/** What happened with it, one line for each thing, the newest last. */
+function History({ view, service }: { view: EntryView; service: string }): ReactNode {
   const talk = useTalk();
   const { t } = talk;
-  const { entry, approvedBy, settledBy } = view;
+  const { entry, events } = view;
   const at = (moment: number): string => t('at', { d: talk.dayAt(moment), t: talk.timeAt(moment) });
+  const event = ({ what, by }: EntryEvent): ReactNode => {
+    const word = t(what === 'sent' && entry.how === 'file' ? 'writtenIntoFile' : EVENTS[what]!, { s: service });
+    return by === null ? word : <>{word} · <Name>{by}</Name></>;
+  };
   const facts: (readonly [ReactNode, ReactNode])[] = [
-    ...(approvedBy === null ? [] : [[t('saidYes'), <Name key="a">{approvedBy}</Name>] as const]),
-    ...(settledBy === null ? [] : [[t('decided'), <Name key="b">{settledBy}</Name>] as const]),
+    ...events.filter((one) => one.what in EVENTS).map((one) => [event(one), at(one.at)] as const),
+    ...(entry.nextLookAt === null ? [] : [[t('nextLook', { s: service }), talk.dayAt(entry.nextLookAt)] as const]),
     ...(entry.reason === null ? [] : [[t('reason'), entry.reason] as const]),
-    ...(entry.sentAt === null ? [] : [[t(entry.how === 'file' ? 'writtenIntoFile' : 'markSent'), at(entry.sentAt)] as const]),
     ...(entry.asDay === null ? [] : [[t('bookedOn'), talk.day(entry.asDay)] as const]),
-    [t('lastChange'), at(entry.updatedAt)],
   ];
   return <Card><Heading title={t('history')} action={<CopyButton label={t('copyNumber')} text={entry.number} />} /><Facts facts={facts} /></Card>;
 }

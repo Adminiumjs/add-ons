@@ -3,17 +3,34 @@ import type { ReactNode } from 'react';
 
 import type { Company, Entry, Rule } from '../doors.ts';
 import type { WordKey } from '../words/index.ts';
-import { Mono } from './parts.tsx';
+import type { BooksService } from '../service.ts';
+import { Mono, Name } from './parts.tsx';
 import type { Talk } from './talk.tsx';
 
 const KINDS: Readonly<Record<string, WordKey>> = { invoice: 'kindInvoice', credit: 'kindCredit', takings: 'kindTakings', payment: 'kindPayment', refund: 'kindRefund', opening: 'kindOpening' };
 
-/** "Invoice INV-0141", "Takings of 14 June". */
-export function whatIs(entry: Pick<Entry, 'kind' | 'number' | 'day'>, talk: Talk): ReactNode {
-  return talk.say(KINDS[entry.kind] ?? 'kindOther', { n: <Mono>{entry.number}</Mono>, d: <bdi>{talk.day(entry.day)}</bdi> });
+type Named = Pick<Entry, 'kind' | 'number' | 'day'> & Partial<Pick<Entry, 'app' | 'customer'>>;
+/** Which sentence names an entry: a day by its app, an invoice by its customer, where that is known. */
+const namedBy = ({ kind, app, customer }: Named): WordKey => (kind === 'takings' && app != null ? 'kindTakingsOf' : customer != null && kind in KINDS ? 'withCustomer' : (KINDS[kind] ?? 'kindOther'));
+/** "Invoice INV-0141, Hotel am Markt", "Point of Sale, takings of 14 June". */
+export function whatIs(entry: Named, talk: Talk): ReactNode {
+  const values = { n: <Mono>{entry.number}</Mono>, d: <bdi>{talk.day(entry.day)}</bdi>, a: <Name>{entry.app}</Name>, c: <Name>{entry.customer}</Name> };
+  const by = namedBy(entry);
+  return talk.say(by, by === 'withCustomer' ? { ...values, w: talk.say(KINDS[entry.kind]!, values) } : values);
 }
 /** The same as text, for a title and a question. */
-export const whatText = (entry: Pick<Entry, 'kind' | 'number' | 'day'>, talk: Talk): string => talk.t(KINDS[entry.kind] ?? 'kindOther', { n: `\u2068${entry.number}\u2069`, d: talk.day(entry.day) });
+export const whatText = (entry: Named, talk: Talk): string => {
+  const apart = (text: string): string => `\u2068${text}\u2069`;
+  const values = { n: apart(entry.number), d: talk.day(entry.day), a: apart(entry.app ?? ''), c: apart(entry.customer ?? '') };
+  const by = namedBy(entry);
+  return talk.t(by, by === 'withCustomer' ? { ...values, w: talk.t(KINDS[entry.kind]!, values) } : values);
+};
+
+/** Why it is not in the books. What only the add-on that writes the files can say, it says itself; everything else is the server's sentence. */
+export function whyNot({ file }: Pick<BooksService, 'file'>, said: { code: string | null; part: string | null; ref: string | null; say: string | null }, tag: string): string | null {
+  const own = said.code === 'not-in-file' && said.part !== null ? file?.whyNot(said.part, said.ref, tag) : said.code === 'no-match' && said.ref !== null ? file?.byHand({ line: said.ref }, tag) : null;
+  return own ?? said.say;
+}
 
 const RULES: Readonly<Record<string, { icon: string; does: WordKey }>> = {
   invoices: { icon: 'file-text', does: 'ruleInvoicesDoes' },

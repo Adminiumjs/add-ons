@@ -8,6 +8,7 @@ import { accountOf, writerOf } from '../model.ts';
 import { Page, usePath, useGo, type View } from '../parts/gate.tsx';
 import { Card, Heading, Icon, Mono, Name, Refusal, reasonOf, useWish, wordFor } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
+import type { FileBooks } from '../service.ts';
 
 export function CompanyPage(view: View): ReactNode {
   const { t } = useTalk();
@@ -21,6 +22,20 @@ export function CompanyPage(view: View): ReactNode {
     );
   }
   return service.kind === 'file' ? <ByFile {...view} /> : <ByAccount {...view} />;
+}
+
+/** What the tax adviser has to say first. The add-on that writes the files asks for it in its own words. */
+export function SetupPage({ service, state, me, file }: View & { file: FileBooks }): ReactNode {
+  const { tag } = useTalk();
+  const go = useGo(service);
+  const askAll = useAskAll();
+  const writer = writerOf(state, service);
+  const open = state.company?.open === true;
+  return (
+    <Page title={file.setupTitle(tag)} sub={writer?.company == null ? service.name : `${service.name} · ${writer.company.name}`} back={usePath(service)('start', ...(open ? ['company'] : ['choose']))} width={820}>
+      <file.Setup open={open} may={me.connect} onDone={() => void askAll().then(() => go('start', 'company'))} />
+    </Page>
+  );
 }
 
 /** The start day, and the word that opens the books. */
@@ -112,7 +127,7 @@ function ByAccount({ service, state }: View): ReactNode {
   );
 }
 
-function ByFile({ service, state }: View): ReactNode {
+function ByFile({ service, state, me }: View): ReactNode {
   const talk = useTalk();
   const { t } = talk;
   const doors = useDoors();
@@ -127,6 +142,7 @@ function ByFile({ service, state }: View): ReactNode {
   const back = usePath(service)('start', 'choose');
   const fields = writer?.customer ?? [];
   const needs = writer === undefined || writer.company === null || writer.problems.length > 0;
+  if (needs && service.file !== undefined) return <SetupPage service={service} state={state} me={me} file={service.file} />;
   if (needs) {
     return (
       <Page title={t('rightCompany')} back={back} width={760}>
@@ -144,7 +160,8 @@ function ByFile({ service, state }: View): ReactNode {
       <Card>
         <div className="bc-row">
           <span className="bc-tile bc-accent"><Icon name="building-2" size={23} /></span>
-          <div className="bc-grow"><h2 className="bc-mid bc-any"><Name>{company.name}</Name></h2><p className="bc-mut"><Mono>{company.id}</Mono></p></div>
+          <div className="bc-grow"><h2 className="bc-mid bc-any"><Name>{company.name}</Name></h2>{company.name === company.id ? null : <p className="bc-mut"><Mono>{company.id}</Mono></p>}</div>
+          {service.file === undefined || !me.connect ? null : <Button onClick={() => go('start', 'setup')}>{t('change')}</Button>}
         </div>
         <div style={{ maxWidth: 380 }}>
           <Input label={t('typeCompany')} value={typed} autoComplete="off" onChange={(event) => setTyped(event.target.value)} {...(typed.trim() !== '' && !right ? { error: t('typedOther', { n: company.id }) } : {})} />

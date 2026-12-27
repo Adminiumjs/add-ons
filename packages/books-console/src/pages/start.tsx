@@ -5,15 +5,16 @@ import { useAsk, useAskAll, useWatch } from '../ask.ts';
 import { useDoors, type Entry } from '../doors.ts';
 import { count } from '../format.ts';
 import { Button, Skeleton } from '../kit.ts';
-import { accountOf, headlineOf, isMatched, ownerOf, shiftDays, writerOf, type Beside } from '../model.ts';
+import { accountOf, headlineOf, ownerOf, shiftDays, writerOf, type Beside } from '../model.ts';
 import type { BooksService } from '../service.ts';
 import { Gate, Page, ReadOnly, useGo, useWhere, type OpenView, type View } from '../parts/gate.tsx';
 import { Big, Card, Chip, Icon, Money, Name, Refusal, useWish } from '../parts/parts.tsx';
 import { HeadWord } from '../parts/look.tsx';
 import { useTalk } from '../parts/talk.tsx';
-import { holdWords, ruleLook, ruleName, whatIs } from '../parts/words-of.tsx';
+import { holdWords, ruleLook, ruleName, whatIs, whyNot } from '../parts/words-of.tsx';
+import { openLines } from '../parts/accounts.ts';
 import { Choose } from './choose.tsx';
-import { CompanyPage } from './company.tsx';
+import { CompanyPage, SetupPage } from './company.tsx';
 import { Guide } from './guide.tsx';
 import { Settings } from './settings.tsx';
 
@@ -28,6 +29,7 @@ export function StartPage({ service }: { service: BooksService }): ReactNode {
         const mine = company !== null && company.open && owner.mine ? { ...view, company } : null;
         if (where === 'choose') return <Choose {...view} />;
         if (where === 'guide' && service.guide !== undefined) return <Guide {...view} guide={service.guide} />;
+        if (where === 'setup' && service.file !== undefined) return <SetupPage {...view} file={service.file} />;
         if (where === 'company') return mine === null ? <CompanyPage {...view} /> : <Settings {...mine} />;
         if (company !== null && company.open && !owner.mine) return <Elsewhere {...view} name={owner.name} addOn={owner.key} />;
         return mine === null ? <Nothing {...view} /> : <Standing {...mine} />;
@@ -102,7 +104,8 @@ function Standing(view: OpenView): ReactNode {
   const span = { from: from < company.startDay ? company.startDay : from, to: talk.today };
   const proof = useAsk(on.length > 0 && span.from <= span.to && counts.sent > 0 ? `proof ${company.id} ${span.from}` : null, () => doors.proof(company.id, span, 1));
   const beside: Beside | undefined = proof.data === undefined ? undefined : { differ: proof.data.apps.reduce((sum, app) => sum + app.whole.differ.count, 0), tried: proof.data.apps.reduce((sum, app) => sum + app.whole.tried.count, 0), undated: proof.data.undated.count };
-  const open = on.length === 0 ? 0 : (lines.data?.lines.filter((one) => !isMatched(one)).length ?? 0);
+  const unmatched = openLines(service, lines.data?.lines ?? [], talk.tag).length > 0;
+  const open = on.length === 0 ? 0 : openLines(service, lines.data?.lines ?? [], talk.tag).length;
   const moving = counts['on-its-way'] > 0;
   const { again } = useAsk('state', (some) => some.state());
   useWatch(moving && !company.byFile, again, 20);
@@ -136,7 +139,7 @@ function Standing(view: OpenView): ReactNode {
         if (company.byFile) return <Big tone="accent" icon="file-text" title={t('nextFiles', { n: counts['on-its-way'] })} text={t('nextFilesText')} action={toFiles} />;
         return <Big tone="neutral" icon="send" title={t('onTheWay', { n: counts['on-its-way'] })} text={t('onTheWayText', { s: service.name })} />;
       case 'off':
-        return <Big tone="accent" icon="sliders-horizontal" title={t('allOff')} text={t('allOffText')} action={<Button variant="primary" onClick={() => go(open > 0 || lines.data?.lines.some((one) => !isMatched(one)) === true ? 'matching' : 'switches')}>{lines.data?.lines.some((one) => !isMatched(one)) === true ? t('toMatching') : t('toSwitches')}</Button>} />;
+        return <Big tone="accent" icon="sliders-horizontal" title={t('allOff')} text={t('allOffText')} action={<Button variant="primary" onClick={() => go(unmatched ? 'matching' : 'switches')}>{unmatched ? t('toMatching') : t('toSwitches')}</Button>} />;
       case 'nothing-yet':
         return <Big tone="neutral" icon="clock" title={t('nothingYet')} text={t('nothingYetText')} />;
       case 'all-sent':
@@ -151,7 +154,7 @@ function Standing(view: OpenView): ReactNode {
   const entryRow = (entry: Entry, at: number): ReactNode => {
     const look = entry.state === 'prepared';
     return (
-      <Todo key={entry.id} icon={look ? 'eye' : 'circle-alert'} tone={look ? 'info' : 'warn'} title={look && entry.kind === 'takings' ? talk.say('dayToLookAt', { w: talk.weekday(entry.day), d: talk.day(entry.day) }) : whatIs(entry, talk)} text={<>{<Money minor={entry.total} currency={entry.currency} strong />}{entry.say === null ? null : <>. {entry.say}</>}</>}>
+      <Todo key={entry.id} icon={look ? 'eye' : 'circle-alert'} tone={look ? 'info' : 'warn'} title={look && entry.kind === 'takings' ? talk.say(entry.app === null ? 'dayToLookAt' : 'dayOfApp', { w: talk.weekday(entry.day), d: talk.day(entry.day), a: <Name>{entry.app}</Name> }) : whatIs(entry, talk)} text={<>{<Money minor={entry.total} currency={entry.currency} decimals={entry.decimals} strong />}{entry.say === null ? null : <>. {whyNot(service, entry, talk.tag)}</>}</>}>
         <Button variant={look || at > 0 ? 'secondary' : 'primary'} onClick={() => go('documents', 'entry', entry.id)}>{look ? t('lookAtIt') : t('seeWhat')}</Button>
       </Todo>
     );

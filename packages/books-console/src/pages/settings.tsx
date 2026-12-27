@@ -6,7 +6,8 @@ import { useDoors } from '../doors.ts';
 import { Alert, Button, Checkbox, DateInput, Field, RadioCard, RadioGroup } from '../kit.ts';
 import { accountOf } from '../model.ts';
 import { Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
-import { Ask, Card, CopyButton, Facts, Heading, Icon, Money, Mono, Name, Refusal, reasonOf, useWish, wordFor } from '../parts/parts.tsx';
+import { Taxed } from '../parts/figures.tsx';
+import { Ask, Card, CopyButton, Facts, Heading, Icon, Money, Name, Refusal, reasonOf, useWish, wordFor } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 
 export function Settings({ service, state, company, me }: OpenView): ReactNode {
@@ -22,27 +23,16 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
   const [anyway, setAnyway] = useState(false);
   const account = accountOf(state, service);
   const wentAlready = company.counts.sent > 0;
-  // Written down on the evening before the first day, and never sent: they are for the owner to enter.
-  const out = useAsk(company.counts['left-out'] > 0 ? `openings ${company.id}` : null, async () => {
-    const found = [];
-    for (let after: string | undefined, page = 0; page < 20; page += 1) {
-      const next = await doors.entries(company.id, 'left-out', after);
-      found.push(...next.entries);
-      if (next.after === null) break;
-      after = next.after;
-    }
-    // One that holds nothing says that nothing was open: there is nothing to enter.
-    const sums = found.filter((one) => one.kind === 'opening');
-    const held = await Promise.all(sums.map(async (one) => one.total !== 0 || (await doors.entry(one.id)).rows.length > 0));
-    return sums.filter((_, at) => held[at]);
-  });
+  // Of the evening before the first day, and never sent: they are for the owner to enter. Asked for the day in the field, so it can be seen before it is kept.
+  const asDay = /^\d{4}-\d{2}-\d{2}$/.test(startDay) ? startDay : company.startDay;
+  const opening = useAsk(`opening ${company.id} ${asDay}`, () => doors.openings(company.id, asDay === company.startDay ? undefined : asDay));
   const old = company.questions.find((one) => one.question === 'old-invoices' && one.options.length > 1);
   const act = async (name: string, what: () => Promise<unknown>): Promise<boolean> => {
     const went = await wish(name, what);
     if (went) await askAll();
     return went;
   };
-  const sums = out.data ?? [];
+  const sums = (opening.data?.apps ?? []).filter((one) => one.lines.length + one.money.length > 0 || one.total !== 0);
   return (
     <Page title={t('settings')} sub={`${service.name} · ${company.name}`} back={path('start')} width={760}>
       <ReadOnly me={me} />
@@ -51,6 +41,7 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
           <span className="bc-tile bc-accent"><Icon name="building-2" size={23} /></span>
           <div className="bc-wide"><h2 className="bc-mid bc-any"><Name>{company.name}</Name></h2><p className="bc-mut">{account?.address == null ? service.name : t('signedInAs', { s: service.name, n: account.address })}</p></div>
           {me.connect && service.kind === 'service' ? <Button loading={busy === 'sign-in'} onClick={() => void wish('sign-in', async () => window.location.assign((await doors.signIn(service.key)).url))}>{t('signInAgain')}</Button> : null}
+          {service.file !== undefined && me.connect ? <Button onClick={() => go('start', 'setup')}>{service.file.setupTitle(talk.tag)}</Button> : null}
         </div>
         {company.byFile && company.customer.length > 0 ? <Facts facts={[[t('customerAgreed'), new Intl.ListFormat(talk.tag).format(company.customer.map((one) => wordFor(talk, 'customer', one) ?? one))]]} /> : null}
       </Card>
@@ -68,14 +59,22 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
           <Heading title={t('nextMatch')} text={t('nextMatchText')} {...(me.manage ? { action: <Button variant="primary" onClick={() => go('matching')}>{t('toMatching')}</Button> } : {})} />
         </Card>
       ) : null}
-      {sums.length === 0 ? null : (
+      {opening.data === undefined ? null : sums.length === 0 ? <Card><Heading title={t('noOpening')} text={t('noOpeningText', { d: talk.day(asDay) })} /></Card> : (
         <Card>
           <Heading
             title={t('sumsTitle', { n: sums.length })}
-            text={t('sumsText', { d: talk.day(company.startDay), s: service.name })}
-            action={<CopyButton label={t('copy')} text={sums.map((one) => `${one.number}\t${talk.money(one.total, one.currency)}`).join('\n')} />}
+            text={t('sumsText', { d: talk.day(asDay), s: service.name })}
+            action={<CopyButton label={t('copy')} text={sums.flatMap((one) => [`${one.app}\t${talk.money(one.total, one.currency, one.decimals)}`, ...one.lines.map((line) => `  ${talk.line(line.line)}\t${talk.money(line.net, one.currency, one.decimals)}${line.tax === 0 ? '' : ` + ${talk.money(line.tax, one.currency, one.decimals)} ${t('tax')}`}`), ...one.money.map((line) => `  ${talk.line(line.line)}\t${talk.money(line.amount, one.currency, one.decimals)}`)]).join('\n')} />}
           />
-          <Facts facts={sums.map((one) => [<div key="what"><b style={{ color: 'var(--fg)' }}>{t('openOrders')}</b><div className="bc-small">{t('openOrdersText')} · <Mono>{one.number}</Mono></div></div>, <Money key="sum" minor={one.total} currency={one.currency} strong />])} />
+          {sums.map((one) => (
+            <div key={`${one.place} ${one.currency}`}>
+              <Facts facts={[[<div key="what"><b style={{ color: 'var(--fg)' }}>{t('openOrders')} · <Name>{one.app}</Name></b><div className="bc-small">{t('openOrdersIn', { n: one.orders })}</div></div>, <Money key="sum" minor={one.total} currency={one.currency} decimals={one.decimals} strong />]]} />
+              <details className="bc-small">
+                <summary>{t('lineByLine')}</summary>
+                <Facts facts={[...one.lines.map((line) => [talk.line(line.line), <Taxed key={line.line} net={line.net} tax={line.tax} currency={one.currency} decimals={one.decimals} />] as const), ...one.money.map((line) => [talk.line(line.line), <Money key={line.line} minor={line.amount} currency={one.currency} decimals={one.decimals} />] as const)]} />
+              </details>
+            </div>
+          ))}
         </Card>
       )}
       {old === undefined ? null : (

@@ -4,12 +4,15 @@ import { useState, type ReactNode } from 'react';
 import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type BooksFile, type Company, type Doors, type Entry, type ListName } from '../doors.ts';
 import { Alert, Button, EmptyState } from '../kit.ts';
+import { count } from '../format.ts';
 import { inSpan, lastDay, monthOf, monthsSince, shiftDays, spanOf } from '../model.ts';
 import type { BooksService } from '../service.ts';
 import { Loading, NoView, OpenGate, Page, ReadOnly, usePath, useGo, useWhere, type OpenView } from '../parts/gate.tsx';
 import { Ask, Big, Card, Chip, Facts, Heading, Icon, Money, Mono, Refusal, reasonOf, useWish } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
-import { whatIs } from '../parts/words-of.tsx';
+import { useAccounts } from '../parts/accounts.ts';
+import { whatIs, whyNot } from '../parts/words-of.tsx';
+import type { WordKey } from '../words/index.ts';
 
 export function FilesPage({ service }: { service: BooksService }): ReactNode {
   const { t } = useTalk();
@@ -72,7 +75,8 @@ function Months({ service, company, me }: OpenView): ReactNode {
   );
 }
 
-function Month({ service, company, me, month }: OpenView & { month: string }): ReactNode {
+function Month(view: OpenView & { month: string }): ReactNode {
+  const { service, company, me, month } = view;
   const talk = useTalk();
   const { t, today } = talk;
   const doors = useDoors();
@@ -80,10 +84,13 @@ function Month({ service, company, me, month }: OpenView & { month: string }): R
   const askAll = useAskAll();
   const files = useAsk(`files ${company.id}`, () => doors.files(company.id));
   const open = useAsk(`open ${company.id} ${month}`, () => openOf(doors, company, month));
+  const lines = useAsk(service.file === undefined ? null : `lines ${company.id}`, () => doors.lines(company.id));
+  const help = useAccounts(view, lines.data?.lines);
   const { busy, error, wish, clear } = useWish();
   const [asking, setAsking] = useState<'anyway' | 'handed' | null>(null);
   const back = usePath(service)('files');
   const title = t('filesOf', { m: talk.month(month) });
+  const MonthNote = service.file?.MonthNote;
   if (files.data === undefined) return files.error === undefined ? <Loading title={title} back={back} /> : <NoView title={title} error={files.error} again={files.again} back={back} />;
   const mine = filesOf(files.data.files, month);
   const fresh = mine.filter((one) => one.handedAt === null);
@@ -122,7 +129,7 @@ function Month({ service, company, me, month }: OpenView & { month: string }): R
   const ready = open.data?.ready ?? [];
   const last = mine.reduce<BooksFile | undefined>((best, one) => (best === undefined || one.madeAt > best.madeAt ? one : best), undefined);
   const lastHanded = handed.reduce((best, one) => Math.max(best, one.handedAt ?? 0), 0);
-  const making = (word: 'makeFiles' | 'makeAgain' | 'makeNew', main: boolean): ReactNode => (may && over ? <Button variant={main ? 'primary' : 'ghost'} loading={busy === 'make'} onClick={() => void make(false)}>{t(word)}</Button> : null);
+  const making = (word: 'makeFiles' | 'makeAgain' | 'makeNew', main: boolean): ReactNode => (may && over ? <Button variant={main ? 'primary' : 'ghost'} loading={busy === 'make'} disabled={help.agreed === false} onClick={() => void make(false)}>{t(word)}</Button> : null);
   const loadAll = (some: readonly BooksFile[], main: boolean): ReactNode => <Button variant={main ? 'primary' : 'secondary'} iconLeft={<Icon name="download" size={15} />} onClick={() => load(some)}>{some.length === 1 ? t('download') : t('downloadAll', { n: some.length })}</Button>;
   return (
     <Page title={title} sub={`${service.name} · ${company.name}`} back={back}>
@@ -136,19 +143,26 @@ function Month({ service, company, me, month }: OpenView & { month: string }): R
       ) : (
         <Big tone="pos" icon="circle-check" title={t('adviserHasTitle')} text={t('handedAt', { d: talk.dayAt(lastHanded), m: talk.month(month) })} action={<>{loadAll(handed, false)}{ready.length > 0 ? making('makeNew', true) : null}</>} />
       )}
+      {over && may && help.agreed === false ? <Alert tone="warn" title={help.agreeFirst.title} body={help.agreeFirst.text} action={<Button onClick={() => go('matching')}>{t('toMatching')}</Button>} /> : null}
       {asking === null ? <Refusal error={error} /> : null}
       {handed.length > 0 && ready.length > 0 ? <Alert tone="info" title={t('changedSinceHanded', { n: ready.length })} body={t('changedSinceHandedText')} /> : null}
       {mine.length === 0 ? null : (
         <section className="bc-card bc-flat" aria-label={t('files')}>
           <table className="bc-lines">
-            <thead><tr><th scope="col">{t('file')}</th><th scope="col" style={{ width: 120 }}>{t('lines')}</th><th scope="col" style={{ width: '26%' }}>{t('state')}</th><th scope="col" style={{ width: 150 }}><span className="bc-hidden">{t('download')}</span></th></tr></thead>
+            <thead><tr><th scope="col">{t('file')}</th><th scope="col" className="bc-end" style={{ width: 90 }}>{t('documents')}</th><th scope="col" className="bc-end" style={{ width: 80 }}>{t('lines')}</th><th scope="col" className="bc-end" style={{ width: 130 }}>{t('sum')}</th><th scope="col" style={{ width: 190 }}><span className="bc-hidden">{t('state')}</span></th></tr></thead>
             <tbody>
               {[...fresh, ...handed].map((one) => (
                 <tr key={one.id}>
-                  <td><Mono>{one.name}</Mono></td>
-                  <td>{t('soManyLines', { n: one.lines })}</td>
-                  <td>{one.handedAt === null ? <span className="bc-mut">{t('madeOn', { d: talk.dayAt(one.madeAt) })}</span> : <Chip tone="pos" icon="check">{t('handedOn', { d: talk.dayAt(one.handedAt) })}</Chip>}</td>
-                  <td><a className="bc-link" href={doors.fileUrl(one.id)} download={one.name} aria-label={`${t('download')}: ${one.name}`}>{t('download')}</a></td>
+                  <td><b>{kindsOf(one, talk.t)}</b><div className="bc-small"><Mono>{one.name}</Mono></div></td>
+                  <td className="bc-end bc-f"><Told word={t('documents')}>{count(one.entries, talk.tag)}</Told></td>
+                  <td className="bc-end bc-f"><Told word={t('lines')}>{count(one.lines, talk.tag)}</Told></td>
+                  <td className="bc-end"><Told word={t('sum')}>{one.sums.map((sum) => <div key={sum.currency}><Money minor={sum.total} currency={sum.currency} decimals={sum.decimals} /></div>)}</Told></td>
+                  <td>
+                    <div style={{ display: 'grid', gap: 4, justifyItems: 'start' }}>
+                      <a className="bc-link" href={doors.fileUrl(one.id)} download={one.name} aria-label={`${t('download')}: ${one.name}`}>{t('download')}</a>
+                      {one.handedAt === null ? <span className="bc-mut bc-small">{t('madeOn', { d: talk.dayAt(one.madeAt) })}</span> : <Chip tone="pos" icon="check">{t('handedOn', { d: talk.dayAt(one.handedAt) })}</Chip>}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -158,15 +172,15 @@ function Month({ service, company, me, month }: OpenView & { month: string }): R
       {needs.length === 0 ? null : (
         <Card>
           <Heading title={mine.length === 0 ? t('stillOpen') : t('notInFiles')} text={t('notInFilesText', { n: needs.length })} />
-          <Missing entries={needs} />
+          <Missing entries={needs} service={service} />
           <div className="bc-row bc-wrap"><Button onClick={() => go('documents', 'in', 'needs-you')}>{t('seeWhat')}</Button>{open.data?.more === true ? <span className="bc-mut">{t('maybeMore')}</span> : null}</div>
         </Card>
       )}
-      {service.MonthNote === undefined ? null : <service.MonthNote company={company.id} month={month} />}
+      {MonthNote === undefined ? null : <MonthNote company={company.id} month={month} />}
       {asking === 'anyway' ? (
         <Ask title={t('anywayAsk', { m: talk.month(month), n: Math.max(needs.length, 1) })} icon="circle-alert" tone="warn" yes={t('makeWithout')} no={t('lookAtProblems')} busy={busy === 'make'} error={error} onYes={() => void make(true)} onClose={() => { setAsking(null); go('documents', 'in', 'needs-you'); }}>
           <p style={{ fontSize: 14 }}>{t('anywayText')}</p>
-          <Missing entries={needs} />
+          <Missing entries={needs} service={service} />
         </Ask>
       ) : null}
       {asking === 'handed' ? (
@@ -192,7 +206,13 @@ function Month({ service, company, me, month }: OpenView & { month: string }): R
   );
 }
 
-function Missing({ entries }: { entries: readonly Entry[] }): ReactNode {
+function Missing({ entries, service }: { entries: readonly Entry[]; service: BooksService }): ReactNode {
   const talk = useTalk();
-  return <Facts facts={entries.slice(0, 8).map((one) => [<div key="w">{whatIs(one, talk)}{one.say === null ? null : <div className="bc-small">{one.say}</div>}</div>, <Money key="m" minor={one.total} currency={one.currency} />])} />;
+  return <Facts facts={entries.slice(0, 8).map((one) => [<div key="w">{whatIs(one, talk)}{one.say === null ? null : <div className="bc-small">{whyNot(service, one, talk.tag)}</div>}</div>, <Money key="m" minor={one.total} currency={one.currency} decimals={one.decimals} />])} />;
 }
+
+const FILES: readonly (readonly [string, WordKey])[] = [['takings', 'fileTakings'], ['invoice', 'fileInvoices'], ['payment', 'filePayments']];
+/** What stands in a file, in a word or two. */
+const kindsOf = (file: BooksFile, t: (key: WordKey) => string): string => FILES.filter(([kind]) => file.kinds.includes(kind)).map(([, word]) => t(word)).join(', ') || t('file');
+/** A figure that says itself what it is where the table's head is gone. */
+const Told = ({ word, children }: { word: string; children: ReactNode }): ReactNode => <><span className="bc-only-small bc-mut">{word} </span>{children}</>;

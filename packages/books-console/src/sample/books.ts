@@ -6,7 +6,7 @@
  * Every sum here is written down, the way the server would say it. None of it
  * is anybody's: the names, numbers and amounts are made up.
  */
-import type { BooksFile, BooksLine, BooksState, Company, Doors, Entry, EntryView, Gear, ListName, Me, Proof, ProvedRow, Question, RightNow, Rule, RowRef, SeenRow, Whole } from '../doors.ts';
+import type { BooksFile, BooksLine, BooksState, Company, Doors, Entry, EntryView, Gear, ListName, Me, Proof, ProvedRow, Question, RightNow, Rule, RowRef, TwoSides, SeenRow, Whole } from '../doors.ts';
 import type { BooksKind } from '../service.ts';
 
 /** A refusal as the server sends one: its own sentence, and a reason for the page. */
@@ -33,6 +33,7 @@ interface Held {
   approvedBy: string | null;
   settledBy: string | null;
   now: RightNow | null;
+  sides: EntryView['sides'];
 }
 
 export interface Sample extends Doors {
@@ -78,32 +79,39 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
 
   const entry = (id: string, kindOf: string, number: string, of: number, total: number, tax: number | null, state: Entry['state'], more: Partial<Entry> = {}): Entry => ({
     id, kind: kindOf, number, day: day(of), asDay: null, currency: 'EUR', total, tax, state, code: null, part: null, ref: null, there: false, unknown: false,
-    how: state === 'sent' ? (service ? 'put' : 'file') : null, sentAt: state === 'sent' ? moment(of + 1, 3) : null, drift: null, reason: null, updatedAt: moment(of + 1, 3), say: null, ...more,
+    how: state === 'sent' ? (service ? 'put' : 'file') : null, sentAt: state === 'sent' ? moment(of + 1, 3) : null, drift: null, reason: null, updatedAt: moment(of + 1, 3), say: null,
+    app: kindOf === 'takings' ? 'Point of Sale' : 'Invoices', decimals: 2, customer: null, waitsFor: null, nextAt: null, lookedAt: null, nextLookAt: state === 'sent' && service ? moment(of + 7, 3) : null, link: state === 'sent' && service ? 'https://go.xero.com/' : null, driftAs: null, driftSeen: null, ...more,
   });
-  const ready = (one: Entry, sold: readonly (readonly [string, string, string | null, number, number])[], paid: readonly (readonly [string, number])[], party: string | null = null, net = one.total - (one.tax ?? 0)): RightNow => ({
-    ok: true, seen: seenOf(one.id), never: null, lookOnly: false,
-    about: { number: one.number, day: one.day, currency: one.currency, total: one.total, tax: one.tax },
-    document: { number: one.number, day: one.day, due: null, currency: one.currency, decimals: 2, party, net, tax: one.tax ?? 0, total: one.total, lines: sold.map(([text, account, taxCode, n, t]) => ({ text, account, taxCode, net: n, tax: t })), money: paid.map(([account, amount]) => ({ account, amount })) },
-  });
+  type Sold = readonly (readonly [line: string, account: string | null, taxCode: string | null, net: number, tax: number])[];
+  type Paid = readonly (readonly [line: string, account: string | null, amount: number])[];
+  const sidesOf = (sold: Sold, paid: Paid, of: 'now' | 'written' = 'now'): TwoSides & { of: 'now' | 'written'; decimals: number } => ({ of, decimals: 2, lines: sold.map(([line, account, taxCode, net, t]) => ({ line, account, taxCode, net, tax: t })), money: paid.map(([line, account, amount]) => ({ line, account, amount })) });
+  const ready = (one: Entry): RightNow => ({ ok: true, seen: seenOf(one.id), never: null, lookOnly: false, about: { number: one.number, day: one.day, currency: one.currency, total: one.total, tax: one.tax }, document: null });
   const MISSING = 'Order 1042: the app counts €48.00 as paid, but its payments come to €28.00. Check the payments, or take the order out of the day.';
   const look = entry('look', 'takings', 'BK-270615-4f2a', 15, 144380, 17290, 'prepared');
   const stuck = entry('stuck', 'takings', 'BK-270614-91cd', 14, 98650, 13210, 'needs-you', { code: 'order-paid', say: MISSING });
-  const refused = entry('refused', 'invoice', 'INV-0141', 12, 59500, 9500, 'closed-month', { code: 'closed-month', say: 'Its month is closed in the books. Send it on a day of an open month, or leave it out.' });
+  const refused = entry('refused', 'invoice', 'INV-0141', 12, 59500, 9500, 'closed-month', { customer: 'Hotel am Markt', code: 'closed-month', say: 'Its month is closed in the books. Send it on a day of an open month, or leave it out.' });
+  const HALF = [['till:sales.1900', '8400', 't19', 51300, 9747], ['till:sales.700', '8300', 't7', 22600, 1582]] as const;
+  /** A day as it went. Its sums are made up like every other here. */
+  const dayOf = (of: number): Held['sides'] => sidesOf([['till:sales.1900', '8400', 't19', 78000 + of * 1140, 12000 + of * 170]], [['cash', '1000', 30000 + of * 310], ['card', '1360', 60000 + of * 1000]], 'written');
+  const bill = (one: Entry, of: 'now' | 'written' = 'written'): Held['sides'] => sidesOf([['invoices:sales.1900', '8400', 't19', one.total - (one.tax ?? 0), one.tax ?? 0]], [], of);
+  const INVOICES = { moving: entry('moving', 'invoice', 'INV-0142', 15, 23800, 3800, service ? 'putting' : 'approved', { customer: 'Seehotel Brandt' }), changed: entry('changed', 'invoice', 'INV-0140', 8, 29750, 4750, 'sent', { drift: 'changed', driftAs: 'changed:1', customer: 'Hotel am Markt' }), out: entry('out', 'invoice', 'INV-0139', 5, 11900, 1900, 'left-out', { reason: 'I enter it in my books by hand.', customer: 'Hotel am Markt' }) };
+  const pays = entry('pays', 'payment', 'P-0088', 15, 23800, null, 'approved', { customer: 'Seehotel Brandt', waitsFor: { id: 'moving', kind: 'invoice', number: 'INV-0142' } });
   const held: Held[] = [
-    { entry: stuck, approvedBy: null, settledBy: null, now: { ok: false, why: 'stuck', seen: seenOf('stuck'), about: null, code: 'order-paid', part: null, ref: null, rows: [order(1042, '1042')], say: MISSING } },
-    { entry: refused, approvedBy: 'Lena Vogt', settledBy: null, now: ready(refused, [['Catering, June', '8400', 't19', 50000, 9500]], [], 'Hotel am Markt') },
-    { entry: look, approvedBy: null, settledBy: null, now: ready(look, [['Sales at 19%', '8400', 't19', 71340, 13555], ['Sales at 7%', '8300', 't7', 53350, 3735], ['Tips', '8950', null, 2400, 0]], [['1000', 41220], ['1360', 91160], ['1361', 12000]], null) },
-    { entry: entry('moving', 'invoice', 'INV-0142', 15, 23800, 3800, service ? 'putting' : 'approved'), approvedBy: 'Lena Vogt', settledBy: null, now: null },
-    ...[13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((of) => ({ entry: entry(`sent-${String(of)}`, 'takings', `BK-2706${String(of).padStart(2, '0')}-a${String(of)}`, of, 90000 + of * 1310, 12000 + of * 170, 'sent' as const), approvedBy: null, settledBy: null, now: null })),
-    { entry: entry('changed', 'invoice', 'INV-0140', 8, 29750, 4750, 'sent', { drift: 'changed' }), approvedBy: 'Lena Vogt', settledBy: null, now: null },
-    { entry: entry('out', 'invoice', 'INV-0139', 5, 11900, 1900, 'left-out', { reason: 'I enter it in my books by hand.' }), approvedBy: null, settledBy: 'Lena Vogt', now: null },
-    { entry: { ...entry('opening', 'opening', 'BK-OPEN-7c1d', 1, 34000, null, 'left-out', { say: 'This is what was still open on the evening before your first day. It is only for you to compare and is never sent.' }) }, approvedBy: null, settledBy: null, now: null },
+    { entry: stuck, approvedBy: null, settledBy: null, now: { ok: false, why: 'stuck', seen: seenOf('stuck'), about: null, code: 'order-paid', part: null, ref: null, rows: [order(1042, '1042')], say: MISSING }, sides: sidesOf(HALF, [['cash', '1000', 41130], ['card', '1360', 42099]]) },
+    { entry: refused, approvedBy: 'Lena Vogt', settledBy: null, now: ready(refused), sides: bill(refused, 'now') },
+    { entry: look, approvedBy: null, settledBy: null, now: ready(look), sides: sidesOf([['till:sales.1900', '8400', 't19', 71340, 13555], ['till:sales.700', '8300', 't7', 53350, 3735], ['tips', '8950', null, 2400, 0]], [['cash', '1000', 41220], ['card', '1360', 91160], ['online:stripe', '1361', 12000]]) },
+    { entry: INVOICES.moving, approvedBy: 'Lena Vogt', settledBy: null, now: null, sides: bill(INVOICES.moving) },
+    { entry: pays, approvedBy: 'Lena Vogt', settledBy: null, now: null, sides: sidesOf([], [['transfer', '1200', 23800]], 'written') },
+    ...[13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((of) => ({ entry: entry(`sent-${String(of)}`, 'takings', `BK-2706${String(of).padStart(2, '0')}-a${String(of)}`, of, 90000 + of * 1310, 12000 + of * 170, 'sent' as const), approvedBy: null, settledBy: null, now: null, sides: dayOf(of) })),
+    { entry: INVOICES.changed, approvedBy: 'Lena Vogt', settledBy: null, now: null, sides: bill(INVOICES.changed) },
+    { entry: INVOICES.out, approvedBy: null, settledBy: 'Lena Vogt', now: null, sides: bill(INVOICES.out) },
+    { entry: { ...entry('opening', 'opening', 'BK-OPEN-7c1d', 1, 34000, null, 'left-out', { app: 'Point of Sale', say: 'This is what was still open on the evening before your first day. It is only for you to compare and is never sent.' }) }, approvedBy: null, settledBy: null, now: null, sides: null },
   ];
   const rules: Rule[] = [
-    { rule: 'days:till', words: { key: 'days', app: 'Point of Sale' }, gear: 'first', sinceDay: day(1), waits: [] },
-    { rule: 'days:shop', words: { key: 'days', app: 'Online Shop' }, gear: 'off', sinceDay: null, waits: [] },
-    { rule: 'invoices', words: { key: 'invoices', app: null }, gear: 'self', sinceDay: day(1), waits: [] },
-    { rule: 'corrections', words: { key: 'corrections', app: null }, gear: 'self', sinceDay: day(1), waits: [] },
+    { rule: 'days:till', words: { key: 'days', app: 'Point of Sale' }, gear: 'first', sinceDay: day(1), waits: [], open: [] },
+    { rule: 'days:shop', words: { key: 'days', app: 'Online Shop' }, gear: 'off', sinceDay: null, waits: [], open: ['one-rate:shop'] },
+    { rule: 'invoices', words: { key: 'invoices', app: null }, gear: 'self', sinceDay: day(1), waits: [], open: [] },
+    { rule: 'corrections', words: { key: 'corrections', app: null }, gear: 'self', sinceDay: day(1), waits: [], open: [] },
   ];
   const question = (name: string, app: string | null, options: readonly string[], answer: string | null, needed: string | null = null): Question => ({ question: name, words: { key: name.split(':')[0]!, app }, options, about: null, answer, needed, saidBy: answer === null ? null : 'Lena Vogt', saidAt: answer === null ? null : moment(1) });
   const questions: Question[] = [question('one-rate:shop', 'Online Shop', ['yes', 'no'], null, 'yes'), question('cards-tax', null, ['used', 'sold'], 'used'), question('deposit-tax', null, ['yes', 'no'], 'yes'), question('day-ends', null, ['0', '1', '2', '3', '4', '5', '6'], '4'), question('old-invoices', null, ['look', 'mine'], 'look')];
@@ -114,12 +122,17 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     ({ waiting: one.state === 'prepared', 'needs-you': one.state === 'needs-you' || one.state === 'closed-month', 'on-its-way': ['approved', 'looking', 'putting', 'unsure'].includes(one.state), sent: one.state === 'sent', changed: one.state === 'sent' && one.drift !== null, 'left-out': one.state === 'left-out' })[list];
   const counts = (): Company['counts'] => Object.fromEntries((['waiting', 'needs-you', 'on-its-way', 'sent', 'changed', 'left-out'] as const).map((list) => [list, held.filter((one) => inList(list, one.entry)).length])) as Company['counts'];
   const begin = (name: string, startDay: string): void => {
-    company = { id: 'books', name, open: true, accountId: service ? 'account' : null, byFile: !service, customer: [], startDay, hold: null, holdSince: null, holdAbout: null, holdWaits: false, trouble: null, troubleSince: null, last: { kind: 'takings', number: 'BK-270613-a13', day: day(13), sentAt: moment(14, 3) }, lookedAt: moment(16, 2), counts: counts(), rules, questions };
+    company = { id: 'books', name, open: true, accountId: service ? 'account' : null, addOn: service ? 'demo' : 'demo-file', byFile: !service, customer: [], startDay, hold: null, holdSince: null, holdAbout: null, holdWaits: false, trouble: null, troubleSince: null, last: { kind: 'takings', number: 'BK-270613-a13', day: day(13), sentAt: moment(14, 3) }, lookedAt: moment(16, 2), counts: counts(), rules, questions };
   };
+  /** The two files of a month: the days, and the invoices. */
+  const twoFiles = (id: string, of: string, handedAt: number | null): BooksFile[] => [
+    { id: `${id}-0`, name: `EXTF_Tageseinnahmen_${of}.csv`, from: `${of}-01`, to: `${of}-28`, kinds: ['takings'], part: 1, lines: 148, madeAt: moment(16, 8), handedAt, entries: 13, sums: [{ currency: 'EUR', decimals: 2, total: 1289210 }] },
+    { id: `${id}-1`, name: `EXTF_Rechnungen_${of}.csv`, from: `${of}-01`, to: `${of}-28`, kinds: ['invoice', 'credit'], part: 1, lines: 17, madeAt: moment(16, 8), handedAt, entries: 2, sums: [{ currency: 'EUR', decimals: 2, total: 41650 }] },
+  ];
   // A month whose files the adviser has, and an invoice that came after them.
   if (at === 'handed') {
-    files = ['Buchungsstapel', 'Debitoren'].map((what, index) => ({ id: `handed-${String(index)}`, name: `EXTF_${what}_${year}-${month}.csv`, from: day(1), to: day(28), kinds: [], part: index + 1, lines: 148 - index * 131, madeAt: moment(16, 8), handedAt: moment(16, 9) }));
-    held.push({ entry: entry('late', 'invoice', 'INV-0144', 12, 23800, 3800, 'approved'), approvedBy: 'Lena Vogt', settledBy: null, now: null });
+    files = twoFiles('handed', `${year}-${month}`, moment(16, 9));
+    held.push({ entry: entry('late', 'invoice', 'INV-0144', 12, 23800, 3800, 'approved', { customer: 'Hotel am Markt' }), approvedBy: 'Lena Vogt', settledBy: null, now: null, sides: null });
   }
   if (at === 'open' || at === 'handed') begin('Cafe Morgenrot', day(1));
   const change = (some: Partial<Company>): void => void (company = company === null ? null : { ...company, ...some });
@@ -246,16 +259,23 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       return copy({ entries: all.slice(from, from + 10), after: all.length > from + 10 ? String(from + 10) : null });
     },
     entry: async (id, asDay) => {
-      const { entry: one, approvedBy, settledBy, now } = find(id);
-      const rows: EntryView['rows'] = one.kind === 'takings' ? [1040, 1041, 1042].map((of) => ({ ...order(of, String(of)), aspect: 'sold' })) : [{ connectionId: CONNECTION, tableName: 'main.invoices', rowKey: one.number, aspect: 'invoice' }];
+      const { entry: one, approvedBy, settledBy, now, sides } = find(id);
+      const rows: EntryView['rows'] = one.kind === 'takings' ? [1040, 1041, 1042].map((of) => ({ ...order(of, String(of)), aspect: 'sold', figures: { 'till:sales.1900': [4034, 766], 'm.card': 4800 } })) : [{ connectionId: CONNECTION, tableName: 'main.invoices', rowKey: one.number, aspect: 'invoice', label: one.number, figures: {} }];
+      const events: EntryView['events'] = [{ what: 'written-down', at: one.updatedAt - 3_600_000, by: null }, ...(approvedBy === null ? [] : [{ what: 'approved', at: one.updatedAt - 1_800_000, by: approvedBy }]), ...(one.sentAt === null ? [] : [{ what: 'sent', at: one.sentAt, by: null }]), ...(one.drift === null ? [] : [{ what: 'changed', at: one.updatedAt, by: null }]), ...(one.driftSeen === null ? [] : [{ what: 'seen', at: one.driftSeen.at, by: one.driftSeen.by }]), ...(settledBy === null ? [] : [{ what: 'left-out', at: one.updatedAt, by: settledBy }])];
       const said: RightNow | null = asDay === undefined || now?.ok !== true ? now : { ...now, about: { ...now.about, day: asDay } };
-      return copy({ entry: one, approvedBy, settledBy, rows, now: said });
+      return copy({ entry: one, approvedBy, settledBy, rows, sides, events, now: said });
     },
     async send(id, saw, asDay) {
       did('send', { id, asDay });
       if (saw !== seenOf(id)) throw refuse(409, 'This has changed meanwhile. Reload the page, look at it again, then decide.', 'changed');
       find(id).approvedBy = 'Lena Vogt';
       set(id, { state: 'approved', asDay: asDay ?? null, code: null, say: null });
+      return done;
+    },
+    openings: (_id, startDay) => copy({ apps: startDay !== undefined && startDay !== day(1) ? [] : [{ place: 'till', app: 'Point of Sale', day: day(1), currency: 'EUR', decimals: 2, orders: 3, total: 34000, lines: [{ line: 'open', account: '1718', taxCode: null, net: 22000, tax: 0 }, { line: 'cards', account: null, taxCode: null, net: 12000, tax: 0 }], money: [] }] }),
+    async changeSeen(id, change) {
+      did('change-seen', { id, change });
+      set(id, { drift: null, driftAs: null, driftSeen: { what: 'changed', by: 'Lena Vogt', at: moment(16, 9) } });
       return done;
     },
     async leaveOut(id, reason) {
@@ -267,7 +287,8 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       did('without', { id, rows, reason });
       const one = find(id);
       set(id, { state: 'prepared', total: 93850, tax: 12444, code: null, say: null });
-      one.now = ready(one.entry, [['Sales at 19%', '8400', 't19', 60100, 11419], ['Sales at 7%', '8300', 't7', 21306, 1025]], [['1000', 93850]]);
+      one.now = ready(one.entry);
+      one.sides = sidesOf([['till:sales.1900', '8400', 't19', 60100, 11419], ['till:sales.700', '8300', 't7', 21306, 1025]], [['cash', '1000', 93850]]);
       return done;
     },
     async act(id, what) {
@@ -298,8 +319,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       did('files', { month: of, anyway });
       const open = held.filter((one) => inList('needs-you', one.entry) || inList('waiting', one.entry)).length;
       if (open > 0 && !anyway) throw refuse(409, 'Some entries still wait for you. See to them first, or make the file without them.', 'open-problems');
-      const name = (what: string): string => `EXTF_${what}_${of}.csv`;
-      files = [...files.filter((one) => one.handedAt !== null), ...['Buchungsstapel', 'Debitoren'].map((what, index) => ({ id: `${of}-${String(files.length)}-${String(index)}`, name: name(what), from: `${of}-01`, to: `${of}-28`, kinds: [], part: index + 1, lines: 148 - index * 131, madeAt: moment(16, 8), handedAt: null }))];
+      files = [...files.filter((one) => one.handedAt !== null), ...twoFiles(`${of}-${String(files.length)}`, of, null)];
       for (const one of held) if (one.entry.state === 'approved') set(one.entry.id, { state: 'sent', how: 'file', sentAt: moment(16, 8) });
       return { files: files.map((one) => one.id), left: open, undated: undated.length };
     },

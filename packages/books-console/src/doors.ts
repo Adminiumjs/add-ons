@@ -28,8 +28,10 @@ export interface Rule {
   words: Words;
   gear: Gear;
   sinceDay: string | null;
-  /** The questions that keep it off. */
+  /** The questions that keep it from going although it is on. */
   waits: readonly string[];
+  /** The questions it needs an answer to, also while it is off. */
+  open: readonly string[];
 }
 export interface Question {
   question: string;
@@ -46,6 +48,8 @@ export interface Company {
   name: string;
   open: boolean;
   accountId: string | null;
+  /** The add-on that sends to it, or writes its files. */
+  addOn: string | null;
   byFile: boolean;
   customer: readonly string[];
   startDay: string;
@@ -96,6 +100,23 @@ export interface Entry {
   reason: string | null;
   updatedAt: number;
   say: string | null;
+  /** The app it comes from. */
+  app: string | null;
+  decimals: number;
+  /** Whose invoice it is about. Null as well for a reader who may not read that customer. */
+  customer: string | null;
+  /** What has to be in the books first: the invoice of a payment. */
+  waitsFor: { id: string; kind: string; number: string } | null;
+  /** When it is tried, or looked for, again. */
+  nextAt: number | null;
+  lookedAt: number | null;
+  /** When the books are asked again whether it is still as it was sent. */
+  nextLookAt: number | null;
+  /** Its page in the bookkeeping service. */
+  link: string | null;
+  /** Which change made there it is: whoever has seen it names this. */
+  driftAs: string | null;
+  driftSeen: { what: string; by: string | null; at: number } | null;
 }
 export interface RowRef {
   connectionId: string;
@@ -125,11 +146,26 @@ export interface About {
 export type RightNow =
   | { ok: true; seen: string; about: About; document: BooksDocument | null; never: string | null; lookOnly: boolean }
   | { ok: false; why: 'stuck' | 'gone' | 'off' | 'later'; seen: string | null; about: About | null; code: string | null; part: string | null; ref: string | null; rows: readonly (RowRef & { label: string })[]; say: string | null };
+/** What was sold, and how it was paid. An account is null where none is chosen, or was not yet when it went. */
+export interface TwoSides {
+  lines: readonly { line: string; account: string | null; taxCode: string | null; net: number; tax: number }[];
+  money: readonly { line: string; account: string | null; amount: number }[];
+}
+export interface EntryEvent {
+  what: string;
+  at: number;
+  by: string | null;
+}
 export interface EntryView {
   entry: Entry;
   approvedBy: string | null;
   settledBy: string | null;
-  rows: readonly (RowRef & { aspect: string })[];
+  /** The rows it is made of, by the number of their order or invoice, and what each gave. */
+  rows: readonly (RowRef & { aspect: string; label: string | null; figures: Figures })[];
+  /** `now`: as it would go. `written`: as it was written down, or went. */
+  sides: (TwoSides & { of: 'now' | 'written'; decimals: number }) | null;
+  /** What happened with it, the oldest first. */
+  events: readonly EntryEvent[];
   now: RightNow | null;
 }
 export interface BooksLine {
@@ -192,6 +228,16 @@ export interface UndatedApp {
   whole: Readonly<Record<'rows' | 'seen' | 'real', Whole>>;
   more: boolean;
 }
+/** What was open in one app on the evening before the first day. It is never sent. */
+export interface Opening extends TwoSides {
+  place: string;
+  app: string;
+  day: string;
+  currency: string;
+  decimals: number;
+  orders: number;
+  total: number;
+}
 export interface BooksFile {
   id: string;
   name: string;
@@ -202,6 +248,9 @@ export interface BooksFile {
   lines: number;
   madeAt: number;
   handedAt: number | null;
+  /** How many documents stand in it, and what they come to. */
+  entries: number;
+  sums: readonly { currency: string; decimals: number; total: number }[];
 }
 /** The add-on's own app at the service: what is saved, and where the sign-in comes back to. Never the secret. */
 export interface Connection {
@@ -234,6 +283,8 @@ export interface Doors {
   lists(company: string): Promise<BooksLists>;
   lines(company: string): Promise<{ lines: readonly BooksLine[] }>;
   match(company: string, lines: readonly { line: string; account: string | null; taxCode: string | null }[]): Promise<unknown>;
+  /** `startDay`: were that the first day. */
+  openings(company: string, startDay?: string): Promise<{ apps: readonly Opening[] }>;
   turn(company: string, rule: string, gear: Gear): Promise<unknown>;
   answer(company: string, question: string, answer: string, about: string | null): Promise<unknown>;
   entries(company: string, list: ListName, after?: string): Promise<{ entries: readonly Entry[]; after: string | null }>;
@@ -242,6 +293,8 @@ export interface Doors {
   leaveOut(id: string, reason: string): Promise<unknown>;
   without(id: string, rows: readonly RowRef[], reason: string): Promise<unknown>;
   act(id: string, what: 'put-back' | 'real-sale' | 'same' | 'look-again'): Promise<unknown>;
+  /** Seen, what somebody changed in the books, and left as it is there. */
+  changeSeen(id: string, change: string): Promise<unknown>;
   proof(company: string, span: Span, page: number): Promise<Proof>;
   undated(company: string, page: number): Promise<{ apps: readonly UndatedApp[] }>;
   seenTo(company: string, span: Span | null, rows: readonly (RowRef & { seen: string })[], note: string | null): Promise<{ kept: number }>;
@@ -288,6 +341,7 @@ export const SERVER: Doors = {
   lists: (company) => api.get(at('company', company, 'lists')),
   lines: (company) => api.get(at('company', company, 'lines')),
   match: (company, lines) => api.put(at('company', company, 'lines'), { lines }),
+  openings: (company, startDay) => api.get(`${at('company', company, 'opening')}${asked({ startDay })}`),
   turn: (company, rule, gear) => api.put(at('company', company, 'switches', rule), { gear }),
   answer: (company, question, answer, about) => api.put(at('company', company, 'answers', question), { answer, about }),
   entries: (company, list, after) => api.get(`${at('company', company, 'entries')}${asked({ list, after })}`),
@@ -296,6 +350,7 @@ export const SERVER: Doors = {
   leaveOut: (id, reason) => api.post(at('entries', id, 'leave-out'), { reason }),
   without: (id, rows, reason) => api.post(at('entries', id, 'without'), { rows: rows.map(({ connectionId, tableName, rowKey }) => ({ connectionId, tableName, rowKey })), reason }),
   act: (id, what) => api.post(at('entries', id, what), {}),
+  changeSeen: (id, change) => api.post(at('entries', id, 'seen'), { seen: change }),
   proof: (company, span, page) => api.get(`${at('company', company, 'proof')}${asked({ ...span, page })}`),
   undated: (company, page) => api.get(`${at('company', company, 'undated')}${asked({ page })}`),
   seenTo: (company, span, rows, note) => api.post(at('company', company, 'seen'), { span, rows: rows.map(({ connectionId, tableName, rowKey, seen }) => ({ connectionId, tableName, rowKey, seen })), note }),

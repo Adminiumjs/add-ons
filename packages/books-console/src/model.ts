@@ -12,20 +12,10 @@ const PRACTICE: Readonly<Record<BooksKind, string>> = { service: 'demo', file: '
 /** Whose the open books are: this add-on's, or the name and key of the one that has them. */
 export function ownerOf(state: BooksState, service: { key: string; kind: BooksKind }): { mine: true } | { mine: false; key: string | null; name: string } {
   const { company } = state;
-  const mine = (key: string): boolean => key === service.key || key === PRACTICE[service.kind];
-  if (company === null) return { mine: true };
-  if (company.byFile !== (service.kind === 'file')) {
-    const other = company.byFile ? state.files.find((one) => one.company?.name === company.name) : state.accounts.find((one) => one.id === company.accountId);
-    return { mine: false, key: other?.key ?? null, name: other?.name ?? company.name };
-  }
-  if (company.byFile) {
-    const writers = state.files.filter((one) => one.company?.name === company.name);
-    const other = writers.find((one) => !mine(one.key));
-    return writers.some((one) => mine(one.key)) || other === undefined ? { mine: true } : { mine: false, key: other.key, name: other.name };
-  }
   // An account that was taken away says nothing any more: the line is still this add-on's to connect again.
-  const account = state.accounts.find((one) => one.id === company.accountId);
-  return account === undefined || mine(account.key) ? { mine: true } : { mine: false, key: account.key, name: account.name };
+  if (company === null || (company.byFile === (service.kind === 'file') && (company.addOn === null || company.addOn === service.key || company.addOn === PRACTICE[service.kind]))) return { mine: true };
+  const other = company.byFile ? state.files.find((one) => one.key === company.addOn) : state.accounts.find((one) => one.id === company.accountId);
+  return { mine: false, key: company.addOn, name: other?.name ?? company.name };
 }
 export const accountOf = (state: BooksState, service: { key: string }): BooksState['accounts'][number] | undefined => {
   const held = state.accounts.filter((one) => one.key === service.key || one.key === PRACTICE.service);
@@ -33,9 +23,10 @@ export const accountOf = (state: BooksState, service: { key: string }): BooksSta
 };
 export const writerOf = (state: BooksState, service: { key: string }): BooksState['files'][number] | undefined => state.files.find((one) => one.key === service.key) ?? state.files.find((one) => one.key === PRACTICE.file);
 
-export type Mark = 'sent' | 'look' | 'needs' | 'moving' | 'unsure' | 'changed' | 'out';
+export type Mark = 'sent' | 'look' | 'needs' | 'moving' | 'invoice' | 'unsure' | 'changed' | 'out';
 /** What an entry's chip says. */
-export function markOf(entry: Pick<Entry, 'state' | 'drift'>): Mark {
+export function markOf(entry: Pick<Entry, 'state' | 'drift' | 'waitsFor'>): Mark {
+  if (entry.state === 'approved' && entry.waitsFor !== null) return 'invoice';
   switch (entry.state) {
     case 'sent':
       return entry.drift === null ? 'sent' : 'changed';
@@ -108,7 +99,8 @@ export function sidesOf(figures: Figures): { sales: { line: string; net: number;
 
 /** What a person may do with an entry now. The server decides; this only leaves away what it would refuse. */
 export type Wish = 'send' | 'send-today' | 'without' | 'real-sale' | 'put-back' | 'same' | 'look-again' | 'leave-out' | 'by-hand' | 'match';
-export function wishesOf({ entry, now }: Pick<EntryView, 'entry' | 'now'>): readonly Wish[] {
+/** `hand`: a line in it never stands in a file, so matching it helps nobody. */
+export function wishesOf({ entry, now }: Pick<EntryView, 'entry' | 'now'>, hand = false): readonly Wish[] {
   if (entry.state === 'left-out') return entry.code === 'test-payment' && entry.reason === null ? ['real-sale'] : entry.reason === null ? [] : ['put-back'];
   if (!['prepared', 'needs-you', 'closed-month'].includes(entry.state)) return [];
   const out: Wish[] = [];
@@ -117,7 +109,7 @@ export function wishesOf({ entry, now }: Pick<EntryView, 'entry' | 'now'>): read
   if (entry.state === 'needs-you' && (entry.there || (entry.code === 'number-used' && entry.ref !== null))) out.push('same');
   if (entry.state === 'closed-month') out.push('send-today', 'by-hand');
   else if (now?.ok === true && now.never === null && !entry.there) out.push('send');
-  else if (now?.ok === false && now.code === 'no-match') out.push('match');
+  else if (now?.ok === false && now.code === 'no-match') out.push(hand ? 'by-hand' : 'match');
   else if (now?.ok === false && entry.kind === 'takings' && now.rows.length > 0) out.push('without');
   if (!entry.unknown) out.push('leave-out');
   return out;
@@ -157,7 +149,15 @@ export const recordPath = (tables: readonly { connectionId: string; table: strin
   const page = tables.find((one) => one.connectionId === row.connectionId && one.table === row.tableName);
   return page === undefined ? null : `/p/${encodeURIComponent(page.slug)}/r/${encodeURIComponent(row.rowKey)}`;
 };
+type Row = EntryView['rows'][number];
 /** The rows of an entry, each once: one row stands in it with several of its figures. */
-export function rowsIn(rows: readonly RowRef[]): RowRef[] {
-  return [...new Map(rows.map((one) => [`${one.connectionId} ${one.tableName} ${one.rowKey}`, one])).values()];
+export function rowsIn(rows: readonly Row[]): (Omit<Row, 'aspect' | 'figures'> & { figures: Figures[] })[] {
+  const out = new Map<string, Omit<Row, 'aspect' | 'figures'> & { figures: Figures[] }>();
+  for (const { connectionId, tableName, rowKey, label, figures } of rows) {
+    const name = `${connectionId} ${tableName} ${rowKey}`;
+    const held = out.get(name) ?? { connectionId, tableName, rowKey, label, figures: [] };
+    if (Object.keys(figures).length > 0) held.figures.push(figures);
+    out.set(name, held);
+  }
+  return [...out.values()];
 }

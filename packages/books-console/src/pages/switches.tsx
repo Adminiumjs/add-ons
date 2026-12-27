@@ -32,9 +32,7 @@ function Switches({ service, company, me }: OpenView): ReactNode {
   };
   const askedOf = (rule: Rule): Question | undefined => company.questions.find((one) => one.needed !== null && one.question === `one-rate:${rule.rule.slice(rule.rule.indexOf(':') + 1)}`);
   const turn = (rule: Rule, gear: Gear): void => {
-    // A switch that is off names no question it would wait for, so its own is looked at here.
-    const own = askedOf(rule);
-    const waits = company.questions.find((one) => rule.waits.includes(one.question)) ?? (own !== undefined && own.answer !== own.needed ? own : undefined);
+    const waits = company.questions.find((one) => rule.open.includes(one.question));
     if (gear !== 'off' && waits !== undefined) {
       clear();
       setAnswer('');

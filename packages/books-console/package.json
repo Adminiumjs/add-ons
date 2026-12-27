@@ -7,7 +7,9 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
-    "./sample": "./src/sample/index.tsx"
+    "./parts": "./src/parts/index.ts",
+    "./sample": "./src/sample/index.tsx",
+    "./testing": "./src/testing/host.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
