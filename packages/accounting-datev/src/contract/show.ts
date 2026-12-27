@@ -1,7 +1,8 @@
 /**
  * Leaves an Adminium running with a month of takings and invoices in it and no
  * books yet, to look at the screens in a browser: `ADMINIUM_REPO=… npm run show`.
- * The signal SIGUSR2 lets the night pass that collects them. Ends with Ctrl-C.
+ * The signal SIGUSR2 lets an hour pass: the first collects the month, the next
+ * looks again at what had no account. Ends with Ctrl-C.
  */
 import { writeFileSync } from 'node:fs';
 
@@ -13,11 +14,12 @@ const world = await openWorld({ now: Date.parse('2027-07-01T03:30:00Z'), first: 
 const end = (): void => void world.close().then(() => process.exit(0));
 process.once('SIGINT', end);
 process.once('SIGTERM', end);
-let minute = 35;
+let hour = 2;
 const night = (): void => {
-  minute += 10;
-  const at = new Date(Date.UTC(2027, 6, 1, 3, minute)).toISOString().slice(0, 19);
-  void nightOf(world, at, (counts) => counts['needs-you'] + counts['on-its-way'] >= 30, 'the month').catch(() => undefined).then(async () => console.log(`NIGHT ${at} ${JSON.stringify((await stateOf(world.owner)).company?.counts)}`));
+  // What waited for an account is looked at again an hour later.
+  hour += 1;
+  const at = new Date(Date.UTC(2027, 6, 1, hour, 45)).toISOString().slice(0, 19);
+  void nightOf(world, at, (counts) => counts[hour === 3 ? 'needs-you' : 'on-its-way'] >= 30, 'the month').catch(() => undefined).then(async () => console.log(`NIGHT ${at} ${JSON.stringify((await stateOf(world.owner)).company?.counts)}`));
 };
 process.on('SIGUSR2', night);
 try {

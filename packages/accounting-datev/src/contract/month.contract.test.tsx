@@ -4,7 +4,7 @@
  * the orders below; the files are read back by the published format alone.
  */
 import type { Entry } from '@adminium/add-on-books-console/parts';
-import { ENGINES, nightOf, ok, openWorld, sell, shop, stateOf, till, type Engine, type World } from '@adminium/add-on-books-console/contract';
+import { ENGINES, nightOf, ok, openWorld, sell, shop, stateOf, till, until, type Engine, type World } from '@adminium/add-on-books-console/contract';
 import { dialog, text, visit, wentTo } from '@adminium/add-on-books-console/contract/visit';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -96,6 +96,8 @@ describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
     await waitFor(async () => expect(await gear('Point of Sale')).toBe('self'), LONG);
     const { rules } = (await stateOf(world.owner)).company!;
     ok(await world.owner.send('PUT', `/api/v1/books/company/${await company()}/switches/${encodeURIComponent(rules.find((one) => one.words.key === 'invoices')!.rule)}`, { gear: 'self' }));
+    // What was open before is written down as it stands now: D-0 has no price yet, so its 50.00 carries no tax.
+    await until(async () => ((await stateOf(world.owner)).company!.counts['left-out'] === 1 ? true : undefined), 'what was open before');
   });
   it('trades for four days', async () => {
     const [one, two, three, four] = ['2027-06-27', '2027-06-28', '2027-06-29', '2027-06-30'];
@@ -188,8 +190,8 @@ describe.each(ENGINES)('a month for DATEV on %s', (engine: Engine) => {
     const takings = await fetched('takings');
     expect(takings.file.lines).toBe(takings.read.rows.length);
     for (const day of ['2706', '2806', '2906', '3006']) expect(balances([{ ...takings.read, rows: takings.read.rows.filter((one) => one.day === day) }])['1792'], day).toBe(0);
-    // D-0 was paid ahead before the books began, with its tax: that half of it is not here. D-1 had no price yet when it was paid ahead.
-    expect(balances([takings.read])).toEqual({ 1000: 33_510, 1360: 12_530, 1710: 0, 1718: 5000, 1755: -200, 1792: 0, 1796: -2000, 8290: -1000, 8300: -2140, 8400: -45_700 });
+    // D-0 was paid ahead before the books began: that half of it is not here.
+    expect(balances([takings.read])).toEqual({ 1000: 33_510, 1360: 12_530, 1710: 5000, 1755: -200, 1792: 0, 1796: -2000, 8290: -1000, 8300: -2140, 8400: -45_700 });
     const bills = await fetched('invoice');
     expect(balances([bills.read])).toEqual({ 10000: 135_715, 8300: -4815, 8400: -130_900 });
     const paid = await fetched('payment');
