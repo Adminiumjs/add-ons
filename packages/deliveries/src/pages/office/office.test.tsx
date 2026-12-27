@@ -263,6 +263,15 @@ describe('one stop', () => {
     expect(screen.getByText(/The address belongs to the order/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Change the address/ })).toBeNull();
   });
+
+  it('says nothing of an address on a stop that names nobody any more', async () => {
+    world.splat = 'deliveries-stop/1';
+    seed('stops', [stop(1, '', { state: 'delivered', outcome: 'door', ended_at: at('07:20'), source_table: 'shop:orders', source_row: '5', phone: '', email: '', line1: '', postcode: '', town: '', emptied: true })]);
+    render(<StopPage />);
+    await screen.findByLabelText('Who and where');
+    expect(screen.queryByText(/The address belongs to the order/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Change the address/ })).toBeNull();
+  });
 });
 
 describe('where is it', () => {

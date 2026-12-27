@@ -239,12 +239,12 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
                 ))}
                 <bdi>{[stop.postcode, stop.town].filter((words) => words !== '').join(' ')}</bdi>
               </p>
-              {stop.sourceTable !== null ? (
+              {anonymous ? null : stop.sourceTable !== null ? (
                 <p className="dvo-row dvo-mut" style={{ gap: 8, alignItems: 'flex-start', marginBottom: 12 }}>
                   <Icon name="lock" size={15} />
                   <span>{t('stop.locked', 'The address belongs to the order. Change it there, and it changes here.')}</span>
                 </p>
-              ) : ended || anonymous ? null : (
+              ) : ended ? null : (
                 <p style={{ marginBottom: 12 }}>
                   <Btn icon="pencil" disabled={busy} onClick={() => setOpen('address')}>
                     {t('stop.changeAddress', 'Change the address')}
