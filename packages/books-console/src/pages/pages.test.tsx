@@ -9,7 +9,7 @@ import { Sides } from '../parts/sides.tsx';
 import { sampleBooks, type Sample, type SampleOptions } from '../sample/books.ts';
 import { Refused, resetWorld, world } from '../testing/host.tsx';
 
-const XERO: BooksService = { key: 'accounting-xero', name: 'Xero', kind: 'service', guide: XERO_GUIDE, home: 'https://go.xero.com' };
+const XERO: BooksService = { key: 'accounting-xero', name: 'Xero', kind: 'service', guide: XERO_GUIDE, home: 'https://go.xero.com', before: { title: 'xeroLimit', text: 'xeroLimitText' } };
 const DATEV: BooksService = { key: 'accounting-datev', name: 'DATEV', kind: 'file' };
 const PAGES = { start: StartPage, documents: DocumentsPage, matching: MatchingPage, switches: SwitchesPage, files: FilesPage } as const;
 const NOW = new Date(2027, 5, 16, 9, 30).getTime();
@@ -193,6 +193,19 @@ describe('connecting', () => {
     // Nothing was saved, so what was typed stays.
     expect(screen.getByLabelText<HTMLInputElement>('Client secret').value).toBe('long enough');
     for (const what of ['Xero shows an error instead of its sign-in', 'Your organisation is not in Xero’s list', 'You chose the wrong organisation', 'You did not allow access']) expect(screen.getByText(what).tagName).toBe('DT');
+  });
+  it('the limit of the smallest subscription is said by the guide, and by the switches until one is on', async () => {
+    const limit = /approves only 20 invoices a month/;
+    open('start', ['guide'], { at: 'new' });
+    await screen.findByText(limit);
+    cleanup();
+    const { rules } = (await sampleBooks({}).state()).company!;
+    open('switches', [], {}, withCompany({}, { rules: rules.map((one) => ({ ...one, gear: 'off' })) }));
+    await screen.findByText(limit);
+    cleanup();
+    open('switches');
+    await screen.findAllByRole('radiogroup');
+    expect(screen.queryByText(limit)).toBeNull();
   });
   it('a company that is missing is chosen by signing in again', async () => {
     open('start', ['company'], { at: 'signed-in' });

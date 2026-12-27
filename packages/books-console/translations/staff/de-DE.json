@@ -515,6 +515,8 @@
   "xeroErrorPage": "Xero zeigt einen Fehler statt der Anmeldung",
   "xeroErrorPageText": "„Invalid redirect_uri“: Die Adresse dort ist nicht Buchstabe für Buchstabe die zweite aus Schritt 2. Jeder andere Fehler: Die Client ID ist nicht die richtige.",
   "xeroHolding": "In Xero: Legen Sie ein Konto der Art „Current Asset“ an und setzen Sie den Haken bei „Enable payments to this account“. Lesen Sie die Liste dann hier neu.",
+  "xeroLimit": "Sehen Sie zuerst nach Ihrem Abo bei Xero",
+  "xeroLimitText": "Das kleinste gibt nur 20 Rechnungen im Monat frei. Jeder Tag einer App zählt als eine.",
   "xeroNew": "Wählen Sie „New app“, geben Sie ihr diesen Namen und beantworten Sie die Fragen so:",
   "xeroNotListed": "Ihre Organisation steht nicht in der Liste von Xero",
   "xeroNotListedText": "Ihr Benutzer dort braucht die Rolle Standard, Adviser oder Administrator und das Recht, Apps zu verbinden.",

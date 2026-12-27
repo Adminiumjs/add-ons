@@ -515,6 +515,8 @@
   "xeroErrorPage": "Xero 显示错误而不是登录页",
   "xeroErrorPageText": "“Invalid redirect_uri”：那边的地址与第 2 步中的第二个地址并非一字不差。其他错误：Client ID 不正确。",
   "xeroHolding": "在 Xero 中：添加一个类型为“Current Asset”的科目，并勾选“Enable payments to this account”。然后在这里重新读取列表。",
+  "xeroLimit": "请先查看您的 Xero 订阅",
+  "xeroLimitText": "最小的订阅每月只能批准 20 张发票。每个应用的每一天算作一张。",
   "xeroNew": "选择“New app”，填写此名称，并这样回答问题：",
   "xeroNotListed": "您的组织不在 Xero 的列表中",
   "xeroNotListedText": "您在那边的用户需要 Standard、Adviser 或 Administrator 角色，以及连接应用的权限。",

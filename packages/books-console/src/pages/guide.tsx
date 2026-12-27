@@ -50,6 +50,7 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
     <Page title={t('accounting')} sub={title} back={back} width={760}>
       {guide.walked === null ? <Alert tone="info" title={t('notWalked', { s: service.name })} body={t('notWalkedText')} /> : null}
       {redirectUri === null ? <Alert tone="warn" title={t('noAddress')} body={t('noAddressText')} /> : null}
+      {service.before === undefined ? null : <Alert tone="info" title={t(service.before.title)} body={t(service.before.text)} />}
       <ol style={{ display: 'grid', gap: 10 }}>
         {guide.steps.map((step, index) => (
           <Step key={step.title} at={index + 1} is={done ? 'done' : 'now'} title={t(step.title)}>

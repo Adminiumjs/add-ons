@@ -515,6 +515,8 @@
   "xeroErrorPage": "Xero viser en fejl i stedet for login",
   "xeroErrorPageText": "“Invalid redirect_uri”: adressen der er ikke bogstav for bogstav den anden fra trin 2. Enhver anden fejl: Client ID er ikke den rigtige.",
   "xeroHolding": "I Xero: Tilføj en konto af typen “Current Asset”, og sæt kryds ved “Enable payments to this account”. Læs så listen igen her.",
+  "xeroLimit": "Se først på dit abonnement hos Xero",
+  "xeroLimitText": "Det mindste godkender kun 20 fakturaer om måneden. Hver dag i en app tæller som én.",
   "xeroNew": "Vælg “New app”, giv den dette navn, og svar sådan på spørgsmålene:",
   "xeroNotListed": "Din organisation er ikke på Xeros liste",
   "xeroNotListedText": "Din bruger der skal have rollen Standard, Adviser eller Administrator og ret til at forbinde apps.",

@@ -80,6 +80,8 @@ export interface BooksService {
   guide?: BooksGuide;
   /** How an account that money lies on in between is made there. */
   holding?: WordKey;
+  /** What to look at in the service before anything is sent: said above the guide, and by the switches until one is on. */
+  before?: { title: WordKey; text: WordKey };
   file?: FileBooks;
 }
 

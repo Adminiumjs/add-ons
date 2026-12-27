@@ -50,6 +50,7 @@ function Switches({ service, company, me }: OpenView): ReactNode {
     <Page title={t('mayGo')} sub={`${service.name} · ${company.name}`}>
       <ReadOnly me={me} />
       {asking === null ? <Refusal error={error} /> : null}
+      {service.before === undefined || company.rules.some((one) => one.gear !== 'off') ? null : <Alert tone="info" title={t(service.before.title)} body={t(service.before.text)} />}
       {main.length === 0 ? <Card><EmptyState title={t('noRules')} body={t('noRulesText')} /></Card> : (
         <section className="bc-card bc-flat">
           {main.map((rule) => {
