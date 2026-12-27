@@ -275,7 +275,7 @@
   "notInBooks": "Nicht in Ihren Büchern: {w}",
   "notInBooksYet": "{k, plural, one {Einer ist noch nicht gesendet.} other {# sind noch nicht gesendet.}}",
   "notInFiles": "Nicht in diesen Dateien",
-  "notInFilesText": "{n, plural, one {Ein Beleg wartet noch auf Sie. Sobald er stimmt, kommt er in die nächsten Dateien.} other {# Belege warten noch auf Sie. Sobald sie stimmen, kommen sie in die nächsten Dateien.}}",
+  "notInFilesText": "{n, plural, one {Ein Beleg wartet noch auf Sie. Was Sie berichtigen, kommt in die nächsten Dateien.} other {# Belege warten noch auf Sie. Was Sie berichtigen, kommt in die nächsten Dateien.}}",
   "notInstalled": "Dieses Add-on ist noch nicht installiert.",
   "notKnownYet": "Ob es angekommen ist, weiß noch niemand",
   "notKnownYetText": "{s} hat nicht geantwortet. Wir suchen dort von selbst danach und senden es nie zweimal.",

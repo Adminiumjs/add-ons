@@ -275,7 +275,7 @@
   "notInBooks": "不在您的帳簿中：{w}",
   "notInBooksYet": "{k, plural, other {還有 # 筆尚未傳送。}}",
   "notInFiles": "不在這些檔案中",
-  "notInFilesText": "{n, plural, other {還有 # 筆需要您處理。更正之後會進入下一批檔案。}}",
+  "notInFilesText": "{n, plural, other {還有 # 筆需要您處理。您更正的內容會進入下一批檔案。}}",
   "notInstalled": "此附加元件尚未安裝。",
   "notKnownYet": "目前還不知道是否已送達",
   "notKnownYetText": "{s} 沒有回應。我們會自動在那邊查找，絕不重複傳送。",

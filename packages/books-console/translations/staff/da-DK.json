@@ -275,7 +275,7 @@
   "notInBooks": "Ikke i dit regnskab: {w}",
   "notInBooksYet": "{k, plural, one {Ét er ikke sendt endnu.} other {# er ikke sendt endnu.}}",
   "notInFiles": "Ikke i disse filer",
-  "notInFilesText": "{n, plural, one {Ét bilag venter stadig på dig. Det kommer med i de næste filer, når det er rigtigt.} other {# bilag venter stadig på dig. De kommer med i de næste filer, når de er rigtige.}}",
+  "notInFilesText": "{n, plural, one {Ét bilag venter stadig på dig. Det, du retter, kommer med i de næste filer.} other {# bilag venter stadig på dig. Det, du retter, kommer med i de næste filer.}}",
   "notInstalled": "Denne tilføjelse er ikke installeret endnu.",
   "notKnownYet": "Ingen ved endnu, om det nåede frem",
   "notKnownYetText": "{s} svarede ikke. Vi leder selv efter det der og sender det aldrig to gange.",

@@ -275,7 +275,7 @@
   "notInBooks": "Not in your books: {w}",
   "notInBooksYet": "{k, plural, one {One is not sent yet.} other {# are not sent yet.}}",
   "notInFiles": "Not in these files",
-  "notInFilesText": "{n, plural, one {One entry still needs you. It goes into the next files once it is right.} other {# entries still need you. They go into the next files once they are right.}}",
+  "notInFilesText": "{n, plural, one {One entry still needs you. What you put right goes into the next files.} other {# entries still need you. What you put right goes into the next files.}}",
   "notInstalled": "This add-on is not installed yet.",
   "notKnownYet": "Nobody knows yet whether it arrived",
   "notKnownYetText": "{s} did not answer. We look for it there by itself and never send it twice.",

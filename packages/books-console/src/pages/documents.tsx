@@ -52,7 +52,8 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
   useWatch(company.counts['on-its-way'] > 0 && !company.byFile, askAll, 20);
   const tabs = useRef<HTMLDivElement>(null);
   // On a phone the lists stand in a strip wider than the page: the chosen one is brought into sight.
-  useEffect(() => tabs.current?.querySelector('[aria-checked="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }), [list]);
+  // Nothing is handed back: in a newer browser scrolling answers with a promise, and React would call it on the way out.
+  useEffect(() => void tabs.current?.querySelector('[aria-checked="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }), [list]);
   const after = more === null ? (found.data?.after ?? null) : more.after;
   const rows = found.data === undefined ? undefined : [...found.data.entries, ...(more?.entries ?? [])];
   const [, , empty] = LISTS.find(([one]) => one === list)!;

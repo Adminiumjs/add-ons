@@ -275,7 +275,7 @@
   "notInBooks": "Absent de votre comptabilité : {w}",
   "notInBooksYet": "{k, plural, one {Une n’est pas encore envoyée.} many {# ne sont pas encore envoyées.} other {# ne sont pas encore envoyées.}}",
   "notInFiles": "Absent de ces fichiers",
-  "notInFilesText": "{n, plural, one {Une écriture vous attend encore. Elle ira dans les prochains fichiers dès qu’elle sera juste.} many {# écritures vous attendent encore. Elles iront dans les prochains fichiers dès qu’elles seront justes.} other {# écritures vous attendent encore. Elles iront dans les prochains fichiers dès qu’elles seront justes.}}",
+  "notInFilesText": "{n, plural, one {Une écriture vous attend encore. Ce que vous corrigez ira dans les prochains fichiers.} many {# écritures vous attendent encore. Ce que vous corrigez ira dans les prochains fichiers.} other {# écritures vous attendent encore. Ce que vous corrigez ira dans les prochains fichiers.}}",
   "notInstalled": "Ce module n’est pas encore installé.",
   "notKnownYet": "Personne ne sait encore si c’est arrivé",
   "notKnownYetText": "{s} n’a pas répondu. Nous le cherchons là-bas tout seuls et ne l’envoyons jamais deux fois.",

@@ -275,7 +275,7 @@
   "notInBooks": "Není ve vašem účetnictví: {w}",
   "notInBooksYet": "{k, plural, one {Jeden ještě není odeslaný.} few {# ještě nejsou odeslané.} many {# ještě není odesláno.} other {# ještě není odesláno.}}",
   "notInFiles": "Není v těchto souborech",
-  "notInFilesText": "{n, plural, one {Jeden doklad na vás ještě čeká. Až bude v pořádku, půjde do dalších souborů.} few {# doklady na vás ještě čekají. Až budou v pořádku, půjdou do dalších souborů.} many {# dokladu na vás ještě čeká. Až bude v pořádku, půjde do dalších souborů.} other {# dokladů na vás ještě čeká. Až budou v pořádku, půjdou do dalších souborů.}}",
+  "notInFilesText": "{n, plural, one {Jeden doklad na vás ještě čeká. Co opravíte, půjde do dalších souborů.} few {# doklady na vás ještě čekají. Co opravíte, půjde do dalších souborů.} many {# dokladu na vás ještě čeká. Co opravíte, půjde do dalších souborů.} other {# dokladů na vás ještě čeká. Co opravíte, půjde do dalších souborů.}}",
   "notInstalled": "Tento doplněk ještě není nainstalovaný.",
   "notKnownYet": "Zatím nikdo neví, zda to dorazilo",
   "notKnownYetText": "{s} neodpovědělo. Sami to tam hledáme a nikdy to neposíláme dvakrát.",

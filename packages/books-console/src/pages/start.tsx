@@ -118,7 +118,7 @@ function Standing(view: OpenView): ReactNode {
   const { again } = useAsk('state', (some) => some.state());
   useWatch(moving && !company.byFile, again, 20);
 
-  const headline = headlineOf(company, open, beside);
+  const headline = headlineOf(company, open, lines.data === undefined ? undefined : beside);
   const last = company.last?.sentAt == null ? null : { d: talk.dayAt(company.last.sentAt), t: talk.timeAt(company.last.sentAt) };
   const lastText = last === null ? undefined : t('lastSent', last);
   const home = service.home === undefined ? null : <Button onClick={() => window.open(service.home, '_blank', 'noopener')} iconLeft={<Icon name="external-link" size={15} />}>{t('openService', { s: service.name })}</Button>;
@@ -154,24 +154,28 @@ function Standing(view: OpenView): ReactNode {
         if (company.byFile) return <Big tone="pos" icon="file-check" title={t('allInFiles')} text={t('allInFilesText')} action={toFiles} />;
         return <Big tone="pos" icon="circle-check" title={t('allSent')} text={lastText} action={home} />;
       default:
-        return compared === undefined && proof.error === undefined ? <Card><div role="status"><b>{t('comparing')}</b><p className="bc-mut">{t('comparingMonth')}</p></div><Skeleton height={26} width="40%" /></Card> : <Big tone="neutral" icon="circle-check" title={t('nothingWaits')} text={t('nothingWaitsText')} action={home} />;
+        return (compared === undefined && proof.error === undefined) || (lines.data === undefined && lines.error === undefined) ? <Card><div role="status"><b>{t('comparing')}</b><p className="bc-mut">{t('comparingMonth')}</p></div><Skeleton height={26} width="40%" /></Card> : <Big tone="neutral" icon="circle-check" title={t('nothingWaits')} text={t('nothingWaitsText')} action={home} />;
     }
   })();
 
+  // Where nothing but an account is missing, choosing accounts puts all of them right at once.
+  const first = open > 0 && needs.data !== undefined && needs.data.entries.length > 0 && needs.data.entries.every((one) => one.code === 'no-match');
+  const accounts = open > 0 ? [<Todo key="lines" icon="arrow-left-right" tone="warn" title={t('openLines', { n: open })} text={t('openLinesText')}><Button variant={first ? 'primary' : 'secondary'} onClick={() => go('matching')}>{t('toMatching')}</Button></Todo>] : [];
   // The first of them is the one to press; the others are as quiet as what can wait.
   const entryRow = (entry: Entry, at: number): ReactNode => {
     const look = entry.state === 'prepared';
     return (
       <Todo key={entry.id} icon={look ? 'eye' : 'circle-alert'} tone={look ? 'info' : 'warn'} title={look && entry.kind === 'takings' ? talk.say(entry.app === null ? 'dayToLookAt' : 'dayOfApp', { w: talk.weekday(entry.day), d: talk.day(entry.day), a: <Name>{entry.app}</Name> }) : whatIs(entry, talk)} text={<>{<Money minor={entry.total} currency={entry.currency} decimals={entry.decimals} strong />}{entry.say === null ? null : <>. {whyNot(service, entry, talk.tag)}</>}</>}>
-        <Button variant={look || at > 0 ? 'secondary' : 'primary'} onClick={() => go('documents', 'entry', entry.id)}>{look ? t('lookAtIt') : t('seeWhat')}</Button>
+        <Button variant={look || first || at > 0 ? 'secondary' : 'primary'} onClick={() => go('documents', 'entry', entry.id)}>{look ? t('lookAtIt') : t('seeWhat')}</Button>
       </Todo>
     );
   };
   const asked = company.questions.filter((one) => one.needed !== null && one.answer === null && on.some((rule) => rule.waits.includes(one.question)));
   const todos: ReactNode[] = [
+    ...(first ? accounts : []),
     ...(needs.data?.entries ?? []).slice(0, SHOWN).map(entryRow),
     ...(counts['needs-you'] > SHOWN ? [<Todo key="needs" icon="circle-alert" tone="warn" title={t('allThatNeed', { n: counts['needs-you'] })}><Button onClick={() => go('documents', 'in', 'needs-you')}>{t('seeAll')}</Button></Todo>] : []),
-    ...(open > 0 ? [<Todo key="lines" icon="arrow-left-right" tone="warn" title={t('openLines', { n: open })} text={t('openLinesText')}><Button onClick={() => go('matching')}>{t('toMatching')}</Button></Todo>] : []),
+    ...(first ? [] : accounts),
     ...(asked.length > 0 ? [<Todo key="asked" icon="circle-help" tone="warn" title={t('askedTitle')} text={t('askedText')}><Button onClick={() => go('switches')}>{t('toSwitches')}</Button></Todo>] : []),
     ...(looks.data?.entries ?? []).slice(0, SHOWN).map(entryRow),
     ...(counts.waiting > SHOWN ? [<Todo key="looks" icon="eye" tone="info" title={t('allToLookAt', { n: counts.waiting })}><Button onClick={() => go('documents', 'in', 'waiting')}>{t('seeAll')}</Button></Todo>] : []),

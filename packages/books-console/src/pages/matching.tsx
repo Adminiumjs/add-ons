@@ -89,7 +89,7 @@ function Matching(view: OpenView): ReactNode {
           <section key={group} className="bc-card" aria-label={t(GROUP_WORDS[group])}>
             <h2 className="bc-h2" style={{ padding: '15px 20px 11px' }}>{t(GROUP_WORDS[group])}</h2>
             <table className="bc-lines">
-              <thead><tr><th scope="col" style={{ width: '30%' }}>{t('inAdminium')}</th><th scope="col">{t('accountIn', { s: service.name })}</th><th scope="col" style={{ width: '24%' }}>{t('tax')}</th><th scope="col" style={{ width: 96 }}><span className="bc-hidden">{t('state')}</span></th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: '30%' }}>{t('inAdminium')}</th><th scope="col">{t('accountIn', { s: service.name })}</th><th scope="col" style={{ width: service.kind === 'file' ? '34%' : '24%' }}>{t('tax')}</th><th scope="col" style={{ width: 96 }}><span className="bc-hidden">{t('state')}</span></th></tr></thead>
               <tbody>
                 {mine.map((line) => (
                   <Line key={line.line} line={line} lists={lists.data} group={group} name={nameOf(line)} shown={accountOf(line.account)} code={codeOf(line)} typed={company.byFile} hand={handOf(line)} refuse={help.refuse} taxName={(id) => service.file?.taxName(id, talk.tag) ?? null} may={me.manage && lists.data !== undefined} busy={busy === line.line} error={failed === line.line ? error : undefined} keep={(account, taxCode) => keep(line, account, taxCode)} />

@@ -196,7 +196,8 @@ function History({ view, service }: { view: EntryView; service: string }): React
     return by === null ? word : <>{word} · <Name>{by}</Name></>;
   };
   const facts: (readonly [ReactNode, ReactNode])[] = [
-    ...events.filter((one) => one.what in EVENTS).map((one) => [event(one), at(one.at)] as const),
+    // Nobody looks into the service after what went into a file: the engine only closes it here.
+    ...events.filter((one) => one.what in EVENTS && !(one.what === 'looked-at' && entry.how === 'file')).map((one) => [event(one), at(one.at)] as const),
     ...(entry.nextLookAt === null ? [] : [[t('nextLook', { s: service }), talk.dayAt(entry.nextLookAt)] as const]),
     ...(entry.reason === null ? [] : [[t('reason'), entry.reason] as const]),
     ...(entry.asDay === null ? [] : [[t('bookedOn'), talk.day(entry.asDay)] as const]),

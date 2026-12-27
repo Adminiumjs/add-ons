@@ -275,7 +275,7 @@
   "notInBooks": "不在您的账簿中：{w}",
   "notInBooksYet": "{k, plural, other {还有 # 条尚未发送。}}",
   "notInFiles": "不在这些文件中",
-  "notInFilesText": "{n, plural, other {还有 # 条需要您处理。更正之后会进入下一批文件。}}",
+  "notInFilesText": "{n, plural, other {还有 # 条需要您处理。您更正的内容会进入下一批文件。}}",
   "notInstalled": "此插件尚未安装。",
   "notKnownYet": "目前还不知道是否已送达",
   "notKnownYetText": "{s} 没有回应。我们会自动在那边查找，绝不重复发送。",

@@ -15,8 +15,9 @@ export function Sides({ view, company, service, even = true }: { view: Pick<Entr
   const lists = useAsk(company.open ? `lists ${company.id}` : null, () => doors.lists(company.id));
   const { entry, sides } = view;
   if (sides === null) return null;
-  const account = (id: string | null): ReactNode => {
-    if (id === null) return t(entry.state === 'sent' ? 'accountThen' : 'noAccountYet');
+  const account = (id: string | null, line: string): ReactNode => {
+    // A line no file can carry never gets an account: it is entered by hand.
+    if (id === null) return t(entry.state === 'sent' ? 'accountThen' : service.file?.byHand({ line }, tag) != null ? 'byHand' : 'noAccountYet');
     const found = lists.data?.accounts.find((one) => one.id === id);
     return found === undefined ? <Mono>{id}</Mono> : <>{found.code === null ? null : <><Mono>{found.code}</Mono> </>}{found.name}</>;
   };
@@ -48,13 +49,13 @@ export function Sides({ view, company, service, even = true }: { view: Pick<Entr
             line.line,
             nameOf(line.line),
             line.net,
-            account(line.account),
+            account(line.account, line.line),
             line.tax === 0 && line.taxCode === null ? null : <div className="bc-row" style={{ alignItems: 'baseline', marginTop: 3 }}><span className="bc-grow bc-mut">{line.taxCode === null ? t('tax') : `${t('tax')} · ${code(line.taxCode)}`}</span><Money minor={line.tax} currency={currency} decimals={decimals} /></div>,
           ),
         ),
         true,
       )}
-      {sides.money.length === 0 ? null : side(t('howPaid'), sides.money.map((one) => row(one.line, nameOf(one.line), one.amount, account(one.account), null)), even || sides.lines.length === 0)}
+      {sides.money.length === 0 ? null : side(t('howPaid'), sides.money.map((one) => row(one.line, nameOf(one.line), one.amount, account(one.account, one.line), null)), even || sides.lines.length === 0)}
     </div>
   );
 }

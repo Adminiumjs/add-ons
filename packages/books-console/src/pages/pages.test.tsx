@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DocumentsPage, FilesPage, MatchingPage, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
 import { DoorsContext, type Doors, type Entry } from '../doors.ts';
+import { Sides } from '../parts/sides.tsx';
 import { sampleBooks, type Sample, type SampleOptions } from '../sample/books.ts';
 import { Refused, resetWorld, world } from '../testing/host.tsx';
 
@@ -487,6 +488,45 @@ describe('the sample', () => {
   });
 });
 
+describe('a browser whose scrolling answers with a promise', () => {
+  const before = Element.prototype.scrollIntoView;
+  afterEach(() => void (Element.prototype.scrollIntoView = before));
+  it('can leave the lists again', async () => {
+    Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as typeof before;
+    open('documents', ['in', 'needs-you']);
+    await screen.findAllByText('INV-0141');
+    expect(() => cleanup()).not.toThrow();
+  });
+});
+
+describe('where nothing but accounts is missing', () => {
+  it('choosing them is the first thing to press', async () => {
+    const sample = sampleBooks();
+    open('start', [], {}, { entries: async (company, list) => { const { entries } = await sample.entries(company, list); return { entries: entries.map((one) => ({ ...one, code: 'no-match' })), after: null }; } });
+    const list = within(await screen.findByRole('region', { name: 'What needs you' }));
+    await waitFor(() => expect(list.getAllByRole('button')[0]!.textContent).toBe('Choose accounts'));
+  });
+});
+
+describe('a document that went into a file, or never can', () => {
+  it('nobody looked at it in the service, so its history does not say so', async () => {
+    const view = await sampleBooks().entry('sent-13');
+    const events = ['written-down', 'sent', 'looked-at'].map((what, index) => ({ what, at: Date.UTC(2027, 5, 14, 6, index), by: null }));
+    open('documents', ['entry', 'sent-13'], { kind: 'file' }, { entry: async () => ({ ...view, entry: { ...view.entry, how: 'file' }, events }) });
+    await screen.findByText('Written into a file');
+    expect(text()).not.toContain('Looked at in');
+  });
+  it('a line no file can carry says so in the place of its account', async () => {
+    const view = await sampleBooks().entry('sent-13');
+    const lines = view.sides!.lines.map((one) => ({ ...one, account: null }));
+    const company = (await sampleBooks().state()).company!;
+    const service: BooksService = { ...DATEV, file: { byHand: ({ line }: { line: string }) => (line === lines[0]!.line ? 'Enter it by hand.' : null), taxName: () => null } as unknown as NonNullable<BooksService['file']> };
+    render(<DoorsContext.Provider value={sampleBooks()}><Sides view={{ entry: { ...view.entry, state: 'needs-you' }, sides: { ...view.sides!, lines } }} company={company} service={service} /></DoorsContext.Provider>);
+    expect(await screen.findAllByText('By hand')).toHaveLength(1);
+    expect(screen.queryAllByText('No account yet')).toHaveLength(lines.length - 1);
+  });
+});
+
 describe('what takes its time, or cannot be shown', () => {
   const ENTRY_GONE = async (sample: Sample): Promise<Partial<Doors>> => {
     const view = await sample.entry('sent-13');
@@ -495,7 +535,7 @@ describe('what takes its time, or cannot be shown', () => {
   const COMPARED = { from: '2027-05-01', to: '2027-05-31', at: new Date(2027, 5, 16, 6, 10).getTime(), equal: true, say: 'Equal: May.', counts: { differ: 0, waiting: 0, apart: 0, tried: 0, open: 0, seen: 0, undated: 0 } };
   it('the first page takes the month’s comparison of today as it was kept, and says when that was', async () => {
     const proof = vi.fn();
-    open('start', [], {}, { ...withCompany({}, { counts: QUIET, startDay: '2027-04-01', rules: RULES_ON, compared: COMPARED }), proof });
+    open('start', [], {}, { ...withCompany({}, { counts: QUIET, startDay: '2027-04-01', rules: RULES_ON, compared: COMPARED }), proof, lines: async () => ({ lines: [] }) });
     await screen.findByText('Everything is sent');
     expect(text()).toMatch(/May( 2027)?, compared on June 16 at .*6:10.*: Equal: May\./);
     expect(proof).not.toHaveBeenCalled();
