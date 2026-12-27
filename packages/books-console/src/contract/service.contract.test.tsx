@@ -26,7 +26,7 @@ beforeAll(async () => {
   const now = Date.parse('2027-06-01T06:00:00Z');
   vi.useFakeTimers({ now, toFake: ['Date'] });
   world = await openWorld({ now });
-  keeper = await world.hire('Ben Keeper', ['Bookkeeper'], true);
+  keeper = await world.hire('Ben Keeper', ['Bookkeeper']);
   staff = await world.hire('Tom Staff', ['Point of Sale clerk']);
 });
 afterAll(async () => {

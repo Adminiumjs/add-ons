@@ -1,7 +1,8 @@
 /**
- * THE CONTRACT'S ADMINIUM: a built checkout (`ADMINIUM_REPO`) on SQLite with
- * the practice apps and the add-ons that show the screens, uploaded as an
- * operator uploads them. Everything is said over HTTP, as the dashboard says
+ * THE CONTRACT'S ADMINIUM: a built checkout (`ADMINIUM_REPO`) with the
+ * practice apps and the add-ons that show the screens, uploaded as an operator
+ * uploads them. On SQLite; on PostgreSQL and MySQL where `TEST_POSTGRES_URL`
+ * and `TEST_MYSQL_URL` say where one is (`CONTRACT_ENGINES` picks some). Everything is said over HTTP, as the dashboard says
  * it, and every person signs in as themselves. The clock is the contract's.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -13,12 +14,16 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { Bundle } from './pack.ts';
-import { FILE_ADD_ON, SAMPLES, SERVICE_ADD_ON, shop, showingAddOn, till } from './practice.ts';
+import { SERVICE_ADD_ON, shop, showingAddOn, till } from './practice.ts';
 
 export const REPO = process.env['ADMINIUM_REPO'] ?? '';
 /** Not from an address: beside a page's window an address is the window's. */
 const HERE = import.meta.dirname;
 export type Row = Record<string, unknown>;
+export type Engine = 'sqlite' | 'postgres' | 'mysql';
+const only = (process.env['CONTRACT_ENGINES'] ?? '').split(',').filter((one) => one !== '');
+const SERVERS: Record<Engine, string> = { sqlite: 'here', postgres: process.env['TEST_POSTGRES_URL'] ?? '', mysql: process.env['TEST_MYSQL_URL'] ?? '' };
+export const ENGINES = (['sqlite', 'postgres', 'mysql'] as const).filter((engine) => (only.length === 0 || only.includes(engine)) && SERVERS[engine] !== '');
 const PERSON = { email: 'owner@corner-cafe.dev', password: `${randomUUID()}Aa1!` };
 
 export interface Reply<T = Row> {
@@ -84,11 +89,44 @@ export async function until<T>(ask: () => Promise<T | undefined>, what: string, 
   }
 }
 
-async function serve(env: Record<string, string>) {
+const driver = async (name: string): Promise<unknown> => import(pathToFileURL(createRequire(join(REPO, 'apps', 'e2e', 'package.json')).resolve(name)).href);
+/** One statement on the database's own server, outside any Adminium. */
+async function sql(engine: Engine, statement: string): Promise<void> {
+  if (engine === 'postgres') {
+    const { default: pg } = (await driver('pg')) as { default: { Client: new (o: object) => { connect(): Promise<void>; query(s: string): Promise<unknown>; end(): Promise<void> } } };
+    const client = new pg.Client({ connectionString: SERVERS.postgres });
+    await client.connect();
+    await client.query(statement).finally(() => client.end());
+  } else {
+    const mysql = (await driver('mysql2/promise')) as { createConnection(o: object): Promise<{ query(s: string): Promise<unknown>; end(): Promise<void> }> };
+    const client = await mysql.createConnection({ uri: SERVERS.mysql });
+    await client.query(statement).finally(() => client.end());
+  }
+}
+/** An empty database for the business and one for Adminium's own, and what takes them away again. */
+async function databases(engine: Engine, data: string, port: number): Promise<{ dsn: string; meta: string; drop: () => Promise<void> }> {
+  if (engine === 'sqlite') {
+    const { default: Database } = (await driver('better-sqlite3')) as { default: new (path: string) => { exec(s: string): void; close(): void } };
+    const made = new Database(join(data, 'work.sqlite'));
+    made.exec('PRAGMA journal_mode = WAL');
+    made.close();
+    return { dsn: `file:${join(data, 'work.sqlite')}`, meta: '', drop: async () => undefined };
+  }
+  const name = `books_contract_${String(port)}`;
+  const drop = async (): Promise<void> => {
+    for (const one of [name, `${name}_meta`]) await sql(engine, `DROP DATABASE IF EXISTS ${one}`);
+  };
+  await drop();
+  for (const one of [name, `${name}_meta`]) await sql(engine, `CREATE DATABASE ${one}`);
+  const at = (database: string): string => Object.assign(new URL(SERVERS[engine]), { pathname: `/${database}` }).href;
+  return { dsn: at(name), meta: at(`${name}_meta`), drop };
+}
+
+async function serve(env: Record<string, string>, trusted: readonly string[]) {
   const clockFile = join(env['CONTRACT_DATA']!, 'clock');
   const child: ChildProcess = spawn(process.execPath, [`--import=${pathToFileURL(join(HERE, 'clock.mjs')).href}`, join(HERE, 'server.mjs')], {
     cwd: join(REPO, 'apps', 'e2e'),
-    env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: [SERVICE_ADD_ON, FILE_ADD_ON, ...SAMPLES].join(','), ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
+    env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: trusted.join(','), ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let said = '';
@@ -123,16 +161,24 @@ async function serve(env: Record<string, string>) {
 
 export type World = Awaited<ReturnType<typeof openWorld>>;
 
-export async function openWorld({ now, port = Number(process.env['CONTRACT_PORT'] ?? 47900), samples = false }: { now: number; port?: number; samples?: boolean }) {
+export interface WorldOptions {
+  now: number;
+  port?: number;
+  engine?: Engine;
+  /** What is installed, in this order. Left out: the till, the shop, and the two add-ons that show the screens. */
+  apps?: readonly Bundle[];
+  addOns?: readonly Bundle[];
+  /** Installed before the apps: an app may be built on them. */
+  first?: readonly Bundle[];
+}
+export async function openWorld({ now, port = Number(process.env['CONTRACT_PORT'] ?? 47900), engine = 'sqlite', apps = [till(), shop()], addOns, first = [] }: WorldOptions) {
+  const shown = addOns ?? (await Promise.all((['service', 'file'] as const).map((kind) => showingAddOn(kind))));
   const data = mkdtempSync(join(tmpdir(), 'books-console-'));
-  const e2e = createRequire(join(REPO, 'apps', 'e2e', 'package.json'));
-  const { default: Database } = (await import(pathToFileURL(e2e.resolve('better-sqlite3')).href)) as { default: new (path: string) => { exec(s: string): void; close(): void } };
-  const made = new Database(join(data, 'work.sqlite'));
-  made.exec('PRAGMA journal_mode = WAL');
-  made.close();
-  const server = await serve({ CONTRACT_PORT: String(port), CONTRACT_ENGINE: 'sqlite', CONTRACT_DSN: `file:${join(data, 'work.sqlite')}`, CONTRACT_META: '', CONTRACT_SECRET: randomBytes(32).toString('hex'), CONTRACT_DATA: data, CONTRACT_SEED: '1', CONTRACT_EMAIL: PERSON.email, CONTRACT_PASSWORD: PERSON.password, CONTRACT_NOW: String(now), TZ: 'UTC' });
+  const { dsn, meta, drop } = await databases(engine, data, port);
+  const server = await serve({ CONTRACT_PORT: String(port), CONTRACT_ENGINE: engine, CONTRACT_DSN: dsn, CONTRACT_META: meta, CONTRACT_SECRET: randomBytes(32).toString('hex'), CONTRACT_DATA: data, CONTRACT_SEED: '1', CONTRACT_EMAIL: PERSON.email, CONTRACT_PASSWORD: PERSON.password, CONTRACT_NOW: String(now), TZ: 'UTC' }, [...first, ...shown].map((one) => one.key));
   const close = async (): Promise<void> => {
     await server.stop();
+    await drop();
     rmSync(data, { recursive: true, force: true });
   };
   try {
@@ -142,21 +188,22 @@ export async function openWorld({ now, port = Number(process.env['CONTRACT_PORT'
     const connection = ok(await owner.send<{ connections: { id: string }[] }>('GET', '/api/v1/connections')).connections[0]!.id;
     ok(await owner.send('PATCH', `/api/v1/connections/${connection}`, { timezone: 'UTC', currency: 'EUR' }));
     const upload = async (where: 'apps' | 'add-ons', bundle: Bundle): Promise<void> => void ok(await owner.send('POST', `/api/v1/${where}/upload?expectedSha512=${encodeURIComponent(bundle.integrity)}`, bundle.buffer));
-    for (const app of [till(), shop()]) {
+    const addOn = async (one: Bundle): Promise<void> => {
+      await upload('add-ons', one);
+      const what = { key: one.key, version: one.version, attachTo: [] };
+      const { plan } = ok(await owner.send<{ plan: { checksum?: string; installable?: boolean } }>('POST', '/api/v1/add-ons/plan', what));
+      if (plan.installable === false) throw new Error(`${one.key} cannot be installed: ${JSON.stringify(plan).slice(0, 3000)}`);
+      ok(await owner.send('POST', '/api/v1/add-ons', { ...what, ...(plan.checksum === undefined ? {} : { planChecksum: plan.checksum }), publicAccess: true }));
+    };
+    for (const one of first) await addOn(one);
+    for (const app of apps) {
       await upload('apps', app);
       const what = { key: app.key, version: app.version, connectionId: connection };
       const { plan } = ok(await owner.send<{ plan: { checksum?: string; installable: boolean; problems?: unknown } }>('POST', '/api/v1/apps/plan', what));
       if (!plan.installable) throw new Error(`${app.key} cannot be installed: ${JSON.stringify(plan).slice(0, 3000)}`);
       ok(await owner.send('POST', '/api/v1/apps/install', { ...what, planChecksum: plan.checksum, publicAccess: true }));
     }
-    for (const kind of ['service', 'file', ...(samples ? SAMPLES : [])] as const) {
-      const addOn = await showingAddOn(kind);
-      await upload('add-ons', addOn);
-      const what = { key: addOn.key, version: addOn.version, attachTo: [] };
-      const { plan } = ok(await owner.send<{ plan: { checksum?: string; installable?: boolean } }>('POST', '/api/v1/add-ons/plan', what));
-      if (plan.installable === false) throw new Error(`${addOn.key} cannot be installed: ${JSON.stringify(plan).slice(0, 3000)}`);
-      ok(await owner.send('POST', '/api/v1/add-ons', { ...what, ...(plan.checksum === undefined ? {} : { planChecksum: plan.checksum }), publicAccess: true }));
-    }
+    for (const one of shown) await addOn(one);
     const { model } = ok(await owner.send<{ model: { tables: { id: string; name: string }[] } }>('GET', `/api/v1/connections/${connection}/schema`));
     const at = (table: string): string => `/api/v1/data/${connection}/${encodeURIComponent(model.tables.find((one) => one.name === table)!.id)}`;
     const people: Caller[] = [owner];
@@ -174,20 +221,14 @@ export async function openWorld({ now, port = Number(process.env['CONTRACT_PORT'
         // A clock that moved may have ended a session.
         for (const one of people) if ((await one.send('GET', '/api/v1/bootstrap')).status !== 200) await one.signIn();
       },
-      /** Somebody with these roles, and with the add-ons' pages where they may open them. */
-      hire: async (name: string, roles: readonly string[], pages = false): Promise<Caller> => {
+      /** Somebody with these roles. */
+      hire: async (name: string, roles: readonly string[]): Promise<Caller> => {
         const all = ok(await owner.send<{ roles: { id: string; name: string }[] }>('GET', '/api/v1/roles')).roles;
         const ids = roles.map((role) => {
           const found = all.find((one) => one.name === role);
           if (found === undefined) throw new Error(`no role ${role} among ${all.map((one) => one.name).join(', ')}`);
           return found.id;
         });
-        if (pages) {
-          const role = ok(await owner.send<{ id: string }>('POST', '/api/v1/roles', { name: `${name} opens the pages` }));
-          const grants = ['start', 'documents', 'matching', 'switches'].map((page) => `page:${SERVICE_ADD_ON}-${page}:view`);
-          ok(await owner.send('PUT', `/api/v1/roles/${role.id}/permissions`, { grants }));
-          ids.push(role.id);
-        }
         const [email, password] = [`${randomUUID().slice(0, 8)}@corner-cafe.dev`, `${randomUUID()}Aa1!`];
         const { invite } = ok(await owner.send<{ invite: { token: string } }>('POST', '/api/v1/users', { email, name, roleIds: ids }));
         const caller = new Caller(base, email, password);
