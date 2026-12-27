@@ -7,6 +7,7 @@ import { ownWay } from '../format.ts';
 import { Alert, Button, Combobox, EmptyState, Input, SegmentedControl, Select } from '../kit.ts';
 import { codesFor, fits, GROUPS, isMatched } from '../model.ts';
 import { openLines, useAccounts } from '../parts/accounts.ts';
+import { LookingAgain } from '../parts/again.tsx';
 import type { AccountsHelp, BooksService } from '../service.ts';
 import { Loading, NoView, OpenGate, Page, ReadOnly, usePath, useGo, useWhere, type OpenView } from '../parts/gate.tsx';
 import { Chip, CopyButton, Heading, Icon, Card, Refusal, useWish } from '../parts/parts.tsx';
@@ -69,6 +70,7 @@ function Matching(view: OpenView): ReactNode {
       ) : (
         <Alert tone="pos" title={t('allMatched', { b: needed })} body={t('changeCounts')} />
       )}
+      <LookingAgain company={company} />
       {usual.length === 0 || !me.manage || lists.data === undefined ? null : (
         <Card>
           <div className="bc-row bc-wrap">
@@ -108,7 +110,7 @@ function Matching(view: OpenView): ReactNode {
           <span className="bc-mut">{t('everyKept')}</span>
         </div>
       )}
-      {service.kind !== 'file' ? null : service.file === undefined || !me.connect ? <p className="bc-mut">{t('adviserMustSay')}</p> : all.some(isMatched) ? help.Last : null}
+      {service.kind !== 'file' ? null : service.file === undefined || (help.Last === null && !me.connect) ? <p className="bc-mut">{t('adviserMustSay')}</p> : all.some(isMatched) ? help.Last : null}
       <span role="status" className="bc-hidden">{busy === null && error === undefined ? '' : busy === null ? t('wrongTitle') : t('saving')}</span>
     </Page>
   );

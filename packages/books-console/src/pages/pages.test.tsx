@@ -424,6 +424,37 @@ describe('what was open before', () => {
 
 describe('the files of a month', () => {
   beforeEach(() => vi.setSystemTime(new Date(2027, 6, 2, 9)));
+  it('wait their turn while something else is going on, and nobody is told', async () => {
+    let asked = 0;
+    const sample: Sample = open('files', ['2027-06'], { kind: 'file' }, {
+      makeFiles: async (...args) => {
+        asked += 1;
+        if (asked === 2) throw new Refused(409, 'Something is going into the books right now.', 'busy');
+        return sample.makeFiles(...args);
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Make the files' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(dialog().getByRole('button', { name: 'Make them without these' }));
+    await screen.findByRole('heading', { name: 'Your files are ready' }, { timeout: 4000 });
+    expect(asked).toBe(3);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('are asked about with a button that can be pressed as soon as it is there', async () => {
+    open('files', ['2027-06'], { kind: 'file' });
+    const make = await screen.findByRole('button', { name: 'Make the files' });
+    const seen: boolean[] = [];
+    const watch = new MutationObserver(() => {
+      const yes = [...document.querySelectorAll('button')].find((one) => one.textContent === 'Make them without these');
+      if (yes !== undefined) seen.push(yes.disabled);
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true });
+    fireEvent.click(make);
+    await screen.findByRole('dialog');
+    await waitFor(() => expect(seen).toContain(false));
+    watch.disconnect();
+    expect(seen).not.toContain(true);
+  });
   it('are made with a word about what is missing, and stay once handed over', async () => {
     const sample = open('files', ['2027-06'], { kind: 'file' });
     fireEvent.click(await screen.findByRole('button', { name: 'Make the files' }));
@@ -505,6 +536,54 @@ describe('where nothing but accounts is missing', () => {
     open('start', [], {}, { entries: async (company, list) => { const { entries } = await sample.entries(company, list); return { entries: entries.map((one) => ({ ...one, code: 'no-match' })), after: null }; } });
     const list = within(await screen.findByRole('region', { name: 'What needs you' }));
     await waitFor(() => expect(list.getAllByRole('button')[0]!.textContent).toBe('Choose accounts'));
+  });
+});
+
+describe('what is looked at again', () => {
+  it('stands in the place of an old number, and the page goes on once it is through', async () => {
+    const sample = sampleBooks();
+    let left = 2;
+    const state = async () => { const now = await sample.state(); return { ...now, company: { ...now.company!, lookingAgain: left } }; };
+    const every = vi.spyOn(globalThis, 'setInterval');
+    try {
+      open('start', [], {}, { state });
+      await screen.findByText('We are looking at 2 waiting entries again');
+      expect(text()).not.toContain('entries need you');
+      left = 0;
+      const [ask] = every.mock.calls.find(([, wait]) => wait === 5_000)!;
+      (ask as () => void)();
+      await screen.findByText(/entries need you|entry needs you/);
+      await screen.findByText(/INV-0141/);
+      expect(text()).not.toContain('waiting entries again');
+    } finally {
+      every.mockRestore();
+    }
+  });
+  it('holds the files back so long', async () => {
+    vi.setSystemTime(new Date(2027, 6, 2, 9));
+    open('files', ['2027-06'], { kind: 'file' }, withCompany({ kind: 'file' }, { lookingAgain: 1 }));
+    await screen.findByText('We are looking at one waiting entry again');
+    expect(button('Make the files').disabled).toBe(true);
+    expect(text()).not.toContain('Still open in this month');
+  });
+});
+
+describe('a month in which everything needs somebody', () => {
+  beforeEach(() => vi.setSystemTime(new Date(2027, 6, 2, 9)));
+  it('has nothing to make, and says so, also when making it found that out', async () => {
+    const sample = sampleBooks({ kind: 'file' });
+    const bill = (await sample.entries('books', 'needs-you')).entries[0]!;
+    let refused = false;
+    open('files', ['2027-06'], { kind: 'file' }, {
+      entries: async (_company, list) => ({ entries: list === (refused ? 'needs-you' : 'on-its-way') ? [{ ...bill, state: refused ? 'needs-you' : 'approved', code: refused ? 'not-in-file' : null }] : [], after: null }),
+      makeFiles: async () => { refused = true; throw new Refused(409, 'Some entries still wait for you.', 'open-problems'); },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Make the files' }));
+    await screen.findByText(/^Everything that is open in this month needs you first/);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Make the files' })).toBeNull();
+    expect(text()).toContain('Still open in this month');
+    expect(text()).not.toContain('Some entries still wait for you.');
   });
 });
 

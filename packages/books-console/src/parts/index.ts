@@ -5,5 +5,6 @@ export { Alert, Button, Checkbox, DateInput, EmptyState, Field, Input, Segmented
 export { lineName } from '../model.ts';
 export { Card, CopyButton, Heading, Icon, Mono, Refusal, useWish } from './parts.tsx';
 export { useGo } from './gate.tsx';
+export { useTalk } from './talk.tsx';
 export { filled, slotsOf } from '../words/message.ts';
-export type { BooksLine, Company, Entry } from '../doors.ts';
+export type { BooksLine, Company, Entry, FileNote } from '../doors.ts';

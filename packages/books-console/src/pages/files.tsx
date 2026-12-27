@@ -1,5 +1,5 @@
 /** THE MONTH, FOR BOOKS THAT ARE READ IN FROM A FILE: made once a month is over, passed on by a person, and left as it is from then on. */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type BooksFile, type Company, type Doors, type Entry, type ListName } from '../doors.ts';
@@ -11,6 +11,7 @@ import { Loading, NoView, OpenGate, Page, ReadOnly, usePath, useGo, useWhere, ty
 import { Ask, Big, Card, Chip, Facts, Heading, Icon, Money, Mono, Refusal, reasonOf, useWish } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { useAccounts } from '../parts/accounts.ts';
+import { LookingAgain } from '../parts/again.tsx';
 import { whatIs, whyNot } from '../parts/words-of.tsx';
 import type { WordKey } from '../words/index.ts';
 
@@ -36,9 +37,26 @@ const isOver = (month: string, today: string): boolean => lastDay(month) < today
 async function openOf(doors: Doors, company: Company, month: string): Promise<{ needs: Entry[]; ready: Entry[]; more: boolean }> {
   const span = spanOf(month, company.startDay);
   const lists: readonly ListName[] = ['needs-you', 'waiting', 'on-its-way'];
-  const [needs, waiting, ready] = await Promise.all(lists.map(async (list) => (company.counts[list] === 0 ? { entries: [], after: null } : doors.entries(company.id, list))));
+  // Every list, whatever its number was: making the files may just have moved an entry from one to another.
+  const [needs, waiting, ready] = await Promise.all(lists.map((list) => doors.entries(company.id, list)));
   const of = (one: { entries: readonly Entry[] } | undefined): Entry[] => (one?.entries ?? []).filter((entry) => inSpan(entry.asDay ?? entry.day, span));
   return { needs: [...of(needs), ...of(waiting)], ready: of(ready), more: [needs, waiting, ready].some((one) => one?.after != null) };
+}
+
+/**
+ * Files wait their turn behind what is being looked at again, and that can still be at work for a moment after its number has come to nothing.
+ * So a "not now, something else is going on" is asked again by itself before anybody is told.
+ */
+async function patiently<T>(act: () => Promise<T>): Promise<T> {
+  for (let tried = 0; tried < 10; tried += 1) {
+    try {
+      return await act();
+    } catch (caught) {
+      if (reasonOf(caught) !== 'busy') throw caught;
+    }
+    await new Promise((on) => setTimeout(on, 1000));
+  }
+  return act();
 }
 
 function Months({ service, company, me }: OpenView): ReactNode {
@@ -90,6 +108,13 @@ function Month(view: OpenView & { month: string }): ReactNode {
   const [asking, setAsking] = useState<'anyway' | 'handed' | null>(null);
   const back = usePath(service)('files');
   const title = t('filesOf', { m: talk.month(month) });
+  const looking = company.lookingAgain > 0;
+  /** Everything that is open in this month needs somebody first: there is nothing a file could hold. */
+  const nothing = !looking && open.data !== undefined && open.data.needs.length > 0 && open.data.ready.length === 0 && !open.data.more && files.data !== undefined && !files.data.files.some((one) => monthOf(one.from) === month);
+  useEffect(() => {
+    if (nothing && asking === 'anyway') setAsking(null);
+    if (nothing) clear();
+  }, [nothing, asking, clear]);
   const MonthNote = service.file?.MonthNote;
   if (files.data === undefined) return files.error === undefined ? <Loading title={title} back={back} /> : <NoView title={title} error={files.error} again={files.again} back={back} />;
   const mine = filesOf(files.data.files, month);
@@ -98,22 +123,20 @@ function Month(view: OpenView & { month: string }): ReactNode {
   const may = me.manage && company.open;
   const over = isOver(month, today);
   const make = async (anyway: boolean): Promise<void> => {
-    clear();
+    let ask = false;
     const went = await wish('make', async () => {
       try {
-        await doors.makeFiles(company.id, month, anyway);
+        await patiently(() => doors.makeFiles(company.id, month, anyway));
       } catch (caught) {
         // Asked in the dialog, which names what would be missing.
-        if (!anyway && reasonOf(caught) === 'open-problems') {
-          await open.again();
-          return setAsking('anyway');
-        }
-        throw caught;
+        ask = !anyway && reasonOf(caught) === 'open-problems';
+        if (!ask) throw caught;
+      } finally {
+        await askAll();
       }
-      setAsking(null);
     });
-    await askAll();
-    if (!went && anyway) return;
+    // Only now, so that its button can be pressed as soon as it is there. A refusal stays in the dialog.
+    if (went) setAsking(ask ? 'anyway' : null);
   };
   const load = (some: readonly BooksFile[]): void => {
     for (const one of some) {
@@ -125,11 +148,11 @@ function Month(view: OpenView & { month: string }): ReactNode {
       link.remove();
     }
   };
-  const needs = open.data?.needs ?? [];
+  const needs = looking ? [] : (open.data?.needs ?? []);
   const ready = open.data?.ready ?? [];
   const last = mine.reduce<BooksFile | undefined>((best, one) => (best === undefined || one.madeAt > best.madeAt ? one : best), undefined);
   const lastHanded = handed.reduce((best, one) => Math.max(best, one.handedAt ?? 0), 0);
-  const making = (word: 'makeFiles' | 'makeAgain' | 'makeNew', main: boolean): ReactNode => (may && over ? <Button variant={main ? 'primary' : 'ghost'} loading={busy === 'make'} disabled={help.agreed === false} onClick={() => void make(false)}>{t(word)}</Button> : null);
+  const making = (word: 'makeFiles' | 'makeAgain' | 'makeNew', main: boolean): ReactNode => (may && over && !nothing ? <Button variant={main ? 'primary' : 'ghost'} loading={busy === 'make'} disabled={help.agreed === false || looking} onClick={() => void make(false)}>{t(word)}</Button> : null);
   const loadAll = (some: readonly BooksFile[], main: boolean): ReactNode => <Button variant={main ? 'primary' : 'secondary'} iconLeft={<Icon name="download" size={15} />} onClick={() => load(some)}>{some.length === 1 ? t('download') : t('downloadAll', { n: some.length })}</Button>;
   return (
     <Page title={title} sub={`${service.name} · ${company.name}`} back={back}>
@@ -137,12 +160,13 @@ function Month(view: OpenView & { month: string }): ReactNode {
       {!over ? (
         <Big tone="neutral" icon="calendar" title={t('monthRuns')} text={t('readyFrom', { d: talk.day(shiftDays(lastDay(month), 1)) })} />
       ) : mine.length === 0 ? (
-        <Big tone="accent" icon="file-text" title={t('notMade')} text={needs.length > 0 ? t('someNeedYou', { n: needs.length }) : t('notMadeText')} action={making('makeFiles', true)} />
+        <Big tone="accent" icon="file-text" title={t('notMade')} text={nothing ? t('noneForFile') : needs.length > 0 ? t('someNeedYou', { n: needs.length }) : t('notMadeText')} action={making('makeFiles', true)} />
       ) : fresh.length > 0 ? (
         <Big tone="accent" icon="file-check" title={t('filesReady')} text={t('madeAt', { d: talk.dayAt(last!.madeAt), t: talk.timeAt(last!.madeAt) })} action={<>{making('makeAgain', false)}{may ? <Button onClick={() => { clear(); setAsking('handed'); }}>{t('adviserHasThem')}</Button> : null}{loadAll(fresh, true)}</>} />
       ) : (
         <Big tone="pos" icon="circle-check" title={t('adviserHasTitle')} text={t('handedAt', { d: talk.dayAt(lastHanded), m: talk.month(month) })} action={<>{loadAll(handed, false)}{ready.length > 0 ? making('makeNew', true) : null}</>} />
       )}
+      <LookingAgain company={company} />
       {over && may && help.agreed === false ? <Alert tone="warn" title={help.agreeFirst.title} body={help.agreeFirst.text} action={<Button onClick={() => go('matching')}>{t('toMatching')}</Button>} /> : null}
       {asking === null ? <Refusal error={error} /> : null}
       {handed.length > 0 && ready.length > 0 ? <Alert tone="info" title={t('changedSinceHanded', { n: ready.length })} body={t('changedSinceHandedText')} /> : null}
@@ -176,8 +200,8 @@ function Month(view: OpenView & { month: string }): ReactNode {
           <div className="bc-row bc-wrap"><Button onClick={() => go('documents', 'in', 'needs-you')}>{t('seeWhat')}</Button>{open.data?.more === true ? <span className="bc-mut">{t('maybeMore')}</span> : null}</div>
         </Card>
       )}
-      {MonthNote === undefined ? null : <MonthNote company={company.id} month={month} />}
-      {asking === 'anyway' ? (
+      {MonthNote === undefined ? null : <MonthNote company={company.id} month={month} notes={mine.flatMap((one) => one.notes)} />}
+      {asking === 'anyway' && !nothing ? (
         <Ask title={t('anywayAsk', { m: talk.month(month), n: Math.max(needs.length, 1) })} icon="circle-alert" tone="warn" yes={t('makeWithout')} no={t('lookAtProblems')} busy={busy === 'make'} error={error} onYes={() => void make(true)} onClose={() => { setAsking(null); go('documents', 'in', 'needs-you'); }}>
           <p style={{ fontSize: 14 }}>{t('anywayText')}</p>
           <Missing entries={needs} service={service} />

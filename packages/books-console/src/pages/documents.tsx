@@ -9,6 +9,7 @@ import type { BooksService } from '../service.ts';
 import { OpenGate, Page, useGo, usePath, useWhere, type OpenView } from '../parts/gate.tsx';
 import { Card, Icon, Money, Mono, Refusal, StateChip, useWish } from '../parts/parts.tsx';
 import { HeadWord } from '../parts/look.tsx';
+import { LookingAgain } from '../parts/again.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { whatIs, whyNot } from '../parts/words-of.tsx';
 import type { WordKey } from '../words/index.ts';
@@ -67,6 +68,7 @@ function List({ service, company, wanted }: OpenView & { wanted?: string | undef
           options={LISTS.map(([value, word]) => ({ value, label: `${t(company.byFile && value === 'on-its-way' ? 'markFile' : word)} ${count(company.counts[value], tag)}` }))}
         />
       </div>
+      <LookingAgain company={company} />
       {list === 'left-out' ? <p className="bc-mut">{t('outText')}</p> : list === 'changed' ? <p className="bc-mut">{t('changedText')}</p> : null}
       {found.error !== undefined && found.data === undefined ? (
         <Card><EmptyState title={t('noAnswer')} body={t('noAnswerText')} actions={<Button onClick={() => void found.again()}>{t('tryAgain')}</Button>} /></Card>

@@ -122,12 +122,12 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     ({ waiting: one.state === 'prepared', 'needs-you': one.state === 'needs-you' || one.state === 'closed-month', 'on-its-way': ['approved', 'looking', 'putting', 'unsure'].includes(one.state), sent: one.state === 'sent', changed: one.state === 'sent' && one.drift !== null, 'left-out': one.state === 'left-out' })[list];
   const counts = (): Company['counts'] => Object.fromEntries((['waiting', 'needs-you', 'on-its-way', 'sent', 'changed', 'left-out'] as const).map((list) => [list, held.filter((one) => inList(list, one.entry)).length])) as Company['counts'];
   const begin = (name: string, startDay: string): void => {
-    company = { id: 'books', name, open: true, accountId: service ? 'account' : null, addOn: service ? 'demo' : 'demo-file', byFile: !service, customer: [], startDay, hold: null, holdSince: null, holdAbout: null, holdSay: null, holdWaits: false, compared: null, trouble: null, troubleSince: null, last: { kind: 'takings', number: 'BK-270613-a13', day: day(13), sentAt: moment(14, 3) }, lookedAt: moment(16, 2), counts: counts(), rules, questions };
+    company = { id: 'books', name, open: true, accountId: service ? 'account' : null, addOn: service ? 'demo' : 'demo-file', byFile: !service, customer: [], startDay, hold: null, holdSince: null, holdAbout: null, holdSay: null, holdWaits: false, compared: null, lookingAgain: 0, agreed: null, trouble: null, troubleSince: null, last: { kind: 'takings', number: 'BK-270613-a13', day: day(13), sentAt: moment(14, 3) }, lookedAt: moment(16, 2), counts: counts(), rules, questions };
   };
   /** The two files of a month: the days, and the invoices. */
   const twoFiles = (id: string, of: string, handedAt: number | null): BooksFile[] => [
-    { id: `${id}-0`, name: `EXTF_Tageseinnahmen_${of}.csv`, from: `${of}-01`, to: `${of}-28`, kinds: ['takings'], part: 1, lines: 148, madeAt: moment(16, 8), handedAt, entries: 13, sums: [{ currency: 'EUR', decimals: 2, total: 1289210 }] },
-    { id: `${id}-1`, name: `EXTF_Rechnungen_${of}.csv`, from: `${of}-01`, to: `${of}-28`, kinds: ['invoice', 'credit'], part: 1, lines: 17, madeAt: moment(16, 8), handedAt, entries: 2, sums: [{ currency: 'EUR', decimals: 2, total: 41650 }] },
+    { id: `${id}-0`, name: `EXTF_Tageseinnahmen_${of}.csv`, from: `${of}-01`, to: `${of}-28`, kinds: ['takings'], part: 1, lines: 148, madeAt: moment(16, 8), handedAt, entries: 13, sums: [{ currency: 'EUR', decimals: 2, total: 1289210 }], notes: [] },
+    { id: `${id}-1`, name: `EXTF_Rechnungen_${of}.csv`, from: `${of}-01`, to: `${of}-28`, kinds: ['invoice', 'credit'], part: 1, lines: 17, madeAt: moment(16, 8), handedAt, entries: 2, sums: [{ currency: 'EUR', decimals: 2, total: 41650 }], notes: [] },
   ];
   // A month whose files the adviser has, and an invoice that came after them.
   if (at === 'handed') {

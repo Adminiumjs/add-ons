@@ -556,5 +556,10 @@
   "sidesGone": "Ikke længere linje for linje",
   "sidesGoneText": "Appen siger nu noget andet end det, der blev sendt. Derfor er kun summerne fra dengang tilbage her. Det, der blev sendt, forbliver, som det er.",
   "noSignIn": "Her er der ingen login",
-  "noSignInText": "Denne tilføjelse logger ikke ind nogen steder og har derfor ikke brug for en vejledning."
+  "noSignInText": "Denne tilføjelse logger ikke ind nogen steder og har derfor ikke brug for en vejledning.",
+  "againTitle": "{n, plural, one {Vi ser på ét ventende bilag igen} other {Vi ser på # ventende bilag igen}}",
+  "againText": "Det, de ventede på, er ordnet. Siden går videre af sig selv.",
+  "noneForFile": "Alt, der er åbent i denne måned, har først brug for dig, så der er intet til en fil endnu. Nedenfor står hvorfor.",
+  "customerNone": "Intet navn og ingen adresse på en kunde kommer i filerne",
+  "numberAsIs": "En fakturas nummer kommer i filen, som det er. Hvis dine numre indeholder en kundes navn, står navnet også i filen."
 }

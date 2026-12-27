@@ -68,6 +68,10 @@ export interface Company {
   questions: readonly Question[];
   /** The last comparison of a whole month that is over, as it was at that moment. */
   compared: Compared | null;
+  /** So many of those that need a person are looked at again right now: what they waited for was seen to. */
+  lookingAgain: number;
+  /** Whether somebody said that the adviser looked at the accounts as they are now. Null: nobody asks for that here. */
+  agreed: { holds: boolean; by: string | null; at: number | null } | null;
 }
 export interface Compared extends Span {
   at: number;
@@ -250,6 +254,11 @@ export interface Opening extends TwoSides {
   orders: number;
   total: number;
 }
+/** What the add-on says of a file as a whole, by its own code. */
+export interface FileNote {
+  code: string;
+  ref: string | null;
+}
 export interface BooksFile {
   id: string;
   name: string;
@@ -263,6 +272,7 @@ export interface BooksFile {
   /** How many documents stand in it, and what they come to. */
   entries: number;
   sums: readonly { currency: string; decimals: number; total: number }[];
+  notes: readonly FileNote[];
 }
 /** The add-on's own app at the service: what is saved, and where the sign-in comes back to. Never the secret. */
 export interface Connection {

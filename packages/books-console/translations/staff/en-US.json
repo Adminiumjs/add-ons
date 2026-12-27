@@ -556,5 +556,10 @@
   "sidesGone": "Not line by line any more",
   "sidesGoneText": "The app says something else by now than what was sent, so only the sums of that time are left here. What was sent stays as it is.",
   "noSignIn": "There is no sign-in here",
-  "noSignInText": "This add-on does not sign in anywhere, so it needs no guide."
+  "noSignInText": "This add-on does not sign in anywhere, so it needs no guide.",
+  "againTitle": "{n, plural, one {We are looking at one waiting entry again} other {We are looking at # waiting entries again}}",
+  "againText": "What they waited for was seen to. This page moves on by itself.",
+  "noneForFile": "Everything that is open in this month needs you first, so there is nothing for a file yet. Below it says why.",
+  "customerNone": "No name and no address of a customer goes into the files",
+  "numberAsIs": "An invoice’s number goes into the file as it is. If your numbers hold a customer’s name, the name is in the file too."
 }

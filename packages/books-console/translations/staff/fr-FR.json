@@ -556,5 +556,10 @@
   "sidesGone": "Plus de détail ligne par ligne",
   "sidesGoneText": "L’application indique maintenant autre chose que ce qui a été envoyé. Il ne reste donc ici que les totaux d’alors. Ce qui a été envoyé reste tel quel.",
   "noSignIn": "Il n’y a pas de connexion ici",
-  "noSignInText": "Ce module ne se connecte nulle part et n’a donc pas besoin de guide."
+  "noSignInText": "Ce module ne se connecte nulle part et n’a donc pas besoin de guide.",
+  "againTitle": "{n, plural, one {Nous réexaminons une écriture en attente} many {Nous réexaminons # écritures en attente} other {Nous réexaminons # écritures en attente}}",
+  "againText": "Ce qu’elles attendaient est réglé. Cette page avance toute seule.",
+  "noneForFile": "Tout ce qui est ouvert ce mois-ci vous attend d’abord : il n’y a encore rien pour un fichier. La raison est indiquée plus bas.",
+  "customerNone": "Ni nom ni adresse d’un client ne va dans les fichiers",
+  "numberAsIs": "Le numéro d’une facture va tel quel dans le fichier. Si vos numéros contiennent le nom d’un client, ce nom est aussi dans le fichier."
 }

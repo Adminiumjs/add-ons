@@ -556,5 +556,10 @@
   "sidesGone": "Už ne řádek po řádku",
   "sidesGoneText": "Aplikace teď říká něco jiného, než co bylo odesláno. Zůstaly tu proto jen tehdejší součty. Co bylo odesláno, zůstává, jak je.",
   "noSignIn": "Tady není žádné přihlášení",
-  "noSignInText": "Tento doplněk se nikam nepřihlašuje, a proto nepotřebuje návod."
+  "noSignInText": "Tento doplněk se nikam nepřihlašuje, a proto nepotřebuje návod.",
+  "againTitle": "{n, plural, one {Znovu si prohlížíme jeden čekající doklad} few {Znovu si prohlížíme # čekající doklady} many {Znovu si prohlížíme # čekajícího dokladu} other {Znovu si prohlížíme # čekajících dokladů}}",
+  "againText": "To, na co čekaly, je vyřízené. Stránka pokračuje sama.",
+  "noneForFile": "Vše, co je v tomto měsíci otevřené, nejdřív čeká na vás, takže pro soubor zatím nic není. Níže je uvedeno proč.",
+  "customerNone": "Do souborů se nedostane jméno ani adresa zákazníka",
+  "numberAsIs": "Číslo faktury jde do souboru tak, jak je. Pokud vaše čísla obsahují jméno zákazníka, je v souboru také."
 }

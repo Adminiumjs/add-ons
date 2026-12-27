@@ -556,5 +556,10 @@
   "sidesGone": "Nicht mehr Zeile für Zeile",
   "sidesGoneText": "Die App sagt inzwischen etwas anderes, als gesendet wurde. Hier sind deshalb nur noch die Summen von damals. Was gesendet wurde, bleibt, wie es ist.",
   "noSignIn": "Hier gibt es keine Anmeldung",
-  "noSignInText": "Dieses Add-on meldet sich nirgends an und braucht deshalb keine Anleitung."
+  "noSignInText": "Dieses Add-on meldet sich nirgends an und braucht deshalb keine Anleitung.",
+  "againTitle": "{n, plural, one {Wir sehen uns einen wartenden Beleg noch einmal an} other {Wir sehen uns # wartende Belege noch einmal an}}",
+  "againText": "Worauf sie gewartet haben, ist erledigt. Diese Seite geht von selbst weiter.",
+  "noneForFile": "Alles, was in diesem Monat offen ist, braucht zuerst Sie. Für eine Datei gibt es also noch nichts. Darunter steht, warum.",
+  "customerNone": "Kein Name und keine Adresse eines Kunden kommt in die Dateien",
+  "numberAsIs": "Die Nummer einer Rechnung kommt so in die Datei, wie sie ist. Steht in Ihren Nummern der Name eines Kunden, dann steht er auch in der Datei."
 }

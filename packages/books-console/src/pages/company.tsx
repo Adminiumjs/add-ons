@@ -167,7 +167,9 @@ function ByFile({ service, state, me }: View): ReactNode {
           <Input label={t('typeCompany')} value={typed} autoComplete="off" onChange={(event) => setTyped(event.target.value)} {...(typed.trim() !== '' && !right ? { error: t('typedOther', { n: company.id }) } : {})} />
         </div>
       </Card>
-      {fields.length === 0 ? null : (
+      {fields.length === 0 ? (
+        <Card><Heading title={t('customerNone')} text={t('numberAsIs')} /></Card>
+      ) : (
         <Card>
           <Heading title={t('customerTitle')} text={t('customerText', { s: service.name })} />
           <ul style={{ display: 'grid', gap: 10 }}>
@@ -178,6 +180,7 @@ function ByFile({ service, state, me }: View): ReactNode {
               </li>
             ))}
           </ul>
+          <p className="bc-mut">{t('numberAsIs')}</p>
         </Card>
       )}
       {field}

@@ -13,6 +13,7 @@ import { HeadWord } from '../parts/look.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { holdWords, ruleLook, ruleName, whatIs, whyNot } from '../parts/words-of.tsx';
 import { openLines } from '../parts/accounts.ts';
+import { useLookingAgain } from '../parts/again.tsx';
 import { Choose } from './choose.tsx';
 import { CompanyPage, SetupPage } from './company.tsx';
 import { Guide } from './guide.tsx';
@@ -95,8 +96,9 @@ function Standing(view: OpenView): ReactNode {
   const askAll = useAskAll();
   const { busy, error, wish } = useWish();
   const { counts } = company;
+  const looking = useLookingAgain(company);
   const on = company.rules.filter((one) => one.gear !== 'off');
-  const needs = useAsk(counts['needs-you'] > 0 ? `entries needs-you ${company.id}` : null, () => doors.entries(company.id, 'needs-you'));
+  const needs = useAsk(counts['needs-you'] > 0 && looking === 0 ? `entries needs-you ${company.id}` : null, () => doors.entries(company.id, 'needs-you'));
   const looks = useAsk(counts.waiting > 0 ? `entries waiting ${company.id}` : null, () => doors.entries(company.id, 'waiting'));
   const lines = useAsk(`lines ${company.id}`, () => doors.lines(company.id));
   // The last month against the books: what no entry says must not be hidden behind "all sent".
@@ -140,6 +142,7 @@ function Standing(view: OpenView): ReactNode {
         return <Big tone={tone} icon={icon} title={title} text={`${text}${server}${waits === 0 ? '' : ` ${t('soManyWait', { n: waits })}`}${way !== 'none' && action === null ? ` ${t('ownerMust')}` : ''}`} action={action} />;
       }
       case 'needs':
+        if (looking > 0) return <Big tone="neutral" icon="clock" title={t('againTitle', { n: looking })} text={t('againText')} />;
         return <Big tone="warn" icon="circle-alert" title={t('needYou', { n: counts['needs-you'] })} text={last === null ? t('notInBooksYet', { k: counts['needs-you'] + counts.waiting + counts['on-its-way'] }) : t('sentAndNot', { n: counts.sent, k: counts['needs-you'] + counts.waiting + counts['on-its-way'], ...last })} />;
       case 'look':
         return <Big tone="info" icon="eye" title={counts.waiting > 0 ? t('toLookAt', { n: counts.waiting }) : t('somethingToSee')} text={counts.waiting > 0 ? t('toLookAtText') : t('somethingToSeeText')} />;
@@ -174,7 +177,7 @@ function Standing(view: OpenView): ReactNode {
   const todos: ReactNode[] = [
     ...(first ? accounts : []),
     ...(needs.data?.entries ?? []).slice(0, SHOWN).map(entryRow),
-    ...(counts['needs-you'] > SHOWN ? [<Todo key="needs" icon="circle-alert" tone="warn" title={t('allThatNeed', { n: counts['needs-you'] })}><Button onClick={() => go('documents', 'in', 'needs-you')}>{t('seeAll')}</Button></Todo>] : []),
+    ...(counts['needs-you'] > SHOWN && looking === 0 ? [<Todo key="needs" icon="circle-alert" tone="warn" title={t('allThatNeed', { n: counts['needs-you'] })}><Button onClick={() => go('documents', 'in', 'needs-you')}>{t('seeAll')}</Button></Todo>] : []),
     ...(first ? [] : accounts),
     ...(asked.length > 0 ? [<Todo key="asked" icon="circle-help" tone="warn" title={t('askedTitle')} text={t('askedText')}><Button onClick={() => go('switches')}>{t('toSwitches')}</Button></Todo>] : []),
     ...(looks.data?.entries ?? []).slice(0, SHOWN).map(entryRow),

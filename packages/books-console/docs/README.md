@@ -24,6 +24,7 @@ You find it in the menu under **Accounting**.
 4. Choose the **Start day**. Nothing before it is ever sent. The first day of a
    month is easiest to compare later. It can change until something was sent.
 5. For files: if they hold anything about your customers, say yes to each piece of it.
+   An invoice's number goes in as it is: a customer's name in it is in the file too.
 
 ## Match the accounts
 

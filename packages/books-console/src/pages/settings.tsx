@@ -43,6 +43,7 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
           {me.connect && service.kind === 'service' ? <Button loading={busy === 'sign-in'} onClick={() => void wish('sign-in', async () => window.location.assign((await doors.signIn(service.key)).url))}>{t('signInAgain')}</Button> : null}
           {service.file !== undefined && me.connect ? <Button onClick={() => go('start', 'setup')}>{service.file.setupTitle(talk.tag)}</Button> : null}
         </div>
+        {company.byFile ? <p className="bc-mut">{t('numberAsIs')}</p> : null}
         {company.byFile && company.customer.length > 0 ? <Facts facts={[[t('customerAgreed'), new Intl.ListFormat(talk.tag).format(company.customer.map((one) => wordFor(talk, 'customer', one) ?? one))]]} /> : null}
       </Card>
       {error === undefined || closing ? null : <Refusal error={error} />}

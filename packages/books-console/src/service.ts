@@ -5,7 +5,7 @@
  */
 import type { ComponentType, ReactNode } from 'react';
 
-import type { BooksLine, Company } from './doors.ts';
+import type { BooksLine, Company, FileNote } from './doors.ts';
 import type { WordKey } from './words/index.ts';
 
 /** `service`: it is called, and sends by itself. `file`: it writes a file each month, for a person to pass on. */
@@ -47,7 +47,7 @@ export interface AccountsHelp {
   /** False: something is to be said before the first file is made, and `Last` asks for it. Null: this person is not told. */
   agreed: boolean | null;
   agreeFirst: { title: string; text: string };
-  /** Drawn under the accounts, once a line has one. */
+  /** Drawn under the accounts, once a line has one; also for somebody who may not change it. */
   Last: ReactNode;
 }
 /** What only an add-on that writes files brings along. */
@@ -61,7 +61,7 @@ export interface FileBooks {
   whyNot: (code: string, ref: string | null, tag: string) => string | null;
   taxName: (id: string, tag: string) => string | null;
   /** Drawn under a month's files. */
-  MonthNote?: ComponentType<{ company: string; month: string }>;
+  MonthNote?: ComponentType<{ company: string; month: string; notes: readonly FileNote[] }>;
   useAccounts: (lines: readonly BooksLine[] | undefined, view: { company: Company; may: boolean }) => AccountsHelp;
 }
 
