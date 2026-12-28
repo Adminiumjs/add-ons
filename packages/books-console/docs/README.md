@@ -51,9 +51,15 @@ Some apps ask first whether everything you sell has the same tax rate. Such an a
 keeps one tax sum for a whole order, so with several rates its takings cannot be
 sent. You enter them by hand.
 
-**Gift cards sold on the page of Offers itself do not go yet**, nor what is topped up,
-corrected or ended there. Enter them by hand. Cards sold in an app, such as the till or a
-shop, go.
+Some apps also ask whether you enter every payment there. Say no if some of your
+customers pay and nobody writes it down. A sale then goes only as far as its payments
+are entered, and **Compare** lists the rest. After days have gone, a new answer counts
+only for what is sold from that day on.
+
+**Gift cards sold on the page of Offers itself** have a switch of their own, for what is
+sold, topped up, corrected or ended there. It needs Adminium 0.4.23 and a version of
+Offers that knows it. If you don't see the switch, enter them by hand. The page says how
+many there are. Cards sold in an app, such as the till or a shop, go with that app.
 
 Three more things are on this page. Ask your accountant about the first two:
 
@@ -65,8 +71,9 @@ Three more things are on this page. Ask your accountant about the first two:
 ## Enter what was open before
 
 **Settings** shows what was still open on the evening before your start day: orders
-paid ahead or still owed. It is there before any app is on. This sum is never sent.
-Enter it in your books once, or give it to your accountant.
+paid ahead or still owed, and what was left on gift cards. It is there before any app
+is on. This sum is never sent. Enter it in your books once, or give it to your
+accountant.
 
 ## Each day
 
@@ -103,6 +110,11 @@ is named, with what to do about it.
   longer counts as a difference. If it changes again, it comes back.
 - A test payment that was a sale after all: press **This was a real sale**.
 - Pressed the wrong one? **Take it back**.
+- **Payments never entered** is no difference. It lists what you said is not always
+  entered. Enter the payment in the app and it goes by itself, or enter it in your books
+  by hand.
+- **Gift cards against your books** shows what is left on the cards and what your books
+  owe on them. If the two differ, it names the app.
 - **Without a day** has the lines where a date or a currency is missing. Enter it in
   the app.
 

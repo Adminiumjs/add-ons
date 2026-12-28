@@ -8,7 +8,7 @@ import { count } from '../format.ts';
 import { inSpan, lastDay, monthOf, monthsSince, shiftDays, spanOf } from '../model.ts';
 import type { BooksService } from '../service.ts';
 import { Loading, NoView, OpenGate, Page, ReadOnly, usePath, useGo, useWhere, type OpenView } from '../parts/gate.tsx';
-import { Ask, Big, Card, Chip, Facts, Heading, Icon, Money, Mono, Refusal, reasonOf, useWish } from '../parts/parts.tsx';
+import { Ask, Big, Card, Chip, Facts, Heading, Icon, Money, Mono, Refusal, reasonOf, useWish, Told } from '../parts/parts.tsx';
 import { useTalk } from '../parts/talk.tsx';
 import { useAccounts } from '../parts/accounts.ts';
 import { LookingAgain } from '../parts/again.tsx';
@@ -238,5 +238,3 @@ function Missing({ entries, service }: { entries: readonly Entry[]; service: Boo
 const FILES: readonly (readonly [string, WordKey])[] = [['takings', 'fileTakings'], ['invoice', 'fileInvoices'], ['payment', 'filePayments']];
 /** What stands in a file, in a word or two. */
 const kindsOf = (file: BooksFile, t: (key: WordKey) => string): string => FILES.filter(([kind]) => file.kinds.includes(kind)).map(([, word]) => t(word)).join(', ') || t('file');
-/** A figure that says itself what it is where the table's head is gone. */
-const Told = ({ word, children }: { word: string; children: ReactNode }): ReactNode => <><span className="bc-only-small bc-mut">{word} </span>{children}</>;

@@ -7,6 +7,8 @@ export interface Bundle {
   version: string;
   buffer: Buffer;
   integrity: string;
+  /** An add-on with tables of its own: the apps it is attached to. */
+  attachTo?: readonly string[];
 }
 
 function header(name: string, size: number): Buffer {

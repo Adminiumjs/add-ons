@@ -12,6 +12,8 @@ import { pack, type Bundle } from './pack.ts';
 type Doc = Record<string, unknown>;
 /** The first Adminium whose apps can say what belongs in the books. */
 export const FLOOR = '0.4.22';
+/** The first that asks whether every payment is entered, and that books the gift cards an add-on sells on its own page. */
+export const NEWER_FLOOR = '0.4.23';
 const pk = { ref: 'id', type: 'int', role: 'pk' };
 const money = (ref: string): Doc => ({ ref, type: 'decimal', scale: 2, default: 0 });
 const moment = (ref: string): Doc => ({ ref, type: 'timestamptz', nullable: true });
@@ -22,7 +24,7 @@ const payments = (name: string): Doc[] => [
   { ref: `${name}_payments`, columns: [pk, { ref: 'order_id', type: 'fk', references: 'orders', nullable: true }, { ref: 'method', type: 'enum', enum: WAYS, default: 'cash' }, money('amount'), money('tip'), { ...text('payment_ref', 64), unique: true }, text('provider'), moment('paid_at')] },
   { ref: `${name}_refunds`, columns: [pk, { ref: 'payment_id', type: 'fk', references: `${name}_payments` }, { ref: 'method', type: 'enum', enum: WAYS, default: 'cash' }, money('amount'), text('refund_ref', 64), { ref: 'refund_state', type: 'enum', enum: ['asked', 'pending', 'done', 'not-sent'], nullable: true }, moment('made_at')] },
 ];
-function seller(key: string, name: string): Bundle {
+function seller(key: string, name: string, asks = false): Bundle {
   const manifest = {
     kind: 'app',
     manifestVersion: 1,
@@ -33,7 +35,7 @@ function seller(key: string, name: string): Bundle {
     license: 'MIT',
     description: { key: 'd', fallback: 'Sells, and says what of it belongs in the books.' },
     categories: ['commerce'],
-    compatibility: { minAdminiumVersion: FLOOR },
+    compatibility: { minAdminiumVersion: asks ? NEWER_FLOOR : FLOOR },
     requiredSchema: {
       prefixed: true,
       tables: [
@@ -69,6 +71,7 @@ function seller(key: string, name: string): Bundle {
           money: { tips: 'tip', tipNow: 'tip' },
           paid: { column: 'paid', refunds: 'left-in' },
           refunds: { at: 'made_at', way: 'method' },
+          ...(asks ? { unentered: 'ask' } : {}),
         },
       ],
     },
@@ -83,6 +86,35 @@ function seller(key: string, name: string): Bundle {
 }
 export const till = (): Bundle => seller('practice-till', 'Point of Sale');
 export const shop = (): Bundle => seller('practice-shop', 'Online Shop');
+/** An app in which not every payment has to be entered. */
+export const desk = (): Bundle => seller('practice-desk', 'Bookings', true);
+
+/** An add-on that sells gift cards on a page of its own, as Offers does. */
+export function counter(attachTo: readonly string[]): Bundle {
+  const key = 'practice-counter';
+  const manifest = {
+    kind: 'add-on',
+    manifestVersion: 1,
+    key,
+    name: 'Card Counter',
+    version: '1.0.0',
+    publisher: { id: 'adminium', name: 'Adminium', url: 'https://adminium.dev' },
+    license: 'MIT',
+    description: { key: `addon.${key}.line`, fallback: 'Sells gift cards.' },
+    categories: ['marketing'],
+    compatibility: { minAdminiumVersion: NEWER_FLOOR, requires: [] },
+    requiredSchema: {
+      prefixed: true,
+      tables: [
+        { ref: 'gift_cards', columns: [pk, text('code'), money('balance')] },
+        { ref: 'card_ledger', columns: [pk, { ref: 'card_id', type: 'fk', references: 'gift_cards' }, money('amount'), { ref: 'source_table', type: 'text', maxLength: 96, default: '', rules: { tableRef: true } }, { ref: 'books_way', type: 'enum', enum: ['app', 'cash', 'card', 'corrected', 'ended'], nullable: true }, moment('at')] },
+      ],
+    },
+    books: { cards: { table: 'card_ledger', amount: 'amount', at: 'at', source: 'source_table', way: { column: 'books_way', money: ['cash', 'card'], other: ['corrected', 'ended'], elsewhere: ['app'] }, balances: { table: 'gift_cards', amount: 'balance' } } },
+    addOn: { attaches: [{ app: '*' }], slots: [{ slot: 'settings.add-on.panel', client: 'dist/client.js', order: 10 }], connect: { kind: 'none' } },
+  };
+  return { ...pack(manifest, { 'package.json': JSON.stringify({ name: `@adminiumjs/add-on-${key}`, version: '1.0.0' }), 'dist/client.js': 'export const register = () => {};' }), attachTo };
+}
 
 export const SERVICE_ADD_ON = 'practice-service';
 export const FILE_ADD_ON = 'practice-writer';

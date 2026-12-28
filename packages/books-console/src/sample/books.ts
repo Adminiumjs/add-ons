@@ -6,7 +6,7 @@
  * Every sum here is written down, the way the server would say it. None of it
  * is anybody's: the names, numbers and amounts are made up.
  */
-import type { BooksFile, BooksLine, BooksState, Company, Doors, Entry, EntryView, Gear, ListName, Me, Proof, ProvedRow, Question, RightNow, Rule, RowRef, TwoSides, SeenRow, Whole } from '../doors.ts';
+import type { CardsProof, BooksFile, BooksLine, BooksState, Company, Doors, Entry, EntryView, Gear, ListName, Me, Proof, ProvedRow, Question, RightNow, Rule, RowRef, TwoSides, SeenRow, Whole } from '../doors.ts';
 import type { BooksKind } from '../service.ts';
 
 /** A refusal as the server sends one: its own sentence, and a reason for the page. */
@@ -20,6 +20,8 @@ export interface SampleOptions {
   /** The day it is. */
   today?: string;
   refuse?: Refuse;
+  /** With what a server from 0.4.23 on says as well: an add-on's own gift cards, and payments nobody enters. */
+  newer?: boolean;
 }
 
 const CONNECTION = 'conn-1';
@@ -41,7 +43,7 @@ export interface Sample extends Doors {
   asked: { what: string; with: unknown }[];
 }
 
-export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2027-06-16', refuse = (_status, message) => new Error(message) }: SampleOptions = {}): Sample {
+export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2027-06-16', refuse = (_status, message) => new Error(message), newer = false }: SampleOptions = {}): Sample {
   const [year, month] = today.split('-') as [string, string, string];
   const day = (of: number): string => `${year}-${month}-${String(of).padStart(2, '0')}`;
   const moment = (of: number, hour = 8): number => new Date(Number(year), Number(month) - 1, of, hour, 10).getTime();
@@ -115,6 +117,13 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
   ];
   const question = (name: string, app: string | null, options: readonly string[], answer: string | null, needed: string | null = null): Question => ({ question: name, words: { key: name.split(':')[0]!, app }, options, about: null, answer, needed, saidBy: answer === null ? null : 'Lena Vogt', saidAt: answer === null ? null : moment(1) });
   const questions: Question[] = [question('one-rate:shop', 'Online Shop', ['yes', 'no'], null, 'yes'), question('cards-tax', null, ['used', 'sold'], 'used'), question('deposit-tax', null, ['yes', 'no'], 'yes'), question('day-ends', null, ['0', '1', '2', '3', '4', '5', '6'], '4'), question('old-invoices', null, ['look', 'mine'], 'look')];
+  if (newer) {
+    lines.push({ line: 'cards-other', group: 'sales', taxed: false, rateBp: null, words: { key: 'cards-other', app: null }, account: null, taxCode: null });
+    rules.splice(2, 0, { rule: 'days:visits', words: { key: 'days', app: 'Bookings' }, gear: 'off', sinceDay: null, waits: [], open: ['one-rate:visits', 'unentered:visits'] }, { rule: 'days:offers', words: { key: 'days', app: 'Offers' }, gear: 'self', sinceDay: day(1), waits: [], open: [] });
+    questions.push(question('one-rate:visits', 'Bookings', ['yes', 'no'], null, 'yes'), question('unentered:visits', 'Bookings', ['yes', 'no'], null));
+  }
+  const isOpen = (one: Question): boolean => one.answer === null || (one.needed !== null && one.answer !== one.needed);
+  const placeOf = (name: string): string => name.slice(name.indexOf(':') + 1);
   let files: BooksFile[] = [];
   let signedIn = at !== 'new';
   let company: Company | null = null;
@@ -166,13 +175,24 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     }
     return kept;
   };
+  const CARDS: CardsProof = {
+    day: day(15), decimals: 2, start: 12000, startWritten: 12000, brought: 5000, left: 31500, byHand: 0, notSent: -2000, differs: 3500,
+    apps: [
+      { app: 'Offers', on: true, cards: 22500, booked: 19000, waiting: 0, leftOut: 0, byHand: 0, notSent: 0, differs: 3500 },
+      { app: 'Online Shop', on: false, cards: -2000, booked: 0, waiting: 0, leftOut: 0, byHand: 0, notSent: -2000, differs: 0 },
+      { app: 'Point of Sale', on: true, cards: -6000, booked: -6000, waiting: 0, leftOut: 0, byHand: 0, notSent: 0, differs: 0 },
+    ],
+    say: 'The gift cards and the books do not agree yet: €35.00 differs, in Offers. Compare the history of the cards with the entries of these days.',
+  };
   const proof = (): Proof => {
     const lists = { differ, waiting, apart: [], tried, open: [], seen: seen.filter((one) => one.day !== null), real: [] };
     const equal = differ.length + waiting.length + tried.length === 0;
+    const never = newer ? [row(1061, '1061', 12, 'not-entered', 'Not all of its money was entered in the app. That part of the sale is not in the books, as you said it should be.', { 'till:sales.1900': [5000, 950] })] : [];
+    const noWay = newer ? [{ ...row(7, '7', 13, 'no-way', 'This gift card entry does not say how it was paid, so it was not sent. Enter it in the books by hand, and then say here that you have seen to it.', { cards: [2500, 0] }), tableName: 'main.gift_card_moves' }, { ...row(0, 'Offers', 15, 'cards-differ', 'What is left on the gift cards is not what the books owe on them, and no other line here says why.', { cards: [1000, 0] }), tableName: 'main.gift_cards', rowKey: '@cards' }] : [];
     return {
       equal: equal && undated.length === 0,
       say: equal && undated.length === 0 ? 'Equal: the books hold everything that the app says.' : `Not equal yet. The lists say what is missing, and what comes next.${undated.length === 0 ? '' : ' One line has no date. It stands beside the months.'}`,
-      apps: [{ place: 'till', app: 'Point of Sale', of: 'days', currency: null, orders: 318, equal, ...lists, whole: { differ: whole(differ, differ.length === 0 ? [] : [{ currency: 'EUR', figures: differ[0]!.figures }]), waiting: whole(waiting), apart: whole([]), tried: whole(tried), open: whole([]), seen: whole(lists.seen), real: whole([]) } }],
+      apps: [{ place: 'till', app: 'Point of Sale', of: 'days', currency: null, orders: 318, equal, ...lists, whole: { differ: whole(differ, differ.length === 0 ? [] : [{ currency: 'EUR', figures: differ[0]!.figures }]), waiting: whole(waiting), apart: whole([]), tried: whole(tried), open: whole([]), seen: whole(lists.seen), real: whole([]), ...(newer ? { unentered: whole(never) } : {}) }, ...(newer ? { unentered: never, cards: null } : {}) }, ...(newer ? [{ place: 'offers', app: 'Offers', of: 'days' as const, currency: 'EUR', orders: 12, equal: false, differ: noWay, waiting: [], apart: [], tried: [], open: [], unentered: [], seen: [], real: [], whole: { differ: whole(noWay, [{ currency: 'EUR', figures: { cards: [3500, 0] } }]), waiting: whole([]), apart: whole([]), tried: whole([]), open: whole([]), unentered: whole([]), seen: whole([]), real: whole([]) }, cards: CARDS }] : [])],
       undated: { count: undated.length, seen: 0, more: false },
     };
   };
@@ -183,7 +203,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     addOns: service ? ['demo'] : [],
     files: service ? [] : [{ key: 'demo-file', name: 'Practice file', company: { id: '10042', name: 'Cafe Morgenrot' }, problems: [], customer: ['name', 'country'] }],
     mayDecide: me?.manage ?? true,
-    company: company === null ? null : { ...company, counts: counts() },
+    company: company === null ? null : { ...company, counts: counts(), ...(newer ? { cardsNotSent: [] } : {}) },
   });
   const done = Promise.resolve({ ok: true });
   // What is handed out is a copy: a page never holds what a later press changes.
@@ -238,8 +258,8 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     async turn(_id, rule, gear: Gear) {
       did('turn', { rule, gear });
       const at = rules.findIndex((one) => one.rule === rule);
-      const open = questions.find((one) => one.needed !== null && one.answer !== one.needed && one.question.endsWith(rule.slice(rule.indexOf(':') + 1)));
-      if (gear !== 'off' && open !== undefined) throw refuse(409, 'A question about this switch is still open. Answer it first, then switch it on.', 'needs-answer');
+      const open = questions.some((one) => rules[at]!.open.includes(one.question) && isOpen(one));
+      if (gear !== 'off' && open) throw refuse(409, 'A question about this switch is still open. Answer it first, then switch it on.', 'needs-answer');
       rules[at] = { ...rules[at]!, gear, sinceDay: gear === 'off' ? null : (rules[at]!.sinceDay ?? today) };
       return done;
     },
@@ -247,10 +267,11 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       did('answer', { question: name, answer });
       const at = questions.findIndex((one) => one.question === name);
       questions[at] = { ...questions[at]!, answer, saidBy: 'Lena Vogt', saidAt: moment(16, 9) };
-      const { needed } = questions[at];
+      const open = isOpen(questions[at]);
       rules.forEach((one, index) => {
-        if (needed === null || !name.endsWith(one.rule.slice(one.rule.indexOf(':') + 1))) return;
-        rules[index] = { ...one, waits: answer === needed || one.gear === 'off' ? [] : [name] };
+        if (!name.includes(':') || !one.rule.includes(':') || placeOf(name) !== placeOf(one.rule)) return;
+        const but = (some: readonly string[]): string[] => some.filter((other) => other !== name);
+        rules[index] = { ...one, open: [...but(one.open), ...(open ? [name] : [])], waits: [...but(one.waits), ...(open && one.gear !== 'off' ? [name] : [])] };
       });
       return done;
     },
@@ -264,7 +285,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       const rows: EntryView['rows'] = one.kind === 'takings' ? [1040, 1041, 1042].map((of) => ({ ...order(of, String(of)), aspect: 'sold', figures: { 'till:sales.1900': [4034, 766], 'm.card': 4800 } })) : [{ connectionId: CONNECTION, tableName: 'main.invoices', rowKey: one.number, aspect: 'invoice', label: one.number, figures: {} }];
       const events: EntryView['events'] = [{ what: 'written-down', at: one.updatedAt - 3_600_000, by: null }, ...(approvedBy === null ? [] : [{ what: 'approved', at: one.updatedAt - 1_800_000, by: approvedBy }]), ...(one.sentAt === null ? [] : [{ what: 'sent', at: one.sentAt, by: null }]), ...(one.drift === null ? [] : [{ what: 'changed', at: one.updatedAt, by: null }]), ...(one.driftSeen === null ? [] : [{ what: 'seen', at: one.driftSeen.at, by: one.driftSeen.by }]), ...(settledBy === null ? [] : [{ what: 'left-out', at: one.updatedAt, by: settledBy }])];
       const said: RightNow | null = asDay === undefined || now?.ok !== true ? now : { ...now, about: { ...now.about, day: asDay } };
-      return copy({ entry: one, approvedBy, settledBy, rows, sides, events, now: said });
+      return copy({ entry: one, approvedBy, settledBy, rows, sides, events, now: said, ...(newer ? { unentered: one.kind === 'takings' ? [{ ...order(1061, '1061'), currency: 'EUR', decimals: 2, total: 5950 }] : [] } : {}) });
     },
     async send(id, saw, asDay) {
       did('send', { id, asDay });
@@ -273,7 +294,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       set(id, { state: 'approved', asDay: asDay ?? null, code: null, say: null });
       return done;
     },
-    openings: (_id, startDay) => copy({ apps: startDay !== undefined && startDay !== day(1) ? [] : [{ place: 'till', app: 'Point of Sale', day: day(1), currency: 'EUR', decimals: 2, orders: 3, total: 34000, lines: [{ line: 'open', account: '1718', taxCode: null, net: 22000, tax: 0 }, { line: 'cards', account: null, taxCode: null, net: 12000, tax: 0 }], money: [] }] }),
+    openings: (_id, startDay) => copy({ apps: startDay !== undefined && startDay !== day(1) ? [] : [{ place: 'till', app: 'Point of Sale', day: day(1), currency: 'EUR', decimals: 2, orders: 3, total: 34000, lines: [{ line: 'open', account: '1718', taxCode: null, net: 22000, tax: 0 }, { line: 'cards', account: null, taxCode: null, net: 12000, tax: 0 }], money: [] }, ...(newer ? [{ place: 'offers', app: 'Offers', day: day(1), currency: 'EUR', decimals: 2, orders: 0, cards: 4, total: 12000, lines: [{ line: 'cards', account: null, taxCode: null, net: 12000, tax: 0 }], money: [] }] : [])] }),
     async changeSeen(id, change) {
       did('change-seen', { id, change });
       set(id, { drift: null, driftAs: null, driftSeen: { what: 'changed', by: 'Lena Vogt', at: moment(16, 9) } });

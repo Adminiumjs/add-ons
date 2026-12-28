@@ -18,7 +18,7 @@ async function screen(service: Record<string, unknown>, exported: string, sample
       {
         name: 'a-screen',
         resolveId: (id) => (id.endsWith(ENTRY) ? `\0${ENTRY}` : undefined),
-        load: (id) => (id === `\0${ENTRY}` ? `import { createElement } from 'react'; import { ${exported}, XERO_GUIDE } from ${JSON.stringify(own)}; ${sample ? `import { WithSample } from ${JSON.stringify(fileURLToPath(new URL('../sample/index.tsx', import.meta.url)))};` : ''} const service = { ...${JSON.stringify(service)}${guide} }; const page = () => createElement(${exported}, { service }); export default ${sample ? `() => createElement(WithSample, { kind: service.kind, at: new URLSearchParams(location.search).get('at') ?? 'open' }, page())` : 'page'};` : undefined),
+        load: (id) => (id === `\0${ENTRY}` ? `import { createElement } from 'react'; import { ${exported}, XERO_GUIDE } from ${JSON.stringify(own)}; ${sample ? `import { WithSample } from ${JSON.stringify(fileURLToPath(new URL('../sample/index.tsx', import.meta.url)))};` : ''} const service = { ...${JSON.stringify(service)}${guide} }; const page = () => createElement(${exported}, { service }); export default ${sample ? `() => createElement(WithSample, { kind: service.kind, at: new URLSearchParams(location.search).get('at') ?? 'open', newer: new URLSearchParams(location.search).has('newer') }, page())` : 'page'};` : undefined),
       },
     ],
     build: { write: false, lib: { entry: ENTRY, formats: ['es'], fileName: () => 'page.js' }, rollupOptions: { output: { inlineDynamicImports: true } }, target: 'es2022', sourcemap: false },
