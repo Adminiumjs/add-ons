@@ -26,11 +26,11 @@
  *
  * ── WHY THE SETS ARE DECLARED AS RULES AND EXPANDED, NOT TYPED OUT ──────────
  *
- * A hand-typed list of dates for two years is 130-odd numbers, and every one of
+ * A hand-typed list of dates for three years is 900 numbers, and every one of
  * them is an opportunity to transcribe a digit wrong in a way no reader would
  * ever catch. A rule is short enough to check by eye against the statute it
- * came from, it is the same shape for every year, and it makes "and 2028" a
- * one-line change rather than another 65 numbers.
+ * came from, it is the same shape for every year, and it makes one more
+ * year a one-line change rather than another 300 numbers.
  *
  * The cost is that the expansion could be self-consistently wrong, and
  * `daysets.test.ts` is built around exactly that: it pins ANCHOR DATES known
@@ -60,26 +60,22 @@
  * not "somebody asked" — and it carries the same price: a statute read, and a
  * yearly review.
  *
- * ── REGIONS ARE IN THE TYPE, AND TWO SETS USE THEM ──────────────────────────
+ * ── REGIONS ARE IN THE TYPE, AND MOST SETS USE THEM ─────────────────────────
  *
- * Not decoration, and not speculation. Germany's public holidays are set by
- * each of sixteen federal states and only nine are common to all of them;
- * France keeps two extra days in Bas-Rhin, Haut-Rhin and Moselle. A type that
- * could not say "this set is for part of a country" would have to be changed
- * the first time either fact was honoured, and changing a published shape is
- * more expensive than carrying an optional field.
+ * France keeps two extra days in Bas-Rhin, Haut-Rhin and Moselle. Germany's
+ * public holidays are set by each of sixteen federal states, only nine are
+ * common to all of them, and every state adds at least one. So a set says
+ * which part of a country it is for, and Germany has the national nine and a
+ * set for each state beside it.
  *
- * One regional set ships — France · Alsace-Moselle — because the type earns its
- * place by being used rather than by being explained, and because those two
- * days are small, statutory and easy to be sure of. Germany's states do NOT
- * ship, and that is the same judgement this file makes everywhere else: several
- * of the state-level days depend on which MUNICIPALITY a business sits in
- * (Bavaria's Mariä Himmelfahrt is observed in some and not others), and a set
- * that got that wrong would be wrong in exactly the silent way described above.
- * The German set says in the picker that it is the national nine and that
- * states add their own.
+ * WHERE A DAY DEPENDS ON THE TOWN, THE SET SAYS SO AND DOES NOT GUESS. Three
+ * states keep a day in some municipalities and not in others: Mariä
+ * Himmelfahrt in Bavaria, Fronleichnam in Saxony and in Thuringia. Each has
+ * two sets, one without the day and one named as having it, and the note under
+ * the preview says which towns those are and where to look yours up. The city
+ * of Augsburg has a set of its own, because it alone keeps the Friedensfest.
  *
- * The second regional set is England and Wales, and it is regional for the
+ * England and Wales is regional for the
  * same reason Alsace-Moselle is: the United Kingdom has no single list. Bank
  * holidays are set per jurisdiction by the Banking and Financial Dealings Act
  * 1971, and Scotland and Northern Ireland have days England and Wales does not
@@ -136,13 +132,9 @@ import type { StringKey } from "./i18n/strings.ts";
 /**
  * How one day is worked out.
  *
- * THREE VARIANTS, AND THE FOURTH ONE IS ABSENT ON PURPOSE. An earlier shape had
- * a `weekday-before` case — "the Wednesday before 23 November", which is how
- * Saxony's Buß- und Bettag is defined — and nothing in this package uses it,
- * because no German state set ships. A variant with no set behind it is a guess
- * about a future country dressed up as a type, and the expander below would
- * have carried a branch nothing had ever executed. It goes in when a set needs
- * it, with a set behind it.
+ * FOUR VARIANTS, EACH WITH A SET BEHIND IT. `weekday-before` is Saxony's Buß-
+ * und Bettag, "the Wednesday before 23 November", which no nth weekday of the
+ * month says: it is the third Wednesday in some years and the fourth in others.
  */
 export type DayRule =
   /** The same date every year. `month` is 1–12. */
@@ -150,7 +142,9 @@ export type DayRule =
   /** Whole days from Easter Sunday: `-2` is Good Friday, `+50` is Whit Monday. */
   | { readonly on: "easter"; readonly offset: number }
   /** The `nth` `weekday` of `month`; `nth: -1` is the last one in the month. */
-  | { readonly on: "weekday"; readonly month: number; readonly weekday: Weekday; readonly nth: number };
+  | { readonly on: "weekday"; readonly month: number; readonly weekday: Weekday; readonly nth: number }
+  /** The last `weekday` before a date, never the date itself. */
+  | { readonly on: "weekday-before"; readonly month: number; readonly day: number; readonly weekday: Weekday };
 
 /**
  * One day in a set: what it is called, and how its date is found.
@@ -196,6 +190,8 @@ export interface NamedDay {
   /** In the country's own language, as the state names it. */
   readonly name: string;
   readonly rule: DayRule;
+  /** The one year this day is a holiday, where the statute names it for a single year. Absent: every year. */
+  readonly only?: number;
   /**
    * Absent for almost every day: a day that falls at the weekend stays there.
    * Present only where the country's own statute moves the day — see the
@@ -244,6 +240,8 @@ export interface WeekendMove {
 export interface Derivation {
   /** i18n key: the statute or published rule these days are taken from. */
   readonly statedIn: StringKey;
+  /** The statute's own title, where the sentence names it. */
+  readonly law?: string;
   /** ISO date somebody last checked this set against that source. */
   readonly reviewedOn: string;
 }
@@ -254,15 +252,17 @@ export interface DaySet {
   /**
    * The area within the country, or absent for a national set.
    *
-   * NOT ISO 3166-2, and both sets that use it are why. Alsace-Moselle is
-   * three départements (Bas-Rhin, Haut-Rhin and Moselle) that share two extra
-   * holidays; there is no single subdivision code for it, so a field typed as
-   * "an ISO 3166-2 code" could not have expressed the only regional set this
-   * package ships. It is therefore the SET'S OWN stable key for the area —
-   * lower case, hyphenated — and an ISO 3166-2 code is a perfectly good value
-   * for it where the area happens to be one subdivision. England and Wales is
-   * the same case again: two subdivisions (GB-ENG and GB-WLS) under one law,
-   * so its key is `england-and-wales`.
+   * NOT ISO 3166-2, and the sets that use it are why. Alsace-Moselle is three
+   * départements (Bas-Rhin, Haut-Rhin and Moselle) that share two extra
+   * holidays, England and Wales is two subdivisions under one law, and "the
+   * municipalities of Bavaria that keep Mariä Himmelfahrt" is none at all. It
+   * is therefore the SET'S OWN stable key for the area.
+   *
+   * A German state's key is its own name, as it is written ("Bayern"), because
+   * an app that has no word for an area shows the key: a person then reads the
+   * name of their state and not a code. The two older keys stay as they are,
+   * since shops have days stored under them. Up to forty characters, which is
+   * what the table holds.
    *
    * It is part of a set's identity: `{ country, region, year }` is what an
    * import is stamped with and what a re-import replaces.
@@ -270,8 +270,14 @@ export interface DaySet {
   readonly region?: string;
   /** i18n key for the area's name, as the picker lists it. */
   readonly labelKey: StringKey;
+  /** The part of the country, a proper noun in its own language, said after the label. Absent where the label says it. */
+  readonly place?: string;
   /** i18n key for the sentence under the preview — what this set is and is not. */
   readonly noteKey: StringKey;
+  /** What the note's placeholders stand for: names, never copy. */
+  readonly noteParams?: Readonly<Record<string, string>>;
+  /** Sentences after the note, where a set needs saying more about. */
+  readonly more?: readonly { readonly key: StringKey; readonly params?: Readonly<Record<string, string>> }[];
   readonly days: readonly NamedDay[];
   readonly derivation: Derivation;
 }
@@ -343,6 +349,7 @@ export const ANNOUNCED_ANNUALLY: readonly AnnouncedAnnually[] = [
 // ── the sets ────────────────────────────────────────────────────────────────
 
 const MON: Weekday = 1;
+const WED: Weekday = 3;
 const THU: Weekday = 4;
 
 /**
@@ -367,7 +374,7 @@ const UNITED_STATES: DaySet = {
   noteKey: "addon.holiday-calendars.note.us",
   derivation: {
     statedIn: "addon.holiday-calendars.from.us",
-    reviewedOn: "2026-08-28",
+    reviewedOn: "2026-12-27",
   },
   days: [
     { name: "New Year's Day", rule: { on: "fixed", month: 1, day: 1 } },
@@ -389,30 +396,146 @@ const UNITED_STATES: DaySet = {
  *
  * Public holidays in Germany are set by the states, not federally — only the
  * third of October is fixed in national law — and the nine below are the
- * intersection, which is the only set that is true everywhere the word
- * "Germany" is on a picker. Ten of the sixteen states add days on top, several
- * of them varying by municipality, and the note under the preview says so.
+ * intersection, which is the only list that is true everywhere the word
+ * "Germany" is on a picker. Every one of the sixteen states adds at least one
+ * day on top; those are the sets below.
  */
+const GERMANY_DAYS: readonly NamedDay[] = [
+  { name: "Neujahr", rule: { on: "fixed", month: 1, day: 1 } },
+  { name: "Karfreitag", rule: { on: "easter", offset: -2 } },
+  { name: "Ostermontag", rule: { on: "easter", offset: 1 } },
+  { name: "Tag der Arbeit", rule: { on: "fixed", month: 5, day: 1 } },
+  { name: "Christi Himmelfahrt", rule: { on: "easter", offset: 39 } },
+  { name: "Pfingstmontag", rule: { on: "easter", offset: 50 } },
+  { name: "Tag der Deutschen Einheit", rule: { on: "fixed", month: 10, day: 3 } },
+  { name: "Erster Weihnachtstag", rule: { on: "fixed", month: 12, day: 25 } },
+  { name: "Zweiter Weihnachtstag", rule: { on: "fixed", month: 12, day: 26 } },
+];
+
 const GERMANY: DaySet = {
   country: "DE",
   labelKey: "addon.holiday-calendars.area.de",
   noteKey: "addon.holiday-calendars.note.de",
   derivation: {
     statedIn: "addon.holiday-calendars.from.de",
-    reviewedOn: "2026-08-28",
+    reviewedOn: "2026-12-27",
   },
-  days: [
-    { name: "Neujahr", rule: { on: "fixed", month: 1, day: 1 } },
-    { name: "Karfreitag", rule: { on: "easter", offset: -2 } },
-    { name: "Ostermontag", rule: { on: "easter", offset: 1 } },
-    { name: "Tag der Arbeit", rule: { on: "fixed", month: 5, day: 1 } },
-    { name: "Christi Himmelfahrt", rule: { on: "easter", offset: 39 } },
-    { name: "Pfingstmontag", rule: { on: "easter", offset: 50 } },
-    { name: "Tag der Deutschen Einheit", rule: { on: "fixed", month: 10, day: 3 } },
-    { name: "Erster Weihnachtstag", rule: { on: "fixed", month: 12, day: 25 } },
-    { name: "Zweiter Weihnachtstag", rule: { on: "fixed", month: 12, day: 26 } },
-  ],
+  days: GERMANY_DAYS,
 };
+
+// The days the states add. Each state's own name for the day is kept where the acts differ.
+const DREI_KOENIGE: NamedDay = { name: "Heilige Drei Könige", rule: { on: "fixed", month: 1, day: 6 } };
+const FRAUENTAG: NamedDay = { name: "Frauentag", rule: { on: "fixed", month: 3, day: 8 } };
+const FRONLEICHNAM: NamedDay = { name: "Fronleichnam", rule: { on: "easter", offset: 60 } };
+const MARIAE_HIMMELFAHRT: NamedDay = { name: "Mariä Himmelfahrt", rule: { on: "fixed", month: 8, day: 15 } };
+const REFORMATIONSTAG: NamedDay = { name: "Reformationstag", rule: { on: "fixed", month: 10, day: 31 } };
+const REFORMATIONSFEST: NamedDay = { name: "Reformationsfest", rule: { on: "fixed", month: 10, day: 31 } };
+const ALLERHEILIGEN: NamedDay = { name: "Allerheiligen", rule: { on: "fixed", month: 11, day: 1 } };
+
+/**
+ * A German state, or a part of one: the nine national days and its own.
+ *
+ * READ AT EACH STATE'S OWN SOURCE on the day `reviewedOn` names: its law
+ * portal, or its interior ministry's page of holidays. What the note says the
+ * state adds is written from the days themselves, so the two cannot differ.
+ */
+function germanState(
+  place: string,
+  law: string,
+  adds: readonly NamedDay[],
+  more: DaySet["more"] = undefined,
+): DaySet {
+  return {
+    country: "DE",
+    region: place,
+    labelKey: "addon.holiday-calendars.area.de",
+    place,
+    noteKey: "addon.holiday-calendars.note.de-state",
+    noteParams: { days: adds.filter((day) => day.only === undefined).map((day) => day.name).join(", ") },
+    ...(more === undefined ? {} : { more }),
+    derivation: { statedIn: "addon.holiday-calendars.from.de-state", law, reviewedOn: "2026-12-27" },
+    days: [...GERMANY_DAYS, ...adds],
+  };
+}
+
+/**
+ * A state that keeps one day in some of its municipalities: the set without
+ * it, and the set of those that keep it. Both say so, and both say where a
+ * municipality is looked up.
+ */
+function partlyKept(
+  state: string,
+  law: string,
+  adds: readonly NamedDay[],
+  day: NamedDay,
+  where: StringKey,
+): readonly [DaySet, DaySet] {
+  const other = `${state} mit ${day.name}`;
+  return [
+    germanState(state, law, adds, [
+      { key: "addon.holiday-calendars.note.partly-out", params: { day: day.name, state, other } },
+      { key: where },
+    ]),
+    germanState(other, law, [...adds, day], [
+      { key: "addon.holiday-calendars.note.partly-in", params: { day: day.name, state, other: state } },
+      { key: where },
+    ]),
+  ];
+}
+
+const BAYERN = "Feiertagsgesetz (FTG)";
+
+/** The sixteen states in the alphabet's order, each with its parts beside it. */
+const GERMAN_STATES: readonly DaySet[] = [
+  germanState("Baden-Württemberg", "Feiertagsgesetz (FTG)", [
+    { name: "Erscheinungsfest", rule: { on: "fixed", month: 1, day: 6 } },
+    FRONLEICHNAM,
+    ALLERHEILIGEN,
+  ]),
+  ...partlyKept("Bayern", BAYERN, [DREI_KOENIGE, FRONLEICHNAM, ALLERHEILIGEN], MARIAE_HIMMELFAHRT, "addon.holiday-calendars.note.where-by"),
+  // Augsburg keeps both: Mariä Himmelfahrt, by the state's own list of municipalities, and a day no other town has.
+  germanState(
+    "Augsburg",
+    BAYERN,
+    [DREI_KOENIGE, FRONLEICHNAM, { name: "Friedensfest", rule: { on: "fixed", month: 8, day: 8 } }, MARIAE_HIMMELFAHRT, ALLERHEILIGEN],
+    [{ key: "addon.holiday-calendars.note.augsburg" }],
+  ),
+  // In the act for one year: 2028, and gone from it the day after.
+  germanState("Berlin", "Gesetz über die Sonn- und Feiertage", [
+    FRAUENTAG,
+    { name: "75. Jahrestag des Aufstandes vom 17. Juni 1953", rule: { on: "fixed", month: 6, day: 17 }, only: 2028 },
+  ]),
+  // The only act that names the two Sundays.
+  germanState("Brandenburg", "Feiertagsgesetz (FTG)", [
+    { name: "Ostersonntag", rule: { on: "easter", offset: 0 } },
+    { name: "Pfingstsonntag", rule: { on: "easter", offset: 49 } },
+    REFORMATIONSFEST,
+  ]),
+  germanState("Bremen", "Gesetz über die Sonn-, Gedenk- und Feiertage", [REFORMATIONSTAG]),
+  germanState("Hamburg", "Feiertagsgesetz", [REFORMATIONSTAG]),
+  germanState("Hessen", "Hessisches Feiertagsgesetz (HFeiertagsG)", [FRONLEICHNAM]),
+  germanState("Mecklenburg-Vorpommern", "Feiertagsgesetz Mecklenburg-Vorpommern (FTG M-V)", [FRAUENTAG, REFORMATIONSTAG]),
+  germanState("Niedersachsen", "Niedersächsisches Gesetz über die Feiertage (NFeiertagsG)", [REFORMATIONSTAG]),
+  germanState("Nordrhein-Westfalen", "Feiertagsgesetz NW", [FRONLEICHNAM, ALLERHEILIGEN]),
+  germanState("Rheinland-Pfalz", "Feiertagsgesetz (LFtG)", [FRONLEICHNAM, ALLERHEILIGEN]),
+  germanState("Saarland", "Feiertagsgesetz (SFG)", [FRONLEICHNAM, MARIAE_HIMMELFAHRT, ALLERHEILIGEN]),
+  ...partlyKept(
+    "Sachsen",
+    "Gesetz über Sonn- und Feiertage im Freistaat Sachsen (SächsSFG)",
+    [REFORMATIONSFEST, { name: "Buß- und Bettag", rule: { on: "weekday-before", month: 11, day: 23, weekday: WED } }],
+    FRONLEICHNAM,
+    "addon.holiday-calendars.note.where-sn",
+  ),
+  germanState("Sachsen-Anhalt", "Gesetz über die Sonn- und Feiertage (FeiertG LSA)", [DREI_KOENIGE, REFORMATIONSTAG]),
+  germanState("Schleswig-Holstein", "Gesetz über Sonn- und Feiertage (SFTG)", [REFORMATIONSTAG]),
+  ...partlyKept(
+    "Thüringen",
+    "Thüringer Feier- und Gedenktagsgesetz (ThürFGtG)",
+    [{ name: "Weltkindertag", rule: { on: "fixed", month: 9, day: 20 } }, REFORMATIONSTAG],
+    FRONLEICHNAM,
+    "addon.holiday-calendars.note.where-th",
+  ),
+];
 
 /** The eleven French jours fériés of article L3133-1 of the Code du travail. */
 const FRANCE_DAYS: readonly NamedDay[] = [
@@ -435,7 +558,7 @@ const FRANCE: DaySet = {
   noteKey: "addon.holiday-calendars.note.fr",
   derivation: {
     statedIn: "addon.holiday-calendars.from.fr",
-    reviewedOn: "2026-08-28",
+    reviewedOn: "2026-12-27",
   },
   days: FRANCE_DAYS,
 };
@@ -457,7 +580,7 @@ const FRANCE_ALSACE_MOSELLE: DaySet = {
   noteKey: "addon.holiday-calendars.note.fr-alsace-moselle",
   derivation: {
     statedIn: "addon.holiday-calendars.from.fr-alsace-moselle",
-    reviewedOn: "2026-08-28",
+    reviewedOn: "2026-12-27",
   },
   days: [
     ...FRANCE_DAYS,
@@ -479,7 +602,7 @@ const CZECHIA: DaySet = {
   noteKey: "addon.holiday-calendars.note.cz",
   derivation: {
     statedIn: "addon.holiday-calendars.from.cz",
-    reviewedOn: "2026-08-28",
+    reviewedOn: "2026-12-27",
   },
   days: [
     { name: "Nový rok a Den obnovy samostatného českého státu", rule: { on: "fixed", month: 1, day: 1 } },
@@ -491,7 +614,7 @@ const CZECHIA: DaySet = {
     { name: "Den upálení mistra Jana Husa", rule: { on: "fixed", month: 7, day: 6 } },
     { name: "Den české státnosti", rule: { on: "fixed", month: 9, day: 28 } },
     { name: "Den vzniku samostatného československého státu", rule: { on: "fixed", month: 10, day: 28 } },
-    { name: "Den boje za svobodu a demokracii", rule: { on: "fixed", month: 11, day: 17 } },
+    { name: "Den boje za svobodu a demokracii a Mezinárodní den studentstva", rule: { on: "fixed", month: 11, day: 17 } },
     { name: "Štědrý den", rule: { on: "fixed", month: 12, day: 24 } },
     { name: "První svátek vánoční", rule: { on: "fixed", month: 12, day: 25 } },
     { name: "Druhý svátek vánoční", rule: { on: "fixed", month: 12, day: 26 } },
@@ -524,7 +647,7 @@ const DENMARK: DaySet = {
   noteKey: "addon.holiday-calendars.note.dk",
   derivation: {
     statedIn: "addon.holiday-calendars.from.dk",
-    reviewedOn: "2026-08-28",
+    reviewedOn: "2026-12-27",
   },
   days: [
     { name: "Nytårsdag", rule: { on: "fixed", month: 1, day: 1 } },
@@ -576,7 +699,7 @@ const ENGLAND_AND_WALES: DaySet = {
   noteKey: "addon.holiday-calendars.note.gb-england-and-wales",
   derivation: {
     statedIn: "addon.holiday-calendars.from.gb-england-and-wales",
-    reviewedOn: "2026-11-05",
+    reviewedOn: "2026-12-27",
   },
   days: [
     {
@@ -606,6 +729,7 @@ const ENGLAND_AND_WALES: DaySet = {
 export const DAY_SETS: readonly DaySet[] = [
   UNITED_STATES,
   GERMANY,
+  ...GERMAN_STATES,
   FRANCE,
   FRANCE_ALSACE_MOSELLE,
   CZECHIA,
@@ -629,7 +753,7 @@ export function weekendNoteKey(set: DaySet): StringKey {
 /**
  * The years a set can be asked for.
  *
- * TWO, AND THE SHORTNESS IS THE POINT. Every year in this list is a year
+ * THREE, AND THE SHORTNESS IS THE POINT. Every year in this list is a year
  * somebody has to have checked, and the honest number is the number that has
  * been checked rather than the number the expander could produce — it would
  * happily emit 2085. The picker offers exactly these and the read surface
@@ -637,7 +761,7 @@ export function weekendNoteKey(set: DaySet): StringKey {
  * product can be in and can say, instead of a plausible answer nobody stands
  * behind.
  */
-export const YEARS: readonly number[] = [2026, 2027];
+export const YEARS: readonly number[] = [2026, 2027, 2028];
 
 /**
  * WHO KEEPS THIS UP TO DATE, AND WHEN THE NEXT LOOK IS DUE.
@@ -652,10 +776,10 @@ export const YEARS: readonly number[] = [2026, 2027];
  * review, the date the next one is due, and where to send a correction — which
  * is the fourth thing a reader needs and the one most often left out.
  *
- * THE CADENCE IS ANNUAL, IN LATE SUMMER, and that is chosen rather than
- * arbitrary: it is far enough ahead of the new year for a business to have next
- * year's calendar before it schedules against it, and late enough that most
- * states have published any change for that year.
+ * THE CADENCE IS ANNUAL, BY THE END OF OCTOBER, and that is chosen rather than
+ * arbitrary: it is ahead of the new year, so a business has next year's
+ * calendar before it schedules against it, and late enough that most states
+ * have published any change for that year.
  */
 export const MAINTENANCE: {
   readonly ownerKey: StringKey;
@@ -665,9 +789,9 @@ export const MAINTENANCE: {
   /** i18n key: who owns this data, as a role. */
   ownerKey: "addon.holiday-calendars.maint.owner",
   /** ISO date the whole pack was last reviewed. */
-  lastReviewed: "2026-08-28",
+  lastReviewed: "2026-12-27",
   /** ISO date the next annual review is due. */
-  nextReview: "2027-08-31",
+  nextReview: "2027-10-31",
 };
 
 // ── expansion ───────────────────────────────────────────────────────────────
@@ -692,6 +816,10 @@ function epochDayOfRule(rule: DayRule, year: number): number {
     case "weekday": {
       const day = nthWeekdayOf(year, rule.month, rule.weekday, rule.nth);
       return daysFromCivil(day.y, day.m, day.d);
+    }
+    case "weekday-before": {
+      const before = daysFromCivil(year, rule.month, rule.day) - 1;
+      return before - ((weekdayOf(before) - rule.weekday + 7) % 7);
     }
   }
 }
@@ -721,7 +849,7 @@ const atWeekend = (epochDay: number): boolean => {
  * day comes out exactly as its rules say.
  */
 export function expandSet(set: DaySet, year: number): readonly ResolvedDay[] {
-  const nominal = set.days.map((day) => ({ day, epoch: epochDayOfRule(day.rule, year) }));
+  const nominal = set.days.filter((day) => day.only === undefined || day.only === year).map((day) => ({ day, epoch: epochDayOfRule(day.rule, year) }));
   const moves = (entry: (typeof nominal)[number]) => entry.day.weekend !== undefined && atWeekend(entry.epoch);
 
   const placed: { epoch: number; name: string }[] = nominal
@@ -751,3 +879,13 @@ export function expandSet(set: DaySet, year: number): readonly ResolvedDay[] {
 export function daySetFor(country: string, region?: string): DaySet | undefined {
   return DAY_SETS.find((set) => set.country === country && (set.region ?? "") === (region ?? ""));
 }
+
+/**
+ * The sets whose days an app finds in the shared list from the start.
+ *
+ * A German state is not among them. An app reads that list by country, and one
+ * that does not ask which area a shop is in would close it on the days of all
+ * sixteen. So a shop adds its own state from the panel (`ui/SharedDays.tsx`),
+ * and no other.
+ */
+export const isSeeded = (set: DaySet): boolean => !(set.country === "DE" && set.region !== undefined);

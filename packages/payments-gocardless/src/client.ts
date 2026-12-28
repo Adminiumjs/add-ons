@@ -26,8 +26,8 @@ import {
 
 import { decimalOf, readMinor, toMinor } from './money.ts';
 import { signatureMatches } from './signature.ts';
-import { DAY_MS, dayMs, dayText } from './terms.ts';
-import { API_VERSION, EVENT_PAGES, EVENTS_PAGE, GOCARDLESS_HOSTS, IDEMPOTENCY_KEY_MAX, META, PATHS, REFUND_WAIT_DAYS, REFUNDS_MAX, SIGNATURE_HEADER, TOKEN_PREFIX, type GocardlessHosts } from './wire.ts';
+import { DAY_MS, dayText } from './terms.ts';
+import { API_VERSION, EVENT_AGAIN_MS, EVENT_DELAY_MS, EVENT_PAGES, EVENTS_NAMED, EVENTS_PAGE, GOCARDLESS_HOSTS, IDEMPOTENCY_KEY_MAX, META, PATHS, REFUND_WAIT_DAYS, REFUNDS_MAX, RETRIED_WITHIN_MS, SIGNATURE_HEADER, TOKEN_PREFIX, type GocardlessHosts } from './wire.ts';
 
 export type Json = Record<string, unknown>;
 
@@ -37,6 +37,17 @@ export const list = (value: unknown): Json[] => (Array.isArray(value) ? value.ma
 export const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
 export const linkOf = (body: Json | null, name: string): string | null => text(asObject(body?.['links'])?.[name]);
 export const metaOf = (body: Json | null, name: string): string | null => text(asObject(body?.['metadata'])?.[name]);
+/** GoCardless sends a payer back to a name only: an Adminium opened by an IP address is told so before anything is made. */
+export function noWayBack(...addresses: string[]): ProviderError | null {
+  const bare = addresses.some((one) => {
+    try {
+      return /^(\[.*\]|[\d.]+)$/.test(new URL(one).hostname);
+    } catch {
+      return false;
+    }
+  });
+  return bare ? providerError('INVALID_REQUEST', 'GoCardless sends people back to a domain name only, not to an IP address. Open Adminium under a name.') : null;
+}
 /** A moment GoCardless wrote, as epoch ms, or null. */
 export function momentOf(value: unknown): number | null {
   const at = Date.parse(text(value) ?? '');
@@ -50,6 +61,8 @@ export interface Refusal {
   readonly reasons: readonly string[];
   /** The resource an idempotency key already made. */
   readonly conflicting: string | null;
+  /** The days until a payment can be refunded, where that is why it was refused. */
+  readonly refundIn: number | null;
 }
 
 export type Method = 'GET' | 'POST' | 'PUT';
@@ -87,6 +100,8 @@ export interface GocardlessClient {
     kinds: readonly { type: string; include?: string }[],
     read: (event: Json, linked: Json | null) => Promise<T | null | ProviderError>,
   ): Promise<{ ok: true; events: T[]; cursor: string | null; more: boolean } | ProviderError>;
+  /** Whether a payment was asked for again after it had failed: one list for as long as this client lives. */
+  retried(ref: string): Promise<boolean | ProviderError>;
   payUrl(flow: Json): string | ProviderError;
 }
 
@@ -130,7 +145,8 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
       .slice(0, 6);
     const message = scrub([...new Set(said)].join(' '));
     const conflicting = errors.map((one) => text(asObject(one['links'])?.['conflicting_resource_id'])).find((one) => one !== null) ?? null;
-    const make = (code: ProviderError['code'], retryable = false): Refusal => ({ error: providerError(code, message, retryable), status, reasons, conflicting });
+    const refundIn = errors.map((one) => readMinor(asObject(one['metadata'])?.['no_of_days_until_refund_possible'])).find((one) => one !== null) ?? null;
+    const make = (code: ProviderError['code'], retryable = false): Refusal => ({ error: providerError(code, message, retryable), status, reasons, conflicting, refundIn });
     if (status === 401) return make('CREDENTIALS_REFUSED');
     if (status === 403) return make('PERMISSION_MISSING');
     if (status === 404 || status === 410) return make('NOT_FOUND');
@@ -138,8 +154,8 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     if (status >= 500) return make('UNAVAILABLE', true);
     return make('INVALID_REQUEST');
   }
-  const away = (message: string): Refusal => ({ error: providerError('UNAVAILABLE', message, true), status: 0, reasons: [], conflicting: null });
-  const no = (code: ProviderError['code'], message: string): Refusal => ({ error: providerError(code, message), status: 0, reasons: [], conflicting: null });
+  const away = (message: string): Refusal => ({ error: providerError('UNAVAILABLE', message, true), status: 0, reasons: [], conflicting: null, refundIn: null });
+  const no = (code: ProviderError['code'], message: string): Refusal => ({ error: providerError(code, message), status: 0, reasons: [], conflicting: null, refundIn: null });
 
   async function exchange(method: Method, path: string, body?: Json, key?: string): Promise<Json | Refusal> {
     if (token === '') return no('CREDENTIALS_REFUSED', `No access token is saved for ${context.mode} payments.`);
@@ -261,19 +277,17 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
   }
 
   /** Why GoCardless refused a refund, in words that say what to do. */
-  async function whyNoRefund(refused: Refusal, payment: Json): Promise<ProviderError> {
-    const { reasons, error, status } = refused;
+  async function whyNoRefund(refused: Refusal): Promise<ProviderError> {
+    const { reasons, error, status, refundIn } = refused;
     const said = (message: string): ProviderError => providerError('REFUND_REFUSED', message);
     if (error.retryable || status === 401 || status === 0) return error;
     if (reasons.includes('available_refund_amount_insufficient')) return said('Your GoCardless balance is lower than this refund. Try again once more payments have come in, or give the money back by bank transfer.');
     if (reasons.includes('number_of_refunds_exceeded')) return said(`GoCardless refunds one payment ${String(REFUNDS_MAX)} times at most.`);
     if (reasons.includes('refund_is_unreachable')) return said('The payer’s bank account cannot be reached any more. Give the money back by bank transfer.');
     if (reasons.includes('refund_payment_invalid_state')) return said('GoCardless has not collected this payment, or it came back, so there is nothing to refund.');
+    if (refundIn !== null) return said(`GoCardless refunds a payment once ${String(REFUND_WAIT_DAYS)} days have passed since it was charged. Try again from ${dayText(now() + refundIn * DAY_MS)}.`);
     const own = await creditor();
     if (!isError(own) && !own.refunds) return said(REFUNDS_OFF);
-    const charged = dayMs(payment['charge_date']);
-    const from = charged === null ? null : charged + (REFUND_WAIT_DAYS + 1) * DAY_MS;
-    if (from !== null && now() < from) return said(`GoCardless refunds a payment once ${String(REFUND_WAIT_DAYS)} days have passed since it was charged. Try again from ${dayText(from)}.`);
     return said(error.providerMessage);
   }
 
@@ -294,7 +308,7 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     if (same !== undefined) return refundOf(same, input.paymentRef);
     if (back + amount > taken) return providerError('REFUND_REFUSED', 'This is more than is left of the payment.');
     const made = await create(PATHS.refunds, 'refunds', { amount, total_amount_confirmation: back + amount, links: { payment: input.paymentRef }, metadata: { [META.owner]: mark } }, `refund:${input.idempotencyKey}`);
-    return isRefusal(made) ? whyNoRefund(made, payment) : refundOf(made.made, input.paymentRef);
+    return isRefusal(made) ? whyNoRefund(made) : refundOf(made.made, input.paymentRef);
   };
 
   const refundStatus: GocardlessClient['refundStatus'] = async (ref) => {
@@ -317,17 +331,31 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
   };
 
   /**
-   * Events are listed newest first, a kind at a time. The cursor is the newest
-   * moment read so far and the ids at exactly that moment, so nothing is told
-   * twice; a first call goes back three days. Where one call cannot read them
-   * all, it reads a shorter time from the cursor instead: the cursor never
-   * moves past an event that was not read.
+   * Events are listed newest first, a kind at a time. An event may appear in
+   * the list later than its own time says, so each look starts some minutes
+   * before the newest event told, and the cursor names the ones told since
+   * then: `<from>|<told at from>|<names>`. When they are too many to name, it
+   * starts later, up to that newest moment itself; of one moment with more
+   * events than that, the last id told says how far it was read. A first call
+   * goes back three days. Where one call cannot read them all, it reads a
+   * shorter time instead: the cursor never moves past an event not read.
    */
+  const NAME = 6;
+  const nameOf = (id: string): string => createHash('sha256').update(id).digest('base64url').slice(0, NAME);
+  /** Where the next look starts, after the ones told so far. */
+  const cursorAfter = (told: readonly { id: string; at: number }[], since: number): string => {
+    const newest = told.at(-1)!;
+    const first = told.at(-1 - EVENTS_NAMED)?.at ?? -Infinity;
+    if (first === newest.at) return `${new Date(newest.at).toISOString()}|${newest.id}|`;
+    const from = Math.max(newest.at - EVENT_AGAIN_MS, first + 1, since);
+    return `${new Date(from).toISOString()}||${told.filter((one) => one.at >= from).map((one) => nameOf(one.id)).join('')}`;
+  };
   const missed: GocardlessClient['missed'] = async (cursor, kinds, read) => {
-    const [since, seenText] = cursor === null ? [new Date(now() - 3 * DAY_MS).toISOString(), ''] : cursor.split('|', 2);
+    const [since, upTo = '', names = ''] = cursor === null ? [new Date(now() - 3 * DAY_MS).toISOString()] : cursor.split('|', 3);
     const sinceMs = Date.parse(since ?? '');
     if (Number.isNaN(sinceMs)) return providerError('INVALID_REQUEST', 'The sweep cursor is not a time.');
-    const seen = new Set((seenText ?? '').split(',').filter((one) => one !== ''));
+    const named = new Set(names.match(new RegExp(`.{${String(NAME)}}`, 'g')) ?? []);
+    const isTold = (one: { id: string; at: number }): boolean => (upTo !== '' && one.at === sinceMs && one.id <= upTo) || named.has(nameOf(one.id));
     /** Every event of the wanted kinds from the cursor to `until`; null when there are more than one call reads. */
     const window = async (until: number): Promise<{ event: Json; linked: Json | null; id: string; at: number }[] | null | ProviderError> => {
       const found: { event: Json; linked: Json | null; id: string; at: number }[] = [];
@@ -349,7 +377,7 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
           for (const event of got.rows) {
             const id = text(event['id']);
             const at = momentOf(event['created_at']);
-            if (id === null || at === null || at < sinceMs || (at === sinceMs && seen.has(id))) continue;
+            if (id === null || at === null || at < sinceMs) continue;
             const about = kind.include === undefined ? null : linkOf(event, kind.include);
             found.push({ event, linked: included.find((one) => about !== null && one['id'] === about) ?? null, id, at });
           }
@@ -359,8 +387,8 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
       }
       return found;
     };
-    // Up to a second ago: an event still being written is left for the next look.
-    const end = Math.max(sinceMs, now() - 1000);
+    // An event still being written is left for the next look.
+    const end = Math.max(sinceMs, now() - EVENT_DELAY_MS);
     let until = end;
     let found = await window(until);
     for (let tries = 0; found === null && tries < 6; tries += 1) {
@@ -369,8 +397,10 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     }
     if (found === null) return providerError('UNAVAILABLE', 'More events wait at GoCardless than one look can read.', true);
     if (isError(found)) return found;
-    found.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-    const kept = found.slice(0, 200);
+    const order = (a: { id: string; at: number }, b: { id: string; at: number }): number => a.at - b.at || (a.id === b.id ? 0 : a.id < b.id ? -1 : 1);
+    found.sort(order);
+    const untold = found.filter((one) => !isTold(one));
+    const kept = untold.slice(0, 200);
     const events = [];
     for (const one of kept) {
       const told = await read(one.event, one.linked);
@@ -384,14 +414,22 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     const newest = kept.at(-1);
     let next = cursor;
     if (newest !== undefined) {
-      const ids = kept.filter((one) => one.at === newest.at).map((one) => one.id);
-      next = `${new Date(newest.at).toISOString()}|${[...new Set([...(newest.at === sinceMs ? seen : []), ...ids])].join(',')}`;
-      // Too many at one moment to name: move on a millisecond rather than cut an id in half.
-      if (next.length > 1024) next = `${new Date(newest.at + 1).toISOString()}|`;
+      // One that appeared late moves nothing back: what was told after it stays told.
+      next = cursorAfter(found.filter((one) => isTold(one) || order(one, newest) <= 0), sinceMs);
+    } else if (until < end) {
+      // A shorter window with nothing new in it: the next look starts where it stopped.
+      next = `${new Date(until + 1).toISOString()}||`;
     }
-    // A shorter window read to its end: the next look starts where it stopped.
-    if (until < end && kept.length === found.length && (newest === undefined || newest.at < until)) next = `${new Date(until).toISOString()}|`;
-    return { ok: true, events, cursor: next, more: kept.length < found.length || until < end };
+    return { ok: true, events, cursor: next, more: kept.length < untold.length || until < end };
+  };
+
+  let again: Promise<Json[] | ProviderError> | null = null;
+  const retried: GocardlessClient['retried'] = async (ref) => {
+    again ??= all(PATHS.events, 'events', { resource_type: 'payments', action: 'resubmission_requested', 'created_at[gte]': new Date(now() - RETRIED_WITHIN_MS).toISOString() });
+    const events = await again;
+    if (!isError(events)) return events.some((one) => linkOf(one, 'payment') === ref);
+    again = null;
+    return events;
   };
 
   function payUrl(flow: Json): string | ProviderError {
@@ -406,5 +444,5 @@ export function createClient(context: PaymentProviderContext, options: { now: ()
     return url !== null && host === hosts.pay ? url : providerError('UNAVAILABLE', `GoCardless sent a page outside ${hosts.pay}.`);
   }
 
-  return { live, hosts, now, call, request, create, all, creditor, check, ready, refund, refundStatus, verified, missed, payUrl };
+  return { live, hosts, now, call, request, create, all, creditor, check, ready, refund, refundStatus, verified, missed, retried, payUrl };
 }

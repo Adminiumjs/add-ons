@@ -62,6 +62,11 @@ async function member(over: Parameters<typeof input>[0] = {}): Promise<string> {
 const periods = async (ref: string): Promise<readonly SubscriptionPeriod[]> => ok(await half().periods(ref, { since: null, cursor: null })).periods;
 const status = async (ref: string) => ok(await half().status(ref));
 const sent = (method: string, path: RegExp) => gocardless.requests.filter((one) => one.method === method && path.test(one.path));
+/** What the business does to a payment in GoCardless itself. */
+const byHand = async (ref: string, action: 'cancel' | 'retry') => {
+  const answer = await gocardless.http(`https://api-sandbox.gocardless.com/payments/${ref}/actions/${action}`, { method: 'POST', headers: { authorization: `Bearer ${credentials.access_token}`, 'GoCardless-Version': '2015-07-06' }, body: '{"payments":{}}' });
+  expect(answer.status).toBe(200);
+};
 const day = (at: number | null) => (at === null ? null : dayText(at));
 
 beforeEach(() => {
@@ -85,7 +90,7 @@ describe('a price that is its own reference', () => {
     expect(code(await ask({ interval: 'day' }))).toBe('INVALID_REQUEST');
     expect(code(await ask({ interval: 'year', intervalCount: 2 }))).toBe('INVALID_REQUEST');
     expect(code(await ask({ currency: 'USD' }))).toBe('CURRENCY_UNSUPPORTED');
-    expect(code(await ask({ amount: '0.00' }))).toBe('INVALID_REQUEST');
+    expect(await ask({ amount: '0.99' })).toMatchObject({ code: 'INVALID_REQUEST', providerMessage: 'GoCardless collects 1.00 EUR or more at a time.' });
     expect(gocardless.requests).toEqual([]);
   });
 });
@@ -131,16 +136,37 @@ describe('signing up', () => {
     expect(gocardless.rows('payments').filter((one) => one['amount'] === 2000)).toHaveLength(1);
   });
 
-  it('is not finished while the joining fee could not be asked for, and then asks for it once', async () => {
+  it.each([0, 1, 9])('is finished though the joining fee could not be asked for, and asks for it once, looked at %i days later', async (days) => {
     const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
     gocardless.finish(started.signupRef);
     gocardless.fail(1, 500, /POST \/payments$/);
-    expect(await half().signupStatus(started.signupRef)).toMatchObject({ ok: false, code: 'UNAVAILABLE', retryable: true });
     const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
+    go(days);
+    for (let i = 0; i < 3; i += 1) await status(ref);
     expect(gocardless.rows('subscriptions')).toHaveLength(1);
     const fee = (await periods(ref)).filter((one) => one.kind === 'fee');
     expect(fee).toMatchObject([{ amount: '20.00', joiningFee: '20.00', state: 'open' }]);
     expect(fee[0]!.start).toBe(fee[0]!.end);
+    // With the first debit, or on the first day it still can be.
+    expect(day(fee[0]!.start)).toBe({ 0: '2027-01-07', 1: '2027-01-08', 9: '2027-01-18' }[days]);
+  });
+
+  it('says that the joining fee is missing where GoCardless refuses it, and the membership stands', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
+    gocardless.finish(started.signupRef);
+    gocardless.fail(1, 422, /POST \/payments$/);
+    const signup = ok(await half().signupStatus(started.signupRef));
+    expect(signup.status).toBe('completed');
+    const ref = signup.subscriptionRef!;
+    expect((await status(ref)).status).not.toBe('ended');
+    const [fee] = await periods(ref);
+    expect(fee).toMatchObject({ kind: 'fee', state: 'failed', amount: '20.00', currency: 'EUR', chargeRef: null, paidAt: null });
+    expect(fee!.failureMessage).toContain('joining fee');
+    // It is collected another way now, so nothing asks for it later.
+    go(30);
+    await status(ref);
+    expect(gocardless.rows('payments').some((one) => one['amount'] === 2000)).toBe(false);
+    expect((await periods(ref))[0]).toMatchObject({ kind: 'fee', state: 'failed' });
   });
 
   it('answers the same open sign-up again with a page of its own, and a new one for other terms', async () => {
@@ -216,18 +242,17 @@ describe('a member who did not ask to start early', () => {
 describe('a debit on its way', () => {
   it('is open, then processing, then paid, and the member is active and not delayed while they wait', async () => {
     const ref = await member();
-    // The first day a new mandate allows is the 9th, a Saturday: taken on Monday the 11th.
+    // The first day a new mandate allows is two working days on: the 7th.
     expect(await status(ref)).toMatchObject({ status: 'active', firstChargeAt: null, currentPeriodStart: null, delayedMethod: true, quantity: 1, unitAmount: '49.00', foreign: false });
-    go(1);
     expect((await periods(ref)).map((one) => one.state)).toEqual(['open']);
-    until('2027-01-10');
+    until('2027-01-06');
     expect(await periods(ref)).toMatchObject([{ state: 'processing', paidAt: null, paidWith: { method: 'direct_debit', label: 'SEPA Direct Debit', delayed: true } }]);
     until('2027-01-14');
     const [paid] = await periods(ref);
     expect(paid).toMatchObject({ state: 'paid', amount: '49.00' });
-    expect([day(paid!.start), day(paid!.end), day(paid!.paidAt)]).toEqual(['2027-01-11', '2027-02-11', '2027-01-11']);
-    // The next debit is what the time runs to.
-    expect(day((await status(ref)).currentPeriodEnd)).toBe('2027-02-11');
+    expect([day(paid!.start), day(paid!.end), day(paid!.paidAt)]).toEqual(['2027-01-07', '2027-02-07', '2027-01-07']);
+    // The next debit is what the time runs to: the 7th is a Sunday.
+    expect(day((await status(ref)).currentPeriodEnd)).toBe('2027-02-08');
   });
 
   it('a debit the bank does not pay is past due, and a later one that is paid ends that', async () => {
@@ -254,21 +279,26 @@ describe('a debit on its way', () => {
 
   it('a set number of payments runs to the end of the last one, though GoCardless calls it finished sooner', async () => {
     const ref = await member({ priceRef: await price('49.00', 2) });
-    until('2027-02-08');
-    expect(gocardless.row('subscriptions', ref)['status']).toBe('finished');
+    // Its last payment is made, and GoCardless takes no more changes, but still calls it active.
+    until('2027-02-05');
+    expect(gocardless.row('subscriptions', ref)).toMatchObject({ status: 'active', upcoming_payments: [] });
     const state = await status(ref);
-    expect([state.status, day(state.cancelAt)]).toEqual(['active', '2027-03-11']);
+    expect([state.status, day(state.cancelAt)]).toEqual(['active', '2027-03-08']);
+    expect(ok(await half().cancel(ref, { at: 'period_end' }))).toMatchObject({ status: 'active' });
+    until('2027-02-09');
+    expect(gocardless.row('subscriptions', ref)['status']).toBe('finished');
     until('2027-02-20');
     expect((await periods(ref)).map((one) => one.state)).toEqual(['paid', 'paid']);
     expect((await status(ref)).status).toBe('active');
     until('2027-03-12');
     const over = await status(ref);
-    expect([over.status, day(over.endedAt)]).toEqual(['ended', '2027-03-11']);
+    expect([over.status, day(over.endedAt)]).toEqual(['ended', '2027-03-08']);
   });
 
-  it('one whose last payment is made can still be ended at once', async () => {
+  it.each([false, true])('one whose last payment is made can still be ended at once (called finished: %s)', async (finished) => {
     const ref = await member({ priceRef: await price('49.00', 1) });
-    until('2027-01-14');
+    until(finished ? '2027-01-14' : '2027-01-05');
+    expect(gocardless.row('subscriptions', ref)['status']).toBe(finished ? 'finished' : 'active');
     expect(ok(await half().cancel(ref, { at: 'now' })).status).toBe('ended');
     go(1);
     expect((await status(ref)).status).toBe('ended');
@@ -284,13 +314,13 @@ describe('a debit on its way', () => {
 describe('an end asked for', () => {
   it('at the end of the paid period: no later debit is made, one already made is stopped, and then it is over', async () => {
     const ref = await member();
-    until('2027-02-07');
+    until('2027-02-04');
     // The February debit is made and has not gone to the bank.
     expect((await periods(ref)).map((one) => one.state)).toEqual(['paid', 'open']);
     const state = ok(await half().cancel(ref, { at: 'period_end' }));
     expect(state).toMatchObject({ status: 'active', cancelAtPeriodEnd: true, cancelAt: null });
     expect((await periods(ref)).map((one) => one.state)).toEqual(['paid', 'void']);
-    until('2027-02-12');
+    until('2027-02-08');
     expect(await status(ref)).toMatchObject({ status: 'ended' });
     expect(gocardless.row('subscriptions', ref)['status']).toBe('cancelled');
     until('2027-06-01');
@@ -300,7 +330,7 @@ describe('an end asked for', () => {
 
   it('a debit that has gone to the bank is collected, and the member keeps the month it pays for', async () => {
     const ref = await member();
-    until('2027-02-10');
+    until('2027-02-06');
     expect((await periods(ref)).at(-1)!.state).toBe('processing');
     expect(ok(await half().cancel(ref, { at: 'period_end' })).cancelAtPeriodEnd).toBe(true);
     until('2027-02-15');
@@ -313,16 +343,16 @@ describe('an end asked for', () => {
   it('on a day: it goes on being charged to that day and not after', async () => {
     const ref = await member();
     until('2027-01-14');
-    const end = Date.parse('2027-04-11T00:00:00.000Z');
+    const end = Date.parse('2027-04-07T00:00:00.000Z');
     expect(ok(await half().cancel(ref, { at: end }))).toMatchObject({ status: 'active', cancelAt: end, cancelAtPeriodEnd: false });
     expect(gocardless.row('subscriptions', ref)['status']).toBe('active');
-    for (const at of ['2027-02-14', '2027-03-14', '2027-04-06', '2027-04-10']) {
+    for (const at of ['2027-02-14', '2027-03-14', '2027-04-02', '2027-04-06']) {
       until(at);
       expect((await status(ref)).status, at).toBe('active');
     }
-    until('2027-04-12');
+    until('2027-04-08');
     expect((await status(ref)).status).toBe('ended');
-    expect(gocardless.rows('payments').filter((one) => one['status'] === 'confirmed').map((one) => one['charge_date'])).toEqual(['2027-01-11', '2027-02-11', '2027-03-11']);
+    expect(gocardless.rows('payments').filter((one) => one['status'] === 'confirmed').map((one) => one['charge_date'])).toEqual(['2027-01-07', '2027-02-08', '2027-03-08']);
   });
 
   it('is taken back while the paid time runs, and the debits go on', async () => {
@@ -347,7 +377,7 @@ describe('an end asked for', () => {
 
   it('now: nothing more goes to the bank', async () => {
     const ref = await member({ joiningFee: '20.00' });
-    go(1);
+    expect((await periods(ref)).map((one) => one.state)).toEqual(['open', 'open']);
     expect(ok(await half().cancel(ref, { at: 'now' })).status).toBe('ended');
     until('2027-03-01');
     gocardless.catchUp();
@@ -359,11 +389,12 @@ describe('a pause', () => {
   it('is staff’s to give: the half does not say it can end one by itself', () => {
     expect(half().resumesAtOnce).toBeUndefined();
     expect(half().changesAtOnce).toBe(false);
+    expect(half().priceChangeLeadDays).toBe(14);
   });
 
   it('stops the debit that is made and not sent, and is taken back only while paid time runs', async () => {
     const ref = await member();
-    until('2027-02-07');
+    until('2027-02-04');
     expect(ok(await half().pause(ref))).toMatchObject({ status: 'paused', pausedBy: 'request' });
     expect((await periods(ref)).map((one) => one.state)).toEqual(['paid', 'void']);
     until('2027-02-20');
@@ -372,7 +403,156 @@ describe('a pause', () => {
   });
 });
 
+describe('an account two people sign for', () => {
+  it('waits for the second one, and its joining fee is asked for once though it cannot be written down', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
+    gocardless.finish(started.signupRef, 'second signature');
+    const { status: signed, subscriptionRef } = ok(await half().signupStatus(started.signupRef));
+    expect(signed).toBe('completed');
+    expect(ok(await half().signupStatus(started.signupRef)).subscriptionRef).toBe(subscriptionRef);
+    expect(await status(subscriptionRef!)).toMatchObject({ status: 'pending' });
+    expect(await periods(subscriptionRef!)).toMatchObject([{ kind: 'fee', state: 'open', amount: '20.00' }]);
+    gocardless.approve((gocardless.row('subscriptions', subscriptionRef!)['links'] as Record<string, string>)['mandate']!);
+    expect(await status(subscriptionRef!)).toMatchObject({ status: 'active' });
+    expect((await periods(subscriptionRef!)).map((one) => one.kind)).toEqual(['fee', 'period']);
+  });
+
+  it('is over at once when it is ended before that', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
+    gocardless.finish(started.signupRef, 'second signature');
+    const { subscriptionRef } = ok(await half().signupStatus(started.signupRef));
+    expect(ok(await half().cancel(subscriptionRef!, { at: 'period_end' })).status).toBe('ended');
+    expect((await periods(subscriptionRef!)).map((one) => one.state)).toEqual(['void']);
+  });
+});
+
+describe('the page', () => {
+  it('lets nobody change the currency, and is asked for in a language it speaks', async () => {
+    for (const [locale, language] of [['de-DE', 'de'], ['nl', 'nl'], ['no-NO', 'nb'], ['ar', undefined], ['ja-JP', undefined]] as const) {
+      ok(await half().startSignup(await input({ locale, membershipId: `m-${locale}`, idempotencyKey: `m-${locale}` })));
+      const asked = sent('POST', /billing_request_flows$/).at(-1)!.body!['billing_request_flows'] as Record<string, unknown>;
+      expect([asked['lock_currency'], asked['language']]).toEqual([true, language]);
+    }
+  });
+
+  it('is not opened for an Adminium that has no name to come back to', async () => {
+    for (const back of ['http://192.0.2.4:4600/join', 'http://[2001:db8::1]/join']) expect(code(await half().startSignup(await input({ cancelUrl: back })))).toBe('INVALID_REQUEST');
+    expect(sent('POST', /billing_requests$/)).toHaveLength(0);
+    ok(await half().startSignup(await input({ successUrl: 'http://localhost:4600/join' })));
+  });
+
+  it('is not opened for a joining fee too small to collect', async () => {
+    expect(code(await half().startSignup(await input({ joiningFee: '0.50' })))).toBe('INVALID_REQUEST');
+    expect(ok(await half().startSignup(await input({ joiningFee: '0' }))).signupRef).toMatch(/^BRQ/);
+  });
+});
+
+describe('a debit the bank refuses before its day', () => {
+  it.each(['failed', 'charged_back'] as const)('is a missed payment at once (%s)', async (how) => {
+    const started = ok(await half().startSignup(await input()));
+    gocardless.finish(started.signupRef);
+    const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
+    const [first] = await periods(ref);
+    expect([first!.state, first!.start! > clock]).toEqual(['open', true]);
+    gocardless.move(first!.periodRef, how);
+    expect(await status(ref)).toMatchObject({ status: 'past_due', failedAttempts: 1, currentPeriodStart: null });
+  });
+});
+
+describe('a debit that was made, stopped, and is wanted after all', () => {
+  const live = async (ref: string) => (await periods(ref)).filter((one) => one.state !== 'void').map((one) => [one.kind, one.amount, day(one.start)]);
+
+  it('is asked for again with the joining fee when a cancel is taken back, once', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
+    gocardless.finish(started.signupRef);
+    const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
+    const before = await live(ref);
+    expect(before.map((one) => one[0])).toEqual(['fee', 'period']);
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    expect(await live(ref)).toEqual([]);
+    ok(await half().undoCancel(ref));
+    expect(await live(ref)).toEqual(before);
+    ok(await half().undoCancel(ref));
+    expect(await live(ref)).toEqual(before);
+    // Its payment is one of the subscription's: it pays for its time, and can be stopped again.
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    expect(await live(ref)).toEqual([]);
+    ok(await half().undoCancel(ref));
+    until('2027-01-14');
+    expect(await status(ref)).toMatchObject({ status: 'active', cancelAtPeriodEnd: false });
+    expect((await periods(ref)).filter((one) => one.state === 'paid')).toHaveLength(2);
+  });
+
+  it('is asked for again when a pause ends before the period it was for', async () => {
+    const ref = await member();
+    until('2027-02-04');
+    const before = await live(ref);
+    expect(before).toHaveLength(2);
+    ok(await half().pause(ref));
+    expect(await live(ref)).toHaveLength(1);
+    ok(await half().resume(ref, { at: 'renewal', idempotencyKey: 'r1' } as never));
+    expect(await live(ref)).toEqual(before);
+    until('2027-03-20');
+    expect((await live(ref)).map((one) => one[2])).toEqual(['2027-01-07', '2027-02-08', '2027-03-08']);
+  });
+
+  it('is not asked for twice where GoCardless makes it itself', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    ok(await half().undoCancel(ref));
+    expect(await live(ref)).toHaveLength(1);
+    until('2027-02-20');
+    expect(await live(ref)).toHaveLength(2);
+  });
+});
+
+describe('a subscription that is paused', () => {
+  it('takes no change at GoCardless: an end is taken back by starting it first, and one cut short there keeps its end', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    await half().cancel(ref, { at: 'period_end' });
+    gocardless.fail(1, 503, /PUT .subscriptions/);
+    expect(code(await half().undoCancel(ref))).toBe('UNAVAILABLE');
+    expect(await status(ref)).toMatchObject({ cancelAtPeriodEnd: true });
+    expect(gocardless.row('subscriptions', ref)['status']).toBe('paused');
+    expect(ok(await half().undoCancel(ref))).toMatchObject({ status: 'active', cancelAtPeriodEnd: false });
+  });
+
+  it('is paused again after another price, whether or not that was taken', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    await half().pause(ref);
+    const change = { priceRef: await price('59.00'), quantity: 1, when: 'renewal', returnUrl: '', idempotencyKey: 'c1' } as const;
+    gocardless.fail(1, 503, /PUT .subscriptions/);
+    expect(code(await half().changePrice(ref, change))).toBe('UNAVAILABLE');
+    expect(gocardless.row('subscriptions', ref)).toMatchObject({ status: 'paused', amount: 4900 });
+    expect(ok(await half().changePrice(ref, change)).subscription).toMatchObject({ status: 'paused', unitAmount: '59.00' });
+    expect(gocardless.row('subscriptions', ref)).toMatchObject({ status: 'paused', amount: 5900 });
+  });
+
+  it('can be told to end with the time that is paid', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    await half().pause(ref);
+    expect(ok(await half().cancel(ref, { at: 'period_end' }))).toMatchObject({ status: 'active', cancelAtPeriodEnd: true });
+    expect(gocardless.row('subscriptions', ref)['status']).toBe('paused');
+    until('2027-02-20');
+    expect((await status(ref)).status).toBe('ended');
+    expect(gocardless.rows('payments')).toHaveLength(1);
+  });
+});
+
 describe('another price', () => {
+  it('is still the one it says once it has ended, though GoCardless shows the first amount again', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    const dearer = await price('59.00');
+    await half().changePrice(ref, { priceRef: dearer, quantity: 1, when: 'renewal', returnUrl: '', idempotencyKey: 'c1' });
+    expect(ok(await half().cancel(ref, { at: 'now' }))).toMatchObject({ status: 'ended', priceRef: dearer, unitAmount: '59.00', foreign: false });
+    expect(gocardless.row('subscriptions', ref)['amount']).toBe(4900);
+  });
+
   it('is taken from the next debit, for every place, and only with the same period', async () => {
     const ref = await member({ quantity: 2 });
     until('2027-01-20');
@@ -431,6 +611,303 @@ describe('money that went back after it was paid', () => {
     gocardless.fail(1, 500, /events/);
     expect(await payments().verifyWebhook(delivery)).toMatchObject({ ok: false, code: 'UNAVAILABLE' });
     expect(ok(await payments().verifyWebhook(delivery)).kind).toBe('dispute');
+  });
+});
+
+describe('a debit whose day has passed over', () => {
+  /** A look a day. */
+  const daily = async (to: string, ref: string) => {
+    while (clock < Date.parse(`${to}T09:00:00.000Z`)) {
+      go(1);
+      gocardless.catchUp();
+      await status(ref);
+    }
+  };
+  const months = () => gocardless.rows('payments').filter((one) => one['status'] !== 'cancelled').map((one) => String(one['charge_date'])).sort();
+  const monthly = async (currency: string, cycles: number | null = null) =>
+    ok(await half().ensurePrice({ productKey: 'a', planKey: 'm', name: 'Month', amount: '49.00', currency, interval: 'month', intervalCount: 1, maxCycles: cycles, idempotencyKey: 'm' })).priceRef;
+
+  it.each([
+    ['EUR', '2027-02-03'],
+    ['EUR', '2027-02-05'],
+    ['GBP', '2027-02-05'],
+    ['GBP', '2027-02-08'],
+  ])('%s: a cancel or a pause taken back on %s loses no month and takes none twice', async (currency, back) => {
+    for (const stop of ['cancel', 'pause'] as const) {
+      clock = START;
+      fake();
+      const ref = await member({ priceRef: await monthly(currency) });
+      await daily('2027-01-20', ref);
+      ok(stop === 'cancel' ? await half().cancel(ref, { at: 'period_end' }) : await half().pause(ref));
+      await daily(back, ref);
+      ok(stop === 'cancel' ? await half().undoCancel(ref) : await half().resume(ref, { at: 'renewal', idempotencyKey: 'r' }));
+      await daily('2027-04-20', ref);
+      expect(months().map((one) => one.slice(0, 7))).toEqual(['2027-01', '2027-02', '2027-03', '2027-04']);
+      expect(await status(ref)).toMatchObject({ status: 'active', cancelAtPeriodEnd: false });
+    }
+  });
+
+  it('is asked for when a weekend moved the first debit, and the cancel is taken back on the last day', async () => {
+    until('2027-01-28');
+    const ref = await member({ firstChargeAt: Date.parse('2027-02-06T00:00:00.000Z'), firstChargeFor: 'start' });
+    until('2027-02-20');
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    until('2027-03-07');
+    ok(await half().undoCancel(ref));
+    until('2027-04-20');
+    gocardless.catchUp();
+    expect(months().map((one) => one.slice(0, 7))).toEqual(['2027-02', '2027-03', '2027-04']);
+  });
+
+  it('of a set number of payments, a pause changes neither how many are taken nor how many are owed', async () => {
+    for (const [paused, resumed] of [['2027-01-20', '2027-02-05'], ['2027-02-04', '2027-02-04'], ['2027-02-04', '2027-02-05']] as const) {
+      clock = START;
+      fake();
+      const ref = await member({ priceRef: await monthly('EUR', 3) });
+      await daily(paused, ref);
+      ok(await half().pause(ref));
+      await daily(resumed, ref);
+      ok(await half().resume(ref, { at: 'renewal', idempotencyKey: 'r' }));
+      await daily('2027-09-20', ref);
+      expect(months(), `${paused} to ${resumed}`).toHaveLength(3);
+      expect((await status(ref)).status).toBe('ended');
+    }
+  });
+
+  it.each([
+    [3, '2027-03-03'],
+    [3, '2027-03-04'],
+    [3, '2027-03-05'],
+    [2, '2027-02-04'],
+    [2, '2027-02-05'],
+  ])('of %i payments, a pause or a cancel taken back on %s takes every debit agreed, the last one made the moment it goes on too', async (cycles, back) => {
+    for (const stop of ['pause', 'by hand', 'cancel'] as const) {
+      for (const lookedAt of [false, true]) {
+        for (const dearer of stop === 'cancel' ? [false] : [false, true]) {
+          clock = START;
+          fake();
+          const ref = await member({ priceRef: await monthly('EUR', cycles) });
+          await daily(cycles === 3 ? '2027-02-20' : '2027-01-20', ref);
+          if (stop === 'cancel') ok(await half().cancel(ref, { at: 'period_end' }));
+          else if (stop === 'pause') ok(await half().pause(ref));
+          else await gocardless.http(`https://api-sandbox.gocardless.com/subscriptions/${ref}/actions/pause`, { method: 'POST', headers: { authorization: `Bearer ${credentials.access_token}`, 'GoCardless-Version': '2015-07-06' }, body: '{"subscriptions":{}}' });
+          until(back);
+          // Another price wakes it for a moment too: refused or not, the pause stands.
+          if (dearer) {
+            const priceRef = ok(await half().ensurePrice({ productKey: 'a', planKey: 'm', name: 'Month', amount: '59.00', currency: 'EUR', interval: 'month', intervalCount: 1, maxCycles: cycles, idempotencyKey: 'm2' })).priceRef;
+            await half().changePrice(ref, { priceRef, quantity: 1, when: 'renewal', returnUrl: '', idempotencyKey: 'c' });
+            if (stop === 'pause') expect((await status(ref)).status).toBe('paused');
+          }
+          const go = () => (stop === 'cancel' ? half().undoCancel(ref) : half().resume(ref, { at: 'renewal', idempotencyKey: 'r' }));
+          expect(ok(await go())).toMatchObject({ status: 'active', cancelAtPeriodEnd: false });
+          if (lookedAt) ok(await go());
+          await daily('2027-06-20', ref);
+          // One whose day could no longer be reached is made at the end instead.
+          expect(months(), `${stop}, ${lookedAt ? 'asked twice' : 'asked once'}, ${dearer ? 'dearer' : 'as it was'}`).toHaveLength(cycles);
+        }
+      }
+    }
+  });
+
+  it('the last one of a set number, stopped and wanted after all, is taken', async () => {
+    const ref = await member({ priceRef: await monthly('EUR', 2) });
+    until('2027-02-04');
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    ok(await half().undoCancel(ref));
+    await daily('2027-02-20', ref);
+    expect(months().map((one) => one.slice(0, 7))).toEqual(['2027-01', '2027-02']);
+  });
+
+  it.each(['EUR', 'GBP'])('%s: a weekly member who cancels and takes it back every week pays each week once', async (currency) => {
+    const weekly = ok(await half().ensurePrice({ productKey: 'a', planKey: 'w', name: 'Week', amount: '10.00', currency, interval: 'week', intervalCount: 1, maxCycles: null, idempotencyKey: 'w' })).priceRef;
+    const ref = await member({ priceRef: weekly });
+    let turns = 0;
+    for (let d = 0; d < 70; d += 1) {
+      go(1);
+      gocardless.catchUp();
+      if (gocardless.rows('payments').some((one) => one['status'] === 'pending_submission') || d % 7 === 3) {
+        ok(await half().cancel(ref, { at: 'period_end' }));
+        ok(await half().undoCancel(ref));
+        turns += 1;
+      }
+    }
+    expect(turns).toBeGreaterThan(9);
+    const first = Date.parse(months()[0]!);
+    const weeks = months().map((one) => Math.floor((Date.parse(one) - first) / (7 * DAY_MS)));
+    expect(weeks).toEqual(weeks.map((_one, at) => at));
+    expect(weeks.length).toBeGreaterThanOrEqual(9);
+  });
+
+  it('a debit the business stopped in GoCardless itself is not asked for by a look', async () => {
+    const ref = await member();
+    until('2027-02-04');
+    gocardless.catchUp();
+    const waiting = gocardless.rows('payments').find((one) => one['status'] === 'pending_submission')!;
+    await byHand(waiting['id'] as string, 'cancel');
+    await daily('2027-02-20', ref);
+    expect(months().map((one) => one.slice(0, 7))).toEqual(['2027-01']);
+  });
+});
+
+describe('a joining fee nobody can ask for any more', () => {
+  const asked = () => sent('POST', /\/payments$/).filter((one) => (one.body as { payments: { amount: number } }).payments.amount === 2000).length;
+  it.each([null, 2, 1])('refused once it is not asked for again, of %s payments', async (cycles) => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00', priceRef: await price('49.00', cycles) })));
+    gocardless.finish(started.signupRef);
+    gocardless.fail(1, 422, /POST \/payments$/);
+    const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
+    gocardless.forgetKeys();
+    // Refused in the sign-up, or by the look right after it: written down there.
+    for (let i = 0; i < 25; i += 1) {
+      await status(ref);
+      go(1);
+    }
+    expect(asked()).toBe(1);
+    expect((await periods(ref)).filter((one) => one.kind === 'fee')).toMatchObject([{ state: 'failed' }]);
+  });
+
+  it('is not asked for once all that was agreed is over', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00', priceRef: await price('49.00', 1) })));
+    gocardless.finish(started.signupRef);
+    gocardless.fail(1, 503, /POST \/payments$/);
+    const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
+    until('2030-06-03');
+    expect((await status(ref)).status).toBe('ended');
+    expect(asked()).toBe(1);
+  });
+});
+
+describe('a mandate GoCardless replaced', () => {
+  it('has the payments of the old one, so nothing is asked for a second time', async () => {
+    const started = ok(await half().startSignup(await input({ joiningFee: '20.00' })));
+    gocardless.finish(started.signupRef);
+    const ref = ok(await half().signupStatus(started.signupRef)).subscriptionRef!;
+    until('2027-02-20');
+    const before = await periods(ref);
+    expect(before).toHaveLength(3);
+    const mandate = (gocardless.row('subscriptions', ref)['links'] as { mandate: string }).mandate;
+    gocardless.replace(mandate);
+    gocardless.forgetKeys();
+    expect(await periods(ref)).toEqual(before);
+    expect((await status(ref)).status).toBe('active');
+    expect(ok(await half().signupStatus(started.signupRef)).subscriptionRef).toBe(ref);
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    ok(await half().undoCancel(ref));
+    expect(gocardless.rows('subscriptions')).toHaveLength(1);
+    expect(gocardless.rows('payments')).toHaveLength(3);
+    until('2027-03-20');
+    expect(gocardless.rows('payments')).toHaveLength(4);
+  });
+});
+
+describe('two at the same moment', () => {
+  it('a look that pauses while a cancel is taken back does not keep the membership stopped', async () => {
+    const ref = await member();
+    until('2027-01-20');
+    ok(await half().cancel(ref, { at: 'period_end' }));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((done) => (release = done));
+    let reader: Promise<unknown> | null = null;
+    const slow = createGocardlessSubscriptions(
+      {
+        http: async (url, init) => {
+          if (init?.method === 'POST' && url.endsWith('/actions/pause')) await gate;
+          return gocardless.http(url, init);
+        },
+        credentials,
+        mode: 'test',
+      },
+      { now },
+    );
+    const undoer = createGocardlessSubscriptions(
+      {
+        http: async (url, init) => {
+          const answer = await gocardless.http(url, init);
+          if (init?.method === 'POST' && url.endsWith('/actions/resume') && reader === null) {
+            reader = slow.status(ref);
+            await new Promise((done) => setTimeout(done, 20));
+          }
+          return answer;
+        },
+        credentials,
+        mode: 'test',
+      },
+      { now },
+    );
+    ok(await undoer.undoCancel(ref));
+    release();
+    await reader;
+    expect(await status(ref)).toMatchObject({ status: 'active', cancelAtPeriodEnd: false });
+    until('2027-03-20');
+    gocardless.catchUp();
+    expect(gocardless.rows('payments').filter((one) => one['status'] !== 'cancelled')).toHaveLength(3);
+  });
+});
+
+describe('a debit that failed after it was paid', () => {
+  it('and is asked for again and paid is a dispute lost, then won, and one paid at once is neither', async () => {
+    const ref = await member();
+    until('2027-01-14');
+    const [one] = await periods(ref);
+    gocardless.move(one!.periodRef, 'failed');
+    const failedAt = clock;
+    go(1);
+    await byHand(one!.periodRef, 'retry');
+    go(4);
+    gocardless.move(one!.periodRef, 'confirmed');
+    go(1);
+    for (const reader of [half(), payments()]) {
+      const events = (ok(await reader.listMissedEvents(new Date(START).toISOString() + '|')) as { events: readonly { type: string; dispute?: { status: string; openedAt: number } | null }[] }).events;
+      const told = events.filter((event) => event.type === 'payments.failed' || event.type === 'payments.confirmed').map((event) => event.dispute?.status ?? null);
+      expect(told).toEqual([null, 'lost', 'won']);
+      expect(new Set(events.flatMap((event) => (event.dispute == null ? [] : [Math.floor(event.dispute.openedAt / 1000)])))).toEqual(new Set([Math.floor(failedAt / 1000)]));
+    }
+  });
+});
+
+describe('events the list shows late, or many at one moment', () => {
+  const all = async (cursor: string | null): Promise<{ ids: string[]; cursor: string | null }> => {
+    const ids: string[] = [];
+    for (let i = 0; i < 20; i += 1) {
+      const page: SubscriptionMissedEvents = ok(await half().listMissedEvents(cursor));
+      ids.push(...page.events.map((one) => one.eventId));
+      cursor = page.cursor;
+      expect(cursor?.length ?? 0).toBeLessThanOrEqual(1024);
+      if (!page.more) break;
+    }
+    return { ids, cursor };
+  };
+
+  it('tells one that appears after newer ones were told, and none twice', async () => {
+    const ref = await member();
+    until('2027-01-14');
+    const [one] = await periods(ref);
+    const late = gocardless.move(one!.periodRef, 'failed');
+    gocardless.events.splice(gocardless.events.indexOf(late), 1);
+    clock += 2000;
+    await member({ membershipId: 'mbr_other', idempotencyKey: 'other' });
+    clock += 5000;
+    const first = await all(null);
+    gocardless.events.push(late);
+    go(1);
+    const second = await all(first.cursor);
+    expect(first.ids).not.toContain(late.id);
+    expect(second.ids).toContain(late.id);
+    expect(new Set([...first.ids, ...second.ids]).size).toBe(first.ids.length + second.ids.length);
+    expect((await all(second.cursor)).ids).toEqual([]);
+  });
+
+  it.each([150, 250, 700])('tells all of %i at one moment, once', async (count) => {
+    const ref = await member();
+    until('2027-01-14');
+    const [one] = await periods(ref);
+    const from = clock;
+    const made = Array.from({ length: count }, () => gocardless.move(one!.periodRef, 'confirmed', 'paid_out').id);
+    clock += 60_000;
+    const told = await all(`${new Date(from).toISOString()}|`);
+    const mine = told.ids.filter((id) => made.includes(id));
+    expect([...mine].sort()).toEqual([...made].sort());
+    expect((await all(told.cursor)).ids).toEqual([]);
   });
 });
 
@@ -501,7 +978,7 @@ describe('one delivery with many events', () => {
 
 describe('the notes a subscription carries', () => {
   it('read back, and nothing else reads as them', () => {
-    expect(notesOf('{"q":2,"f":null,"j":2000,"r":"BRQ1","p":"PM1","e":{"at":5,"paid":true}}')).toEqual({ q: 2, f: null, j: 2000, r: 'BRQ1', p: 'PM1', e: { at: 5, paid: true } });
+    expect(notesOf('{"q":2,"f":null,"j":2000,"r":"BRQ1","e":{"at":5,"paid":true}}')).toEqual({ q: 2, f: null, j: 2000, r: 'BRQ1', e: { at: 5, paid: true } });
     for (const text of [null, '', 'null', '[]', '{}', '{"q":0}', '{"q":"2"}']) expect(notesOf(text)).toBeNull();
   });
 });

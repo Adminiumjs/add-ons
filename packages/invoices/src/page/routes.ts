@@ -9,10 +9,11 @@
  * the browser to an address the dashboard does not have. Its own tests caught
  * that, which is the argument for having brought them across.
  *
- * `documents` is this page's `ref` in the manifest; the host mounts it at
- * `/add-ons/<key>/<ref>`.
+ * `invoices` is this page's `ref` in the manifest; the host mounts it at
+ * `/add-ons/<key>/<ref>`. Up to 1.0.60 it was `documents`: Adminium leads a link
+ * that still says so on to this one.
  */
-const BASE = '/add-ons/invoices/documents';
+const BASE = '/add-ons/invoices/invoices';
 
 /** The manager — optionally on a given tab. */
 export function managerPath(kind?: 'template' | 'invoice'): string {

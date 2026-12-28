@@ -1,0 +1,46 @@
+{
+  "name": "@adminium/add-on-deliveries",
+  "version": "1.0.61",
+  "type": "module",
+  "description": "Deliveries — rounds for your own vans: stops put together at a desk, handed over with a phone, and the customer told when.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adminiumjs/add-ons.git",
+    "directory": "packages/deliveries"
+  },
+  "homepage": "https://adminium.dev/marketplace",
+  "bugs": "https://github.com/Adminiumjs/add-ons/issues",
+  "files": [
+    "dist",
+    "seeds/deliveries.sample.json",
+    "seeds/pictures/bench.png",
+    "seeds/pictures/garage.png",
+    "seeds/pictures/shed.png",
+    "seeds/pictures/terrace.png",
+    "translations",
+    "manifest.json",
+    "TRADEMARKS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "manifest": "node scripts/manifest.mjs",
+    "words": "node scripts/page-strings.mjs",
+    "build": "node scripts/page-strings.mjs && node scripts/manifest.mjs && node ../../scripts/words/sync.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run",
+    "sample": "node sample/write.mjs",
+    "demo": "vite --config demo/vite.config.ts",
+    "demo:build": "vite build --config demo/vite.config.ts",
+    "contract": "vitest run --config vitest.contract.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.3.43",
+    "@adminium/add-on-host": "*",
+    "@adminiumjs/manifest": "0.4.17"
+  }
+}

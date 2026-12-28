@@ -29,12 +29,14 @@ export function voucherPill(t: AddOnTranslate, pill: VoucherPill, pack: boolean)
       return t('lookup.pill.cancelled', 'Cancelled');
     case 'not-sold':
       return t('lookup.pill.notSold', 'Not sold yet');
+    case 'resting':
+      return t('lookup.pill.resting', 'Waits for points');
     case 'not-yet':
       return t('lookup.pill.notYet', 'Not started');
   }
 }
 
-export const toneOf = (usable: boolean, why: Why): 'pos' | 'warn' | 'danger' | 'neutral' => (usable ? 'pos' : why === 'void' ? 'danger' : why === 'inactive' || why === 'not-sold' || why === 'not-yet' ? 'neutral' : 'warn');
+export const toneOf = (usable: boolean, why: Why): 'pos' | 'warn' | 'danger' | 'neutral' => (usable ? 'pos' : why === 'void' ? 'danger' : why === 'inactive' || why === 'not-sold' || why === 'resting' || why === 'not-yet' ? 'neutral' : 'warn');
 
 /** Why it cannot be used now; null when it can. */
 export function whyNot(t: AddOnTranslate, shown: Shown, date: (day: string) => string): string | null {
@@ -45,6 +47,8 @@ export function whyNot(t: AddOnTranslate, shown: Shown, date: (day: string) => s
       return t('lookup.why.inactive', 'Not sold yet · it cannot be spent');
     case 'not-sold':
       return t('lookup.why.notSold', 'Not sold yet · it cannot be used');
+    case 'resting':
+      return t('lookup.why.resting', 'The points it cost went back. It works again once new points have filled the gap');
     case 'not-yet':
       return t('lookup.why.notYet', 'It can be used from {date}', { date: 'from' in shown && shown.from !== null ? date(shown.from) : '' });
     case 'void':

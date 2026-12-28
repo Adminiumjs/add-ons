@@ -404,6 +404,21 @@ describe('a statement', () => {
     expect(html).toContain('Reference: the invoice number');
   });
 
+  it('with nothing open it does not say how to pay, whatever it was made of, and says so while something is', async () => {
+    const at = async (closingBalance: number | null, last: number | null = 0): Promise<string> => {
+      const subject = statementSubject();
+      const entries = subject.collections.entries!;
+      return page(await render('statement', { ...subject, fields: { ...subject.fields, closingBalance }, collections: { entries: last === null ? [] : [...entries.slice(0, -1), { ...entries.at(-1)!, balance: last }] } }));
+    };
+    // Nothing open, more paid than owed, and the last entry's balance where no figure is stored.
+    for (const [closing, last] of [[0, 0], [-1_500, -1_500], [null, 0]] as const) {
+      const html = await at(closing, last);
+      expect(html, String(closing)).not.toMatch(/How to pay|Reference: the invoice number|Sort code/);
+      expect(html).toContain('Balance');
+    }
+    for (const [closing, last] of [[1, 0], [null, 81_880], [null, null]] as const) expect(await at(closing, last), String(closing)).toContain('How to pay');
+  });
+
   it('is named by the day it runs to, and draws to the same bytes twice', async () => {
     const first = await render('statement', statementSubject());
     const second = await render('statement', statementSubject());

@@ -13,6 +13,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 
 import { CodeEnd } from '../shared/codes.tsx';
+import { useFoot } from '../shared/foot.ts';
 import {
   Alert,
   Button,
@@ -218,6 +219,7 @@ interface ResultProps<S> {
 function CardResult({ t, typed, shown, role, locale, date, busy, act, onOpen }: ResultProps<ShownCard> & { onOpen: (open: Open) => void }): ReactNode {
   const move = useStateMove('gift_cards');
   const documents = useDocument();
+  const foot = useFoot();
   const credit = shown.kind === 'credit';
   const why = whyNot(t, shown, date);
   const columns: TableColumn[] = [
@@ -266,7 +268,7 @@ function CardResult({ t, typed, shown, role, locale, date, busy, act, onOpen }: 
             </Button>
           ) : null}
           {role.readsCode && !credit && active ? (
-            <Button variant="secondary" loading={busy === 'print'} onClick={() => void act('print', async () => (await documents.open('gift-card', 'gift_cards', shown.key, { print: true }), t('lookup.printing', 'Opened to print')))}>
+            <Button variant="secondary" loading={busy === 'print' || foot.loading} onClick={() => void act('print', async () => (await documents.open('gift-card', 'gift_cards', shown.key, { print: true, values: foot.values }), t('lookup.printing', 'Opened to print')))}>
               {t('lookup.print', 'Print')}
             </Button>
           ) : null}
@@ -287,6 +289,7 @@ function VoucherResult({ t, typed, shown, role, locale, date, busy, act }: Resul
   const actions = useWrite('voucher_actions');
   const move = useStateMove('vouchers');
   const documents = useDocument();
+  const foot = useFoot();
   // Only a reader who may read batches asks for one, and is given the link to it.
   const batch = useRecord('voucher_batches', role.readsBatches ? shown.batch : null);
   const pack = shown.kind === 'pack';
@@ -338,7 +341,7 @@ function VoucherResult({ t, typed, shown, role, locale, date, busy, act }: Resul
             </Button>
           ) : null}
           {role.readsCode && shown.pill === 'issued' ? (
-            <Button variant="secondary" loading={busy === 'print'} onClick={() => void act('print', async () => (await documents.open('voucher', 'vouchers', shown.key, { print: true }), t('lookup.printing', 'Opened to print')))}>
+            <Button variant="secondary" loading={busy === 'print' || foot.loading} onClick={() => void act('print', async () => (await documents.open('voucher', 'vouchers', shown.key, { print: true, values: foot.values }), t('lookup.printing', 'Opened to print')))}>
               {t('lookup.print', 'Print')}
             </Button>
           ) : null}

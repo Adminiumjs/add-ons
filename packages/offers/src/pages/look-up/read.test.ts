@@ -25,6 +25,8 @@ describe('what a look-up answer says', () => {
     expect(voucher('voucher', { status: 'voided' })).toMatchObject({ pill: 'voided', usable: false, why: 'void' });
     expect(voucher('voucher', { status: 'expired' })).toMatchObject({ pill: 'expired', why: 'expired' });
     expect(voucher('voucher', { awaiting_sale: true })).toMatchObject({ pill: 'not-sold', usable: false, why: 'not-sold' });
+    expect(voucher('voucher', { points_below: true })).toMatchObject({ pill: 'resting', usable: false, why: 'resting' });
+    expect(voucher('voucher', { points_below: true, status: 'voided' })).toMatchObject({ why: 'void' });
     expect(voucher('pack', {})).toMatchObject({ kind: 'pack', pill: 'issued', usable: true, usesLeft: 6, usesTotal: 10 });
     expect(voucher('pack', { uses_left: 0 })).toMatchObject({ pill: 'used-up', usable: false, why: 'used-up' });
     expect(voucher('pack', { status: 'used', uses_left: 0 })).toMatchObject({ pill: 'used-up' });

@@ -47,7 +47,7 @@ export function usagesOf(book: Book, line: PostingLine): Usage[] {
   const what = inputRow(line, 'what');
   if (what === null) return [];
   const quantity = quantityOf(line);
-  const links = book.read('links').filter((link) => same(link['source_table'], what.table) && same(link['source_row'], what.row));
+  const links = book.readBy('links', 'source_row', what.row).filter((link) => same(link['source_table'], what.table));
   const out: Usage[] = [];
   const add = (itemId: unknown, each: bigint, per: unknown, action: unknown, place: unknown, to: unknown): void => {
     const amount = mul(mul(each, QTY, quantity, QTY, QTY), QTY, multiplier(line, per), QTY, QTY);
@@ -56,7 +56,7 @@ export function usagesOf(book: Book, line: PostingLine): Usage[] {
   for (const link of links) {
     const linkQty = readOr0(link['qty'], QTY);
     if (link['kind'] === 'kit') {
-      for (const kitLine of book.read('kit_lines').filter((one) => same(one['kit_id'], link['kit_id']))) {
+      for (const kitLine of book.readBy('kit_lines', 'kit_id', link['kit_id'])) {
         add(kitLine['item_id'], mul(readOr0(kitLine['qty'], QTY), QTY, linkQty, QTY, QTY), kitLine['per'], kitLine['action'], kitLine['place_id'] ?? link['place_id'], kitLine['to_place_id']);
       }
     } else if (link['item_id'] !== null && link['item_id'] !== undefined) {

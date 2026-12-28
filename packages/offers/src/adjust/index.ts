@@ -22,10 +22,10 @@ import { best } from './best.ts';
 import { offersOf, typedOf } from './candidates.ts';
 import { chooseCode, person, standing } from './conditions.ts';
 import { explained } from './explain.ts';
-import { firstRuns, wholeOf, type Line, type Miss, type Offer, type Question, type Refused, type Standing } from './standing.ts';
+import { firstRuns, wholeOf, type Line, type Miss, type Offer, type Question, type Refused, type Standing, type TypedVoucher } from './standing.ts';
 import { nameIn } from './names.ts';
 import { earned } from './refund.ts';
-import { things } from './vouchers.ts';
+import { shortOf, things, underLeast } from './vouchers.ts';
 
 /** What a typed code is refused for, where why its offer does not apply is something only staff's "why not" view says. */
 const SAID: Readonly<Partial<Record<ExplainReason, AdjustReason>>> = {
@@ -84,18 +84,31 @@ export function adjust(input: AdjustInput): AdjustOutput {
     else misses.set(offer.id, { reason: miss });
   }
 
-  // Vouchers for a thing and packs first, on the lines as they came, unit by unit.
-  const start: Standing = {
-    left: question.lines.map((line) => (line.goods ? line.amount : 0n)),
-    runs: question.lines.map((line) => {
-      const nights = input.lines[line.at]!.nights;
-      return line.goods ? firstRuns(line.amount, line.units, nights === undefined ? null : nights.map((night) => cutUnits(night.price, scale))) : [];
-    }),
-    taken: [],
+  /** The whole order worked out with these vouchers: things and packs first, on the lines as they came, unit by unit; then the offers. */
+  const worked = (vouchers: readonly TypedVoucher[]) => {
+    const start: Standing = {
+      left: question.lines.map((line) => (line.goods ? line.amount : 0n)),
+      runs: question.lines.map((line) => {
+        const nights = input.lines[line.at]!.nights;
+        return line.goods ? firstRuns(line.amount, line.units, nights === undefined ? null : nights.map((night) => cutUnits(night.price, scale))) : [];
+      }),
+      taken: [],
+    };
+    const unfit = things(question, start, vouchers);
+    return { unfit, ...best(question, start, eligible, vouchers) };
   };
-  refused.push(...things(question, start, typed.vouchers));
-
-  const { won, runs, left, staff } = best(question, start, eligible, typed.vouchers);
+  // A voucher that asks for something else to be paid for is judged on the finished order: where nothing else is left to
+  // pay, it is refused and the order worked out again without it.
+  let vouchers: readonly TypedVoucher[] = typed.vouchers;
+  let result = worked(vouchers);
+  for (let short = shortOf(question, result.won.standing, vouchers); short !== null; short = shortOf(question, result.won.standing, vouchers)) {
+    const { voucher, asked } = short;
+    refused.push(underLeast(question, voucher, asked));
+    vouchers = vouchers.filter((one) => one !== voucher);
+    result = worked(vouchers);
+  }
+  const { won, runs, left, staff } = result;
+  refused.push(...result.unfit, ...result.short);
   for (const offer of left) misses.set(offer.id, { reason: 'not-combinable' });
   if (staff !== null) refused.push(staff);
 

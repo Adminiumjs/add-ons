@@ -29,5 +29,9 @@
   "documents.worth": "Wert",
   "documents.value": "Wert",
   "documents.usesLeftSlot": "Verbleibende Einlösungen",
-  "documents.usesTotal": "Einlösungen insgesamt"
+  "documents.usesTotal": "Einlösungen insgesamt",
+  "documents.issuer": "Name unten",
+  "documents.address": "Adresse unten",
+  "documents.taxNumber": "Steuernummer unten",
+  "documents.taxName": "Wort vor der Steuernummer"
 }

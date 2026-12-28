@@ -1,0 +1,29 @@
+/**
+ * Preloaded into the contract's server: its clock starts at `CONTRACT_NOW`
+ * and runs on from there, and moves again when the contract says so (a
+ * SIGUSR2, the new moment in `CONTRACT_CLOCK_FILE`), so a month's points
+ * reach their last day in a test.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const target = Number(process.env.CONTRACT_NOW);
+if (Number.isFinite(target)) {
+  const RealDate = Date;
+  let offset = target - RealDate.now();
+  const now = () => RealDate.now() + offset;
+  const file = process.env.CONTRACT_CLOCK_FILE;
+  process.on('SIGUSR2', () => {
+    const [at, turn] = readFileSync(file, 'utf8').trim().split(' ');
+    offset = Number(at) - RealDate.now();
+    writeFileSync(`${file}.done`, turn);
+  });
+  globalThis.Date = class extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(now());
+      else super(...args);
+    }
+    static now() {
+      return now();
+    }
+  };
+}

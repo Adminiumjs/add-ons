@@ -300,12 +300,14 @@ export function money(value: unknown, locale: string, currency?: string | null):
   const [whole = '0', part = ''] = text.replace('-', '').split('.');
   const grouped = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(BigInt(whole));
   const point = new Intl.NumberFormat(locale, { minimumFractionDigits: 1 }).format(1.1).replace(/\p{Nd}/gu, '');
-  // The places after the point in the same digits as the whole part: a language that writes its own digits writes them on both sides.
-  const digits = [...new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210)].reverse();
-  const places = part.padEnd(2, '0').replace(/\d/g, (digit) => digits[Number(digit)] ?? digit);
-  const figure = `${grouped}${point}${places}`;
   const negative = text.startsWith('-');
   const known = typeof currency === 'string' && /^[A-Za-z]{3}$/.test(currency);
+  // A third database hands `18.0000`: the noughts past the currency's own places are no news.
+  const least = known ? Math.max(2, new Intl.NumberFormat('en', { style: 'currency', currency: currency as string }).resolvedOptions().minimumFractionDigits ?? 2) : 2;
+  // The places after the point in the same digits as the whole part: a language that writes its own digits writes them on both sides.
+  const digits = [...new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210)].reverse();
+  const places = part.replace(/0+$/, '').padEnd(least, '0').replace(/\d/g, (digit) => digits[Number(digit)] ?? digit);
+  const figure = `${grouped}${point}${places}`;
   let before = negative ? '\u2212' : '';
   let after = '';
   try {

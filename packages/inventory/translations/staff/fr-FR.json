@@ -34,6 +34,7 @@
   "refusal.outOfStock": "Il ne reste pas assez de stock pour annuler cette ligne",
   "refusal.outOfStockLeft": "Il ne reste que {left} {unit} de {item} dans le lot {batch} : cette ligne ne peut pas être annulée",
   "refusal.receiptOpen": "{rows, plural, one {# ligne réserve} other {# lignes réservent}} du stock : remettez-le d’abord",
+  "refusal.rowsWaiting": "Des lignes enregistrées plus tôt sont encore en cours de calcul dans le stock : {waiting}. Pour ne rien compter deux fois, il faut les attendre ; ceci n’est pas encore enregistré. Réessayez dans un instant. Si cela continue, prévenez la personne qui s’occupe d’Adminium.",
   "refusal.stock": "Le stock n’a pas pu être mis à jour. Rien n’a changé pour cette ligne. Réessayez ; si le problème persiste, prévenez la personne qui s’occupe d’Adminium.",
   "refusal.tooLarge": "Cette ligne est trop grande pour être validée en une fois. Divisez-la en lignes plus petites.",
   "receive.another": "Recevoir une autre livraison",

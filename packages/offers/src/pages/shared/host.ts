@@ -316,6 +316,7 @@ export function money(value: unknown, locale: string): string {
   const point = new Intl.NumberFormat(locale, { minimumFractionDigits: 1 }).format(1.1).replace(/\p{Nd}/gu, '');
   // The places in the language's own digits, as the whole part is: an Arabic reader is not shown ١٩ beside 00.
   const digits = new Intl.NumberFormat(locale, { useGrouping: false });
-  const places = [...part.padEnd(2, '0')].map((digit) => digits.format(Number(digit))).join('');
+  // One database hands `18.0000` where another hands `18`: the noughts past the second place are no news.
+  const places = [...part.replace(/0+$/, '').padEnd(2, '0')].map((digit) => digits.format(Number(digit))).join('');
   return `${text.startsWith('-') ? '-' : ''}${grouped}${point}${places}`;
 }

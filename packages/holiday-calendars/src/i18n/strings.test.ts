@@ -189,12 +189,17 @@ describe("all eight locales, complete", () => {
  * reading as a complete one, and they are the ones most likely to be shortened.
  */
 describe("every set's limits are stated in every language", () => {
-  const NOTE_KEYS = DAY_SETS.map((set) => set.noteKey);
-  const FROM_KEYS = DAY_SETS.map((set) => set.derivation.statedIn);
+  // The German states share one sentence each, with the state's own days and act filled in.
+  const national = DAY_SETS.filter((set) => set.place === undefined);
+  const MORE_KEYS = [...new Set(DAY_SETS.flatMap((set) => (set.more ?? []).map((more) => more.key)))];
+  const NOTE_KEYS = [...national.map((set) => set.noteKey), "addon.holiday-calendars.note.de-state" as const, ...MORE_KEYS, "addon.holiday-calendars.note.once" as const, "addon.holiday-calendars.shared.note" as const];
+  const FROM_KEYS = [...national.map((set) => set.derivation.statedIn), "addon.holiday-calendars.from.de-state" as const];
   const WHY_KEYS = ANNOUNCED_ANNUALLY.map((entry) => entry.whyKey);
 
   it("found the keys to check", () => {
     expect(NOTE_KEYS.length).toBeGreaterThanOrEqual(5);
+    expect(MORE_KEYS.length).toBe(6);
+    for (const set of DAY_SETS) expect([...NOTE_KEYS, ...FROM_KEYS]).toEqual(expect.arrayContaining([set.noteKey, set.derivation.statedIn]));
     expect(new Set(NOTE_KEYS).size).toBe(NOTE_KEYS.length);
     expect(new Set(FROM_KEYS).size).toBe(FROM_KEYS.length);
     expect(WHY_KEYS.length).toBe(3);
@@ -218,7 +223,7 @@ describe("every set's limits are stated in every language", () => {
    * Half, and not more, because it is guarding against a CLAUSE going missing
    * rather than measuring style — a translator writing tightly should never
    * have to argue with a suite. What it does catch is `note.de` shortened from
-   * "the nine national days, and ten states add more" to "the nine national
+   * "the nine national days, and every state adds more" to "the nine national
    * days", which is the failure this file's header is about.
    */
   const scaleOf = (tag: (typeof LOCALE_TAGS)[number]): number => {

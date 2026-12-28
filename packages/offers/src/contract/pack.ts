@@ -1,0 +1,61 @@
+/** What an operator uploads: a package's files as the `.tgz` npm makes of them, and the hash Adminium holds it to. */
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+export interface Bundle {
+  key: string;
+  version: string;
+  buffer: Buffer;
+  integrity: string;
+}
+
+function header(name: string, size: number): Buffer {
+  const block = Buffer.alloc(512);
+  const path = `package/${name}`;
+  if (Buffer.byteLength(path) > 100) throw new Error(`a path too long for this small tar: ${path}`);
+  block.write(path, 0);
+  block.write('0000644\0', 100);
+  block.write('0000000\0', 108);
+  block.write('0000000\0', 116);
+  block.write(`${size.toString(8).padStart(11, '0')}\0`, 124);
+  block.write('00000000000\0', 136);
+  block.write('        ', 148);
+  block.write('0', 156);
+  block.write('ustar\0', 257);
+  block.write('00', 263);
+  const sum = block.reduce((total, byte) => total + byte, 0);
+  block.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148);
+  return block;
+}
+
+export function pack(key: string, version: string, files: Readonly<Record<string, Buffer | string>>): Bundle {
+  const parts: Buffer[] = [];
+  for (const [name, content] of Object.entries(files)) {
+    const bytes = Buffer.from(content as string);
+    parts.push(header(name, bytes.length), bytes, Buffer.alloc((512 - (bytes.length % 512)) % 512));
+  }
+  const buffer = gzipSync(Buffer.concat([...parts, Buffer.alloc(1024)]));
+  return { key, version, buffer, integrity: `sha512-${createHash('sha512').update(buffer).digest('base64')}` };
+}
+
+/** An add-on's folder as its release packs it; `version` packs it as another one. */
+export function packAddOn(dir: string, version?: string): Bundle {
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<string, unknown> & { name: string; version: string; files: string[] };
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as { key: string; version: string };
+  const as = version ?? pkg.version;
+  const files: Record<string, Buffer | string> = {};
+  const add = (path: string): void => {
+    const at = join(dir, path);
+    if (!existsSync(at)) return;
+    if (statSync(at).isDirectory()) for (const name of readdirSync(at)) add(join(path, name));
+    else files[relative(dir, at)] = readFileSync(at);
+  };
+  pkg.files.forEach(add);
+  const shipped = { ...pkg, name: pkg.name.replace(/^@adminium\//, '@adminiumjs/'), version: as };
+  for (const own of ['devDependencies', 'scripts']) delete (shipped as Record<string, unknown>)[own];
+  files['package.json'] = JSON.stringify(shipped);
+  files['manifest.json'] = JSON.stringify({ ...manifest, version: as });
+  return pack(manifest.key, as, files);
+}

@@ -36,6 +36,7 @@ import {
   YEARS,
   daySetFor,
   expandSet,
+  isSeeded,
   weekendNoteKey,
 } from "./daysets.ts";
 import { strings } from "./i18n/strings.ts";
@@ -59,10 +60,13 @@ describe("the pack is a pack at all", () => {
     for (const entry of ANNOUNCED_ANNUALLY) expect(entry.country).toMatch(/^[A-Z]{2}$/);
   });
 
-  it("keeps a region key lower-case and hyphenated, or absent", () => {
+  it("keeps a region key lower-case and hyphenated, or the name of a German state as it is written", () => {
     for (const set of DAY_SETS) {
       if (set.region === undefined) continue;
-      expect(set.region, `${set.country}`).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      if (set.country === "DE") expect(set.region).toBe(set.place);
+      else expect(set.region, `${set.country}`).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      // The table holds forty characters, and an app may show the key itself.
+      expect(set.region.length).toBeLessThanOrEqual(40);
     }
   });
 
@@ -158,7 +162,7 @@ describe("every set expands cleanly, for every year the pack offers", () => {
 
   it.each(CASES)("$id lands every day on a real date inside the year", ({ set, year }) => {
     const days = expandSet(set, year);
-    expect(days.length).toBe(set.days.length);
+    expect(days.length).toBe(set.days.filter((day) => day.only === undefined || day.only === year).length);
     for (const day of days) {
       expect(epochDayOf(day.date), `${day.name} → ${day.date}`).not.toBeNull();
       expect(day.date.slice(0, 4), `${day.name} left ${year}`).toBe(String(year));
@@ -259,7 +263,7 @@ describe("the anchors: dates a reader can check against a calendar", () => {
     expect(dayNamed("CZ", undefined, 2026, "Velikonoční pondělí")).toBe("2026-04-06");
     expect(dayNamed("CZ", undefined, 2026, "Den slovanských věrozvěstů Cyrila a Metoděje")).toBe("2026-07-05");
     expect(dayNamed("CZ", undefined, 2026, "Den upálení mistra Jana Husa")).toBe("2026-07-06");
-    expect(dayNamed("CZ", undefined, 2026, "Den boje za svobodu a demokracii")).toBe("2026-11-17");
+    expect(dayNamed("CZ", undefined, 2026, "Den boje za svobodu a demokracii a Mezinárodní den studentstva")).toBe("2026-11-17");
     expect(dayNamed("CZ", undefined, 2026, "Štědrý den")).toBe("2026-12-24");
   });
 
@@ -430,5 +434,114 @@ describe("the anchors: dates a reader can check against a calendar", () => {
       MUST_BE.some(([name]) => name === day.name),
     );
     expect(covered.length).toBeGreaterThan(17);
+  });
+});
+
+/**
+ * THE GERMAN STATES, AGAINST THEIR OWN ACTS.
+ *
+ * Each line is what one state adds to the national nine, read at that state's
+ * own law portal or ministry and written here as 2026 dates by hand, so an
+ * edit to the shared days in `daysets.ts` cannot carry this table with it.
+ */
+describe("the German states", () => {
+  const NINE = ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-25", "2026-10-03", "2026-12-25", "2026-12-26"];
+  const ADDS: Record<string, readonly string[]> = {
+    "Baden-Württemberg": ["2026-01-06", "2026-06-04", "2026-11-01"],
+    Bayern: ["2026-01-06", "2026-06-04", "2026-11-01"],
+    "Bayern mit Mariä Himmelfahrt": ["2026-01-06", "2026-06-04", "2026-08-15", "2026-11-01"],
+    Augsburg: ["2026-01-06", "2026-06-04", "2026-08-08", "2026-08-15", "2026-11-01"],
+    Berlin: ["2026-03-08"],
+    Brandenburg: ["2026-04-05", "2026-05-24", "2026-10-31"],
+    Bremen: ["2026-10-31"],
+    Hamburg: ["2026-10-31"],
+    Hessen: ["2026-06-04"],
+    "Mecklenburg-Vorpommern": ["2026-03-08", "2026-10-31"],
+    Niedersachsen: ["2026-10-31"],
+    "Nordrhein-Westfalen": ["2026-06-04", "2026-11-01"],
+    "Rheinland-Pfalz": ["2026-06-04", "2026-11-01"],
+    Saarland: ["2026-06-04", "2026-08-15", "2026-11-01"],
+    Sachsen: ["2026-10-31", "2026-11-18"],
+    "Sachsen mit Fronleichnam": ["2026-06-04", "2026-10-31", "2026-11-18"],
+    "Sachsen-Anhalt": ["2026-01-06", "2026-10-31"],
+    "Schleswig-Holstein": ["2026-10-31"],
+    Thüringen: ["2026-09-20", "2026-10-31"],
+    "Thüringen mit Fronleichnam": ["2026-06-04", "2026-09-20", "2026-10-31"],
+  };
+  const states = DAY_SETS.filter((set) => set.country === "DE" && set.region !== undefined);
+  const datesOf = (region: string | undefined, year: number) => expandSet(daySetFor("DE", region)!, year).map((day) => day.date);
+
+  it("are all sixteen, and the four parts that differ inside one", () => {
+    expect(states.map((set) => set.region)).toEqual(Object.keys(ADDS));
+    expect(states).toHaveLength(16 + 4);
+    expect(datesOf(undefined, 2026)).toEqual(NINE);
+  });
+
+  it.each(Object.entries(ADDS))("%s adds its own days to the nine", (region, adds) => {
+    expect(datesOf(region, 2026)).toEqual([...NINE, ...adds].sort());
+  });
+
+  it("names a day as the state's own act does, and says in the note what it adds", () => {
+    const named = (region: string, date: string) => expandSet(daySetFor("DE", region)!, 2026).find((day) => day.date === date)?.name;
+    expect(named("Baden-Württemberg", "2026-01-06")).toBe("Erscheinungsfest");
+    expect(named("Bayern", "2026-01-06")).toBe("Heilige Drei Könige");
+    expect(named("Sachsen", "2026-10-31")).toBe("Reformationsfest");
+    expect(named("Hamburg", "2026-10-31")).toBe("Reformationstag");
+    expect(daySetFor("DE", "Sachsen")!.noteParams).toEqual({ days: "Reformationsfest, Buß- und Bettag" });
+  });
+
+  it("puts Buß- und Bettag on the Wednesday before 23 November, whatever weekday the 23rd is", () => {
+    const day = (year: number) => expandSet(daySetFor("DE", "Sachsen")!, year).find((one) => one.name === "Buß- und Bettag")!.date;
+    // 2022 is the year the 23rd is a Wednesday itself: the day is a week before it.
+    expect([2022, 2023, 2024, 2025, 2026, 2027, 2028].map(day)).toEqual(["2022-11-16", "2023-11-22", "2024-11-20", "2025-11-19", "2026-11-18", "2027-11-17", "2028-11-22"]);
+  });
+
+  it("gives Berlin 17 June in 2028 and in no other year", () => {
+    expect(datesOf("Berlin", 2028)).toContain("2028-06-17");
+    for (const year of [2026, 2027]) expect(datesOf("Berlin", year)).not.toContain(`${String(year)}-06-17`);
+  });
+
+  it("points a state with a part to the other set, and each names one that is there", () => {
+    const others = states.flatMap((set) => (set.more ?? []).flatMap((more) => (more.params?.["other"] === undefined ? [] : [[set.region, more.params["other"]]])));
+    expect(others).toEqual([
+      ["Bayern", "Bayern mit Mariä Himmelfahrt"],
+      ["Bayern mit Mariä Himmelfahrt", "Bayern"],
+      ["Sachsen", "Sachsen mit Fronleichnam"],
+      ["Sachsen mit Fronleichnam", "Sachsen"],
+      ["Thüringen", "Thüringen mit Fronleichnam"],
+      ["Thüringen mit Fronleichnam", "Thüringen"],
+    ]);
+    for (const [, other] of others) expect(daySetFor("DE", other)).toBeDefined();
+  });
+
+  it("are in no app's list until a shop adds its own", () => {
+    expect(DAY_SETS.filter((set) => !isSeeded(set))).toEqual(states);
+  });
+});
+
+/** 2028, each country against the list or the act its state publishes. */
+describe("2028", () => {
+  const dates = (country: string, region?: string) => expandSet(daySetFor(country, region)!, 2028).map((day) => day.date);
+
+  it("England and Wales as GOV.UK lists it, New Year's Day moved to the Monday", () => {
+    expect(expandSet(daySetFor("GB", "england-and-wales")!, 2028)).toEqual([
+      { date: "2028-01-03", name: "New Year's Day (substitute day)" },
+      { date: "2028-04-14", name: "Good Friday" },
+      { date: "2028-04-17", name: "Easter Monday" },
+      { date: "2028-05-01", name: "Early May bank holiday" },
+      { date: "2028-05-29", name: "Spring bank holiday" },
+      { date: "2028-08-28", name: "Summer bank holiday" },
+      { date: "2028-12-25", name: "Christmas Day" },
+      { date: "2028-12-26", name: "Boxing Day" },
+    ]);
+  });
+
+  it("the other countries", () => {
+    expect(dates("US")).toEqual(["2028-01-01", "2028-01-17", "2028-02-21", "2028-05-29", "2028-06-19", "2028-07-04", "2028-09-04", "2028-10-09", "2028-11-11", "2028-11-23", "2028-12-25"]);
+    expect(dates("DE")).toEqual(["2028-01-01", "2028-04-14", "2028-04-17", "2028-05-01", "2028-05-25", "2028-06-05", "2028-10-03", "2028-12-25", "2028-12-26"]);
+    expect(dates("FR")).toEqual(["2028-01-01", "2028-04-17", "2028-05-01", "2028-05-08", "2028-05-25", "2028-06-05", "2028-07-14", "2028-08-15", "2028-11-01", "2028-11-11", "2028-12-25"]);
+    expect(dates("CZ")).toContain("2028-04-14");
+    expect(dates("DK")).toEqual(["2028-01-01", "2028-04-13", "2028-04-14", "2028-04-16", "2028-04-17", "2028-05-25", "2028-06-04", "2028-06-05", "2028-12-25", "2028-12-26"]);
+    expect(dates("DE", "Hessen")).toContain("2028-06-15");
   });
 });

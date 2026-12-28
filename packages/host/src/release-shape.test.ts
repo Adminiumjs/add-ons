@@ -42,7 +42,7 @@ const FILES_FIELD = ['dist', 'manifest.json', 'TRADEMARKS.md', 'README.md', 'LIC
  * Packages that are deliberately never published: TypeScript sources the
  * add-ons build against, never something an add-on ships.
  */
-const NEVER_PUBLISHED = ['calendar-console', 'host', 'host-kit', 'shipping-kit'];
+const NEVER_PUBLISHED = ['books-console', 'calendar-console', 'host', 'host-kit', 'shipping-kit'];
 
 interface AddOn {
   dir: string;
@@ -114,10 +114,20 @@ describe('release shape: discovery', () => {
       'payments-square',
       // Bank debits, the third pay service: held back until it is proved on a real sandbox account (below).
       'payments-gocardless',
+      // Files a tax adviser reads in: the first that provides `accounting-file@1`.
+      'accounting-datev',
+      // The first that provides `accounting-provider@1`: held back until it is proved with the real service (below).
+      'accounting-xero',
+      // The second service for the books, held back for the same reason.
+      'accounting-quickbooks',
       'personalizer',
       'shipping-dhl',
       // The second carrier: a real one, on the shop's own account, with no demo.
       'shipping-shippo',
+      // The hours of people at work.
+      'staff-rota',
+      // Rounds for a business's own vans.
+      'deliveries',
     ].sort());
   });
 
@@ -141,7 +151,7 @@ describe('release shape: discovery', () => {
 describe('release shape: what a release leaves out', () => {
   it('names every add-on held back, with why, and no other', () => {
     const held = found.flatMap((addOn) => (heldBack(addOn.pkg) === null ? [] : [addOn.name]));
-    expect(held).toEqual(['payments-gocardless']);
+    expect(held).toEqual(['accounting-quickbooks', 'accounting-xero']);
   });
 
   it('refuses one held back without a reason, or not private', () => {

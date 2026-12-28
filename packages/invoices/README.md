@@ -50,6 +50,12 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
 - `invoices/quote@1` — a document (sent, accepted, declined, withdrawn) and its
   lines.
 
+Each invoice shape also says what the books need to know (`books`, Adminium
+0.4.22): which invoices are issued and which are void, their net, tax and rate
+(per line in `@3`), what was paid, how and when, what was given back of it, and
+the credit notes. With an accounting add-on, invoices of an app built on a shape
+can then go to the books, once somebody switches that on. Nothing goes by itself.
+
 On a table built on a shape, Adminium keeps the rules the shape declares: the
 numbers run without gaps per series (`INV-`, `REC-`, and the quote series), each
 line's amount, the tax and the total are worked out in the currency's own
@@ -89,6 +95,44 @@ own — a practice's payments, a till's tickets — rather than on a shape.
   $50.00", "Card $167.00") in place of the one row for what was received, and
   the foot thanks the customer for what they come to. A receipt that maps
   neither draws exactly as before.
+
+## The foot of an invoice, and what an issued invoice keeps
+
+What an invoice asks for follows what is still open on it:
+
+- **Nothing paid:** how to pay, the number to quote, and the pay link while
+  there is one.
+- **Paid in part:** the same, with what is left as its first line ("Still to
+  pay: €518.80").
+- **Paid:** no "How to pay". In its place the day of the last payment and each
+  way it was paid ("Paid on Jul 24, 2026", "Card · Bank transfer"). A payment
+  that does not say how leaves the way out; with no day known it says "Paid in
+  full".
+- **Nothing to pay:** a total of 0.00, or an invoice settled without a payment,
+  has neither. So has a cancelled invoice, whose foot says when it was
+  cancelled, and a credit note, which nobody owes.
+- **A statement** says how to pay while its balance is above zero, and not when
+  nothing is open or more was paid than owed.
+
+The stored `balance` decides, else the total less the payments that are not
+voided. The status an app stores is asked only where an invoice maps no figure
+of what was paid.
+
+**A file once drawn never changes.** What was mailed, printed or downloaded
+stays the file it was, also after an update of this add-on, and an invoice
+nothing has happened to is handed out from that same file. Drawn anew is only
+an invoice whose own record changed, a payment, a credit note or a
+cancellation, or whose language, paper or settings are others than before.
+Then:
+
+- as it was issued: its number, its days, whom it is for, its lines, its tax
+  and its totals, all read from the invoice's own row, which is locked once it
+  is sent;
+- as it stands today: the payments, what is open, the foot described above, the
+  credit notes, the mark of a cancelled invoice, and the business's letterhead,
+  payment details and footer from Settings.
+
+The mail that carries an invoice carries the file drawn as it is sent.
 
 ## Lines with a day, lines with choices, and invoices over several days
 

@@ -11,7 +11,8 @@
  *   the payment's own events: one that was confirmed first is money that came
  *   and went back. That, and a payer's bank taking a debit back, are told as a
  *   dispute that was LOST: the one way the contract has for money returned
- *   after it was paid.
+ *   after it was paid. A debit that failed that late can be asked for again in
+ *   GoCardless; when that is paid, the dispute was WON after all.
  */
 
 import { providerError, type PaymentDispute, type PaymentEvent, type PaymentEventKind, type ProviderError, type SubscriptionEvent, type SubscriptionEventKind } from '@adminium/add-on-host/contracts';
@@ -74,26 +75,44 @@ async function paymentFor(client: GocardlessClient, event: Json, linked: Json | 
   return isError(read) && read.code === 'NOT_FOUND' ? null : read;
 }
 
-/** Whether a payment had been confirmed before this event: a failure after that is money taken back. */
-async function wasConfirmed(client: GocardlessClient, ref: string, before: number): Promise<boolean | ProviderError> {
+/** What happened to a payment up to an event, oldest first. */
+async function storyOf(client: GocardlessClient, ref: string, until: number): Promise<{ action: string | null; at: number }[] | ProviderError> {
   const events = await client.all(PATHS.events, 'events', { payment: ref }, 2);
   if (isError(events)) return events;
-  return events.some((one) => (one['action'] === 'confirmed' || one['action'] === 'paid_out') && (momentOf(one['created_at']) ?? Infinity) <= before);
+  return events
+    .map((one) => ({ action: text(one['action']), at: momentOf(one['created_at']) ?? Infinity }))
+    .filter((one) => one.at <= until)
+    .reverse();
 }
+const wasPaid = (one: { action: string | null }): boolean => one.action === 'confirmed' || one.action === 'paid_out';
 
 /** Whether an event is news of money that was paid and went back, or came again; null when it is not. */
 async function returned(client: GocardlessClient, told: Told, event: Json, payment: Json | null): Promise<PaymentDispute | null | ProviderError> {
-  const status = told.type === 'payments.charged_back' ? 'lost' : told.type === 'payments.chargeback_cancelled' ? 'won' : told.type === 'payments.failed' ? 'late' : null;
+  const status = told.type === 'payments.charged_back' ? 'lost' : told.type === 'payments.chargeback_cancelled' ? 'won' : told.type === 'payments.failed' ? 'late' : told.type === 'payments.confirmed' ? 'again' : null;
   if (status === null) return null;
-  if (status === 'late') {
+  let openedAt = told.at;
+  if (status !== 'lost') {
     const ref = linkOf(event, 'payment');
-    const confirmed = ref === null ? false : await wasConfirmed(client, ref, told.at);
-    if (isError(confirmed)) return confirmed;
-    if (!confirmed) return null;
+    if (ref === null) return null;
+    if (status === 'again') {
+      // Every debit is confirmed, and hardly any was asked for twice: one list says which.
+      const twice = await client.retried(ref);
+      if (twice !== true) return twice === false ? null : twice;
+    }
+    const story = await storyOf(client, ref, told.at);
+    if (isError(story)) return story;
+    if (status === 'late') {
+      if (!story.some(wasPaid)) return null;
+    } else {
+      // It is about the dispute told when the money went back, and starts when that did.
+      const back = story.filter((one, at) => (one.action === 'failed' || one.action === 'charged_back') && story.slice(0, at).some(wasPaid)).at(-1);
+      if (back !== undefined) openedAt = back.at;
+      else if (status === 'again') return null;
+    }
   }
   const minor = readMinor(payment?.['amount']);
   const currency = text(payment?.['currency'])?.toUpperCase() ?? null;
-  return { status: status === 'won' ? 'won' : 'lost', amount: minor === null || currency === null ? null : decimalOf(minor), currency: minor === null ? null : currency, openedAt: told.at };
+  return { status: status === 'won' || status === 'again' ? 'won' : 'lost', amount: minor === null || currency === null ? null : decimalOf(minor), currency: minor === null ? null : currency, openedAt };
 }
 
 export async function paymentNews(client: GocardlessClient, event: Json, linked: Json | null): Promise<PaymentEvent | ProviderError> {

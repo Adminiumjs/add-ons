@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "payments-gocardless",
   "name": "Bank debit payments",
-  "version": "1.0.56",
+  "version": "1.0.61",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -16,7 +16,7 @@
   },
   "categories": ["payments"],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.13",
+    "minAdminiumVersion": "0.4.14",
     "requires": ["outbound-http"]
   },
   "capabilities": ["outbound-http"],

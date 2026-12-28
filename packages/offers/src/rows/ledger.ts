@@ -44,12 +44,18 @@ export function amountText(units: bigint, scale: number): string {
   return `${whole!}.${fraction.padEnd(2, '0')}`;
 }
 
+/** A line of an action that asks for a proof, as Adminium 0.4.17 hands it over: `known` where whoever saves reads the person's details anyway. The contract's published types do not name it yet. */
+export type ProofLine = PostingLine & { known?: true };
+/** What was found of each proof that was looked at: a right one is no try, whatever is refused after. Not in the published types yet either. */
+export type ProvedOutput = PostingOutput & { proofs?: { line: string; right: boolean }[] };
+
 /** The answer of one call, as it is built. */
 export class Answer {
   readonly rows: PlannedRow[] = [];
   readonly decides: NonNullable<PostingOutput['decides']> = [];
   readonly refusals: NonNullable<PostingOutput['refusals']> = [];
   readonly notes: NonNullable<PostingOutput['notes']> = [];
+  readonly proofs: NonNullable<ProvedOutput['proofs']> = [];
 
   /** `label` names the row for the rest of this answer: a later row points at it with `{ '@row': label }` in a link. */
   insert(table: string, line: string, values: Record<string, Scalar | { '@row': string }>, label?: string): void {
@@ -75,14 +81,19 @@ export class Answer {
   note(line: string, note: PostingNote): void {
     this.notes.push({ line, note });
   }
+  /** Said whenever a proof was looked at, and before any reason to refuse: Adminium counts the wrong ones. */
+  proved(line: string, right: boolean): void {
+    this.proofs.push({ line, right });
+  }
   /** As the contract carries it: a list that is empty is left out. */
-  out(phase: PostingInput['phase']): PostingOutput {
+  out(phase: PostingInput['phase']): ProvedOutput {
     return {
       rows: this.rows,
       ...(this.decides.length === 0 ? {} : { decides: this.decides }),
       // A reverse refuses nothing: what was written is always given back.
       ...(this.refusals.length === 0 || phase === 'reverse' ? {} : { refusals: this.refusals }),
       ...(this.notes.length === 0 ? {} : { notes: this.notes }),
+      ...(this.proofs.length === 0 ? {} : { proofs: this.proofs }),
     };
   }
 }

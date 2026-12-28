@@ -16,6 +16,8 @@ Nothing is fetched from anywhere and no account is needed.
 - **Gift cards and store credit**, with every row that put value on one or
   took it off. A card never goes below nothing.
 - **What was applied** to each order line, as it read at that moment.
+- **Points**, if you switch them on: members, what their orders earned them, the
+  rewards they swap points for, levels, and the month each point ends in.
 
 ## How your tables use it
 
@@ -235,17 +237,126 @@ offer limited to that group is a member price.
   it or takes it away. Staff take anyone out by deleting their row.
 - A group's `members` counts only those in it now.
 
+## Points
+
+Off until a manager writes the terms members say yes to and switches it on. An
+order gives points by its money or by itself (a stamp card). Points are swapped
+for a reward: money off, or a thing. A reward is an ordinary voucher in the
+member's name, so everything that takes a voucher takes it. Points end with a
+month, 36 months after they were earned unless you set another figure, and a
+mail goes a month before.
+
+**An app takes part with postings on its own rows**, into the ledger `points`:
+
+- `points-earn`, from the order. **Post** when it is finished, **reverse** when
+  that is undone. `base` is what counts (goods after discounts), `member` a link
+  to `points_members` or `email` the address. The column behind `email` needs
+  `normalize: "email"`: an address is compared as it is stored. Nobody becomes a
+  member by an order. **`base` must stand still once the order is finished**: a
+  column a posting reads cannot change while the posting stands. Never give it a
+  figure that a later refund lowers; the refund has a posting of its own:
+- `points-return`, from the refund row, with `order`, `amount`, `order_base` and
+  `order_total` (what the order came to, without gift cards sold on it).
+- `points-join`, `points-swap` (`kind`: `swap` or `undo`) and `points-close`
+  (`kind`: `leave`), from a row of the app's own where a guest asks for it. A swap
+  by a member's link needs `proof`: their address, or the last three digits of
+  their mobile. Adminium counts the wrong ones: after ten for one member in a day,
+  or twenty by one person in an hour, a swap is refused with `too-many-tries` and
+  `retryAfterSeconds`, so an app needs words for that. A right one costs nothing.
+  Whoever reads the member's details anyway is asked for no proof, and lets the
+  others try again from the member's page. An app's role reads `points_members` and `points_rewards` through
+  its grants and never writes `points_actions`, which is for this add-on's own
+  screens. `points-join` also takes over a balance from before (`kept`, `ever`).
+
+**What an app's own pages show** comes from Offers itself, on the app's key:
+`settings` answers one row while points are on or ending (the name, by money or
+by order, how many, from which sum, after how many months they end, how many
+days before that somebody is told, and the terms), and none while they are off.
+Somebody can join while `points_state` is `on` and `points_terms_version` is
+filled. It has been there since 1.0.60: on an install that switched Offers on
+before, whoever updates has to allow the new read, so an app that keeps a copy
+of the row keeps it as its second answer.
+
+**What a refund does.** The points of an order are always the rate on what is
+still paid of it. Where they are spent already, rewards nobody used are undone,
+the newest first. What is still missing leaves the member below nothing: the
+next orders fill it, and nobody is asked for money. While a member is below
+nothing, a reward they still hold rests (`vouchers.points_below`) and works
+again once the points are there.
+
+Points that had already ended unused are gone, and a refund does not ask for
+them. A refund also never gives points.
+
+**No sale fails because of points.** A member has at most 2,000,000,000 points.
+An order that would give more gives what fits, and is finished like any other.
+By hand, or by joining two members, more than that is refused.
+
+**A refund made at the payment provider**, and not in Adminium, makes no row, so
+its points stay until a manager takes them back by hand. By hand nobody is put
+below nothing.
+
+**Leaving** ends all points and takes the name, the address and the mobile off
+the member and off what they asked for. Rewards they have already stay theirs,
+unless they leave below nothing.
+
+**Two members who are one person** are joined by a manager. Points, months and
+rewards nobody used yet move to the one who stays. The other row stays as a sign:
+its `state` is `left`, `merged_into` names the one who stays, and it keeps its
+address, so orders still open and orders under the old address give their points
+to the one who stays. An app that finds a member by an address follows
+`merged_into`. A member others were joined into always has to be the one who
+stays.
+
+**Somebody asks to be erased.** Erasing an address on Adminium's privacy page
+takes the name, the address and the mobile off the member with that address, off
+their months, their groups, their rewards from points and the mails that wait.
+The sums stay and are nobody's. The address of somebody who was joined into
+another member is erased by itself. Three things to know:
+
+- A member known by a mobile alone is found, handed their data and erased by it.
+  Where there is an address too, the mobile takes the mobile off, and the address
+  the rest.
+- Two people joined into one member have a row each, and each is told of their own
+  only.
+- What an app keeps of its own about joining or swapping is that app's to declare.
+
+A level is reached by the points ever earned, less what refunds took back, and
+can put its members in a group: that makes it a member price (above).
+
+**A member's own page.** An app that signs its customers in by mail can show them
+their points and let them act for themselves, on its own key and with nothing to
+build in the app's tables. The owner of the shop is asked before that opens.
+
+- `points_actions` takes `kind` (`join`, `swap`, `undo`, `leave`), `reward_id` for
+  a swap, `voucher_id` for an undo, `name` and `language` for joining, and
+  `client_key`, which is asked for: make a UUID for each press and send the same
+  one again when no answer came, and the press counts once. The row keeps no address,
+  so the second answer is a refusal where the first one went through: read the
+  balance again before you tell anybody it failed. Adminium writes the proved address
+  itself, so there is no `proof` here. Twenty a day for one person. Whatever is
+  refused is answered with `PUBLIC_CARD_REFUSED` and no reason: compare the
+  balance with the reward's points before you offer it.
+- `points_members`, `points_lots` and `points_entries` answer with the person's own
+  balance, months and history. `points_rewards` (those on offer) and
+  `points_levels` answer anybody. Show a reward whose `app` is empty or yours.
+- Somebody who was joined into another member goes on acting by the address they
+  prove; the balance is read under the address of the one who stays.
+
 ## What a signed-in customer holds
 
 Two reads on the app's key, for a verified session: the packs and vouchers held
 in the address it proved, and the gift cards sent to it. Each shows a name, what
 is left, the last day and the code's last four characters, and never a code. A
 pack also names the line it was sold on (`sale_table`, `sale_row`), so an app
-can show it beside its own purchase, and `uses_left` is empty until its first
+can show it beside its own purchase, `points_spent` says that a voucher came from
+points and can be undone, and `uses_left` is empty until its first
 use: read `uses_total` then. A card dated for a later day is neither listed nor spent online before that day.
 
 To spend one, the page sends `held:<id>` where a code goes. Adminium finds a
 voucher only if it has a holder, and Offers then holds it to the proved customer.
+Staff who read the voucher may also name one from points that has no holder,
+because its member gave a mobile and no address; any other voucher without a
+holder is found by its code alone.
 It finds a card only if the host's `lookup` names `held: "recipient_email"` and
 that column holds the address the session proved. Anybody else is answered as
 for a code nobody knows.
@@ -265,26 +376,51 @@ as text, so the same input always gives the same answer.
 
 ## The screens
 
-An Overview and twelve lists come from the manifest. Four screens are code,
+An Overview and twelve lists come from the manifest. Six screens are code,
 each its own file under `dist/pages/`: **Discounts** (make one and try it on
 a sample order), **Issue** (a card, a voucher, a batch of codes or of printed
 cards, and a printed card activated when it is sold), **Look up** (scan or
 type a code, or an email address for credit) and **Offer rules** (say which of
-your own tables takes discounts, takes a card, sells one). Their words are in
+your own tables takes discounts, takes a card, sells one),
+**Points** (how they are earned, rewards, levels, terms) and **Members** (find
+one, take one in, swap, undo, join two that are one person). Their words are in
 `src/pages/strings/`, in eight languages; `node scripts/page-strings.mjs`
 rewrites the English file from the screens' own source.
 
 ## Mail, print and the balance door
 
-Seven emails: a gift card, credit, a voucher with a name on it, a reminder
+Ten emails: a gift card, credit, a voucher with a name on it, a reminder
 before a card's last day, a word to a card's recipient when the shop
-cancels it with its sale, and two about a pack (below). A card dated for a day is sent that morning. A card
+cancels it with its sale, two about a pack (below), and three about points: the
+welcome with the terms, points that end in a month, and a reward taken at the
+counter. A card dated for a day is sent that morning. A card
 sold online is told to be typed at checkout; one sold at a till, shown at the
 counter. A card
 and a voucher are drawn by `dist/documents.js` (`document-render@1`), on a
 page or on receipt paper, with the code in fours and as a QR picture; printed
 cards of a batch, ten to a sheet of A4. The code is in the print and is kept
 nowhere else.
+
+**Who issues it** stands at the foot of a card, of a voucher and of every mail:
+your address and your tax number with the word before it, as you type them in
+Settings (`address_lines`, `tax_name`, `tax_number`): "VAT ID" and
+"DE123456789". The number has a field of its own so that it stays in order
+behind Arabic words. Empty is empty, on paper and in the mail. On paper the
+name your mails are signed with comes first, where it is not the name at the
+head. The cards of a sheet have no room for it. A mail whose words you changed
+yourself keeps your foot.
+
+The paper gets them from whoever prints. Offers' own screens hand them over;
+an app that prints a card or a voucher itself sends `issuer`, `address`,
+`taxName` and `taxNumber` as the print's `values`, each only when there is one.
+
+**An app that knows the business may fill them in, once.** It reads the row of
+`offers/settings`, and only when `address_lines`, `tax_name`, `tax_number` and
+`foot_from` are all empty does it write the four in one save, `foot_from` being its own
+key, with `seen` saying that the four were empty. Where somebody was faster
+Adminium answers 409 and the app leaves it. `foot_from` stays, so what the owner
+changes or empties afterwards is never filled in again. An app showing its
+sample hands over nothing, and Offers' own sample leaves the four empty.
 
 **Two mails about a pack**, to whoever holds it, each off until you switch it
 on in Settings: that it is running low (at two uses left, or your own number),

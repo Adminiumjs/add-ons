@@ -64,14 +64,15 @@ const CASES: [string, string, DocumentSubject][] = [
 
 /** One digest per fixture, over every drawing of it — taken from release 1.0.5. */
 const DIGESTS: Readonly<Record<string, string>> = {
-  'invoice': '4fb6eaa0c0a9d94dc6c582bf67c4ea8fff192e35196b0bb01e646ff168cf8584',
+  // Moved once, on purpose, with `invoice-inr`: both are paid in part, and the foot now says what is left above how to pay. Nothing above the foot moved.
+  'invoice': '1e064bd1ab5134b62059dd1203bdc35fb522c24610849d3fbc424e6c45509060',
   'invoice-void': '8ecb957c5e93277310753a35ce7974975463f13e8f53d46ce4688789b3138e2f',
   'invoice-jpy': '11870c86368eb434752bb20968ea21ae71f325d41aedee32f3d77812ba85e303',
-  'invoice-inr': 'a04b9b8d9d23ae777e3fc9ebeca261101eba96e3e108e10638fbbe072d4e25c3',
+  'invoice-inr': 'e0fc7db4b02290ddcc2cfbe824b4c66acfc06746904cbbb924501f1828acfd7f',
   'invoice-hand': '86b6c80eabaefefb6da3f7cb16682aa27d1811cc4dae793cfc305f7f8a511daf',
-  // Moved once, on purpose: a German correcting credit note says "Rechnungskorrektur" (plan 92 D-INV-1); every other drawing is as 1.0.5 drew it.
-  'credit-note': 'c4d9f32cfe000b0626e42391854b0decfdedca07955eb0c3ce930dcff0dac273',
-  'credit-note-hand': 'aad9568c6bc0fbd97f721e93fd84455df54eeb6b9b238a2db417a61c964cadaf',
+  // Moved twice, on purpose: a German correcting credit note says "Rechnungskorrektur"; and no credit note says how to pay, which nobody owes.
+  'credit-note': '10d78243b90dc13a82a2a11b48095ff87753c93154b7c730303135ffa75ae65a',
+  'credit-note-hand': '2d8b4cae5cce11fa87782aa7e58e2083f0905fdb8e2091300adafae3e3d80360',
   'receipt-payment': 'e5211f3afb469944f9d594cd0d1e978cb57304387e9273e08c534614ca5919b9',
   'receipt-void': '5aebb343f064ef7bd6a94b052bf22b1e4e21204b2c115ee2df8fb2fe36836dbd',
   'statement': '9f03077bc33e1c5509f92313b97287afad973697487c39b569d6c659b74ee5e8',

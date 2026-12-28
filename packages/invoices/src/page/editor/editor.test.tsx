@@ -22,7 +22,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import InvoicesAddOnPage from '../index.js';
 
 /** Where the host mounts this page; the engine's `/invoices` is gone. */
-const HOST_PATH = '/add-ons/invoices/documents';
+const HOST_PATH = '/add-ons/invoices/invoices';
 import { jsonResponse, mountPage } from '../testing/harness.js';
 import type { InvoiceDetail, InvoicePutBody } from '../api.js';
 import { emptyBody, type InvoiceBody } from '../model/envelope.js';
@@ -155,7 +155,7 @@ async function renderEditor(doc: InvoiceDetail = detail()) {
   const stub = stubFetch(doc);
   const { queryClient, router } = mountPage(
     <InvoicesAddOnPage />,
-    `/add-ons/invoices/documents/${doc.id}`,
+    `/add-ons/invoices/invoices/${doc.id}`,
   );
   await screen.findByTestId('invoices-editor-header');
   return { ...stub, queryClient, router, user: userEvent.setup() };

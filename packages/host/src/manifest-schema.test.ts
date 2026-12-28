@@ -54,7 +54,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { satisfiesSemverRange, validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
@@ -131,9 +131,15 @@ function manifests(): { pkg: string; manifest: unknown }[] {
     }));
 }
 
+/** The validator of an add-on: the copy in its own folder when it names a newer release than this one, else this package's. */
+async function validatorOf(pkg: string): Promise<typeof validateManifest> {
+  const at = createRequire(join(PACKAGES, pkg, 'package.json')).resolve('@adminiumjs/manifest');
+  return ((await import(pathToFileURL(at).href)) as { validateManifest: typeof validateManifest }).validateManifest;
+}
+
 describe('the manifests pass @adminiumjs/manifest itself', () => {
-  it.each(manifests())('$pkg validates against the frozen v1 schema', ({ manifest }) => {
-    const result = validateManifest(manifest);
+  it.each(manifests())('$pkg validates against the frozen v1 schema', async ({ pkg, manifest }) => {
+    const result = (await validatorOf(pkg))(manifest);
     const floor = (manifest as { compatibility?: { minAdminiumVersion?: string } }).compatibility?.minAdminiumVersion;
     expect(issuesOf(result), whyRejected(result, 'the real validator rejects this manifest', floor)).toEqual(
       [],
@@ -508,6 +514,22 @@ const HOST_ROOTS: readonly { name: string; root: string }[] = [
     root:
       process.env.ADMINIUM_FITNESS_STUDIO ??
       fileURLToPath(new URL('../../../../fitness-studio', import.meta.url)),
+  },
+  /*
+   * Tours (`tours`) and Clubs (`clubs`) link their closures to Holiday
+   * Calendars' rows from their first release. Neither mounts add-on slots.
+   */
+  {
+    name: 'tours',
+    root:
+      process.env.ADMINIUM_TOURS ??
+      fileURLToPath(new URL('../../../../tours', import.meta.url)),
+  },
+  {
+    name: 'clubs-associations',
+    root:
+      process.env.ADMINIUM_CLUBS_ASSOCIATIONS ??
+      fileURLToPath(new URL('../../../../clubs-associations', import.meta.url)),
   },
 ];
 

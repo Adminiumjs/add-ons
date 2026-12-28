@@ -12,6 +12,7 @@ import { validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
+import { asReleased } from './testing/released.ts';
 
 interface Kind {
   id: string;
@@ -70,7 +71,7 @@ describe('the look-up', () => {
         rows: 'redemptions by voucher_id: at, state, amount, uses, source_label',
       },
       voucher: {
-        show: ['code_last4', 'worth', 'value', 'what', 'units', 'public_name', 'status', 'expires_on', 'holder_name', 'sold', 'awaiting_sale', 'batch_id'],
+        show: ['code_last4', 'worth', 'value', 'what', 'units', 'public_name', 'status', 'expires_on', 'holder_name', 'sold', 'awaiting_sale', 'batch_id', 'points_below'],
         rows: 'redemptions by voucher_id: at, state, amount, uses, source_label',
       },
       code: { show: ['offer_id', 'active', 'valid_until', 'max_uses', 'uses'], rows: null },
@@ -96,7 +97,7 @@ describe('the look-up', () => {
   it('is refused when it would show a code', () => {
     const shown = structuredClone(manifest) as unknown as { addOn: { lookUp: { kinds: Kind[] } } };
     shown.addOn.lookUp.kinds[0]!.show.push('code');
-    const result = validateManifest(shown);
+    const result = validateManifest(asReleased(shown));
     expect(result.ok).toBe(false);
     expect(result.ok ? [] : result.issues.map((issue) => String(issue.path)).filter((path) => path.includes('lookUp'))).not.toEqual([]);
   });

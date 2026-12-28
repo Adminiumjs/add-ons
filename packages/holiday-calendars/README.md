@@ -50,9 +50,10 @@ the others. People's claim is forward-dated the same way, until its 0.2.0 line i
 **Maker Shop (`maker`) and Print Shop (`printing`) link to its rows**, on `^0.2.0`, the line that
 first has a closures table. From this release the add-on keeps its days as rows too, in a table of
 its own: `holidays` (made as `holiday_calendars_holidays`), with the country, the area for a regional
-set, the date and the name as the state writes it. It starts with every reviewed set over every
-reviewed year (`seeds/holidays.json`, written from `src/daysets.ts` by `npm run seed` and held to it
-by `src/holidays-table.test.ts`). An app's role may read it and nothing more (`appGrants`). The app's
+set, the date and the name as the state writes it. It starts with every set but the
+German states over every reviewed year (`seeds/*.json`, written from `src/daysets.ts` by `npm run seed`
+and held to it by `src/holidays-table.test.ts`); the rest is added from the panel, see
+[the list the apps offer](#the-list-the-apps-offer). An app's role may read it and nothing more (`appGrants`). The app's
 own `closures` table links to a holiday row (`rules.addOnLink` into `holidays`), and "Add as a
 closure" is the app's action, not this add-on's: the add-on never writes an app's table. Both shops
 are businesses in England, so the rows they want are the England and Wales set's (`country` `GB`,
@@ -62,7 +63,7 @@ until its range here is widened. The table needs Adminium 0.3.28.
 
 **Bookings (`bookings`) links to its rows the same way**, on `^0.2.0`, the line that first has this
 link. Staff pick the days and the app writes its own closure for each. The United States set is the
-11 federal days of 2026 and 2027, each on its own date with no day in lieu, so a studio adds any
+11 federal days of each year, each on its own date with no day in lieu, so a studio adds any
 observed Monday itself. Adding a closure moves no booking already on that day.
 
 **Support Desk (`helpdesk`) links to its rows the same way**, on `^0.2.0`, the line that first has
@@ -72,16 +73,30 @@ change here moves no ticket's clock. Without the add-on, staff type the closed d
 
 **Fitness Studio (`fitness`) copies its rows the same way**, on `^0.1.0 || ^0.2.0`. Staff pick the days
 and whether they close one location or all of them, and the app writes its own closure for each. The
-days are copied, so a later change here moves no class. The German set holds the nine days kept in
-every state: a studio types its own state's further days itself.
+days are copied, so a later change here moves no class. Up to its 0.1.4 it reads
+a country's rows without asking for an area, so a studio in Germany keeps to the nine national days and
+types its state's further ones itself, rather than adding its state to the list beside them.
 
-**Repair Shop (`repairs`) copies its rows the same way**, on `^0.1.0 || ^0.2.0`: staff pick the days and
-the app writes its own closed day for each, so no repair is promised for one. The days are copied, so a
-later change here moves no promised day.
+**Tours (`tours`) and Clubs (`clubs`) link to its rows the same way**, on `^0.1.0`, their first release.
+A day on which there are no tours, or no training, can link to the holiday row it is closed for.
+Both let staff choose an area and
+show any that has rows, one they have no word for by its key: that is why a German state's key is its name.
+Without the add-on, staff type those days.
 
-A seed file holds at most 200 rows. Two reviewed years are 150 rows; a third would be 225, so adding
-a year means dropping a past one from the seed (the panel and the read surface are not limited). Starting rows are written into an empty table only, so an install that
-already has the table keeps its rows when a later release adds a year.
+### The list the apps offer
+
+A seed file holds at most 200 rows, so the starting rows are in two: 2026 and 2027, and 2028. Starting
+rows are written into an empty table only: an install that already has the table gets no row by an update.
+
+So the panel says, under the days of the area and year on the screen, how many of them the list lacks, and
+adds them when somebody who may write the table presses the button (`src/shared-days.ts`). It goes through
+the dashboard's own client, as the person signed in. A day counts as there when a row has its country, its
+area and its date, whatever the row calls it; nothing is changed or removed, since an app's closed day may
+stand on it.
+
+**A German state is in the list only once a shop has added it.** An app that reads a country's rows without
+asking for an area would otherwise close a shop on the days of all sixteen states. The panel says so too.
+Where Adminium hands over no client, or the reader may not read the table, this part of the panel is absent.
 
 people-ops and clinic-desk vendor the add-on host and read the days at their own mount sites, so the
 attach-surface gate sees them consume this add-on. **The Client Portal has no add-on seam and
@@ -111,15 +126,46 @@ So England and Wales has a set although no locale here names the United Kingdom.
 |---|---|---|
 | United States | 11 | the federal holidays, weekday rules and all |
 | Germany | 9 | the days that are holidays in **every** federal state |
+| Germany — each of the 16 states, and 4 parts of one | 10 to 14 | the nine, plus what that state's own act adds |
 | France | 11 | the days named in the labour code |
 | France — Alsace-Moselle | 13 | the national eleven, plus the two kept in Bas-Rhin, Haut-Rhin and Moselle |
 | Czechia | 13 | the state holidays and the other holidays |
 | Denmark | 10 | the church holidays, after the 2024 change |
 | United Kingdom — England and Wales | 8 | the bank and public holidays of England and Wales only; Scotland and Northern Ireland keep different days |
 
-Years: **2026 and 2027**. The list is short because every year in it is a year somebody has checked.
+Years: **2026, 2027 and 2028**. The list is short because every year in it is a year somebody has checked.
 The expander would happily produce 2085; the honest number is the number that has been read through,
 so "we have not reviewed that year yet" is a state the product can be in and can say.
+
+### The German states
+
+Every state adds at least one day to the national nine. Each set below was read at the state's own law
+portal or ministry on 27 December 2026.
+
+| Area | Adds |
+|---|---|
+| Baden-Württemberg | Erscheinungsfest, Fronleichnam, Allerheiligen |
+| Bayern | Heilige Drei Könige, Fronleichnam, Allerheiligen |
+| Bayern mit Mariä Himmelfahrt | the same and Mariä Himmelfahrt |
+| Augsburg | the same and the Friedensfest on 8 August |
+| Berlin | Frauentag; in 2028 only, 17 June |
+| Brandenburg | Ostersonntag, Pfingstsonntag, Reformationsfest |
+| Bremen, Hamburg, Niedersachsen, Schleswig-Holstein | Reformationstag |
+| Hessen | Fronleichnam |
+| Mecklenburg-Vorpommern | Frauentag, Reformationstag |
+| Nordrhein-Westfalen, Rheinland-Pfalz | Fronleichnam, Allerheiligen |
+| Saarland | Fronleichnam, Mariä Himmelfahrt, Allerheiligen |
+| Sachsen | Reformationsfest, Buß- und Bettag |
+| Sachsen mit Fronleichnam | the same and Fronleichnam |
+| Sachsen-Anhalt | Heilige Drei Könige, Reformationstag |
+| Thüringen | Weltkindertag, Reformationstag |
+| Thüringen mit Fronleichnam | the same and Fronleichnam |
+
+**Where a day depends on the town, the add-on says so and does not guess.** Mariä Himmelfahrt is a holiday
+only in the municipalities of Bavaria with a mainly Catholic population, which the state's statistics
+authority lists; Fronleichnam in Saxony only in the municipalities its Fronleichnamsverordnung names, and in
+Thuringia only where it was a holiday in 1994 already. Each of the three states has a set without the day and
+one named as having it, and the note under the days says which towns those are and where to look yours up.
 
 ### The refusal this product ships of its own accord
 
@@ -182,19 +228,14 @@ and the set's note tells the reader so.
 Day; St Patrick's Day and 12 July) and lacks one it has. No app here trades there, so neither ships, and
 there is no "United Kingdom" set that would be wrong for two of its four nations.
 
-**German state holidays.** Ten of the sixteen states add days on top of the national nine, several of
-them varying from one municipality to the next (Bavaria's Mariä Himmelfahrt is observed in some and
-not others). A set that got that wrong would be wrong in exactly the silent way this package exists
-to avoid. The German set says in the picker that it is the national nine.
-
 **Orthodox Easter.** `easterSunday` computes the Western (Gregorian) date. No set here needs the
 Julian reckoning; a country whose holidays follow it needs its own rule, not a parameter on this one.
 
 ### Why the day-sets are rules rather than a typed-out list of dates
 
-A hand-typed list of dates for two years is 130-odd numbers, and every one of them is a chance to
+A hand-typed list of dates for three years is over 800 numbers, and every one of them is a chance to
 transcribe a digit wrong in a way no reader would catch. A rule is short enough to check by eye
-against the statute it came from, it is the same shape every year, and it makes "and 2028" a one-line
+against the statute it came from, it is the same shape every year, and it makes one more year a one-line
 change.
 
 The cost is that the expansion could be self-consistently wrong — a mis-transcribed Easter is still a
@@ -204,7 +245,7 @@ generated from the code it is anchoring agrees with every bug that code has.
 
 ### Names are data, not copy
 
-`Tag der Deutschen Einheit`, `Velký pátek`, `Thanksgiving Day` and the other sixty live in
+`Tag der Deutschen Einheit`, `Velký pátek`, `Thanksgiving Day` and the others live in
 `src/daysets.ts`, in the language of the country whose holiday it is. They are **not** i18n keys and
 they are not translated.
 
@@ -226,8 +267,8 @@ refusals, the counts, the maintenance line — is translated, in all eight local
 
 ## Accuracy, and who keeps it
 
-**Maintained by the Adminium add-ons maintainers.** Last read through **28 August 2026**; the next
-yearly read is due **31 August 2027**. A wrong date should be reported as an issue on the add-ons
+**Maintained by the Adminium add-ons maintainers.** Last read through **27 December 2026**; the next
+yearly read is due **31 October 2027**. A wrong date should be reported as an issue on the add-ons
 repository.
 
 That is in the package's own copy as well as here, at the foot of the settings panel, where an
@@ -236,8 +277,8 @@ operator is looking — not only in a README nobody opens. Every set additionall
 source. `daysets.test.ts` fails a set that carries neither, and fails a set whose review date is
 older than the pack's own.
 
-**The cadence is annual, in late summer**, and that is chosen rather than arbitrary: far enough ahead
-of the new year for a business to have next year's calendar before it schedules against it, and late
+**The cadence is annual, by the end of October**, and that is chosen rather than arbitrary: ahead of the
+new year, so a business has next year's calendar before it schedules against it, and late
 enough that most states have published any change for that year.
 
 A data pack without an owner and a cadence rots invisibly. Denmark deleted a public holiday with

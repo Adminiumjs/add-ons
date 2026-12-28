@@ -29,5 +29,9 @@
   "documents.worth": "Hodnota",
   "documents.value": "Hodnota",
   "documents.usesLeftSlot": "Zbývající použití",
-  "documents.usesTotal": "Použití celkem"
+  "documents.usesTotal": "Použití celkem",
+  "documents.issuer": "Název dole",
+  "documents.address": "Adresa dole",
+  "documents.taxNumber": "Daňové číslo dole",
+  "documents.taxName": "Slovo před daňovým číslem"
 }

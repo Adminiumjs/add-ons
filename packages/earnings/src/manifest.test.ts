@@ -3,7 +3,7 @@
  * that no validator can see: lines are written by the ledger alone, every
  * role opens the pages it is given, an app's roles reach only what the add-on
  * lets them, and the statement prints through the Invoices add-on's
- * self-billed credit note.
+ * self-billed document.
  */
 import { validateManifest } from '@adminiumjs/manifest';
 import { describe, expect, it } from 'vitest';
@@ -86,7 +86,7 @@ describe('who reaches what', () => {
   });
 });
 
-describe('the statement prints as a self-billed credit note', () => {
+describe('the statement prints as a self-billed document', () => {
   const doc = manifest.documents[0]!;
   it('through the Invoices add-on, on the statements table', () => {
     expect([doc.kind, doc.addOn, doc.table]).toEqual(['credit-note', 'invoices', 'statements']);

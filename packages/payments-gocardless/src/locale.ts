@@ -1,11 +1,12 @@
 /**
- * Adminium's languages the GoCardless page is asked for. It has no list of
- * its own in the API reference; these four are ones its page is known to
- * speak. Any other is left out, and the page follows the payer's browser.
+ * The languages the GoCardless page speaks, as its API names them. It refuses
+ * a page asked for in any other, so another is left out and the page follows
+ * the payer's browser.
  */
-const SPOKEN: readonly string[] = ['en', 'de', 'fr', 'da'];
+const SPOKEN: readonly string[] = ['da', 'de', 'en', 'es', 'fr', 'it', 'nl', 'nb', 'pt', 'sl', 'sv', 'cy'];
 
 export function pageLanguage(locale: string | null): string | null {
-  const language = (locale ?? '').split('-')[0]!.toLowerCase();
+  const language = (locale ?? '').split(/[-_]/)[0]!.toLowerCase();
+  if (language === 'no') return 'nb';
   return SPOKEN.includes(language) ? language : null;
 }

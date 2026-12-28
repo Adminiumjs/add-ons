@@ -1,0 +1,39 @@
+{
+  "name": "@adminium/add-on-accounting-datev",
+  "version": "1.0.61",
+  "type": "module",
+  "description": "Files for DATEV — writes a month's invoices and payments, and the daily takings of the apps once their updates bring them, into files in DATEV's published format, for a tax adviser to read in. It asks nothing over the network.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adminiumjs/add-ons.git",
+    "directory": "packages/accounting-datev"
+  },
+  "homepage": "https://adminium.dev/marketplace",
+  "bugs": "https://github.com/Adminiumjs/add-ons/issues",
+  "files": [
+    "dist",
+    "translations",
+    "manifest.json",
+    "TRADEMARKS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/words/sync.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run",
+    "contract": "vitest run --config vitest.contract.ts",
+    "show": "node src/contract/show.ts",
+    "files": "node src/contract/files.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@adminium/add-on-books-console": "*",
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.22",
+    "@adminium/add-on-host": "*",
+    "@adminiumjs/manifest": "0.4.22"
+  }
+}

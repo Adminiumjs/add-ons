@@ -1,7 +1,7 @@
 {
   "name": "@adminium/add-on-host",
   "private": true,
-  "version": "1.0.56",
+  "version": "1.0.61",
   "type": "module",
   "description": "The one mirror of the Adminium add-on host seam and the implementation contracts — shared by every add-on in this repo.",
   "license": "MIT",
@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@adminium/i18n": "npm:@adminiumjs/i18n@0.3.98",
-    "@adminiumjs/manifest": "0.4.9"
+    "@adminiumjs/manifest": "0.4.22"
   },
   "peerDependencies": {
     "react": "^19.0.0"

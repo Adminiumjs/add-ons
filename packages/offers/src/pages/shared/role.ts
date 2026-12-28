@@ -27,6 +27,14 @@ export interface Role {
   editOffers: boolean;
   readsGroups: boolean;
   readsBatches: boolean;
+  /** Change how points are earned, the rewards and the levels. */
+  editPoints: boolean;
+  /** Take a guest in, undo a reward, let a member leave. */
+  serveMembers: boolean;
+  /** Give or take points by hand, and join two members. */
+  adjustPoints: boolean;
+  /** A member's address and mobile. */
+  readsMemberAddress: boolean;
   /** Change how Adminium works out a table's columns. */
   changeRules: boolean;
 }
@@ -49,6 +57,10 @@ export function useRole(): Role {
     editOffers: access.canCreate('offers'),
     readsGroups: access.canRead('groups'),
     readsBatches: access.canRead('voucher_batches'),
+    editPoints: access.canCreate('points_rewards'),
+    serveMembers: access.canCreate('points_actions'),
+    adjustPoints: access.canCreate('points_adjustments'),
+    readsMemberAddress: access.canRead('points_members', ['email', 'mobile']),
     changeRules: access.has('system:schema:remap'),
   };
 }

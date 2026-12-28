@@ -4,6 +4,7 @@
     "src"
   ],
   "exclude": [
-    "src/page/**/*.test.tsx"
+    "src/page/**/*.test.tsx",
+    "src/contract"
   ]
 }

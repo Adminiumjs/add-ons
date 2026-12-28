@@ -73,10 +73,15 @@ including the ones that name no company.
 | Customiser | `packages/customiser` | `CZ` | *(none)* | — |
 | Earnings | `packages/earnings` | `ERN` | *(none)* | — |
 | Media | `packages/media` | `MED` | *(none)* | — |
+| Deliveries | `packages/deliveries` | `DLV` | *(none)* | — |
+| Staff rota and time clock | `packages/staff-rota` | `ROT` | *(none)* | — |
 | Card payments | `packages/payments-stripe` | `CP` | **Stripe**, **Link**; ways to pay it names: **PayPal**, **Apple Pay**, **Google Pay**, **Klarna**; card schemes: **Visa**, **Mastercard**, **American Express**, **Interac** | Stripe, Inc.; PayPal, Inc.; Apple Inc.; Google LLC; Klarna Bank AB; Visa Inc.; Mastercard International Incorporated; American Express Company; Interac Corp. |
 | Wallet payments | `packages/payments-paypal` | `WP` | **PayPal** | PayPal, Inc. |
 | Bank debit payments | `packages/payments-gocardless` | `BD` | **GoCardless** | GoCardless Ltd |
 | Card readers | `packages/payments-square` | `CR` | **Square**, **Square Terminal**; a card scheme it names: **Interac** | Block, Inc.; Interac Corp. |
+| Files for DATEV | `packages/accounting-datev` | `DTV` | **DATEV** | DATEV eG |
+| QuickBooks Online | `packages/accounting-quickbooks` | `QBO` | **QuickBooks**, **Intuit** | Intuit Inc. |
+| Xero | `packages/accounting-xero` | `XRO` | **Xero** | Xero Limited |
 | Lead finder | `packages/lead-finder` | `LF` | **Hunter**, **OpenCorporates**; public registers it names: Companies House, the Register of France (Recherche d’entreprises), the Register of Norway (Brønnøysundregistrene) | Hunter Web Services, Inc.; OpenCorporates Ltd |
 
 Adminium and the Adminium name are marks of the Adminium project. Every add-on
@@ -1187,6 +1192,96 @@ replies about made-up companies; none calls a real service.
 
 ---
 
+# Files for DATEV — DATEV
+
+**DATEV** is a trademark of DATEV eG. It is referenced **nominatively only**: to
+say which program these files are for, and which numbers a tax adviser reads out
+of it.
+
+## Not affiliated
+
+Adminium and this add-on are not affiliated with, sponsored by, endorsed by,
+certified by or in partnership with DATEV eG. The files are written from the
+format DATEV publishes for everybody, and were put through the checking program
+DATEV gives out. DATEV itself has not tested or approved them, and the add-on's
+guide says that no tax adviser has read one in yet.
+
+## How the name is written
+
+The add-on is "Files for DATEV", never "DATEV" alone and never a possessive form
+of the mark. "DATEV-Format" and the names of its columns are quoted as that
+format's own words.
+
+## No logo, no brand colour
+
+The add-on is represented by a monogram tile in `--fg-muted` on `--surface-3`. No
+DATEV logo, colour or typeface appears in its code, its README or its guide.
+
+## Charts of accounts
+
+SKR03 and SKR04 are charts of accounts DATEV publishes. The add-on holds the
+numbers of the accounts it offers or refuses, and words of its own for them. It
+does not carry a copy of a chart.
+
+---
+
+# QuickBooks Online — QuickBooks, Intuit
+
+**QuickBooks** and **Intuit** are trademarks of Intuit Inc. They are referenced
+**nominatively only**: to say which service this add-on sends to, and which words a
+person finds on that service's own pages.
+
+## Not affiliated
+This is an independent add-on. It is not made by, endorsed by, sponsored by,
+certified by or in partnership with Intuit Inc., and it is not listed in the
+QuickBooks App Store. Each business signs in with an app it makes at Intuit itself.
+
+## How the names are written
+"QuickBooks Online" is used to name the service, never as part of a name of ours
+beyond the add-on's own title in the list, and never in a possessive form of the mark
+as a title. The words of its forms ("Keys and credentials", "Custom transaction
+numbers") are quoted so that a person finds them there.
+
+## No logo, no brand colour
+No QuickBooks or Intuit logo, colour or typeface appears in its code, its README or
+its guide.
+
+## Their interface
+Written from the pages Intuit publishes for developers:
+<https://developer.intuit.com/app/developer/qbo/docs/get-started>. The stand-in the
+tests use is our own, about made-up companies; it calls no real service and holds no
+key.
+
+---
+
+# Xero — Xero
+
+**Xero** is a trademark of Xero Limited. It is referenced **nominatively only**: to
+say which service this add-on sends to, and which words a person finds on that
+service's own pages.
+
+## Not affiliated
+This is an independent add-on. It is not made by, endorsed by, sponsored by,
+certified by or in partnership with Xero Limited, and it is not listed in Xero's own
+App Store. Each business signs in with an app it makes at Xero itself.
+
+## How the name is written
+"Xero" is used to name the service, never as part of a name of ours beyond the
+add-on's own title in the list, and never in a possessive form of the mark as a
+title. The words of its forms ("Just my organisation", "Enable payments to this
+account") are quoted so that a person finds them there.
+
+## No logo, no brand colour
+No Xero logo, colour or typeface appears in its code, its README or its guide.
+
+## Their interface
+Written from the pages Xero publishes for developers:
+<https://developer.xero.com/documentation/api/accounting/overview>. The stand-in the
+tests use is our own, about made-up companies; it calls no real service and holds no
+key.
+
+---
+
 # Earnings — references no third-party trademarks
 
 ## Why an add-on of payees, lines and payouts references no mark
@@ -1244,3 +1339,59 @@ of this section, and it is empty. The package's `sources.test.ts` checks that
 list, that the manifest declares no connection, and that no source file names
 an address; `dist.test.ts` reads every built byte for the words that may not
 ship.
+
+---
+
+# Deliveries — references no third-party trademarks
+
+## Why an add-on of vans and rounds references no mark
+
+"Round", "stop", "van" and "depot" are ordinary words for bringing something to
+a door. **Every stop, round and handover here is the operator's own row**,
+written by them, by their drivers or by Adminium for them, and kept in their
+own database.
+
+- **No carrier.** The vans are the operator's own. A parcel handed to another
+  company belongs to the carrier add-ons, which name theirs.
+- **No map company.** *Drive there* opens whatever map app the phone uses; the
+  page asks no map service and names none. Map pictures, where the owner of an
+  Adminium switched them on, are Adminium's own feature with its own notice.
+- **No maker of vans or phones.** A van has the name its owner gives it.
+
+## Affiliation
+
+The add-on is not affiliated with, endorsed by or sponsored by any company,
+because it deals with none: it connects to nothing, holds no credential, names
+no service and reaches no address.
+
+## How the claim is kept true
+
+`COMPANY_MARKS` in `packages/deliveries/src/add-on-facts.ts` is empty, and the
+package's `sources.test.ts` holds its files to that. Naming a map service on a
+button, or a carrier in a list, is a reason to come back to this section first.
+
+---
+
+# Staff rota and time clock — references no third-party trademarks
+
+## Why an add-on of shifts and hours references no mark
+
+"Rota", "shift" and "time clock" are ordinary words for when people work.
+**Every shift, tap and hour here is the operator's own row**, written by them,
+by their staff or by Adminium for them, and kept in their own database.
+
+- **No payroll product.** The file for payroll is a file of rows the operator
+  downloads; it is sent to nobody.
+- **No clock maker.** The shared tablet is a page of Adminium on any tablet.
+
+## Affiliation
+
+The add-on is not affiliated with, endorsed by or sponsored by any company,
+because it deals with none: it connects to nothing, holds no credential, names
+no service and reaches no address.
+
+## How the claim is kept true
+
+`COMPANY_MARKS` in `packages/staff-rota/src/add-on-facts.ts` is empty, and the
+package's `sources.test.ts` holds its files to that. A file format that carries
+a company's name is a reason to come back to this section first.

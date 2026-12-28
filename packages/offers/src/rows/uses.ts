@@ -24,7 +24,10 @@ function unusable(voucher: Row, today: string, units: number): 'void' | 'expired
   if (status === 'voided') return 'void';
   const lastDay = textOf(voucher['expires_on']);
   if (status === 'expired' || (lastDay !== null && lastDay < today)) return 'expired';
-  if (yes(voucher['awaiting_sale'])) return 'inactive';
+  // Swapped for points by somebody who asked to be forgotten since: it went with them.
+  if (yes(voucher['holder_forgotten']) && textOf(voucher['points_member_id']) !== null && textOf(voucher['holder_email']) === null) return 'void';
+  // Not sold yet; or swapped for points that went back since: it is good again once the next order has filled them.
+  if (yes(voucher['awaiting_sale']) || yes(voucher['points_below'])) return 'inactive';
   // Sold, and not good before a day that is still to come.
   const firstDay = textOf(voucher['usable_from']);
   if (firstDay !== null && firstDay.slice(0, 10) > today) return 'inactive';
@@ -126,6 +129,8 @@ function reopen(input: PostingInput, answer: Answer, line: string, voucher: Row,
   const hard = yes(voucher['ends_hard']);
   const longer = lastDay !== null && (late || (calledOff && !hard && again !== null && lastDay.slice(0, 10) < again));
   if (status === 'voided' || (status === 'issued' && !longer)) return;
+  // Swapped for points by a member who left and still owed some: the use comes back, the reward does not.
+  if (yes(voucher['points_owing'])) return answer.update('vouchers', line, voucher['id'] ?? null, { status: 'voided' });
   if (late && hard) return;
   const remind = longer ? remindDay(input, voucher, again, today) : null;
   answer.update('vouchers', line, voucher['id'] ?? null, { ...(status === 'issued' ? {} : { status: 'issued' }), ...(longer ? { expires_on: again } : {}), ...(remind === null ? {} : { remind_on: remind }) });
@@ -209,7 +214,8 @@ export function redeem(input: PostingInput, answer: Answer): void {
     if (voucher !== undefined) {
       const before = taken.get(String(voucher['id'])) ?? 0;
       const back = freedOf('voucher_id', voucher['id']).reduce((total, one) => total + (wholeOf(one['uses']) ?? 1), 0);
-      const row = { ...voucher, uses_left: usesLeft(voucher) + back - before };
+      // An order that had a reward before its points went back keeps it, whatever else of the order changes.
+      const row = { ...voucher, uses_left: usesLeft(voucher) + back - before, ...(back > 0 ? { points_below: false } : {}) };
       const state = unusable(row, input.today, units);
       if (state !== null) {
         answer.refuse(line, state);

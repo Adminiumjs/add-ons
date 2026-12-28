@@ -79,7 +79,7 @@ import { fileURLToPath } from 'node:url';
 
 import { assertMinimumReleased, newestAdminium, objectKeyFor, publishObject, r2ConfigFromEnv, sriOf } from './r2.mjs';
 import { ledgerRow, publishedAtOf } from './ledger-row.mjs';
-import { heldBack, mappedName as mapped, publishManifest, xray } from './tarball-shape.mjs';
+import { heldBack, mappedName as mapped, publishManifest, releasedReadme, xray } from './tarball-shape.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = join(ROOT, 'packages');
@@ -126,17 +126,23 @@ function addOns() {
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
-/** Stage the publish-time package.json + LICENSE; returns the undo. */
+/** Stage the publish-time package.json, README and LICENSE; returns the undo. */
 function stage(addOn) {
   const original = readFileSync(addOn.pkgPath, 'utf8');
   const licensePath = join(addOn.dir, 'LICENSE');
   const hadLicense = existsSync(licensePath);
 
-  writeFileSync(addOn.pkgPath, `${JSON.stringify(publishManifest(addOn, { scope: SCOPE, read: readerFor(addOn.dir) }), null, 2)}\n`);
+  const readmePath = join(addOn.dir, 'README.md');
+  const readme = readFileSync(readmePath, 'utf8');
+  const staged = publishManifest(addOn, { scope: SCOPE, read: readerFor(addOn.dir) });
+
+  writeFileSync(addOn.pkgPath, `${JSON.stringify(staged, null, 2)}\n`);
+  writeFileSync(readmePath, releasedReadme(readme, { name: addOn.name, version: addOn.pkg.version, files: staged.files }));
   if (!hadLicense) copyFileSync(ROOT_LICENSE, licensePath);
 
   return () => {
     writeFileSync(addOn.pkgPath, original);
+    writeFileSync(readmePath, readme);
     if (!hadLicense) rmSync(licensePath, { force: true });
   };
 }

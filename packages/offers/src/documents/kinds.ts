@@ -19,6 +19,9 @@ export const KINDS: readonly DocumentKind[] = [
 
 const slot = (id: string, word: Word, type: OutlineSlot['type'], required: boolean, more: Partial<OutlineSlot> = {}): OutlineSlot => ({ id, label: WORDS[word], type, required, ...more });
 
+/** Who issues it, printed small at its foot: what the business typed in Settings, sent by the page that prints. */
+const FOOT: readonly OutlineSlot[] = [slot('issuer', 'issuer', 'text', false), slot('address', 'address', 'text', false), slot('taxName', 'taxName', 'text', false), slot('taxNumber', 'taxNumber', 'text', false)];
+
 const CARD: DocumentOutline = {
   slots: [
     slot('code', 'code', 'text', true),
@@ -27,6 +30,7 @@ const CARD: DocumentOutline = {
     slot('useBy', 'useBySlot', 'date', false),
     slot('first', 'first', 'text', false, { help: WORDS.firstHelp }),
     slot('printedAt', 'printedAt', 'date', false, { default: 'now' }),
+    ...FOOT,
   ],
 };
 const VOUCHER: DocumentOutline = {
@@ -40,6 +44,7 @@ const VOUCHER: DocumentOutline = {
     slot('usesTotal', 'usesTotal', 'number', false),
     slot('useBy', 'useBySlot', 'date', false),
     slot('printedAt', 'printedAt', 'date', false, { default: 'now' }),
+    ...FOOT,
   ],
 };
 

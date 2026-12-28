@@ -1,0 +1,199 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "accounting-xero",
+  "name": "Xero",
+  "version": "1.0.61",
+  "publisher": {
+    "id": "adminium",
+    "name": "Adminium",
+    "url": "https://adminium.dev"
+  },
+  "license": "MIT",
+  "description": {
+    "key": "addon.accounting-xero.line",
+    "fallback": "Sends what your apps sold to your own Xero: each day’s takings, invoices and payments, once each. Nothing goes until you turn it on."
+  },
+  "categories": [
+    "data"
+  ],
+  "compatibility": {
+    "minAdminiumVersion": "0.4.22",
+    "requires": [
+      "oauth-connect",
+      "outbound-http"
+    ]
+  },
+  "capabilities": [
+    "oauth-connect",
+    "outbound-http"
+  ],
+  "addOn": {
+    "attaches": [
+      {
+        "app": "*"
+      }
+    ],
+    "scope": "server",
+    "connect": {
+      "kind": "oauth2",
+      "accounts": "install",
+      "authorizeUrl": "https://login.xero.com/identity/connect/authorize",
+      "tokenUrl": "https://identity.xero.com/connect/token",
+      "revokeUrl": "https://identity.xero.com/connect/revocation",
+      "accessUrl": "https://apps.xero.com/connected",
+      "scopes": [
+        "openid",
+        "email",
+        "offline_access",
+        "accounting.invoices",
+        "accounting.payments",
+        "accounting.contacts",
+        "accounting.settings.read"
+      ],
+      "requiredScopes": [
+        "accounting.invoices",
+        "accounting.payments",
+        "accounting.contacts",
+        "accounting.settings.read"
+      ],
+      "identity": {
+        "subject": "sub",
+        "address": [
+          "email"
+        ]
+      }
+    },
+    "network": {
+      "allow": [
+        "login.xero.com",
+        "identity.xero.com",
+        "api.xero.com"
+      ]
+    },
+    "provides": [
+      {
+        "contract": "accounting-provider",
+        "version": 1,
+        "server": "dist/server.js"
+      }
+    ],
+    "publicSettings": [],
+    "hostApi": 2,
+    "navGroups": [
+      {
+        "key": "accounting-xero",
+        "label": {
+          "key": "addon.accounting-xero.nav",
+          "fallback": "Accounting"
+        },
+        "labels": {
+          "en-US": "Accounting",
+          "de-DE": "Buchhaltung",
+          "fr-FR": "Comptabilité",
+          "da-DK": "Regnskab",
+          "cs-CZ": "Účetnictví",
+          "ar-EG": "المحاسبة",
+          "zh-CN": "记账",
+          "zh-TW": "記帳"
+        },
+        "order": 5
+      }
+    ],
+    "pages": [
+      {
+        "ref": "accounting-xero-start",
+        "title": {
+          "key": "addon.accounting-xero.page.start",
+          "fallback": "Accounting"
+        },
+        "titles": {
+          "en-US": "Accounting",
+          "de-DE": "Buchhaltung",
+          "fr-FR": "Comptabilité",
+          "da-DK": "Regnskab",
+          "cs-CZ": "Účetnictví",
+          "ar-EG": "المحاسبة",
+          "zh-CN": "记账",
+          "zh-TW": "記帳"
+        },
+        "icon": "landmark",
+        "client": "dist/pages/start.js",
+        "nav": {
+          "group": "accounting-xero",
+          "order": 10
+        }
+      },
+      {
+        "ref": "accounting-xero-documents",
+        "title": {
+          "key": "addon.accounting-xero.page.documents",
+          "fallback": "Documents"
+        },
+        "titles": {
+          "en-US": "Documents",
+          "de-DE": "Belege",
+          "fr-FR": "Pièces",
+          "da-DK": "Bilag",
+          "cs-CZ": "Doklady",
+          "ar-EG": "المستندات",
+          "zh-CN": "单据",
+          "zh-TW": "單據"
+        },
+        "icon": "files",
+        "client": "dist/pages/documents.js",
+        "nav": {
+          "group": "accounting-xero",
+          "order": 20
+        }
+      },
+      {
+        "ref": "accounting-xero-matching",
+        "title": {
+          "key": "addon.accounting-xero.page.matching",
+          "fallback": "Matching"
+        },
+        "titles": {
+          "en-US": "Matching",
+          "de-DE": "Zuordnung",
+          "fr-FR": "Correspondances",
+          "da-DK": "Parring",
+          "cs-CZ": "Přiřazení",
+          "ar-EG": "المطابقة",
+          "zh-CN": "科目对应",
+          "zh-TW": "科目對應"
+        },
+        "icon": "arrow-left-right",
+        "client": "dist/pages/matching.js",
+        "nav": {
+          "group": "accounting-xero",
+          "order": 30
+        }
+      },
+      {
+        "ref": "accounting-xero-switches",
+        "title": {
+          "key": "addon.accounting-xero.page.switches",
+          "fallback": "Switches"
+        },
+        "titles": {
+          "en-US": "Switches",
+          "de-DE": "Freigaben",
+          "fr-FR": "Autorisations",
+          "da-DK": "Tilladelser",
+          "cs-CZ": "Povolení",
+          "ar-EG": "ما يُرسل",
+          "zh-CN": "开关",
+          "zh-TW": "開關"
+        },
+        "icon": "sliders-horizontal",
+        "client": "dist/pages/switches.js",
+        "nav": {
+          "group": "accounting-xero",
+          "order": 40
+        }
+      }
+    ]
+  },
+  "settings": []
+}

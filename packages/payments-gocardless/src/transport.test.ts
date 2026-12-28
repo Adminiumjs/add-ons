@@ -72,7 +72,7 @@ describe('one page, one debit', () => {
   it('is paid days later, on the day it was taken', async () => {
     const { ref, payment } = await taken();
     clock += 10 * DAY_MS;
-    expect(ok(await half().status(ref))).toMatchObject({ status: 'succeeded', paymentRef: payment, amount: '120.00', settledAt: Date.parse('2027-01-11T00:00:00.000Z') });
+    expect(ok(await half().status(ref))).toMatchObject({ status: 'succeeded', paymentRef: payment, amount: '120.00', settledAt: Date.parse('2027-01-07T00:00:00.000Z') });
   });
 
   it('a page a day old is over, and one set up but never collected is not collected after two', async () => {
@@ -116,10 +116,10 @@ describe('a refund', () => {
   it('says why it cannot be made, and what to do', async () => {
     const { payment } = await taken();
     expect(words(await refund(payment))).toBe('REFUND_REFUSED: GoCardless has not collected this payment, or it came back, so there is nothing to refund.');
-    clock = Date.parse('2027-01-14T09:00:00.000Z');
+    clock = Date.parse('2027-01-10T09:00:00.000Z');
     gocardless.settings.refundWait = true;
-    expect(words(await refund(payment))).toBe('REFUND_REFUSED: GoCardless refunds a payment once 7 days have passed since it was charged. Try again from 2027-01-19.');
-    clock = Date.parse('2027-01-19T09:00:00.000Z');
+    expect(words(await refund(payment))).toBe('REFUND_REFUSED: GoCardless refunds a payment once 7 days have passed since it was charged. Try again from 2027-01-14.');
+    clock = Date.parse('2027-01-14T09:00:00.000Z');
     gocardless.settings.refunds = false;
     expect(words(await refund(payment))).toMatch(/^REFUND_REFUSED: Refunds are switched off in your GoCardless account\./);
     gocardless.settings.refunds = true;

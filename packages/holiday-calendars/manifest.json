@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "holiday-calendars",
   "name": "Holiday Calendars",
-  "version": "1.0.56",
+  "version": "1.0.61",
   "publisher": { "id": "adminium", "name": "Adminium", "url": "https://adminium.dev" },
   "license": "MIT",
   "description": {
@@ -105,7 +105,10 @@
       }
     ]
   },
-  "seeds": [{"table": "holidays", "file": "seeds/holidays.json"}],
+  "seeds": [
+    {"table": "holidays", "file": "seeds/holidays.json"},
+    {"table": "holidays", "file": "seeds/holidays-2028.json"}
+  ],
   "addOn": {
     "attaches": [
       { "app": "hr", "range": "^0.2.0" },
@@ -117,7 +120,8 @@
       { "app": "bookings", "range": "^0.2.0" },
       { "app": "helpdesk", "range": "^0.2.0" },
       { "app": "fitness", "range": "^0.1.0 || ^0.2.0" },
-      { "app": "repairs", "range": "^0.1.0 || ^0.2.0" }
+      { "app": "tours", "range": "^0.1.0" },
+      { "app": "clubs", "range": "^0.1.0" }
     ],
     "provides": [],
     "consumes": [],

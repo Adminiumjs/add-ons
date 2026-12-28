@@ -22,6 +22,7 @@ import type { AdjustOutput } from '@adminium/add-on-contracts';
 import { adjust } from '../adjust/index.ts';
 import { CODES, OFFERS, REASONS, TARGETS } from '../cases/adjust.cases.ts';
 import { questionOf, sampleOrders, type SampleOrder } from '../cases/sample-month.ts';
+import { samplePoints } from './points.ts';
 
 export type Row = Record<string, unknown>;
 export interface Bundle {
@@ -298,25 +299,31 @@ export function buildSample(): Bundle {
     redemptions.push({ kind: 'pack', voucher_id: ref(`voucher:pack:${String(use.index + 1)}`), source_table: table('voucher_actions'), source_row: ref(use.label), source_label: use.pack.name, amount: '0.00', uses: 1, prepaid: money(share(use.n + 1) - share(use.n)), state: 'counted', at: at(-1, use.dom, use.time) });
   }
 
+  const points = samplePoints(sampleCode);
   return {
     format: 'adminium.sample/1',
     app: 'offers',
     tables: [
       { ref: 'settings', onlyIfEmpty: true, rows: settings },
-      { ref: 'groups', rows: groups.map(([name]) => ({ '@label': `group:${name.toLowerCase()}`, name })) },
-      { ref: 'group_members', rows: groups.flatMap(([name, count]) => Array.from({ length: count }, () => ((member += 1), { group_id: ref(`group:${name.toLowerCase()}`), email: `member${String(member)}@daybreak.example`, member_key: `sample:m${String(member)}` }))) },
+      { ref: 'groups', rows: [...groups.map(([name]) => ({ '@label': `group:${name.toLowerCase()}`, name })), ...points.groups] },
+      { ref: 'group_members', rows: [...groups.flatMap(([name, count]) => Array.from({ length: count }, () => ((member += 1), { group_id: ref(`group:${name.toLowerCase()}`), email: `member${String(member)}@daybreak.example`, member_key: `sample:m${String(member)}` }))), ...points.held] },
       { ref: 'reasons', rows: reasons },
       { ref: 'ceilings', rows: ceilings },
-      { ref: 'offers', rows: offers },
+      { ref: 'offers', rows: [...offers, ...points.offers] },
       { ref: 'offer_targets', rows: targets },
       { ref: 'codes', rows: codes },
       { ref: 'voucher_batches', rows: batches },
-      { ref: 'vouchers', rows: vouchers },
+      { ref: 'points_rewards', rows: points.rewards },
+      { ref: 'points_levels', rows: points.levels },
+      { ref: 'points_members', rows: points.members },
+      { ref: 'points_lots', rows: points.lots },
+      { ref: 'vouchers', rows: [...vouchers, ...points.vouchers] },
       { ref: 'voucher_actions', rows: voucherActions },
       { ref: 'gift_cards', rows: giftCards },
       { ref: 'card_ledger', rows: ledger },
-      { ref: 'redemptions', rows: redemptions },
-      { ref: 'applied', rows: applied },
+      { ref: 'redemptions', rows: [...redemptions, ...points.uses] },
+      { ref: 'applied', rows: [...applied, ...points.applied] },
+      { ref: 'points_entries', rows: points.entries },
     ],
   };
 }

@@ -58,6 +58,9 @@ export function refusal(t: AddOnTranslate, error: DataError, subject: Subject = 
           return { message: t('refusal.oneAtATime', 'These lines are saved one at a time.') };
         case 'too-large':
           return { message: t('refusal.tooLarge', 'This line is too large to post in one go. Split it into smaller lines.') };
+        case 'rows-waiting':
+          // Something sold while Inventory gave no answer is not in the books yet: Adminium works it out before a count is laid beside them.
+          return { message: t('refusal.rowsWaiting', 'Rows saved earlier are still being worked out in the stock: {waiting}. This waits for them so that nothing is counted twice, and is not saved yet. Try again in a moment. If it goes on, tell whoever looks after Adminium.', { waiting: Number(details['waiting'] ?? 1) }) };
         default:
           return { message: t('refusal.stock', 'Stock could not be updated. Nothing was changed for this line. Try again; if it keeps failing, tell whoever looks after Adminium.') };
       }

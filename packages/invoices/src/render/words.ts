@@ -110,6 +110,11 @@ export interface LayoutWords {
   readonly balanceLeft: string;
   readonly invoiced: string;
   readonly paid: string;
+  /** A paid invoice's foot: the day it was paid (`{date}` is already written out), or that it is, where no day is known. */
+  readonly paidOn: string;
+  readonly paidInFull: string;
+  /** Above how to pay, once a part of the invoice is paid: what is left. */
+  readonly stillOpenLine: string;
   readonly openingBalance: string;
   readonly paymentsSoFar: string;
   readonly amountDue: string;

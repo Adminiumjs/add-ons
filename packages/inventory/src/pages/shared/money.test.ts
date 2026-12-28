@@ -13,6 +13,10 @@ describe('a sum of money on a screen', () => {
     expect(money('1490.6', 'de-DE')).toBe('1.490,60');
     // Text, not a float: a figure too long for one keeps every digit.
     expect(money('12345678901234567.89', 'en-US')).toBe('12,345,678,901,234,567.89');
+    // …and one that holds four places hands noughts nobody typed.
+    expect(money('38.4000', 'en-US', 'EUR')).toBe('€38.40');
+    expect(money('0.1250', 'en-US', 'EUR')).toBe('€0.125');
+    expect(money('100.0000', 'en-US')).toBe('100.00');
     expect(money(null, 'en-US')).toBe('');
     expect(money('n/a', 'en-US')).toBe('n/a');
   });

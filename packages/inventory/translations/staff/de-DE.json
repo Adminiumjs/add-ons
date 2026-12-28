@@ -34,6 +34,7 @@
   "refusal.outOfStock": "Nicht genug übrig, um diese Zeile rückgängig zu machen",
   "refusal.outOfStockLeft": "In Charge {batch} sind nur noch {left} {unit} von {item} übrig: Diese Zeile kann nicht rückgängig gemacht werden",
   "refusal.receiptOpen": "{rows, plural, one {# Zeile hält} other {# Zeilen halten}} Bestand: Legen Sie ihn zuerst zurück",
+  "refusal.rowsWaiting": "Früher gespeicherte Zeilen werden im Bestand noch verbucht: {waiting}. Damit nichts doppelt zählt, wird darauf gewartet; dies ist noch nicht gespeichert. Versuchen Sie es gleich noch einmal. Bleibt es so, sagen Sie der Person Bescheid, die Adminium betreut.",
   "refusal.stock": "Der Bestand konnte nicht aktualisiert werden. Für diese Zeile wurde nichts geändert. Versuchen Sie es erneut; wenn es weiter fehlschlägt, sagen Sie der Person Bescheid, die Adminium betreut.",
   "refusal.tooLarge": "Diese Zeile ist zu groß, um sie auf einmal zu buchen. Teilen Sie sie in kleinere Zeilen auf.",
   "receive.another": "Weitere Lieferung annehmen",

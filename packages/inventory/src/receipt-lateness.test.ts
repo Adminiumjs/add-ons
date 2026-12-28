@@ -15,6 +15,7 @@ import { evaluateFormula, type FormulaExpr, validateManifest } from '@adminiumjs
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
+import { asReleased } from './testing/released.ts';
 
 interface Column {
   ref: string;
@@ -96,7 +97,7 @@ describe('a receipt keeps whether its delivery came late', () => {
   });
 
   it('is a manifest an install accepts', () => {
-    const result = validateManifest(manifest);
+    const result = validateManifest(asReleased(manifest));
     expect(result.ok ? [] : result.issues.map((issue) => `${String(issue.path)}: ${issue.message}`)).toEqual([]);
   });
 });

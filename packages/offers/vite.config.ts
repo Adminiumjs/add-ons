@@ -38,6 +38,8 @@ export const OUTPUT = {
     'offers-look-up': 'dist/pages/look-up.js',
     'offers-issue': 'dist/pages/issue.js',
     'offers-rules': 'dist/pages/rules.js',
+    'offers-points': 'dist/pages/points.js',
+    'offers-members': 'dist/pages/members.js',
   },
 } as const;
 
@@ -124,7 +126,8 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     setupFiles: ['src/pages/testing/host.tsx'],
-    exclude: ['**/node_modules/**'],
+    // The contract needs a built Adminium and databases: `vitest.contract.ts`.
+    exclude: ['**/node_modules/**', 'src/contract/**'],
     testTimeout: 120_000,
     fileParallelism: false,
   },

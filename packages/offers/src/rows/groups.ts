@@ -13,7 +13,7 @@
 
 import type { PostingInput } from '@adminium/add-on-contracts';
 
-import { Answer, read, same, textOf, wholeOf, written, yes, type Row } from './ledger.ts';
+import { Answer, read, same, textOf, wholeOf, written, yes, type Row, type Scalar } from './ledger.ts';
 
 const addressOf = (value: unknown): string | null => textOf(value)?.trim().toLowerCase() || null;
 const isOf = (row: Row, group: unknown, address: string): boolean => same(row['group_id'], group) && addressOf(row['email']) === address;
@@ -52,5 +52,38 @@ export function groupMember(input: PostingInput, answer: Answer): void {
     const held = (before ?? 0) + 1;
     holding.set(key, held);
     if (member !== undefined) answer.update('group_members', line.line, member['id'] ?? null, { active: true, held });
+  }
+}
+
+/** A person's row in a group as this answer leaves it: what was read, and what the answer has changed of it already. */
+function standing(answer: Answer, people: readonly Row[], group: unknown, address: string | null): Row | undefined {
+  const row = address === null ? undefined : people.find((one) => isOf(one, group, address));
+  const change = row === undefined ? undefined : answer.rows.find((one) => one.op === 'update' && one.table === 'group_members' && same(one.key['id'], row['id']));
+  return change?.op === 'update' ? { ...row, ...(change.set as Row) } : row;
+}
+/** How many times something of an app's or of ours holds a person in a group; null for somebody staff put there by hand. */
+const holds = (row: Row): number | null => wholeOf(row['held']) ?? (yes(row['active']) ? null : 0);
+
+/** A member's level gives a member price: they are in its group, counted beside whatever else holds them there. */
+export function takeIn(answer: Answer, line: string, people: readonly Row[], group: unknown, address: string): void {
+  const row = standing(answer, people, group, address);
+  if (row === undefined) return answer.insert('group_members', line, { group_id: group as Scalar, email: address, active: true, held: 1 });
+  const held = holds(row);
+  if (held !== null) answer.also('group_members', line, row['id'] ?? null, { active: true, held: held + 1 });
+}
+
+/** The level that held a person in a group is theirs no more. Whatever else holds them there, or staff by hand, still does. */
+export function letGo(answer: Answer, line: string, people: readonly Row[], group: unknown, address: string | null): void {
+  const row = standing(answer, people, group, address);
+  const held = row === undefined ? null : holds(row);
+  if (row === undefined || held === null || held === 0) return;
+  answer.also('group_members', line, row['id'] ?? null, held === 1 ? { active: false, held: 0 } : { held: held - 1 });
+}
+
+/** Somebody goes: what a level or a membership once put in a group and nothing holds there any more keeps no address of theirs. */
+export function unname(answer: Answer, line: string, people: readonly Row[], address: string | null): void {
+  for (const one of people) {
+    const row = address === null || addressOf(one['email']) !== address ? undefined : standing(answer, people, one['group_id'], address);
+    if (row !== undefined && !yes(row['active']) && holds(row) === 0 && wholeOf(row['held']) !== null) answer.also('group_members', line, row['id'] ?? null, { email: null });
   }
 }

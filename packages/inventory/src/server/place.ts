@@ -8,14 +8,14 @@
 
 import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
-import { type Book, inputKey, keyOf, type Point, type Row, same, yes } from './book.ts';
+import { type Book, inputKey, keyOf, type Point, type Row, yes } from './book.ts';
 
 export function placeOf(book: Book, line: PostingLine, item: Row, named: PostingScalar | null): PostingScalar | null {
   const chosen = named ?? inputKey(line, 'place') ?? keyOf(book.setting('default_place_id'));
   if (chosen !== null) return chosen;
   const forSale = book
-    .read('points')
-    .filter((point) => same(point['item_id'], item['id']) && yes(point['for_sale']))
+    .readBy('points', 'item_id', item['id'])
+    .filter((point) => yes(point['for_sale']))
     .sort((a, b) => Number(a['id']) - Number(b['id']))[0];
   return forSale === undefined ? null : keyOf(forSale['place_id']);
 }

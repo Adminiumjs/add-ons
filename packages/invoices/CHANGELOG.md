@@ -1,5 +1,33 @@
 # @adminium/add-on-invoices
 
+## 1.0.61
+
+### Patch Changes
+
+- e5452c8: **Invoices can go to your books.** Together with an accounting add-on, the invoices of an app built on this add-on can go to your bookkeeping, with their payments, refunds and credit notes. Not every app does so yet. Each kind has its own switch in Adminium, and all are off at first.
+
+  **Needs Adminium 0.4.22.** On an older Adminium your invoices go on as they are: version 1.0.60 stays installed, keeps working and can still be installed. Update Adminium first, then this add-on.
+
+  **The Invoices page has a new address:** `/add-ons/invoices/invoices` in place of `/add-ons/invoices/documents`. Adminium 0.4.22 leads old links and bookmarks on to it. The page now has a permission of its own: an administrator sees it as before, and you can give it to a role. If somebody works on this page through a role of your own, give that role the page "Invoices".
+
+## 1.0.60
+
+### Patch Changes
+
+- 3ae6942: **A document with no currency writes its figures in its own language.** A German paper says 1.200,50 where it said 1,200.50, and still guesses no sign.
+
+## 1.0.59
+
+## 1.0.58
+
+### Patch Changes
+
+- c63ea94: **A paid invoice no longer says "How to pay".** It says the day it was paid and how, for example "Paid on Jul 24, 2026" and "Card". An invoice paid in part still says how to pay, with what is left as its first line. A total of 0.00 asks for nothing, a credit note no longer carries your payment details, and a statement with nothing open does not say how to pay. In eight languages, on the page and in the PDF.
+
+  Invoices you have already sent stay the files they were. An invoice drawn again after a payment keeps its number, days, lines and totals, and says how it stands now.
+
+## 1.0.57
+
 ## 1.0.56
 
 ## 1.0.55

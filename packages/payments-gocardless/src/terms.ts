@@ -67,10 +67,12 @@ export interface Notes {
   readonly j: number | null;
   /** The sign-up it came from (on a subscription). */
   readonly r?: string;
-  /** The joining fee's own payment (on a subscription). */
-  readonly p?: string;
   /** An end asked for: a moment, or the end of what was paid when it was asked (`paid`). */
   readonly e?: { readonly at: number; readonly paid: boolean };
+  /** A pause asked for, until it is taken back. */
+  readonly p?: true;
+  /** The joining fee was refused by GoCardless: it is collected another way, and not asked for again. */
+  readonly x?: true;
 }
 
 const whole = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
@@ -94,8 +96,9 @@ export function notesOf(text: unknown): Notes | null {
     f: whole(body['f']) ? body['f'] : null,
     j: whole(body['j']) ? body['j'] : null,
     ...(typeof body['r'] === 'string' ? { r: body['r'] } : {}),
-    ...(typeof body['p'] === 'string' ? { p: body['p'] } : {}),
     ...(end !== undefined && end !== null && whole(end.at) ? { e: { at: end.at, paid: end.paid === true } } : {}),
+    ...(body['p'] === true ? { p: true as const } : {}),
+    ...(body['x'] === true ? { x: true as const } : {}),
   };
 }
 

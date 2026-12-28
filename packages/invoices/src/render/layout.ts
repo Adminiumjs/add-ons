@@ -691,8 +691,7 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
 
   // Only an invoice is paid against; a quote or a credit note owes nothing.
   const live = input.kind === 'invoice' ? facts.payments.filter((payment) => !payment.voided) : [];
-  const paid = input.kind !== 'invoice' ? null : (facts.paid ?? (live.length > 0 ? sumText(live.map((payment) => payment.amount), facts.scale) : null));
-  const due = facts.balance ?? (paid === null ? null : differenceText(totalText, paid, facts.scale));
+  const { paid, due } = input.kind === 'invoice' ? standingOf(facts, totalText) : { paid: null, due: facts.balance };
   const somethingPaid = isPositive(paid);
 
   if (somethingPaid && !isVoid && !facts.showPaymentLedger) {
@@ -753,6 +752,58 @@ function taxByRate(lines: readonly StoredLine[] | null, scale: number): { rate: 
 }
 
 const NO_LINE_FACTS: LineFacts = { date: '', options: [] };
+
+/**
+ * What an invoice has been paid and what is still open, from its stored
+ * figures; worked out from the payments that stand when the app stores
+ * neither. `null` where the invoice says nothing of it.
+ */
+function standingOf(facts: SubjectFacts, totalText: string): { paid: string | null; due: string | null } {
+  const live = livePayments(facts.payments);
+  const paid = facts.paid ?? (live.length > 0 ? sumText(live.map((payment) => payment.amount), facts.scale) : null);
+  return { paid, due: facts.balance ?? (paid === null ? null : differenceText(totalText, paid, facts.scale)) };
+}
+
+/** What an invoice comes to, for its foot: the stored total, else its lines'; `null` with neither. */
+function invoiceTotal({ body, extras, facts }: LayoutInput): string | null {
+  if (facts.total === null && body.items.length === 0) return null;
+  const total = facts.total ?? hundredths(totalsOf(body).total);
+  return extras.tip === null ? total : sumText([total, extras.tip], Math.max(facts.scale, 2));
+}
+
+/**
+ * How an invoice stands towards whoever is to pay it:
+ *
+ *  - `open`: nothing is paid yet, or the invoice does not say. How to pay.
+ *  - `part`: something is paid and something is still open. How to pay the rest.
+ *  - `paid`: paid, and nothing is open. The day it was paid and how, never how to pay.
+ *  - `nothing`: nothing was paid and nothing is open (a total of 0.00). Neither.
+ *
+ * The figures decide. The status an app stores is asked only where the
+ * invoice carries no figure of what was paid or is open.
+ */
+function payStateOf(input: LayoutInput): { state: 'open' | 'part' | 'paid' | 'nothing'; due: string | null } {
+  const { facts } = input;
+  const total = invoiceTotal(input);
+  const { paid, due } = standingOf(facts, total ?? '0');
+  const saysPaid = facts.status === 'paid' && (total === null || isPositive(total));
+  // With no figure of what is open, all of it is, unless the app says it is paid.
+  const open = due ?? (saysPaid ? '0' : total);
+  if (open === null || isPositive(open)) return { state: isPositive(paid) ? 'part' : 'open', due: open };
+  return { state: isPositive(paid) || saysPaid ? 'paid' : 'nothing', due: open };
+}
+
+/**
+ * "Paid on 20 Jul 2026", the day of the last payment that stands, and under
+ * it each way the invoice was paid, once: "Bank transfer · Card". The day
+ * alone where no payment says how, and "Paid in full" where none says when.
+ */
+function paidLines({ facts, words, formats }: LayoutInput): { text: string; strong: boolean }[] {
+  const made = livePayments(facts.payments).filter((payment) => isPositive(payment.amount));
+  const last = made.reduce((latest, payment) => (payment.paidOn > latest ? payment.paidOn : latest), '');
+  const ways = [...new Set(made.map((payment) => methodWord(payment.method, words)).filter((way) => way !== ''))].join(' · ');
+  return [{ text: last === '' ? words.paidInFull : fill(words.paidOn, { date: formats.day(last) }), strong: true }, ...(ways === '' ? [] : [{ text: ways, strong: false }])];
+}
 
 /** The payments that stand: every one not voided, in the order the app listed them. */
 function livePayments(payments: readonly StoredPayment[]): readonly StoredPayment[] {
@@ -858,6 +909,11 @@ function creditNoteBlocks(input: LayoutInput, kindWord: string): Block[] {
   ];
 }
 
+/** What is open at a statement's end: the stored figure, else the balance after its last entry, else `null`. */
+function closingOf({ statement }: SubjectFacts): string | null {
+  return statement.closing ?? statement.entries.at(-1)?.balance ?? null;
+}
+
 /** A statement: every entry of the period with the balance after it, then the totals. */
 function statementBlocks(input: LayoutInput): Block[] {
   const { facts, words, formats } = input;
@@ -880,7 +936,7 @@ function statementBlocks(input: LayoutInput): Block[] {
   if (s.opening !== null && (s.periodFrom !== '' || !isZero(s.opening))) rows.push({ label: words.openingBalance, value: formats.money(s.opening), emphasis: false });
   if (s.documentsTotal !== null) rows.push({ label: words.invoiced, value: formats.money(s.documentsTotal), emphasis: false });
   if (s.paymentsTotal !== null) rows.push({ label: words.paid, value: formats.money(s.paymentsTotal), emphasis: false });
-  const closing = s.closing ?? (s.entries.length > 0 ? s.entries[s.entries.length - 1]!.balance : null);
+  const closing = closingOf(facts);
   if (closing !== null) rows.push({ label: words.balance, value: formats.money(closing), emphasis: true });
   return [
     {
@@ -969,9 +1025,11 @@ function purchaseOrderBlocks(input: LayoutInput): Block[] {
 
 /**
  * The pay box and the footer. How to pay (the business's instructions, then
- * the reference to quote) on an invoice or a statement; the thanks on a
- * receipt; a quote's split. Nothing to pay on a void document, and its footer
- * says why the number is still there. Nothing to pay on an order to a supplier
+ * the reference to quote) on a statement and on an invoice while something
+ * is open, with what is left once a part is paid; the day an invoice was paid
+ * and how, once it is; the thanks on a receipt; a quote's split. Nothing to
+ * pay on a credit note, which nobody owes, nor on a void document, and its
+ * footer says why the number is still there. Nothing to pay on an order to a supplier
  * either — the business is the one who will be asked — so it keeps the footer
  * and has no pay box.
  */
@@ -990,6 +1048,9 @@ function footBlock(input: LayoutInput, isVoid: boolean, voidDay: string): FootBl
   const paidBy = kind === 'receipt' ? livePayments(facts.payments) : [];
   const receivedAmount = paidBy.length > 0 ? sumText(paidBy.map((payment) => payment.amount), facts.scale) : kind === 'receipt' ? facts.receipt.amount : null;
 
+  // Asked of an invoice alone, and never of a void one: what is on it is owed by nobody.
+  const standing = kind === 'invoice' && !isVoid ? payStateOf(input) : null;
+
   if (kind === 'receipt' && receivedAmount !== null) {
     const received = body.issued === '' ? '' : formats.day(body.issued);
     payLabel = words.thankYou;
@@ -1003,11 +1064,19 @@ function footBlock(input: LayoutInput, isVoid: boolean, voidDay: string): FootBl
       payLines = facts.quote.split.map((line) => ({ text: line, strong: false }));
     }
   } else if (kind === 'statement') {
-    payLabel = words.howToPay;
-    payLines = [...instructions.map((line) => ({ text: line, strong: false })), { text: words.referenceInvoiceNumber, strong: true }];
-  } else if (!isVoid && !isPurchaseOrder(kind) && (kind === 'invoice' || instructions.length > 0)) {
+    // With no figure of what is open, it asks as it always did.
+    const closing = closingOf(facts);
+    if (closing === null || isPositive(closing)) {
+      payLabel = words.howToPay;
+      payLines = [...instructions.map((line) => ({ text: line, strong: false })), { text: words.referenceInvoiceNumber, strong: true }];
+    }
+  } else if (standing?.state === 'paid') {
+    payLabel = words.paid;
+    payLines = paidLines(input);
+  } else if (!isVoid && !isPurchaseOrder(kind) && kind !== 'credit-note' && standing?.state !== 'nothing' && (kind === 'invoice' || instructions.length > 0)) {
     payLabel = words.howToPay;
     payLines = instructions.map((line) => ({ text: line, strong: false }));
+    if (standing?.state === 'part') payLines.unshift({ text: fill(words.stillOpenLine, { amount: formats.money(standing.due ?? '0') }), strong: true });
     if (kind === 'invoice' && body.number !== '') payLines.push({ text: fill(words.referenceLine, { number: body.number }), strong: true });
   }
 
@@ -1023,9 +1092,9 @@ function footBlock(input: LayoutInput, isVoid: boolean, voidDay: string): FootBl
   }
 
   // A pay link only while something is owed: never on a void, a paid or a hand-mapped invoice the host gave none for.
-  const owed = facts.balance === null || isPositive(facts.balance);
+  const owed = standing?.state === 'open' || standing?.state === 'part';
   const payOnline =
-    kind === 'invoice' && !isVoid && owed && input.extras.payUrl !== ''
+    owed && input.extras.payUrl !== ''
       ? {
           line: fill(words.payOnlineLine, { url: input.extras.payUrl }),
           url: input.extras.payUrl,
