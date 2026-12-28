@@ -192,10 +192,10 @@ describe('credit and money back', () => {
     expect(there.lists.Invoice).toMatchObject([{ Balance: 0 }]);
     expect(sent('payment')).toMatchObject([{ TotalAmt: 0, PrivateNote: 'Sets off credit for 1', Line: [{ Amount: 120.02, LinkedTxn: [{ TxnType: 'Invoice' }] }, { Amount: 120.02, LinkedTxn: [{ TxnType: 'CreditMemo' }] }] }]);
   });
-  it('is saved even where setting it against the invoice did not work', async () => {
+  it('is saved even where QuickBooks does not want it set against the invoice', async () => {
     const { quickbooks, put, there } = made();
     const on = await saved(put(invoice('1')));
-    quickbooks.failNext(makes('payment'), () => new Response('', { status: 503 }));
+    quickbooks.failNext(makes('payment'), () => fault(400, '6000', 'Business Validation Error'));
     expect(await saved(put(credit('C1', on.id)))).toMatchObject({ number: 'C1' });
     expect(there.lists.CreditMemo).toMatchObject([{ Balance: 120.02 }]);
   });
