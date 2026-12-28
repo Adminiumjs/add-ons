@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 /** Every screen over the sample's books: what it says, what it offers, and what it asks for. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DocumentsPage, FilesPage, MatchingPage, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
+import { CHOICES, DocumentsPage, FilesPage, MatchingPage, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
 import { DoorsContext, type Doors, type Entry } from '../doors.ts';
 import { Sides } from '../parts/sides.tsx';
 import { sampleBooks, type Sample, type SampleOptions } from '../sample/books.ts';
@@ -154,16 +157,30 @@ describe('who may not', () => {
 });
 
 describe('connecting', () => {
-  it('offers three, and gets the one that is not there from the add-ons', async () => {
+  it('offers what there is, and gets the one that is not there from the add-ons', async () => {
     open('start', ['choose'], { at: 'new' });
     await screen.findByRole('region', { name: 'Xero' });
     fireEvent.click(within(screen.getByRole('region', { name: 'DATEV' })).getByRole('button', { name: 'Get the add-on' }));
     press('Choose Xero');
     expect(world.went).toEqual(['/studio/add-ons', '/add-ons/accounting-xero/accounting-xero-start/guide']);
   });
+  it('one that is not released is offered only where it is installed, as its own package says', async () => {
+    for (const one of CHOICES) {
+      const { heldBack } = JSON.parse(readFileSync(join(import.meta.dirname, '../../..', one.key, 'package.json'), 'utf8')) as { heldBack?: string };
+      expect(one.held, one.key).toBe(heldBack !== undefined);
+    }
+    const sample = sampleBooks({ at: 'new', kind: 'file' });
+    open('start', ['choose'], { at: 'new', kind: 'file' }, { state: async () => ({ ...(await sample.state()), addOns: [], server: { address: null, name: 'laptop' } }) });
+    await screen.findByRole('region', { name: /DATEV/ });
+    expect(screen.queryByRole('region', { name: 'Xero' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'QuickBooks Online' })).toBeNull();
+    // Nothing here needs an address then, and there is no second one to change to.
+    expect(text()).not.toContain('This server has no address on the internet');
+    expect(text()).not.toContain('One at a time');
+  });
   it('without an address on the internet only a file can be chosen', async () => {
     const sample = sampleBooks({ at: 'new', kind: 'file' });
-    open('start', ['choose'], { at: 'new', kind: 'file' }, { state: async () => ({ ...(await sample.state()), server: { address: null, name: 'laptop' } }) });
+    open('start', ['choose'], { at: 'new', kind: 'file' }, { state: async () => ({ ...(await sample.state()), addOns: ['accounting-xero'], server: { address: null, name: 'laptop' } }) });
     await screen.findByText('This server has no address on the internet');
     const xero = within(screen.getByRole('region', { name: 'Xero' }));
     expect(xero.getByRole<HTMLButtonElement>('button').disabled).toBe(true);
@@ -665,7 +682,7 @@ describe('what takes its time, or cannot be shown', () => {
   it('says why what was open before is not there yet', async () => {
     open('start', ['company'], {}, { openings: () => new Promise(() => undefined) });
     await screen.findByText('What was open before is being added up');
-    expect(text()).toContain('takes about 12 seconds');
+    expect(text()).toContain('can take up to half a minute');
   });
   it('says that what went cannot be shown line by line any more', async () => {
     open('documents', ['entry', 'sent-13'], {}, await ENTRY_GONE(sampleBooks()));

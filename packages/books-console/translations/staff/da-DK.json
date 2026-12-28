@@ -576,7 +576,7 @@
   "comparingMonth": "Hver ordre i måneden gennemgås. I en stor butik kan det tage et halvt minut.",
   "comparingAgain": "Der sammenlignes igen nu.",
   "openingWait": "Det, der var åbent før, lægges sammen",
-  "openingWaitText": "Hver ordre fra før den {d} gennemgås. I en stor butik tager det cirka 12 sekunder.",
+  "openingWaitText": "Hver ordre fra før den {d} gennemgås. I en stor butik kan det tage op til et halvt minut.",
   "sidesGone": "Ikke længere linje for linje",
   "sidesGoneText": "Appen siger nu noget andet end det, der blev sendt. Derfor er kun summerne fra dengang tilbage her. Det, der blev sendt, forbliver, som det er.",
   "noSignIn": "Her er der ingen login",

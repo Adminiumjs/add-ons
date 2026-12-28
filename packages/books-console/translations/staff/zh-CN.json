@@ -576,7 +576,7 @@
   "comparingMonth": "正在逐一检查本月的每个订单。大型商店可能需要半分钟。",
   "comparingAgain": "正在重新比较。",
   "openingWait": "正在汇总此前未结的金额",
-  "openingWaitText": "正在逐一检查 {d} 之前的每个订单。大型商店大约需要 12 秒。",
+  "openingWaitText": "正在逐一检查 {d} 之前的每个订单。大型商店最多可能需要半分钟。",
   "sidesGone": "无法再逐行显示",
   "sidesGoneText": "应用现在的内容与当时发送的不同，因此这里只保留当时的总额。已发送的内容保持不变。",
   "noSignIn": "这里没有登录",

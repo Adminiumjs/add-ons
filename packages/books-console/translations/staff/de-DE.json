@@ -576,7 +576,7 @@
   "comparingMonth": "Jede Bestellung des Monats wird durchgesehen. In einem großen Geschäft kann das eine halbe Minute dauern.",
   "comparingAgain": "Jetzt wird noch einmal verglichen.",
   "openingWait": "Was vorher offen war, wird zusammengezählt",
-  "openingWaitText": "Jede Bestellung von vor dem {d} wird durchgesehen. In einem großen Geschäft dauert das etwa 12 Sekunden.",
+  "openingWaitText": "Jede Bestellung von vor dem {d} wird durchgesehen. In einem großen Geschäft kann das bis zu einer halben Minute dauern.",
   "sidesGone": "Nicht mehr Zeile für Zeile",
   "sidesGoneText": "Die App sagt inzwischen etwas anderes, als gesendet wurde. Hier sind deshalb nur noch die Summen von damals. Was gesendet wurde, bleibt, wie es ist.",
   "noSignIn": "Hier gibt es keine Anmeldung",

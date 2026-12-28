@@ -120,6 +120,7 @@ function Switches({ service, company, me }: OpenView): ReactNode {
           }).then((went) => (went ? setAsking(null) : undefined))}
         >
           <p style={{ fontSize: 14 }}>{t('oneRateText')}</p>
+          {service.file?.rateNote === undefined ? null : <p style={{ fontSize: 14 }}>{service.file.rateNote(talk.tag)}</p>}
           <RadioGroup value={answer} onValueChange={setAnswer} aria-label={t('oneRate')}>
             <RadioCard value="yes" title={t('oneRateYes')} description={t('oneRateYesText')} />
             <RadioCard value="no" title={t('oneRateMany')} description={t('oneRateManyText')} />

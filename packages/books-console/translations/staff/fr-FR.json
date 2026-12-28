@@ -576,7 +576,7 @@
   "comparingMonth": "Chaque commande du mois est passée en revue. Dans un grand commerce, cela peut prendre une demi-minute.",
   "comparingAgain": "Une nouvelle comparaison est en cours.",
   "openingWait": "Le total de ce qui était ouvert avant est en cours de calcul",
-  "openingWaitText": "Chaque commande d’avant le {d} est passée en revue. Dans un grand commerce, cela prend environ 12 secondes.",
+  "openingWaitText": "Chaque commande d’avant le {d} est passée en revue. Dans un grand commerce, cela peut prendre jusqu’à une demi-minute.",
   "sidesGone": "Plus de détail ligne par ligne",
   "sidesGoneText": "L’application indique maintenant autre chose que ce qui a été envoyé. Il ne reste donc ici que les totaux d’alors. Ce qui a été envoyé reste tel quel.",
   "noSignIn": "Il n’y a pas de connexion ici",

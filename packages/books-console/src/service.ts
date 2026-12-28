@@ -59,6 +59,8 @@ export interface FileBooks {
   /** What the tax adviser has to say first. `open`: the books are open already. */
   Setup: ComponentType<{ onDone: () => void; open: boolean; may: boolean }>;
   setupTitle: (tag: string) => string;
+  /** What this program has to add where an owner is asked whether everything has one tax rate. */
+  rateNote?: (tag: string) => string;
   /** Why this line never stands in a file, whatever its account: it is entered by hand. */
   byHand: (line: Pick<BooksLine, 'line'>, tag: string) => string | null;
   /** Why the program does not take a document, by the add-on's own code. */
@@ -87,12 +89,16 @@ export interface BooksService {
 
 export type BooksPage = 'start' | 'documents' | 'matching' | 'switches' | 'files';
 
-/** The books an add-on can be chosen for, whether it is installed or not. */
+/**
+ * The books an add-on can be chosen for, whether it is installed or not. One
+ * that is not released (`held`, as its `package.json` says) is in no catalogue,
+ * so it is offered only where it is installed.
+ */
 export const CHOICES = [
-  { key: 'accounting-xero', name: 'Xero', kind: 'service', who: 'xeroWho', what: 'xeroApp', time: 'about10' },
-  { key: 'accounting-datev', name: 'DATEV', kind: 'file', who: 'datevWho', what: 'datevNeeds', time: 'about5' },
-  { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', who: 'quickbooksWho', what: 'quickbooksApp', time: 'aboutHour' },
-] as const satisfies readonly { key: string; name: string; kind: BooksKind; who: WordKey; what: WordKey; time: WordKey }[];
+  { key: 'accounting-xero', name: 'Xero', kind: 'service', who: 'xeroWho', what: 'xeroApp', time: 'about10', held: true },
+  { key: 'accounting-datev', name: 'DATEV', kind: 'file', who: 'datevWho', what: 'datevNeeds', time: 'about5', held: false },
+  { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', who: 'quickbooksWho', what: 'quickbooksApp', time: 'aboutHour', held: true },
+] as const satisfies readonly { key: string; name: string; kind: BooksKind; who: WordKey; what: WordKey; time: WordKey; held: boolean }[];
 
 /** Xero's own pages, as they were on 27 December 2026. */
 export const XERO_GUIDE: BooksGuide = {

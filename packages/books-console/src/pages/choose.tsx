@@ -1,4 +1,4 @@
-/** WHICH BOOKS: three ways, each with what it takes. */
+/** WHICH BOOKS: each way there is, with what it takes. */
 import type { ReactNode } from 'react';
 
 import { Alert, Button, useNavigate } from '../kit.ts';
@@ -15,10 +15,11 @@ export function Choose({ service, state, me }: View): ReactNode {
   const here = new Set([...state.addOns, ...state.files.map((one) => one.key), service.key]);
   // Without an address on the internet no service can send the person back after signing in.
   const local = state.server.address === null;
-  const choices = CHOICES.some((one) => one.key === service.key) ? CHOICES : [{ key: service.key, name: service.name, kind: service.kind, who: 'practiceWho', what: 'practiceNeeds', time: 'about5' } as const, ...CHOICES];
+  const offered = CHOICES.filter((one) => !one.held || here.has(one.key));
+  const choices = offered.some((one) => one.key === service.key) ? offered : [{ key: service.key, name: service.name, kind: service.kind, who: 'practiceWho', what: 'practiceNeeds', time: 'about5' } as const, ...offered];
   return (
     <Page title={t('accounting')} sub={t('whereBooks')} back={path('start')}>
-      {local ? <Alert tone="info" title={t('noAddress')} body={t('noAddressText')} /> : null}
+      {local && choices.some((one) => one.kind === 'service') ? <Alert tone="info" title={t('noAddress')} body={t('noAddressText')} /> : null}
       <div className="bc-three">
         {choices.map((one) => {
           const shut = local && one.kind === 'service' && one.key !== service.key;
@@ -48,7 +49,7 @@ export function Choose({ service, state, me }: View): ReactNode {
           );
         })}
       </div>
-      <p className="bc-mut">{t('oneAtATime')}</p>
+      {choices.length > 1 ? <p className="bc-mut">{t('oneAtATime')}</p> : null}
     </Page>
   );
 }

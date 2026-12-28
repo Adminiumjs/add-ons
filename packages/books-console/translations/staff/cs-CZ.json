@@ -576,7 +576,7 @@
   "comparingMonth": "Prochází se každá objednávka měsíce. Ve velkém obchodě to může trvat půl minuty.",
   "comparingAgain": "Právě se porovnává znovu.",
   "openingWait": "Sčítá se, co bylo předtím otevřené",
-  "openingWaitText": "Prochází se každá objednávka z doby před {d}. Ve velkém obchodě to trvá asi 12 sekund.",
+  "openingWaitText": "Prochází se každá objednávka z doby před {d}. Ve velkém obchodě to může trvat až půl minuty.",
   "sidesGone": "Už ne řádek po řádku",
   "sidesGoneText": "Aplikace teď říká něco jiného, než co bylo odesláno. Zůstaly tu proto jen tehdejší součty. Co bylo odesláno, zůstává, jak je.",
   "noSignIn": "Tady není žádné přihlášení",
