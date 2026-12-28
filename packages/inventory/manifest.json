@@ -4557,6 +4557,10 @@
           [
             "level_id",
             "out_qty"
+          ],
+          [
+            "source_table",
+            "source_row"
           ]
         ],
         "columns": [

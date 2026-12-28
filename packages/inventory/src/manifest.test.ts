@@ -29,6 +29,7 @@ interface Table {
   ref: string;
   columns: Column[];
   unique?: string[][];
+  indexes?: string[][];
 }
 interface Scope {
   insert?: string[];
@@ -133,6 +134,13 @@ describe('the tables', () => {
 
   it('name one preferred supplier an item, held by a limit and not by a hope', () => {
     expect((tableOf('item_suppliers') as unknown as { capacity: unknown }).capacity).toEqual({ kind: 'parent', via: 'item_id', size: 1, countWhere: { column: 'rank', values: ['preferred'] } });
+  });
+
+  it('find the rows that name a row of another table by an index: Adminium asks each such table whenever a row is made anywhere', () => {
+    for (const table of tables) {
+      if (ledgers.some((ledger) => ledger.receipts === table.ref) || !table.columns.some((column) => column.ref === 'source_table' && column.rules?.['tableRef'] === true)) continue;
+      expect([...(table.indexes ?? []), ...(table.unique ?? [])].map((columns) => columns.slice(0, 2).join(' ')), table.ref).toContain('source_table source_row');
+    }
   });
 
   it('say which row of another table a link belongs to by a stored table name and a key', () => {
