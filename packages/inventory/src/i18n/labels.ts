@@ -394,6 +394,7 @@ export const VALUES: Readonly<Record<string, string>> = {
   'scope.stale': 'What is due a count',
   'scope.to_check': 'What is marked to be counted',
   'status.needs_supplier': 'No supplier set',
+  'status.to_make': 'To be made here',
   'status.elsewhere': 'Enough in another place',
   'status.drafted': 'On a draft order',
   'status.dismissed': 'Dismissed',

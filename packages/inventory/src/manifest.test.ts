@@ -179,9 +179,9 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
           const inUse = read.where?.some((where) => where.column === 'in_use' && where.eq === 1) === true;
           expect(inUse || read.by.some((by) => by.column === 'batch_id' || by.column === 'place_id'), `${name}: ${read.as}`).toBe(true);
         }
-        // Batches too are read by their code, or the one nobody has named: never all an item has had.
+        // Batches too are read by their code, by the one row a stop names, or the one nobody has named: never all an item has had.
         for (const read of (action.reads as Read[]).filter((one) => one.table === 'batches')) {
-          expect(read.by.some((by) => by.column === 'code') || read.where?.some((where) => where.column === 'unassigned') === true, `${name}: ${read.as}`).toBe(true);
+          expect(read.by.some((by) => by.column === 'code') || read.where?.some((where) => where.column === 'unassigned') === true || (name === 'batch-state' && read.by.some((by) => by.column === 'id')), `${name}: ${read.as}`).toBe(true);
         }
       }
     }

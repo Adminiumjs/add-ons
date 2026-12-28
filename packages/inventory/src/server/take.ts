@@ -5,8 +5,8 @@
  * hand; a picker takes one order's goods from the batch the list names. What
  * the job had set aside goes down with it and the rest stays set aside, so a
  * job is fitted in as many steps as it takes. More than was set aside, or
- * with nothing set aside at all, is taken from what is free; more than is
- * free beside what others wait for goes through, and a person is told: the
+ * with nothing set aside at all, is taken from what is left; more than is
+ * left beside what others wait for goes through, and a person is told: the
  * piece is in the hand already.
  *
  * An item kept by batch needs the batch: which one it was is what this action

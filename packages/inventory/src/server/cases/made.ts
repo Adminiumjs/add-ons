@@ -81,12 +81,12 @@ export const MADE_CASES: Case[] = [
     expect: { rows: [movement('L1', 6001, 'consumed', '-2.000', '3.1000'), change('reservations', 31, { qty: '1.000', aside_qty: '1.000', taken: '2.000' })] },
   },
   {
-    name: 'T2 · one more than it set aside, out of what is free: nobody is asked',
+    name: 'T2 · one more than it set aside, out of what nobody has: nobody is asked',
     input: taken({ quantity: 4 }, { ...shelf(KEPT), hold: [hold(31, 'held', '3.000')] }),
     expect: { rows: [movement('L1', 6001, 'consumed', '-4.000', '3.1000'), change('reservations', 31, { qty: '0.000', aside_qty: '0.000', taken: '3.000' })] },
   },
   {
-    name: 'T3 · more than is free beside what somebody else set aside: done all the same, and a person is told',
+    name: 'T3 · more than is left beside what somebody else set aside: done all the same, and a person is told',
     input: taken({ quantity: 5, held: null }, shelf({ reserved: '12.000', available: '3.000', set_aside: '12.000' })),
     expect: { rows: [movement('L1', 6001, 'consumed', '-5.000', '3.1000')], notes: [{ line: 'L1', note: 'to-check', item: MUSTARD.name }] },
   },
@@ -151,7 +151,7 @@ export const MADE_CASES: Case[] = [
     },
   },
   {
-    name: 'B4 · stopped in one place only: the batch itself stays free',
+    name: 'B4 · stopped in one place only: the batch itself stays good to use',
     input: state('blocked', { points: [jars('5.000'), { ...jars('4.000'), id: 700, place_id: PLACE.shop }], levels: [at(6001, A, '5.000'), { ...at(7001, A, '4.000'), stock_point_id: 700, place_id: PLACE.shop }] }, { place: PLACE.shop }),
     expect: { rows: [change('levels', 7001, { held_back: true })] },
   },
@@ -172,7 +172,7 @@ export const MADE_CASES: Case[] = [
     },
   },
   {
-    name: 'B7 · moved with no batch named, more than is free: whoever means the stopped ones has to say so',
+    name: 'B7 · moved with no batch named, more than may be picked: whoever means the stopped ones has to say so',
     input: call({ action: 'transfer', lines: [lineFor('L1', { item: 60, quantity: 11, from: PLACE.back, to: PLACE.shop })], reads: { items: [MUSTARD], idle: [], batches: [], places: [...BACK, { id: PLACE.shop, name: 'Shop floor' }], points: [jars('15.000', { blocked: '5.000', available: '10.000' }), { ...jars('0.000'), id: 700, place_id: PLACE.shop }], levels: [at(6001, A, '5.000', { held_back: true }), at(6002, B, '10.000')] } }),
     expect: { rows: [], refusals: [{ line: 'L1', reason: 'blocked' as never, left: '10', item: MUSTARD.name }] },
   },
