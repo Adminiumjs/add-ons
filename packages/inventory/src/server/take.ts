@@ -13,14 +13,16 @@
  * is for.
  *
  * TAKEN TO THE LAST PIECE, A HOLD STAYS OPEN with nothing left in it until
- * its job is done: undone, the goods go back into it.
+ * its job is done: undone, the goods go back into it. What a job took over
+ * and above what it wanted is counted with it, so that undone, that much goes
+ * to nobody's box.
  */
 
 import type { PostingLine } from '@adminium/add-on-contracts';
 
 import { type Book, inputKey, inputText, type Level, type Point, type Row, same, textOf, yes } from './book.ts';
 import { type Hold, holdsOf, keep, MISSING, OPEN, serve } from './aside.ts';
-import { min, QTY, readOr0 } from './decimal.ts';
+import { max, min, QTY, readOr0 } from './decimal.ts';
 import { quantityOf } from './expand.ts';
 import { pointOf } from './place.ts';
 import { addOwn, nothing, OUT_KINDS, type Own, reverseMoves, take } from './use.ts';
@@ -51,7 +53,18 @@ function spend(book: Book, holds: readonly Hold[], amount: bigint, point: Point 
       }
     } else if (point !== null && same(hold.row['stock_point_id'], point.row?.['id'])) addOwn(book, here, point, hold.row['level_id'], part);
   }
+  const first = holds.find(isFirst);
+  if (first !== undefined) first.taken += left;
   return here;
+}
+
+const isFirst = (hold: Hold): boolean => hold.row['part_of_id'] === null || hold.row['part_of_id'] === undefined;
+
+/** How much more than it wanted a job has taken. */
+function over(holds: readonly Hold[]): bigint {
+  if (holds.some((hold) => isFirst(hold) && textOf(hold.row['wanted']) === null)) return 0n;
+  const has = holds.reduce((sum, hold) => sum + hold.qty + hold.taken, 0n);
+  return max(0n, has - holds.filter(isFirst).reduce((sum, hold) => sum + readOr0(hold.row['wanted'], QTY), 0n));
 }
 
 export function takeFor(book: Book): void {
@@ -102,7 +115,16 @@ function giveBackTo(book: Book, line: PostingLine, holds: readonly Hold[]): void
     if (!book.stopped(level)) book.promise(point, qty);
   }
   const batch = inputKey(line, 'batch');
-  for (const hold of holdsFor(holds, item, batch === null ? null : book.levelRead(point, batch))) {
+  const own = holdsFor(holds, item, batch === null ? null : book.levelRead(point, batch));
+  // What it took beyond what it wanted goes back to everybody first.
+  let beyond = min(left, over(own));
+  left -= beyond;
+  for (const hold of own.filter(isFirst)) {
+    const part = min(beyond, hold.taken);
+    beyond -= part;
+    hold.taken -= part;
+  }
+  for (const hold of own) {
     const part = min(left, hold.taken);
     if (part <= 0n) continue;
     left -= part;

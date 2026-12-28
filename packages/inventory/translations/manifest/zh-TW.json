@@ -434,6 +434,5 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "需製作 {{record.to_order}}。該品項為自製，因此沒有草擬採購單。",
   "Making entry": "自製記錄",
   "Making entries": "自製記錄",
-  "Booked in by an app": "由應用程式登記",
   "Set aside, stopped": "已留出、已停用"
 }

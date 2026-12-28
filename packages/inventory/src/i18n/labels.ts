@@ -202,7 +202,6 @@ export const COLUMNS: Readonly<Record<string, string>> = {
   'movements.cost_out': 'Cost out',
   'movements.reverses_id': 'Undoes',
   'movements.pair_id': 'Other half',
-  'movements.from_app': 'Booked in by an app',
   'reservations.state': 'State',
   'reservations.for_label': 'For',
   'reservations.wanted': 'Wanted',

@@ -8,9 +8,6 @@
  * its batch and takes that batch's state. Whoever waits for the item is
  * served in this save, oldest first; goods that wait for a check, or are
  * stopped, serve nobody.
- *
- * Goods an app's own row brings in say so on their movement: whoever then
- * books the same goods by hand is asked first, or they would be there twice.
  */
 
 import { type Book, inputText } from './book.ts';
@@ -20,19 +17,15 @@ import { quantityOf } from './expand.ts';
 import { bringIn, resumeReorder } from './receive.ts';
 import { STATES } from './state.ts';
 
-/** How Inventory's own tables are named to it. */
-const OWN = 'inventory:';
-
 export function make(book: Book): void {
   const holds = holdsOf(book, 'open');
-  const fromApp = !book.input.source.table.startsWith(OWN);
   for (const line of book.input.lines) {
     const qty = quantityOf(line);
     if (qty === 0n) continue;
     const item = book.item(line.inputs['item']);
     const asked = inputText(line, 'state');
     if (asked !== null && !STATES.includes(asked)) throw new Error(`a batch has no state "${asked}"`);
-    const level = bringIn(book, line, { item, qty, cost: readOr0(line.inputs['cost'] as unknown, COST), kind: 'made', anyDate: false, state: asked, fromApp });
+    const level = bringIn(book, line, { item, qty, cost: readOr0(line.inputs['cost'] as unknown, COST), kind: 'made', anyDate: false, state: asked });
     if (level === null) continue;
     const came = book.stopped(level) ? 0n : qty;
     resumeReorder(book, line.line, level.point, came);

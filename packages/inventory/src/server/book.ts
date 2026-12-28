@@ -136,7 +136,10 @@ export class Book {
     return this.input.lines[0]?.line ?? '';
   }
 
-  insert(line: string, table: string, values: Record<string, Value | { '@row': string }>, label?: string): void {
+  insert(line: string, table: string, given: Record<string, Value | { '@row': string }>, label?: string): void {
+    // Every movement names the paper it was written for, so a batch says where it came from and where it went.
+    const { table: source_table, row: source_row } = this.input.source;
+    const values = table === 'movements' ? { ...given, source_table, source_row } : given;
     this.rows.push(label === undefined ? { op: 'insert', table, line, values } : { op: 'insert', table, label, line, values });
   }
 
@@ -383,7 +386,7 @@ export class Book {
   }
 
   /** One movement of a level. `qty` is signed: in is plus. */
-  move(line: string, level: Level, kind: string, qty: bigint, more: { cost?: bigint; reason?: Value; note?: Value; reverses?: Value; pair?: { '@row': string }; label?: string; fromApp?: boolean } = {}): void {
+  move(line: string, level: Level, kind: string, qty: bigint, more: { cost?: bigint; reason?: Value; note?: Value; reverses?: Value; pair?: { '@row': string }; label?: string } = {}): void {
     const cost = more.cost ?? readOr0(level.point.item['cost_avg'], COST);
     this.insert(
       line,
@@ -397,7 +400,6 @@ export class Book {
         note: more.note ?? null,
         reverses_id: more.reverses ?? null,
         pair_id: more.pair ?? null,
-        ...(more.fromApp === true ? { from_app: true } : {}),
       },
       more.label,
     );

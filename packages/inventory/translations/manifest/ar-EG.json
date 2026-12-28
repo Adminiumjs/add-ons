@@ -434,6 +434,5 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "المطلوب تصنيعه: {{record.to_order}}. هذا الصنف يُصنع هنا، لذلك لم يُعد أمر شراء.",
   "Making entry": "قيد تصنيع",
   "Making entries": "قيود التصنيع",
-  "Booked in by an app": "أدخله تطبيق",
   "Set aside, stopped": "محجوز جانبًا، موقوف"
 }

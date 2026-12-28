@@ -79,8 +79,6 @@ export interface Incoming {
   anyDate: boolean;
   /** The state a new batch starts in; one that is there keeps its own. */
   state: string | null;
-  /** Whether an app's own row brings them, not a person on Inventory's page: whoever books by hand is asked whether they are the same goods. */
-  fromApp?: boolean;
 }
 
 /**
@@ -88,7 +86,7 @@ export interface Incoming {
  * The batch: the one nobody names for an item not kept by batch; else the
  * code typed, found or made. Nothing when the line was refused.
  */
-export function bringIn(book: Book, line: PostingLine, { item, qty, cost, kind, anyDate, state, fromApp }: Incoming): Level | null {
+export function bringIn(book: Book, line: PostingLine, { item, qty, cost, kind, anyDate, state }: Incoming): Level | null {
   const place = inputKey(line, 'place');
   if (place === null) throw new Error('goods that come in with no place');
   const named = textOf(item['name']) === null ? {} : { item: textOf(item['name']) as string };
@@ -121,7 +119,7 @@ export function bringIn(book: Book, line: PostingLine, { item, qty, cost, kind, 
     level = book.level(line.line, here, batch.ref, false, now !== null && now !== 'clear');
     if (level.row === null) level.expires = batch.row === null ? expires : (batch.row['expires_on'] ?? null);
   }
-  book.move(line.line, level, kind, qty, { cost, ...(fromApp === true ? { fromApp } : {}) });
+  book.move(line.line, level, kind, qty, { cost });
   setAverage(book, line.line, item, average);
   return level;
 }

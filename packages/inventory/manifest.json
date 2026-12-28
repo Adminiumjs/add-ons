@@ -5018,18 +5018,38 @@
             }
           },
           {
-            "ref": "from_app",
-            "type": "bool",
-            "default": false,
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 128,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            },
             "label": {
-              "en-US": "Booked in by an app",
-              "de-DE": "Von einer App eingebucht",
-              "fr-FR": "Saisi par une app",
-              "da-DK": "Bogført af en app",
-              "cs-CZ": "Zapsala aplikace",
-              "ar-EG": "أدخله تطبيق",
-              "zh-CN": "由应用登记",
-              "zh-TW": "由應用程式登記"
+              "en-US": "Table",
+              "de-DE": "Tabelle",
+              "fr-FR": "Table",
+              "da-DK": "Tabel",
+              "cs-CZ": "Tabulka",
+              "ar-EG": "الجدول",
+              "zh-CN": "表",
+              "zh-TW": "資料表"
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "Row",
+              "de-DE": "Zeile",
+              "fr-FR": "Ligne",
+              "da-DK": "Række",
+              "cs-CZ": "Řádek",
+              "ar-EG": "الصف",
+              "zh-CN": "行",
+              "zh-TW": "列"
             }
           },
           {
@@ -13059,7 +13079,8 @@
             "receipt_id",
             "reverses_id",
             "pair_id",
-            "from_app",
+            "source_table",
+            "source_row",
             "by",
             "at"
           ]
@@ -19662,7 +19683,8 @@
               "note",
               "reverses_id",
               "pair_id",
-              "from_app"
+              "source_table",
+              "source_row"
             ]
           },
           "reservations": {
