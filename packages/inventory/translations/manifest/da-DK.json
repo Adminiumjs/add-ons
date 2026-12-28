@@ -412,8 +412,8 @@
   "Looked at": "Set efter",
   "Batches with stock": "Batches på lager",
   "Very many batches of one item: tell the stock manager": "Meget mange batches af én vare: giv lageransvarlig besked",
-  "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.": "Giver lageransvarlig besked én gang, når 800 batches af én vare er på lager samtidig, talt pr. sted. Over 1.000 kan varen ikke sælges.",
+  "Tells the stock manager when an item reaches 800 batches with stock, counted in each place, and again only after it fell below. One sale can take from 1,000 batches, all its items together; beyond that it is refused.": "Giver lageransvarlig besked, når en vare når 800 batches på lager, talt pr. sted, og først igen, når den har været under. Et salg kan tage fra 1.000 batches, alle dets varer tilsammen; derover bliver det afvist.",
   "{{record.name}} has {{record.batches_here}} batches with stock": "{{record.name}} har {{record.batches_here}} batches på lager",
-  "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.": "Over 1.000 kan den ikke længere sælges. Tæl små rester ned til nul, eller fortsæt med en ny vare.",
+  "One sale can take from 1,000 batches, all its items together; beyond that it is refused. Count batches that are used up as 0, or go on with a new item.": "Et salg kan tage fra 1.000 batches, alle dets varer tilsammen; derover bliver det afvist. Tæl opbrugte batches som 0, eller fortsæt med en ny vare.",
   "Every morning, for each item with 800 batches or more": "Hver morgen, for hver vare med 800 batches eller flere"
 }

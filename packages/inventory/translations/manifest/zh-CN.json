@@ -412,8 +412,8 @@
   "Looked at": "已检查",
   "Batches with stock": "有库存的批次",
   "Very many batches of one item: tell the stock manager": "同一物品批次过多：通知库存管理员",
-  "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.": "当同一物品有 800 个批次同时有库存（按每个存放地点计）时，通知库存管理员一次。超过 1,000 个后该物品将无法销售。",
+  "Tells the stock manager when an item reaches 800 batches with stock, counted in each place, and again only after it fell below. One sale can take from 1,000 batches, all its items together; beyond that it is refused.": "当物品达到 800 个有库存的批次（按每个存放地点计）时通知库存管理员，降到以下后再次达到才会再通知。一次销售最多可从 1,000 个批次中取货（所有物品合计），超过则会被拒绝。",
   "{{record.name}} has {{record.batches_here}} batches with stock": "{{record.name}}有 {{record.batches_here}} 个有库存的批次",
-  "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.": "超过 1,000 个后将无法销售。请通过盘点将少量余货清零，或改用新物品。",
+  "One sale can take from 1,000 batches, all its items together; beyond that it is refused. Count batches that are used up as 0, or go on with a new item.": "一次销售最多可从 1,000 个批次中取货（所有物品合计），超过则会被拒绝。请在盘点时将已用完的批次记为 0，或改用新物品。",
   "Every morning, for each item with 800 batches or more": "每天早上，针对每个有 800 个或更多批次的物品"
 }
