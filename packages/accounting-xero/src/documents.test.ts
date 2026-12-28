@@ -153,10 +153,10 @@ describe('credit and money back', () => {
     expect(there.notes).toMatchObject([{ Reference: 'ABCDC10000 credit 1', RemainingCredit: 0 }]);
     expect(there.invoices).toMatchObject([{ Status: 'PAID', AmountDue: 0 }]);
   });
-  it('is saved even where setting it against the invoice did not work', async () => {
+  it('is saved even where Xero does not want it set against the invoice', async () => {
     const { xero, put, there } = made();
     const on = await saved(put(invoice('1')));
-    xero.failNext(about('/Allocations'), () => new Response('', { status: 503 }));
+    xero.failNext(about('/Allocations'), () => Response.json({ Message: 'No' }, { status: 400 }));
     expect(await saved(put(credit('C1', on.id)))).toMatchObject({ number: 'C1' });
     expect(there.notes).toMatchObject([{ RemainingCredit: 120.02 }]);
   });

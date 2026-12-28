@@ -54,6 +54,8 @@ export class FakeBooks {
       if (rate === undefined || rate['CanApplyToRevenue'] !== 'true') turn(`The TaxType code '${String(TaxType)}' does not exist or cannot be used for this type of transaction`);
       const amount = Math.round(cents(one['UnitAmount']) * Number(one['Quantity'] ?? 1));
       const taxed = one['TaxAmount'] === undefined ? Math.round((amount * Number(rate!['EffectiveRate'])) / 100) : cents(one['TaxAmount']);
+      // Xero says so of what is approved.
+      if (body['Status'] === 'AUTHORISED' && taxed !== 0 && (Math.sign(taxed) !== Math.sign(amount) || Math.abs(taxed) > Math.abs(amount))) turn('Tax amount must be between 0 and the line amount');
       net += amount;
       tax += taxed;
       return { LineItemID: this.#new(), Description: one['Description'], Quantity: Number(one['Quantity'] ?? 1), UnitAmount: cents(one['UnitAmount']) / 100, TaxType, TaxAmount: taxed / 100, LineAmount: amount / 100, AccountCode: one['AccountCode'], Tracking: [] };
@@ -129,7 +131,7 @@ export class FakeBooks {
     this.#open(String(body['Date']));
     this.#less(on, invoice === undefined ? 'RemainingCredit' : 'AmountDue', body['Amount'], 'Payment amount exceeds the amount outstanding on this document');
     const { LineItems: _lines, at: _at, ...short } = on;
-    const row: Row = { PaymentID: this.#new(), Date: dateOf(String(body['Date'])), BankAmount: Number(body['Amount']), Amount: Number(body['Amount']), Reference: body['Reference'] ?? '', CurrencyRate: 1, PaymentType: invoice === undefined ? 'ARCREDITPAYMENT' : 'ACCRECPAYMENT', Status: 'AUTHORISED', HasAccount: true, IsReconciled: false, Account: { Code: (body['Account'] as Row)['Code'] }, ...(invoice === undefined ? { CreditNote: short } : { Invoice: short }) };
+    const row: Row = { PaymentID: this.#new(), Date: dateOf(String(body['Date'])), BankAmount: Number(body['Amount']), Amount: Number(body['Amount']), ...(body['Reference'] === undefined ? {} : { Reference: body['Reference'] }), CurrencyRate: 1, PaymentType: invoice === undefined ? 'ARCREDITPAYMENT' : 'ACCRECPAYMENT', Status: 'AUTHORISED', HasAccount: true, IsReconciled: false, Account: { Code: (body['Account'] as Row)['Code'] }, ...(invoice === undefined ? { CreditNote: short } : { Invoice: short }) };
     this.touch(row);
     this.payments.push(row);
     return row;
@@ -156,11 +158,15 @@ export class FakeBooks {
 /** The few filters this add-on writes, as Xero reads them; any other is refused loudly. */
 export function filtered(rows: readonly Row[], where: string | null): Row[] {
   if (where === null) return [...rows];
+  const guarded = (path: string): boolean => where.includes(`${path}!=null AND`);
   const field = (row: Row, path: string): unknown => path.split('.').reduce<unknown>((at, key) => (at as Row | undefined)?.[key], row);
   const term = (text: string): ((row: Row) => boolean) => {
+    const there = /^([A-Za-z.]+)!=null$/.exec(text.trim());
+    if (there !== null) return (row) => (field(row, there[1]!) ?? '') !== '';
     const said = /^([A-Za-z.]+?)(?:==(?:guid\("([^"]*)"\)|"([^"]*)")|\.StartsWith\("([^"]*)"\))$/.exec(text.trim());
     if (said === null) throw new Error(`The stand-in does not know this filter: ${text}`);
     const [, path = '', guid, text2, start] = said;
+    if (start !== undefined && !guarded(path) && rows.some((row) => (field(row, path) ?? '') === '')) turn('Where clause invocation error: Operations on optional fields must be preceded by a null guard, e.g. "[FieldName] != null AND [FieldName]..."');
     return (row) => (start !== undefined ? String(field(row, path) ?? '').startsWith(start) : String(field(row, path) ?? '').toLowerCase() === (guid ?? text2 ?? '').toLowerCase());
   };
   // Outside quotes only: a number may hold any of these.

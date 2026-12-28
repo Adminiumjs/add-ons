@@ -59,12 +59,21 @@ die Zuordnung einmal von Ihrer Buchhaltung ansehen.
 ## Gut zu wissen
 
 - **Wie viele Rechnungen Sie freigeben dürfen.** Das kleinste Paket von Xero gibt nur
-  **20 Rechnungen im Monat** frei, und jeder Tag einer App zählt als eine. Sehen Sie nach,
-  bevor Sie einen Schalter umlegen. Was darüber liegt, wartet hier und sagt es.
+  **20 Rechnungen im Monat** frei. Jeder Tag einer App zählt als eine, ebenso eine Rechnung
+  *Money back* für zurückgegebenes Geld. Sehen Sie nach, bevor Sie einen Schalter umlegen.
+  Was Xero nicht nimmt, wartet hier auf Sie.
 - **Gutscheine, die auf der Seite „Angebote“ selbst verkauft werden**, haben einen eigenen
   Schalter. Er braucht Adminium 0.4.23 und eine Version von „Angebote“, die ihn kennt.
   Sehen Sie den Schalter nicht, tragen Sie sie von Hand ein. Gutscheine, die in einer App
   verkauft werden, gehen mit dieser App.
+- **Kunden.** Wer in Xero unter demselben Namen steht, wird genommen, außer dort steht eine
+  andere E-Mail-Adresse. Ändert sich die Adresse eines Kunden, entsteht also ein zweiter
+  Kontakt mit der neuen Adresse hinter dem Namen. In Xero können Sie beide zusammenführen;
+  neue Rechnungen gehen dann an den, den Sie behalten.
+- **Entfernen Sie einen Kunden in Adminium**, bleiben Name, E-Mail und Adresse in Xero.
+  Entfernen Sie sie dort selbst, soweit das Gesetz es erlaubt.
+- **Eine Gutschrift, die Xero nicht mit ihrer Rechnung verrechnen will**, steht dort als
+  Guthaben des Kunden. Sie können sie selbst verrechnen.
 - **Ein abgeschlossener Monat** bleibt abgeschlossen. Was hineingehört, wartet hier und
   fragt Sie nach dem Tag.
 - **Ein gesendeter Tag** wird von hier nie geändert. Ändert sich ein Verkauf dieses Tages,

@@ -148,7 +148,16 @@ export function createFakeXero(options: { organisations?: FakeOrganisation[]; pa
     const query = request.url.searchParams;
     const among = (key: string, field: (row: Record<string, unknown>) => unknown) => { const asked = query.get(key)?.split(','); return (row: Record<string, unknown>) => asked === undefined || asked.includes(String(field(row))); };
     const since = request.headers.get('if-modified-since');
-    const rows = filtered(list.rows, query.get('where'))
+    // An address that is too long is one Xero does not know.
+    if (request.url.href.length > 2_048) return new Response('The resource you\'re looking for cannot be found', { status: 404 });
+    let some: Record<string, unknown>[];
+    try {
+      some = filtered(list.rows, query.get('where'));
+    } catch (error) {
+      if (error instanceof Turned) return json(400, { ErrorNumber: 16, Type: 'QueryParseException', Message: error.message });
+      throw error;
+    }
+    const rows = some
       .filter(among('IDs', (row) => row[list.ids[0]!]))
       .filter(among('InvoiceNumbers', (row) => row['InvoiceNumber']))
       .filter(among('ContactIDs', (row) => (row['Contact'] as Record<string, unknown>)['ContactID']))

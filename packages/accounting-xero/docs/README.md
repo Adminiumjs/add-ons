@@ -57,11 +57,20 @@ to look at the matching once.
 ## Good to know
 
 - **How many invoices you may approve.** The smallest subscription of Xero approves
-  only **20 invoices a month**, and each day of an app counts as one. Look at yours
-  before you turn a switch on. What is over the limit waits here and says so.
+  only **20 invoices a month**. Each day of an app counts as one, and so does an invoice
+  *Money back*. Look at yours before you turn a switch on. What Xero does not take waits
+  here for you.
 - **Gift cards sold on the page of Offers itself** have a switch of their own. It needs
   Adminium 0.4.23 and a version of Offers that knows it. If you don't see the switch,
   enter them by hand. Cards sold in an app go with that app.
+- **Customers.** One who is in Xero under the same name is used, unless another e-mail
+  address stands there. So a customer whose address changes becomes a second contact with
+  the new address behind the name. In Xero you can merge the two; new invoices then go to
+  the one you kept.
+- **If you remove a customer in Adminium**, their name, e-mail and address stay in Xero.
+  Remove them there yourself, as far as the law lets you.
+- **A credit note Xero does not want set against its invoice** stands there as the
+  customer's credit. You can set it against the invoice yourself.
 - **A closed month** stays closed. What belongs in one waits here and asks you which
   day it should have.
 - **A day once sent** is never changed from here. If a sale of that day changes, the
