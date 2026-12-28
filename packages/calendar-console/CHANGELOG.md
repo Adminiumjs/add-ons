@@ -1,5 +1,7 @@
 # @adminium/add-on-calendar-console
 
+## 1.0.61
+
 ## 1.0.60
 
 ## 1.0.59
