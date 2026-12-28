@@ -8,6 +8,11 @@ in yet.** That program looks at the form of a file, not at whether your accounts
 and tax are right. Give yours one month first, and ask them to look at
 it before you go on.
 
+**Invoices today, daily takings later.** Today the files hold the invoices of an app that keeps
+them with the add-on Invoices & Receipts, with their credit notes and payments. The daily
+takings of the apps follow with their updates. What this guide says about takings, deposits,
+gift cards and tips counts from then on. Until then, pass on your takings as you do now.
+
 You find it in the menu under **Accounting**. This guide is also there
 in [Deutsch](de-DE/README.md) · [Français](fr-FR/README.md) · [Čeština](cs-CZ/README.md) ·
 [Dansk](da-DK/README.md) · [العربية](ar-EG/README.md) · [简体中文](zh-CN/README.md) ·
@@ -77,8 +82,8 @@ Enter it by hand or give it to your adviser:
   sale. Under *Switches* you say whether the tax counts when the money arrives.
 - **Gift cards**: a sold one is money you owe. It becomes a sale when it is used.
   Cards sold, topped up, corrected or ended on the page of Offers itself are **not in the
-  files yet**. Give them to your adviser by hand. Cards sold in an app, such as the till
-  or a shop, are in them.
+  files yet**. Give them to your adviser by hand. Cards sold in an app
+  come with the takings of that app.
 - **Tips**: have an account of their own, without tax. Ask which one: it depends on
   whether they are for you or for your staff.
 - **Money given back**: goes the other way, on the day it was given back.

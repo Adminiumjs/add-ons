@@ -7,6 +7,11 @@ solgt, til filer, som DATEV kan læse. Du henter dem og giver dem videre.
 Programmet ser på filens form, ikke på, om dine konti og din moms er rigtige. Giv først din
 revisor én måned, og bed dem se på den, før du går videre.
 
+**Fakturaer i dag, daglig omsætning senere.** I dag rummer filerne fakturaerne fra en app, der
+fører dem med tilføjelsen Invoices & Receipts, med kreditnotaer og betalinger. Appenes daglige
+omsætning følger med deres opdateringer. Det, vejledningen siger om omsætning, forudbetaling,
+gavekort og drikkepenge, gælder fra da af. Giv indtil da din omsætning videre, som du gør nu.
+
 Du finder det i menuen under **Regnskab**. Vejledningen findes også
 [på engelsk](../README.md) og [på tysk](../de-DE/README.md).
 
@@ -72,8 +77,8 @@ eller giv det til din revisor:
   *Tilladelser* siger du, om momsen tæller, når pengene kommer.
 - **Gavekort**: et solgt gavekort er penge, du skylder. Det bliver til et salg, når det bruges.
   Gavekort, der er solgt, fyldt op, rettet eller afsluttet på selve siden Tilbud, er **ikke i
-  filerne endnu**. Giv dem til din revisor i hånden. Gavekort solgt i en app, for eksempel
-  kassen eller en butik, er med.
+  filerne endnu**. Giv dem til din revisor i hånden. Gavekort solgt i en app kommer med
+  den apps omsætning.
 - **Drikkepenge**: har deres egen konto uden moms. Spørg hvilken: Det kommer an på, om de er
   til dig eller til dit personale.
 - **Penge givet tilbage**: går den anden vej, på den dag de blev givet tilbage.

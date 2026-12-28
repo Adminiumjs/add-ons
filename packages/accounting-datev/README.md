@@ -1,8 +1,12 @@
 # Files for DATEV
 
-Writes what your apps sold into files for a tax adviser's DATEV: a month's
-takings, invoices and payments, each in a file of its own. You download them and
-pass them on. Nothing leaves your server by itself.
+Writes what belongs in your books into files for a tax adviser's DATEV, once a month: invoices
+and payments today, each in a file of its own, and takings later. You download them and pass
+them on. Nothing leaves your server by itself.
+
+> **Invoices today, daily takings later.** Today the files hold the invoices of an app that
+> keeps them with the add-on Invoices & Receipts. The daily takings of the apps follow with
+> their updates. What stands here about takings counts from then on.
 
 > **Not yet read in by a tax adviser.** The files follow the format DATEV
 > publishes, and DATEV's own checking program found nothing wrong with them. No

@@ -7,6 +7,11 @@ co vaše aplikace prodaly, stanou soubory, které DATEV umí načíst. Stáhnete
 se dívá na tvar souboru, ne na to, jestli máte správné účty a daň. Dejte svému poradci
 nejdřív jeden měsíc a požádejte ho, ať si ho projde, než budete pokračovat.
 
+**Dnes faktury, denní tržby později.** V souborech jsou dnes faktury z aplikace, která je vede
+s doplňkem Invoices & Receipts, s dobropisy a platbami. Denní tržby aplikací přijdou s jejich
+aktualizacemi. Co tento návod říká o tržbách, zálohách, dárkových poukazech a spropitném,
+platí až od té doby. Zatím předávejte tržby tak jako dosud.
+
 Najdete to v nabídce pod **Účetnictví**. Tento návod je také
 [v angličtině](../README.md) a [v němčině](../de-DE/README.md).
 
@@ -73,8 +78,8 @@ dejte poradci:
   jestli se daň počítá už s příchodem peněz.
 - **Dárkové poukazy**: prodaný poukaz jsou peníze, které dlužíte. Prodejem se stane, až když
   se použije. Poukazy prodané, dobité, opravené nebo ukončené na samotné stránce Nabídky
-  **v souborech zatím nejsou**. Dejte je poradci ručně. Poukazy prodané v aplikaci, třeba na
-  pokladně nebo v obchodě, v nich jsou.
+  **v souborech zatím nejsou**. Dejte je poradci ručně. Poukazy prodané v aplikaci přijdou
+  s tržbami této aplikace.
 - **Spropitné**: má vlastní účet bez daně. Zeptejte se který: záleží na tom, jestli patří
   vám, nebo vašim zaměstnancům.
 - **Vrácené peníze**: jdou opačným směrem, v den, kdy byly vráceny.

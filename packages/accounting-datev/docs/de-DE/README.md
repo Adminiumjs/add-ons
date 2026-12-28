@@ -9,6 +9,12 @@ Steuerbüro eine.** Das Programm prüft die Form einer Datei, nicht ob Ihre Kont
 und Ihre Steuer stimmen. Geben Sie Ihrem Steuerbüro zuerst
 einen Monat und bitten Sie es, ihn anzusehen, bevor Sie weitermachen.
 
+**Heute die Rechnungen, die Tageseinnahmen später.** In den Dateien stehen heute die Rechnungen
+einer App, die sie mit dem Add-on Invoices & Receipts führt, mit ihren Gutschriften und
+Zahlungen. Die Tageseinnahmen der Apps folgen mit deren Updates. Was hier über Einnahmen,
+Anzahlungen, Gutscheine und Trinkgeld steht, gilt ab dann. Geben Sie Ihre Einnahmen bis dahin
+weiter wie bisher.
+
 Sie finden alles im Menü unter **Buchhaltung**. Diese Anleitung gibt es auch
 [auf Englisch](../README.md).
 
@@ -82,7 +88,8 @@ Tragen Sie es von Hand ein, oder geben Sie es Ihrem Steuerbüro:
   wird er, wenn er eingelöst wird.
   Gutscheine, die auf der Seite „Angebote“ selbst verkauft, aufgeladen, berichtigt oder
   beendet werden, sind **noch nicht in den Dateien**. Geben Sie sie Ihrem Steuerbüro von
-  Hand. Gutscheine, die in einer App verkauft werden, etwa an der Kasse, sind darin.
+  Hand. Gutscheine, die in einer App verkauft werden, kommen mit den
+  Einnahmen dieser App.
 - **Trinkgeld**: hat ein eigenes Konto ohne Steuer. Fragen Sie, welches: Es kommt
   darauf an, ob es für Sie oder für Ihr Personal ist.
 - **Zurückgegebenes Geld**: läuft andersherum, an dem Tag, an dem es zurückging.

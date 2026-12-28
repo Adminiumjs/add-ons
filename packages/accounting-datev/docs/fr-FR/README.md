@@ -9,6 +9,12 @@ importé un de ces fichiers.** Ce programme regarde la forme d'un fichier, pas s
 et vos taxes sont justes. Donnez d'abord un seul mois au vôtre, et demandez-lui de le
 regarder avant de continuer.
 
+**Les factures aujourd'hui, les recettes quotidiennes plus tard.** Les fichiers contiennent
+aujourd'hui les factures d'une application qui les tient avec le module Invoices & Receipts,
+avec leurs avoirs et leurs paiements. Les recettes quotidiennes des applications suivront avec
+leurs mises à jour. Ce que ce guide dit des recettes, des acomptes, des cartes cadeaux et des
+pourboires vaut à partir de là. D'ici là, transmettez vos recettes comme maintenant.
+
 Tout se trouve dans le menu, sous **Comptabilité**. Ce guide existe aussi
 [en anglais](../README.md) et [en allemand](../de-DE/README.md).
 
@@ -77,7 +83,8 @@ Saisissez-le à la main ou donnez-le à votre cabinet :
 - **Cartes cadeaux** : une carte vendue est de l'argent que vous devez. Elle devient une
   vente quand elle est utilisée. Les cartes vendues, rechargées, corrigées ou closes sur la
   page Offres elle-même ne sont **pas encore dans les fichiers**. Donnez-les à votre cabinet
-  à la main. Les cartes vendues dans une application, comme la caisse ou une boutique, y sont.
+  à la main. Les cartes vendues dans une application viendront avec les recettes de
+  cette application.
 - **Pourboires** : ont un compte à eux, sans taxe. Demandez lequel : cela dépend s'ils
   sont pour vous ou pour votre personnel.
 - **Argent rendu** : va dans l'autre sens, le jour où il a été rendu.

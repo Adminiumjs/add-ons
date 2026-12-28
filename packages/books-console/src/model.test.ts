@@ -27,6 +27,7 @@ describe('the sentence on top', () => {
     ['the service does not answer', books({ sent: 9 }, { trouble: 'busy' }), 0, nothing, 'nothing-waits'],
     ['it is stopped', books({ sent: 9 }, { hold: 'sign-in' }), 0, nothing, 'stopped'],
     ['nothing was ever sent', books({}), 0, nothing, 'nothing-yet'],
+    ['no app has anything for the books', books({}, { rules: [] }), 0, nothing, 'no-app'],
     ['everything is switched off', books({}, { rules: [{ ...on, gear: 'off' }] }), 0, nothing, 'off'],
   ] as const)('does not say it while %s', (_what, company, open, beside, said) => {
     expect(headlineOf(company, open, beside)).toBe(said);
