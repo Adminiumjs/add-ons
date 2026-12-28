@@ -325,6 +325,7 @@
   "counts.scope.staleDays": "أصناف لم تُجرد منذ {days} يوم",
   "counts.scope.toCheck": "معلَّم للمراجعة",
   "counts.scope.toCheckItems": "أصناف معلَّمة للمراجعة",
+  "counts.setAside": "{qty} محجوز جانبًا هنا، احسبها أيضًا",
   "counts.sheet.subtitle": "{number} · {scope} · بدأ في {date}",
   "counts.sheet.title": "جرد",
   "counts.sheet.titlePlace": "جرد · {place}",

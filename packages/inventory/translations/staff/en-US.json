@@ -325,6 +325,7 @@
   "counts.scope.staleDays": "Items not counted for {days} days",
   "counts.scope.toCheck": "Marked to check",
   "counts.scope.toCheckItems": "Items marked to check",
+  "counts.setAside": "{qty} set aside here, count them too",
   "counts.sheet.subtitle": "{number} · {scope} · started {date}",
   "counts.sheet.title": "Count",
   "counts.sheet.titlePlace": "Count · {place}",

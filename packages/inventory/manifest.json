@@ -2417,6 +2417,33 @@
             }
           },
           {
+            "ref": "set_aside",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "reservations",
+                "via": "stock_point_id",
+                "sum": "aside_qty",
+                "where": {
+                  "column": "state",
+                  "eq": "held"
+                }
+              }
+            },
+            "label": {
+              "en-US": "Set aside",
+              "de-DE": "Zurückgelegt",
+              "fr-FR": "Mis de côté",
+              "da-DK": "Lagt til side",
+              "cs-CZ": "Odloženo stranou",
+              "ar-EG": "محجوز جانبًا",
+              "zh-CN": "已留出",
+              "zh-TW": "已留出"
+            }
+          },
+          {
             "ref": "on_order",
             "type": "decimal",
             "scale": 3,
@@ -2437,6 +2464,60 @@
               "ar-EG": "قيد الطلب",
               "zh-CN": "在途订购",
               "zh-TW": "訂購中"
+            }
+          },
+          {
+            "ref": "waiting",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "reservations",
+                "via": "stock_point_id",
+                "sum": "qty",
+                "where": {
+                  "column": "state",
+                  "eq": "waiting"
+                }
+              }
+            },
+            "label": {
+              "en-US": "Waited for",
+              "de-DE": "Erwartet",
+              "fr-FR": "Attendu",
+              "da-DK": "Ventes på",
+              "cs-CZ": "Očekává se",
+              "ar-EG": "منتظَر",
+              "zh-CN": "等待中的需求",
+              "zh-TW": "等待中的需求"
+            }
+          },
+          {
+            "ref": "coming",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "reservations",
+                "via": "stock_point_id",
+                "sum": "qty",
+                "where": {
+                  "column": "state",
+                  "eq": "ordered"
+                }
+              }
+            },
+            "label": {
+              "en-US": "Coming for somebody",
+              "de-DE": "Unterwegs für jemanden",
+              "fr-FR": "En route, réservé",
+              "da-DK": "På vej til nogen",
+              "cs-CZ": "Na cestě, komu patří",
+              "ar-EG": "قادم لأجل شخص",
+              "zh-CN": "在途已有归属",
+              "zh-TW": "在途已有歸屬"
             }
           },
           {
@@ -2722,7 +2803,8 @@
               "none",
               "drafted",
               "needs_supplier",
-              "elsewhere"
+              "elsewhere",
+              "nobody_waits"
             ],
             "default": "none",
             "label": {
@@ -2777,6 +2859,16 @@
                     "ar-EG": "يكفي في موقع آخر",
                     "zh-CN": "其他地点库存充足",
                     "zh-TW": "其他地點庫存充足"
+                  },
+                  "nobody_waits": {
+                    "en-US": "Nobody waits any more",
+                    "de-DE": "Niemand wartet mehr",
+                    "fr-FR": "Plus personne n’attend",
+                    "da-DK": "Ingen venter længere",
+                    "cs-CZ": "Už nikdo nečeká",
+                    "ar-EG": "لم يعد أحد ينتظر",
+                    "zh-CN": "已无人等待",
+                    "zh-TW": "已無人等待"
                   }
                 }
               }
@@ -2903,9 +2995,29 @@
                             "add": [
                               "available",
                               {
-                                "coalesce": [
-                                  "on_order",
-                                  0
+                                "sub": [
+                                  {
+                                    "coalesce": [
+                                      "on_order",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "waiting",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "coming",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
                                 ]
                               }
                             ]
@@ -2973,6 +3085,105 @@
               "ar-EG": "لإعادة الطلب",
               "zh-CN": "待补货",
               "zh-TW": "待補貨"
+            }
+          },
+          {
+            "ref": "to_order",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "max": [
+                  0,
+                  {
+                    "sub": [
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "waiting",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "coming",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "max": [
+                          0,
+                          {
+                            "coalesce": [
+                              "on_order",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "announce": true
+            },
+            "label": {
+              "en-US": "To order for who waits",
+              "de-DE": "Zu bestellen für Wartende",
+              "fr-FR": "À commander, attendu",
+              "da-DK": "Skal bestilles til ventende",
+              "cs-CZ": "Objednat čekajícím",
+              "ar-EG": "يُطلب للمنتظرين",
+              "zh-CN": "需为等待者订购",
+              "zh-TW": "需為等待者訂購"
+            }
+          },
+          {
+            "ref": "not_covered",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "max": [
+                  0,
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "set_aside",
+                          0
+                        ]
+                      },
+                      {
+                        "max": [
+                          0,
+                          {
+                            "coalesce": [
+                              "on_hand",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Set aside but missing",
+              "de-DE": "Zurückgelegt, fehlt",
+              "fr-FR": "Mis de côté, manquant",
+              "da-DK": "Lagt til side, mangler",
+              "cs-CZ": "Odloženo, ale chybí",
+              "ar-EG": "محجوز لكنه ناقص",
+              "zh-CN": "已留出但缺少",
+              "zh-TW": "已留出但缺少"
             }
           },
           {
@@ -3398,6 +3609,115 @@
               "ar-EG": "الكمية",
               "zh-CN": "数量",
               "zh-TW": "數量"
+            }
+          },
+          {
+            "ref": "set_aside",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "reservations",
+                "via": "level_id",
+                "sum": "aside_qty",
+                "where": {
+                  "column": "state",
+                  "eq": "held"
+                }
+              }
+            },
+            "label": {
+              "en-US": "Set aside",
+              "de-DE": "Zurückgelegt",
+              "fr-FR": "Mis de côté",
+              "da-DK": "Lagt til side",
+              "cs-CZ": "Odloženo stranou",
+              "ar-EG": "محجوز جانبًا",
+              "zh-CN": "已留出",
+              "zh-TW": "已留出"
+            }
+          },
+          {
+            "ref": "looked_at",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Looked at",
+              "de-DE": "Geprüft",
+              "fr-FR": "Vérifié",
+              "da-DK": "Set efter",
+              "cs-CZ": "Zkontrolováno",
+              "ar-EG": "تم الفحص",
+              "zh-CN": "已检查",
+              "zh-TW": "已檢查"
+            }
+          },
+          {
+            "ref": "in_use",
+            "type": "int",
+            "default": 1,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "unassigned",
+                          true
+                        ]
+                      },
+                      {
+                        "gt": [
+                          "qty",
+                          0
+                        ]
+                      },
+                      {
+                        "lt": [
+                          "qty",
+                          0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          "set_aside",
+                          0
+                        ]
+                      },
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "looked_at",
+                              true
+                            ]
+                          },
+                          {
+                            "gt": [
+                              "qty",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Holds stock",
+              "de-DE": "Hat Bestand",
+              "fr-FR": "Contient du stock",
+              "da-DK": "Har lager",
+              "cs-CZ": "Má zásobu",
+              "ar-EG": "فيه مخزون",
+              "zh-CN": "有库存",
+              "zh-TW": "有庫存"
             }
           },
           {
@@ -3833,6 +4153,12 @@
           "zh-CN": "库存变动",
           "zh-TW": "異動"
         },
+        "indexes": [
+          [
+            "level_id",
+            "out_qty"
+          ]
+        ],
         "columns": [
           {
             "ref": "id",
@@ -4401,7 +4727,9 @@
             "enum": [
               "held",
               "fulfilled",
-              "released"
+              "released",
+              "waiting",
+              "ordered"
             ],
             "default": "held",
             "label": {
@@ -4446,9 +4774,323 @@
                     "ar-EG": "مُفرَج عنه",
                     "zh-CN": "已释放",
                     "zh-TW": "已釋出"
+                  },
+                  "waiting": {
+                    "en-US": "Waiting",
+                    "de-DE": "Wartend",
+                    "fr-FR": "En attente",
+                    "da-DK": "Venter",
+                    "cs-CZ": "Čeká",
+                    "ar-EG": "في الانتظار",
+                    "zh-CN": "等待中",
+                    "zh-TW": "等待中"
+                  },
+                  "ordered": {
+                    "en-US": "Ordered",
+                    "de-DE": "Bestellt",
+                    "fr-FR": "Commandé",
+                    "da-DK": "Bestilt",
+                    "cs-CZ": "Objednáno",
+                    "ar-EG": "تم الطلب",
+                    "zh-CN": "已订购",
+                    "zh-TW": "已訂購"
                   }
                 }
               }
+            }
+          },
+          {
+            "ref": "for_label",
+            "type": "text",
+            "maxLength": 80,
+            "nullable": true,
+            "label": {
+              "en-US": "For",
+              "de-DE": "Für",
+              "fr-FR": "Pour",
+              "da-DK": "Til",
+              "cs-CZ": "Komu",
+              "ar-EG": "لأجل",
+              "zh-CN": "用于",
+              "zh-TW": "用於"
+            }
+          },
+          {
+            "ref": "item_id",
+            "type": "fk",
+            "references": "items",
+            "nullable": true,
+            "label": {
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
+            }
+          },
+          {
+            "ref": "item_name",
+            "type": "text",
+            "maxLength": 160,
+            "nullable": true,
+            "label": {
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "nullable": true,
+            "label": {
+              "en-US": "Place",
+              "de-DE": "Lagerort",
+              "fr-FR": "Emplacement",
+              "da-DK": "Sted",
+              "cs-CZ": "Místo",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
+            }
+          },
+          {
+            "ref": "place_name",
+            "type": "text",
+            "maxLength": 80,
+            "nullable": true,
+            "label": {
+              "en-US": "Place",
+              "de-DE": "Lagerort",
+              "fr-FR": "Emplacement",
+              "da-DK": "Sted",
+              "cs-CZ": "Místo",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
+            }
+          },
+          {
+            "ref": "wanted",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "label": {
+              "en-US": "Wanted",
+              "de-DE": "Gewünscht",
+              "fr-FR": "Voulu",
+              "da-DK": "Ønsket",
+              "cs-CZ": "Požadováno",
+              "ar-EG": "المطلوب",
+              "zh-CN": "需要",
+              "zh-TW": "需要"
+            }
+          },
+          {
+            "ref": "got",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "label": {
+              "en-US": "Here so far",
+              "de-DE": "Schon da",
+              "fr-FR": "Déjà là",
+              "da-DK": "Her indtil nu",
+              "cs-CZ": "Už je tady",
+              "ar-EG": "وصل حتى الآن",
+              "zh-CN": "已到数量",
+              "zh-TW": "已到數量"
+            }
+          },
+          {
+            "ref": "expected_on",
+            "type": "date",
+            "nullable": true,
+            "label": {
+              "en-US": "Expected on",
+              "de-DE": "Erwartet am",
+              "fr-FR": "Attendu le",
+              "da-DK": "Forventet den",
+              "cs-CZ": "Očekávané datum",
+              "ar-EG": "متوقع في",
+              "zh-CN": "预计到货日期",
+              "zh-TW": "預計到貨日"
+            }
+          },
+          {
+            "ref": "po_line_id",
+            "type": "fk",
+            "references": "po_lines",
+            "nullable": true,
+            "label": {
+              "en-US": "Order line",
+              "de-DE": "Bestellzeile",
+              "fr-FR": "Ligne de commande",
+              "da-DK": "Ordrelinje",
+              "cs-CZ": "Řádek objednávky",
+              "ar-EG": "سطر الأمر",
+              "zh-CN": "订单行",
+              "zh-TW": "採購單明細"
+            }
+          },
+          {
+            "ref": "aside",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Set aside",
+              "de-DE": "Zurückgelegt",
+              "fr-FR": "Mis de côté",
+              "da-DK": "Lagt til side",
+              "cs-CZ": "Odloženo stranou",
+              "ar-EG": "محجوز جانبًا",
+              "zh-CN": "已留出",
+              "zh-TW": "已留出"
+            }
+          },
+          {
+            "ref": "waits",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Waits for stock",
+              "de-DE": "Wartet auf Ware",
+              "fr-FR": "Attend du stock",
+              "da-DK": "Venter på varer",
+              "cs-CZ": "Čeká na zboží",
+              "ar-EG": "ينتظر المخزون",
+              "zh-CN": "等待到货",
+              "zh-TW": "等待到貨"
+            }
+          },
+          {
+            "ref": "level_id",
+            "type": "fk",
+            "references": "levels",
+            "nullable": true,
+            "index": true,
+            "label": {
+              "en-US": "Stock level",
+              "de-DE": "Bestandsposten",
+              "fr-FR": "Niveau de stock",
+              "da-DK": "Lagerbeholdning",
+              "cs-CZ": "Zásoba podle šarže",
+              "ar-EG": "رصيد المخزون",
+              "zh-CN": "库存明细",
+              "zh-TW": "庫存量"
+            }
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 128,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            },
+            "label": {
+              "en-US": "Table",
+              "de-DE": "Tabelle",
+              "fr-FR": "Table",
+              "da-DK": "Tabel",
+              "cs-CZ": "Tabulka",
+              "ar-EG": "الجدول",
+              "zh-CN": "表",
+              "zh-TW": "資料表"
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "Row",
+              "de-DE": "Zeile",
+              "fr-FR": "Ligne",
+              "da-DK": "Række",
+              "cs-CZ": "Řádek",
+              "ar-EG": "الصف",
+              "zh-CN": "行",
+              "zh-TW": "列"
+            }
+          },
+          {
+            "ref": "part_of_id",
+            "type": "fk",
+            "references": "reservations",
+            "nullable": true,
+            "label": {
+              "en-US": "Part of",
+              "de-DE": "Teil von",
+              "fr-FR": "Partie de",
+              "da-DK": "Del af",
+              "cs-CZ": "Část z",
+              "ar-EG": "جزء من",
+              "zh-CN": "属于",
+              "zh-TW": "屬於"
+            }
+          },
+          {
+            "ref": "for_receipt_id",
+            "type": "fk",
+            "references": "postings",
+            "nullable": true,
+            "label": {
+              "en-US": "Belongs to",
+              "de-DE": "Gehört zu",
+              "fr-FR": "Appartient à",
+              "da-DK": "Hører til",
+              "cs-CZ": "Patří k",
+              "ar-EG": "يتبع",
+              "zh-CN": "归属",
+              "zh-TW": "歸屬"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "When",
+              "de-DE": "Wann",
+              "fr-FR": "Quand",
+              "da-DK": "Hvornår",
+              "cs-CZ": "Kdy",
+              "ar-EG": "متى",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
+            }
+          },
+          {
+            "ref": "aside_qty",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "label": {
+              "en-US": "Set aside",
+              "de-DE": "Zurückgelegt",
+              "fr-FR": "Mis de côté",
+              "da-DK": "Lagt til side",
+              "cs-CZ": "Odloženo stranou",
+              "ar-EG": "محجوز جانبًا",
+              "zh-CN": "已留出",
+              "zh-TW": "已留出"
             }
           },
           {
@@ -4465,6 +5107,136 @@
               "ar-EG": "الترحيل",
               "zh-CN": "过账记录",
               "zh-TW": "過帳紀錄"
+            }
+          }
+        ],
+        "indexes": [
+          [
+            "item_id",
+            "state"
+          ],
+          [
+            "stock_point_id",
+            "state"
+          ],
+          [
+            "level_id",
+            "state"
+          ]
+        ],
+        "states": {
+          "column": "state",
+          "initial": "held",
+          "moves": {
+            "held": [
+              {
+                "to": "fulfilled",
+                "planned": true
+              },
+              {
+                "to": "waiting",
+                "planned": true
+              },
+              {
+                "to": "ordered",
+                "planned": true
+              },
+              {
+                "to": "released",
+                "roles": [
+                  "manager"
+                ]
+              }
+            ],
+            "waiting": [
+              {
+                "to": "ordered",
+                "planned": true
+              },
+              {
+                "to": "held",
+                "planned": true
+              },
+              {
+                "to": "fulfilled",
+                "planned": true
+              },
+              {
+                "to": "released",
+                "roles": [
+                  "manager"
+                ]
+              }
+            ],
+            "ordered": [
+              {
+                "to": "waiting",
+                "planned": true
+              },
+              {
+                "to": "held",
+                "planned": true
+              },
+              {
+                "to": "fulfilled",
+                "planned": true
+              },
+              {
+                "to": "released",
+                "roles": [
+                  "manager"
+                ]
+              }
+            ]
+          },
+          "actions": [
+            {
+              "id": "let-go",
+              "label": {
+                "en-US": "Let it go",
+                "de-DE": "Freigeben",
+                "fr-FR": "Libérer",
+                "da-DK": "Frigiv",
+                "cs-CZ": "Uvolnit",
+                "ar-EG": "إلغاء الحجز",
+                "zh-CN": "释放",
+                "zh-TW": "釋出"
+              },
+              "tone": "danger",
+              "move": {
+                "to": "released"
+              },
+              "confirm": {
+                "en-US": "Anyone can use this stock again, and whoever waits longest for it gets it first. The job it was kept for shows that it was let go, if its app reads that.",
+                "de-DE": "Alle können diese Ware wieder verwenden, und wer am längsten darauf wartet, bekommt sie zuerst. Der Auftrag, für den sie zurückgelegt war, zeigt die Freigabe an, wenn seine App das liest.",
+                "fr-FR": "Tout le monde peut de nouveau utiliser ce stock, et la personne qui l’attend depuis le plus longtemps est servie en premier. Le dossier pour lequel il était gardé indique qu’il a été libéré, si son application le lit.",
+                "da-DK": "Alle kan bruge varerne igen, og den, der har ventet længst på dem, får dem først. Opgaven, de var gemt til, viser, at de er frigivet, hvis dens app læser det.",
+                "cs-CZ": "Zboží může znovu použít kdokoli a jako první ho dostane ten, kdo na něj čeká nejdéle. Zakázka, které bylo vyhrazené, ukáže, že bylo uvolněno, pokud to její aplikace čte.",
+                "ar-EG": "يمكن لأي شخص استخدام هذا المخزون مجددًا، ويحصل عليه أولًا من ينتظره منذ أطول وقت. ويُظهر العمل الذي حُجز لأجله أنه أُلغي حجزه، إن كان تطبيقه يقرأ ذلك.",
+                "zh-CN": "任何人都可以再次使用这些库存，等待最久的会先得到。如果其应用会读取此信息，原先为其保留的工单会显示已释放。",
+                "zh-TW": "任何人都可以再次使用這些庫存，等待最久的會先得到。如果其應用程式會讀取此資訊，原先為其保留的工單會顯示已釋出。"
+              }
+            }
+          ]
+        },
+        "postings": [
+          {
+            "id": "serve",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "released"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "place_id"
             }
           }
         ]
@@ -6104,6 +6876,38 @@
               "ar-EG": "الوحدات المطلوبة",
               "zh-CN": "订购数量",
               "zh-TW": "訂購單位數"
+            }
+          },
+          {
+            "ref": "waiting_for",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "label": {
+              "en-US": "Who waits",
+              "de-DE": "Wer wartet",
+              "fr-FR": "Qui attend",
+              "da-DK": "Hvem venter",
+              "cs-CZ": "Kdo čeká",
+              "ar-EG": "من ينتظر",
+              "zh-CN": "谁在等待",
+              "zh-TW": "誰在等待"
+            }
+          },
+          {
+            "ref": "waiting_qty",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "label": {
+              "en-US": "Waited for",
+              "de-DE": "Erwartet",
+              "fr-FR": "Attendu",
+              "da-DK": "Ventes på",
+              "cs-CZ": "Očekává se",
+              "ar-EG": "منتظَر",
+              "zh-CN": "等待中的需求",
+              "zh-TW": "等待中的需求"
             }
           },
           {
@@ -8075,7 +8879,10 @@
               "expires": "expires_on",
               "po_line": "po_line_id",
               "po": "po_id",
-              "kind": "kind"
+              "kind": "kind",
+              "unnamed": {
+                "value": "-"
+              }
             }
           },
           {
@@ -8101,7 +8908,52 @@
               "cost": "cost_used",
               "place": "place_id",
               "batch_code": "batch_code",
-              "po": "po_id"
+              "po": "po_id",
+              "unnamed": {
+                "value": "-"
+              }
+            }
+          },
+          {
+            "id": "serve",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "posted"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "place_id"
+            }
+          },
+          {
+            "id": "serve-gone",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "sent_back",
+                  "reversed"
+                ],
+                "from": [
+                  "posted"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "place_id"
             }
           }
         ]
@@ -8853,6 +9705,47 @@
               "batch": "batch_id",
               "from": "from_place_id",
               "to": "to_place_id"
+            }
+          },
+          {
+            "id": "serve",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "posted"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "to_place_id"
+            }
+          },
+          {
+            "id": "serve-gone",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "reversed"
+                ],
+                "from": [
+                  "posted"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "to_place_id"
             }
           }
         ]
@@ -9733,6 +10626,29 @@
             }
           },
           {
+            "ref": "set_aside",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stock_point_id",
+                "from": "set_aside",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Set aside",
+              "de-DE": "Zurückgelegt",
+              "fr-FR": "Mis de côté",
+              "da-DK": "Lagt til side",
+              "cs-CZ": "Odloženo stranou",
+              "ar-EG": "محجوز جانبًا",
+              "zh-CN": "已留出",
+              "zh-TW": "已留出"
+            }
+          },
+          {
             "ref": "counted",
             "type": "decimal",
             "scale": 3,
@@ -10290,6 +11206,51 @@
             }
           },
           {
+            "ref": "because",
+            "type": "enum",
+            "enum": [
+              "low",
+              "waiting"
+            ],
+            "default": "low",
+            "label": {
+              "en-US": "Why",
+              "de-DE": "Warum",
+              "fr-FR": "Pourquoi",
+              "da-DK": "Hvorfor",
+              "cs-CZ": "Proč",
+              "ar-EG": "السبب",
+              "zh-CN": "原因",
+              "zh-TW": "原因"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "low": {
+                    "en-US": "The shelf is low",
+                    "de-DE": "Bestand ist niedrig",
+                    "fr-FR": "Le stock est bas",
+                    "da-DK": "Lageret er lavt",
+                    "cs-CZ": "Zásoby jsou nízké",
+                    "ar-EG": "المخزون منخفض",
+                    "zh-CN": "库存偏低",
+                    "zh-TW": "庫存偏低"
+                  },
+                  "waiting": {
+                    "en-US": "Somebody waits",
+                    "de-DE": "Jemand wartet",
+                    "fr-FR": "Quelqu’un attend",
+                    "da-DK": "Nogen venter",
+                    "cs-CZ": "Někdo čeká",
+                    "ar-EG": "هناك من ينتظر",
+                    "zh-CN": "有人在等待",
+                    "zh-TW": "有人在等待"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "qty",
             "type": "decimal",
             "scale": 3,
@@ -10474,7 +11435,8 @@
             },
             "map": {
               "item": "item_id",
-              "point": "stock_point_id"
+              "point": "stock_point_id",
+              "because": "because"
             }
           }
         ]
@@ -10861,6 +11823,7 @@
         "table:@levels:read",
         "table:@movements:read",
         "table:@reservations:read",
+        "table:@reservations:update",
         "table:@on_order_moves:read",
         "table:@uses:read",
         "table:@uses:create",
@@ -10904,6 +11867,7 @@
         "page:@inventory-overview:view",
         "page:@inventory-items:view",
         "page:@inventory-stock-by-place:view",
+        "page:@inventory-set-aside:view",
         "page:@inventory-movements:view",
         "page:@inventory-receipts:view",
         "page:@inventory-transfers:view",
@@ -10967,6 +11931,16 @@
           "creatable": [
             "stock_point_id"
           ]
+        },
+        "reservations": {
+          "writable": [
+            "state"
+          ],
+          "writableValues": {
+            "state": [
+              "released"
+            ]
+          }
         }
       }
     },
@@ -11016,6 +11990,7 @@
         "table:@reorder_requests:read",
         "page:@inventory-items:view",
         "page:@inventory-stock-by-place:view",
+        "page:@inventory-set-aside:view",
         "page:@inventory-movements:view",
         "page:@inventory-receipts:view",
         "page:@inventory-transfers:view",
@@ -11070,7 +12045,10 @@
             "place_id",
             "on_hand",
             "reserved",
+            "set_aside",
             "on_order",
+            "waiting",
+            "coming",
             "available",
             "reorder_level",
             "reorder_qty",
@@ -11087,6 +12065,8 @@
             "request_supplier",
             "low",
             "to_reorder",
+            "to_order",
+            "not_covered",
             "state",
             "receipt_id"
           ]
@@ -11148,6 +12128,8 @@
             "packs",
             "pack_size",
             "qty",
+            "waiting_for",
+            "waiting_qty",
             "received",
             "open_qty",
             "item_name",
@@ -11329,6 +12311,7 @@
             "unit",
             "batch_code",
             "expected",
+            "set_aside",
             "counted",
             "qty_when_counted",
             "counted_at",
@@ -11386,6 +12369,7 @@
         "page:@inventory-overview:view",
         "page:@inventory-items:view",
         "page:@inventory-stock-by-place:view",
+        "page:@inventory-set-aside:view",
         "page:@inventory-movements:view",
         "page:@inventory-receipts:view",
         "page:@inventory-transfers:view",
@@ -12769,6 +13753,9 @@
           },
           "batches": {
             "noNew": true
+          },
+          "reservations": {
+            "noNew": true
           }
         }
       }
@@ -12826,11 +13813,23 @@
                   "control": "readonly"
                 },
                 {
+                  "column": "set_aside",
+                  "control": "readonly"
+                },
+                {
                   "column": "available",
                   "control": "readonly"
                 },
                 {
                   "column": "on_order",
+                  "control": "readonly"
+                },
+                {
+                  "column": "to_order",
+                  "control": "readonly"
+                },
+                {
+                  "column": "not_covered",
                   "control": "readonly"
                 },
                 {
@@ -12900,6 +13899,9 @@
           },
           "reorder_requests": {
             "noNew": true
+          },
+          "reservations": {
+            "noNew": true
           }
         },
         "bulk": [
@@ -12963,6 +13965,68 @@
               "zh-CN": "已处理 {count} 个物品。请打开“采购单”核对草稿。",
               "zh-TW": "已處理 {count} 個品項。請開啟「採購單」檢查草稿。"
             }
+          }
+        ]
+      }
+    },
+    {
+      "ref": "inventory-set-aside",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.inventory.page.set-aside",
+        "fallback": "Set aside and waiting"
+      },
+      "titles": {
+        "en-US": "Set aside and waiting",
+        "de-DE": "Zurückgelegt und wartend",
+        "fr-FR": "Mis de côté et en attente",
+        "da-DK": "Lagt til side og ventende",
+        "cs-CZ": "Odložené a čekající",
+        "ar-EG": "محجوز ومنتظَر",
+        "zh-CN": "已留出与等待中",
+        "zh-TW": "已留出與等待中"
+      },
+      "nav": {
+        "group": "stock",
+        "icon": "archive",
+        "order": 35
+      },
+      "bindings": {
+        "rows": "reservations"
+      },
+      "config": {
+        "filters": [
+          {
+            "column": "state",
+            "control": "any-of"
+          },
+          {
+            "column": "item_id",
+            "control": "record"
+          },
+          {
+            "column": "aside",
+            "control": "yes-no"
+          },
+          {
+            "column": "expected_on",
+            "control": "date-range"
+          }
+        ],
+        "defaultFilters": [
+          {
+            "column": "state",
+            "op": "in",
+            "value": [
+              "held",
+              "waiting",
+              "ordered"
+            ]
+          },
+          {
+            "column": "aside",
+            "op": "eq",
+            "value": true
           }
         ]
       }
@@ -14175,6 +15239,908 @@
       }
     },
     {
+      "key": "somebody-waits",
+      "name": {
+        "en-US": "Somebody waits: draft an order and tell the stock manager",
+        "de-DE": "Jemand wartet: Bestellung entwerfen und Lagerleitung informieren",
+        "fr-FR": "Quelqu’un attend : préparer une commande et prévenir le responsable du stock",
+        "da-DK": "Nogen venter: lav en ordrekladde, og giv lageransvarlig besked",
+        "cs-CZ": "Někdo čeká: připravit objednávku a informovat vedoucího skladu",
+        "ar-EG": "هناك من ينتظر: إعداد مسودة طلب وإبلاغ مدير المخزون",
+        "zh-CN": "有人在等待：起草采购单并通知库存经理",
+        "zh-TW": "有人在等待：草擬採購單並通知庫存經理"
+      },
+      "description": {
+        "en-US": "When a record waits for an item that is not there, puts it on a draft order for its preferred supplier and tells the stock manager. When nobody waits any more, takes the names off the draft.",
+        "de-DE": "Wenn ein Datensatz auf einen fehlenden Artikel wartet, kommt dieser auf einen Bestellentwurf beim bevorzugten Lieferanten, und die Lagerleitung wird informiert. Wartet niemand mehr, werden die Namen vom Entwurf entfernt.",
+        "fr-FR": "Quand une fiche attend un article absent, l’ajoute à un brouillon de commande chez son fournisseur préféré et prévient le responsable du stock. Quand plus personne n’attend, retire les noms du brouillon.",
+        "da-DK": "Når en post venter på en vare, der mangler, kommer varen på en ordrekladde hos den foretrukne leverandør, og den lageransvarlige får besked. Når ingen venter længere, fjernes navnene fra kladden.",
+        "cs-CZ": "Když záznam čeká na chybějící položku, přidá ji do konceptu objednávky u preferovaného dodavatele a informuje vedoucího skladu. Když už nikdo nečeká, odebere z konceptu jména.",
+        "ar-EG": "عندما ينتظر سجل صنفًا غير متوفر، يُضاف الصنف إلى مسودة طلب لدى المورد المفضل ويُبلَّغ مدير المخزون. وعندما لا ينتظر أحد، تُزال الأسماء من المسودة.",
+        "zh-CN": "当某条记录等待缺货的物品时，将其加入首选供应商的采购单草稿并通知库存经理。无人等待时，从草稿中移除名称。",
+        "zh-TW": "當某筆記錄等待缺貨的品項時，將其加入首選供應商的採購單草稿並通知庫存經理。無人等待時，從草稿中移除名稱。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "updated",
+        "table": "stock_points",
+        "changedColumn": "to_order"
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "What is waited for has changed",
+              "de-DE": "Was erwartet wird, hat sich geändert",
+              "fr-FR": "Ce qui est attendu a changé",
+              "da-DK": "Det, der ventes på, er ændret",
+              "cs-CZ": "Změnilo se, na co se čeká",
+              "ar-EG": "تغيّر ما يُنتظَر",
+              "zh-CN": "等待的需求发生变化",
+              "zh-TW": "等待的需求發生變化"
+            }
+          },
+          {
+            "id": "request",
+            "kind": "action",
+            "title": {
+              "en-US": "Ask for a reorder",
+              "de-DE": "Nachbestellung anfordern",
+              "fr-FR": "Demander un réapprovisionnement",
+              "da-DK": "Anmod om genbestilling",
+              "cs-CZ": "Požádat o doobjednání",
+              "ar-EG": "طلب إعادة الطلب",
+              "zh-CN": "请求补货",
+              "zh-TW": "要求補貨"
+            },
+            "action": {
+              "kind": "record.create",
+              "table": "reorder_requests",
+              "values": {
+                "stock_point_id": "{{record.id}}",
+                "because": "waiting"
+              }
+            }
+          },
+          {
+            "id": "wait",
+            "kind": "wait",
+            "title": {
+              "en-US": "Wait a minute",
+              "de-DE": "Eine Minute warten",
+              "fr-FR": "Attendre une minute",
+              "da-DK": "Vent et minut",
+              "cs-CZ": "Počkat minutu",
+              "ar-EG": "انتظر دقيقة",
+              "zh-CN": "等待一分钟",
+              "zh-TW": "等待一分鐘"
+            },
+            "amount": 1,
+            "unit": "minutes"
+          },
+          {
+            "id": "nobody",
+            "kind": "branch",
+            "title": {
+              "en-US": "Does nobody wait any more?",
+              "de-DE": "Wartet niemand mehr?",
+              "fr-FR": "Plus personne n’attend ?",
+              "da-DK": "Venter ingen længere?",
+              "cs-CZ": "Už nikdo nečeká?",
+              "ar-EG": "ألم يعد أحد ينتظر؟",
+              "zh-CN": "是否已无人等待？",
+              "zh-TW": "是否已無人等待？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "nobody_waits"
+            },
+            "branches": [
+              {
+                "id": "nobody-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-nobody",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "Nobody waits for {{record.item_name}} any more",
+                        "de-DE": "Niemand wartet mehr auf {{record.item_name}}",
+                        "fr-FR": "Plus personne n’attend {{record.item_name}}",
+                        "da-DK": "Ingen venter længere på {{record.item_name}}",
+                        "cs-CZ": "Na {{record.item_name}} už nikdo nečeká",
+                        "ar-EG": "لم يعد أحد ينتظر {{record.item_name}}",
+                        "zh-CN": "已无人等待 {{record.item_name}}",
+                        "zh-TW": "已無人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.",
+                        "de-DE": "Der Artikel steht noch auf einem Bestellentwurf für {{record.request_supplier}}. Verringern oder entfernen Sie die Zeile, wenn Sie ihn nicht brauchen.",
+                        "fr-FR": "Il est encore sur un brouillon de commande pour {{record.request_supplier}}. Réduisez ou retirez la ligne si vous n’en avez pas besoin.",
+                        "da-DK": "Varen står stadig på en ordrekladde til {{record.request_supplier}}. Sæt antallet ned, eller fjern linjen, hvis I ikke skal bruge den.",
+                        "cs-CZ": "Je stále v konceptu objednávky u {{record.request_supplier}}. Pokud ji nepotřebujete, snižte množství nebo řádek odeberte.",
+                        "ar-EG": "لا يزال في مسودة طلب لدى {{record.request_supplier}}. قلّل السطر أو أزله إذا لم تكن بحاجة إليه.",
+                        "zh-CN": "它仍在 {{record.request_supplier}} 的采购单草稿中。如不需要，请减少数量或删除该行。",
+                        "zh-TW": "它仍在 {{record.request_supplier}} 的採購單草稿中。如不需要，請減少數量或刪除該行。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-nobody",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "nobody-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "nothing",
+            "kind": "branch",
+            "title": {
+              "en-US": "Is nothing left to order?",
+              "de-DE": "Ist nichts mehr zu bestellen?",
+              "fr-FR": "Plus rien à commander ?",
+              "da-DK": "Er der intet at bestille?",
+              "cs-CZ": "Nic k objednání?",
+              "ar-EG": "ألم يبقَ ما يُطلب؟",
+              "zh-CN": "是否已无需订购？",
+              "zh-TW": "是否已無需訂購？"
+            },
+            "condition": {
+              "left": {
+                "field": "to_order"
+              },
+              "op": "is",
+              "right": 0
+            },
+            "branches": [
+              {
+                "id": "nothing-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "stop-nothing",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "nothing-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "no-supplier",
+            "kind": "branch",
+            "title": {
+              "en-US": "No supplier is set?",
+              "de-DE": "Ist kein Lieferant festgelegt?",
+              "fr-FR": "Aucun fournisseur défini ?",
+              "da-DK": "Er der ikke angivet nogen leverandør?",
+              "cs-CZ": "Není nastaven dodavatel?",
+              "ar-EG": "هل لم يُحدَّد مورّد؟",
+              "zh-CN": "没有设置供应商？",
+              "zh-TW": "沒有設定供應商？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "needs_supplier"
+            },
+            "branches": [
+              {
+                "id": "no-supplier-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-no-supplier",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                        "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                        "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                        "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                        "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                        "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "No supplier is set for it, so no order was drafted. Choose a preferred supplier on the item.",
+                        "de-DE": "Dafür ist kein Lieferant festgelegt, daher wurde keine Bestellung entworfen. Wählen Sie beim Artikel einen bevorzugten Lieferanten.",
+                        "fr-FR": "Aucun fournisseur n’est défini pour cet article, donc aucune commande n’a été préparée. Choisissez un fournisseur préféré sur l’article.",
+                        "da-DK": "Der er ikke angivet nogen leverandør for den, så der blev ikke lavet en kladdeordre. Vælg en foretrukken leverandør på varen.",
+                        "cs-CZ": "Není nastaven dodavatel, proto nebyl sepsán koncept objednávky. U položky vyberte upřednostňovaného dodavatele.",
+                        "ar-EG": "لم يُحدَّد له مورّد، فلم يُعدّ أي أمر. اختر مورّدًا مفضّلًا في الصنف.",
+                        "zh-CN": "未设置供应商，因此没有起草订单。请在物品上选择首选供应商。",
+                        "zh-TW": "此品項沒有設定供應商，因此未草擬訂單。請在品項上選擇首選供應商。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-no-supplier",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "no-supplier-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "elsewhere",
+            "kind": "branch",
+            "title": {
+              "en-US": "Enough in another place?",
+              "de-DE": "Genug an anderem Lagerort?",
+              "fr-FR": "Assez dans un autre emplacement ?",
+              "da-DK": "Er der nok et andet sted?",
+              "cs-CZ": "Dost na jiném místě?",
+              "ar-EG": "هل يكفي في موقع آخر؟",
+              "zh-CN": "其他地点库存充足？",
+              "zh-TW": "其他地點庫存充足？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "elsewhere"
+            },
+            "branches": [
+              {
+                "id": "elsewhere-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-elsewhere",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                        "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                        "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                        "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                        "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                        "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "{{record.request_elsewhere}} holds enough, so no order was drafted.",
+                        "de-DE": "{{record.request_elsewhere}} hat genug, daher wurde keine Bestellung entworfen.",
+                        "fr-FR": "{{record.request_elsewhere}} en a assez en stock, donc aucune commande n’a été préparée.",
+                        "da-DK": "Der er nok i {{record.request_elsewhere}}, så der blev ikke lavet en kladdeordre.",
+                        "cs-CZ": "Dost je na místě {{record.request_elsewhere}}, proto nebyl sepsán koncept objednávky.",
+                        "ar-EG": "{{record.request_elsewhere}} فيه ما يكفي، فلم يُعدّ أي أمر.",
+                        "zh-CN": "{{record.request_elsewhere}} 的库存充足，因此没有起草订单。",
+                        "zh-TW": "{{record.request_elsewhere}} 庫存充足，因此未草擬訂單。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-elsewhere",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "elsewhere-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "tell-drafted",
+            "kind": "action",
+            "title": {
+              "en-US": "Tell the stock manager",
+              "de-DE": "Lagerleitung informieren",
+              "fr-FR": "Prévenir le responsable du stock",
+              "da-DK": "Giv lageransvarlig besked",
+              "cs-CZ": "Upozornit správce skladu",
+              "ar-EG": "إبلاغ مسؤول المخزون",
+              "zh-CN": "通知库存管理员",
+              "zh-TW": "通知庫存管理員"
+            },
+            "action": {
+              "kind": "notification",
+              "to": {
+                "roles": [
+                  "manager"
+                ]
+              },
+              "title": {
+                "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+              },
+              "body": {
+                "en-US": "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.",
+                "de-DE": "{{record.to_order}} zu bestellen. Der Artikel steht auf einem Bestellentwurf für {{record.request_supplier}}.",
+                "fr-FR": "{{record.to_order}} à commander. L’article est sur un brouillon de commande pour {{record.request_supplier}}.",
+                "da-DK": "{{record.to_order}} skal bestilles. Varen står på en ordrekladde til {{record.request_supplier}}.",
+                "cs-CZ": "K objednání: {{record.to_order}}. Je v konceptu objednávky u {{record.request_supplier}}.",
+                "ar-EG": "المطلوب شراؤه: {{record.to_order}}. وهو في مسودة طلب لدى {{record.request_supplier}}.",
+                "zh-CN": "需订购 {{record.to_order}}。已加入 {{record.request_supplier}} 的采购单草稿。",
+                "zh-TW": "需訂購 {{record.to_order}}。已加入 {{record.request_supplier}} 的採購單草稿。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "somebody-waits-new",
+      "name": {
+        "en-US": "Somebody waits for an item new to a place: draft an order and tell the stock manager",
+        "de-DE": "Jemand wartet auf einen am Ort neuen Artikel: Bestellung entwerfen und Lagerleitung informieren",
+        "fr-FR": "Quelqu’un attend un article nouveau dans un lieu : préparer une commande et prévenir le responsable du stock",
+        "da-DK": "Nogen venter på en vare, der er ny på stedet: lav en ordrekladde, og giv lageransvarlig besked",
+        "cs-CZ": "Někdo čeká na položku, která je na místě nová: připravit objednávku a informovat vedoucího skladu",
+        "ar-EG": "هناك من ينتظر صنفًا جديدًا في المكان: إعداد مسودة طلب وإبلاغ مدير المخزون",
+        "zh-CN": "有人在等待某地点的新物品：起草采购单并通知库存经理",
+        "zh-TW": "有人在等待某地點的新品項：草擬採購單並通知庫存經理"
+      },
+      "description": {
+        "en-US": "The same, for an item the place has never held: its first stock line is made by the record that waits for it.",
+        "de-DE": "Dasselbe für einen Artikel, den der Ort noch nie hatte: Seine erste Bestandszeile entsteht durch den Datensatz, der auf ihn wartet.",
+        "fr-FR": "La même chose pour un article que le lieu n’a jamais eu : sa première ligne de stock est créée par la fiche qui l’attend.",
+        "da-DK": "Det samme for en vare, stedet aldrig har haft: dens første lagerlinje oprettes af den post, der venter på den.",
+        "cs-CZ": "Totéž u položky, kterou místo nikdy nemělo: její první řádek zásob vytvoří záznam, který na ni čeká.",
+        "ar-EG": "الأمر نفسه لصنف لم يكن في المكان من قبل: ينشئ السجل الذي ينتظره أول سطر مخزون له.",
+        "zh-CN": "对该地点从未有过的物品同样处理：等待它的记录会创建其第一条库存行。",
+        "zh-TW": "對該地點從未有過的品項同樣處理：等待它的記錄會建立其第一筆庫存列。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "created",
+        "table": "stock_points",
+        "when": [
+          {
+            "left": {
+              "field": "to_order"
+            },
+            "op": "gt",
+            "right": 0
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "What is waited for has changed",
+              "de-DE": "Was erwartet wird, hat sich geändert",
+              "fr-FR": "Ce qui est attendu a changé",
+              "da-DK": "Det, der ventes på, er ændret",
+              "cs-CZ": "Změnilo se, na co se čeká",
+              "ar-EG": "تغيّر ما يُنتظَر",
+              "zh-CN": "等待的需求发生变化",
+              "zh-TW": "等待的需求發生變化"
+            }
+          },
+          {
+            "id": "request",
+            "kind": "action",
+            "title": {
+              "en-US": "Ask for a reorder",
+              "de-DE": "Nachbestellung anfordern",
+              "fr-FR": "Demander un réapprovisionnement",
+              "da-DK": "Anmod om genbestilling",
+              "cs-CZ": "Požádat o doobjednání",
+              "ar-EG": "طلب إعادة الطلب",
+              "zh-CN": "请求补货",
+              "zh-TW": "要求補貨"
+            },
+            "action": {
+              "kind": "record.create",
+              "table": "reorder_requests",
+              "values": {
+                "stock_point_id": "{{record.id}}",
+                "because": "waiting"
+              }
+            }
+          },
+          {
+            "id": "wait",
+            "kind": "wait",
+            "title": {
+              "en-US": "Wait a minute",
+              "de-DE": "Eine Minute warten",
+              "fr-FR": "Attendre une minute",
+              "da-DK": "Vent et minut",
+              "cs-CZ": "Počkat minutu",
+              "ar-EG": "انتظر دقيقة",
+              "zh-CN": "等待一分钟",
+              "zh-TW": "等待一分鐘"
+            },
+            "amount": 1,
+            "unit": "minutes"
+          },
+          {
+            "id": "nobody",
+            "kind": "branch",
+            "title": {
+              "en-US": "Does nobody wait any more?",
+              "de-DE": "Wartet niemand mehr?",
+              "fr-FR": "Plus personne n’attend ?",
+              "da-DK": "Venter ingen længere?",
+              "cs-CZ": "Už nikdo nečeká?",
+              "ar-EG": "ألم يعد أحد ينتظر؟",
+              "zh-CN": "是否已无人等待？",
+              "zh-TW": "是否已無人等待？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "nobody_waits"
+            },
+            "branches": [
+              {
+                "id": "nobody-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-nobody",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "Nobody waits for {{record.item_name}} any more",
+                        "de-DE": "Niemand wartet mehr auf {{record.item_name}}",
+                        "fr-FR": "Plus personne n’attend {{record.item_name}}",
+                        "da-DK": "Ingen venter længere på {{record.item_name}}",
+                        "cs-CZ": "Na {{record.item_name}} už nikdo nečeká",
+                        "ar-EG": "لم يعد أحد ينتظر {{record.item_name}}",
+                        "zh-CN": "已无人等待 {{record.item_name}}",
+                        "zh-TW": "已無人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.",
+                        "de-DE": "Der Artikel steht noch auf einem Bestellentwurf für {{record.request_supplier}}. Verringern oder entfernen Sie die Zeile, wenn Sie ihn nicht brauchen.",
+                        "fr-FR": "Il est encore sur un brouillon de commande pour {{record.request_supplier}}. Réduisez ou retirez la ligne si vous n’en avez pas besoin.",
+                        "da-DK": "Varen står stadig på en ordrekladde til {{record.request_supplier}}. Sæt antallet ned, eller fjern linjen, hvis I ikke skal bruge den.",
+                        "cs-CZ": "Je stále v konceptu objednávky u {{record.request_supplier}}. Pokud ji nepotřebujete, snižte množství nebo řádek odeberte.",
+                        "ar-EG": "لا يزال في مسودة طلب لدى {{record.request_supplier}}. قلّل السطر أو أزله إذا لم تكن بحاجة إليه.",
+                        "zh-CN": "它仍在 {{record.request_supplier}} 的采购单草稿中。如不需要，请减少数量或删除该行。",
+                        "zh-TW": "它仍在 {{record.request_supplier}} 的採購單草稿中。如不需要，請減少數量或刪除該行。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-nobody",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "nobody-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "nothing",
+            "kind": "branch",
+            "title": {
+              "en-US": "Is nothing left to order?",
+              "de-DE": "Ist nichts mehr zu bestellen?",
+              "fr-FR": "Plus rien à commander ?",
+              "da-DK": "Er der intet at bestille?",
+              "cs-CZ": "Nic k objednání?",
+              "ar-EG": "ألم يبقَ ما يُطلب؟",
+              "zh-CN": "是否已无需订购？",
+              "zh-TW": "是否已無需訂購？"
+            },
+            "condition": {
+              "left": {
+                "field": "to_order"
+              },
+              "op": "is",
+              "right": 0
+            },
+            "branches": [
+              {
+                "id": "nothing-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "stop-nothing",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "nothing-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "no-supplier",
+            "kind": "branch",
+            "title": {
+              "en-US": "No supplier is set?",
+              "de-DE": "Ist kein Lieferant festgelegt?",
+              "fr-FR": "Aucun fournisseur défini ?",
+              "da-DK": "Er der ikke angivet nogen leverandør?",
+              "cs-CZ": "Není nastaven dodavatel?",
+              "ar-EG": "هل لم يُحدَّد مورّد؟",
+              "zh-CN": "没有设置供应商？",
+              "zh-TW": "沒有設定供應商？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "needs_supplier"
+            },
+            "branches": [
+              {
+                "id": "no-supplier-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-no-supplier",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                        "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                        "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                        "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                        "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                        "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "No supplier is set for it, so no order was drafted. Choose a preferred supplier on the item.",
+                        "de-DE": "Dafür ist kein Lieferant festgelegt, daher wurde keine Bestellung entworfen. Wählen Sie beim Artikel einen bevorzugten Lieferanten.",
+                        "fr-FR": "Aucun fournisseur n’est défini pour cet article, donc aucune commande n’a été préparée. Choisissez un fournisseur préféré sur l’article.",
+                        "da-DK": "Der er ikke angivet nogen leverandør for den, så der blev ikke lavet en kladdeordre. Vælg en foretrukken leverandør på varen.",
+                        "cs-CZ": "Není nastaven dodavatel, proto nebyl sepsán koncept objednávky. U položky vyberte upřednostňovaného dodavatele.",
+                        "ar-EG": "لم يُحدَّد له مورّد، فلم يُعدّ أي أمر. اختر مورّدًا مفضّلًا في الصنف.",
+                        "zh-CN": "未设置供应商，因此没有起草订单。请在物品上选择首选供应商。",
+                        "zh-TW": "此品項沒有設定供應商，因此未草擬訂單。請在品項上選擇首選供應商。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-no-supplier",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "no-supplier-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "elsewhere",
+            "kind": "branch",
+            "title": {
+              "en-US": "Enough in another place?",
+              "de-DE": "Genug an anderem Lagerort?",
+              "fr-FR": "Assez dans un autre emplacement ?",
+              "da-DK": "Er der nok et andet sted?",
+              "cs-CZ": "Dost na jiném místě?",
+              "ar-EG": "هل يكفي في موقع آخر؟",
+              "zh-CN": "其他地点库存充足？",
+              "zh-TW": "其他地點庫存充足？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "elsewhere"
+            },
+            "branches": [
+              {
+                "id": "elsewhere-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-elsewhere",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                        "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                        "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                        "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                        "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                        "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "{{record.request_elsewhere}} holds enough, so no order was drafted.",
+                        "de-DE": "{{record.request_elsewhere}} hat genug, daher wurde keine Bestellung entworfen.",
+                        "fr-FR": "{{record.request_elsewhere}} en a assez en stock, donc aucune commande n’a été préparée.",
+                        "da-DK": "Der er nok i {{record.request_elsewhere}}, så der blev ikke lavet en kladdeordre.",
+                        "cs-CZ": "Dost je na místě {{record.request_elsewhere}}, proto nebyl sepsán koncept objednávky.",
+                        "ar-EG": "{{record.request_elsewhere}} فيه ما يكفي، فلم يُعدّ أي أمر.",
+                        "zh-CN": "{{record.request_elsewhere}} 的库存充足，因此没有起草订单。",
+                        "zh-TW": "{{record.request_elsewhere}} 庫存充足，因此未草擬訂單。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-elsewhere",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "elsewhere-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "tell-drafted",
+            "kind": "action",
+            "title": {
+              "en-US": "Tell the stock manager",
+              "de-DE": "Lagerleitung informieren",
+              "fr-FR": "Prévenir le responsable du stock",
+              "da-DK": "Giv lageransvarlig besked",
+              "cs-CZ": "Upozornit správce skladu",
+              "ar-EG": "إبلاغ مسؤول المخزون",
+              "zh-CN": "通知库存管理员",
+              "zh-TW": "通知庫存管理員"
+            },
+            "action": {
+              "kind": "notification",
+              "to": {
+                "roles": [
+                  "manager"
+                ]
+              },
+              "title": {
+                "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+              },
+              "body": {
+                "en-US": "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.",
+                "de-DE": "{{record.to_order}} zu bestellen. Der Artikel steht auf einem Bestellentwurf für {{record.request_supplier}}.",
+                "fr-FR": "{{record.to_order}} à commander. L’article est sur un brouillon de commande pour {{record.request_supplier}}.",
+                "da-DK": "{{record.to_order}} skal bestilles. Varen står på en ordrekladde til {{record.request_supplier}}.",
+                "cs-CZ": "K objednání: {{record.to_order}}. Je v konceptu objednávky u {{record.request_supplier}}.",
+                "ar-EG": "المطلوب شراؤه: {{record.to_order}}. وهو في مسودة طلب لدى {{record.request_supplier}}.",
+                "zh-CN": "需订购 {{record.to_order}}。已加入 {{record.request_supplier}} 的采购单草稿。",
+                "zh-TW": "需訂購 {{record.to_order}}。已加入 {{record.request_supplier}} 的採購單草稿。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "key": "send-drafts-daily",
       "name": {
         "en-US": "Send draft orders at 17:00",
@@ -14593,6 +16559,103 @@
                 "ar-EG": "تبقى {{record.qty}} في {{record.place_name}}.",
                 "zh-CN": "{{record.place_name}} 还剩 {{record.qty}}。",
                 "zh-TW": "{{record.place_name}}剩餘 {{record.qty}}。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "sold-out-batches",
+      "name": {
+        "en-US": "Sold-out batches: leave them out of a sale",
+        "de-DE": "Ausverkaufte Chargen: beim Verkauf auslassen",
+        "fr-FR": "Lots épuisés : ne plus les lire à la vente",
+        "da-DK": "Udsolgte batches: spring dem over ved salg",
+        "cs-CZ": "Vyprodané šarže: při prodeji je vynechat",
+        "ar-EG": "التشغيلات النافدة: استبعادها عند البيع",
+        "zh-CN": "已售完的批次：销售时不再读取",
+        "zh-TW": "已售完的批次：銷售時不再讀取"
+      },
+      "description": {
+        "en-US": "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.",
+        "de-DE": "Chargen, die schon vor dem Update auf diese Version ausverkauft waren, werden einmal markiert, damit ein Artikel mit sehr vielen davon verkäuflich bleibt. Keine Menge ändert sich.",
+        "fr-FR": "Les lots épuisés avant la mise à jour vers cette version sont marqués une fois, pour qu'un article qui en a eu un très grand nombre reste vendable. Aucune quantité ne change.",
+        "da-DK": "Batches, der var udsolgt før opdateringen til denne version, mærkes én gang, så en vare, der har haft rigtig mange af dem, fortsat kan sælges. Ingen mængde ændres.",
+        "cs-CZ": "Šarže vyprodané už před aktualizací na tuto verzi se jednou označí, aby se položka, která jich měla velmi mnoho, dala dál prodávat. Žádné množství se nemění.",
+        "ar-EG": "تُوضع علامة مرة واحدة على التشغيلات التي نفدت قبل التحديث إلى هذا الإصدار، كي يستمر بيع الصنف الذي مرّ به عدد كبير جدًا منها. لا تتغير أي كمية.",
+        "zh-CN": "更新到此版本之前就已售完的批次会被标记一次，这样有过大量批次的物品仍可继续销售。不会更改任何数量。",
+        "zh-TW": "更新到此版本之前就已售完的批次會被標記一次，這樣有過大量批次的品項仍可繼續銷售。不會更改任何數量。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "interval",
+          "everyMinutes": "15"
+        },
+        "forEach": {
+          "table": "levels",
+          "where": [
+            {
+              "left": {
+                "field": "in_use"
+              },
+              "op": "is",
+              "right": 1
+            },
+            {
+              "left": {
+                "field": "qty"
+              },
+              "op": "is",
+              "right": 0
+            },
+            {
+              "left": {
+                "field": "unassigned"
+              },
+              "op": "is",
+              "right": "false"
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "Every 15 minutes, for each batch sold out before the update",
+              "de-DE": "Alle 15 Minuten, für jede vor dem Update ausverkaufte Charge",
+              "fr-FR": "Toutes les 15 minutes, pour chaque lot épuisé avant la mise à jour",
+              "da-DK": "Hvert 15. minut, for hver batch, der var udsolgt før opdateringen",
+              "cs-CZ": "Každých 15 minut, u každé šarže vyprodané před aktualizací",
+              "ar-EG": "كل 15 دقيقة، لكل تشغيلة نفدت قبل التحديث",
+              "zh-CN": "每 15 分钟，对更新前已售完的每个批次",
+              "zh-TW": "每 15 分鐘，針對更新前已售完的每個批次"
+            }
+          },
+          {
+            "id": "mark",
+            "kind": "action",
+            "title": {
+              "en-US": "Mark it as looked at",
+              "de-DE": "Als geprüft markieren",
+              "fr-FR": "Le marquer comme vérifié",
+              "da-DK": "Markér den som set efter",
+              "cs-CZ": "Označit jako zkontrolovanou",
+              "ar-EG": "وضع علامة على أنها فُحصت",
+              "zh-CN": "标记为已检查",
+              "zh-TW": "標記為已檢查"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "looked_at": "true"
               }
             }
           }
@@ -16201,14 +18264,34 @@
             "insert": [
               "stock_point_id",
               "qty",
-              "state"
+              "aside_qty",
+              "item_id",
+              "item_name",
+              "place_id",
+              "place_name",
+              "state",
+              "aside",
+              "waits",
+              "wanted",
+              "got",
+              "for_label",
+              "source_table",
+              "source_row",
+              "level_id",
+              "part_of_id",
+              "for_receipt_id"
             ],
             "update": {
               "by": [
                 "id"
               ],
               "set": [
-                "state"
+                "state",
+                "qty",
+                "aside_qty",
+                "got",
+                "po_line_id",
+                "expected_on"
               ]
             }
           },
@@ -16306,14 +18389,18 @@
               "pack_name",
               "packs",
               "pack_size",
-              "price"
+              "price",
+              "waiting_for",
+              "waiting_qty"
             ],
             "update": {
               "by": [
                 "id"
               ],
               "set": [
-                "packs"
+                "packs",
+                "waiting_for",
+                "waiting_qty"
               ]
             }
           },
@@ -16422,11 +18509,17 @@
                     ]
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
                 "limit": 1000
               },
               {
-                "as": "batches",
-                "table": "batches",
+                "as": "idle",
+                "table": "levels",
                 "by": [
                   {
                     "column": "item_id",
@@ -16434,14 +18527,22 @@
                       "links.item_id",
                       "kit_lines.item_id"
                     ]
+                  },
+                  {
+                    "column": "place_id",
+                    "from": [
+                      "links.to_place_id",
+                      "kit_lines.to_place_id"
+                    ]
                   }
                 ],
                 "where": [
                   {
-                    "column": "unassigned",
-                    "eq": true
+                    "column": "in_use",
+                    "eq": 0
                   }
-                ]
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
@@ -16542,6 +18643,12 @@
                       "links.item_id",
                       "kit_lines.item_id"
                     ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
                   }
                 ],
                 "limit": 1000
@@ -16663,11 +18770,17 @@
                     ]
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
                 "limit": 1000
               },
               {
-                "as": "batches",
-                "table": "batches",
+                "as": "idle",
+                "table": "levels",
                 "by": [
                   {
                     "column": "item_id",
@@ -16675,14 +18788,22 @@
                       "links.item_id",
                       "kit_lines.item_id"
                     ]
+                  },
+                  {
+                    "column": "place_id",
+                    "from": [
+                      "links.to_place_id",
+                      "kit_lines.to_place_id"
+                    ]
                   }
                 ],
                 "where": [
                   {
-                    "column": "unassigned",
-                    "eq": true
+                    "column": "in_use",
+                    "eq": 0
                   }
-                ]
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
@@ -16766,23 +18887,34 @@
                     "from": "points.id"
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
                 "limit": 1000
               },
               {
-                "as": "batches",
-                "table": "batches",
+                "as": "idle",
+                "table": "levels",
                 "by": [
                   {
-                    "column": "item_id",
-                    "from": "items.id"
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "input.batch"
                   }
                 ],
                 "where": [
                   {
-                    "column": "unassigned",
-                    "eq": true
+                    "column": "in_use",
+                    "eq": 0
                   }
-                ]
+                ],
+                "limit": 1000
               },
               {
                 "as": "places",
@@ -16833,6 +18965,154 @@
               }
             }
           },
+          "hold-item": {
+            "inputs": {
+              "item": "link",
+              "quantity": "number",
+              "place": "link?",
+              "batch": "link?",
+              "wait": "bool?",
+              "for": "text?",
+              "kind": "text?"
+            },
+            "phases": [
+              "reserve",
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "items",
+                "table": "items",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.item"
+                  }
+                ]
+              },
+              {
+                "as": "points",
+                "table": "stock_points",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "batches",
+                "table": "batches",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "unassigned",
+                    "eq": true
+                  }
+                ]
+              },
+              {
+                "as": "places",
+                "table": "places",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "input.place",
+                      "setting.default_place_id"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "held",
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              }
+            ],
+            "locks": [
+              {
+                "read": "items",
+                "column": "id",
+                "table": "items"
+              },
+              {
+                "read": "points",
+                "column": "id",
+                "table": "stock_points"
+              }
+            ],
+            "holds": true,
+            "writes": [
+              "movements",
+              "levels",
+              "stock_points",
+              "batches",
+              "reservations"
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "items",
+                "column": "allow_short"
+              }
+            },
+            "tells": {
+              "table": "reservations",
+              "columns": [
+                "state",
+                "got",
+                "expected_on"
+              ],
+              "only": {
+                "column": "part_of_id",
+                "set": false
+              }
+            }
+          },
           "transfer": {
             "inputs": {
               "item": "link",
@@ -16872,8 +19152,14 @@
                 "table": "levels",
                 "by": [
                   {
-                    "column": "stock_point_id",
-                    "from": "points.id"
+                    "column": "item_id",
+                    "from": "input.item"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
                   }
                 ],
                 "limit": 1000
@@ -16906,6 +19192,30 @@
                     ]
                   }
                 ]
+              },
+              {
+                "as": "idle",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "input.item"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": [
+                      "input.batch",
+                      "levels.batch_id"
+                    ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 0
+                  }
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
@@ -16985,7 +19295,8 @@
               "expires": "date?",
               "po": "link?",
               "po_line": "link?",
-              "kind": "text?"
+              "kind": "text?",
+              "unnamed": "text"
             },
             "phases": [
               "post",
@@ -17014,23 +19325,34 @@
                 "limit": 1000
               },
               {
-                "as": "levels",
-                "table": "levels",
-                "by": [
-                  {
-                    "column": "stock_point_id",
-                    "from": "points.id"
-                  }
-                ],
-                "limit": 1000
-              },
-              {
                 "as": "batches",
                 "table": "batches",
                 "by": [
                   {
                     "column": "item_id",
                     "from": "items.id"
+                  },
+                  {
+                    "column": "code",
+                    "from": [
+                      "input.batch_code",
+                      "input.unnamed"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "batches.id"
                   }
                 ],
                 "limit": 1000
@@ -17078,14 +19400,10 @@
               "on_order_moves"
             ]
           },
-          "send-back": {
+          "serve-waiting": {
             "inputs": {
               "item": "link",
-              "quantity": "number",
-              "cost": "decimal",
-              "place": "link",
-              "batch_code": "text?",
-              "po": "link?"
+              "place": "link"
             },
             "phases": [
               "post"
@@ -17121,6 +19439,84 @@
                     "from": "points.id"
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "held",
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              }
+            ],
+            "locks": [
+              {
+                "read": "items",
+                "column": "id",
+                "table": "items"
+              }
+            ],
+            "writes": [
+              "reservations"
+            ]
+          },
+          "send-back": {
+            "inputs": {
+              "item": "link",
+              "quantity": "number",
+              "cost": "decimal",
+              "place": "link",
+              "batch_code": "text?",
+              "po": "link?",
+              "unnamed": "text"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "items",
+                "table": "items",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.item"
+                  }
+                ]
+              },
+              {
+                "as": "points",
+                "table": "stock_points",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
                 "limit": 1000
               },
               {
@@ -17130,6 +19526,28 @@
                   {
                     "column": "item_id",
                     "from": "items.id"
+                  },
+                  {
+                    "column": "code",
+                    "from": [
+                      "input.batch_code",
+                      "input.unnamed"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "batches.id"
                   }
                 ],
                 "limit": 1000
@@ -17351,6 +19769,40 @@
                     "from": "input.place"
                   }
                 ]
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "order",
+                "table": "purchase_orders",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.po"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -17367,7 +19819,8 @@
             ],
             "writes": [
               "on_order_moves",
-              "stock_points"
+              "stock_points",
+              "reservations"
             ]
           },
           "on-order-close": {
@@ -17422,6 +19875,40 @@
                     "from": "input.place"
                   }
                 ]
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "order",
+                "table": "purchase_orders",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.po"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -17437,7 +19924,8 @@
               }
             ],
             "writes": [
-              "on_order_moves"
+              "on_order_moves",
+              "reservations"
             ]
           },
           "order-progress": {
@@ -17484,7 +19972,8 @@
           "reorder": {
             "inputs": {
               "item": "link",
-              "point": "link"
+              "point": "link",
+              "because": "text?"
             },
             "phases": [
               "post"
@@ -17497,16 +19986,6 @@
                   {
                     "column": "id",
                     "from": "source.row"
-                  }
-                ]
-              },
-              {
-                "as": "items",
-                "table": "items",
-                "by": [
-                  {
-                    "column": "id",
-                    "from": "input.item"
                   }
                 ]
               },
@@ -17570,12 +20049,36 @@
                   }
                 ],
                 "limit": 200
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "input.item"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
               {
-                "read": "items",
-                "column": "id",
+                "read": "points",
+                "column": "item_id",
                 "table": "items"
               },
               {
@@ -17740,7 +20243,16 @@
             "reserved": "Held for open orders, still on the shelf.",
             "available": "on_hand minus reserved: what can still be promised.",
             "on_order": "Ordered from a supplier, not yet received.",
-            "reorder_level": "At or below this, the item is running low."
+            "reorder_level": "At or below this, the item is running low.",
+            "set_aside": "Kept for one job or order, still on the shelf and part of reserved.",
+            "to_order": "Wanted by somebody who waits, not there and not ordered yet."
+          }
+        },
+        "reservations": {
+          "is": "Stock promised to one job or order: set aside for it, waited for, or on its way. for_label says who it is for.",
+          "columns": {
+            "state": "held is on the shelf, waiting is not ordered yet, ordered is on its way, fulfilled was used, released was let go.",
+            "expected_on": "The day the supplier order says it comes."
           }
         },
         "levels": {

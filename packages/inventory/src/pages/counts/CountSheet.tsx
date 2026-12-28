@@ -65,11 +65,11 @@ import { plain } from '../receive/lines.ts';
 import { COUNTS, STATUS_TONE, scopeWords, statusWords } from './CountsList.tsx';
 
 const PAGE_SIZE = 100;
-const LINE = ['id', 'count_id', 'level_id', 'item_id', 'item_name', 'sku', 'barcode', 'unit', 'batch_code', 'counted', 'qty_when_counted', 'counted_at', 'difference', 'is_counted', 'differs', 'status'] as const;
+const LINE = ['id', 'count_id', 'level_id', 'item_id', 'item_name', 'sku', 'barcode', 'unit', 'batch_code', 'set_aside', 'counted', 'qty_when_counted', 'counted_at', 'difference', 'is_counted', 'differs', 'status'] as const;
 const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
 const isSet = (value: unknown): boolean => value === 1 || value === '1' || value === true;
 /** A batch's code as a person named it: the level nobody put a batch on is kept under a dash, which is no name. */
-const named = (code: unknown): string => (text(code) === '-' ? '' : text(code));
+const named = (code: unknown): string => (['-', '--'].includes(text(code)) ? '' : text(code));
 
 type Saving = 'saving' | 'saved' | 'error';
 
@@ -350,6 +350,8 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
               {counted ? then : now === '' ? '—' : now} {text(line['unit'])}
             </Figure>
             {counted && now !== '' && now !== then ? <span className="text-body-sm text-fg-muted">{t('counts.onHandNow', 'On hand now {qty}', { qty: now })}</span> : null}
+            {/* Stock in somebody's box is still on hand: a count that leaves it out writes it off. */}
+            {Number(line['set_aside'] ?? 0) > 0 ? <span className="text-body-sm text-fg-muted">{t('counts.setAside', '{qty} set aside here, count them too', { qty: plain(line['set_aside'] as DataValue) })}</span> : null}
           </Stack>
         );
       },

@@ -17,7 +17,7 @@ import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
 import { type Book, inputKey, inputText, type Point, type Row, textOf, yes } from './book.ts';
 import { pick } from './batches.ts';
-import { min, QTY, read, shown, text } from './decimal.ts';
+import { max, min, QTY, read, shown, text } from './decimal.ts';
 import { quantityOf, type Usage, usagesOf } from './expand.ts';
 import { pointOf } from './place.ts';
 import { movePair } from './transfer.ts';
@@ -51,17 +51,23 @@ function writeShort(book: Book, line: string, point: Point, kind: string, shortf
   if (yes(point.item['tracks_batches'])) book.note(line, 'batch-unknown', nameOf(point.item));
 }
 
-interface Ask {
+export interface Ask {
   kind: string;
   /** The batch a person named, by its key as it was handed over. */
   batch: PostingScalar | null;
   strict: boolean;
+  /** The item itself is named, and with it every level its batch may have; a host row brings the empty ones of a move only. */
+  byItem: boolean;
   reason: unknown;
   note: unknown;
 }
 
-/** One usage posted: movements out of the levels in order, or the pair of a move. */
-function post(book: Book, line: PostingLine, usage: Usage, ask: Ask, promise: boolean): void {
+/**
+ * One usage posted: movements out of the levels in order, or the pair of a
+ * move. `own`: how much of what is set aside at the point is set aside for
+ * this very row, and so is its to take.
+ */
+export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { promise, own }: { promise: boolean; own: bigint }): void {
   if (usage.amount <= 0n) return;
   const item = usage.item;
   const point = pointOf(book, line, item, usage.place);
@@ -81,7 +87,10 @@ function post(book: Book, line: PostingLine, usage: Usage, ask: Ask, promise: bo
   // Stock put back or made: onto the batch named, else the one nobody has named.
   const into = IN_KINDS[ask.kind];
   if (into !== undefined) {
-    const level = ask.batch === null ? book.unassignedLevel(line.line, point) : book.level(line.line, point, ask.batch, false);
+    // A batch whose level may be there, empty and unread, is never made a second time: the stock is back, and a person says on which batch.
+    const unsure = ask.batch !== null && !ask.byItem && book.levelRead(point, ask.batch) === null;
+    if (unsure) book.note(line.line, 'to-check', nameOf(item));
+    const level = ask.batch === null || unsure ? book.unassignedLevel(line.line, point) : book.level(line.line, point, ask.batch, false);
     book.move(line.line, level, into, usage.amount, { reason: ask.reason as never, note: ask.note as never });
     return;
   }
@@ -95,6 +104,18 @@ function post(book: Book, line: PostingLine, usage: Usage, ask: Ask, promise: bo
     }
     book.note(line.line, 'to-check', nameOf(item));
   }
+  // What is set aside for somebody else. Inventory's own screens leave it be; work already done elsewhere goes through, and a person is told.
+  const named = ask.batch === null ? null : book.levelRead(point, ask.batch);
+  const loose = book.beyondAside(point, own);
+  const beyond = loose === null || named === null ? loose : min(loose, max(0n, book.left(named) + own));
+  if (beyond !== null && usage.amount > beyond && ask.kind !== 'written_off') {
+    if (ask.strict) {
+      const name = nameOf(item);
+      book.refuse(line.line, 'out-of-stock', { left: shown(beyond, decimalsOf(item)), ...(name === undefined ? {} : { item: name }) });
+      return;
+    }
+    book.note(line.line, 'to-check', nameOf(item));
+  }
   if (promise && stops(book, item)) {
     const pickable = picked.takes.reduce((sum, take) => sum + take.amount, 0n);
     if (usage.amount > book.available(point) || picked.shortfall > 0n) {
@@ -103,7 +124,7 @@ function post(book: Book, line: PostingLine, usage: Usage, ask: Ask, promise: bo
     }
   }
   if (promise) book.promise(point, usage.amount);
-  for (const take of picked.takes) book.move(line.line, take.level, ask.kind, -take.amount, { reason: ask.reason as never, note: ask.note as never });
+  for (const part of picked.takes) book.move(line.line, part.level, ask.kind, -part.amount, { reason: ask.reason as never, note: ask.note as never });
   if (picked.shortfall > 0n) writeShort(book, line.line, point, ask.kind, picked.shortfall, ask);
 }
 
@@ -124,12 +145,12 @@ function reserve(book: Book, line: PostingLine, usage: Usage): void {
     book.note(line.line, 'to-check', nameOf(item));
     return;
   }
-  book.insert(line.line, 'reservations', { stock_point_id: point.ref as never, qty: text(usage.amount, QTY), state: 'held' });
+  book.insert(line.line, 'reservations', book.hold(point, { qty: text(usage.amount, QTY), state: 'held' }));
   book.promise(point, usage.amount);
 }
 
-/** The opposite of everything the round wrote: each movement given back, each hold let go, what was on order as it was. */
-export function reverse(book: Book): void {
+/** Each movement the round wrote, given back. */
+export function reverseMoves(book: Book): void {
   const at = book.first();
   for (const row of book.written('movements')) {
     const qty = read(row['qty'], QTY) ?? 0n;
@@ -144,6 +165,12 @@ export function reverse(book: Book): void {
       pair_id: null,
     });
   }
+}
+
+/** The opposite of everything the round wrote: each movement given back, each hold let go, what was on order as it was. */
+export function reverse(book: Book): void {
+  const at = book.first();
+  reverseMoves(book);
   for (const row of book.written('reservations')) {
     if (row['state'] === 'held') book.update(at, 'reservations', row['id'] as never, { state: 'released' });
   }
@@ -181,12 +208,13 @@ export function use(book: Book, byItem: boolean): void {
       kind: asked !== null && (OUT_KINDS.includes(asked) || IN_KINDS[asked] !== undefined) ? asked : 'used',
       batch: inputKey(line, 'batch'),
       strict: yes(line.inputs['strict']),
+      byItem,
       reason: line.inputs['reason'] ?? null,
       note: line.inputs['note'] ?? null,
     };
     for (const usage of usages) {
       if (phase === 'reserve') reserve(book, line, usage);
-      else post(book, line, usage, ask, origin === 'public' && held.length === 0);
+      else take(book, line, usage, ask, { promise: origin === 'public' && held.length === 0, own: 0n });
     }
   }
 }

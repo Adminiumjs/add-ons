@@ -36,7 +36,7 @@ const progress = (status: string, received: [string, string, string]) => call({ 
 
 // ── a shop: a shirt with none, and where its stock is reordered from ────────
 const shirtPoint = point(200, I.tshirt, PLACE.shop, '0.000', { reorder_level: '8.000', reorder_qty: '12.000', place_name: 'Shop floor', low: 1 });
-const totePoint = point(201, I.tote, PLACE.shop, '4.000', { reorder_level: '10.000', reorder_qty: '20.000', place_name: 'Shop floor', low: 1 });
+const totePoint = point(201, I.tote, PLACE.shop, '4.000', { item_name: I.tote.name, reorder_level: '10.000', reorder_qty: '20.000', place_name: 'Shop floor', low: 1 });
 const toteBack = point(202, I.tote, PLACE.back, '200.000', { reorder_level: '150.000', place_name: 'Back room' });
 const pref = (id: number, itemId: number, packSize: string, price: string, code: string) => ({ id, item_id: itemId, supplier_id: 5, supplier_code: code, pack_name: 'box', pack_size: packSize, price, rank: 'preferred', supplier_name: 'Northgate' });
 const shirtPref = pref(1, 20, '6.000', '44.4000', 'NG-TS-BM');

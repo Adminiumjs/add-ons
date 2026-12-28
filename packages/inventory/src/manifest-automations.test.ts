@@ -1,8 +1,8 @@
 /**
  * THE RULES IT BRINGS.
  *
- * Four automations come with the add-on. The owner may switch each on or off
- * and copy one to change it; none is theirs to edit. Two are on from the
+ * Five automations come with the add-on. The owner may switch each on or off
+ * and copy one to change it; none is theirs to edit. Three are on from the
  * first minute because they only tell somebody something (and draft an order
  * nobody has sent); the two that EMAIL A SUPPLIER by themselves are off until
  * the owner turns them on.
@@ -61,17 +61,28 @@ const recordTable = (rule: Rule) => rule.trigger.table ?? rule.trigger.forEach?.
 const SENDS = { kind: 'record.update', values: { status: 'sent', sent_how: 'email' } };
 
 describe('the rules the add-on ships', () => {
-  it('are four, and only the two that email nobody are on from the start', () => {
+  it('are seven, and only the five that email nobody are on from the start', () => {
     expect(rules.map((rule) => [rule.key, rule.enabled])).toEqual([
       ['low-stock', true],
+      ['somebody-waits', true],
+      ['somebody-waits-new', true],
       ['send-drafts-daily', false],
       ['send-when-drafted', false],
       ['expiring-soon', true],
+      ['sold-out-batches', true],
     ]);
-    // What a rule switched on by default may do: tell a role, and make a request. Never send an order.
-    for (const rule of rules.filter((one) => one.enabled)) {
+    // What a rule switched on by default may do: tell a role, make a request, and mark a batch as looked at. Never send an order.
+    for (const rule of rules.filter((one) => one.enabled && one.key !== 'sold-out-batches')) {
       expect(steps(rule.graph.nodes).filter((node) => node.action?.kind === 'record.update'), rule.key).toEqual([]);
     }
+  });
+
+  it('marks a batch sold out before the update once, by a column that says nothing of how much there is', () => {
+    const rule = ruleOf('sold-out-batches');
+    expect(rule.trigger.forEach).toMatchObject({ table: 'levels', once: true });
+    expect(steps(rule.graph.nodes).flatMap((node) => (node.action === undefined ? [] : [node.action]))).toEqual([{ kind: 'record.update', values: { looked_at: 'true' } }]);
+    // Writing it works out again whether the level holds stock: the formula reads it.
+    expect(JSON.stringify(columnsOf('levels').find((column) => column.ref === 'in_use')?.rules)).toContain('looked_at');
   });
 
   it('name in every notice and every value only columns of the record the rule runs for', () => {
@@ -124,6 +135,35 @@ describe('low stock', () => {
     for (const branch of branches) expect(branch.branches?.[0]?.nodes.map((node) => node.kind)).toEqual(['action', 'stop']);
     expect(steps(rule.graph.nodes).filter((node) => node.action?.kind === 'notification')).toHaveLength(3);
     expect(rule.graph.nodes.at(-1)?.action?.kind).toBe('notification');
+  });
+});
+
+describe('somebody waits', () => {
+  const rule = ruleOf('somebody-waits');
+
+  it('runs whenever what is to be ordered for them changes, down to nothing as well: that is when names come off a draft', () => {
+    expect(rule.trigger).toEqual({ kind: 'record', event: 'updated', table: 'stock_points', changedColumn: 'to_order' });
+    expect(rule.graph.nodes[1]?.action).toEqual({ kind: 'record.create', table: 'reorder_requests', values: { stock_point_id: '{{record.id}}', because: 'waiting' } });
+  });
+
+  it('tells the manager one thing, and nothing once an order covers them', () => {
+    const branches = rule.graph.nodes.filter((node) => node.kind === 'branch');
+    expect(branches.map((node) => node.condition)).toEqual([
+      { left: { field: 'request_note' }, op: 'is', right: 'nobody_waits' },
+      { left: { field: 'to_order' }, op: 'is', right: 0 },
+      { left: { field: 'request_note' }, op: 'is', right: 'needs_supplier' },
+      { left: { field: 'request_note' }, op: 'is', right: 'elsewhere' },
+    ]);
+    expect(branches.map((node) => node.branches?.[0]?.nodes.map((step) => step.kind))).toEqual([['action', 'stop'], ['stop'], ['action', 'stop'], ['action', 'stop']]);
+    expect(rule.graph.nodes.at(-1)?.action?.kind).toBe('notification');
+  });
+});
+
+describe('somebody waits for an item new to a place', () => {
+  it('does the same when the save that waits also made the stock point: a row made has no figure that changed', () => {
+    const rule = ruleOf('somebody-waits-new');
+    expect(rule.trigger).toEqual({ kind: 'record', event: 'created', table: 'stock_points', when: [{ left: { field: 'to_order' }, op: 'gt', right: 0 }] });
+    expect(rule.graph).toEqual(ruleOf('somebody-waits').graph);
   });
 });
 

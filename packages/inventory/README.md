@@ -32,6 +32,48 @@ while some still wait the count is not saved and says so. This needs Adminium
 It attaches to no app in particular, and works with none at all: stock can be
 received, counted and moved from its own screens.
 
+## Set aside for one job
+
+A row that wants a part for itself (a repair, a production order, a back-order)
+posts into **`hold-item`** with an item and a quantity:
+
+```json
+"postings": [{
+  "id": "part",
+  "into": { "addOn": "inventory", "ledger": "stock", "action": "hold-item" },
+  "reserve": { "on": { "to": ["wanted"] } },
+  "post": { "on": { "to": ["fitted"] } },
+  "reverse": { "on": { "to": ["given_back"] } },
+  "map": { "item": "item_id", "quantity": "qty", "place": "place_id", "for": "job_number", "wait": { "value": true } },
+  "heldUntil": "hold_until",
+  "hears": { "part_state": "state", "part_got": "got", "part_due": "expected_on" },
+  "receipt": "part_receipt"
+}]
+```
+
+- **Setting aside** never promises what is not there, whatever the item says of going below zero. Of two
+  jobs that ask at once for the last one, one gets it.
+- **`batch`** keeps one exact batch or serial number; nothing else picks it.
+- **`wait`**: a row that is short is not refused. It gets what there is and waits for the rest, oldest first.
+  What is missing goes onto a draft order for the item's supplier, with `for` beside it (at most 80
+  characters: a job's number, not a customer's name), and is set aside in the save that books the delivery
+  in. A customer on a public page never waits, so none can make you order.
+  A row Adminium itself makes afterwards (`issues`, a rule) may wait.
+- **Give the quantity** when you make the row. One left to the column's default is not there yet when the
+  posting is read, and the row is refused.
+- **While Inventory cannot be asked for a moment**, a row staff or Adminium save is kept and asked for a little
+  later, unless its item is set to "Stop when out": that one is refused, with "try again".
+- **`heldUntil`** cannot move while something is held: give it a day far enough away, and let go when the job ends.
+
+- **`hears`**: what became of the part, written back onto your row by Adminium whoever moved it: its state
+  (`waiting`, `ordered`, `held`, `fulfilled`, `released`), how much of it is here, and the day the rest is
+  expected. The columns may be empty, and nobody else writes them. `released` while the job still wants
+  the part means that a manager let it go: ask for it again.
+
+The page *Set aside and waiting* lists it all; a manager can let one go, and who waits longest gets it. "Use stock" and transfers leave
+set-aside stock alone. A till or a visit that takes it all the same goes through, staff are told to look,
+and *Stock by place* shows what is set aside but missing.
+
 ## The file that decides
 
 `dist/server.js` implements the `posting-rows@1` contract. It is one classic

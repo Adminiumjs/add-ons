@@ -14,7 +14,6 @@ import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
-import { asReleased } from './testing/released.ts';
 
 interface Column {
   ref: string;
@@ -62,7 +61,7 @@ const balances = (table: Table): string[] =>
 
 describe('the manifest', () => {
   it('is one an install accepts', () => {
-    const result = validateManifest(asReleased(manifest));
+    const result = validateManifest(manifest);
     const issues = result.ok ? [] : result.issues.map((issue) => `${String(issue.path)}: ${issue.message}`);
     expect(issues).toEqual([]);
   });
@@ -170,6 +169,25 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
     }
   });
 
+  it('reads no empty level but the ones a call may put stock onto (of the batch it names, or where it moves to), so an item with a thousand sold-out batches still sells', () => {
+    type Read = { as: string; table: string; by: { column: string }[]; where?: { column: string; eq?: unknown }[] };
+    let found = 0;
+    for (const ledger of ledgers) {
+      for (const [name, action] of Object.entries(ledger.actions)) {
+        for (const read of (action.reads as Read[]).filter((one) => one.table === 'levels' && !one.by.some((by) => by.column === 'id'))) {
+          found += 1;
+          const inUse = read.where?.some((where) => where.column === 'in_use' && where.eq === 1) === true;
+          expect(inUse || read.by.some((by) => by.column === 'batch_id' || by.column === 'place_id'), `${name}: ${read.as}`).toBe(true);
+        }
+        // Batches too are read by their code, or the one nobody has named: never all an item has had.
+        for (const read of (action.reads as Read[]).filter((one) => one.table === 'batches')) {
+          expect(read.by.some((by) => by.column === 'code') || read.where?.some((where) => where.column === 'unassigned') === true, `${name}: ${read.as}`).toBe(true);
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(9);
+  });
+
   it('stays inside the limits a ledger is held to, and no action writes outside it', () => {
     for (const ledger of ledgers) {
       expect(Object.keys(ledger.writes).length).toBeLessThanOrEqual(12);
@@ -212,11 +230,11 @@ const moveOf = (ref: string, from: string, to: string): Move => {
 const postingsOf = (ref: string): Posting[] => ((tableOf(ref) as unknown as { postings?: Posting[] }).postings ?? []);
 
 describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the documents', () => {
-  it('make thirty tables in all, and a ledger of fourteen actions over twelve of them', () => {
+  it('make thirty tables in all, and a ledger of sixteen actions over twelve of them', () => {
     expect(tables).toHaveLength(30);
     const [stock] = ledgers;
     expect(Object.keys(stock?.actions ?? {}).sort()).toEqual(
-      ['adopt', 'count', 'count-mark', 'hold', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'transfer', 'use', 'use-item'].sort(),
+      ['adopt', 'count', 'count-mark', 'hold', 'hold-item', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'serve-waiting', 'transfer', 'use', 'use-item'].sort(),
     );
     expect(Object.keys(stock?.writes ?? {})).toHaveLength(12);
   });
@@ -232,9 +250,14 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
         'po_lines/on-order → on-order',
         'receipt_lines/receive → receive',
         'receipt_lines/send-back → send-back',
+        'receipt_lines/serve → serve-waiting',
+        'receipt_lines/serve-gone → serve-waiting',
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',
+        'reservations/serve → serve-waiting',
         'transfer_lines/move → transfer',
+        'transfer_lines/serve → serve-waiting',
+        'transfer_lines/serve-gone → serve-waiting',
         'uses/use → use-item',
       ].sort(),
     );
@@ -242,6 +265,20 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
       expect(posting.into).toMatchObject({ addOn: 'inventory', ledger: 'stock' });
       expect(Object.keys(ledgers[0]?.actions ?? {}), posting.id).toContain(posting.into.action);
     }
+  });
+
+  it('tell a job what became of its part, by the one row that carries the whole story', () => {
+    const actions = ledgers[0]?.actions as unknown as Record<string, { tells?: unknown }>;
+    expect(actions['hold-item']?.tells).toEqual({ table: 'reservations', columns: ['state', 'got', 'expected_on'], only: { column: 'part_of_id', set: false } });
+    expect(Object.entries(actions).filter(([, action]) => action.tells !== undefined)).toHaveLength(1);
+  });
+
+  it('serve who waits under the item\'s lock alone: the delivery before it, in the same save, may have added the stock point', () => {
+    // A lock is named before the save from what is there then. A point the save itself adds has no name yet, and asking for it would refuse every first delivery.
+    const actions = ledgers[0]?.actions as unknown as Record<string, { locks: { table: string }[] }>;
+    expect(actions['serve-waiting']?.locks.map((lock) => lock.table)).toEqual(['items']);
+    // The item's lock is what every action that moves stock takes, so it is enough.
+    for (const [name, action] of Object.entries(actions)) if (!['adopt', 'order-progress'].includes(name)) expect(action.locks.map((lock) => lock.table), name).toContain('items');
   });
 
   it('post line by line: a line moves only while its sheet is being posted, and back only while it is being undone', () => {
@@ -349,7 +386,7 @@ describe.skipIf(roles.length < 3)('the roles', () => {
 
   it('let no person write what only a posting writes', () => {
     for (const role of roles) {
-      for (const table of ['levels', 'movements', 'reservations', 'on_order_moves']) {
+      for (const table of ['levels', 'movements', 'on_order_moves']) {
         for (const action of ['create', 'update', 'delete']) expect(may(role, table, action), `${role.key} ${table} ${action}`).toBe(false);
       }
       // A batch is made by a posting; a manager may only correct its date.
@@ -357,6 +394,9 @@ describe.skipIf(roles.length < 3)('the roles', () => {
       expect(may(role, 'batches', 'delete'), role.key).toBe(false);
     }
     expect(roleOf('manager').limits?.['batches']).toEqual({ writable: ['expires_on'] });
+    // A hold is made and used by a posting; a manager may let one go, and change nothing else of it.
+    for (const role of roles) for (const action of ['create', 'delete', ...(role.key === 'manager' ? [] : ['update'])]) expect(may(role, 'reservations', action), `${role.key} reservations ${action}`).toBe(false);
+    expect(roleOf('manager').limits?.['reservations']).toEqual({ writable: ['state'], writableValues: { state: ['released'] } });
     expect(roleOf('manager').limits?.['stock_points']?.writable).toEqual(['reorder_level', 'reorder_qty', 'reorder_paused']);
   });
 

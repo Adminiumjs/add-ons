@@ -34,6 +34,8 @@ export interface Point {
   row: Row | null;
   item: Row;
   place: string;
+  /** The place's key as it was handed over, for a row that names it. */
+  placeKey: Value;
 }
 
 /** A level: what one stock point holds of one batch. `row` is empty for one this answer adds. */
@@ -57,6 +59,9 @@ export class Book {
   /** What earlier lines of this call took from each level, and promised from each point. */
   readonly took = new Map<string, bigint>();
   readonly promised = new Map<string, bigint>();
+  /** What this call set aside at each point with no batch named, and what it left waiting there. */
+  private readonly loose = new Map<string, bigint>();
+  private readonly waiting = new Map<string, bigint>();
   private readonly points = new Map<string, Point>();
   private readonly levels = new Map<string, Level>();
   private readonly batches = new Map<string, Ref>();
@@ -78,6 +83,16 @@ export class Book {
     return (this.input.reads[name] ?? []) as Row[];
   }
 
+  /**
+   * The levels read: those that hold something, and beside them the empty ones
+   * this call may put stock onto (`idle`): of the batch it names, or in the
+   * place it moves to. Any other empty level is not read: an item sees hundreds
+   * of batches come and go, and a call reads so many rows at most.
+   */
+  private rowsOf(name: string): Row[] {
+    return name === 'levels' ? [...this.read('levels'), ...this.read('idle')] : this.read(name);
+  }
+
   /** The rows read whose column holds this key, in the order they were read: none for an empty key. */
   readBy(name: string, column: string, key: unknown): readonly Row[] {
     if (blank(key)) return [];
@@ -85,7 +100,7 @@ export class Book {
     let index = this.indexes.get(of);
     if (index === undefined) {
       index = new Map();
-      for (const row of this.read(name)) {
+      for (const row of this.rowsOf(name)) {
         if (blank(row[column])) continue;
         const at = String(row[column]);
         const rows = index.get(at);
@@ -164,13 +179,13 @@ export class Book {
     if (known !== undefined) return known;
     const row = this.readBy('points', 'item_id', item['id']).find((one) => same(one['place_id'], place)) ?? null;
     let point: Point;
-    if (row !== null) point = { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place) };
+    if (row !== null) point = { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place), placeKey: row['place_id'] ?? null };
     else if (!this.shown(place)) return null;
     else {
       const label = `p:${key}`;
       // A new stock point starts at the item's average — the one this answer is about to give it, when it moves it.
       this.insert(line, 'stock_points', { item_id: item['id'] as Value, place_id: place as Value, cost_avg: text(cost ?? readOr0(item['cost_avg'], COST), COST) }, label);
-      point = { key: label, ref: { '@row': label }, row: null, item, place: String(place) };
+      point = { key: label, ref: { '@row': label }, row: null, item, place: String(place), placeKey: place as Value };
     }
     this.points.set(key, point);
     return point;
@@ -179,7 +194,17 @@ export class Book {
   /** The stock point of an item in a place as it was read, or nothing: a question never adds one. */
   pointRead(item: Row, place: unknown): Point | null {
     const row = this.readBy('points', 'item_id', item['id']).find((one) => same(one['place_id'], place));
-    return row === undefined ? null : { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place) };
+    return row === undefined ? null : { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place), placeKey: row['place_id'] ?? null };
+  }
+
+  /**
+   * A hold on a stock point, as an answer adds it: whose it is and where, by
+   * key and by name, said here. Copied by a rule of the table, each would be
+   * read again row by row, and one order of a menu's dishes makes hundreds.
+   */
+  hold(point: Point, values: Record<string, Value>): Record<string, Value | { '@row': string }> {
+    const place = point.row?.['place_name'] ?? this.read('places').find((one) => same(one['id'], point.placeKey))?.['name'] ?? null;
+    return { stock_point_id: point.ref as Value | { '@row': string }, item_id: point.row?.['item_id'] ?? point.item['id'] ?? null, item_name: point.row?.['item_name'] ?? point.item['name'] ?? null, place_id: point.placeKey, place_name: place, ...values };
   }
 
   /** The levels a stock point holds, as read. A point this answer adds holds none yet. */
@@ -215,17 +240,21 @@ export class Book {
     return level;
   }
 
-  /** The batch nobody has named, of an item: the one read, or one this answer adds (once). Its code is a dash. */
+  /** The batch nobody has named, of an item: the one read, or one this answer adds (once). Its code is a dash, or two. */
   unassignedBatch(line: string, item: Row): Ref {
     const key = String(item['id']);
     const known = this.batches.get(key);
     if (known !== undefined) return known;
-    const row = this.readBy('batches', 'item_id', item['id']).find((one) => yes(one['unassigned']));
+    // A level of it is always read: any place's level names it, before a batch that has none.
+    const found = this.readBy('levels', 'item_id', item['id']).find((one) => yes(one['unassigned']))?.['batch_id'] ?? this.readBy('batches', 'item_id', item['id']).find((one) => yes(one['unassigned']))?.['id'];
     let ref: Ref;
-    if (row !== undefined) ref = row['id'] as PostingScalar;
+    if (found !== undefined && !blank(found)) ref = found as PostingScalar;
     else {
+      // An item kept by batch may have one with no level (the sample data makes them), which a call that reads no batches
+      // cannot see: it takes a code of its own, or it would be refused for a code that is taken.
+      const code = this.input.reads['batches'] === undefined && yes(item['tracks_batches']) ? '--' : '-';
       const label = `b:${key}:-`;
-      this.insert(line, 'batches', { item_id: item['id'] as Value, code: '-', unassigned: true, expires_on: null, received_on: null }, label);
+      this.insert(line, 'batches', { item_id: item['id'] as Value, code, unassigned: true, expires_on: null, received_on: null }, label);
       ref = { '@row': label };
     }
     this.batches.set(key, ref);
@@ -263,9 +292,14 @@ export class Book {
     return this.level(line, point, this.unassignedBatch(line, point.item), true);
   }
 
-  /** What a level still holds once this call's earlier takes are off it. */
-  left(level: Level): bigint {
-    return (level.row === null ? 0n : readOr0(level.row['qty'], QTY)) - (this.took.get(level.key) ?? 0n);
+  /**
+   * What a level still holds once this call's earlier takes are off it. What
+   * is set aside from this very batch (a serial number kept for a job) is
+   * nobody else's to pick; whoever names the batch means it, and sees it all.
+   */
+  left(level: Level, named = false): bigint {
+    const kept = named || level.row === null ? 0n : readOr0(level.row['set_aside'], QTY);
+    return (level.row === null ? 0n : readOr0(level.row['qty'], QTY)) - kept - (this.took.get(level.key) ?? 0n);
   }
 
   take(level: Level, amount: bigint): void {
@@ -281,6 +315,33 @@ export class Book {
 
   promise(point: Point, amount: bigint): void {
     this.promised.set(point.key, (this.promised.get(point.key) ?? 0n) + amount);
+  }
+
+  /** A promise that names no batch: any of the point's stock may keep it. */
+  promiseLoose(point: Point, amount: bigint): void {
+    this.promise(point, amount);
+    this.loose.set(point.key, (this.loose.get(point.key) ?? 0n) + amount);
+  }
+
+  looseAt(point: Point): bigint {
+    return this.loose.get(point.key) ?? 0n;
+  }
+
+  waitFor(point: Point, amount: bigint): void {
+    this.waiting.set(point.key, (this.waiting.get(point.key) ?? 0n) + amount);
+  }
+
+  waitingAt(point: Point): bigint {
+    return this.waiting.get(point.key) ?? 0n;
+  }
+
+  /** What a stock point can give without touching what is set aside, or nothing to say (null) when nothing is. `own`: what is set aside for whoever takes. */
+  beyondAside(point: Point, own = 0n): bigint | null {
+    const aside = (point.row === null ? 0n : readOr0(point.row['set_aside'], QTY)) - own;
+    if (aside <= 0n) return null;
+    const taken = this.levelsOf(point).reduce((sum, level) => sum + (this.took.get(level.key) ?? 0n), 0n);
+    const rest = readOr0(point.row?.['on_hand'], QTY) - taken - aside;
+    return rest > 0n ? rest : 0n;
   }
 
   /** One movement of a level. `qty` is signed: in is plus. */

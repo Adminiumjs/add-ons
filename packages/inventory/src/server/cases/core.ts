@@ -155,7 +155,7 @@ export const CORE_CASES: Case[] = [
   {
     name: 'C17 · the last four, held for a public buyer',
     input: call({ action: 'hold', phase: 'reserve', origin: 'public', lines: [lineFor('L1', { what: what('tote'), quantity: 4 })], reads: shopReads }),
-    expect: { rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, qty: '4.000', state: 'held' } }] },
+    expect: { rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, item_id: 21, item_name: 'Canvas tote natural', place_id: PLACE.shop, place_name: null, qty: '4.000', state: 'held' } }] },
   },
   {
     name: 'C17 · and bought outright by one',
@@ -171,7 +171,7 @@ export const CORE_CASES: Case[] = [
     name: 'C17 · two lines of one order see each other: three, then two',
     input: call({ action: 'hold', phase: 'reserve', origin: 'public', lines: [lineFor('L1', { what: what('tote'), quantity: 3 }), lineFor('L2', { what: what('tote'), quantity: 2 })], reads: shopReads }),
     expect: {
-      rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, qty: '3.000', state: 'held' } }],
+      rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, item_id: 21, item_name: 'Canvas tote natural', place_id: PLACE.shop, place_name: null, qty: '3.000', state: 'held' } }],
       refusals: [{ line: 'L2', reason: 'out-of-stock', left: '1', item: 'Canvas tote natural' }],
     },
   },
@@ -280,7 +280,7 @@ export const CORE_CASES: Case[] = [
   {
     name: 'also · and an item that says allow is promised though the settings stop',
     input: call({ action: 'hold', phase: 'reserve', origin: 'public', lines: [lineFor('L1', { what: what('tote'), quantity: 9 })], reads: { ...shopReads, items: [I.tshirt, { ...I.tote, when_out: 'allow' }] } }),
-    expect: { rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, qty: '9.000', state: 'held' } }] },
+    expect: { rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, item_id: 21, item_name: 'Canvas tote natural', place_id: PLACE.shop, place_name: null, qty: '9.000', state: 'held' } }] },
   },
   {
     name: 'also · a row linked to two of a kit uses twice of everything',
@@ -322,6 +322,20 @@ export const CORE_CASES: Case[] = [
     name: 'also · a place the call was never shown: no stock point can be added there, so staff are told to look',
     input: call({ action: 'use', lines: [lineFor('L1', { what: what('tote'), ...ONE, place: 99 })], reads: { ...shopReads, links: [link(2, 'tote', { item_id: 21 })], points: [shirtPoint] } }),
     expect: { rows: [], notes: [{ line: 'L1', note: 'to-check', item: 'Canvas tote natural' }] },
+  },
+  {
+    name: 'also · an item kept by batch, short for the first time: the batch nobody has named takes a code of its own, for one with a dash may be there unread',
+    input: call({ action: 'use-item', lines: lidLine({ quantity: 15, kind: 'used' }), reads: { items: [I.lidocaine], points: [lidPoint], levels: [level(1000, lidPoint, LD118, '14.000')], idle: [], places: [], reasons: [] } }),
+    expect: {
+      rows: [
+        movement('L1', 1000, 'used', '-14.000', '1.1000'),
+        { op: 'insert', table: 'batches', label: unnamed(10, 100).batch, line: 'L1', values: { item_id: 10, code: '--', unassigned: true, expires_on: null, received_on: null } },
+        { op: 'insert', table: 'levels', label: unnamed(10, 100).level, line: 'L1', values: { stock_point_id: 100, batch_id: { '@row': unnamed(10, 100).batch } } },
+        movement('L1', { '@row': unnamed(10, 100).level }, 'used', '-1.000', '1.1000'),
+        { op: 'update', table: 'stock_points', line: 'L1', key: { id: 100 }, set: { needs_count: true } },
+      ],
+      notes: [{ line: 'L1', note: 'short', item: LID }, { line: 'L1', note: 'batch-unknown', item: LID }],
+    },
   },
   {
     name: 'also · a batch named by hand is taken by the key it was named with',
