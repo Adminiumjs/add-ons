@@ -324,6 +324,20 @@ export const CORE_CASES: Case[] = [
     expect: { rows: [], notes: [{ line: 'L1', note: 'to-check', item: 'Canvas tote natural' }] },
   },
   {
+    name: 'also · an item kept by batch, short for the first time: the batch nobody has named takes a code of its own, for one with a dash may be there unread',
+    input: call({ action: 'use-item', lines: lidLine({ quantity: 15, kind: 'used' }), reads: { items: [I.lidocaine], points: [lidPoint], levels: [level(1000, lidPoint, LD118, '14.000')], idle: [], places: [], reasons: [] } }),
+    expect: {
+      rows: [
+        movement('L1', 1000, 'used', '-14.000', '1.1000'),
+        { op: 'insert', table: 'batches', label: unnamed(10, 100).batch, line: 'L1', values: { item_id: 10, code: '--', unassigned: true, expires_on: null, received_on: null } },
+        { op: 'insert', table: 'levels', label: unnamed(10, 100).level, line: 'L1', values: { stock_point_id: 100, batch_id: { '@row': unnamed(10, 100).batch } } },
+        movement('L1', { '@row': unnamed(10, 100).level }, 'used', '-1.000', '1.1000'),
+        { op: 'update', table: 'stock_points', line: 'L1', key: { id: 100 }, set: { needs_count: true } },
+      ],
+      notes: [{ line: 'L1', note: 'short', item: LID }, { line: 'L1', note: 'batch-unknown', item: LID }],
+    },
+  },
+  {
     name: 'also · a batch named by hand is taken by the key it was named with',
     input: call({ action: 'use-item', lines: lidLine({ quantity: 3, batch: 501, kind: 'used' }), reads: lidReads('14.000', '50.000') }),
     expect: { rows: [movement('L1', 1001, 'used', '-3.000', '1.1000')] },

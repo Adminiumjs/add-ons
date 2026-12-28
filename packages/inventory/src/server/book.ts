@@ -228,18 +228,21 @@ export class Book {
     return level;
   }
 
-  /** The batch nobody has named, of an item: the one read, or one this answer adds (once). Its code is a dash. */
+  /** The batch nobody has named, of an item: the one read, or one this answer adds (once). Its code is a dash, or two. */
   unassignedBatch(line: string, item: Row): Ref {
     const key = String(item['id']);
     const known = this.batches.get(key);
     if (known !== undefined) return known;
-    // It is made with its first level and never without one, and a level of it is always read: any place's level names it.
-    const found = this.readBy('batches', 'item_id', item['id']).find((one) => yes(one['unassigned']))?.['id'] ?? this.readBy('levels', 'item_id', item['id']).find((one) => yes(one['unassigned']))?.['batch_id'];
+    // A level of it is always read: any place's level names it, before a batch that has none.
+    const found = this.readBy('levels', 'item_id', item['id']).find((one) => yes(one['unassigned']))?.['batch_id'] ?? this.readBy('batches', 'item_id', item['id']).find((one) => yes(one['unassigned']))?.['id'];
     let ref: Ref;
     if (found !== undefined && !blank(found)) ref = found as PostingScalar;
     else {
+      // An item kept by batch may have one with no level (the sample data makes them), which a call that reads no batches
+      // cannot see: it takes a code of its own, or it would be refused for a code that is taken.
+      const code = this.input.reads['batches'] === undefined && yes(item['tracks_batches']) ? '--' : '-';
       const label = `b:${key}:-`;
-      this.insert(line, 'batches', { item_id: item['id'] as Value, code: '-', unassigned: true, expires_on: null, received_on: null }, label);
+      this.insert(line, 'batches', { item_id: item['id'] as Value, code, unassigned: true, expires_on: null, received_on: null }, label);
       ref = { '@row': label };
     }
     this.batches.set(key, ref);

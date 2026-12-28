@@ -69,7 +69,7 @@ const LINE = ['id', 'count_id', 'level_id', 'item_id', 'item_name', 'sku', 'barc
 const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
 const isSet = (value: unknown): boolean => value === 1 || value === '1' || value === true;
 /** A batch's code as a person named it: the level nobody put a batch on is kept under a dash, which is no name. */
-const named = (code: unknown): string => (text(code) === '-' ? '' : text(code));
+const named = (code: unknown): string => (['-', '--'].includes(text(code)) ? '' : text(code));
 
 type Saving = 'saving' | 'saved' | 'error';
 
