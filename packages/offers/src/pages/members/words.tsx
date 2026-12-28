@@ -58,7 +58,8 @@ export function happened(t: AddOnTranslate, kind: unknown): string {
       return t('members.kind.leave', 'Lost by leaving');
   }
 }
-export const whereOf = (row: DataRow): string => [text(row['source_label']) || text(row['reason']), appNamed(row['app'])].filter((part) => part !== '').map((part) => `\u2068${part}\u2069`).join(' · ');
+/** The order or the reward, what was typed or which ticket it was, and the app: each said once. */
+export const whereOf = (row: DataRow): string => [...new Set([text(row['source_label']), text(row['reason']), appNamed(row['app'])])].filter((part) => part !== '').map((part) => `\u2068${part}\u2069`).join(' · ');
 
 /** A refusal of the points ledger in the words of this screen; everything else as everywhere. */
 export function saidOf(t: AddOnTranslate, error: DataError): string {

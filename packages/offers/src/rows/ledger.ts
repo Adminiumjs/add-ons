@@ -106,6 +106,19 @@ export function actedBy(input: PostingInput, line: PostingLine): { source_table:
   return { source_table: line.lineTable === '' ? input.source.table : line.lineTable, source_row: line.line === '' ? input.source.row : line.line, source_label: textOf(line.inputs['label'])?.slice(0, LABEL_MAX) ?? null, at: input.now };
 }
 
+/** This add-on's own tables, as a row that acted is written down. */
+const OWN = 'offers:';
+/**
+ * How a row of a card's ledger stands in the books (`books_way`). A row an
+ * app's order, payment or refund made is the app's to book. What was done on
+ * this add-on's own pages is said here: the money it was paid with, a
+ * correction, or a card that ended with something on it. Left empty where
+ * nobody can say, which is only so for rows older than this column.
+ */
+export const wayOf = (source: unknown, own: string | null): string | null => (textOf(source)?.startsWith(OWN) === true ? own : 'app');
+/** What was typed as the way of paying; whatever is not cash or a card is another way, and so is nothing at all. */
+export const paidWith = (typed: unknown): string => (typed === 'cash' || typed === 'card' ? typed : 'other');
+
 /** A read's rows. */
 export const read = (input: PostingInput, name: string): Row[] => (input.reads[name] ?? []) as Row[];
 /** What this round has written to a table so far. */
@@ -196,6 +209,7 @@ export function reverseCardRows(input: PostingInput, answer: Answer, kind: strin
       source_table: textOf(row['source_table']) ?? input.source.table,
       source_row: textOf(row['source_row']) ?? input.source.row,
       source_label: textOf(row['source_label']),
+      books_way: textOf(row['books_way']) ?? wayOf(textOf(row['source_table']) ?? input.source.table, null),
       at: input.now,
     });
   }

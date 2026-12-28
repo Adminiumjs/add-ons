@@ -124,7 +124,7 @@ describe('what Offers answers to the public', () => {
     expect(rules.filters).toEqual([{ column: 'points_state', op: 'in', value: ['on', 'ending'] }]);
     const kept = (manifest.requiredSchema.tables as unknown as { ref: string; columns: { ref: string }[] }[]).find((table) => table.ref === 'settings')!.columns.map((column) => column.ref);
     // A column added to the settings later stays inside until it is put on one of the two lists.
-    expect(kept.filter((column) => !rules.select.includes(column))).toEqual(['combine_default', 'card_expiry_months', 'card_reminder_days', 'card_min', 'card_max', 'pack_expiry_months', 'pack_low_mail', 'pack_low_uses', 'pack_ends_mail', 'pack_ends_days', 'tax_later', 'cards_paused', 'points_months_before', 'points_months_since', 'points_since', 'points_programme', 'address_lines', 'tax_name', 'tax_number', 'foot_from']);
+    expect(kept.filter((column) => !rules.select.includes(column))).toEqual(['combine_default', 'card_expiry_months', 'card_reminder_days', 'card_min', 'card_max', 'pack_expiry_months', 'pack_low_mail', 'pack_low_uses', 'pack_ends_mail', 'pack_ends_days', 'tax_later', 'cards_paused', 'points_months_before', 'points_months_since', 'points_since', 'points_rates', 'points_book', 'points_programme', 'address_lines', 'tax_name', 'tax_number', 'foot_from']);
   });
 
   it('neither door writes, lists or filters', () => {

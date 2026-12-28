@@ -55,3 +55,10 @@ export function addMonths(date: unknown, months: number): string | null {
   const [toYear, toMonth] = [Math.floor(count / 12), (count % 12) + 1];
   return `${String(toYear).padStart(4, '0')}-${two(toMonth)}-${two(Math.min(day, daysIn(toYear, toMonth)))}`;
 }
+
+/** A moment as Adminium hands it in (`2026-05-01T06:00:00.000Z`), as milliseconds from the start of 1970; null for text that is none. */
+export function toInstant(moment: unknown): number | null {
+  const [read, match] = [parts(moment), typeof moment === 'string' ? /^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3})\d*)?Z$/.exec(moment) : null];
+  if (read === null || match === null) return null;
+  return (((toNumber(...read) * 24 + Number(match[1])) * 60 + Number(match[2])) * 60 + Number(match[3])) * 1000 + Number((match[4] ?? '').padEnd(3, '0'));
+}

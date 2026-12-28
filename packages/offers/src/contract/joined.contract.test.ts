@@ -100,14 +100,20 @@ describe.skipIf(REPO === '').each(ENGINES)('members joined and forgotten on %s',
     expect([nobody.status === 201, k.said(nobody)]).toEqual([false, expect.stringContaining('needs-customer')]);
   });
 
-  it('nothing of somebody who left is there, nor of who was joined into them', async () => {
+  it('of somebody who left only the address and the mobile are there, for the days after a swap, and nothing of who was joined into them', async () => {
     const [one, two] = [await k.joins({ name: 'Lena Gone' }), await k.joins({ name: 'Lena Before' })];
     await k.finished(one, '60.00');
     ok(await k.swap(one, coffee));
     ok(await k.merge(one, two));
     ok(await k.act({ kind: 'leave', member_id: one['id'] }));
-    const points = (await k.saying(one['email'], two['email'], 'Lena', one['mobile'], two['mobile'])).filter((row) => /^offers_(points|group)/.test(row));
-    expect(points).toEqual([]);
+    const still = async (...words: unknown[]): Promise<string[]> => (await k.saying(...words)).filter((row) => /^offers_(points|group)/.test(row));
+    expect(await still(two['email'], two['mobile'], 'Lena')).toEqual([]);
+    expect(await k.member(one)).toMatchObject({ state: 'left', email: one['email'], mobile: one['mobile'], kept_until: expect.stringMatching(/^2027-01-30/) });
+    // Without a swap nothing is.
+    const plain = await k.joins({ name: 'Lena Short' });
+    await k.finished(plain, '60.00');
+    ok(await k.act({ kind: 'leave', member_id: plain['id'] }));
+    expect(await still(plain['email'], plain['mobile'], 'Lena')).toEqual([]);
   });
 
   it('nothing of somebody erased is there, their sums are nobody’s, and the other one keeps everything', async () => {

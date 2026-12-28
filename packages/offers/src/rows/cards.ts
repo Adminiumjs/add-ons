@@ -19,8 +19,14 @@ import type { PostingInput, PostingLine } from '@adminium/add-on-contracts';
 
 import { least, toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
-import { actedBy, amountText, Answer, Balances, read, reverseCardRows, same, scaleOf, textOf, wholeOf, written, yes, type Row, type Scalar } from './ledger.ts';
+import { actedBy, amountText, Answer, Balances, paidWith, read, reverseCardRows, same, scaleOf, textOf, wayOf, wholeOf, written, yes, type Row, type Scalar } from './ledger.ts';
 import { languageOf, plainName, plainWords } from './words.ts';
+
+/** The row that acted, and how what it did stands in the books: `own` is said of this add-on's own rows alone. */
+function booked(input: PostingInput, line: PostingLine, own: string | null): ReturnType<typeof actedBy> & { books_way: string | null } {
+  const by = actedBy(input, line);
+  return { ...by, books_way: wayOf(by.source_table, own) };
+}
 
 /** Why a card cannot be used as it stands; null when it can. A card not yet sold holds nothing to use. */
 function unusable(card: Row, today: string): 'inactive' | 'void' | 'expired' | null {
@@ -89,7 +95,7 @@ export function spend(input: PostingInput, answer: Answer): void {
     const after = balances.move(id, amount);
     answer.decide(line.line, 'amount', balances.text(amount));
     answer.decide(line.line, 'balance_after', balances.text(after));
-    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'spend', taken: balances.text(amount), value: balances.text(amount), balance_after: balances.text(after), ...actedBy(input, line) });
+    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'spend', taken: balances.text(amount), value: balances.text(amount), balance_after: balances.text(after), ...booked(input, line, null) });
   }
 }
 
@@ -127,7 +133,7 @@ export function refund(input: PostingInput, answer: Answer): void {
     back.set(String(spent['id']), (back.get(String(spent['id'])) ?? 0n) + amount);
     // Back to the same card, whatever has become of it since.
     const after = balances.move(spent['card_id'], -amount);
-    answer.insert('card_ledger', line.line, { card_id: spent['card_id'] ?? null, kind: 'refund', taken: balances.text(-amount), value: balances.text(amount), balance_after: balances.text(after), against_id: spent['id'] ?? null, ...actedBy(input, line) });
+    answer.insert('card_ledger', line.line, { card_id: spent['card_id'] ?? null, kind: 'refund', taken: balances.text(-amount), value: balances.text(amount), balance_after: balances.text(after), against_id: spent['id'] ?? null, ...booked(input, line, null) });
   }
 }
 
@@ -160,8 +166,8 @@ function firstLoad(input: PostingInput, credit: boolean): Record<string, Scalar>
 }
 
 /** The ledger row that puts value on a card, and says what the card then holds. */
-function loadRow(input: PostingInput, line: PostingLine, balances: Balances, card: Scalar | { '@row': string }, kind: string, amount: bigint, after: bigint, note: string | null): Record<string, Scalar | { '@row': string }> {
-  return { card_id: card, kind, taken: balances.text(-amount), value: balances.text(amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...actedBy(input, line) };
+function loadRow(input: PostingInput, line: PostingLine, balances: Balances, card: Scalar | { '@row': string }, kind: string, amount: bigint, after: bigint, note: string | null, paid: unknown): Record<string, Scalar | { '@row': string }> {
+  return { card_id: card, kind, taken: balances.text(-amount), value: balances.text(amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...booked(input, line, paidWith(paid)) };
 }
 
 /**
@@ -171,7 +177,7 @@ function loadRow(input: PostingInput, line: PostingLine, balances: Balances, car
  * a card gets makes it active; store credit is money given back, and is
  * written as such.
  */
-function load(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, card: Row, amount: bigint, opts: { byHand: boolean; note: string | null; judged?: boolean }): void {
+function load(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, card: Row, amount: bigint, opts: { byHand: boolean; note: string | null; judged?: boolean; paid?: unknown }): void {
   const status = textOf(card['status']);
   const credit = textOf(card['kind']) === 'credit';
   if (cardsPaused(input) && opts.judged !== true) return answer.refuse(line.line, 'not-allowed');
@@ -185,7 +191,7 @@ function load(input: PostingInput, answer: Answer, line: PostingLine, balances: 
   const after = balances.move(card['id'], -amount);
   const first = status === 'inactive' && !balances.activated.has(String(card['id']));
   if (first) balances.activated.add(String(card['id']));
-  answer.insert('card_ledger', line.line, loadRow(input, line, balances, card['id'] ?? null, credit ? 'refund' : first ? 'issue' : 'top_up', amount, after, opts.note));
+  answer.insert('card_ledger', line.line, loadRow(input, line, balances, card['id'] ?? null, credit ? 'refund' : first ? 'issue' : 'top_up', amount, after, opts.note, opts.paid));
   if (first) {
     const sendOn = textOf(card['send_on']);
     answer.update('gift_cards', line.line, card['id'] ?? null, {
@@ -469,7 +475,7 @@ export function recall(input: PostingInput, answer: Answer): void {
       // Value put on by somebody else — a top-up, a correction by hand — goes with the card, and staff are told to look.
       const others = rows.some((row) => !isLoad(row['id']) && !isLoad(row['against_id']) && !spends.has(String(row['id'])) && !spends.has(String(row['against_id'])));
       if (others || balance > loaded) answer.note(line.line, 'to-check');
-      answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'void', taken: balances.text(balance), value: balances.text(balance), balance_after: balances.text(balances.move(id, balance)), ...actedBy(input, line) });
+      answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'void', taken: balances.text(balance), value: balances.text(balance), balance_after: balances.text(balances.move(id, balance)), ...booked(input, line, 'ended') });
       answer.update('gift_cards', line.line, card['id'] ?? null, { status: 'void', void_reason: textOf(line.inputs['reason']) ?? RECALL_REASON, ...(wasSent(card, input.today) ? { notify: 'cancelled' } : {}) });
     }
   }
@@ -487,7 +493,7 @@ export function cardAction(input: PostingInput, answer: Answer): void {
     const note = textOf(line.inputs['reason']);
     if (action === 'issue' || action === 'top_up') {
       if (amount === null) answer.refuse(line.line, 'not-allowed');
-      else load(input, answer, line, balances, card, amount, { byHand: true, note });
+      else load(input, answer, line, balances, card, amount, { byHand: true, note, paid: line.inputs['paid_by'] });
       continue;
     }
     if (action !== 'adjust') throw new Error(`a hand action of an unknown kind: ${String(action)}`);
@@ -507,7 +513,7 @@ export function cardAction(input: PostingInput, answer: Answer): void {
       continue;
     }
     const after = balances.move(card['id'], -amount);
-    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'adjust', taken: balances.text(-amount), value: balances.text(amount < 0n ? -amount : amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...actedBy(input, line) });
+    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'adjust', taken: balances.text(-amount), value: balances.text(amount < 0n ? -amount : amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...booked(input, line, 'corrected') });
   }
 }
 
@@ -557,7 +563,7 @@ export function makeBatch(input: PostingInput, answer: Answer): void {
     for (let made = 1; made <= count; made += 1) {
       const label = `card:${String(made)}`;
       answer.insert('gift_cards', line.line, { kind: 'card', status: 'inactive', batch_id: batch['id'] ?? null, face, source_table: source.source_table, source_row: source.source_row, ...(sold ? firstLoad(input, false) : {}) }, label);
-      if (sold) answer.insert('card_ledger', line.line, loadRow(input, line, balances, { '@row': label }, 'issue', amount, balances.move(label, -amount), note));
+      if (sold) answer.insert('card_ledger', line.line, loadRow(input, line, balances, { '@row': label }, 'issue', amount, balances.move(label, -amount), note, batch['paid_by']));
     }
   }
 }
@@ -602,7 +608,7 @@ export function activate(input: PostingInput, answer: Answer): void {
     else {
       const face = toUnits(card['face'], balances.scale);
       if (face === null || face <= 0n) answer.refuse(line.line, 'not-valid');
-      else load(input, answer, line, balances, card, face, { byHand: true, note: textOf(line.inputs['reason']) });
+      else load(input, answer, line, balances, card, face, { byHand: true, note: textOf(line.inputs['reason']), paid: line.inputs['paid_by'] });
     }
   }
 }
@@ -617,7 +623,7 @@ export function close(input: PostingInput, answer: Answer, kind: 'void' | 'expir
     if (card === undefined) throw new Error('a card was closed that was not read');
     const balance = balances.of(card['id']);
     if (balance <= 0n) continue;
-    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind, taken: balances.text(balance), value: balances.text(balance), balance_after: balances.text(balances.move(card['id'], balance)), ...actedBy(input, line) });
+    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind, taken: balances.text(balance), value: balances.text(balance), balance_after: balances.text(balances.move(card['id'], balance)), ...booked(input, line, 'ended') });
   }
 }
 
@@ -669,12 +675,12 @@ export function move(input: PostingInput, answer: Answer): void {
       }
       // The till wrote what the holder gained; the ledger writes what was taken.
       const after = balances.move(label, -amount);
-      answer.insert('card_ledger', line.line, { card_id: { '@row': label }, kind, taken: balances.text(-amount), value: balances.text(amount < 0n ? -amount : amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...actedBy(input, line), at });
+      answer.insert('card_ledger', line.line, { card_id: { '@row': label }, kind, taken: balances.text(-amount), value: balances.text(amount < 0n ? -amount : amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...actedBy(input, line), books_way: 'brought', at });
       continue;
     }
     if (amount === null || kind === undefined) throw new Error('an old row with no amount, or of an unknown kind');
     const after = balances.move(card['id'], -amount);
-    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind, taken: balances.text(-amount), value: balances.text(amount < 0n ? -amount : amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...actedBy(input, line), at });
+    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind, taken: balances.text(-amount), value: balances.text(amount < 0n ? -amount : amount), balance_after: balances.text(after), ...(note === null ? {} : { note }), ...actedBy(input, line), books_way: 'brought', at });
     if (textOf(card['status']) === 'inactive' && !activated.has(String(card['id']))) {
       activated.add(String(card['id']));
       answer.update('gift_cards', line.line, card['id'] ?? null, { status: 'active', issued_at: at });

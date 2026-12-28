@@ -299,8 +299,8 @@ describe('the mover\'s columns', () => {
         expect(columns(role, 'gift_cards', 'update'), `${role.key} changes gift_cards.${kept}`).not.toContain(kept);
       }
     }
-    // The manager changes every other setting.
-    expect(columns(manager, 'settings', 'update').slice().sort()).toEqual(columnsOf('settings').filter((ref) => !['cards_paused', 'points_programme'].includes(ref)).sort());
+    // The manager changes every other setting; the rates so far are written by the ledger alone.
+    expect(columns(manager, 'settings', 'update').slice().sort()).toEqual(columnsOf('settings').filter((ref) => !['cards_paused', 'points_programme', 'points_book', 'points_rates'].includes(ref)).sort());
   });
 });
 

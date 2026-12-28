@@ -21,7 +21,7 @@
 import type { PostingInput, PostingLine } from '@adminium/add-on-contracts';
 
 import { toUnits } from '../units.ts';
-import { addDays, addMonths } from './dates.ts';
+import { addDays, addMonths, toInstant } from './dates.ts';
 import { letGo, takeIn, unname } from './groups.ts';
 import { Answer, read, same, textOf, wholeOf, written, yes, type ProofLine, type Row, type Scalar } from './ledger.ts';
 import { usesLeft } from './uses.ts';
@@ -92,7 +92,7 @@ function worth(kept: bigint, rate: unknown, per: string | null): number {
 
 /** What the rows of one order say: the money earned on, the money taken back, the points it has now, and the rule it earned by. */
 function orderOf(rows: readonly Row[]) {
-  let [earned, back, points] = [0n, 0n, 0];
+  let [earned, back, points, counts] = [0n, 0n, 0, 0];
   let [rate, per]: [unknown, string | null] = [null, null];
   let member: Scalar = null;
   const lots: Scalar[] = [];
@@ -105,12 +105,13 @@ function orderOf(rows: readonly Row[]) {
     if (kind === 'earn') earned += base;
     else back -= base;
     points += whole(row['points']);
+    counts += whole(row['counts']);
     if (textOf(row['lot_id']) !== null) inLot.set(String(row['lot_id']), (inLot.get(String(row['lot_id'])) ?? 0) + whole(row['points']));
     if (kind === 'earn' && base > 0n) [rate, per] = [row['rate'], textOf(row['per'])];
     if (kind === 'earn' && textOf(row['member_id']) !== null) member = row['member_id'] ?? null;
     if (kind === 'earn' && textOf(row['lot_id']) !== null) lots.push(row['lot_id']!);
   }
-  return { earned, back, points, rate, per, member, lots, inLot };
+  return { earned, back, points, counts, rate, per, member, lots, inLot };
 }
 
 interface Lot {
@@ -121,6 +122,8 @@ interface Lot {
   left: number;
   /** The points that ended here with nobody having used them. */
   ended: number;
+  /** The points that were lost here when the member left. */
+  lost: number;
 }
 interface Entry {
   kind: string;
@@ -131,7 +134,10 @@ interface Entry {
   rate?: unknown;
   per?: string | null;
   voucher?: Key;
+  /** For staff. */
   reason?: string | null;
+  /** For the member themselves. */
+  said?: string | null;
 }
 /** The row an entry stands for, and the app that sent it. */
 interface From {
@@ -144,11 +150,19 @@ interface From {
 const LABEL_MAX = 80;
 const fromOf = (input: PostingInput, line: PostingLine): From => ({ table: line.lineTable === '' ? input.source.table : line.lineTable, row: line.line === '' ? input.source.row : line.line, label: textOf(line.inputs['label'])?.slice(0, LABEL_MAX) ?? null, app: textOf(line.inputs['app'])?.slice(0, 40) ?? null });
 
+/** A swap and its undoing are told by the reward's name, which the member knows. The ticket or order an app names is for staff. */
+function named(from: From, reward: unknown): { from: From; reason: string | null } {
+  const name = textOf(reward)?.slice(0, LABEL_MAX) ?? null;
+  return { from: { ...from, label: name ?? from.label }, reason: name === null || from.label === name ? null : from.label };
+}
+
 /** One member, as a call goes: what the rows say, then what this answer has done to it so far. */
 class Member {
   readonly lots: Lot[];
   balance: number;
   ever: number;
+  /** How much of what is written may still count for the level; null for all of it. Whoever left and came back started again, so an older order takes nothing off that. */
+  counted: number | null = null;
   /** What this answer sets on the member's own row, written once at the end. */
   private readonly set: Record<string, Scalar> = {};
   private readonly input: PostingInput;
@@ -166,7 +180,7 @@ class Member {
     this.ever = whole(row['ever']);
     this.lots = lots
       .filter((lot) => same(lot['member_id'], row['id']))
-      .map((lot) => ({ id: lot['id'] ?? null, month: textOf(lot['month']) ?? '', ends: day(lot['ends_on']), open: textOf(lot['state']) !== 'ended', left: whole(lot['points_left']), ended: Math.max(0, -whole(lot['ended'])) }));
+      .map((lot) => ({ id: lot['id'] ?? null, month: textOf(lot['month']) ?? '', ends: day(lot['ends_on']), open: textOf(lot['state']) !== 'ended', left: whole(lot['points_left']), ended: Math.max(0, -whole(lot['ended'])), lost: Math.max(0, -whole(lot['lost'])) }));
     // Joined into another member whose own row this call did not read: their months say what they have.
     if (this.elsewhere) this.balance = this.lots.reduce((total, lot) => total + lot.left, 0);
   }
@@ -190,9 +204,13 @@ class Member {
     const lot = entry.lot ?? null;
     if (lot !== null) lot.left += entry.points;
     if (lot !== null && entry.kind === 'end') lot.ended -= entry.points;
+    if (lot !== null && entry.kind === 'leave') lot.lost -= entry.points;
+    const said = entry.counts ?? 0;
+    const counts = this.counted === null ? said : Math.sign(said) * Math.min(Math.abs(said), this.counted);
+    if (this.counted !== null) this.counted -= Math.abs(counts);
     this.balance += entry.points;
-    this.ever += entry.counts ?? 0;
-    this.answer.insert('points_entries', this.line, entryValues(this.input, from, this.id, entry));
+    this.ever += counts;
+    this.answer.insert('points_entries', this.line, entryValues(this.input, from, this.id, { ...entry, counts }));
   }
   /** The lot of a month, made when the member has none: its last day is the end of the month so many months on, and stays. */
   lotOf(on: string): Lot {
@@ -217,7 +235,7 @@ class Member {
     const label = `lot ${this.line} ${month}`;
     const remind = this.remind(ends);
     this.answer.insert('points_lots', this.line, { member_id: this.id as never, month, ends_on: ends, ...(remind === null ? {} : { remind_on: remind }) }, label);
-    const made: Lot = { id: { '@row': label }, month, ends, open: true, left: 0, ended: 0 };
+    const made: Lot = { id: { '@row': label }, month, ends, open: true, left: 0, ended: 0, lost: 0 };
     this.lots.push(made);
     return made;
   }
@@ -269,8 +287,9 @@ class Member {
   /**
    * Points an order gives back. What it earned that ended with nobody having
    * used it is gone already: it is written as given back and no longer as
-   * ended, which takes nothing from the member. The rest is still there, or
-   * was used, and comes off what they have. Answers that rest.
+   * ended, which takes nothing from the member. The same goes for points that
+   * were lost by leaving, whichever order brought them. The rest is still
+   * there, or was used, and comes off what they have. Answers that rest.
    */
   gone(from: From, points: number, order: ReturnType<typeof orderOf>, entry: Omit<Entry, 'points' | 'lot' | 'counts'>): { rest: number; said: boolean } {
     let [rest, said] = [points, false];
@@ -282,10 +301,18 @@ class Member {
       order.inLot.set(String(lot.id), (order.inLot.get(String(lot.id)) ?? 0) - part);
       [rest, said] = [rest - part, true];
     }
+    for (const lot of this.lots) {
+      const part = Math.min(rest, lot.lost);
+      if (part <= 0) continue;
+      this.entry(from, { ...entry, base: said ? null : (entry.base ?? null), points: -part, counts: -part, lot });
+      this.entry(from, { kind: 'leave', points: part, lot });
+      [rest, said] = [rest - part, true];
+    }
     return { rest, said };
   }
   /** A swap undone: its points go back to the months they came from, and the voucher can no longer be used. */
-  undo(from: From, voucher: Row): void {
+  undo(by: From, voucher: Row): void {
+    const { from, reason } = named(by, voucher['public_name']);
     const parts = (textOf(voucher['points_lots']) ?? '').split(',').flatMap((part) => {
       const match = /^(\d{4}-\d{2}(?:-\d{2}(?:\.\d+)?)?):(\d+)$/.exec(part);
       return match === null ? [] : [{ month: match[1]!, points: Number(match[2]) }];
@@ -293,7 +320,7 @@ class Member {
     for (const { month, points } of parts) {
       const own = this.lots.find((one) => one.month === month);
       const lot = own !== undefined && own.open && (own.ends ?? '9999') >= this.input.today ? own : this.fresh(addDays(this.input.today, GIVEN_BACK_DAYS));
-      this.entry(from, { kind: 'undo', points, lot, voucher: voucher['id'] ?? null });
+      this.entry(from, { kind: 'undo', points, lot, voucher: voucher['id'] ?? null, reason });
     }
     this.answer.also('vouchers', this.line, voucher['id'] ?? null, { status: 'voided' });
   }
@@ -304,6 +331,10 @@ class Member {
       if (this.balance - more >= 0) return;
       this.undo(from, voucher);
     }
+  }
+  /** Every month brought to nothing: what was there is lost, and what was owed is owed no longer. */
+  letDown(from: From): void {
+    for (const lot of this.lots) if (lot.left !== 0) this.entry(from, { kind: 'leave', points: -lot.left, lot });
   }
   put(values: Record<string, Scalar>): void {
     Object.assign(this.set, values);
@@ -352,6 +383,7 @@ function entryValues(input: PostingInput, from: From, member: Key, entry: Entry)
     source_label: from.label,
     voucher_id: entry.voucher ?? null,
     reason: entry.reason ?? null,
+    said: entry.said ?? null,
     at: input.now,
   } as unknown as Record<string, never>;
 }
@@ -379,9 +411,85 @@ function standsFor(row: Row | undefined, rows: readonly Row[]): Row | undefined 
   if (row === undefined || textOf(into) === null || same(into, row['id'])) return row;
   return rows.find((one) => same(one['id'], into)) ?? { id: into, state: 'active', elsewhere: true };
 }
+const hasLeft = (row: Row): boolean => textOf(row['state']) === 'left';
 /** The count of a member's orders on one day, kept as `2027-03-14:3`. */
 const ordersOn = (row: Row, today: string): number => (textOf(row['day_orders'])?.startsWith(`${today}:`) === true ? Number(textOf(row['day_orders'])!.slice(today.length + 1)) || 0 : 0);
 const memberOf = (input: PostingInput, answer: Answer, line: string, row: Row): Member => new Member(input, answer, line, row['id'] ?? null, row, read(input, 'lots'));
+
+// ── the rate, and the rates before it ────────────────────────────────────────
+
+/** A rule points were earned by, and the moment it began; none for the first one known. */
+interface Rule {
+  since: string | null;
+  by: 'money' | 'order';
+  each: string;
+  from: string;
+}
+/** A page may have stood open while the rate changed: what it showed so long ago is still true for the order. */
+const PAGE_OPEN_MS = 60 * 60_000;
+/** An order finished later than this after it was made goes by the oldest rule kept. */
+const RATES_DAYS = 400;
+const RATES_MAX = 60;
+
+const ruleOf = (by: unknown, each: unknown, from: unknown, since: string | null = null): Rule => ({ since, by: textOf(by) === 'order' ? 'order' : 'money', each: textOf(each) ?? '1', from: textOf(from) ?? '0' });
+const alike = (one: Rule, two: Rule): boolean => one.by === two.by && money(one.each) === money(two.each) && money(one.from) === money(two.from);
+/** The rules so far, the oldest first. What cannot be read is as good as none. */
+function rulesOf(kept: unknown): Rule[] {
+  let list: unknown;
+  try {
+    list = JSON.parse(textOf(kept) ?? '[]');
+  } catch {
+    return [];
+  }
+  return Array.isArray(list) ? list.flatMap((one: Record<string, unknown> | null) => (one === null || typeof one !== 'object' ? [] : [ruleOf(one['by'], one['each'], one['from'], textOf(one['since']))])) : [];
+}
+
+/**
+ * The rule an order earns by. Today's, unless the app says when the order was
+ * made: then the one in force at that moment. What the page showed is taken
+ * where it is a rule that was in force then or shortly before; anything else
+ * an app or a browser says is not listened to, and refuses nothing.
+ */
+function ruleFor(input: PostingInput, line: PostingLine): Rule {
+  const now = ruleOf(input.settings['points_by'], input.settings['points_each'], input.settings['points_from']);
+  const at = toInstant(line.inputs['rated_at']);
+  const rules = rulesOf(input.settings['points_rates']);
+  if (at === null || rules.length === 0) return now;
+  const began = rules.map((rule) => toInstant(rule.since) ?? -Infinity);
+  const then = began.reduce((found, since, index) => (since <= at ? index : found), 0);
+  const shown = rules
+    .slice(0, then + 1)
+    .filter((_, index) => (began[index + 1] ?? Infinity) > at - PAGE_OPEN_MS)
+    .reverse()
+    .find((rule) => saidSo(line, rule));
+  const rule = shown ?? rules[then]!;
+  // The last one is the settings' own. Where the two differ, a change was not written down, and today's rate is the one known.
+  return rule === rules.at(-1) && shown === undefined && !alike(rule, now) ? now : rule;
+}
+/** Whether a rule is the one the page showed: every figure that was sent is its own, and one was. */
+function saidSo(line: PostingLine, rule: Rule): boolean {
+  const { rate, rate_by: by, rate_from: from } = line.inputs;
+  const sent = [rate, by, from].map((value) => textOf(value) !== null);
+  return sent.includes(true) && (!sent[0] || money(rate) === money(rule.each)) && (!sent[1] || textOf(by) === rule.by) && (!sent[2] || money(from) === money(rule.from));
+}
+
+/** The rate was set, or changed: it is written down with its moment, so that an order made before goes by the one it was promised. */
+export function keepRate(input: PostingInput, answer: Answer): void {
+  const line = input.lines[0];
+  const row = read(input, 'book')[0];
+  if (input.phase === 'reverse' || line === undefined || row === undefined) return;
+  const rules = rulesOf(row['points_rates']);
+  // The clock's own first rate names no figures: a figure it named could not be changed any more. They are the row's.
+  const { by = null, each = null, from = null } = line.inputs;
+  const next = ruleOf(by ?? row['points_by'], each ?? row['points_each'], from ?? row['points_from'], rules.length === 0 ? null : input.now);
+  const last = rules.at(-1);
+  if (last !== undefined && alike(last, next)) return;
+  const oldest = (toInstant(input.now) ?? 0) - RATES_DAYS * 86_400_000;
+  const all = [...rules, next];
+  // A rule goes once the one after it has been in force for long enough.
+  const kept = all.filter((_, index) => index === all.length - 1 || (toInstant(all[index + 1]!.since) ?? 0) >= oldest).slice(-RATES_MAX);
+  answer.update('settings', line.line, row['id'] ?? null, { points_rates: JSON.stringify(kept) });
+}
 
 // ── an order is finished, and what is given back of it ───────────────────────
 
@@ -389,7 +497,7 @@ const memberOf = (input: PostingInput, answer: Answer, line: string, row: Row): 
 export function earn(input: PostingInput, answer: Answer): void {
   if (input.phase === 'reverse') return unearn(input, answer);
   if (stateOf(input) !== 'on') return;
-  const { settings, today } = input;
+  const { today } = input;
   for (const line of input.lines) {
     const base = money(line.inputs['base']);
     const members = [...read(input, 'member'), ...read(input, 'named')];
@@ -401,17 +509,19 @@ export function earn(input: PostingInput, answer: Answer): void {
     const from = { ...fromOf(input, line), table: input.source.table, row: input.source.row };
     const order = orderOf(read(input, 'mine'));
     const kept = order.earned + base - order.back;
-    const per = textOf(settings['points_by']) === 'order' ? 'order' : 'money';
+    const rule = ruleFor(input, line);
+    const per = rule.by;
     // An order too small to earn says so in its rate, so a refund of it takes nothing back either.
-    const rate = kept < (money(settings['points_from']) ?? 0n) ? '0' : (textOf(settings['points_each']) ?? '1');
+    const rate = kept < (money(rule.from) ?? 0n) ? '0' : rule.each;
     const worthNow = worth(kept, rate, per) - order.points;
     // The sale stands whatever the points come to: past what a member can have, nothing is added, and staff are told.
     const points = Math.min(worthNow, member.room());
     if (points < worthNow) answer.note(line.line, 'to-check');
+    if (points < 0) member.counted = Math.max(0, member.ever);
     if (points < 0) member.take(from, -points, [], () => member.lotOf(today), { kind: 'earn', base, rate, per }, true);
     else member.give(from, points, () => member.lotOf(day(line.inputs['on']) ?? today), { kind: 'earn', base, rate, per }, true);
     const orders = ordersOn(row, today) + 1;
-    member.put({ last_at: input.now, last_app: from.app, day_orders: `${today}:${String(orders)}`, ...(orders > MANY_ORDERS ? { many_on: today, many_orders: orders } : {}), ...(member.elsewhere ? {} : member.level(read(input, 'levels'), read(input, 'people'))) });
+    member.put({ last_at: input.now, last_app: from.app, day_orders: `${today}:${String(orders)}`, ...(orders > MANY_ORDERS ? { many_on: today } : {}), ...(member.elsewhere ? {} : member.level(read(input, 'levels'), read(input, 'people'))) });
     member.save();
   }
 }
@@ -425,6 +535,7 @@ function unearn(input: PostingInput, answer: Answer): void {
   const line = input.lines[0];
   if (line === undefined || row === undefined || wrote.length === 0) return;
   const member = memberOf(input, answer, line.line, row);
+  member.counted = Math.max(0, member.ever);
   const order = orderOf(mine);
   const points = Math.max(0, order.points - worth(order.earned - base - order.back, order.rate, order.per));
   const own = member.lots.filter((lot) => order.lots.some((id) => same(id, lot.id)));
@@ -467,6 +578,8 @@ export function giveBack(input: PostingInput, answer: Answer): void {
       continue;
     }
     const who = (member ??= memberOf(input, answer, line.line, row));
+    // What came off the level for this order: all its points, or less where the member had left in between.
+    who.counted ??= !reverse ? Math.max(0, who.ever) : order.counts === order.points ? null : -written(input, 'points_entries').filter((one) => textOf(one['kind']) === 'return').reduce((total, one) => total + whole(one['counts']), 0);
     const own = who.lots.filter((lot) => order.lots.some((id) => same(id, lot.id)));
     const worthNow = worth(order.earned - order.back, order.rate, order.per) - order.points;
     const entry = { kind: 'return', base: change, rate: order.rate, per: order.per };
@@ -475,12 +588,12 @@ export function giveBack(input: PostingInput, answer: Answer): void {
       // last one, and what had ended before it has ended still.
       let rest = Math.max(0, worthNow);
       let said = false;
-      for (const row of written(input, 'points_entries').filter((one) => textOf(one['kind']) === 'end' && whole(one['points']) > 0)) {
+      for (const row of written(input, 'points_entries').filter((one) => ['end', 'leave'].includes(textOf(one['kind']) ?? '') && whole(one['points']) > 0)) {
         const lot = who.lots.find((one) => same(one.id, row['lot_id']));
         const part = Math.min(rest, whole(row['points']));
         if (lot === undefined || part <= 0) continue;
         who.entry(from, { ...entry, base: said ? null : change, points: part, counts: part, lot });
-        who.entry(from, { kind: 'end', points: -part, lot });
+        who.entry(from, { kind: textOf(row['kind'])!, points: -part, lot });
         [rest, said] = [rest - part, true];
       }
       rest = Math.min(rest, who.room());
@@ -500,6 +613,11 @@ export function giveBack(input: PostingInput, answer: Answer): void {
     voidUnused(answer, member.line, vouchers, member);
     member.put({ left_owing: true });
   }
+  // Whoever left is still known for a while: longer where something is owed.
+  if (!member.active && textOf(member.row['kept_until']) !== null) {
+    const left = day(member.row['left_at']) ?? input.today;
+    member.put({ kept_until: knownUntil(left, member.row['last_swap'], member.balance < 0) ?? left, ...(member.balance < 0 ? {} : { left_owing: false }) });
+  }
   if (member.active) member.put(member.level(read(input, 'levels'), read(input, 'people')));
   member.save();
 }
@@ -507,8 +625,21 @@ export function giveBack(input: PostingInput, answer: Answer): void {
 /** The money a round of refunds took off an order: what is put on again when the provider would not send it. */
 const tookOff = (input: PostingInput): bigint => -written(input, 'points_entries').filter((row) => textOf(row['kind']) === 'return').reduce((total, row) => total + (money(row['base']) ?? 0n), 0n);
 
-/** The part of an order's goods a refund gives back. */
+/**
+ * The part of an order's goods a refund gives back. Where the app says how
+ * much of the money is for goods, that is what counts, against what the goods
+ * cost the customer; else the money's part of the whole order.
+ */
 function shareOf(line: PostingLine): bigint {
+  const said = money(line.inputs['goods']);
+  if (said !== null) {
+    const [back, base] = [money(line.inputs['amount']) ?? said, money(line.inputs['order_base']) ?? 0n];
+    const cost = money(line.inputs['order_goods']) ?? base;
+    const part = said > back ? back : said;
+    if (part <= 0n || base <= 0n || cost <= 0n) return 0n;
+    const share = (part * base * 2n + cost) / (cost * 2n);
+    return share > base ? base : share;
+  }
   const [amount, goods, total] = [money(line.inputs['amount']), money(line.inputs['order_base']), money(line.inputs['order_total'])];
   if (amount === null || amount <= 0n || goods === null || goods <= 0n) return 0n;
   const share = total === null || total <= 0n ? amount : (amount * goods * 2n + total) / (total * 2n);
@@ -556,15 +687,17 @@ export function join(input: PostingInput, answer: Answer): void {
     }
     const byEmail = email === null ? undefined : whoStays(input, read(input, 'by_email').find((row) => addressOf(row['email']) === email));
     const byMobile = mobile === null ? undefined : whoStays(input, read(input, 'by_mobile').find((row) => textOf(row['mobile']) === mobile));
+    // The number of somebody who left stands in nobody's way: what they owed comes along with it.
+    const before = byMobile !== undefined && hasLeft(byMobile) && byEmail !== undefined && !same(byEmail['id'], byMobile['id']) ? byMobile : undefined;
     // The address is one member's and the number another's: a manager joins the two.
-    if (byEmail !== undefined && byMobile !== undefined && !same(byEmail['id'], byMobile['id'])) {
+    if (before === undefined && byEmail !== undefined && byMobile !== undefined && !same(byEmail['id'], byMobile['id'])) {
       answer.refuse(line.line, 'not-allowed');
       continue;
     }
     const known = byEmail ?? byMobile;
     // Known by the number alone, and an address comes with it: an address opens the account online, so nobody at a desk
     // puts one on it. The guest joins by the address, and a manager joins the two.
-    if (byMobile !== undefined && byEmail === undefined && email !== null) {
+    if (byMobile !== undefined && !hasLeft(byMobile) && byEmail === undefined && email !== null) {
       answer.refuse(line.line, 'not-allowed');
       continue;
     }
@@ -587,13 +720,15 @@ export function join(input: PostingInput, answer: Answer): void {
       answer.refuse(line.line, 'over-limit');
       continue;
     }
-    // A row that stood for a member who is nobody any more is its own again.
-    const again: Record<string, Scalar> = wasThere && textOf(row['state']) === 'left' ? { state: 'active', left_at: null, merged_into: null } : {};
-    const address = wasThere ? addressOf(row['email']) : email;
-    const before = member.ever;
+    // Somebody who left comes back to their own row, with what they owed. Found by the number, they have the address they give now.
+    const back = wasThere && hasLeft(row);
+    const moved = back && email !== null && addressOf(row['email']) !== email;
+    const again: Record<string, Scalar> = back ? { state: 'active', merged_into: null, kept_until: null, left_owing: false, terms_version: terms, ...(moved ? { email, address_too: email } : {}) } : {};
+    const address = wasThere && !moved ? addressOf(row['email']) : email;
+    const had = member.ever;
     member.ever += ever;
     const level = member.level(read(input, 'levels'), read(input, 'people'), address);
-    member.ever = before;
+    member.ever = had;
     if (!wasThere) {
       answer.insert(
         'points_members',
@@ -622,11 +757,22 @@ export function join(input: PostingInput, answer: Answer): void {
         ...level,
       });
     }
+    if (before !== undefined && textOf(row['mobile']) === null) takeOver(input, answer, line.line, from, member, before);
     if (kept > 0) member.give(from, kept, () => member.lotOf(input.today), { kind: 'bring' }, false);
     // What they had ever earned decides the level: a row of its own, with no points in it.
     if (ever > 0) member.entry(from, { kind: 'bring', points: 0, counts: ever });
     member.save();
   }
+}
+
+/** The number of a row somebody left is another member's from now on, and what was owed there with it. */
+function takeOver(input: PostingInput, answer: Answer, line: string, from: From, member: Member, left: Row): void {
+  const old = memberOf(input, answer, line, left);
+  const owed = Math.max(0, -old.balance);
+  old.letDown(from);
+  old.put({ email: null, mobile: null, address_too: null, kept_until: null });
+  old.save();
+  if (owed > 0) member.take(from, owed, [], () => member.lotOf(input.today), { kind: 'bring' }, false);
 }
 
 /** Who a row found by an address or a number stands for. Where that member left or was forgotten, the row is nobody's but its own. */
@@ -646,13 +792,14 @@ export function wipe(input: PostingInput, answer: Answer): void {
 
 // ── a reward ─────────────────────────────────────────────────────────────────
 
-/** The member a request names: by the link staff send, or by the address (proved online, typed as the proof at a till). */
-function named(input: PostingInput, line: PostingLine): Row | undefined {
+/** The member a request names: by the link staff send, or by the address (proved online, typed as the proof at a till). Whoever left is found by no address. */
+function whoAsks(input: PostingInput, line: PostingLine): Row | undefined {
   const link = line.inputs['member'];
   const address = addressOf(line.inputs['email']);
   const rows = read(input, 'member');
   if (textOf(link) !== null) return input.origin === 'public' ? undefined : rows.find((row) => same(row['id'], link));
-  return address === null ? undefined : standsFor(rows.find((row) => addressOf(row['email']) === address), rows);
+  const found = address === null ? undefined : standsFor(rows.find((row) => addressOf(row['email']) === address), rows);
+  return found === undefined || hasLeft(found) ? undefined : found;
 }
 
 /** Whether what was typed at the till shows that the guest is who they say: the last three digits of the mobile, or the address. */
@@ -668,7 +815,7 @@ function proves(member: Row, proof: unknown): boolean {
 export function swap(input: PostingInput, answer: Answer): void {
   const line = input.lines[0];
   if (line === undefined) return;
-  const row = named(input, line);
+  const row = whoAsks(input, line);
   if (row === undefined) return answer.refuse(line.line, 'needs-customer');
   const undoing = textOf(line.inputs['kind']) === 'undo';
   // What was typed is looked at before anything else can refuse: a right one is no try, whatever comes of the swap. By what is known of whoever was joined into them as well.
@@ -684,7 +831,6 @@ export function swap(input: PostingInput, answer: Answer): void {
     if (voucher === undefined || !same(voucher['points_member_id'], member.id)) return answer.refuse(line.line, 'not-allowed');
     const reason = unusedReason(voucher, input.today);
     if (reason !== null) return answer.refuse(line.line, reason);
-    from.label ??= textOf(voucher['public_name'])?.slice(0, LABEL_MAX) ?? null;
     member.undo(from, voucher);
     return member.save();
   }
@@ -735,8 +881,8 @@ export function swap(input: PostingInput, answer: Answer): void {
     },
     label,
   );
-  from.label ??= textOf(reward['name'])?.slice(0, LABEL_MAX) ?? null;
-  for (const [month, points] of taken) member.entry(from, { kind: 'swap', points: -points, lot: lots.find((lot) => lot.month === month)!, voucher: { '@row': label } });
+  const told = named(from, reward['name']);
+  for (const [month, points] of taken) member.entry(told.from, { kind: 'swap', points: -points, lot: lots.find((lot) => lot.month === month)!, voucher: { '@row': label }, reason: told.reason });
 }
 
 // ── leaving, by hand, and the end of a month's points ────────────────────────
@@ -746,7 +892,7 @@ export function closing(input: PostingInput, answer: Answer): void {
   const line = input.lines[0];
   if (line === undefined) return;
   const kind = textOf(line.inputs['kind']);
-  const row = named(input, line);
+  const row = whoAsks(input, line);
   const from = fromOf(input, line);
   if (kind === 'end') {
     // One month's points reached their last day: whatever is left of them goes. Points somebody still owes are never brought down.
@@ -755,6 +901,14 @@ export function closing(input: PostingInput, answer: Answer): void {
     const points = member === null || lot === undefined ? 0 : Math.min(lot.left, Math.max(0, member.balance));
     if (points > 0) member!.entry(from, { kind: 'end', points: -points, lot: lot! });
     return;
+  }
+  if (kind === 'forget') {
+    // The time somebody who left is still known for is over. Whoever came back in the meantime is a member.
+    if (row === undefined || !hasLeft(row)) return;
+    const member = memberOf(input, answer, line.line, row);
+    member.letDown(from);
+    member.put({ email: null, mobile: null, address_too: null, kept_until: null });
+    return member.save();
   }
   if (row === undefined) return answer.refuse(line.line, 'needs-customer');
   const member = memberOf(input, answer, line.line, row);
@@ -766,26 +920,69 @@ export function closing(input: PostingInput, answer: Answer): void {
     // By hand nobody is put below nothing: only a refund may do that, for points it gave.
     if (points < 0 && member.balance + points < 0) return answer.refuse(line.line, 'empty', String(Math.max(0, member.balance)));
     if (points > member.room()) return answer.refuse(line.line, 'over-limit');
-    if (points > 0) member.give(from, points, () => member.lotOf(input.today), { kind: 'adjust', reason }, false);
-    else member.take(from, -points, [], () => member.lotOf(input.today), { kind: 'adjust', reason }, false);
+    const said = saidTo(line);
+    if (points > 0) member.give(from, points, () => member.lotOf(input.today), { kind: 'adjust', reason, said }, false);
+    else member.take(from, -points, [], () => member.lotOf(input.today), { kind: 'adjust', reason, said }, false);
     member.save();
     return;
   }
   if (kind !== 'leave') throw new Error(`an end of points of an unknown kind: ${String(kind)}`);
-  // Below nothing, the rewards not used yet go too: nobody leaves with a reward they never paid for.
+  // Below nothing, the rewards not used yet go too: nobody leaves with a reward they never paid for, and nobody owes for one they never had.
+  member.undoWhileBelow(from, read(input, 'vouchers'));
   const owing = member.balance < 0;
   if (owing) voidUnused(answer, line.line, read(input, 'vouchers'), member);
-  for (const lot of member.lots) if (lot.left !== 0) member.entry(from, { kind: 'leave', points: -lot.left, lot });
+  // What is owed waits for whoever comes back. So does the number of somebody who swapped points a short while ago: what they bought with it may still come back.
+  const until = knownUntil(input.today, row['last_swap'], owing);
+  const known = until !== null && until >= input.today ? until : null;
+  if (!owing) member.letDown(from);
+  // Coming back starts the level again.
+  if (known !== null && member.ever > 0) member.entry(from, { kind: 'leave', points: 0, counts: -member.ever });
   if (textOf(row['group_id']) !== null) letGo(answer, line.line, read(input, 'people'), row['group_id'], addressOf(row['email']));
   unname(answer, line.line, read(input, 'people'), addressOf(row['email']));
   // The rows joined into this member keep an address or a number of theirs too.
   for (const one of read(input, 'others')) if (!same(one['id'], row['id'])) answer.update('points_members', line.line, one['id'] ?? null, { email: null, mobile: null, address_too: null, merged_into: null });
-  member.put({ ...GONE(input.now), ...(owing ? { left_owing: true } : {}) });
+  member.put({ ...GONE, ...(owing ? { left_owing: true } : {}), ...(known === null ? {} : { email: row['email'] ?? null, mobile: row['mobile'] ?? null, kept_until: known }) });
+  member.save();
+}
+
+/** How long somebody who left is still known by their address and number: with something owed, and with points swapped a short while ago. */
+const OWED_DAYS = 365;
+const SWAPPED_DAYS = 60;
+/** Until which day: a year from leaving with something owed, or sixty days from the last swap; null where there was none. */
+const knownUntil = (left: string, swapped: unknown, owing: boolean): string | null => (owing ? addDays(left, OWED_DAYS) : addDays(day(swapped), SWAPPED_DAYS));
+
+/** What the member themselves reads beside a change: typed for them, and never taken from what staff wrote for each other. */
+const saidTo = (line: PostingLine): string | null => textOf(line.inputs['said'])?.trim().slice(0, 200) || null;
+
+/**
+ * Points a till brought in, taken back: off the balance, and off what counts
+ * for a level. How much counted is what the same row of the till's brought,
+ * unless the till says it.
+ */
+export function unbring(input: PostingInput, answer: Answer): void {
+  const line = input.lines[0];
+  if (line === undefined) return;
+  const rows = [...read(input, 'member'), ...read(input, 'stays')];
+  const row = standsFor(rows.find((one) => same(one['id'], line.inputs['member'])), rows);
+  if (row === undefined) return answer.refuse(line.line, 'needs-customer');
+  const member = memberOf(input, answer, line.line, row);
+  if (!member.active || member.elsewhere) return answer.refuse(line.line, 'void');
+  const [points, given, reason] = [Math.abs(whole(line.inputs['points'])), wholeOf(line.inputs['ever']), textOf(line.inputs['reason'])];
+  const brought = read(input, 'mine').filter((one) => same(one['member_id'], member.id)).reduce((total, one) => total + whole(one['counts']), 0);
+  const ever = Math.min(Math.max(0, given === null ? brought : Math.abs(given)), Math.max(0, member.ever));
+  if (points > POINTS_MAX || reason === null) return answer.refuse(line.line, 'not-valid');
+  if (points === 0 && ever === 0) return;
+  if (points > 0 && member.balance < points) return answer.refuse(line.line, 'empty', String(Math.max(0, member.balance)));
+  const from = fromOf(input, line);
+  const said = saidTo(line);
+  if (points > 0) member.take(from, points, [], () => member.lotOf(input.today), { kind: 'adjust', reason, said }, false);
+  if (ever > 0) member.entry(from, { kind: 'adjust', points: 0, counts: -ever, reason });
+  member.put(member.level(read(input, 'levels'), read(input, 'people')));
   member.save();
 }
 
 /** What is left of somebody who left: their number and the sums of their orders, and nothing that says who they were. */
-const GONE = (now: string): Record<string, Scalar> => ({ state: 'left', left_at: now, email: null, mobile: null, name: null, language: null, old_table: null, old_row: null, old_number: null, level_id: null, group_id: null, last_app: null, many_on: null, many_orders: null, day_orders: null, address_too: null, merged_into: null });
+const GONE: Readonly<Record<string, Scalar>> = { state: 'left', email: null, mobile: null, name: null, language: null, old_table: null, old_row: null, old_number: null, level_id: null, group_id: null, last_app: null, many_on: null, day_orders: null, address_too: null, merged_into: null };
 
 // ── one person, twice a member ───────────────────────────────────────────────
 
@@ -844,7 +1041,7 @@ export function merge(input: PostingInput, answer: Answer): void {
   if (textOf(goes['group_id']) !== null) letGo(answer, line.line, people, goes['group_id'], addressOf(goes['email']));
   // The one who goes gives up first what the one who stays takes over: an address and a number are one row's.
   const keeps = (column: 'email' | 'mobile'): Scalar => (textOf(stays[column]) === null ? null : (goes[column] ?? null));
-  other.put({ ...GONE(input.now), email: keeps('email'), mobile: keeps('mobile'), address_too: goes['address_too'] ?? null, merged_into: stays['id'] ?? null });
+  other.put({ ...GONE, email: keeps('email'), mobile: keeps('mobile'), address_too: goes['address_too'] ?? null, merged_into: stays['id'] ?? null });
   other.save();
   member.ever += other.ever;
   member.balance += other.balance;
