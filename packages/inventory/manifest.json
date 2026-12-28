@@ -4758,6 +4758,29 @@
             }
           },
           {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "stock_point_id",
+                "from": "place_id",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Place",
+              "de-DE": "Lagerort",
+              "fr-FR": "Emplacement",
+              "da-DK": "Sted",
+              "cs-CZ": "Místo",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
+            }
+          },
+          {
             "ref": "place_name",
             "type": "text",
             "maxLength": 80,
@@ -5193,32 +5216,53 @@
             {
               "id": "let-go",
               "label": {
-                "en-US": "Let go",
-                "de-DE": "Freigegeben",
-                "fr-FR": "Libéré",
-                "da-DK": "Frigivet",
-                "cs-CZ": "Uvolněno",
-                "ar-EG": "مُفرَج عنه",
-                "zh-CN": "已释放",
-                "zh-TW": "已釋出"
+                "en-US": "Let it go",
+                "de-DE": "Freigeben",
+                "fr-FR": "Libérer",
+                "da-DK": "Frigiv",
+                "cs-CZ": "Uvolnit",
+                "ar-EG": "إلغاء الحجز",
+                "zh-CN": "释放",
+                "zh-TW": "釋出"
               },
               "tone": "danger",
               "move": {
                 "to": "released"
               },
               "confirm": {
-                "en-US": "Anyone can use this stock again. The record it was kept for is not told.",
-                "de-DE": "Alle können diese Ware wieder verwenden. Der Datensatz, für den sie zurückgelegt war, wird nicht benachrichtigt.",
-                "fr-FR": "Tout le monde peut de nouveau utiliser ce stock. La fiche pour laquelle il était gardé n’est pas prévenue.",
-                "da-DK": "Alle kan bruge varerne igen. Den post, de var gemt til, får ikke besked.",
-                "cs-CZ": "Zboží může znovu použít kdokoli. Záznam, kterému patřilo, se to nedozví.",
-                "ar-EG": "يمكن لأي شخص استخدام هذا المخزون مجددًا. لن يُبلَّغ السجل الذي حُجز لأجله.",
-                "zh-CN": "任何人都可以再次使用这些库存。原先为其保留的记录不会收到通知。",
-                "zh-TW": "任何人都可以再次使用這些庫存。原先為其保留的記錄不會收到通知。"
+                "en-US": "Anyone can use this stock again, and whoever waits longest for it gets it first. The job it was kept for shows that it was let go, if its app reads that.",
+                "de-DE": "Alle können diese Ware wieder verwenden, und wer am längsten darauf wartet, bekommt sie zuerst. Der Auftrag, für den sie zurückgelegt war, zeigt die Freigabe an, wenn seine App das liest.",
+                "fr-FR": "Tout le monde peut de nouveau utiliser ce stock, et la personne qui l’attend depuis le plus longtemps est servie en premier. Le dossier pour lequel il était gardé indique qu’il a été libéré, si son application le lit.",
+                "da-DK": "Alle kan bruge varerne igen, og den, der har ventet længst på dem, får dem først. Opgaven, de var gemt til, viser, at de er frigivet, hvis dens app læser det.",
+                "cs-CZ": "Zboží může znovu použít kdokoli a jako první ho dostane ten, kdo na něj čeká nejdéle. Zakázka, pro kterou bylo odložené, ukáže, že bylo uvolněno, pokud to její aplikace čte.",
+                "ar-EG": "يمكن لأي شخص استخدام هذا المخزون مجددًا، ويحصل عليه أولًا من ينتظره منذ أطول وقت. ويُظهر العمل الذي حُجز لأجله أنه أُلغي حجزه، إن كان تطبيقه يقرأ ذلك.",
+                "zh-CN": "任何人都可以再次使用这些库存，等待最久的会先得到。如果其应用会读取此信息，原先为其保留的工单会显示已释放。",
+                "zh-TW": "任何人都可以再次使用這些庫存，等待最久的會先得到。如果其應用程式會讀取此資訊，原先為其保留的工單會顯示已釋出。"
               }
             }
           ]
-        }
+        },
+        "postings": [
+          {
+            "id": "serve",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "released"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "place_id"
+            }
+          }
+        ]
       },
       {
         "ref": "on_order_moves",
@@ -18912,7 +18956,25 @@
               "stock_points",
               "batches",
               "reservations"
-            ]
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "items",
+                "column": "allow_short"
+              }
+            },
+            "tells": {
+              "table": "reservations",
+              "columns": [
+                "state",
+                "got",
+                "expected_on"
+              ],
+              "only": {
+                "column": "part_of_id",
+                "set": false
+              }
+            }
           },
           "transfer": {
             "inputs": {

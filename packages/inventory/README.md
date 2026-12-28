@@ -45,7 +45,9 @@ posts into **`hold-item`** with an item and a quantity:
   "post": { "on": { "to": ["fitted"] } },
   "reverse": { "on": { "to": ["given_back"] } },
   "map": { "item": "item_id", "quantity": "qty", "place": "place_id", "for": "job_number", "wait": { "value": true } },
-  "heldUntil": "hold_until"
+  "heldUntil": "hold_until",
+  "hears": { "part_state": "state", "part_got": "got", "part_due": "expected_on" },
+  "receipt": "part_receipt"
 }]
 ```
 
@@ -59,9 +61,16 @@ posts into **`hold-item`** with an item and a quantity:
   A row Adminium itself makes afterwards (`issues`, a rule) may wait.
 - **Give the quantity** when you make the row. One left to the column's default is not there yet when the
   posting is read, and the row is refused.
+- **While Inventory cannot be asked for a moment**, a row staff or Adminium save is kept and asked for a little
+  later, unless its item is set to "Stop when out": that one is refused, with "try again".
 - **`heldUntil`** cannot move while something is held: give it a day far enough away, and let go when the job ends.
 
-The page *Set aside and waiting* lists it all; a manager can let one go. "Use stock" and transfers leave
+- **`hears`**: what became of the part, written back onto your row by Adminium whoever moved it: its state
+  (`waiting`, `ordered`, `held`, `fulfilled`, `released`), how much of it is here, and the day the rest is
+  expected. The columns may be empty, and nobody else writes them. `released` while the job still wants
+  the part means that a manager let it go: ask for it again.
+
+The page *Set aside and waiting* lists it all; a manager can let one go, and who waits longest gets it. "Use stock" and transfers leave
 set-aside stock alone. A till or a visit that takes it all the same goes through, staff are told to look,
 and *Stock by place* shows what is set aside but missing.
 

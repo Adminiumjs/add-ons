@@ -16,7 +16,6 @@ import { describe, expect, it } from 'vitest';
 import manifest from '../manifest.json' with { type: 'json' };
 import { buildSample, slug, type Row } from './sample/bundle.ts';
 import { ITEMS, KITS, OPENING_BATCH, PLACES, PO_1001, SUPPLIERS } from './sample/data.ts';
-import { asReleased } from './testing/released.ts';
 
 const FILE = fileURLToPath(new URL('../seeds/inventory.sample.json', import.meta.url));
 const bundle = JSON.parse(readFileSync(FILE, 'utf8')) as { format: string; app: string; tables: { ref: string; onlyIfEmpty?: boolean; rows: Row[] }[] };
@@ -69,7 +68,7 @@ describe('the sample file', () => {
   });
 
   it('fits the manifest: every table, column, label and the order a ledger\'s history is listed in', () => {
-    const checked = validateManifest(asReleased(manifest));
+    const checked = validateManifest(manifest);
     if (!checked.ok) throw new Error(JSON.stringify(checked.issues.slice(0, 5)));
     expect(manifest.sampleData).toEqual({ file: 'seeds/inventory.sample.json' });
     expect(sampleBundleIssues(sampleBundleSchema.parse(bundle), checked.manifest)).toEqual([]);

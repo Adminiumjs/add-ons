@@ -14,7 +14,6 @@ import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
-import { asReleased } from './testing/released.ts';
 
 interface Column {
   ref: string;
@@ -62,7 +61,7 @@ const balances = (table: Table): string[] =>
 
 describe('the manifest', () => {
   it('is one an install accepts', () => {
-    const result = validateManifest(asReleased(manifest));
+    const result = validateManifest(manifest);
     const issues = result.ok ? [] : result.issues.map((issue) => `${String(issue.path)}: ${issue.message}`);
     expect(issues).toEqual([]);
   });
@@ -236,6 +235,7 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
         'receipt_lines/serve-gone → serve-waiting',
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',
+        'reservations/serve → serve-waiting',
         'transfer_lines/move → transfer',
         'transfer_lines/serve → serve-waiting',
         'transfer_lines/serve-gone → serve-waiting',
@@ -246,6 +246,12 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
       expect(posting.into).toMatchObject({ addOn: 'inventory', ledger: 'stock' });
       expect(Object.keys(ledgers[0]?.actions ?? {}), posting.id).toContain(posting.into.action);
     }
+  });
+
+  it('tell a job what became of its part, by the one row that carries the whole story', () => {
+    const actions = ledgers[0]?.actions as unknown as Record<string, { tells?: unknown }>;
+    expect(actions['hold-item']?.tells).toEqual({ table: 'reservations', columns: ['state', 'got', 'expected_on'], only: { column: 'part_of_id', set: false } });
+    expect(Object.entries(actions).filter(([, action]) => action.tells !== undefined)).toHaveLength(1);
   });
 
   it('serve who waits under the item\'s lock alone: the delivery before it, in the same save, may have added the stock point', () => {
