@@ -111,7 +111,7 @@ order with the posting's own `refuses`.
 `card` or `other` where it was sold or topped up on Offers' own page and paid that
 way, `corrected` where a person changed the balance, `ended` where a card was
 cancelled or ran out, `app` where an app's own row sold, spent or gave it back,
-and `brought` where the value came from another till. Rows from before 1.0.61 have
+and `brought` where the value came from another till. Rows written before Offers kept this have
 none: empty means unknown, and nobody guesses.
 
 ## Printed cards sold at a counter
