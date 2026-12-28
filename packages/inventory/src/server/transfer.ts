@@ -26,7 +26,10 @@ export function movePair(book: Book, line: string, from: Point, to: Point, amoun
     book.move(line, into, 'moved_in', part, { pair: { '@row': label } });
   };
   for (const take of picked.takes) {
-    const into = take.level.unassigned ? book.unassignedLevel(line, to) : book.level(line, to, take.level.row?.['batch_id'] ?? take.level.batch, false);
+    const stopped = book.stopped(take.level);
+    const into = take.level.unassigned ? book.unassignedLevel(line, to) : book.level(line, to, take.level.row?.['batch_id'] ?? take.level.batch, false, stopped);
+    // Stopped goods stay stopped wherever they are carried.
+    if (stopped) book.stop(line, into, true);
     pair(take.level, into, take.amount);
   }
   if (picked.shortfall > 0n) {
@@ -55,11 +58,22 @@ export function transfer(book: Book, line: PostingLine): void {
   const open = book.beyondAside(out);
   const batch = inputKey(line, 'batch');
   const named = batch === null ? null : book.levelRead(out, batch);
-  const left = named === null || open === null ? open : min(open, max(0n, book.left(named)));
+  // A stopped batch may be carried away, all but what is set aside from it by name.
+  const left = named !== null && book.stopped(named) ? max(0n, book.left(named)) : named === null || open === null ? open : min(open, max(0n, book.left(named)));
   if (left !== null && quantity > left) {
     const name = textOf(item['name']);
     book.refuse(line.line, 'out-of-stock', { left: shown(left, Number(item['decimals'] ?? 0)), ...(name === null ? {} : { item: name }) });
     return;
+  }
+  // Moved with no batch named, stopped goods stay: whoever means them says so, or they would be written as missing.
+  if (batch === null) {
+    const levels = book.levelsOf(out);
+    const able = levels.reduce((sum, level) => sum + max(0n, book.pickable(level)), 0n);
+    if (quantity > able && levels.some((level) => book.stopped(level) && book.left(level) > 0n)) {
+      const name = textOf(item['name']);
+      book.refuse(line.line, 'blocked', { left: shown(able, Number(item['decimals'] ?? 0)), ...(name === null ? {} : { item: name }) });
+      return;
+    }
   }
   movePair(book, line.line, out, into, quantity, { batch });
 }

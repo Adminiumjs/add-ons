@@ -15,7 +15,7 @@
 
 import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
-import { type Book, inputKey, inputText, type Point, type Row, textOf, yes } from './book.ts';
+import { type Book, inputKey, inputText, type Level, type Point, type Row, textOf, yes } from './book.ts';
 import { pick } from './batches.ts';
 import { max, min, QTY, read, shown, text } from './decimal.ts';
 import { quantityOf, type Usage, usagesOf } from './expand.ts';
@@ -23,7 +23,7 @@ import { pointOf } from './place.ts';
 import { movePair } from './transfer.ts';
 
 /** The kinds of movement a line may ask for that take stock, and the two that put it back. */
-const OUT_KINDS = ['sold', 'used', 'consumed', 'written_off'];
+export const OUT_KINDS = ['sold', 'used', 'consumed', 'written_off'];
 const IN_KINDS: Record<string, string> = { put_back: 'returned', made: 'made' };
 
 /** Whether a short promise is stopped: the item's own word, else the settings' for who is asking. */
@@ -104,11 +104,20 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
     }
     book.note(line.line, 'to-check', nameOf(item));
   }
-  // What is set aside for somebody else. Inventory's own screens leave it be; work already done elsewhere goes through, and a person is told.
   const named = ask.batch === null ? null : book.levelRead(point, ask.batch);
+  // A stopped batch, named by hand: only a write-off (and a move) takes of it. Work done elsewhere is done, and a person is told.
+  const stopped = named !== null && book.stopped(named) && ask.kind !== 'written_off';
+  if (stopped) {
+    if (ask.strict) {
+      book.refuse(line.line, 'blocked', nameOf(item) === undefined ? {} : { item: nameOf(item) as string });
+      return;
+    }
+    book.note(line.line, 'blocked', nameOf(item));
+  }
+  // What is set aside for somebody else. Inventory's own screens leave it be; work already done elsewhere goes through, and a person is told.
   const loose = book.beyondAside(point, own);
   const beyond = loose === null || named === null ? loose : min(loose, max(0n, book.left(named) + own));
-  if (beyond !== null && usage.amount > beyond && ask.kind !== 'written_off') {
+  if (beyond !== null && usage.amount > beyond && ask.kind !== 'written_off' && !stopped) {
     if (ask.strict) {
       const name = nameOf(item);
       book.refuse(line.line, 'out-of-stock', { left: shown(beyond, decimalsOf(item)), ...(name === undefined ? {} : { item: name }) });
@@ -167,6 +176,20 @@ export function reverseMoves(book: Book): void {
   }
 }
 
+/** What a round's movements did to the levels read, undone in this call's tallies too: whoever is served after sees it. */
+export function movedBack(book: Book, point: Point): bigint {
+  let change = 0n;
+  const levels = new Map<string, Level>(book.levelsOf(point).map((level) => [String(level.row?.['id']), level]));
+  for (const row of book.written('movements')) {
+    const level = levels.get(String(row['level_id']));
+    if (level === undefined) continue;
+    const qty = read(row['qty'], QTY) ?? 0n;
+    book.take(level, qty);
+    if (!book.stopped(level)) change -= qty;
+  }
+  return change;
+}
+
 /** The opposite of everything the round wrote: each movement given back, each hold let go, what was on order as it was. */
 export function reverse(book: Book, holds = true): void {
   const at = book.first();
@@ -177,7 +200,7 @@ export function reverse(book: Book, holds = true): void {
   // What a round took off (or put on) what is on order is put back: the units are expected again.
   for (const row of book.written('on_order_moves')) {
     const qty = read(row['qty'], QTY) ?? 0n;
-    if (qty !== 0n) book.insert(at, 'on_order_moves', { stock_point_id: row['stock_point_id'] ?? null, qty: text(-qty, QTY), kind: 'reopened' });
+    if (qty !== 0n) book.orderAgain(at, row['stock_point_id'] ?? null, -qty);
   }
 }
 

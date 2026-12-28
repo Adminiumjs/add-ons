@@ -15,7 +15,8 @@ import { holdsOf, keep, serveAt } from './aside.ts';
 import { type Book, inputKey, inputText, type Level, type Point, type Row, same, textOf, type Value, yes } from './book.ts';
 import { averageAfter, averageBefore, onHand, setAverage } from './cost.ts';
 import { COST, max, min, QTY, read, readOr0 } from './decimal.ts';
-import { reverse } from './use.ts';
+import { quantityOf } from './expand.ts';
+import { movedBack, reverse } from './use.ts';
 
 const OPEN_ORDER = ['sent', 'part_received'];
 
@@ -68,41 +69,77 @@ function levelOf(book: Book, line: PostingLine, item: Row, point: Point): Level 
   return batch === undefined ? null : book.levelRead(point, batch['id'] as never);
 }
 
+/** Goods that come in, by a delivery or because they were made here. */
+export interface Incoming {
+  item: Row;
+  qty: bigint;
+  cost: bigint;
+  kind: string;
+  /** Old stock loaded at the start may be past its date; on anything else such a date is typed wrong. */
+  anyDate: boolean;
+  /** The state a new batch starts in; one that is there keeps its own. */
+  state: string | null;
+}
+
+/**
+ * Puts goods onto the level of their batch, and moves the item's average.
+ * The batch: the one nobody names for an item not kept by batch; else the
+ * code typed, found or made. Nothing when the line was refused.
+ */
+export function bringIn(book: Book, line: PostingLine, { item, qty, cost, kind, anyDate, state }: Incoming): Level | null {
+  const place = inputKey(line, 'place');
+  if (place === null) throw new Error('goods that come in with no place');
+  const named = textOf(item['name']) === null ? {} : { item: textOf(item['name']) as string };
+  // The average this leaves, worked out first: a stock point added for it starts there.
+  const average = averageAfter(onHand(book, item), readOr0(item['cost_avg'], COST), qty, cost);
+  const here = book.point(line.line, item, place, average);
+  if (here === null) throw new Error('the place goods come into was not read');
+  let level: Level;
+  if (!yes(item['tracks_batches'])) {
+    // Only a batch can wait for a check.
+    if (state !== null && state !== 'clear') {
+      book.refuse(line.line, 'needs-batch', named);
+      return null;
+    }
+    level = book.unassignedLevel(line.line, here);
+  } else {
+    const code = inputText(line, 'batch_code');
+    if (code === null) {
+      book.refuse(line.line, 'needs-batch', named);
+      return null;
+    }
+    const expires = inputText(line, 'expires')?.slice(0, 10) ?? null;
+    const known = book.read('batches').some((row) => same(row['item_id'], item['id']) && !yes(row['unassigned']) && String(row['code']) === code);
+    if (!known && !anyDate && expires !== null && expires < book.input.today) {
+      book.refuse(line.line, 'expired', named);
+      return null;
+    }
+    const batch = book.codedBatch(line.line, item, code, { expires, received: book.input.today, state: state === 'clear' ? null : state });
+    const now = batch.row === null ? state : textOf(batch.row['state']);
+    level = book.level(line.line, here, batch.ref, false, now !== null && now !== 'clear');
+    if (level.row === null) level.expires = batch.row === null ? expires : (batch.row['expires_on'] ?? null);
+  }
+  book.move(line.line, level, kind, qty, { cost });
+  setAverage(book, line.line, item, average);
+  return level;
+}
+
+/** A reorder that was paused starts again once stock is back above its level. */
+export function resumeReorder(book: Book, line: string, point: Point, came: bigint): void {
+  if (point.row !== null && yes(point.row['reorder_paused']) && point.row['reorder_level'] !== null && readOr0(point.row['available'], QTY) + came > readOr0(point.row['reorder_level'], QTY)) {
+    book.update(line, 'stock_points', point.row['id'] as never, { reorder_paused: false });
+  }
+}
+
 export function receive(book: Book): void {
   const holds = holdsOf(book, 'open');
   for (const line of book.input.lines) {
     const { item, qty, cost, guessed } = arrived(book, line);
     const opening = inputText(line, 'kind') === 'opening';
-    const place = inputKey(line, 'place');
-    if (place === null) throw new Error('a receipt line with no place');
-    // The batch: the one nobody names for an item not kept by batch; else the code typed, found or made.
-    // The average this receipt leaves, worked out first: a stock point added for it starts there.
-    const average = averageAfter(onHand(book, item), readOr0(item['cost_avg'], COST), qty, cost);
-    const here = book.point(line.line, item, place, average);
-    if (here === null) throw new Error('the place a receipt line arrives at was not read');
-    let level: Level;
-    if (!yes(item['tracks_batches'])) level = book.unassignedLevel(line.line, here);
-    else {
-      const code = inputText(line, 'batch_code');
-      if (code === null) {
-        book.refuse(line.line, 'needs-batch', textOf(item['name']) === null ? {} : { item: textOf(item['name']) as string });
-        continue;
-      }
-      const expires = inputText(line, 'expires');
-      const known = book.read('batches').some((row) => same(row['item_id'], item['id']) && !yes(row['unassigned']) && String(row['code']) === code);
-      // A new batch already past its date is a date typed wrong on a delivery; old stock loaded at opening is what it is.
-      if (!known && !opening && expires !== null && expires.slice(0, 10) < book.input.today) {
-        book.refuse(line.line, 'expired', textOf(item['name']) === null ? {} : { item: textOf(item['name']) as string });
-        continue;
-      }
-      const batch = book.codedBatch(line.line, item, code, { expires: expires === null ? null : expires.slice(0, 10), received: book.input.today });
-      level = book.level(line.line, here, batch.ref, false);
-      if (level.row === null) level.expires = batch.row === null ? expires : (batch.row['expires_on'] ?? null);
-    }
+    const level = bringIn(book, line, { item, qty, cost, kind: opening ? 'opening' : 'received', anyDate: opening, state: null });
+    if (level === null) continue;
     const point = level.point;
     if (guessed) book.note(line.line, 'cost-to-check', textOf(item['name']) ?? undefined);
-    book.move(line.line, level, opening ? 'opening' : 'received', qty, { cost });
-    setAverage(book, line.line, item, average);
 
     // What arrived comes off what was on order, and the order moves on.
     const order = openOrder(book, line);
@@ -115,32 +152,43 @@ export function receive(book: Book): void {
       const ordered = take > 0n ? book.point(line.line, item, order.place) : null;
       if (ordered !== null) book.onOrder(line.line, ordered, -take, 'received');
     }
-    // A reorder that was paused starts again once stock is back above its level.
-    if (point.row !== null && yes(point.row['reorder_paused']) && point.row['reorder_level'] !== null && readOr0(point.row['available'], QTY) + qty > readOr0(point.row['reorder_level'], QTY)) {
-      book.update(line.line, 'stock_points', point.row['id'] as never, { reorder_paused: false });
-    }
-    serveAt(book, line.line, item, point, holds, qty);
+    const came = book.stopped(level) ? 0n : qty;
+    resumeReorder(book, line.line, point, came);
+    serveAt(book, line.line, item, point, holds, came);
   }
   keep(book, book.first(), holds);
 }
 
 /**
- * A receipt line undone: what the round wrote is given back, and the average
- * worked back. The order stays as it reads. What it had set aside for whoever
- * waited is theirs, not this round's to let go: `serve-waiting` follows, and
- * sends the youngest back to waiting where the shelf no longer covers them.
+ * Goods that came in, taken back out: what the round wrote is given back, and
+ * the average worked back. The order stays as it reads. What the round had
+ * set aside for whoever waited is theirs, not the round's to let go: where
+ * the shelf no longer covers them, the youngest wait again.
  */
 export function receiveReverse(book: Book): void {
+  const holds = holdsOf(book, 'open');
   reverse(book, false);
   for (const line of book.input.lines) {
+    if (quantityOf(line) === 0n) continue;
     const { item, qty, cost } = arrived(book, line);
     const before = averageBefore(onHand(book, item), readOr0(item['cost_avg'], COST), qty, cost);
     if (before !== null) setAverage(book, line.line, item, before);
   }
+  const done = new Set<string>();
+  for (const line of book.input.lines) {
+    const item = book.item(line.inputs['item']);
+    const point = book.pointRead(item, line.inputs['place']);
+    // The round's movements are all counted at once: two lines of one item are one look at who waits.
+    if (point !== null && done.has(point.key)) continue;
+    if (point !== null) done.add(point.key);
+    serveAt(book, line.line, item, point, holds, point === null ? 0n : movedBack(book, point));
+  }
+  keep(book, book.first(), holds);
 }
 
-/** A whole receipt line sent back to its supplier: out of its batch, the average worked back, and expected again. */
+/** A whole receipt line sent back to its supplier: out of its batch, the average worked back, expected again, and whoever it was set aside for waits. */
 export function sendBack(book: Book): void {
+  const holds = holdsOf(book, 'open');
   for (const line of book.input.lines) {
     const { item, qty, cost } = arrived(book, line);
     const place = inputKey(line, 'place');
@@ -155,5 +203,7 @@ export function sendBack(book: Book): void {
     const order = openOrder(book, line);
     const ordered = order === null ? null : book.point(line.line, item, order.place);
     if (ordered !== null) book.onOrder(line.line, ordered, qty, 'sent_back');
+    serveAt(book, line.line, item, point, holds, book.stopped(level) ? 0n : -qty);
   }
+  keep(book, book.first(), holds);
 }

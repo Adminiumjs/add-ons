@@ -3,7 +3,8 @@
  *
  * The earliest expiry first: real batches that have not expired, soonest
  * first (one with no date last), then the batch nobody has named. A batch
- * past its date is never picked by itself; a person may still name it.
+ * past its date is never picked by itself; a person may still name it. Nor is
+ * a stopped one, which is on hand and nobody's to sell.
  */
 
 import { type Book, type Level, type Point, same } from './book.ts';
@@ -38,7 +39,7 @@ export const expired = (level: Level, today: string): boolean => {
 /** The levels a take would use, in order. */
 export function order(book: Book, point: Point, today: string, options: { batch?: unknown; anyDate?: boolean } = {}): Level[] {
   if (options.batch !== undefined && options.batch !== null) return book.levelsOf(point).filter((level) => same(level.batch, options.batch) && book.left(level, true) > 0n);
-  const stocked = book.levelsOf(point).filter((level) => book.left(level) > 0n);
+  const stocked = book.levelsOf(point).filter((level) => book.pickable(level) > 0n);
   const real = stocked
     .filter((level) => !level.unassigned && (options.anyDate === true || !expired(level, today)))
     .sort((a, b) => {
@@ -65,6 +66,6 @@ export function pick(book: Book, point: Point, amount: bigint, today: string, op
     remaining -= part;
   }
   const named = options.batch === undefined || options.batch === null ? null : (book.levelsOf(point).find((level) => same(level.batch, options.batch)) ?? null);
-  const passedOver = options.anyDate !== true && named === null && book.levelsOf(point).some((level) => !level.unassigned && book.left(level) > 0n && expired(level, today));
+  const passedOver = options.anyDate !== true && named === null && book.levelsOf(point).some((level) => !level.unassigned && book.pickable(level) > 0n && expired(level, today));
   return { takes, shortfall: remaining > 0n ? remaining : 0n, cause: remaining > 0n && passedOver ? 'expired' : 'stock', namedExpired: named !== null && expired(named, today) };
 }

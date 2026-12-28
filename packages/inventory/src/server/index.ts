@@ -17,9 +17,12 @@ import { releaseItem, reserveItem, serveWaiting, useItem } from './aside.ts';
 import { Book } from './book.ts';
 import { count, countMark, countReverse } from './count.ts';
 import { giveBack } from './give-back.ts';
+import { make } from './make.ts';
 import { onOrder, onOrderClose, onOrderReopened, orderProgress } from './orders.ts';
 import { receive, receiveReverse, sendBack } from './receive.ts';
 import { reorder } from './reorder.ts';
+import { batchState } from './state.ts';
+import { takeFor, takeReverse } from './take.ts';
 import { transfer } from './transfer.ts';
 import { reverse, use } from './use.ts';
 import { words } from './words.ts';
@@ -32,7 +35,8 @@ function rows(input: PostingInput): PostingOutput {
   }
   // Whatever the action, a round is undone by the opposite of what it wrote: nothing is worked out again.
   if (input.phase === 'reverse') {
-    if (input.action === 'receive') receiveReverse(book);
+    if (input.action === 'receive' || input.action === 'make') receiveReverse(book);
+    else if (input.action === 'take') takeReverse(book);
     else if (input.action === 'count') countReverse(book);
     else if (input.action === 'hold-item') releaseItem(book);
     else if (input.action === 'serve-waiting') serveWaiting(book);
@@ -65,6 +69,15 @@ function rows(input: PostingInput): PostingOutput {
       break;
     case 'receive':
       receive(book);
+      break;
+    case 'make':
+      make(book);
+      break;
+    case 'take':
+      takeFor(book);
+      break;
+    case 'batch-state':
+      batchState(book);
       break;
     case 'send-back':
       sendBack(book);
