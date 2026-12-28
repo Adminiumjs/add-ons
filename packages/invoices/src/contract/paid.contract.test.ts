@@ -5,7 +5,7 @@
  *
  * The Adminium and its callers are the ones Offers' contract runs on; the app
  * here is a small one that keeps bookings and draws its invoices from them.
- * `INVOICES_BEFORE` is a build of the add-on from before this foot.
+ * `INVOICES_BEFORE` is a build of the release an update starts from.
  */
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -98,7 +98,7 @@ describe.skipIf(REPO === '').each(ENGINES)('the foot of an invoice on %s', (engi
     const paid = await booking('80.00');
     await pays(paid, '80.00', 'card', '2026-12-02');
     const old = await draw(paid);
-    expect(old.page).toContain('How to pay');
+    expect(old.reused).toBe(false);
     const kept = await bytes(old);
     await w.update(own);
     expect(await bytes(old)).toEqual(kept);
