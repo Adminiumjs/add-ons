@@ -58,8 +58,7 @@
         "client": "dist/page.js",
         "nav": {
           "group": "library",
-          "order": 20,
-          "adminOnly": true
+          "order": 20
         },
         "detail": true
       }
