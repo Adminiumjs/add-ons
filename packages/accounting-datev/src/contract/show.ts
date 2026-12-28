@@ -29,9 +29,10 @@ try {
     const tax = Math.round((gross * rate) / (100 + rate));
     return { net: euros(gross - tax), tax: euros(tax), total: euros(gross), rate: String(rate) };
   };
+  // One rate for everything the till sells: that is what its owner says before its days may go.
   for (let day = 1; day <= 30; day += 1) {
     const at = (hour: string): string => `2027-06-${String(day).padStart(2, '0')}T${hour}:00Z`;
-    await sell(world, 'till', `T-${String(day * 10)}`, at('09:10'), cents(4180 + ((day * 1373) % 6000), 7));
+    await sell(world, 'till', `T-${String(day * 10)}`, at('09:10'), cents(4180 + ((day * 1373) % 6000), 19));
     await sell(world, 'till', `T-${String(day * 10 + 1)}`, at('12:40'), { ...cents(6390 + ((day * 2711) % 9000), 19), way: 'card', ...(day % 3 === 0 ? { tip: '4.00' } : {}) });
     // A few small ones, so that the tax added up order by order is not the tax of the sum.
     for (const more of [5, 6, 7]) await sell(world, 'till', `T-${String(day * 10 + more)}`, at('13:30'), cents(310 + day * more, 19));
