@@ -1,5 +1,8 @@
 # Your sales in Xero
 
+> **Not released yet, and unproven with the real service.** This guide is written ahead: you
+> cannot install the add-on yet.
+
 You keep your books in Xero. This sends what your apps sold there, by itself, each
 document once. You find it in the menu under **Accounting**. This guide is also
 there [in German](de-DE/README.md).

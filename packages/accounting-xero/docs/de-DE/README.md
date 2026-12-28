@@ -1,5 +1,8 @@
 # Ihre Verkäufe in Xero
 
+> **Noch nicht veröffentlicht und mit dem echten Dienst nicht erprobt.** Diese Anleitung ist
+> vorab geschrieben: Installieren lässt sich das Add-on noch nicht.
+
 Sie führen Ihre Bücher in Xero. Hier geht von selbst dorthin, was Ihre Apps verkauft
 haben, jeder Beleg einmal. Sie finden alles im Menü unter **Buchhaltung**. Diese
 Anleitung gibt es auch [auf Englisch](../README.md).
