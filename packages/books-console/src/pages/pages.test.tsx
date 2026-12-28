@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CHOICES, DocumentsPage, FilesPage, MatchingPage, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
+import { CHOICES, DocumentsPage, FilesPage, MatchingPage, QUICKBOOKS_GUIDE, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
 import { DoorsContext, type Doors, type Entry } from '../doors.ts';
 import { Sides } from '../parts/sides.tsx';
 import { sampleBooks, type Sample, type SampleOptions } from '../sample/books.ts';
 import { Refused, resetWorld, world } from '../testing/host.tsx';
 
 const XERO: BooksService = { key: 'accounting-xero', name: 'Xero', kind: 'service', guide: XERO_GUIDE, home: 'https://go.xero.com', before: { title: 'xeroLimit', text: 'xeroLimitText' } };
+const QUICKBOOKS: BooksService = { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', guide: QUICKBOOKS_GUIDE };
 const DATEV: BooksService = { key: 'accounting-datev', name: 'DATEV', kind: 'file' };
 const PAGES = { start: StartPage, documents: DocumentsPage, matching: MatchingPage, switches: SwitchesPage, files: FilesPage } as const;
 const NOW = new Date(2027, 5, 16, 9, 30).getTime();
@@ -186,10 +187,10 @@ describe('connecting', () => {
     expect(xero.getByRole<HTMLButtonElement>('button').disabled).toBe(true);
     expect(button('Choose the file').disabled).toBe(false);
   });
-  it('the guide says that nobody has walked it, takes the pair, and then signs in', async () => {
+  it('the guide takes the pair, and then signs in', async () => {
     const sample = open('start', ['guide'], { at: 'new' });
-    await screen.findByText('These steps have not been tried at Xero yet');
-    expect(text()).toContain('https://office.example.com/x/connect/back');
+    await waitFor(() => expect(text()).toContain('https://office.example.com/x/connect/back'));
+    expect(text()).not.toContain('These steps have not been tried');
     fireEvent.change(screen.getByLabelText('Client ID'), { target: { value: ' an-id ' } });
     fireEvent.change(screen.getByLabelText('Client secret'), { target: { value: 'short' } });
     press('Check');
@@ -199,6 +200,13 @@ describe('connecting', () => {
     await waitFor(() => expect(button('Sign in to Xero')).toBeTruthy());
     press('Sign in to Xero');
     await waitFor(() => expect(wished(sample)).toEqual(['save-app', 'save-app', 'sign-in']));
+  });
+  it('the guide of a service where nobody has walked it says so', async () => {
+    world.key = QUICKBOOKS.key;
+    world.splat = `${QUICKBOOKS.key}-start/guide`;
+    const Start = PAGES.start;
+    render(<DoorsContext.Provider value={sampleBooks({ at: 'new' })}><Start service={QUICKBOOKS} /></DoorsContext.Provider>);
+    await screen.findByText('These steps have not been tried at QuickBooks Online yet');
   });
   it('the guide says it could not ask, and what may go wrong at Xero itself', async () => {
     open('start', ['guide'], { at: 'new' }, { saveApp: () => Promise.resolve({ known: null }) });
