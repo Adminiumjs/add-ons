@@ -367,6 +367,51 @@ describe('the check before an invoice is issued', () => {
   });
 });
 
+describe('an invoice whose original is gone', () => {
+  // Nothing was kept of it: an older backup of the host's own data was put back.
+  const gone = async (input: RenderInput, madeOn = '2027-01-12', others: NonNullable<RenderInput['original']>['others'] = []) => provider.check!({ ...input, original: { others, missing: { madeOn } } });
+  const codes = async (...args: Parameters<typeof gone>) => (await gone(...args)).map((reason) => reason.code);
+
+  it('is named with its number, by one reason alone', async () => {
+    const reasons = await gone(ask(subject()));
+    expect(reasons.map((reason) => [reason.code, reason.about])).toEqual([['original-missing', 'invoice']]);
+    expect(reasons[0]!.text['en-US']).toBe('INV-0042 was issued while e-invoices were on, but its e-invoice is not here. This can happen when an older backup was put back. What opens now is newly drawn. If your customer already received an invoice, that one counts: take it from your sent mail.');
+    for (const text of Object.values(reasons[0]!.text)) expect(text).toContain('INV-0042');
+  });
+  it('is missing too where the law asks for one that today’s details do not carry; no other reason is given', async () => {
+    expect(await codes(ask(subject({ customerCity: null, customerVatId: 'DE12' })))).toEqual(['original-missing']);
+  });
+  it('is not one that would be an ordinary PDF', async () => {
+    expect(await codes(ask(subject({ customerPrivate: true, customerCity: null })))).toEqual([]);
+  });
+  it('is never one from before e-invoices began, nor from that very day', async () => {
+    for (const issuedAt of ['2026-06-30', '2026-12-31', '2027-01-01']) expect(await codes(ask(subject({ issuedAt })), '2027-01-12')).toEqual([]);
+    expect(await codes(ask(subject({ issuedAt: '2027-01-02' })), '2027-01-02')).toEqual(['original-missing']);
+  });
+  it('is never one made before that and dated later', async () => {
+    for (const madeOn of ['2026-06-30', '2026-12-31', '2027-01-01']) expect(await codes(ask(subject()), madeOn)).toEqual([]);
+  });
+  it('is not asked for while e-invoices are off, elsewhere than in Germany, of a draft, or without a number', async () => {
+    expect(await codes(ask(subject(), {}, { einvoices_from: '' }))).toEqual([]);
+    expect(await codes(ask(subject(), {}, { seller_country: 'AT' }))).toEqual([]);
+    expect(await codes(ask(subject({ status: 'draft' })))).toEqual([]);
+    expect(await codes(ask(subject({}, {}, { number: null as never })))).toEqual([]);
+    expect(await codes(ask(subject({ customerCountry: undefined })))).toEqual([]);
+  });
+  it('of a cancellation is known by the invoice’s own: an e-invoice, or it can’t be told', async () => {
+    const own = COMPLETE.cancellation!;
+    const made = { kind: 'invoice', format: 'zugferd', profile: 'en16931', number: 'INV-0042' };
+    const reasons = await gone(own, '2027-01-12', [made]);
+    expect(reasons.map((reason) => reason.code)).toEqual(['original-missing']);
+    expect(reasons[0]!.text['de-DE']).toMatch(/^VOID-INV-0042 /);
+    expect(await codes(own)).toEqual([]);
+    expect(await codes(own, '2027-01-12', [{ ...made, format: 'pdf', profile: null }])).toEqual([]);
+    expect(await codes(own, '2027-01-01', [made])).toEqual([]);
+    expect(await codes({ ...own, settings: { ...own.settings, einvoices_from: '2027-01-20' } }, '2027-01-21', [made])).toEqual([]);
+    expect(await codes({ ...own, settings: { ...own.settings, einvoices_from: '' } }, '2027-01-12', [made])).toEqual([]);
+  });
+});
+
 describe('an invoice that went out and is held back', () => {
   const codes = async (input: RenderInput) => {
     const outcome = await provider.render(input);

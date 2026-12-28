@@ -240,6 +240,14 @@ export interface RenderInput {
      * that filling it in no longer helps.
      */
     parted?: readonly string[];
+    /**
+     * Only to `check`: the row is issued and has a number, and the host has
+     * neither an original of it nor anything kept to make one from. The answer
+     * is one reason `original-missing` where it should have one by today's
+     * settings, else an empty list. `madeOn`: the day the record was created,
+     * in the time zone the document is dated in, `YYYY-MM-DD`.
+     */
+    missing?: { madeOn: string };
   };
   /** Present: the row HAS an original, and somebody asked for the document as it stands today. Never together with `original`. */
   copy?: true;

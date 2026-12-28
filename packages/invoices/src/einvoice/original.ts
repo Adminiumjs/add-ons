@@ -134,6 +134,7 @@ function titleOf(data: InvoiceData, input: RenderInput): string {
  * could put right what this had missed.
  */
 export function heldBack(input: RenderInput): readonly DocumentReason[] {
+  if (input.original?.missing) return gone(input, input.original.missing.madeOn);
   try {
     const asked = tidy({ ...input, original: input.original ?? { others: [] } });
     const settings = settingsFrom(asked.settings);
@@ -143,6 +144,32 @@ export function heldBack(input: RenderInput): readonly DocumentReason[] {
     return outcome.reasons ?? [refusal(outcome)];
   } catch (error) {
     return [undrawn(error instanceof Error ? error.message : String(error))];
+  }
+}
+
+/**
+ * An issued row the host has no original of, and nothing kept to make one
+ * from: whether there should be one. That happens when an older backup of the
+ * host's own data was put back. On the day e-invoices began, some invoices
+ * went out before the switch, so that day does not count; and an invoice sent
+ * before it with a later date on it is told by the day its record was made.
+ * One the law asks for and today's details do not carry is missing all the same.
+ */
+function gone(input: RenderInput, madeOn: string): readonly DocumentReason[] {
+  try {
+    const asked = tidy(input);
+    const settings = settingsFrom(asked.settings);
+    const from = settings.einvoicesFrom;
+    const bound = boundOf(asked, ISSUED);
+    const others = asked.original?.others ?? [];
+    const { issued, number } = bound.body;
+    if (from === '' || settings.seller.country !== 'DE' || !hasOriginal(asked, bound, settings)) return [];
+    if (asked.kind === 'invoice' ? !isIssued(asked) : asked.subject.fields.issuedAt == null) return [];
+    if (number === '' || issued <= from || madeOn <= from) return [];
+    return verdictOf(asked.kind, bound, settings, dataOf(asked, bound, false).reasons, others) === 'pdf' ? [] : [reasonOf('original-missing', number)];
+  } catch {
+    // Nothing is held back here, and a guess would worry somebody for nothing.
+    return [];
   }
 }
 
