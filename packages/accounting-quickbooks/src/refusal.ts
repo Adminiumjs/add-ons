@@ -55,6 +55,8 @@ export function failure(response: Response, body: unknown): Refused {
   }
   if (status >= 500 || status === 408) return refuse('UNAVAILABLE');
   const common = commonOf(faultsOf(body) ?? []);
+  // A page and no answer of Intuit's: something in front of it did not like the text. That is no missing right.
+  if (status === 403 && !isJson(body)) return refuse('REFUSED');
   if (status === 401) return common?.accountingError === 'PERMISSION_MISSING' ? common : refuse('UNAUTHORIZED');
   return common ?? refuse(status === 403 ? 'PERMISSION_MISSING' : 'REFUSED');
 }
