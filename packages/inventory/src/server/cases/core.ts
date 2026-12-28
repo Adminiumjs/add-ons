@@ -155,7 +155,7 @@ export const CORE_CASES: Case[] = [
   {
     name: 'C17 · the last four, held for a public buyer',
     input: call({ action: 'hold', phase: 'reserve', origin: 'public', lines: [lineFor('L1', { what: what('tote'), quantity: 4 })], reads: shopReads }),
-    expect: { rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, qty: '4.000', state: 'held' } }] },
+    expect: { rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, item_id: 21, item_name: 'Canvas tote natural', place_id: PLACE.shop, place_name: null, qty: '4.000', state: 'held' } }] },
   },
   {
     name: 'C17 · and bought outright by one',
@@ -171,7 +171,7 @@ export const CORE_CASES: Case[] = [
     name: 'C17 · two lines of one order see each other: three, then two',
     input: call({ action: 'hold', phase: 'reserve', origin: 'public', lines: [lineFor('L1', { what: what('tote'), quantity: 3 }), lineFor('L2', { what: what('tote'), quantity: 2 })], reads: shopReads }),
     expect: {
-      rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, qty: '3.000', state: 'held' } }],
+      rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, item_id: 21, item_name: 'Canvas tote natural', place_id: PLACE.shop, place_name: null, qty: '3.000', state: 'held' } }],
       refusals: [{ line: 'L2', reason: 'out-of-stock', left: '1', item: 'Canvas tote natural' }],
     },
   },
@@ -280,7 +280,7 @@ export const CORE_CASES: Case[] = [
   {
     name: 'also · and an item that says allow is promised though the settings stop',
     input: call({ action: 'hold', phase: 'reserve', origin: 'public', lines: [lineFor('L1', { what: what('tote'), quantity: 9 })], reads: { ...shopReads, items: [I.tshirt, { ...I.tote, when_out: 'allow' }] } }),
-    expect: { rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, qty: '9.000', state: 'held' } }] },
+    expect: { rows: [{ op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 201, item_id: 21, item_name: 'Canvas tote natural', place_id: PLACE.shop, place_name: null, qty: '9.000', state: 'held' } }] },
   },
   {
     name: 'also · a row linked to two of a kit uses twice of everything',

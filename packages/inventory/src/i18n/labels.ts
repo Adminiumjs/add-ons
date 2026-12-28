@@ -198,8 +198,6 @@ export const COLUMNS: Readonly<Record<string, string>> = {
   'reservations.part_of_id': 'Part of',
   'reservations.for_receipt_id': 'Belongs to',
   'reservations.aside_qty': 'Set aside',
-  'reservations.waiting_qty': 'Waiting quantity',
-  'reservations.coming_qty': 'Coming quantity',
   'uses.voided_at': 'Undone',
 
   // ── purchase orders ──

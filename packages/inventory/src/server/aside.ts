@@ -76,7 +76,8 @@ export function keep(book: Book, line: string, holds: readonly Hold[]): void {
   for (const hold of holds) {
     const set: Record<string, Value> = {};
     if (hold.state !== String(hold.row['state'])) set['state'] = hold.state;
-    if (hold.qty !== readOr0(hold.row['qty'], QTY)) set['qty'] = text(hold.qty, QTY);
+    // Beside it the same amount as something set aside, which a customer's order never is: what the totals of it add up.
+    if (hold.qty !== readOr0(hold.row['qty'], QTY)) set['qty'] = set['aside_qty'] = text(hold.qty, QTY);
     if (hold.got !== readOr0(hold.row['got'], QTY)) set['got'] = text(hold.got, QTY);
     if (!same(hold.poLine, hold.row['po_line_id']) && !(blank(hold.poLine) && blank(hold.row['po_line_id']))) set['po_line_id'] = hold.poLine;
     if (String(hold.expected ?? '') !== String(hold.row['expected_on'] ?? '')) set['expected_on'] = hold.expected;
@@ -120,7 +121,7 @@ export function serve(book: Book, line: string, point: Point, holds: readonly Ho
     else {
       hold.qty -= give;
       book.insert(line, 'reservations', {
-        ...asideRow(point, give, 'held', give, give),
+        ...asideRow(book, point, give, 'held', give, give),
         source_table: hold.row['source_table'] ?? null,
         source_row: hold.row['source_row'] ?? null,
         for_label: hold.row['for_label'] ?? null,
@@ -164,14 +165,8 @@ export function cover(point: Point, holds: readonly Hold[], onOrder: bigint, com
 const onOrderOf = (point: Point): bigint => (point.row === null ? 0n : readOr0(point.row['on_order'], QTY));
 
 /** A hold's row as an answer adds it. */
-const asideRow = (point: Point, qty: bigint, state: string, wanted: bigint, got: bigint): Record<string, Value | { '@row': string }> => ({
-  stock_point_id: point.ref as Value | { '@row': string },
-  qty: text(qty, QTY),
-  state,
-  aside: true,
-  wanted: text(wanted, QTY),
-  got: text(got, QTY),
-});
+const asideRow = (book: Book, point: Point, qty: bigint, state: string, wanted: bigint, got: bigint): Record<string, Value | { '@row': string }> =>
+  book.hold(point, { qty: text(qty, QTY), aside_qty: text(qty, QTY), state, aside: true, wanted: text(wanted, QTY), got: text(got, QTY) });
 
 /** Who a hold is for, on one line. */
 function forWhom(line: PostingLine): string | null {
@@ -213,10 +208,10 @@ function setAside(book: Book, line: PostingLine, holds: readonly Hold[]): void {
   const ahead = missingAt(holds, point).reduce((sum, hold) => sum + hold.qty, 0n) + book.waitingAt(point);
   const state = missing === 0n ? 'held' : onOrderOf(point) - ahead >= missing ? 'ordered' : 'waiting';
   const label = `h:${line.line}`.slice(0, 64);
-  book.insert(line.line, 'reservations', { ...asideRow(point, missing === 0n ? amount : missing, state, amount, got), ...who, level_id: (level?.ref ?? null) as Value }, label);
+  book.insert(line.line, 'reservations', { ...asideRow(book, point, missing === 0n ? amount : missing, state, amount, got), ...who, level_id: (level?.ref ?? null) as Value }, label);
   if (missing > 0n) {
     book.waitFor(point, missing);
-    if (got > 0n) book.insert(line.line, 'reservations', { ...asideRow(point, got, 'held', got, got), ...who, part_of_id: { '@row': label } });
+    if (got > 0n) book.insert(line.line, 'reservations', { ...asideRow(book, point, got, 'held', got, got), ...who, part_of_id: { '@row': label } });
   }
   if (got > 0n) {
     if (level === null) book.promiseLoose(point, got);
@@ -302,7 +297,7 @@ export function releaseItem(book: Book): void {
   const pointAt = (id: unknown): Point | null => {
     const row = book.read('points').find((one) => same(one['id'], id));
     if (row === undefined) return null;
-    const point = points.get(String(id)) ?? { key: `p${String(row['id'])}`, ref: row['id'] as Ref, row, item: { id: row['item_id'] ?? null }, place: String(row['place_id']) };
+    const point = points.get(String(id)) ?? { key: `p${String(row['id'])}`, ref: row['id'] as Ref, row, item: { id: row['item_id'] ?? null }, place: String(row['place_id']), placeKey: row['place_id'] ?? null };
     points.set(String(id), point);
     return point;
   };

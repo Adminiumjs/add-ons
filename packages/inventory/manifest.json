@@ -2475,7 +2475,7 @@
               "rollup": {
                 "from": "reservations",
                 "via": "stock_point_id",
-                "sum": "waiting_qty",
+                "sum": "qty",
                 "where": {
                   "column": "state",
                   "eq": "waiting"
@@ -2502,7 +2502,7 @@
               "rollup": {
                 "from": "reservations",
                 "via": "stock_point_id",
-                "sum": "coming_qty",
+                "sum": "qty",
                 "where": {
                   "column": "state",
                   "eq": "ordered"
@@ -4820,13 +4820,6 @@
             "type": "fk",
             "references": "items",
             "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "stock_point_id",
-                "from": "item_id",
-                "mode": "always"
-              }
-            },
             "label": {
               "en-US": "Item",
               "de-DE": "Artikel",
@@ -4843,13 +4836,6 @@
             "type": "text",
             "maxLength": 160,
             "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "stock_point_id",
-                "from": "item_name",
-                "mode": "always"
-              }
-            },
             "label": {
               "en-US": "Item",
               "de-DE": "Artikel",
@@ -4866,13 +4852,6 @@
             "type": "fk",
             "references": "places",
             "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "stock_point_id",
-                "from": "place_id",
-                "mode": "always"
-              }
-            },
             "label": {
               "en-US": "Place",
               "de-DE": "Lagerort",
@@ -4889,13 +4868,6 @@
             "type": "text",
             "maxLength": 80,
             "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "stock_point_id",
-                "from": "place_name",
-                "mode": "always"
-              }
-            },
             "label": {
               "en-US": "Place",
               "de-DE": "Lagerort",
@@ -5110,31 +5082,6 @@
             "type": "decimal",
             "scale": 3,
             "nullable": true,
-            "rules": {
-              "formula": {
-                "if": [
-                  {
-                    "eq": [
-                      "state",
-                      "held"
-                    ]
-                  },
-                  {
-                    "if": [
-                      {
-                        "eq": [
-                          "aside",
-                          true
-                        ]
-                      },
-                      "qty",
-                      0
-                    ]
-                  },
-                  0
-                ]
-              }
-            },
             "label": {
               "en-US": "Set aside",
               "de-DE": "Zurückgelegt",
@@ -5144,88 +5091,6 @@
               "ar-EG": "محجوز جانبًا",
               "zh-CN": "已留出",
               "zh-TW": "已留出"
-            }
-          },
-          {
-            "ref": "waiting_qty",
-            "type": "decimal",
-            "scale": 3,
-            "nullable": true,
-            "rules": {
-              "formula": {
-                "if": [
-                  {
-                    "eq": [
-                      "state",
-                      "waiting"
-                    ]
-                  },
-                  {
-                    "if": [
-                      {
-                        "eq": [
-                          "aside",
-                          true
-                        ]
-                      },
-                      "qty",
-                      0
-                    ]
-                  },
-                  0
-                ]
-              }
-            },
-            "label": {
-              "en-US": "Waiting quantity",
-              "de-DE": "Wartende Menge",
-              "fr-FR": "Quantité en attente",
-              "da-DK": "Ventende antal",
-              "cs-CZ": "Čekající množství",
-              "ar-EG": "الكمية المنتظرة",
-              "zh-CN": "等待数量",
-              "zh-TW": "等待數量"
-            }
-          },
-          {
-            "ref": "coming_qty",
-            "type": "decimal",
-            "scale": 3,
-            "nullable": true,
-            "rules": {
-              "formula": {
-                "if": [
-                  {
-                    "eq": [
-                      "state",
-                      "ordered"
-                    ]
-                  },
-                  {
-                    "if": [
-                      {
-                        "eq": [
-                          "aside",
-                          true
-                        ]
-                      },
-                      "qty",
-                      0
-                    ]
-                  },
-                  0
-                ]
-              }
-            },
-            "label": {
-              "en-US": "Coming quantity",
-              "de-DE": "Bestellte Menge",
-              "fr-FR": "Quantité en route",
-              "da-DK": "Antal på vej",
-              "cs-CZ": "Množství na cestě",
-              "ar-EG": "الكمية القادمة",
-              "zh-CN": "在途数量",
-              "zh-TW": "在途數量"
             }
           },
           {
@@ -18399,6 +18264,11 @@
             "insert": [
               "stock_point_id",
               "qty",
+              "aside_qty",
+              "item_id",
+              "item_name",
+              "place_id",
+              "place_name",
               "state",
               "aside",
               "waits",
@@ -18418,6 +18288,7 @@
               "set": [
                 "state",
                 "qty",
+                "aside_qty",
                 "got",
                 "po_line_id",
                 "expected_on"

@@ -34,6 +34,8 @@ export interface Point {
   row: Row | null;
   item: Row;
   place: string;
+  /** The place's key as it was handed over, for a row that names it. */
+  placeKey: Value;
 }
 
 /** A level: what one stock point holds of one batch. `row` is empty for one this answer adds. */
@@ -177,13 +179,13 @@ export class Book {
     if (known !== undefined) return known;
     const row = this.readBy('points', 'item_id', item['id']).find((one) => same(one['place_id'], place)) ?? null;
     let point: Point;
-    if (row !== null) point = { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place) };
+    if (row !== null) point = { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place), placeKey: row['place_id'] ?? null };
     else if (!this.shown(place)) return null;
     else {
       const label = `p:${key}`;
       // A new stock point starts at the item's average — the one this answer is about to give it, when it moves it.
       this.insert(line, 'stock_points', { item_id: item['id'] as Value, place_id: place as Value, cost_avg: text(cost ?? readOr0(item['cost_avg'], COST), COST) }, label);
-      point = { key: label, ref: { '@row': label }, row: null, item, place: String(place) };
+      point = { key: label, ref: { '@row': label }, row: null, item, place: String(place), placeKey: place as Value };
     }
     this.points.set(key, point);
     return point;
@@ -192,7 +194,17 @@ export class Book {
   /** The stock point of an item in a place as it was read, or nothing: a question never adds one. */
   pointRead(item: Row, place: unknown): Point | null {
     const row = this.readBy('points', 'item_id', item['id']).find((one) => same(one['place_id'], place));
-    return row === undefined ? null : { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place) };
+    return row === undefined ? null : { key: `p${String(row['id'])}`, ref: row['id'] as PostingScalar, row, item, place: String(place), placeKey: row['place_id'] ?? null };
+  }
+
+  /**
+   * A hold on a stock point, as an answer adds it: whose it is and where, by
+   * key and by name, said here. Copied by a rule of the table, each would be
+   * read again row by row, and one order of a menu's dishes makes hundreds.
+   */
+  hold(point: Point, values: Record<string, Value>): Record<string, Value | { '@row': string }> {
+    const place = point.row?.['place_name'] ?? this.read('places').find((one) => same(one['id'], point.placeKey))?.['name'] ?? null;
+    return { stock_point_id: point.ref as Value | { '@row': string }, item_id: point.row?.['item_id'] ?? point.item['id'] ?? null, item_name: point.row?.['item_name'] ?? point.item['name'] ?? null, place_id: point.placeKey, place_name: place, ...values };
   }
 
   /** The levels a stock point holds, as read. A point this answer adds holds none yet. */

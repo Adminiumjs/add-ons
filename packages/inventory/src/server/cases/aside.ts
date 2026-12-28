@@ -28,8 +28,8 @@ const one = (inputs: Record<string, string | number | boolean | null> = {}) => [
 const ask = (reads: Record<string, Row[]>, inputs = {}, more: Partial<Parameters<typeof call>[0]> = {}) => call({ action: 'hold-item', phase: 'reserve', lines: one(inputs), reads, ...more });
 
 const WHO = { source_table: 'shop:things', source_row: '1', for_label: 'J-1042' };
-const kept = (values: Record<string, unknown>, label?: string, line = 'L1') => ({ op: 'insert', table: 'reservations', ...(label === undefined ? {} : { label }), line, values: { stock_point_id: 500, aside: true, ...values } }) as PostingOutput['rows'][number];
-const change = (id: number, set: Record<string, unknown>, table = 'reservations', line = 'L1') => ({ op: 'update', table, line, key: { id }, set }) as PostingOutput['rows'][number];
+const kept = (values: Record<string, unknown>, label?: string, line = 'L1') => ({ op: 'insert', table: 'reservations', ...(label === undefined ? {} : { label }), line, values: { stock_point_id: 500, ...(values['stock_point_id'] === 510 ? { item_id: CHARGER.id, item_name: CHARGER.name } : { item_id: PUMP.id, item_name: PUMP.name }), place_id: PLACE.back, place_name: 'Back room', aside_qty: values['qty'], aside: true, ...values } }) as PostingOutput['rows'][number];
+const change = (id: number, set: Record<string, unknown>, table = 'reservations', line = 'L1') => ({ op: 'update', table, line, key: { id }, set: table === 'reservations' && 'qty' in set ? { ...set, aside_qty: set['qty'] } : set }) as PostingOutput['rows'][number];
 const short = (left: string, reason = 'out-of-stock', item = PUMP.name) => ({ rows: [], refusals: [{ line: 'L1', reason, left, item }] }) as Case['expect'];
 
 // ── a serial number ─────────────────────────────────────────────────────────

@@ -145,7 +145,7 @@ function reserve(book: Book, line: PostingLine, usage: Usage): void {
     book.note(line.line, 'to-check', nameOf(item));
     return;
   }
-  book.insert(line.line, 'reservations', { stock_point_id: point.ref as never, qty: text(usage.amount, QTY), state: 'held' });
+  book.insert(line.line, 'reservations', book.hold(point, { qty: text(usage.amount, QTY), state: 'held' }));
   book.promise(point, usage.amount);
 }
 
