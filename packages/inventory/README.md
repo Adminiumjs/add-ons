@@ -74,6 +74,31 @@ The page *Set aside and waiting* lists it all; a manager can let one go, and who
 set-aside stock alone. A till or a visit that takes it all the same goes through, staff are told to look,
 and *Stock by place* shows what is set aside but missing.
 
+## Taken in parts, made here, and a batch stopped
+
+Three more actions, from Adminium 0.4.25 on. A table of material taken for a job posts into **`take`**, a table
+of what the job makes into **`make`**:
+
+```json
+"map": { "item": "item_id", "quantity": "qty", "batch": "batch_id", "place": "place_id", "held": "part_id", "kind": { "value": "consumed" } }
+"map": { "item": "item_id", "quantity": "qty", "batch_code": "code", "expires": "best_before", "cost": "unit_cost", "place": "place_id", "state": "state", "unnamed": { "value": "-" } }
+```
+
+- **`take`** takes exactly this batch. `held` is a link to the row that set the material aside (`hold-item`), or
+  empty: what was set aside goes down with each step, and the rest stays set aside until that row lets go. More
+  than was set aside goes through; an item kept by batch needs its batch. Undone, the goods go back where they
+  were, and back to the job.
+- **`make`** puts goods on the shelf with their batch, their date and what they cost, once; a cost of 0 is a price.
+  A second output with the same code joins its batch. Whoever waits for the item is served in the same save.
+- **`batch-state`** says of a batch that it is `clear`, `waiting` (for a check) or `blocked`, everywhere or in one
+  `place`. A batch that is not clear is on hand and not available: nothing picks it and no shop sells it. Work
+  already done with it goes through with the note `blocked`; Inventory's own pages refuse it, but for throwing it
+  away. What was set aside without naming a batch moves to other batches while they last; the youngest waits.
+
+Without an app, *Batch checks* and *Making entries* do the same by hand. Everybody in the stockroom may stop a
+batch; the stock manager lets it go. An item marked *Made here* is never put on a draft order: when it is low, the
+stock manager is told how much to make.
+
 ## The file that decides
 
 `dist/server.js` implements the `posting-rows@1` contract. It is one classic
