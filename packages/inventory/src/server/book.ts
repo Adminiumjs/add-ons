@@ -374,7 +374,7 @@ export class Book {
 
   /** What a stock point can give without touching what is set aside, or nothing to say (null) when nothing is. `own`: what is set aside for whoever takes. */
   beyondAside(point: Point, own = 0n): bigint | null {
-    const aside = (point.row === null ? 0n : readOr0(point.row['set_aside'], QTY)) - own;
+    const aside = (point.row === null ? 0n : readOr0(point.row['set_aside'], QTY) - readOr0(point.row['blocked_aside'], QTY)) - own;
     if (aside <= 0n) return null;
     // Stopped goods keep nobody's box full, and what is taken of them empties none.
     const taken = this.levelsOf(point).reduce((sum, level) => sum + (this.stopped(level) ? 0n : (this.took.get(level.key) ?? 0n)), 0n);

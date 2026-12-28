@@ -15,7 +15,7 @@
 
 import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
-import { type Book, inputKey, inputText, type Level, type Point, type Row, textOf, yes } from './book.ts';
+import { type Book, inputKey, inputText, type Level, type Point, type Row, same, textOf, yes } from './book.ts';
 import { pick } from './batches.ts';
 import { max, min, QTY, read, shown, text } from './decimal.ts';
 import { quantityOf, type Usage, usagesOf } from './expand.ts';
@@ -25,6 +25,19 @@ import { movePair } from './transfer.ts';
 /** The kinds of movement a line may ask for that take stock, and the two that put it back. */
 export const OUT_KINDS = ['sold', 'used', 'consumed', 'written_off'];
 const IN_KINDS: Record<string, string> = { put_back: 'returned', made: 'made' };
+
+/** What is set aside at a stock point for the very job that takes: of goods anybody could pick, and by the level it names. */
+export interface Own {
+  beside: bigint;
+  from: Map<string, bigint>;
+}
+export const nothing = (): Own => ({ beside: 0n, from: new Map() });
+/** Adds a hold's amount. What it named from a stopped batch keeps no room beside the rest: those goods are nobody's to pick. */
+export function addOwn(book: Book, own: Own, point: Point, levelId: unknown, amount: bigint): void {
+  const level = levelId === null || levelId === undefined ? undefined : book.levelsOf(point).find((one) => same(one.row?.['id'], levelId));
+  if (level === undefined || !book.stopped(level)) own.beside += amount;
+  if (level !== undefined) own.from.set(level.key, (own.from.get(level.key) ?? 0n) + amount);
+}
 
 /** Whether a short promise is stopped: the item's own word, else the settings' for who is asking. */
 function stops(book: Book, item: Row): boolean {
@@ -67,7 +80,7 @@ export interface Ask {
  * move. `own`: how much of what is set aside at the point is set aside for
  * this very row, and so is its to take.
  */
-export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { promise, own }: { promise: boolean; own: bigint }): void {
+export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { promise, own }: { promise: boolean; own: Own }): void {
   if (usage.amount <= 0n) return;
   const item = usage.item;
   const point = pointOf(book, line, item, usage.place);
@@ -115,8 +128,8 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
     book.note(line.line, 'blocked', nameOf(item));
   }
   // What is set aside for somebody else. Inventory's own screens leave it be; work already done elsewhere goes through, and a person is told.
-  const loose = book.beyondAside(point, own);
-  const beyond = loose === null || named === null ? loose : min(loose, max(0n, book.left(named) + own));
+  const loose = book.beyondAside(point, own.beside);
+  const beyond = loose === null || named === null ? loose : min(loose, max(0n, book.left(named) + (own.from.get(named.key) ?? 0n)));
   if (beyond !== null && usage.amount > beyond && ask.kind !== 'written_off' && !stopped) {
     if (ask.strict) {
       const name = nameOf(item);
@@ -237,7 +250,7 @@ export function use(book: Book, byItem: boolean): void {
     };
     for (const usage of usages) {
       if (phase === 'reserve') reserve(book, line, usage);
-      else take(book, line, usage, ask, { promise: origin === 'public' && held.length === 0, own: 0n });
+      else take(book, line, usage, ask, { promise: origin === 'public' && held.length === 0, own: nothing() });
     }
   }
 }

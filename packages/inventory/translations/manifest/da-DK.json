@@ -434,5 +434,6 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "{{record.to_order}} skal laves. Den laves her, så der er ikke lavet en ordrekladde.",
   "Making entry": "Fremstillingspost",
   "Making entries": "Fremstillingsposter",
-  "Booked in by an app": "Bogført af en app"
+  "Booked in by an app": "Bogført af en app",
+  "Set aside, stopped": "Lagt til side, spærret"
 }

@@ -23,7 +23,7 @@ import { type Hold, holdsOf, keep, MISSING, OPEN, serve } from './aside.ts';
 import { min, QTY, readOr0 } from './decimal.ts';
 import { quantityOf } from './expand.ts';
 import { pointOf } from './place.ts';
-import { OUT_KINDS, reverseMoves, take } from './use.ts';
+import { addOwn, nothing, OUT_KINDS, type Own, reverseMoves, take } from './use.ts';
 
 /** The open holds of the job a line names, for its item: those of this batch, then the loose, then the rest; goods that are here before those that are not. */
 function holdsFor(holds: readonly Hold[], item: Row, level: Level | null): Hold[] {
@@ -31,10 +31,10 @@ function holdsFor(holds: readonly Hold[], item: Row, level: Level | null): Hold[
   return holds.filter((hold) => OPEN.includes(hold.state) && same(hold.row['item_id'], item['id'])).sort((a, b) => rank(a) - rank(b) || a.id - b.id);
 }
 
-/** Takes an amount out of a job's holds; says how much of it was set aside at this very stock point. */
-function spend(holds: readonly Hold[], amount: bigint, point: Point | null): bigint {
+/** Takes an amount out of a job's holds; says what of it was set aside at this very stock point. */
+function spend(book: Book, holds: readonly Hold[], amount: bigint, point: Point | null): Own {
   let left = amount;
-  let here = 0n;
+  const here = nothing();
   for (const hold of holds) {
     const part = min(left, hold.qty);
     if (part <= 0n) continue;
@@ -49,7 +49,7 @@ function spend(holds: readonly Hold[], amount: bigint, point: Point | null): big
         hold.poLine = null;
         hold.expected = null;
       }
-    } else if (point !== null && same(hold.row['stock_point_id'], point.row?.['id'])) here += part;
+    } else if (point !== null && same(hold.row['stock_point_id'], point.row?.['id'])) addOwn(book, here, point, hold.row['level_id'], part);
   }
   return here;
 }
@@ -66,7 +66,7 @@ export function takeFor(book: Book): void {
       continue;
     }
     const point = pointOf(book, line, item, null);
-    const own = spend(holdsFor(holds, item, point === null || batch === null ? null : book.levelRead(point, batch)), amount, point);
+    const own = spend(book, holdsFor(holds, item, point === null || batch === null ? null : book.levelRead(point, batch)), amount, point);
     const kind = inputText(line, 'kind');
     take(
       book,
@@ -76,7 +76,8 @@ export function takeFor(book: Book): void {
       { promise: false, own },
     );
   }
-  keep(book, book.first(), holds);
+  // Refused, nothing is written: the holds stand as they were.
+  if (book.refusals.length === 0) keep(book, book.first(), holds);
 }
 
 /** Taken by mistake: the goods are back on their level, and back in the job's hold while the job is still open. */

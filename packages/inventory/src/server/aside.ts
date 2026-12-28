@@ -29,7 +29,7 @@ import { expired } from './batches.ts';
 import { max, min, QTY, readOr0, shown, text } from './decimal.ts';
 import { quantityOf } from './expand.ts';
 import { pointOf } from './place.ts';
-import { reverseMoves, take } from './use.ts';
+import { addOwn, nothing, reverseMoves, take } from './use.ts';
 
 /** The states a hold is still something in. */
 export const OPEN = ['held', 'waiting', 'ordered'];
@@ -253,10 +253,9 @@ export function reserveItem(book: Book): void {
  */
 export function useItem(book: Book): void {
   const own = ownHolds(book, holdsOf(book, 'open')).filter((hold) => OPEN.includes(hold.state));
-  const kept = new Map<string, bigint>();
+  const kept: { at: string; level: unknown; qty: bigint }[] = [];
   for (const hold of own) {
-    const at = String(hold.row['stock_point_id']);
-    if (hold.state === 'held') kept.set(at, (kept.get(at) ?? 0n) + hold.qty);
+    if (hold.state === 'held') kept.push({ at: String(hold.row['stock_point_id']), level: hold.row['level_id'], qty: hold.qty });
     hold.state = 'fulfilled';
   }
   keep(book, book.first(), own);
@@ -282,13 +281,15 @@ export function useItem(book: Book): void {
       }
       if (point !== null) book.promise(point, amount);
     }
+    const mine = nothing();
+    if (point !== null) for (const one of kept) if (same(one.at, point.row?.['id'])) addOwn(book, mine, point, one.level, one.qty);
     const kind = inputText(line, 'kind');
     take(
       book,
       line,
       { item, amount, action: 'use', place, to: null },
       { kind: kind !== null && TAKES.includes(kind) ? kind : 'used', batch: inputKey(line, 'batch'), strict: false, byItem: true, reason: null, note: null },
-      { promise: false, own: point?.row === null || point === null ? 0n : (kept.get(String(point.row['id'])) ?? 0n) },
+      { promise: false, own: mine },
     );
   }
 }

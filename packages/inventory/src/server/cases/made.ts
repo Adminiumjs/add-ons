@@ -39,6 +39,9 @@ const taken = (inputs: Record<string, string | number | boolean | null>, reads: 
 const shelf = (more: Row = {}, first: Row = {}) => ({ points: [jars('15.000', more)], levels: [at(6001, A, '5.000', first), at(6002, B, '10.000')] });
 const KEPT = { reserved: '3.000', available: '12.000', set_aside: '3.000' };
 
+/** Half of it stopped; one job named goods of the stopped batch, another none. */
+const HALF_STOPPED = { points: [jars('71.000', { reserved: '10.000', set_aside: '10.000', blocked: '39.000', blocked_aside: '4.000', available: '26.000' })], levels: [at(6001, A, '39.000', { held_back: true, set_aside: '4.000' }), at(6002, B, '32.000')] };
+
 // ── stopped ─────────────────────────────────────────────────────────────────
 const state = (to: string, reads: Record<string, Row[]>, inputs = {}) =>
   call({ action: 'batch-state', lines: [lineFor('L1', { batch: 601, state: to, ...inputs })], reads: { batch: [A], items: [MUSTARD], idle: [], open: [], ...reads } });
@@ -166,6 +169,21 @@ export const MADE_CASES: Case[] = [
     name: 'B5 · a sale takes the next batch, not the stopped one',
     input: call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 3, place: PLACE.back, kind: 'sold' })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...shelf({ blocked: '5.000', available: '10.000' }, { held_back: true }) } }),
     expect: { rows: [movement('L1', 6002, 'sold', '-3.000', '3.1000')] },
+  },
+  {
+    name: 'B5 · 71 on hand, 39 of them stopped, 4 of those kept for one job and 6 of the rest for another: 26 are sold',
+    input: call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 26, place: PLACE.back, strict: true, kind: 'sold' })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...HALF_STOPPED } }),
+    expect: { rows: [movement('L1', 6002, 'sold', '-26.000', '3.1000')] },
+  },
+  {
+    name: 'B5 · and not 27',
+    input: call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 27, place: PLACE.back, strict: true, kind: 'sold' })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...HALF_STOPPED } }),
+    expect: { rows: [], refusals: [{ line: 'L1', reason: 'out-of-stock', left: '26', item: MUSTARD.name }] },
+  },
+  {
+    name: 'B5 · the job whose own is stopped takes of the other batch: what the next job keeps is not there for it',
+    input: taken({ batch: 602, quantity: 27, strict: true }, { ...HALF_STOPPED, hold: [hold(31, 'held', '4.000', { level_id: 6001 })] }),
+    expect: { rows: [], refusals: [{ line: 'L1', reason: 'out-of-stock', left: '26', item: MUSTARD.name }] },
   },
   {
     name: 'B6 · carried to another place, stopped goods stay stopped',

@@ -2625,6 +2625,29 @@
             }
           },
           {
+            "ref": "blocked_aside",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "levels",
+                "via": "stock_point_id",
+                "sum": "blocked_aside"
+              }
+            },
+            "label": {
+              "en-US": "Set aside, stopped",
+              "de-DE": "Zurückgelegt, gesperrt",
+              "fr-FR": "Mis de côté, bloqué",
+              "da-DK": "Lagt til side, spærret",
+              "cs-CZ": "Odloženo stranou, zablokováno",
+              "ar-EG": "محجوز جانبًا، موقوف",
+              "zh-CN": "已留出、已停用",
+              "zh-TW": "已留出、已停用"
+            }
+          },
+          {
             "ref": "on_order",
             "type": "decimal",
             "scale": 3,
@@ -2708,18 +2731,28 @@
             "nullable": true,
             "rules": {
               "formula": {
-                "sub": [
+                "add": [
                   {
                     "sub": [
                       {
-                        "coalesce": [
-                          "on_hand",
-                          0
+                        "sub": [
+                          {
+                            "coalesce": [
+                              "on_hand",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "reserved",
+                              0
+                            ]
+                          }
                         ]
                       },
                       {
                         "coalesce": [
-                          "reserved",
+                          "blocked",
                           0
                         ]
                       }
@@ -2727,7 +2760,7 @@
                   },
                   {
                     "coalesce": [
-                      "blocked",
+                      "blocked_aside",
                       0
                     ]
                   }
@@ -3954,6 +3987,51 @@
               "ar-EG": "الكمية الموقوفة",
               "zh-CN": "停用数量",
               "zh-TW": "停用數量"
+            }
+          },
+          {
+            "ref": "blocked_aside",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "coalesce": [
+                      "blocked_qty",
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "held_back",
+                          true
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "set_aside",
+                          0
+                        ]
+                      },
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Set aside, stopped",
+              "de-DE": "Zurückgelegt, gesperrt",
+              "fr-FR": "Mis de côté, bloqué",
+              "da-DK": "Lagt til side, spærret",
+              "cs-CZ": "Odloženo stranou, zablokováno",
+              "ar-EG": "محجوز جانبًا، موقوف",
+              "zh-CN": "已留出、已停用",
+              "zh-TW": "已留出、已停用"
             }
           },
           {
