@@ -409,5 +409,14 @@
   "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.": "更新到此版本之前就已售完的批次会被标记一次，这样有过大量批次的物品仍可继续销售。不会更改任何数量。",
   "Every 15 minutes, for each batch sold out before the update": "每 15 分钟，对更新前已售完的每个批次",
   "Mark it as looked at": "标记为已检查",
-  "Looked at": "已检查"
+  "Looked at": "已检查",
+  "Batches with stock": "有库存的批次",
+  "Very many batches": "批次过多",
+  "Very many batches of one item: tell the stock manager": "同一物品批次过多：通知库存管理员",
+  "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.": "当同一物品有 800 个批次同时有库存（按每个存放地点计）时，通知库存管理员一次。超过 1,000 个后该物品将无法销售。",
+  "An item reaches 800 batches with stock": "物品达到 800 个有库存的批次",
+  "{{record.name}} has {{record.batches_here}} batches with stock": "{{record.name}}有 {{record.batches_here}} 个有库存的批次",
+  "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.": "超过 1,000 个后将无法销售。请通过盘点将少量余货清零，或改用新物品。",
+  "Wait an hour": "等待一小时",
+  "Still so many batches": "批次仍然过多"
 }

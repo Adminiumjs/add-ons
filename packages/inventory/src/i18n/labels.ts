@@ -135,6 +135,8 @@ export const COLUMNS: Readonly<Record<string, string>> = {
   'items.when_out': 'When there is none left',
   'items.allow_short': 'May go below zero',
   'items.supplier_cost': 'Supplier’s unit cost',
+  'items.batches_here': 'Batches with stock',
+  'items.many_batches': 'Very many batches',
   'items.receipt_id': 'Made by',
   'suppliers.email': 'Email',
   'suppliers.phone': 'Phone',

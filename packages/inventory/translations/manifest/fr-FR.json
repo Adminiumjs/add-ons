@@ -409,5 +409,14 @@
   "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.": "Les lots épuisés avant la mise à jour vers cette version sont marqués une fois, pour qu'un article qui en a eu un très grand nombre reste vendable. Aucune quantité ne change.",
   "Every 15 minutes, for each batch sold out before the update": "Toutes les 15 minutes, pour chaque lot épuisé avant la mise à jour",
   "Mark it as looked at": "Le marquer comme vérifié",
-  "Looked at": "Vérifié"
+  "Looked at": "Vérifié",
+  "Batches with stock": "Lots en stock",
+  "Very many batches": "Très nombreux lots",
+  "Very many batches of one item: tell the stock manager": "Très nombreux lots d’un article : prévenir le responsable du stock",
+  "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.": "Prévient une fois le responsable du stock quand 800 lots d’un article sont en stock en même temps, comptés par emplacement. Au-delà de 1 000, l’article ne peut plus être vendu.",
+  "An item reaches 800 batches with stock": "Un article atteint 800 lots en stock",
+  "{{record.name}} has {{record.batches_here}} batches with stock": "{{record.name}} a {{record.batches_here}} lots en stock",
+  "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.": "Au-delà de 1 000, il ne pourra plus être vendu. Ramenez les petits restes à zéro par un comptage, ou continuez avec un nouvel article.",
+  "Wait an hour": "Attendre une heure",
+  "Still so many batches": "Toujours autant de lots"
 }

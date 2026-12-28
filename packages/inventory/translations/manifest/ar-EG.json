@@ -409,5 +409,14 @@
   "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.": "تُوضع علامة مرة واحدة على التشغيلات التي نفدت قبل التحديث إلى هذا الإصدار، كي يستمر بيع الصنف الذي مرّ به عدد كبير جدًا منها. لا تتغير أي كمية.",
   "Every 15 minutes, for each batch sold out before the update": "كل 15 دقيقة، لكل تشغيلة نفدت قبل التحديث",
   "Mark it as looked at": "وضع علامة على أنها فُحصت",
-  "Looked at": "تم الفحص"
+  "Looked at": "تم الفحص",
+  "Batches with stock": "دفعات فيها مخزون",
+  "Very many batches": "دفعات كثيرة جدًا",
+  "Very many batches of one item: tell the stock manager": "دفعات كثيرة جدًا لصنف واحد: إبلاغ مسؤول المخزون",
+  "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.": "يُبلغ مسؤول المخزون مرة واحدة عندما تحتوي 800 دفعة من صنف واحد على مخزون في الوقت نفسه، محسوبة لكل مكان. فوق 1,000 لا يمكن بيع الصنف.",
+  "An item reaches 800 batches with stock": "يصل صنف إلى 800 دفعة فيها مخزون",
+  "{{record.name}} has {{record.batches_here}} batches with stock": "لدى {{record.name}} {{record.batches_here}} دفعة فيها مخزون",
+  "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.": "فوق 1,000 لن يمكن بيعه. اجعل البقايا الصغيرة صفرًا بالجرد، أو تابع بصنف جديد.",
+  "Wait an hour": "انتظر ساعة",
+  "Still so many batches": "ما زالت الدفعات كثيرة"
 }

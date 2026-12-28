@@ -61,7 +61,7 @@ const recordTable = (rule: Rule) => rule.trigger.table ?? rule.trigger.forEach?.
 const SENDS = { kind: 'record.update', values: { status: 'sent', sent_how: 'email' } };
 
 describe('the rules the add-on ships', () => {
-  it('are seven, and only the five that email nobody are on from the start', () => {
+  it('are eight, and only the six that email nobody are on from the start', () => {
     expect(rules.map((rule) => [rule.key, rule.enabled])).toEqual([
       ['low-stock', true],
       ['somebody-waits', true],
@@ -70,6 +70,7 @@ describe('the rules the add-on ships', () => {
       ['send-when-drafted', false],
       ['expiring-soon', true],
       ['sold-out-batches', true],
+      ['many-batches', true],
     ]);
     // What a rule switched on by default may do: tell a role, make a request, and mark a batch as looked at. Never send an order.
     for (const rule of rules.filter((one) => one.enabled && one.key !== 'sold-out-batches')) {
@@ -205,6 +206,18 @@ describe('sending a draft order by itself', () => {
     const toSent = moves.map((move) => (typeof move === 'string' ? { to: move } : move)).find((move) => move.to === 'sent');
     expect(toSent).toBeDefined();
     expect(toSent?.roles).toBeUndefined();
+  });
+});
+
+describe('very many batches of one item', () => {
+  it('tells once, at 800 of the 1,000 a sale can read, when it is still so an hour later', () => {
+    const rule = ruleOf('many-batches');
+    expect(rule.trigger).toEqual({ kind: 'record', event: 'updated', table: 'items', changedColumn: 'many_batches', when: [{ left: { field: 'many_batches' }, op: 'is', right: 1 }] });
+    // The hour is for a shop just updated, whose sold-out batches are still being marked.
+    expect(rule.graph.nodes.map((node) => node.action?.kind ?? node.kind)).toEqual(['trigger', 'wait', 'condition', 'notification']);
+    const [here, many] = ['batches_here', 'many_batches'].map((ref) => columnsOf('items').find((column) => column.ref === ref)?.rules);
+    expect(here).toEqual({ rollup: { from: 'levels', via: 'item_id', sum: 'in_use', where: { column: 'in_use', eq: 1 } } });
+    expect(many).toMatchObject({ formula: { if: [{ gte: ['batches_here', 800] }, 1, 0] }, announce: true });
   });
 });
 

@@ -992,6 +992,93 @@
             }
           },
           {
+            "ref": "batches_here",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "levels",
+                "via": "item_id",
+                "sum": "in_use",
+                "where": {
+                  "column": "in_use",
+                  "eq": 1
+                }
+              }
+            },
+            "label": {
+              "en-US": "Batches with stock",
+              "de-DE": "Chargen mit Bestand",
+              "fr-FR": "Lots en stock",
+              "da-DK": "Partier på lager",
+              "cs-CZ": "Šarže se zásobou",
+              "ar-EG": "دفعات فيها مخزون",
+              "zh-CN": "有库存的批次",
+              "zh-TW": "有庫存的批次"
+            }
+          },
+          {
+            "ref": "many_batches",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gte": [
+                      "batches_here",
+                      800
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              },
+              "announce": true,
+              "options": {
+                "values": [
+                  {
+                    "value": "0",
+                    "label": {
+                      "en-US": "No",
+                      "de-DE": "Nein",
+                      "fr-FR": "Non",
+                      "da-DK": "Nej",
+                      "cs-CZ": "Ne",
+                      "ar-EG": "لا",
+                      "zh-CN": "否",
+                      "zh-TW": "否"
+                    }
+                  },
+                  {
+                    "value": "1",
+                    "label": {
+                      "en-US": "Yes",
+                      "de-DE": "Ja",
+                      "fr-FR": "Oui",
+                      "da-DK": "Ja",
+                      "cs-CZ": "Ano",
+                      "ar-EG": "نعم",
+                      "zh-CN": "是",
+                      "zh-TW": "是"
+                    },
+                    "tone": "warn"
+                  }
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Very many batches",
+              "de-DE": "Sehr viele Chargen",
+              "fr-FR": "Très nombreux lots",
+              "da-DK": "Meget mange partier",
+              "cs-CZ": "Velmi mnoho šarží",
+              "ar-EG": "دفعات كثيرة جدًا",
+              "zh-CN": "批次过多",
+              "zh-TW": "批次過多"
+            }
+          },
+          {
             "ref": "receipt_id",
             "type": "fk",
             "references": "postings",
@@ -3746,6 +3833,10 @@
         "indexes": [
           [
             "item_id"
+          ],
+          [
+            "item_id",
+            "in_use"
           ]
         ]
       },
@@ -16656,6 +16747,143 @@
               "kind": "record.update",
               "values": {
                 "looked_at": "true"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "many-batches",
+      "name": {
+        "en-US": "Very many batches of one item: tell the stock manager",
+        "de-DE": "Sehr viele Chargen eines Artikels: Lagerleitung informieren",
+        "fr-FR": "Très nombreux lots d’un article : prévenir le responsable du stock",
+        "da-DK": "Meget mange partier af én vare: giv lageransvarlig besked",
+        "cs-CZ": "Velmi mnoho šarží jedné položky: upozornit správce skladu",
+        "ar-EG": "دفعات كثيرة جدًا لصنف واحد: إبلاغ مسؤول المخزون",
+        "zh-CN": "同一物品批次过多：通知库存管理员",
+        "zh-TW": "同一品項批次過多：通知庫存管理員"
+      },
+      "description": {
+        "en-US": "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.",
+        "de-DE": "Informiert die Lagerleitung einmal, wenn 800 Chargen eines Artikels gleichzeitig Bestand haben, je Lagerort gezählt. Über 1.000 kann der Artikel nicht mehr verkauft werden.",
+        "fr-FR": "Prévient une fois le responsable du stock quand 800 lots d’un article sont en stock en même temps, comptés par emplacement. Au-delà de 1 000, l’article ne peut plus être vendu.",
+        "da-DK": "Giver lageransvarlig besked én gang, når 800 partier af én vare er på lager samtidig, talt pr. sted. Over 1.000 kan varen ikke sælges.",
+        "cs-CZ": "Jednou upozorní správce skladu, když má zásobu 800 šarží jedné položky najednou, počítáno na každém místě. Nad 1 000 už položku nelze prodat.",
+        "ar-EG": "يُبلغ مسؤول المخزون مرة واحدة عندما تحتوي 800 دفعة من صنف واحد على مخزون في الوقت نفسه، محسوبة لكل مكان. فوق 1,000 لا يمكن بيع الصنف.",
+        "zh-CN": "当同一物品有 800 个批次同时有库存（按每个存放地点计）时，通知库存管理员一次。超过 1,000 个后该物品将无法销售。",
+        "zh-TW": "當同一品項有 800 個批次同時有庫存（按每個存放地點計）時，通知庫存管理員一次。超過 1,000 個後該品項將無法銷售。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "updated",
+        "table": "items",
+        "changedColumn": "many_batches",
+        "when": [
+          {
+            "left": {
+              "field": "many_batches"
+            },
+            "op": "is",
+            "right": 1
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "An item reaches 800 batches with stock",
+              "de-DE": "Ein Artikel erreicht 800 Chargen mit Bestand",
+              "fr-FR": "Un article atteint 800 lots en stock",
+              "da-DK": "En vare når 800 partier på lager",
+              "cs-CZ": "Položka dosáhne 800 šarží se zásobou",
+              "ar-EG": "يصل صنف إلى 800 دفعة فيها مخزون",
+              "zh-CN": "物品达到 800 个有库存的批次",
+              "zh-TW": "品項達到 800 個有庫存的批次"
+            }
+          },
+          {
+            "id": "wait",
+            "kind": "wait",
+            "title": {
+              "en-US": "Wait an hour",
+              "de-DE": "Eine Stunde warten",
+              "fr-FR": "Attendre une heure",
+              "da-DK": "Vent en time",
+              "cs-CZ": "Počkat hodinu",
+              "ar-EG": "انتظر ساعة",
+              "zh-CN": "等待一小时",
+              "zh-TW": "等待一小時"
+            },
+            "amount": 60,
+            "unit": "minutes"
+          },
+          {
+            "id": "still",
+            "kind": "condition",
+            "title": {
+              "en-US": "Still so many batches",
+              "de-DE": "Immer noch so viele Chargen",
+              "fr-FR": "Toujours autant de lots",
+              "da-DK": "Stadig så mange partier",
+              "cs-CZ": "Stále tolik šarží",
+              "ar-EG": "ما زالت الدفعات كثيرة",
+              "zh-CN": "批次仍然过多",
+              "zh-TW": "批次仍然過多"
+            },
+            "condition": {
+              "left": {
+                "field": "many_batches"
+              },
+              "op": "is",
+              "right": 1
+            }
+          },
+          {
+            "id": "tell",
+            "kind": "action",
+            "title": {
+              "en-US": "Tell the stock manager",
+              "de-DE": "Lagerleitung informieren",
+              "fr-FR": "Prévenir le responsable du stock",
+              "da-DK": "Giv lageransvarlig besked",
+              "cs-CZ": "Upozornit správce skladu",
+              "ar-EG": "إبلاغ مسؤول المخزون",
+              "zh-CN": "通知库存管理员",
+              "zh-TW": "通知庫存管理員"
+            },
+            "action": {
+              "kind": "notification",
+              "to": {
+                "roles": [
+                  "manager"
+                ]
+              },
+              "title": {
+                "en-US": "{{record.name}} has {{record.batches_here}} batches with stock",
+                "de-DE": "{{record.name}} hat {{record.batches_here}} Chargen mit Bestand",
+                "fr-FR": "{{record.name}} a {{record.batches_here}} lots en stock",
+                "da-DK": "{{record.name}} har {{record.batches_here}} partier på lager",
+                "cs-CZ": "{{record.name}} má {{record.batches_here}} šarží se zásobou",
+                "ar-EG": "لدى {{record.name}} {{record.batches_here}} دفعة فيها مخزون",
+                "zh-CN": "{{record.name}}有 {{record.batches_here}} 个有库存的批次",
+                "zh-TW": "{{record.name}}有 {{record.batches_here}} 個有庫存的批次"
+              },
+              "body": {
+                "en-US": "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.",
+                "de-DE": "Über 1.000 kann er nicht mehr verkauft werden. Zählen Sie kleine Reste auf null, oder führen Sie einen neuen Artikel weiter.",
+                "fr-FR": "Au-delà de 1 000, il ne pourra plus être vendu. Ramenez les petits restes à zéro par un comptage, ou continuez avec un nouvel article.",
+                "da-DK": "Over 1.000 kan den ikke længere sælges. Tæl små rester ned til nul, eller fortsæt med en ny vare.",
+                "cs-CZ": "Nad 1 000 už ji nepůjde prodat. Malé zbytky snižte inventurou na nulu, nebo pokračujte s novou položkou.",
+                "ar-EG": "فوق 1,000 لن يمكن بيعه. اجعل البقايا الصغيرة صفرًا بالجرد، أو تابع بصنف جديد.",
+                "zh-CN": "超过 1,000 个后将无法销售。请通过盘点将少量余货清零，或改用新物品。",
+                "zh-TW": "超過 1,000 個後將無法銷售。請透過盤點將少量餘貨歸零，或改用新品項。"
               }
             }
           }
