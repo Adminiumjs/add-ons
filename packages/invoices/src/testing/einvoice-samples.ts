@@ -1,0 +1,142 @@
+/**
+ * Invoices an e-invoice is made of, one for each way an invoice can be: the
+ * tests read them, and so do the official checkers (`scripts/check-einvoices.sh`).
+ * Everybody in them is made up.
+ */
+import type { DocumentSubject, RenderInput } from '@adminium/add-on-host/contracts';
+
+type Fields = Record<string, unknown>;
+
+export const SELLER: Readonly<Record<string, unknown>> = {
+  business_name: 'Studio Nordlicht',
+  business_lines: ['Hafenstraße 12', '20457 Hamburg'],
+  tax_name: 'USt.',
+  tax_number: '48/123/45678',
+  payment_instructions: 'Bitte überweisen Sie den Betrag ohne Abzug.',
+  footer: 'Vielen Dank für Ihren Auftrag.',
+  seller_street: 'Hafenstraße 12',
+  seller_postcode: '20457',
+  seller_city: 'Hamburg',
+  seller_country: 'DE',
+  vat_id: 'DE123456788',
+  iban: 'DE89 3704 0044 0532 0130 00',
+  bic: 'COBADEFFXXX',
+  account_holder: 'Studio Nordlicht',
+  contact_name: 'Jule Brandt',
+  contact_phone: '+49 40 555 0100',
+  contact_email: 'rechnung@nordlicht.example',
+  einvoices_from: '2027-01-01',
+};
+
+export function subject(fields: Fields = {}, collections: Record<string, Fields[]> = {}, over: Partial<DocumentSubject> = {}): DocumentSubject {
+  return {
+    now: { iso: '2027-01-12T09:15:00.000Z', timezone: 'Europe/Berlin' },
+    locale: 'de-DE',
+    currency: 'EUR',
+    business: { name: 'Studio Nordlicht', lines: ['Hafenstraße 12', '20457 Hamburg'] },
+    entity: null,
+    number: 'INV-0042',
+    fields: {
+      customerName: 'Bäckerei Löwe & Söhne GmbH',
+      customerContact: 'Amara Okafor',
+      customerEmail: 'buchhaltung@loewe.example',
+      customerLines: ['Mühlenweg 3'],
+      customerPostcode: '50667',
+      customerCity: 'Köln',
+      customerCountry: 'DE',
+      customerPrivate: false,
+      customerVatId: null,
+      customerTaxNumber: null,
+      title: 'Neuer Auftritt, erste Stufe',
+      issuedAt: '2027-01-12',
+      dueAt: '2027-01-26',
+      serviceFrom: '2026-12-01',
+      serviceTo: '2026-12-31',
+      terms: 'net14',
+      currency: 'EUR',
+      taxName: 'USt.',
+      taxRate: 1900,
+      subtotal: 109_900,
+      tax: 20_881,
+      total: 130_781,
+      paid: 0,
+      balance: 130_781,
+      status: 'sent',
+      ...fields,
+    },
+    collections: {
+      items: [
+        { desc: 'Markenstrategie', qty: 1, rate: 60_000, discountKind: 'amount', discount: 0, amount: 60_000 },
+        { desc: 'Logo und Schriften', qty: 2, rate: 25_000, discountKind: 'amount', discount: 1, amount: 49_900 },
+      ],
+      payments: [],
+      ...collections,
+    },
+    ...over,
+  };
+}
+
+export function ask(one: DocumentSubject, over: Partial<RenderInput> = {}, settings: Fields = {}): RenderInput {
+  return { kind: 'invoice', subject: one, formats: ['html', 'pdf'], paper: 'a4', settings: { ...SELLER, ...settings }, original: { others: [] }, ...over };
+}
+
+const CANCELS: Fields = { number: undefined, status: undefined, dueAt: undefined, terms: undefined, paid: undefined, balance: undefined, references: 'INV-0042', referenceDate: '2027-01-12', issuedAt: '2027-01-20' };
+const cancelled = (fields: Fields = {}): DocumentSubject => subject({ ...CANCELS, ...fields }, {}, { number: '7', now: { iso: '2027-01-20T09:15:00.000Z', timezone: 'Europe/Berlin' } });
+const OF_AN_EINVOICE = { others: [{ kind: 'invoice', format: 'zugferd', profile: 'en16931', number: 'INV-0042' }] };
+
+const vat3 = (note: string, lines: Fields[], figures: Fields): DocumentSubject => subject({ taxRate: null, taxNote: note === '' ? null : note, ...figures }, { items: lines });
+
+/** Every one is complete: it becomes an e-invoice, and the checkers have to pass it. */
+export const COMPLETE: Readonly<Record<string, RenderInput>> = {
+  usual: ask(subject()),
+  english: ask(subject({}, {}, { locale: 'en-US' })),
+  czech: ask(subject({ customerName: 'Pekárna Žižkov Příbram s.r.o.' }, {}, { locale: 'cs-CZ' })),
+  'one-day': ask(subject({ serviceFrom: '2026-12-10', serviceTo: '2026-12-10' })),
+  'days-on-lines': ask(
+    subject(
+      { serviceFrom: null, serviceTo: null },
+      { items: [ { desc: 'Beratung', qty: 6, rate: 10_000, amount: 60_000, date: '2026-12-03' }, { desc: 'Workshop', qty: 1, rate: 49_900, amount: 49_900, date: '2026-12-10', options: ['Raum', 'Getränke & Imbiss'] } ] },
+    ),
+  ),
+  'two-rates': ask(
+    vat3(
+      '',
+      [ { desc: 'Gestaltung', qty: 3, rate: 3333, amount: 9999, taxRate: 1900, tax: 1900 }, { desc: 'Buch', qty: 7, rate: 1999, amount: 13_993, taxRate: 700, tax: 980 }, { desc: 'Druck', qty: 1.25, rate: 8001, amount: 10_001, taxRate: 1900, tax: 1900 } ],
+      { subtotal: 33_993, tax: 4780, total: 38_773 },
+    ),
+  ),
+  'part-exempt': ask(
+    vat3(
+      '',
+      [ { desc: 'Gestaltung', qty: 1, rate: 40_000, amount: 40_000, taxRate: 1900, tax: 7600 }, { desc: 'Kurs', qty: 1, rate: 10_000, amount: 10_000, taxRate: 0, tax: 0, exemptReason: 'Steuerfrei nach § 4 Nr. 21 UStG' } ],
+      { subtotal: 50_000, tax: 7600, total: 57_600 },
+    ),
+  ),
+  'reverse-charge': ask(
+    subject({ customerName: 'Atelier Lumière SARL', customerLines: ['5 rue des Lilas'], customerPostcode: '75011', customerCity: 'Paris', customerCountry: 'FR', customerVatId: 'FR 40 303 265 045', taxNote: 'reverse-charge', taxNoteText: '§ 13b UStG', taxRate: 0, tax: 0, total: 109_900 }, {}, { locale: 'fr-FR' }),
+  ),
+  exempt: ask(subject({ taxNote: 'exempt', taxNoteText: '§ 4 Nr. 21 UStG', taxRate: 0, tax: 0, total: 109_900 })),
+  'small-business': ask(subject({ taxRate: 0, tax: 0, total: 109_900 }), {}, { small_business: true, vat_id: '' }),
+  'less-than-nothing-on-a-line': ask(
+    subject({ subtotal: 50_000, tax: 9500, total: 59_500 }, { items: [ { desc: 'Gestaltung', qty: 1, rate: 60_000, amount: 60_000 }, { desc: 'Anzahlung', qty: 1, rate: -10_000, amount: -10_000 } ] }),
+  ),
+  'share-of-a-quote': ask(subject({ subtotal: 120_000, tax: 22_800, total: 142_800 }, { items: [{ desc: 'Angebot QUO-0007, Beginn', qty: 1, rate: 240_000, share: 50, amount: 120_000 }] })),
+  'no-iban': ask(subject(), {}, { iban: '', bic: '' }),
+  'on-receipt': ask(subject({ dueAt: null, terms: 'on-receipt' })),
+  'nothing-optional': ask(subject({ customerContact: null, customerEmail: null, title: null }), {}, { contact_name: '', contact_phone: '', contact_email: '', vat_id: '', iban: '', bic: '', account_holder: '' }),
+  units: ask(
+    subject(
+      { subtotal: 34_150, tax: 6489, total: 40_639 },
+      { items: [ { desc: 'Beratung', qty: 2.5, unit: 'Std.', rate: 10_000, amount: 25_000 }, { desc: 'Hafermilch', qty: 12, unit: 'l', rate: 250, amount: 3000 }, { desc: 'Boden schleifen', qty: 4, unit: 'm²', rate: 1500, amount: 6000 }, { desc: 'Anfahrt', qty: 1, rate: 150, amount: 150 } ] },
+    ),
+  ),
+  yen: ask(subject({ currency: 'JPY', subtotal: 110_000, tax: 20_900, total: 130_900 }, { items: [{ desc: 'Gestaltung', qty: 3, rate: 40_000, discountKind: 'percent', discount: 8.333, amount: 110_000 }] })),
+  'letters-xml-has-a-word-for': ask(subject({ customerName: 'A < B & "C" > D', title: 'Zeile 1\nZeile 2' })),
+  'four-address-lines': ask(subject({ customerLines: ['Haus 4', 'Hof 2', 'Mühlenweg 3', '3. Etage'] })),
+  'a-hundred-lines': ask(
+    subject({ subtotal: 1_000_000, tax: 190_000, total: 1_190_000 }, { items: Array.from({ length: 100 }, (_, at) => ({ desc: `Leistung ${String(at + 1)} mit einer Beschreibung, die über mehr als eine Zeile geht, damit der Umbruch vorkommt`, qty: 1, rate: 10_000, amount: 10_000 })) }),
+  ),
+  cancellation: ask(cancelled(), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'cancellation-reverse-charge': ask(cancelled({ customerCountry: 'AT', customerVatId: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien', taxNote: 'reverse-charge', taxRate: 0, tax: 0, total: 109_900 }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'pays-tax-on-a-cent': ask(subject({ subtotal: 30_001, tax: 5700, total: 35_701 }, { items: [{ desc: 'Gestaltung', qty: 1, rate: 30_001, amount: 30_001 }] })),
+};

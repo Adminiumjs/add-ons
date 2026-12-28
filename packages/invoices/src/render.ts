@@ -21,7 +21,7 @@
 import type { DocumentError, RenderedDocument } from '@adminium/add-on-host/contracts';
 
 import { MissingSlotError, subjectFromHost } from './host/subjectFromHost.ts';
-import { renderSync } from './server.ts';
+import { renderSync } from './draw.ts';
 import { settingsFrom, type InvoiceSettings } from './settings.ts';
 
 export interface RenderRequest {
@@ -65,7 +65,7 @@ function settingValues(settings: InvoiceSettings): Readonly<Record<string, unkno
  * SYNCHRONOUS on purpose, where the contract's `render` is async: a button in
  * a page has nothing to await, and a promise here would make every fill wire
  * up a loading state for work that takes a millisecond. The provider's own
- * `render` is synchronous inside and only wraps its result — see `server.ts`.
+ * `render` is synchronous inside and only wraps its result — see `draw.ts`.
  */
 export function renderDocument(
   request: RenderRequest,
@@ -108,7 +108,7 @@ export function renderDocument(
    * promise, and a click handler cannot await one and still hand bytes to a
    * download in the same gesture — an earlier draft of this file called
    * `.then()` and returned the placeholder it had initialised, every time.
-   * The provider's own work is synchronous; `server.ts` exports it under this
+   * The provider's own work is synchronous; `draw.ts` exports it under this
    * name so both entry points run the same code rather than two that agree
    * today.
    */

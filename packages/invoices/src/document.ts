@@ -25,7 +25,7 @@
  * parts this release understands rather than refusing the lot.
  *
  * A body this provider CANNOT make sense of at all is still a typed refusal —
- * `INVALID_SUBJECT` from `server.ts` — but that is reserved for a body that is
+ * `INVALID_SUBJECT` from `draw.ts` — but that is reserved for a body that is
  * not an object, not for one with a field this release has not heard of.
  */
 

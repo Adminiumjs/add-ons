@@ -134,5 +134,12 @@
   "render.why": "Årsag",
   "render.selfBilledTitle": "Selvfaktura",
   "render.selfBilledMention": "Selvfakturering: udstedt af kunden på leverandørens vegne, som aftalt.",
-  "render.issuedFor": "Udstedt til"
+  "render.issuedFor": "Udstedt til",
+  "render.vatId": "Momsnummer {number}",
+  "render.smallBusinessMention": "Der opkræves ikke moms: fritaget som lille virksomhed efter § 19 UStG.",
+  "render.copyAsOf": "Kopi, pr.",
+  "render.kindCancellation": "Annulleringsfaktura",
+  "render.cancels": "Annullerer faktura {number}.",
+  "render.cancelsOf": "Annullerer faktura {number} af {date}.",
+  "render.nothingToPay": "Der er intet at betale."
 }

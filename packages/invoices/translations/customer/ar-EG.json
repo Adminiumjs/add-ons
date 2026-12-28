@@ -134,5 +134,12 @@
   "render.why": "السبب",
   "render.selfBilledTitle": "كشف فاتورة ذاتية",
   "render.selfBilledMention": "فاتورة ذاتية: أصدرها العميل نيابةً عن المورّد كما اتُّفق.",
-  "render.issuedFor": "صادر لصالح"
+  "render.issuedFor": "صادر لصالح",
+  "render.vatId": "رقم ضريبة القيمة المضافة {number}",
+  "render.smallBusinessMention": "لا تُحتسب ضريبة القيمة المضافة: إعفاء المنشآت الصغيرة وفق § 19 UStG.",
+  "render.copyAsOf": "نسخة، حتى",
+  "render.kindCancellation": "فاتورة إلغاء",
+  "render.cancels": "تلغي الفاتورة {number}.",
+  "render.cancelsOf": "تلغي الفاتورة {number} بتاريخ {date}.",
+  "render.nothingToPay": "لا يوجد ما يُدفع."
 }

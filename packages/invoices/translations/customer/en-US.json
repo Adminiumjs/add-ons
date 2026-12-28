@@ -134,5 +134,12 @@
   "render.why": "Why",
   "render.selfBilledTitle": "Self-billed statement",
   "render.selfBilledMention": "Self-billed: issued by the customer on the supplier’s behalf, as agreed.",
-  "render.issuedFor": "Issued for"
+  "render.issuedFor": "Issued for",
+  "render.vatId": "VAT ID {number}",
+  "render.smallBusinessMention": "No VAT is charged: exempt as a small business under § 19 UStG.",
+  "render.copyAsOf": "Copy, as of",
+  "render.kindCancellation": "Cancellation invoice",
+  "render.cancels": "Cancels invoice {number}.",
+  "render.cancelsOf": "Cancels invoice {number} of {date}.",
+  "render.nothingToPay": "There is nothing to pay."
 }

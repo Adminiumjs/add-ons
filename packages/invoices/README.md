@@ -231,6 +231,23 @@ has arrived.
 onto the outline's slot ids at the mount site, and this add-on validates that
 mapping — see `subjectFromHost.ts`, which carries the argument at length.
 
+## E-invoices
+
+Businesses in Germany have to send each other e-invoices. Turned on in the
+settings, the PDF of an invoice also carries the invoice as data, in the open
+format ZUGFeRD 2 / Factur-X, profile EN 16931: a person reads it as before, an
+accounting tool reads the data. It is an archive file (PDF/A-3) with its fonts
+inside.
+
+- It begins the day after it is turned on. Adminium then keeps ONE original of
+  every invoice issued, the very file the customer got; a payment or a
+  cancellation shows on a copy.
+- Something missing that the law asks for holds the invoice back, and the
+  reason is said in the reader's language. Nothing is guessed: not a postcode
+  out of an address line, not a unit, not why no tax is charged.
+- The app has to be ready for it: it says so by mapping the customer's country.
+- `scripts/check-einvoices.sh` holds the samples against the official checkers.
+
 ## Settings
 
 The letterhead (name, address lines, image, tax name and number), how your
@@ -245,10 +262,12 @@ a document already made.
 The document's chrome is written in all eight compiled locales (`words.ts`), and
 figures are written the way the document's language writes them, with the
 currency's own sign. PDF is drawn in the base-14 fonts, which cover Latin
-scripts; a document in a language they cannot draw — Arabic, both Chinese
+scripts; an e-invoice brings its own fonts, with the same letters. A document in
+a language they cannot draw — Arabic, both Chinese
 scripts — gets the print copy, right to left where the language runs that way,
 with the note "For this language, use Print and choose Save as PDF."
 
 ## Licence
 
-MIT.
+MIT. The fonts inside an e-invoice are a cut version of Liberation Sans under the
+SIL Open Font License 1.1: see `LICENSE-FONTS.txt`.

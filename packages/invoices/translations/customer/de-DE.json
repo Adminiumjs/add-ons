@@ -134,5 +134,12 @@
   "render.why": "Grund",
   "render.selfBilledTitle": "Gutschrift",
   "render.selfBilledMention": "Gutschrift: vom Leistungsempfänger im Namen des Leistenden ausgestellt, wie vereinbart.",
-  "render.issuedFor": "Ausgestellt für"
+  "render.issuedFor": "Ausgestellt für",
+  "render.vatId": "USt-IdNr. {number}",
+  "render.smallBusinessMention": "Kein Ausweis von Umsatzsteuer: steuerfrei für Kleinunternehmer nach § 19 UStG.",
+  "render.copyAsOf": "Kopie, Stand",
+  "render.kindCancellation": "Stornorechnung",
+  "render.cancels": "Storniert die Rechnung {number}.",
+  "render.cancelsOf": "Storniert die Rechnung {number} vom {date}.",
+  "render.nothingToPay": "Es ist nichts zu zahlen."
 }

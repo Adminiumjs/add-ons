@@ -216,6 +216,17 @@ export interface LayoutWords {
   readonly item: string;
   readonly variant: string;
   readonly sku: string;
+  /** A VAT ID, on the letterhead and under the customer. */
+  readonly vatId: string;
+  /** What the law asks a small business to say on an invoice without tax. */
+  readonly smallBusinessMention: string;
+  /** Beside the day, on a document drawn again although its original is kept. */
+  readonly copyAsOf: string;
+  /** The document that cancels a whole invoice: its name, and what it says of the invoice. */
+  readonly kindCancellation: string;
+  readonly cancels: string;
+  readonly cancelsOf: string;
+  readonly nothingToPay: string;
 }
 
 /**

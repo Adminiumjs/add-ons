@@ -152,6 +152,14 @@ export const ALLOWED_TOKENS: readonly string[] = [
    * datum, not copy: what a reader sees is the authored text of the block.
    */
   'approved',
+  /**
+   * `BillingSpecifiedPeriod` and `ModDate` — two names out of standards. The
+   * first is an element of the e-invoice's XML (UN/CEFACT CII), the second the
+   * key a PDF keeps an attachment's date under, written `/ModDate`. A reader
+   * compares both letter by letter; neither is copy.
+   */
+  'billingspecifiedperiod',
+  'moddate',
 ];
 
 const ALLOWED = new Set(ALLOWED_TOKENS.map((word) => word.toLowerCase()));

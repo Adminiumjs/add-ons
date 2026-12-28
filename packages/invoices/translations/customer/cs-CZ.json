@@ -134,5 +134,12 @@
   "render.why": "Důvod",
   "render.selfBilledTitle": "Doklad vystavený zákazníkem",
   "render.selfBilledMention": "Vystaveno zákazníkem jménem dodavatele, jak bylo dohodnuto.",
-  "render.issuedFor": "Vystaveno komu"
+  "render.issuedFor": "Vystaveno komu",
+  "render.vatId": "DIČ {number}",
+  "render.smallBusinessMention": "DPH se neúčtuje: osvobozeno, malý podnik podle § 19 UStG.",
+  "render.copyAsOf": "Kopie, stav k",
+  "render.kindCancellation": "Storno faktury",
+  "render.cancels": "Ruší fakturu {number}.",
+  "render.cancelsOf": "Ruší fakturu {number} ze dne {date}.",
+  "render.nothingToPay": "Není co platit."
 }

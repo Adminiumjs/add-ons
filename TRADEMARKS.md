@@ -614,7 +614,7 @@ reason, and it is checked the same way.
 
 **The font is a standard too, and is the one place a supplier could have
 appeared.** `Helvetica` is one of the fourteen base fonts named in the PDF
-specification itself — which is precisely why no font file ships here and why
+specification itself — which is precisely why an ordinary PDF needs no font file and why
 the metrics table can be a table of numbers rather than a licence. The name is
 used to say which metrics those numbers are, in the way one names a standard.
 
@@ -623,6 +623,14 @@ holds an image the operator supplies, and nothing in this package knows or asks
 what is in it. No processor, no card scheme and no bank appears in any of the
 eight locale bundles, in the outline labels Studio renders, or in the document
 chrome that is printed on the page.
+
+**An e-invoice names two formats and no maker.** `ZUGFeRD` and `Factur-X` are
+the names of one published way to put an invoice's data inside its PDF, written
+here for exactly that: which format the file follows. The add-on claims no
+certificate and no endorsement by the bodies that publish it. The letters in
+such a file are a cut version of a font under the SIL Open Font License, renamed
+as that licence asks; its text travels with the package
+(`packages/invoices/LICENSE-FONTS.txt`).
 
 ## Not affiliated, and there is nobody to be unaffiliated with
 

@@ -42,11 +42,12 @@
 
 import type { DocumentError, DocumentSubject, OutlineSlot } from '@adminium/add-on-host/contracts';
 
+import { namesAnIban } from './einvoice/codes.ts';
 import { describe, isPurchaseOrder, PACKING_SLIP, SIGNED_COPY_CHECKS } from './kinds.ts';
 import type { InvoiceBody, LineItem } from './document.ts';
 import { emptyBody, normalizeInvoiceBody } from './document.ts';
 import { currencyDigits, dayIn, isCurrencyCode, minorToDecimal } from './render/format.ts';
-import { settingsFrom, type InvoiceSettings } from './settings.ts';
+import { settingsFrom, type InvoiceSettings, type SellerSettings } from './settings.ts';
 
 /**
  * An integer number of minor units → the exact decimal text the money law
@@ -327,6 +328,8 @@ export interface StoredLine {
   readonly date: string;
   /** The names printed under the line, in order. */
   readonly options: readonly string[];
+  /** What the quantity counts, as the app wrote it; `''` when the line has none. */
+  readonly unit: string;
   /** `invoice@3`: the line's own tax rate in basis points, `null` when the line maps none. */
   readonly taxRate: number | null;
   /** `invoice@3`: the tax Adminium stored for the line. */
@@ -485,6 +488,8 @@ export interface Letterhead {
   readonly taxNumber: string;
   readonly paymentInstructions: string;
   readonly footer: string;
+  /** The VAT ID, when the settings keep one beside the tax number. */
+  readonly vatId: string;
 }
 
 /**
@@ -500,6 +505,10 @@ export interface SubjectFacts {
   readonly today: string;
   readonly letterhead: Letterhead;
   readonly showPaymentLedger: boolean;
+  /** The business charges no tax because it is a small one: an invoice without tax then says so. */
+  readonly smallBusiness: boolean;
+  /** The business's own country, two capital letters, or `''` when the settings keep none. */
+  readonly sellerCountry: string;
   readonly title: string;
   readonly customerContact: string;
   readonly customerTaxNumber: string;
@@ -551,6 +560,23 @@ export interface SubjectFacts {
   readonly reference: string;
   /** The period an invoice charges for, each day `YYYY-MM-DD` or `''`. */
   readonly servicePeriod: { readonly from: string; readonly to: string };
+  /**
+   * The customer's address in its parts, as an app ready for e-invoices maps
+   * it. `ready` is that alone: the country's slot is mapped, filled or not.
+   */
+  readonly customer: {
+    readonly ready: boolean;
+    readonly postcode: string;
+    readonly city: string;
+    /** In capitals: two letters when the app keeps a code. */
+    readonly country: string;
+    readonly privatePerson: boolean;
+    readonly vatId: string;
+  };
+  /** A document that corrects an invoice: the day that invoice was issued, or `''`. */
+  readonly referenceDate: string;
+  /** Whether this credit note cancels a whole invoice: drawn from the invoice's own row, numbered by Adminium's register. */
+  readonly cancels: boolean;
   readonly quote: {
     readonly sentOn: string;
     readonly validUntil: string;
@@ -621,18 +647,38 @@ type BusinessWithDetails = DocumentSubject['business'] & {
   readonly footer?: unknown;
 };
 
+/** The address kept in its parts, as a letterhead prints one, for a business that typed no lines of its own. */
+function addressLines({ street, postcode, city }: SellerSettings): readonly string[] {
+  return [street, `${postcode} ${city}`.trim()].filter((line) => line !== '');
+}
+
+/**
+ * How to pay, with the account said in it. The data inside an e-invoice names
+ * the account, and the page has to say the same; a business that typed its
+ * account into its own words already does, and they stay as typed — one that
+ * typed ANOTHER account too: two on one page would be worse, and the e-invoice
+ * is held back until they agree.
+ */
+function withAccount(letterhead: Letterhead, seller: SellerSettings, asked: boolean): Letterhead {
+  if (!asked || seller.iban === '' || namesAnIban(letterhead.paymentInstructions)) return letterhead;
+  const iban = `IBAN ${seller.iban.replace(/(.{4})(?=.)/g, '$1 ')}`;
+  const account = [seller.accountHolder, seller.bic === '' ? iban : `${iban} · BIC ${seller.bic}`].filter((line) => line !== '');
+  return { ...letterhead, paymentInstructions: [letterhead.paymentInstructions, ...account].filter((line) => line !== '').join('\n') };
+}
+
 function letterheadFrom(subject: DocumentSubject, settings: InvoiceSettings): Letterhead {
   const business = subject.business as BusinessWithDetails;
   const given = (value: unknown, fallback: string): string =>
     typeof value === 'string' && value.trim() !== '' ? value : fallback;
   return {
     name: given(business.name, settings.businessName),
-    lines: business.lines.length > 0 ? business.lines : settings.businessLines,
+    lines: business.lines.length > 0 ? business.lines : settings.businessLines.length > 0 ? settings.businessLines : addressLines(settings.seller),
     logo: given(business.logoDataUrl, settings.logoDataUrl),
     taxName: settings.taxName,
     taxNumber: given(business.taxNumber, settings.taxNumber),
     paymentInstructions: given(business.paymentInstructions, settings.paymentInstructions),
     footer: given(business.footer, settings.footer),
+    vatId: settings.seller.vatId,
   };
 }
 
@@ -693,11 +739,13 @@ export function documentFrom(
    * `subject.number`, and a slip is in no series), and never in the receipt
    * series. Read here, once, from its own slot.
    */
+  // A credit note of an app ready for e-invoices that maps no number of its own is numbered by Adminium's register: a bare count.
+  const cancels = kind === 'credit-note' && subject.fields.customerCountry !== undefined && subject.fields.number === undefined;
   if (slip) {
     if (has('orderNumber')) next.number = textOf(subject.fields.orderNumber);
   } else {
     const given = subject.number !== null && subject.number !== '' ? subject.number : has('number') ? textOf(subject.fields.number) : '';
-    if (given !== '') next.number = kind === 'receipt' ? inSeries(given, settings.prefixes.receipt) : given;
+    if (given !== '') next.number = kind === 'receipt' ? inSeries(given, settings.prefixes.receipt) : cancels ? inSeries(given, settings.cancellationPrefix) : given;
   }
 
   if (has('issuedAt')) next.issued = dateOf(subject.fields.issuedAt);
@@ -717,7 +765,7 @@ export function documentFrom(
   if ((order || slip) && has('notes')) next.notes = textOf(subject.fields.notes);
 
   const rows = order || slip ? [] : (subject.collections.items ?? []);
-  const storedLines: StoredLine[] | null = rows.some((row) => typeof row.amount === 'number' || typeof row.share === 'number')
+  const storedLines: StoredLine[] | null = rows.some((row) => typeof row.amount === 'number' || typeof row.share === 'number' || textOf(row.unit).trim() !== '')
     ? rows.map((row) => ({
         desc: textOf(row.desc),
         qty: quantityToText(row.qty ?? 1),
@@ -727,6 +775,7 @@ export function documentFrom(
         discountKind: textOf(row.discountKind),
         share: numberOf(row.share),
         ...lineFactsOf(row),
+        unit: textOf(row.unit).trim(),
         taxRate: numberOf(row.taxRate),
         tax: moneyOf(row.tax, scale),
         exemptReason: textOf(row.exemptReason).trim(),
@@ -762,8 +811,10 @@ export function documentFrom(
     currency: next.currency,
     scale,
     today: dayIn(subject.now.iso, subject.now.timezone),
-    letterhead: letterheadFrom(subject, settings),
+    letterhead: withAccount(letterheadFrom(subject, settings), settings.seller, kind === 'invoice' && field('customerCountry') !== undefined),
     showPaymentLedger: settings.showPaymentLedger,
+    smallBusiness: settings.smallBusiness,
+    sellerCountry: settings.seller.country,
     title: textOf(field('title')),
     customerContact: textOf(field('customerContact')),
     customerTaxNumber: textOf(field('customerTaxNumber')),
@@ -806,6 +857,16 @@ export function documentFrom(
     },
     reference,
     servicePeriod: { from: dateOf(field('serviceFrom')).trim(), to: dateOf(field('serviceTo')).trim() },
+    customer: {
+      ready: subject.fields.customerCountry !== undefined,
+      postcode: textOf(field('customerPostcode')).trim(),
+      city: textOf(field('customerCity')).trim(),
+      country: textOf(field('customerCountry')).trim().toUpperCase(),
+      privatePerson: flagOf(field('customerPrivate')),
+      vatId: textOf(field('customerVatId')).trim(),
+    },
+    referenceDate: dateOf(field('referenceDate')).trim(),
+    cancels,
     quote: {
       sentOn: dateOf(field('sentOn')),
       validUntil: dateOf(field('validUntil')),

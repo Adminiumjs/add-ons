@@ -29,6 +29,12 @@
  * and is read when `footer` is empty. `number_prefix` is gone: nothing ever
  * numbered a document by it, and the three series prefixes replace it.
  *
+ * ── AND THE E-INVOICE'S, READ WHEN AN ORIGINAL IS MADE ─────────────────────
+ *
+ * The seller's address in parts, the VAT ID, the account and whom to ask are
+ * read once, when an invoice's original is made; the file is kept from then
+ * on, so a later change never reaches an invoice already sent.
+ *
  * ── NONE OF THEM IS SECRET ─────────────────────────────────────────────────
  *
  * No key is marked `secret`, and `manifest.test.ts` asserts it — which is also
@@ -73,6 +79,28 @@ export const DEFAULT_LADDER_DAYS: Readonly<Record<Ladder, LadderDays>> = {
  */
 export const PREFIX_PATTERN = /^[A-Za-z0-9_/.-]{0,12}$/;
 
+/**
+ * The business as an e-invoice names it: its address in parts, its VAT ID,
+ * the account it is paid into, and whom to ask. A letterhead is lines
+ * somebody typed; the data inside an e-invoice has a field for each part, and
+ * nothing here takes a line apart to guess at them.
+ */
+export interface SellerSettings {
+  readonly street: string;
+  readonly postcode: string;
+  readonly city: string;
+  /** Two capital letters, or `''`. */
+  readonly country: string;
+  readonly vatId: string;
+  /** In capitals, without spaces. */
+  readonly iban: string;
+  readonly bic: string;
+  readonly accountHolder: string;
+  readonly contactName: string;
+  readonly contactPhone: string;
+  readonly contactEmail: string;
+}
+
 export interface InvoiceSettings {
   readonly businessName: string;
   readonly businessLines: readonly string[];
@@ -96,6 +124,13 @@ export interface InvoiceSettings {
   readonly ladders: Readonly<Record<Ladder, LadderDays>>;
   readonly defaultLadder: Ladder;
   readonly showPaymentLedger: boolean;
+  readonly seller: SellerSettings;
+  /** The business charges no VAT because it is a small one (§ 19 UStG). */
+  readonly smallBusiness: boolean;
+  /** The first day whose invoices are e-invoices, `YYYY-MM-DD`; `''` is off. */
+  readonly einvoicesFrom: string;
+  /** Printed before the count of a document that cancels an invoice. */
+  readonly cancellationPrefix: string;
 }
 
 /**
@@ -131,6 +166,10 @@ export const DEFAULT_SETTINGS: InvoiceSettings = {
   ladders: DEFAULT_LADDER_DAYS,
   defaultLadder: 'standard',
   showPaymentLedger: true,
+  seller: { street: '', postcode: '', city: '', country: '', vatId: '', iban: '', bic: '', accountHolder: '', contactName: '', contactPhone: '', contactEmail: '' },
+  smallBusiness: false,
+  einvoicesFrom: '',
+  cancellationPrefix: 'VOID-',
 };
 
 /** The values a manifest ships, in the manifest's own snake_case key names. */
@@ -160,11 +199,27 @@ export const DEFAULT_SETTING_VALUES: Readonly<Record<string, unknown>> = {
   ladders: { gentle: [7, 21, 45], standard: [3, 14, 30], firm: [1, 7, 21] },
   default_ladder: 'standard',
   show_payment_ledger: true,
+  seller_street: '',
+  seller_postcode: '',
+  seller_city: '',
+  seller_country: '',
+  vat_id: '',
+  iban: '',
+  bic: '',
+  account_holder: '',
+  contact_name: '',
+  contact_phone: '',
+  contact_email: '',
+  small_business: false,
+  einvoices_from: '',
+  prefix_cancellation: 'VOID-',
 };
 
 function text(value: unknown, fallback: string): string {
   return typeof value === 'string' && value !== '' ? value : fallback;
 }
+
+const trimmed = (value: unknown): string => text(value, '').trim();
 
 function lines(value: unknown): readonly string[] {
   if (!Array.isArray(value)) return [];
@@ -288,5 +343,22 @@ export function settingsFrom(raw: Readonly<Record<string, unknown>> | undefined)
     ladders: laddersOf(values.ladders),
     defaultLadder: oneOf(values.default_ladder, LADDERS, DEFAULT_SETTINGS.defaultLadder),
     showPaymentLedger: flag(values.show_payment_ledger, DEFAULT_SETTINGS.showPaymentLedger),
+    seller: {
+      street: trimmed(values.seller_street),
+      postcode: trimmed(values.seller_postcode),
+      city: trimmed(values.seller_city),
+      country: trimmed(values.seller_country).toUpperCase(),
+      vatId: trimmed(values.vat_id),
+      iban: trimmed(values.iban).replace(/\s+/g, '').toUpperCase(),
+      bic: trimmed(values.bic).replace(/\s+/g, '').toUpperCase(),
+      accountHolder: trimmed(values.account_holder),
+      contactName: trimmed(values.contact_name),
+      contactPhone: trimmed(values.contact_phone),
+      contactEmail: trimmed(values.contact_email),
+    },
+    smallBusiness: flag(values.small_business, false),
+    // Anything that is not a day is off: an e-invoice is never made because a value could not be read.
+    einvoicesFrom: /^\d{4}-\d{2}-\d{2}$/.test(trimmed(values.einvoices_from)) ? trimmed(values.einvoices_from) : '',
+    cancellationPrefix: prefix('prefix_cancellation', DEFAULT_SETTINGS.cancellationPrefix),
   };
 }

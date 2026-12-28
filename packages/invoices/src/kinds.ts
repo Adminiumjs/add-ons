@@ -68,6 +68,7 @@ import {
   TAX_NOTE,
   TAX_NOTE_TEXT,
 } from './kinds-vat.ts';
+import { EINVOICE_CUSTOMER, LINE_UNIT, REFERENCE_DATE } from './kinds-einvoice.ts';
 
 /*
  * ── A NOTE FOR TRANSLATORS, AND IT IS NOT OPTIONAL ─────────────────────────
@@ -2897,13 +2898,17 @@ const SHARED: readonly OutlineSlot[] = [
   DISCOUNT_RATE,
 ];
 
+/** An invoice's lines, and what corrects one, can say what they count. */
+const ITEMS_IN_UNITS: OutlineSlot = { ...ITEMS, columns: [...ITEMS.columns!, LINE_UNIT] };
+const SHARED_IN_UNITS: readonly OutlineSlot[] = SHARED.map((slot) => (slot === ITEMS ? ITEMS_IN_UNITS : slot));
+
 /** The figures Adminium stores on a document built on a shape, printed as stored. */
 const STORED_TOTALS: readonly OutlineSlot[] = [TAX_NAME, SUBTOTAL, TAX, TOTAL];
 
 const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
   invoice: {
     slots: [
-      ...SHARED,
+      ...SHARED_IN_UNITS,
       DUE_AT,
       PO_NUMBER,
       TITLE,
@@ -2927,6 +2932,7 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       PAY_URL,
       PAY_QR,
       PAY_UNTIL,
+      ...EINVOICE_CUSTOMER,
     ],
   },
   /*
@@ -2982,7 +2988,7 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
   'credit-note': {
     slots: [
       // Whom it is for is optional: a self-billed note is made out to the payee, and the app maps a customer when it has one.
-      ...SHARED.map((slot) => (slot === CUSTOMER_NAME ? CUSTOMER_NAME_OPTIONAL : slot)),
+      ...SHARED_IN_UNITS.map((slot) => (slot === CUSTOMER_NAME ? CUSTOMER_NAME_OPTIONAL : slot)),
       REFERENCES,
       TITLE,
       ...PARTY,
@@ -2999,6 +3005,11 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       PAYEE_TAX_NUMBER,
       PERIOD_FROM,
       PERIOD_TO,
+      // The document that cancels an invoice says the same of it as the invoice did.
+      REFERENCE_DATE,
+      SERVICE_FROM,
+      SERVICE_TO,
+      ...EINVOICE_CUSTOMER,
     ],
   },
   quote: {

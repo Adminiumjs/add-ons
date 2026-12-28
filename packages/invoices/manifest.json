@@ -9001,6 +9001,188 @@
         "key": "addon.invoices.setting.show_payment_ledger.help",
         "fallback": "Lists each payment above the amount due. Off, only the amount due is printed."
       }
+    },
+    {
+      "key": "seller_street",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.seller_street",
+        "fallback": "Street and number"
+      },
+      "help": {
+        "key": "addon.invoices.setting.seller.help",
+        "fallback": "Your business address in its parts, as it stands on your letterhead."
+      }
+    },
+    {
+      "key": "seller_postcode",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.seller_postcode",
+        "fallback": "Postcode"
+      },
+      "help": {
+        "key": "addon.invoices.setting.seller.help",
+        "fallback": "Your business address in its parts, as it stands on your letterhead."
+      }
+    },
+    {
+      "key": "seller_city",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.seller_city",
+        "fallback": "Town or city"
+      },
+      "help": {
+        "key": "addon.invoices.setting.seller.help",
+        "fallback": "Your business address in its parts, as it stands on your letterhead."
+      }
+    },
+    {
+      "key": "seller_country",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.seller_country",
+        "fallback": "Country"
+      },
+      "help": {
+        "key": "addon.invoices.setting.seller_country.help",
+        "fallback": "Two letters, such as DE."
+      }
+    },
+    {
+      "key": "vat_id",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.vat_id",
+        "fallback": "VAT ID"
+      },
+      "help": {
+        "key": "addon.invoices.setting.vat_id.help",
+        "fallback": "With the letters of its country, such as DE123456789. Printed in the letterhead beside the tax number."
+      }
+    },
+    {
+      "key": "iban",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.iban",
+        "fallback": "IBAN"
+      },
+      "help": {
+        "key": "addon.invoices.setting.iban.help",
+        "fallback": "The account customers pay into. Printed under “How to pay” when your text does not name it."
+      }
+    },
+    {
+      "key": "bic",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.bic",
+        "fallback": "BIC"
+      },
+      "help": {
+        "key": "addon.invoices.setting.account.help",
+        "fallback": "Goes with the IBAN. May stay empty."
+      }
+    },
+    {
+      "key": "account_holder",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.account_holder",
+        "fallback": "Account holder"
+      },
+      "help": {
+        "key": "addon.invoices.setting.account.help",
+        "fallback": "Goes with the IBAN. May stay empty."
+      }
+    },
+    {
+      "key": "contact_name",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.contact_name",
+        "fallback": "Contact person"
+      },
+      "help": {
+        "key": "addon.invoices.setting.contact.help",
+        "fallback": "Whom a customer can ask about an invoice. Goes into the data only, and may stay empty."
+      }
+    },
+    {
+      "key": "contact_phone",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.contact_phone",
+        "fallback": "Contact phone"
+      },
+      "help": {
+        "key": "addon.invoices.setting.contact.help",
+        "fallback": "Whom a customer can ask about an invoice. Goes into the data only, and may stay empty."
+      }
+    },
+    {
+      "key": "contact_email",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.contact_email",
+        "fallback": "Contact email"
+      },
+      "help": {
+        "key": "addon.invoices.setting.contact.help",
+        "fallback": "Whom a customer can ask about an invoice. Goes into the data only, and may stay empty."
+      }
+    },
+    {
+      "key": "small_business",
+      "type": "boolean",
+      "default": false,
+      "label": {
+        "key": "addon.invoices.setting.small_business",
+        "fallback": "Small business (§ 19 UStG)"
+      },
+      "help": {
+        "key": "addon.invoices.setting.small_business.help",
+        "fallback": "You charge no VAT. An invoice without tax says so, and nobody has to get an e-invoice from you."
+      }
+    },
+    {
+      "key": "einvoices_from",
+      "type": "string",
+      "default": "",
+      "label": {
+        "key": "addon.invoices.setting.einvoices_from",
+        "fallback": "E-invoices from"
+      },
+      "help": {
+        "key": "addon.invoices.setting.einvoices_from.help",
+        "fallback": "The first day whose invoices are e-invoices. Empty is off."
+      }
+    },
+    {
+      "key": "prefix_cancellation",
+      "type": "string",
+      "default": "VOID-",
+      "label": {
+        "key": "addon.invoices.setting.prefix_cancellation",
+        "fallback": "Cancellation prefix"
+      },
+      "help": {
+        "key": "addon.invoices.setting.prefix.help",
+        "fallback": "Up to 12 letters, digits and - _ / . — a change applies from the next number."
+      }
     }
   ]
 }

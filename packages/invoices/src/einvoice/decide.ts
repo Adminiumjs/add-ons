@@ -1,0 +1,65 @@
+/**
+ * Whether an invoice's original is an e-invoice, an ordinary PDF, or held
+ * back — and whether the row has an original at all.
+ *
+ * ── THE ORDER ──────────────────────────────────────────────────────────────
+ *
+ *   1. Not one of ours: e-invoices are off, the app is not ready for them, the
+ *      business is not in Germany, or the invoice is older than the day they
+ *      begin. Nothing is kept and everything is drawn as it always was.
+ *   2. Its details are complete: an e-invoice, for every customer. A private
+ *      person opens the same PDF and never notices the data inside.
+ *   3. They are not, and the law asks for one: held back, with every reason.
+ *      Sending a plain PDF instead would be sending the wrong document.
+ *   4. They are not, and nobody asks for one: an ordinary PDF — kept as the
+ *      original all the same. Otherwise a customer marked as a business next
+ *      month would turn an invoice already sent into a second, different one.
+ *
+ * What cancels an invoice takes the form of the invoice it cancels: only an
+ * invoice that went out as an e-invoice is taken back by one.
+ */
+import type { DocumentOriginalRef, DocumentReason, RenderInput } from '@adminium/add-on-host/contracts';
+
+import type { InvoiceSettings } from '../settings.ts';
+import { isPositive, sumText } from '../shape-money.ts';
+import type { BoundDocument } from '../subject.ts';
+
+export const ORIGINAL_KINDS = [
+  { kind: 'invoice', when: 'issued' },
+  { kind: 'credit-note', when: 'void' },
+] as const;
+
+export type Verdict = 'none' | 'zugferd' | 'pdf' | 'held';
+
+/** Up to this total an invoice of a small amount may be any paper (§ 33 UStDV). */
+const SMALL_AMOUNT = '250';
+
+/** Whether this document can have an original at all; step 1 above. */
+export function hasOriginal(input: Pick<RenderInput, 'kind'>, bound: BoundDocument, settings: InvoiceSettings): boolean {
+  const { facts, body } = bound;
+  if (settings.einvoicesFrom === '' || settings.seller.country !== 'DE') return false;
+  if (!facts.customer.ready || !(input.kind === 'invoice' || facts.cancels)) return false;
+  return body.issued >= settings.einvoicesFrom;
+}
+
+/**
+ * Whether German law asks for an e-invoice: one business to another, both in
+ * Germany, above a small amount, by a business that is not itself a small one
+ * (§ 14 UStG, §§ 33 and 34a UStDV). A customer whose country nobody entered
+ * counts as one in Germany: leaving it empty must not be a way around it.
+ */
+export function lawAsks(bound: BoundDocument, settings: InvoiceSettings): boolean {
+  const { facts } = bound;
+  if (settings.smallBusiness || facts.customer.privatePerson) return false;
+  if (facts.customer.country !== '' && facts.customer.country !== 'DE') return false;
+  // A supply exempt from tax altogether needs no e-invoice; one the customer owes the tax of does.
+  if (facts.taxNote === 'exempt') return false;
+  // Another currency's worth is not known here, so it counts as above the small amount.
+  return facts.currency !== 'EUR' || isPositive(sumText([facts.total ?? '0', `-${SMALL_AMOUNT}`], 2));
+}
+
+export function verdictOf(kind: string, bound: BoundDocument, settings: InvoiceSettings, reasons: readonly DocumentReason[], others: readonly DocumentOriginalRef[]): Exclude<Verdict, 'none'> {
+  if (kind === 'credit-note' && !others.some((other) => other.kind === 'invoice' && other.format === 'zugferd')) return 'pdf';
+  if (reasons.length === 0) return 'zugferd';
+  return lawAsks(bound, settings) ? 'held' : 'pdf';
+}

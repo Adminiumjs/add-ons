@@ -134,5 +134,12 @@
   "render.why": "原因",
   "render.selfBilledTitle": "自开票结算单",
   "render.selfBilledMention": "自开票：经双方约定，由买方代供应方开具。",
-  "render.issuedFor": "开具对象"
+  "render.issuedFor": "开具对象",
+  "render.vatId": "增值税号 {number}",
+  "render.smallBusinessMention": "不收取增值税：依据德国《增值税法》第 19 条（§ 19 UStG）小企业免税。",
+  "render.copyAsOf": "副本，截至",
+  "render.kindCancellation": "发票作废单",
+  "render.cancels": "作废发票 {number}。",
+  "render.cancelsOf": "作废 {date} 开具的发票 {number}。",
+  "render.nothingToPay": "无需付款。"
 }

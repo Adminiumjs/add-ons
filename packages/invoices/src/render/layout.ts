@@ -223,6 +223,8 @@ export interface LayoutInput {
   readonly authored: boolean;
   /** Whether the sheet is a till roll: too narrow for a column of days, so a line's day goes under it. */
   readonly narrow?: boolean;
+  /** Whether an original of this document is kept: this is a copy, and says so with its day. */
+  readonly copy?: boolean;
 }
 
 const TERM_WORDS: Readonly<Record<string, keyof LayoutWords>> = {
@@ -318,7 +320,7 @@ export function layout(input: LayoutInput): Document {
   const isVoid = facts.status === 'void' || (kind === 'receipt' && facts.receipt.voided);
   const voidDay = facts.voidedOn === '' ? '' : formats.day(facts.voidedOn);
   const selfBilled = kind === 'credit-note' && facts.creditNote.selfBilled;
-  const kindWord = selfBilled ? words.selfBilledTitle : words[KIND_WORDS[kind] ?? 'kindInvoice'];
+  const kindWord = selfBilled ? words.selfBilledTitle : facts.cancels ? words.kindCancellation : words[KIND_WORDS[kind] ?? 'kindInvoice'];
 
   const blocks: Block[] = [letterheadBlock(input)];
   blocks.push(partiesBlock(input, kindWord, isVoid, voidDay));
@@ -356,6 +358,8 @@ export function layout(input: LayoutInput): Document {
     facts.taxNote === 'reverse-charge' ? words.reverseChargeMention : facts.taxNote === 'exempt' ? words.exemptMention : '',
     facts.taxNote === '' ? '' : facts.taxNoteText,
     selfBilled ? words.selfBilledMention : '',
+    facts.cancels ? `${cancelsLine(input)} ${words.nothingToPay}` : '',
+    saysSmallBusiness(kind, facts) ? words.smallBusinessMention : '',
   ].filter((line) => line !== '');
   if (mentions.length > 0 && kind !== 'statement') blocks.push({ kind: 'passage', heading: '', lines: mentions });
 
@@ -380,6 +384,49 @@ export function layout(input: LayoutInput): Document {
   };
 }
 
+/** What a cancellation says of the invoice it cancels. */
+export function cancelsLine({ extras, facts, words, formats }: Pick<LayoutInput, 'extras' | 'facts' | 'words' | 'formats'>): string {
+  if (extras.references === '') return '';
+  return facts.referenceDate === ''
+    ? fill(words.cancels, { number: extras.references })
+    : fill(words.cancelsOf, { number: extras.references, date: formats.day(facts.referenceDate) });
+}
+
+/**
+ * Whether the page says that a small business charges no tax: on an invoice
+ * and on what corrects one, when the business says it is one and the document
+ * carries neither tax nor another reason for carrying none.
+ */
+export function saysSmallBusiness(kind: string, facts: SubjectFacts): boolean {
+  return facts.smallBusiness && (kind === 'invoice' || kind === 'credit-note') && facts.taxNote === '' && facts.tax !== null && isZero(facts.tax);
+}
+
+/** Two spellings of one tax number, compared without their spaces and points. */
+const sameNumber = (a: string, b: string): boolean => a.replace(/[\s.\-/]+/g, '').toUpperCase() === b.replace(/[\s.\-/]+/g, '').toUpperCase();
+
+/**
+ * The customer's address as the page prints it. An app that keeps the
+ * postcode and the town apart gets them on a line of their own, once, and the
+ * country's name under it when it is not the business's own.
+ */
+function addressOf(body: InvoiceBody, facts: SubjectFacts, locale: string): string[] {
+  const { postcode, city, country } = facts.customer;
+  const town = `${postcode} ${city}`.trim();
+  const said = town === '' || body.customer.some((line) => (postcode === '' || line.includes(postcode)) && (city === '' || line.includes(city)));
+  const abroad = country !== '' && facts.sellerCountry !== '' && country !== facts.sellerCountry ? countryName(country, locale) : '';
+  return [...body.customer, ...(said ? [] : [town]), ...(abroad === '' || body.customer.includes(abroad) ? [] : [abroad])];
+}
+
+/** A country's name in the document's language, or the value as the app wrote it. */
+function countryName(code: string, locale: string): string {
+  if (!/^[A-Z]{2}$/.test(code)) return code;
+  try {
+    return new Intl.DisplayNames([locale, 'en-US'], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 /**
  * The letterhead. An authored template's own name and lines win — a document
  * keeps the letterhead its template had — and the business's settings (which
@@ -393,6 +440,7 @@ function letterheadBlock(input: LayoutInput): LetterheadBlock {
   if (letterhead.taxNumber !== '') {
     lines.push(letterhead.taxName === '' ? fill(words.taxNumber, { number: letterhead.taxNumber }) : `${letterhead.taxName} ${letterhead.taxNumber}`);
   }
+  if (letterhead.vatId !== '' && !sameNumber(letterhead.vatId, letterhead.taxNumber)) lines.push(fill(words.vatId, { number: letterhead.vatId }));
   return {
     kind: 'letterhead',
     name,
@@ -437,8 +485,9 @@ function partiesBlock(input: LayoutInput, kindWord: string, isVoid: boolean, voi
         ? [...facts.creditNote.payeeLines, facts.creditNote.payeeTaxNumber === '' ? '' : fill(words.taxNumber, { number: facts.creditNote.payeeTaxNumber })]
         : [
           facts.customerContact,
-          ...body.customer,
+          ...addressOf(body, facts, input.locale),
           facts.customerTaxNumber === '' ? '' : fill(words.taxNumber, { number: facts.customerTaxNumber }),
+          facts.customer.vatId === '' || sameNumber(facts.customer.vatId, facts.customerTaxNumber) ? '' : fill(words.vatId, { number: facts.customer.vatId }),
           extras.customerEmail,
         ]
   ).filter((line) => line !== '');
@@ -509,6 +558,7 @@ function partiesBlock(input: LayoutInput, kindWord: string, isVoid: boolean, voi
     }
   }
   if (isVoid && voidDay !== '') meta.push(row(words.voided, voidDay));
+  if (input.copy === true) meta.push(row(words.copyAsOf, day(facts.today)));
 
   // A till receipt made out to nobody says nothing about whom it is for.
   const nobody = toName === '' && toLines.length === 0;
@@ -872,7 +922,7 @@ function storedLineRow(line: StoredLine, input: LayoutInput): { cells: string[];
             : `${facts.taxName !== '' ? facts.taxName : words.tax} ${formats.percent(line.taxRate / 100)}`;
   if (taxed !== '') note = note === '' ? taxed : `${note}\n${taxed}`;
   return {
-    cells: [line.desc, line.share === null ? formats.quantity(line.qty) : formats.percent(line.share), formats.money(line.rate), formats.money(amount)],
+    cells: [line.desc, line.share === null ? counted(line.qty, line.unit, ' ', formats) : formats.percent(line.share), formats.money(line.rate), formats.money(amount)],
     note,
   };
 }

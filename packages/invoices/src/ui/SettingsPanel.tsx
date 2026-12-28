@@ -57,6 +57,8 @@ import {
   type Ladder,
   type Series,
 } from '../settings.ts';
+import { Committed } from './Committed.tsx';
+import { EInvoices } from './EInvoices.tsx';
 import { Eyebrow, Field, Note, Panel, PanelTitle, Tag, inputStyle } from './atoms.tsx';
 
 /** Round, invented, and paired with a demo chip wherever it is shown. */
@@ -103,39 +105,6 @@ const START_KEYS: Readonly<Record<Series, StringKey>> = {
   quote: 'addon.invoices.setting.number_start_quote',
   credit_note: 'addon.invoices.setting.number_start_credit_note',
 };
-
-/**
- * A text field that commits when it is left, not on every key: a first
- * number typed as "1", then "15", must not be judged at "1".
- */
-function Committed({
-  value,
-  onCommit,
-  inputMode,
-}: {
-  value: string;
-  onCommit: (typed: string) => boolean;
-  inputMode?: 'numeric' | 'decimal';
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <input
-      style={inputStyle}
-      inputMode={inputMode}
-      value={draft ?? value}
-      onChange={(event) => {
-        setDraft(event.target.value);
-      }}
-      onBlur={() => {
-        if (draft === null) return;
-        // A value the rule cannot use is not saved; the field goes back to the
-        // saved one and the note under it says why.
-        onCommit(draft.trim());
-        setDraft(null);
-      }}
-    />
-  );
-}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -275,6 +244,10 @@ export function SettingsPanel({ payload }: { payload: SettingsPanelPayload }) {
         <Note>{t('addon.invoices.setting.footer.help')}</Note>
       </Section>
 
+      <Section title={t('addon.invoices.settings.section.einvoice')}>
+        <EInvoices payload={payload} />
+      </Section>
+
       <Section title={t('addon.invoices.settings.section.numbers')}>
         {SERIES.map((series) => (
           <div key={series} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -303,6 +276,14 @@ export function SettingsPanel({ payload }: { payload: SettingsPanelPayload }) {
             </Field>
           </div>
         ))}
+        <Field label={t('addon.invoices.setting.prefix_cancellation')}>
+          <Committed
+            value={settings.cancellationPrefix}
+            onCommit={(typed) =>
+              PREFIX_PATTERN.test(typed) ? accept('prefix_cancellation', typed) : refuse('prefix_cancellation', t('addon.invoices.problem.prefix'))
+            }
+          />
+        </Field>
         <Note>
           {problem !== null && /^(prefix|number_start)_/.test(problem.key)
             ? problem.text

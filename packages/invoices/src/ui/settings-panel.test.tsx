@@ -10,15 +10,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { SettingsPanelPayload } from '@adminium/add-on-host';
+
 import { strings } from '../i18n/strings.ts';
 import { settingsFrom } from '../settings.ts';
 import { SettingsPanel } from './SettingsPanel.tsx';
 
 const en = strings['en-US'];
 
-function mount(settings: Record<string, unknown> = {}) {
+function mount(settings: Record<string, unknown> = {}, host: Partial<SettingsPanelPayload> = {}) {
   const patch = vi.fn();
-  render(<SettingsPanel payload={{ settings: settings as never, patch, samples: [] }} />);
+  render(<SettingsPanel payload={{ settings: settings as never, patch, samples: [], ...host }} />);
   return patch;
 }
 
@@ -148,5 +150,69 @@ describe('settings read leniently', () => {
     expect(settings.prefixes.invoice).toBe('INV-');
     expect(settings.starts.receipt).toBe(1);
     expect(settings.ladders).toEqual({ gentle: [7, 21, 45], standard: [3, 14, 30], firm: [1, 7, 21] });
+  });
+});
+
+describe('e-invoices', () => {
+  const word = (key: string) => (en as Record<string, string>)[`addon.invoices.${key}`]!;
+  const COMPLETE = { business_name: 'Studio', seller_street: 'Hafenstraße 12', seller_postcode: '20457', seller_city: 'Hamburg', seller_country: 'DE', vat_id: 'DE123456788' };
+  const HOST = { capabilities: ['document-originals'], today: '2027-02-28' };
+  const button = (key: string) => screen.getByRole('button', { name: word(key) }) as HTMLButtonElement;
+
+  it('are off at first, say what they are and what is missing', () => {
+    mount({}, HOST);
+    expect(screen.getByText(word('einvoice.about'))).toBeTruthy();
+    expect(screen.getByText(word('einvoice.original'))).toBeTruthy();
+    expect(screen.getByText('Still missing: Your business name, Street and number, Postcode, Town or city, Country, and VAT ID'.replace('Your business name', word('setting.business_name')))).toBeTruthy();
+    expect(button('einvoice.turnOn').disabled).toBe(true);
+  });
+
+  it('begin tomorrow, by the day the host says it is', () => {
+    const patch = mount(COMPLETE, HOST);
+    fireEvent.click(button('einvoice.turnOn'));
+    expect(patch).toHaveBeenLastCalledWith({ einvoices_from: '2027-03-01' });
+  });
+
+  it('need a host that keeps originals, and say so', () => {
+    mount(COMPLETE);
+    expect(screen.getByText(word('einvoice.newer'))).toBeTruthy();
+    expect(button('einvoice.turnOn').disabled).toBe(true);
+  });
+
+  it('are for a business in Germany, whose letterhead says the same address', () => {
+    mount({ ...COMPLETE, seller_country: 'AT', business_lines: ['Hafenstraße 12', '10115 Berlin'] }, HOST);
+    expect(screen.getByText(word('einvoice.germany'))).toBeTruthy();
+    expect(screen.getByText(word('einvoice.address'))).toBeTruthy();
+    expect(button('einvoice.turnOn').disabled).toBe(true);
+  });
+
+  it('take a tax number where there is no VAT ID', () => {
+    mount({ ...COMPLETE, vat_id: '', tax_number: '48/123/45678' }, HOST);
+    expect(button('einvoice.turnOn').disabled).toBe(false);
+  });
+
+  it('once on, name the first day and can be turned off', () => {
+    const patch = mount({ ...COMPLETE, einvoices_from: '2027-03-01' }, HOST);
+    expect(screen.getByText('On for invoices issued from March 1, 2027.')).toBeTruthy();
+    fireEvent.click(button('einvoice.turnOff'));
+    expect(patch).toHaveBeenLastCalledWith({ einvoices_from: '' });
+  });
+
+  it('refuse a VAT ID, an IBAN and a country that are none, and say why', () => {
+    const patch = mount(COMPLETE, HOST);
+    commit(field(word('setting.vat_id')), 'DE12');
+    expect(screen.getByText(word('problem.vatId'))).toBeTruthy();
+    commit(field(word('setting.iban')), 'DE89 3704 0044 0532 0130 01');
+    expect(screen.getByText(word('problem.iban'))).toBeTruthy();
+    commit(field(word('setting.seller_country')), 'Germany');
+    expect(patch).not.toHaveBeenCalled();
+    commit(field(word('setting.seller_country')), 'de');
+    expect(patch).toHaveBeenLastCalledWith({ seller_country: 'DE' });
+  });
+
+  it('let a detail be emptied again', () => {
+    const patch = mount(COMPLETE, HOST);
+    commit(field(word('setting.vat_id')), '');
+    expect(patch).toHaveBeenLastCalledWith({ vat_id: '' });
   });
 });

@@ -134,5 +134,12 @@
   "render.why": "Motif",
   "render.selfBilledTitle": "Autofacture",
   "render.selfBilledMention": "Autofacturation : émise par le client au nom du fournisseur, comme convenu.",
-  "render.issuedFor": "Émis pour"
+  "render.issuedFor": "Émis pour",
+  "render.vatId": "N° de TVA {number}",
+  "render.smallBusinessMention": "TVA non applicable : petite entreprise exonérée selon le § 19 UStG.",
+  "render.copyAsOf": "Copie, état au",
+  "render.kindCancellation": "Facture d’annulation",
+  "render.cancels": "Annule la facture {number}.",
+  "render.cancelsOf": "Annule la facture {number} du {date}.",
+  "render.nothingToPay": "Rien n’est à payer."
 }
