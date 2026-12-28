@@ -636,5 +636,7 @@
   "notAllEnteredText": "Diese Beträge sind nicht in dieser Buchung, so wie Sie es gewählt haben.",
   "lineCardsOther": "Gutscheine berichtigt oder beendet",
   "takingsLater": "Tageseinnahmen sind noch nicht dabei",
-  "takingsLaterText": "Sie folgen mit den Updates Ihrer Apps, und ihre Freigabe steht dann hier. Tragen Sie Ihre Einnahmen bis dahin in Ihre Bücher ein wie bisher."
+  "takingsLaterText": "Sie folgen mit den Updates Ihrer Apps, und ihre Freigabe steht dann hier. Tragen Sie Ihre Einnahmen bis dahin in Ihre Bücher ein wie bisher.",
+  "toCollective": "An den Sammelkontakt senden",
+  "withoutName": "Ohne den Namen senden"
 }

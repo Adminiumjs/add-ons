@@ -636,5 +636,7 @@
   "notAllEnteredText": "Tyto částky v tomto záznamu nejsou, jak jste zvolili.",
   "lineCardsOther": "Opravené nebo ukončené dárkové poukazy",
   "takingsLater": "Denní tržby tu zatím nejsou",
-  "takingsLaterText": "Přijdou s aktualizacemi vašich aplikací a jejich povolení se pak objeví zde. Do té doby zapisujte tržby do účetnictví tak jako dosud."
+  "takingsLaterText": "Přijdou s aktualizacemi vašich aplikací a jejich povolení se pak objeví zde. Do té doby zapisujte tržby do účetnictví tak jako dosud.",
+  "toCollective": "Odeslat na souhrnný kontakt",
+  "withoutName": "Odeslat bez jména"
 }

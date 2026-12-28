@@ -13,7 +13,7 @@ import { useTalk } from '../parts/talk.tsx';
 import { whatIs, whatText, whyNot } from '../parts/words-of.tsx';
 import type { WordKey } from '../words/index.ts';
 
-const YES: Readonly<Record<Wish, WordKey>> = { send: 'send', 'send-today': 'bookToday', without: 'withoutThese', 'real-sale': 'realSale', 'put-back': 'putBack', same: 'itIsSame', 'look-again': 'lookAgain', 'leave-out': 'leaveOut', 'by-hand': 'didByHand', match: 'toMatching' };
+const YES: Readonly<Record<Wish, WordKey>> = { send: 'send', 'send-today': 'bookToday', without: 'withoutThese', 'real-sale': 'realSale', 'collective-contact': 'toCollective', 'put-back': 'putBack', same: 'itIsSame', 'look-again': 'lookAgain', 'leave-out': 'leaveOut', 'by-hand': 'didByHand', match: 'toMatching' };
 
 export function EntryPage(view: OpenView & { id: string }): ReactNode {
   const { service, company, me, id } = view;
@@ -51,7 +51,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
     void act(one, () => (one === 'send' && now?.ok === true ? doors.send(entry.id, now.seen) : one === 'by-hand' ? doors.leaveOut(entry.id, t('byHandReason')) : doors.act(entry.id, one as 'same')));
   };
   const buttons = (of: readonly Wish[]): ReactNode => of.map((one, index) => (
-    <Button key={one} variant={one === 'leave-out' ? 'ghost' : index === 0 ? 'primary' : 'secondary'} loading={busy === one} {...(one === 'send' ? { iconLeft: <Icon name="send" size={15} className="bc-flip" /> } : {})} onClick={() => press(one)}>{t(YES[one])}</Button>
+    <Button key={one} variant={one === 'leave-out' ? 'ghost' : index === 0 ? 'primary' : 'secondary'} loading={busy === one} {...(one === 'send' ? { iconLeft: <Icon name="send" size={15} className="bc-flip" /> } : {})} onClick={() => press(one)}>{t(one === 'collective-contact' && entry.kind === 'credit' ? 'withoutName' : YES[one])}</Button>
   ));
   const open = (row: (typeof blamed)[number]): ReactNode => {
     const to = recordPath(me.tables, row);

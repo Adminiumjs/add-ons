@@ -636,5 +636,7 @@
   "notAllEnteredText": "Disse beløb er ikke med i denne postering, sådan som du har valgt.",
   "lineCardsOther": "Gavekort rettet eller afsluttet",
   "takingsLater": "Den daglige omsætning er her ikke endnu",
-  "takingsLaterText": "Den følger med opdateringerne af dine apps, og dens tilladelse står så her. Skriv indtil da din omsætning ind i dit regnskab, som du gør nu."
+  "takingsLaterText": "Den følger med opdateringerne af dine apps, og dens tilladelse står så her. Skriv indtil da din omsætning ind i dit regnskab, som du gør nu.",
+  "toCollective": "Send det til samlekontakten",
+  "withoutName": "Send det uden navnet"
 }

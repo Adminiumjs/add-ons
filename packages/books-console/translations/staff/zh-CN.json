@@ -636,5 +636,7 @@
   "notAllEnteredText": "按照您的选择，这些金额不在这条记录中。",
   "lineCardsOther": "更正或终止的礼品卡",
   "takingsLater": "每日收入目前还不在这里",
-  "takingsLaterText": "它会随您的应用的更新加入，届时开关会显示在这里。在此之前，请照现在的做法把收入记入账簿。"
+  "takingsLaterText": "它会随您的应用的更新加入，届时开关会显示在这里。在此之前，请照现在的做法把收入记入账簿。",
+  "toCollective": "发送到汇总联系人",
+  "withoutName": "不带姓名发送"
 }

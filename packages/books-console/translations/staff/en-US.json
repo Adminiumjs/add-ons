@@ -636,5 +636,7 @@
   "notAllEnteredText": "These sums are not in this entry, as you chose.",
   "lineCardsOther": "Gift cards corrected or ended",
   "takingsLater": "Daily takings are not here yet",
-  "takingsLaterText": "They follow with the updates of your apps, and their switch then stands here. Until then, enter your takings in your books as you do now."
+  "takingsLaterText": "They follow with the updates of your apps, and their switch then stands here. Until then, enter your takings in your books as you do now.",
+  "toCollective": "Send it to the collective contact",
+  "withoutName": "Send it without their name"
 }

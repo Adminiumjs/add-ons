@@ -468,6 +468,23 @@ describe('documents', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'This was a real sale: 1020' }));
     await waitFor(() => expect(wished(sample)).toEqual(['real-sale']));
   });
+  it('one whose customer was removed goes to the collective contact, where the server says it can', async () => {
+    const books = sampleBooks();
+    const one = (await books.entries('books', 'needs-you')).entries[0]!;
+    const view = await books.entry(one.id);
+    for (const [kind, name] of [['invoice', 'Send it to the collective contact'], ['credit', 'Send it without their name']] as const) {
+      const now = { ok: false, why: 'stuck', seen: null, about: null, code: 'does-not-add-up', part: 'check', ref: 'customer-removed', rows: [], say: 'The customer was removed.' };
+      const there = { ...view, entry: { ...view.entry, kind, there: false, unknown: false, code: 'does-not-add-up' }, now } as unknown as typeof view;
+      const sample = open('documents', ['entry', one.id], {}, { entry: () => Promise.resolve({ ...there, collective: true as const }) });
+      fireEvent.click(await screen.findByRole('button', { name }));
+      await waitFor(() => expect(wished(sample)).toEqual(['collective-contact']));
+      cleanup();
+      open('documents', ['entry', one.id], {}, { entry: () => Promise.resolve(there) });
+      await screen.findByText('The customer was removed.');
+      expect(screen.queryByRole('button', { name })).toBeNull();
+      cleanup();
+    }
+  });
   it('lines without a day stand beside the months', async () => {
     const sample = open('documents', ['compare', 'undated']);
     fireEvent.click(await screen.findByRole('button', { name: 'Seen to it: 1050' }));
