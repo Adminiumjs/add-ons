@@ -3638,24 +3638,20 @@
                         ]
                       },
                       {
-                        "neq": [
-                          {
-                            "coalesce": [
-                              "qty",
-                              0
-                            ]
-                          },
+                        "gt": [
+                          "qty",
                           0
                         ]
                       },
                       {
-                        "neq": [
-                          {
-                            "coalesce": [
-                              "set_aside",
-                              0
-                            ]
-                          },
+                        "lt": [
+                          "qty",
+                          0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          "set_aside",
                           0
                         ]
                       }
@@ -5289,7 +5285,7 @@
                 "de-DE": "Alle können diese Ware wieder verwenden, und wer am längsten darauf wartet, bekommt sie zuerst. Der Auftrag, für den sie zurückgelegt war, zeigt die Freigabe an, wenn seine App das liest.",
                 "fr-FR": "Tout le monde peut de nouveau utiliser ce stock, et la personne qui l’attend depuis le plus longtemps est servie en premier. Le dossier pour lequel il était gardé indique qu’il a été libéré, si son application le lit.",
                 "da-DK": "Alle kan bruge varerne igen, og den, der har ventet længst på dem, får dem først. Opgaven, de var gemt til, viser, at de er frigivet, hvis dens app læser det.",
-                "cs-CZ": "Zboží může znovu použít kdokoli a jako první ho dostane ten, kdo na něj čeká nejdéle. Zakázka, pro kterou bylo odložené, ukáže, že bylo uvolněno, pokud to její aplikace čte.",
+                "cs-CZ": "Zboží může znovu použít kdokoli a jako první ho dostane ten, kdo na něj čeká nejdéle. Zakázka, které bylo vyhrazené, ukáže, že bylo uvolněno, pokud to její aplikace čte.",
                 "ar-EG": "يمكن لأي شخص استخدام هذا المخزون مجددًا، ويحصل عليه أولًا من ينتظره منذ أطول وقت. ويُظهر العمل الذي حُجز لأجله أنه أُلغي حجزه، إن كان تطبيقه يقرأ ذلك.",
                 "zh-CN": "任何人都可以再次使用这些库存，等待最久的会先得到。如果其应用会读取此信息，原先为其保留的工单会显示已释放。",
                 "zh-TW": "任何人都可以再次使用這些庫存，等待最久的會先得到。如果其應用程式會讀取此資訊，原先為其保留的工單會顯示已釋出。"

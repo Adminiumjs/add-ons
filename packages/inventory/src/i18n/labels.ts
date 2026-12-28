@@ -105,6 +105,7 @@ export const COLUMNS: Readonly<Record<string, string>> = {
   created_at: 'Created',
   expected_on: 'Expected on',
   set_aside: 'Set aside',
+  in_use: 'Holds stock',
   sent_at: 'Sent',
   language: 'Language',
 
