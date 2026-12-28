@@ -73,5 +73,6 @@
   "taxMore": "U těchto souborů počítáme s daní v DATEV o {d} vyšší než ve vašich aplikacích.",
   "taxLess": "U těchto souborů počítáme s daní v DATEV o {d} nižší než ve vašich aplikacích.",
   "tickBy": "Potvrzeno: {n}, {d}.",
-  "tickOwner": "Zatím nepotvrzeno. Zaškrtne to někdo, kdo smí spravovat doplňky."
+  "tickOwner": "Zatím nepotvrzeno. Zaškrtne to někdo, kdo smí spravovat doplňky.",
+  "rateNote": "V Německu má kavárna často dvě: 7 % na jídlo a 19 % na nápoje. Pak je odpověď ne. DATEV by dostal špatnou daň a tady by si toho nikdo nevšiml."
 }

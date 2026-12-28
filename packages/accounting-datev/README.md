@@ -38,6 +38,10 @@ No sign-in, no key and no address on the internet.
 
 ## What it leaves to you
 
+- The **daily takings of an app that sells at more than one tax rate**. Our till and
+  shops keep one tax sum for each order, so nobody could tell the rates apart. The page
+  asks first, and with several rates these days are not written. Invoices are: each of
+  their lines has its rate.
 - An invoice where the **customer pays the tax** (reverse charge). DATEV needs the
   customer's tax number for it, and this file carries none.
 - Sales in **another currency** than the euro.

@@ -141,7 +141,7 @@ async function validatorOf(pkg: string): Promise<typeof validateManifest> {
  * Add-ons with a contract or a word (`connect.accessUrl`) no released validator
  * knows yet, and the one place in their manifest it stumbles over. Such an add-on is held back.
  */
-const AHEAD: Readonly<Record<string, string>> = { 'accounting-datev': 'addOn.provides.0.contract', 'accounting-quickbooks': 'addOn.connect' };
+const AHEAD: Readonly<Record<string, string>> = { 'accounting-datev': 'addOn.provides.0.contract', 'accounting-quickbooks': 'addOn.connect', 'accounting-xero': 'addOn.connect' };
 
 describe('the manifests pass @adminiumjs/manifest itself', () => {
   it.each(manifests().filter((one) => !(one.pkg in AHEAD)))('$pkg validates against the frozen v1 schema', async ({ pkg, manifest }) => {

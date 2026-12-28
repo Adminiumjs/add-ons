@@ -73,5 +73,6 @@
   "taxMore": "Pour ces fichiers, nous comptons {d} de taxe de plus dans DATEV que dans vos applications.",
   "taxLess": "Pour ces fichiers, nous comptons {d} de taxe de moins dans DATEV que dans vos applications.",
   "tickBy": "Indiqué par {n} le {d}.",
-  "tickOwner": "Pas encore indiqué. Une personne autorisée à gérer les modules coche cette case."
+  "tickOwner": "Pas encore indiqué. Une personne autorisée à gérer les modules coche cette case.",
+  "rateNote": "En Allemagne, un café en a souvent deux : 7 % sur les plats et 19 % sur les boissons. La réponse est alors non. DATEV recevrait une taxe fausse, et personne ne le remarquerait ici."
 }

@@ -42,6 +42,22 @@ und jede Zahlungsart.
 Viele Konten rechnen die Steuer selbst aus. Andere brauchen einen Steuerschlüssel.
 Die Seite sagt, was gilt, und lehnt ein Konto ab, das nicht zur Zeile passt.
 
+## Ein Steuersatz für alles
+
+Bevor die Tageseinnahmen einer App in die Dateien gehen, fragt die Seite **Freigaben**:
+Hat alles, was Sie dort verkaufen, denselben Steuersatz?
+
+Unsere Kasse und unsere Shops führen für jede Bestellung eine einzige Steuersumme.
+**Verkaufen Sie zu zwei Sätzen, antworten Sie mit Nein.** Ein Café mit 7 % auf Speisen
+und 19 % auf Getränke ist so ein Betrieb. Seine Tage können nicht in die Dateien, denn
+die Steuer wäre falsch, und niemand würde es sehen. Geben Sie die Einnahmen weiter wie
+bisher. Ihre Rechnungen können trotzdem hinein: Dort hat jede Zeile ihren Satz.
+
+Diese Dateien machen aus einer Kasse keine zertifizierte. **Point of Sale hat keine
+technische Sicherheitseinrichtung (TSE)**, die das deutsche Recht für elektronische
+Kassen verlangt. Sprechen Sie mit Ihrem Steuerbüro darüber, bevor Sie es in Deutschland
+als Kasse nutzen.
+
 ## Jeden Monat
 
 1. Öffnen Sie unter **Dateien** den Monat und drücken Sie *Dateien erstellen*. Es

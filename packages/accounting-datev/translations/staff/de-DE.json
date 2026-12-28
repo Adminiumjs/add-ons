@@ -73,5 +73,6 @@
   "taxMore": "Für diese Dateien rechnen wir mit {d} mehr Steuer in DATEV als in Ihren Apps.",
   "taxLess": "Für diese Dateien rechnen wir mit {d} weniger Steuer in DATEV als in Ihren Apps.",
   "tickBy": "Gesagt von {n} am {d}.",
-  "tickOwner": "Noch nicht gesagt. Das Häkchen setzt jemand, der Add-ons verwalten darf."
+  "tickOwner": "Noch nicht gesagt. Das Häkchen setzt jemand, der Add-ons verwalten darf.",
+  "rateNote": "Ein Café hat in Deutschland oft zwei: 7 % auf Speisen und 19 % auf Getränke. Dann ist die Antwort Nein. DATEV bekäme sonst die falsche Steuer, und hier würde es niemand merken."
 }

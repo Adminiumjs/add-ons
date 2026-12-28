@@ -10,5 +10,5 @@ export const DATEV: BooksService = {
   key: 'accounting-datev',
   name: 'DATEV',
   kind: 'file',
-  file: { Setup, setupTitle: (tag) => sayIn(tag)('title'), byHand, whyNot, taxName, MonthNote, useAccounts },
+  file: { Setup, setupTitle: (tag) => sayIn(tag)('title'), rateNote: (tag) => sayIn(tag)('rateNote'), byHand, whyNot, taxName, MonthNote, useAccounts },
 };

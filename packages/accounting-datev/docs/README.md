@@ -39,6 +39,21 @@ paying.
 Many accounts work out the tax by themselves. Others need a tax key. The page says
 which it is, and refuses an account that does not fit the line.
 
+## One tax rate for everything
+
+Before the daily takings of an app can go, the page **Switches** asks: does everything
+you sell there have the same tax rate?
+
+Our till and our shops keep one tax sum for each order. **If you sell at two rates,
+answer no.** A café with 7% on food and 19% on drinks is such a business. Its days
+cannot go into the files, because the tax would be wrong and nobody would see it. Give
+your adviser the takings the way you do now. Your invoices can still go: they know the
+rate of every line.
+
+These files do not turn a till into a certified one. **Point of Sale has no technical
+security device (TSE)**, which German law asks of electronic tills. Talk to your adviser
+about it before you use it as your till in Germany.
+
 ## Each month
 
 1. Under **Files**, open the month and press *Make the files*. There are up to

@@ -73,5 +73,6 @@
   "taxMore": "For these files we reckon {d} more tax in DATEV than in your apps.",
   "taxLess": "For these files we reckon {d} less tax in DATEV than in your apps.",
   "tickBy": "Said by {n} on {d}.",
-  "tickOwner": "Not said yet. Somebody who may manage add-ons ticks this."
+  "tickOwner": "Not said yet. Somebody who may manage add-ons ticks this.",
+  "rateNote": "In Germany a café often has two: 7% on food and 19% on drinks. Then the answer is no. DATEV would be given the wrong tax, and nobody would notice it here."
 }

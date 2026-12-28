@@ -73,5 +73,6 @@
   "taxMore": "For disse filer regner vi med {d} mere moms i DATEV end i dine apps.",
   "taxLess": "For disse filer regner vi med {d} mindre moms i DATEV end i dine apps.",
   "tickBy": "Sagt af {n} den {d}.",
-  "tickOwner": "Ikke sagt endnu. En, der må administrere tilføjelser, sætter dette flueben."
+  "tickOwner": "Ikke sagt endnu. En, der må administrere tilføjelser, sætter dette flueben.",
+  "rateNote": "I Tyskland har en café ofte to: 7 % på mad og 19 % på drikkevarer. Så er svaret nej. DATEV ville få en forkert moms, og ingen ville opdage det her."
 }
