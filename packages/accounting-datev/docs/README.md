@@ -9,7 +9,9 @@ and tax are right. Give yours one month first, and ask them to look at
 it before you go on.
 
 You find it in the menu under **Accounting**. This guide is also there
-[in German](de-DE/README.md).
+in [Deutsch](de-DE/README.md) · [Français](fr-FR/README.md) · [Čeština](cs-CZ/README.md) ·
+[Dansk](da-DK/README.md) · [العربية](ar-EG/README.md) · [简体中文](zh-CN/README.md) ·
+[繁體中文](zh-TW/README.md).
 
 ## Ask your adviser first
 
