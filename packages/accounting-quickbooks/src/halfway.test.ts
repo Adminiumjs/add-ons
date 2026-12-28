@@ -11,7 +11,9 @@ const made = (of: FakeCompany = BRITISH) => {
   const books = createAccountingProvider({ http: quickbooks.http, subject: company, signal: new AbortController().signal });
   const put = (document: BooksDocument) => books.put({ company, mark: `ABCD${document.number.toUpperCase().replace(/[^A-Z0-9]/g, '')}0000`, repeatKey: `${document.kind}-${document.number}`, document });
   const look = (kind: BooksDocument['kind'], ...numbers: string[]) => books.find({ company, kind, numbers });
-  return { quickbooks, books, put, look, there: quickbooks.books(company) };
+  /** As the sender looks for what it sent without an answer. */
+  const after = (kind: BooksDocument['kind'], ...numbers: string[]) => books.find({ company, kind, numbers, afterPut: true });
+  return { quickbooks, books, put, look, after, there: quickbooks.books(company) };
 };
 const saved = async (answer: Promise<Answer<{ saved: Held }>>): Promise<Held> => {
   const said = await answer;
@@ -45,12 +47,12 @@ describe('a credit note and what it pays off', () => {
     return { ...all, on };
   };
   it('is said to be there only once it is paid off', async () => {
-    const { quickbooks, look, there } = await half();
+    const { quickbooks, after, there } = await half();
     quickbooks.failNext(makes('payment'), busy);
-    expect(await look('credit', 'C1')).toEqual({ accountingError: 'RATE_LIMITED', retryAfterMs: 20_000 });
+    expect(await after('credit', 'C1')).toEqual({ accountingError: 'RATE_LIMITED', retryAfterMs: 20_000 });
     quickbooks.failNext((one) => one.url.searchParams.get('query')?.includes('FROM CreditMemo WHERE CustomerRef') === true, () => new Response('', { status: 503 }));
-    expect(await look('credit', 'C1')).toEqual({ accountingError: 'UNAVAILABLE' });
-    expect(await look('credit', 'C1')).toMatchObject({ found: [{ number: 'C1', state: 'live', total: 24_000 }] });
+    expect(await after('credit', 'C1')).toEqual({ accountingError: 'UNAVAILABLE' });
+    expect(await after('credit', 'C1')).toMatchObject({ found: [{ number: 'C1', state: 'live', total: 24_000 }] });
     expect(open(there)).toEqual(none);
   });
   it('is gone on with where the same is sent once more', async () => {
@@ -60,39 +62,47 @@ describe('a credit note and what it pays off', () => {
     expect(there.lists.CreditMemo).toHaveLength(1);
   });
   it.each(['creditmemo', 'payment'])('is found and set off once, also where the answer to the %s was lost', async (list) => {
-    const { quickbooks, put, look, there } = made();
+    const { quickbooks, put, after, there } = made();
     const on = await saved(put(doc('1', 24_000)));
     lost(quickbooks, list);
     expect(await put(credit('C1', on.id, 24_000))).toEqual({ accountingError: 'UNAVAILABLE' });
-    expect(await look('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
-    expect(await look('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
+    expect(await after('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
+    expect(await after('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
     expect(open(there)).toEqual(none);
     expect(there.lists.Payment).toHaveLength(1);
   });
+  it('is finished on the word of the sender alone, whichever server it asks from: another look writes nothing', async () => {
+    const { quickbooks, look, there } = await half();
+    expect(await look('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
+    expect(open(there)).toEqual({ owed: [240], credit: [240] });
+    const second = createAccountingProvider({ http: quickbooks.http, subject: company, signal: new AbortController().signal });
+    expect(await second.find({ company, kind: 'credit', numbers: ['C1'], afterPut: true })).toMatchObject({ found: [{ number: 'C1' }] });
+    expect(open(there)).toEqual(none);
+  });
   it('is left as it is where several are asked for at once, or by their id, or where it was voided', async () => {
-    const { books, look, there } = await half();
-    expect(await look('credit', 'C1', 'C2')).toMatchObject({ found: [{ number: 'C1' }] });
+    const { books, after, there } = await half();
+    expect(await after('credit', 'C1', 'C2')).toMatchObject({ found: [{ number: 'C1' }] });
     const id = String(there.lists.CreditMemo[0]!['Id']);
     await books.read({ company, documents: [{ kind: 'credit', id: `CreditMemo-${id}` }] });
     expect(open(there)).toEqual({ owed: [240], credit: [240] });
     there.void('CreditMemo', id);
-    expect(await look('credit', 'C1')).toMatchObject({ found: [{ state: 'void' }] });
+    expect(await after('credit', 'C1')).toMatchObject({ found: [{ state: 'void' }] });
     expect(there.lists.Payment).toEqual([]);
   });
   it('stays the customer\'s credit where QuickBooks refuses it, and stops nothing', async () => {
-    const { quickbooks, look, there } = await half();
+    const { quickbooks, after, there } = await half();
     quickbooks.failNext(makes('payment'), () => fault(400, '6000', 'Business Validation Error'));
-    expect(await look('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
+    expect(await after('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
     expect(open(there)).toEqual({ owed: [240], credit: [240] });
   });
   it('pays off our invoice, and not one somebody typed under the same number', async () => {
-    const { quickbooks, put, look, there } = made();
+    const { quickbooks, put, after, there } = made();
     const on = await saved(put(doc('1', 24_000)));
     const typed = there.typed({ number: '1', day: '2026-12-01', total: 24_000 });
     typed['CustomerRef'] = there.lists.Invoice[0]!['CustomerRef'];
     quickbooks.failNext(makes('payment'), busy);
     await put(credit('C1', on.id, 24_000));
-    await look('credit', 'C1');
+    await after('credit', 'C1');
     expect(there.lists.Invoice.map((one) => one['Balance'])).toEqual([0, 240]);
   });
   it('a part paid, given back, and the rest then credited: nothing is open', async () => {
@@ -104,13 +114,13 @@ describe('a credit note and what it pays off', () => {
     expect(open(there)).toEqual(none);
   });
   it('two of them, and the money of both given back at once: nothing is open, also where the first try failed', async () => {
-    const { quickbooks, put, look, there } = made();
+    const { quickbooks, put, after, there } = made();
     const on = await saved(put(doc('1', 24_000)));
     const paid = await saved(put(moved('payment', 'P1', on.id, 24_000)));
     for (const number of ['C1', 'C2']) await saved(put(credit(number, on.id, 3_000)));
     quickbooks.failNext(makes('payment'), () => new Response('', { status: 503 }));
     expect(await put(moved('refund', 'R1', paid.id, 6_000))).toEqual({ accountingError: 'UNAVAILABLE' });
-    expect(await look('refund', 'R1')).toMatchObject({ found: [{ number: 'R1', kind: 'refund' }] });
+    expect(await after('refund', 'R1')).toMatchObject({ found: [{ number: 'R1', kind: 'refund' }] });
     expect(open(there)).toEqual(none);
   });
 });

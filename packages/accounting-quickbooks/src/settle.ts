@@ -5,7 +5,7 @@
  *
  * That is a second call after the document itself. Where it got lost the
  * document stands there and pays for nothing, so the sender is not told that
- * all is done; the look that follows goes on from there (`goOn`).
+ * all is done; the sender's own look (`afterPut`) goes on from there (`goOn`).
  */
 import { decimalsOf, written } from './amounts.ts';
 import { keyFrom, quoted, type Client } from './client.ts';

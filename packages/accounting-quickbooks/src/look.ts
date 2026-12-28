@@ -31,14 +31,14 @@ export async function byNumber(client: Client, company: string, kind: DocumentKi
   // Capitals and small letters are the same to it, and not to us.
   return refused(said) ? said : { rows: said.rows.filter((row) => wanted.has(textOf(row[field], 64) ?? '') && kindOf(entity, row) === kind) };
 }
-export async function find(client: Client, company: string, kind: DocumentKind, asked: readonly string[]): Promise<Answer<{ found: Held[] }>> {
+export async function find(client: Client, company: string, kind: DocumentKind, asked: readonly string[], afterPut: boolean): Promise<Answer<{ found: Held[] }>> {
   // Also where no number could be there: it still says so where the company is gone.
   const about = await homeOf(client, company);
   if (refused(about)) return about;
   const rows = await byNumber(client, company, kind, asked);
   if (refused(rows)) return rows;
-  // One number: the sender asks what became of it. If its answer was lost, what it pays off may be still to do.
-  for (const row of asked.length === 1 ? rows.rows : []) {
+  // The sender asks what became of the one it sent without an answer: what that pays off may be still to do. Any other look writes nothing.
+  for (const row of afterPut && asked.length === 1 ? rows.rows : []) {
     const more = await goOn(client, company, about.rules, row);
     if (more !== null) return more;
   }
