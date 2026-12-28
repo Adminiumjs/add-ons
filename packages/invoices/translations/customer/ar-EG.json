@@ -127,6 +127,7 @@
   "render.reverseCharge": "احتساب عكسي",
   "render.reverseChargeMention": "احتساب عكسي: يحتسب العميل الضريبة.",
   "render.exemptMention": "معفى من الضريبة.",
+  "render.solarRateMention": "نسبة الضريبة 0 % وفق § 12 Abs. 3 UStG.",
   "render.creditNotes": "الإشعارات الدائنة الصادرة",
   "render.credited": "المقيد دائنًا",
   "render.amountCredited": "المبلغ المقيد دائنًا",

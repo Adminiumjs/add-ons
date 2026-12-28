@@ -355,7 +355,7 @@ export function layout(input: LayoutInput): Document {
 
   if (kind === 'credit-note' && facts.creditNote.reason !== '') blocks.push({ kind: 'passage', heading: words.why, lines: [facts.creditNote.reason] });
   const mentions = [
-    facts.taxNote === 'reverse-charge' ? words.reverseChargeMention : facts.taxNote === 'exempt' ? words.exemptMention : '',
+    facts.taxNote === 'reverse-charge' ? words.reverseChargeMention : facts.taxNote === 'exempt' ? words.exemptMention : facts.taxNote === SOLAR_RATE ? words.solarRateMention : '',
     facts.taxNote === '' ? '' : facts.taxNoteText,
     selfBilled ? words.selfBilledMention : '',
     facts.cancels ? `${cancelsLine(input)} ${words.nothingToPay}` : '',
@@ -383,6 +383,9 @@ export function layout(input: LayoutInput): Document {
     blocks,
   };
 }
+
+/** The tax note of § 12 (3) UStG: a solar system up to 30 kW peak, or in a home, is taxed at 0 %. */
+export const SOLAR_RATE = 'solar-zero-rate';
 
 /** What a cancellation says of the invoice it cancels. */
 export function cancelsLine({ extras, facts, words, formats }: Pick<LayoutInput, 'extras' | 'facts' | 'words' | 'formats'>): string {
@@ -675,6 +678,9 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
       for (const group of byRate) {
         rows.push({ label: fill(words.taxOn, { tax: taxWord, rate: formats.percent(group.rate / 100), net: money(group.net) }), value: money(group.tax), emphasis: false });
       }
+    } else if (facts.taxNote === SOLAR_RATE) {
+      // A rate of 0 % is a rate: the invoice has to name it, and the tax of nothing.
+      rows.push({ label: `${taxWord} ${formats.percent(0)}`, value: money(tax), emphasis: false });
     } else if (facts.taxNote === '' && (!isZero(tax) || (facts.taxRate !== null && facts.taxRate !== 0))) {
       const rate = facts.taxRate === null ? '' : ` ${formats.percent(facts.taxRate / 100)}`;
       rows.push({ label: `${taxWord}${rate}`, value: money(tax), emphasis: false });
@@ -919,7 +925,7 @@ function storedLineRow(line: StoredLine, input: LayoutInput): { cells: string[];
           ? words.exempt
           : line.taxRate === null
             ? ''
-            : `${facts.taxName !== '' ? facts.taxName : words.tax} ${formats.percent(line.taxRate / 100)}`;
+            : `${facts.taxName !== '' ? facts.taxName : words.tax} ${formats.percent(facts.taxNote === SOLAR_RATE ? 0 : line.taxRate / 100)}`;
   if (taxed !== '') note = note === '' ? taxed : `${note}\n${taxed}`;
   return {
     cells: [line.desc, line.share === null ? counted(line.qty, line.unit, ' ', formats) : formats.percent(line.share), formats.money(line.rate), formats.money(amount)],

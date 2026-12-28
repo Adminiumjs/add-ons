@@ -127,6 +127,7 @@
   "render.reverseCharge": "Autoliquidation",
   "render.reverseChargeMention": "Autoliquidation : la taxe est due par le client.",
   "render.exemptMention": "Exonéré de taxe.",
+  "render.solarRateMention": "Taux de TVA de 0 % selon le § 12 (3) UStG.",
   "render.creditNotes": "Avoirs émis",
   "render.credited": "Crédité",
   "render.amountCredited": "Montant crédité",

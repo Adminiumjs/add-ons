@@ -127,6 +127,7 @@
   "render.reverseCharge": "Reverse charge",
   "render.reverseChargeMention": "Reverse charge: the customer accounts for the tax.",
   "render.exemptMention": "Exempt from tax.",
+  "render.solarRateMention": "Tax rate 0 % under § 12 (3) UStG.",
   "render.creditNotes": "Credit notes issued",
   "render.credited": "Credited",
   "render.amountCredited": "Amount credited",

@@ -127,6 +127,7 @@
   "render.reverseCharge": "Reverse Charge",
   "render.reverseChargeMention": "Steuerschuldnerschaft des Leistungsempfängers.",
   "render.exemptMention": "Steuerfreie Leistung.",
+  "render.solarRateMention": "Steuersatz 0 % nach § 12 Abs. 3 UStG.",
   "render.creditNotes": "Ausgestellte Rechnungskorrekturen",
   "render.credited": "Gutgeschrieben",
   "render.amountCredited": "Gutgeschriebener Betrag",

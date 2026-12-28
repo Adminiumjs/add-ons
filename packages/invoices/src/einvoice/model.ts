@@ -21,7 +21,7 @@ import type { DocumentReason } from '@adminium/add-on-host/contracts';
 
 import type { Formats } from '../render/format.ts';
 import { currencyDigits, isCurrencyCode } from '../render/format.ts';
-import { cancelsLine, saysSmallBusiness } from '../render/layout.ts';
+import { cancelsLine, saysSmallBusiness, SOLAR_RATE } from '../render/layout.ts';
 import type { LayoutWords } from '../render/words.ts';
 import type { SellerSettings } from '../settings.ts';
 import { differenceText, isPositive, isZero, productText, ratioOf, roundedText, sumText } from '../shape-money.ts';
@@ -30,8 +30,8 @@ import { compactVatId, isCountry, isEu, isIban, isVatId, namesAnIban } from './c
 import { reasonOf, type ReasonCode } from './reasons.ts';
 import { NO_UNIT, unitCode } from './units.ts';
 
-/** How a line, or a whole invoice, is taxed: at a rate, by the customer, or not at all. */
-export type TaxCategory = 'S' | 'AE' | 'E';
+/** How a line, or a whole invoice, is taxed: at a rate, at a rate of nothing, by the customer, or not at all. */
+export type TaxCategory = 'S' | 'Z' | 'AE' | 'E';
 
 export interface Party {
   readonly name: string;
@@ -219,9 +219,12 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   need(!isPositive(negated(total)), 'negative');
 
   const small = saysSmallBusiness(kind, facts);
-  if (facts.smallBusiness && !isZero(tax)) codes.add('tax-small');
-  const whole: TaxCategory | null = facts.taxNote === 'reverse-charge' ? 'AE' : facts.taxNote === 'exempt' || small ? 'E' : null;
-  const wholeReason = whole === 'AE' ? REVERSE_CHARGE : small ? words.smallBusinessMention : [words.exemptMention, facts.taxNoteText].filter((line) => line !== '').join(' ');
+  const solar = facts.taxNote === SOLAR_RATE;
+  // A small business is exempt, so it has no rate either, not even one of nothing.
+  if (facts.smallBusiness && (solar || !isZero(tax))) codes.add('tax-small');
+  const whole: TaxCategory | null = facts.taxNote === 'reverse-charge' ? 'AE' : solar ? 'Z' : facts.taxNote === 'exempt' || small ? 'E' : null;
+  // A rate of nothing has no reason in the data (the standard forbids one); the note says which rule it is.
+  const wholeReason = whole === 'AE' ? REVERSE_CHARGE : solar ? '' : small ? words.smallBusinessMention : [words.exemptMention, facts.taxNoteText].filter((line) => line !== '').join(' ');
   if (whole !== null) need(isZero(tax), 'tax');
   if (whole === 'AE') {
     need(sellerVat !== '', 'seller-vat-needed');
@@ -231,9 +234,10 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
    * A customer abroad who is charged no tax: in the EU the customer owes it
    * (`AE`), and anything else — goods sent out of the country, a service that
    * is not taxed here at all — has a category of its own that nothing on the
-   * invoice says yet. The page is right; the data would have to guess.
+   * invoice says yet. The page is right; the data would have to guess. A
+   * solar system's 0 % is a rate of the country it is set up in.
    */
-  if (whole !== null && !small && isCountry(country) && country !== seller.country && !(whole === 'AE' && isEu(country))) codes.add('tax-abroad');
+  if (whole !== null && !small && !solar && isCountry(country) && country !== seller.country && !(whole === 'AE' && isEu(country))) codes.add('tax-abroad');
 
   const strangeUnits = new Set<string>();
   const groups = new Map<string, { category: TaxCategory; rate: string; net: string[]; tax: string[]; reasons: string[] }>();
@@ -273,7 +277,7 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   });
   if (whole === null && rows.length > 0) need(isZero(differenceText(sumText(taxes.map((entry) => entry.tax), scale), tax, scale)), 'tax');
 
-  const notes = [facts.title.trim(), cancels ? cancelsLine({ extras, facts, words, formats }) : '', whole === 'AE' ? facts.taxNoteText : '', body.notes.trim()].filter((line) => line !== '');
+  const notes = [facts.title.trim(), cancels ? cancelsLine({ extras, facts, words, formats }) : '', solar ? words.solarRateMention : '', whole === 'AE' || solar ? facts.taxNoteText : '', body.notes.trim()].filter((line) => line !== '');
 
   const data: InvoiceData = {
     type: cancels ? '381' : '380',

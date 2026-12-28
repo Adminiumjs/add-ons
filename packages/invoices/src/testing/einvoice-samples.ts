@@ -123,6 +123,9 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
     subject({ customerName: 'Atelier Lumière SARL', customerLines: ['5 rue des Lilas'], customerPostcode: '75011', customerCity: 'Paris', customerCountry: 'FR', customerVatId: 'FR 40 303 265 045', taxNote: 'reverse-charge', taxNoteText: '§ 13b UStG', taxRate: 0, tax: 0, total: 109_900 }, {}, { locale: 'fr-FR' }),
   ),
   exempt: ask(subject({ taxNote: 'exempt', taxNoteText: '§ 4 Nr. 21 UStG', taxRate: 0, tax: 0, total: 109_900 })),
+  // Germany's 0 % for a small solar system: a rate, so no exemption.
+  'solar-zero-rate': ask(subject({ taxNote: 'solar-zero-rate', taxRate: 0, tax: 0, total: 109_900 }, { items: [{ desc: 'Photovoltaikanlage 9,8 kWp', qty: 1, rate: 109_900, amount: 109_900 }] })),
+  'cancellation-solar-zero-rate': ask(cancelled({ taxNote: 'solar-zero-rate', taxRate: 0, tax: 0, total: 109_900 }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'small-business': ask(subject({ taxRate: 0, tax: 0, total: 109_900 }), {}, { small_business: true, vat_id: '' }),
   'less-than-nothing-on-a-line': ask(
     subject({ subtotal: 50_000, tax: 9500, total: 59_500 }, { items: [ { desc: 'Gestaltung', qty: 1, rate: 60_000, amount: 60_000 }, { desc: 'Anzahlung', qty: 1, rate: -10_000, amount: -10_000 } ] }),

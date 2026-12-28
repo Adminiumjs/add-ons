@@ -11,3 +11,5 @@
 **A period of service has room.** In German and French its days could run into the word beside them in the PDF; they now take two lines. Only invoices on which the words ran into each other look different.
 
 **More letters in the PDF.** Turkish and Baltic names, and the signs ≤ ≥ ≠, are printed. A document with one of them had only its print page before.
+
+**The rate of 0 % for small solar systems.** An app can say that an invoice is taxed at 0 % under § 12 (3) UStG. The page names the rate and the rule, and the e-invoice carries it as a rate, not as an exemption.

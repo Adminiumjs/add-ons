@@ -235,6 +235,24 @@ describe('an incomplete invoice', () => {
   });
 });
 
+describe('the rate of 0 % for a small solar system', () => {
+  it('is a rate and no exemption in the data, and named on the page', async () => {
+    const input = COMPLETE['solar-zero-rate']!;
+    const xml = await xmlOf(input);
+    expect(xml).toContain('<ram:CategoryCode>Z</ram:CategoryCode>');
+    expect(xml).not.toContain('<ram:CategoryCode>E</ram:CategoryCode>');
+    expect(xml).not.toContain('ExemptionReason');
+    expect(xml).toContain('Steuersatz 0 % nach § 12 Abs. 3 UStG.');
+    const html = new TextDecoder().decode((await draw(input)).find((file) => file.format === 'html')!.bytes);
+    expect(html).toContain('Steuersatz 0 % nach § 12 Abs. 3 UStG.');
+    expect(html).toMatch(/0\s?%<\/[^>]+>\s*<[^>]+>0,00/);
+  });
+  it('is held where tax was charged all the same, or the law asks for more', async () => {
+    expect(await heldFor(ask(subject({ taxNote: 'solar-zero-rate' })))).toContain('tax');
+    expect(await heldFor(ask(subject({ taxNote: 'solar-zero-rate', taxRate: 0, tax: 0, total: 109_900, customerCity: null })))).toEqual(['customer-city']);
+  });
+});
+
 describe('what cancels an invoice', () => {
   it('is an ordinary PDF when the invoice went out as one, or never had an original', async () => {
     for (const others of [[], [{ kind: 'invoice', format: 'pdf', profile: null, number: 'INV-0042' }]]) {
@@ -423,7 +441,7 @@ describe('whatever the check passes can be drawn', () => {
     // Half of them sound but for a text or two, or almost none would get past the check.
     const fields = roll(2) === 0
       ? { subtotal: 60_000, tax: 11_400, total: 71_400, [pick(['customerName', 'customerCity', 'title', 'poNumber', 'customerContact', 'taxNoteText', 'notes'])]: pick(TEXTS), customerPrivate: pick([true, false]) }
-      : { customerName: pick(TEXTS), customerLines: pick([[], ['Weg 1'], ['→ 3']]), customerPostcode: pick(['50667', null, '①']), customerCountry: pick(['DE', 'CH', 'FR', null, 'Deutschland', '→']), customerPrivate: pick([true, false]), customerVatId: pick([null, 'FR40303265045', '→']), currency: pick(['EUR', 'JPY', 'KWD', '€', '₿', null]), taxNote: pick([null, 'exempt', 'reverse-charge', '→']), terms: pick([null, 'net14', 'in 9 → Tagen']), dueAt: pick(DAYS), serviceFrom: pick(DAYS), taxRate: pick([1900, 0, null]), tax: pick([0, 20_881, null]), total: pick([130_781, 109_900, 0, null]), title: pick(TEXTS) };
+      : { customerName: pick(TEXTS), customerLines: pick([[], ['Weg 1'], ['→ 3']]), customerPostcode: pick(['50667', null, '①']), customerCountry: pick(['DE', 'CH', 'FR', null, 'Deutschland', '→']), customerPrivate: pick([true, false]), customerVatId: pick([null, 'FR40303265045', '→']), currency: pick(['EUR', 'JPY', 'KWD', '€', '₿', null]), taxNote: pick([null, 'exempt', 'reverse-charge', 'solar-zero-rate', '→']), terms: pick([null, 'net14', 'in 9 → Tagen']), dueAt: pick(DAYS), serviceFrom: pick(DAYS), taxRate: pick([1900, 0, null]), tax: pick([0, 20_881, null]), total: pick([130_781, 109_900, 0, null]), title: pick(TEXTS) };
     return ask(subject(fields, { items: 'customerLines' in fields ? items : sound }, { locale: pick(['de-DE', 'en-US', 'cs-CZ', 'ar-EG', 'zh-CN', 'fr-FR']) }), { formats: pick([['html', 'pdf'], ['pdf'], ['html']]) }, { small_business: pick([false, false, true]), footer: pick(['Danke', 'Danke', '♥']), prefix_cancellation: pick(['', 'ST-', '→']) });
   };
 

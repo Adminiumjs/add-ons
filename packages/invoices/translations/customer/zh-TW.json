@@ -127,6 +127,7 @@
   "render.reverseCharge": "反向課徵",
   "render.reverseChargeMention": "反向課徵：由買方申報繳納稅款。",
   "render.exemptMention": "免稅。",
+  "render.solarRateMention": "依據德國《增值稅法》第 12 條第 3 款（§ 12 Abs. 3 UStG），稅率為 0 %。",
   "render.creditNotes": "已開貸記單",
   "render.credited": "已貸記",
   "render.amountCredited": "貸記金額",

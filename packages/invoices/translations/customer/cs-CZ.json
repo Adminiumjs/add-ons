@@ -127,6 +127,7 @@
   "render.reverseCharge": "Přenesená daňová povinnost",
   "render.reverseChargeMention": "Daň odvede zákazník.",
   "render.exemptMention": "Osvobozeno od daně.",
+  "render.solarRateMention": "Sazba daně 0 % podle § 12 odst. 3 UStG.",
   "render.creditNotes": "Vystavené dobropisy",
   "render.credited": "Dobropisováno",
   "render.amountCredited": "Dobropisovaná částka",

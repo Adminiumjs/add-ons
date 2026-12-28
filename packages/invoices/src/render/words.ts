@@ -66,6 +66,8 @@ export interface LayoutWords {
   /** The mentions the law asks for under a document taken out of tax. */
   readonly reverseChargeMention: string;
   readonly exemptMention: string;
+  /** Germany's rate of 0 % for a small solar system: a rate, and no exemption. */
+  readonly solarRateMention: string;
   /** The credit notes issued against an invoice, and what they credited. */
   readonly creditNotes: string;
   readonly credited: string;

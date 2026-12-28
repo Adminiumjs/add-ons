@@ -127,6 +127,7 @@
   "render.reverseCharge": "Omvendt betalingspligt",
   "render.reverseChargeMention": "Omvendt betalingspligt: køberen afregner afgiften.",
   "render.exemptMention": "Fritaget for afgift.",
+  "render.solarRateMention": "Momssats 0 % efter § 12, stk. 3, UStG.",
   "render.creditNotes": "Udstedte kreditnotaer",
   "render.credited": "Krediteret",
   "render.amountCredited": "Krediteret beløb",

@@ -542,7 +542,7 @@ export interface SubjectFacts {
   /** The lines with their stored figures, or `null` when no line carries one. */
   readonly storedLines: readonly StoredLine[] | null;
   readonly payments: readonly StoredPayment[];
-  /** `invoice@3`: `reverse-charge`, `exempt`, or `''`; the text under the mention; what was refunded and credited. */
+  /** `invoice@3`: `reverse-charge`, `exempt`, `solar-zero-rate`, or `''`; the text under the mention; what was refunded and credited. */
   readonly taxNote: string;
   readonly taxNoteText: string;
   readonly refunded: string | null;
