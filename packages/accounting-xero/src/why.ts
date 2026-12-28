@@ -15,6 +15,7 @@ export async function why(client: Client, tenant: string, document: BooksDocumen
   const meaning = meaningOf(sentences);
   if (meaning === 'number') return refuse('NUMBER_TAKEN');
   if (meaning === 'closed') return refuse('CLOSED');
+  if (meaning === 'limit') return refuse('PLAN_LIMIT');
 
   const organisation = await client.organisation(tenant);
   if (!refused(organisation) && organisation.organisation.closedUntil !== null && document.day <= organisation.organisation.closedUntil) return refuse('CLOSED');

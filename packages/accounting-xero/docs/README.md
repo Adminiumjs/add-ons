@@ -56,7 +56,7 @@ to look at the matching once.
 
 - **How many invoices you may approve.** The smallest subscription of Xero approves
   only **20 invoices a month**, and each day of an app counts as one. Look at yours
-  before you turn a switch on.
+  before you turn a switch on. What is over the limit waits here and says so.
 - **A closed month** stays closed. What belongs in one waits here and asks you which
   day it should have.
 - **A day once sent** cannot be voided in Xero, because it comes to zero. If a sale
@@ -67,6 +67,9 @@ to look at the matching once.
   number holds an `Ä` or a quote mark stays here and says so.
 - **Every 60 days at least** it has to talk to Xero, or you sign in again. With the
   switches on it does so by itself.
+- **To end it**, disconnect it here. That ends the access at Xero too. If Xero does not
+  confirm it, you get a notice: in Xero open *Settings*, *Connected apps*, and choose
+  *Disconnect* beside the app.
 
 ## If something goes wrong
 

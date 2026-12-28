@@ -41,6 +41,7 @@
       "authorizeUrl": "https://login.xero.com/identity/connect/authorize",
       "tokenUrl": "https://identity.xero.com/connect/token",
       "revokeUrl": "https://identity.xero.com/connect/revocation",
+      "accessUrl": "https://apps.xero.com/connected",
       "scopes": [
         "openid",
         "email",

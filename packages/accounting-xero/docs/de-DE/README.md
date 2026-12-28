@@ -57,7 +57,7 @@ die Zuordnung einmal von Ihrer Buchhaltung ansehen.
 
 - **Wie viele Rechnungen Sie freigeben dürfen.** Das kleinste Paket von Xero gibt nur
   **20 Rechnungen im Monat** frei, und jeder Tag einer App zählt als eine. Sehen Sie nach,
-  bevor Sie einen Schalter umlegen.
+  bevor Sie einen Schalter umlegen. Was darüber liegt, wartet hier und sagt es.
 - **Ein abgeschlossener Monat** bleibt abgeschlossen. Was hineingehört, wartet hier und
   fragt Sie nach dem Tag.
 - **Ein gesendeter Tag** lässt sich in Xero nicht stornieren, weil er null ergibt. Ändert
@@ -68,6 +68,9 @@ die Zuordnung einmal von Ihrer Buchhaltung ansehen.
   `Ä` oder Anführungszeichen in der Nummer bleibt hier und sagt es.
 - **Mindestens alle 60 Tage** muss es mit Xero sprechen, sonst melden Sie sich neu an. Mit
   eingeschalteten Schaltern geschieht das von selbst.
+- **Zum Beenden** trennen Sie die Verbindung hier. Damit endet auch der Zugriff bei Xero.
+  Bestätigt Xero das nicht, bekommen Sie einen Hinweis: Öffnen Sie in Xero *Settings*,
+  *Connected apps* und wählen Sie *Disconnect* neben der App.
 
 ## Wenn etwas nicht klappt
 

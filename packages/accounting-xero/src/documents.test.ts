@@ -176,7 +176,9 @@ describe('what Xero refuses', () => {
     xero.failNext(about('/Invoices'), () => Response.json({ Message: 'Etwas anderes' }, { status: 400 }));
     expect(await put(invoice('5', line({ account: '299' })))).toMatchObject({ ref: '299' });
     xero.failNext(about('/Invoices'), () => Response.json({ Message: 'You have reached the limit of invoices you can approve for Maya Lind' }, { status: 400 }));
-    expect(await put(invoice('6'))).toEqual({ accountingError: 'REFUSED' });
+    expect(await put(invoice('6'))).toEqual({ accountingError: 'PLAN_LIMIT' });
+    xero.failNext(about('/Invoices'), () => Response.json({ Message: 'Something of Maya Lind' }, { status: 400 }));
+    expect(await put(invoice('7'))).toEqual({ accountingError: 'REFUSED' });
   });
   it('a closed month is closed whatever the words', async () => {
     const { xero, put, there } = made({ EndOfYearLockDate: dateOf('2026-12-31') });

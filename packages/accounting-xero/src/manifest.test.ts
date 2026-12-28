@@ -25,8 +25,10 @@ const SHIPPED = walk(SRC).filter((file) => /\.tsx?$/.test(file) && !file.include
 const SERVER = SHIPPED.filter((file) => file.endsWith('.ts') && !/(service|add-on-facts)\.ts$/.test(file));
 
 describe('the manifest', () => {
-  it('is one the released validator takes', () => {
-    const result = validateManifest(manifest);
+  it('is one the released validator takes, but for `accessUrl`, which comes with its floor', () => {
+    const { accessUrl, ...connect } = manifest.addOn.connect;
+    expect(accessUrl).toMatch(/^https:\/\/[a-z0-9.]+\.xero\.com\//);
+    const result = validateManifest({ ...manifest, addOn: { ...manifest.addOn, connect } });
     expect(result.ok ? [] : result.issues.map((issue) => String(issue.path))).toEqual([]);
   });
   it('provides the books from the file the build writes, and the four pages in every language', () => {

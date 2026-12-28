@@ -40,8 +40,10 @@ export function sentencesOf(body: unknown): string[] {
   return [...(rowsOf(body['Elements']) ?? []).flatMap(inside), ...(own === null ? [] : [own])];
 }
 
-export type Meaning = 'number' | 'closed' | 'tax' | 'account' | 'currency' | 'party' | 'target' | null;
+export type Meaning = 'number' | 'closed' | 'tax' | 'account' | 'currency' | 'party' | 'target' | 'limit' | null;
 const MEANINGS: readonly (readonly [RegExp, Exclude<Meaning, null>])[] = [
+  // "You have reached the limit of invoices you can approve": the smallest subscription, as other programs' help pages quote it.
+  [/reached (?:the|your) .*limit/i, 'limit'],
   [/must be unique|number .*already (?:been used|exists|in use)/i, 'number'],
   [/lock date|locked period|period .*(?:closed|locked)/i, 'closed'],
   [/currency/i, 'currency'],
