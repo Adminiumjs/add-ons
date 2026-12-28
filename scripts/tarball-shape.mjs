@@ -12,6 +12,13 @@ export const FILES_FIELD = ['dist', 'manifest.json', 'TRADEMARKS.md', 'README.md
 /** Files every tarball must carry besides its own `dist/`. */
 export const REQUIRED = ['LICENSE', 'README.md', 'TRADEMARKS.md', 'manifest.json', 'package.json'];
 
+/**
+ * The licence of something a package carries that is not under its own one: a
+ * font, say, whose licence asks for its text in every copy. The package names
+ * it in its `files[]`; nothing else in there is taken over.
+ */
+export const CARRIED_LICENCE = /^LICENSE-[A-Z]+\.txt$/;
+
 const strings = (values) => values.filter((value) => typeof value === 'string');
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
@@ -66,14 +73,15 @@ const hasTranslations = (read) => read?.('translations/index.json') !== undefine
  * the whole `dist/` (the build splits shared code into chunks no manifest
  * names), then each file the manifest names outside `dist/`, by its own path,
  * so a folder never carries a file nobody named, then the package's
- * `translations/` folder when it has one, then the papers.
+ * `translations/` folder when it has one, then the licences of
+ * what it carries (`files`, the package's own `files[]`), then the papers.
  */
 export function filesFor(manifest, options = {}) {
   const named = declaredEntryPoints(manifest, options);
   const outside = named.filter((path) => !path.startsWith('dist/'));
   const unsafe = outside.filter((path) => !insidePackage(path));
   if (unsafe.length > 0) throw new Error(`manifest names a path outside the package: ${unsafe.join(', ')}`);
-  return ['dist', ...outside.sort(), ...(hasTranslations(options.read) ? ['translations'] : []), ...FILES_FIELD.slice(1)];
+  return ['dist', ...outside.sort(), ...(hasTranslations(options.read) ? ['translations'] : []), ...listOf(options.files).filter((path) => CARRIED_LICENCE.test(path)), ...FILES_FIELD.slice(1)];
 }
 
 /**
@@ -102,7 +110,7 @@ export function publishManifest({ pkg, manifest }, { scope, read } = {}) {
   delete out.private;
   delete out.devDependencies;
   delete out.scripts;
-  out.files = filesFor(manifest, { read });
+  out.files = filesFor(manifest, { read, files: pkg.files });
   return out;
 }
 
@@ -170,7 +178,7 @@ export function xray(label, entries, { manifest, read }) {
     if (path.endsWith('.map')) problems.push(`ships a sourcemap: ${path}`);
     if (/^tsconfig|^vite\.config/.test(path)) problems.push(`ships build config: ${path}`);
     // Outside `dist/` and the papers, only the files the manifest names ride along, and the words folder.
-    if (!path.startsWith('dist/') && !REQUIRED.includes(path) && !named.includes(path) && !(words && path.startsWith('translations/'))) {
+    if (!path.startsWith('dist/') && !REQUIRED.includes(path) && !CARRIED_LICENCE.test(path) && !named.includes(path) && !(words && path.startsWith('translations/'))) {
       problems.push(`ships a file the manifest does not name: ${path}`);
     }
   }

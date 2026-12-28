@@ -57,7 +57,7 @@ import { join, relative } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 // @ts-expect-error a plain script of the repo, read as the release runs it
-import { declaredEntryPoints } from '../../../../scripts/tarball-shape.mjs';
+import { CARRIED_LICENCE, declaredEntryPoints } from '../../../../scripts/tarball-shape.mjs';
 
 /** What one package needs to supply to run the suite. */
 export interface PackShapeFixtures {
@@ -229,7 +229,8 @@ export function describePackShape(fixtures: PackShapeFixtures): void {
 
     it('ships NOTHING else — no sources, no tests, no configs', () => {
       const allowed = new Set<string>([...REQUIRED_ROOT_FILES, ...distFiles, ...dataFiles, ...wordsFiles]);
-      const extra = paths.filter((p) => !allowed.has(p));
+      // A licence of something the package carries, such as a font (`scripts/tarball-shape.mjs`).
+      const extra = paths.filter((p) => !allowed.has(p) && !CARRIED_LICENCE.test(p));
       expect(extra, `unexpected files in the tarball: ${extra.join(', ')}`).toEqual([]);
     });
 

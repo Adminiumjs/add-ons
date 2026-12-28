@@ -29,7 +29,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error a plain script of the repo, read as the release runs it
-import { declaredEntryPoints, filesFor, heldBack } from '../../../scripts/tarball-shape.mjs';
+import { CARRIED_LICENCE, declaredEntryPoints, filesFor, heldBack } from '../../../scripts/tarball-shape.mjs';
 
 /** `packages/host/src/` → the repo's `packages/`. */
 const PACKAGES = join(new URL('../..', import.meta.url).pathname);
@@ -180,9 +180,12 @@ describe.each(found.filter((addOn) => heldBack(addOn.pkg) === null))('release sh
         return undefined;
       }
     };
-    expect(addOn.pkg['files']).toEqual(filesFor(addOn.manifest, { read }));
+    expect(addOn.pkg['files']).toEqual(filesFor(addOn.manifest, { read, files: addOn.pkg['files'] }));
     expect((addOn.pkg['files'] as string[]).slice(0, 1)).toEqual(FILES_FIELD.slice(0, 1));
     expect((addOn.pkg['files'] as string[]).slice(-4)).toEqual(FILES_FIELD.slice(1));
+    for (const file of (addOn.pkg['files'] as string[]).filter((path) => CARRIED_LICENCE.test(path))) {
+      expect(existsSync(join(addOn.dir, file)), `${addOn.name} names ${file}`).toBe(true);
+    }
     for (const file of (declaredEntryPoints(addOn.manifest, { read }) as string[]).filter((path) => !path.startsWith('dist/'))) {
       expect(existsSync(join(addOn.dir, file)), `${addOn.name} names ${file}`).toBe(true);
     }

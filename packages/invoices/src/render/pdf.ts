@@ -8,7 +8,7 @@
  *
  * ── COVERAGE IS CHECKED BEFORE ANY OF THIS RUNS ────────────────────────────
  *
- * Not here — in `server.ts`, over every string the layout produced, before a
+ * Not here — in `draw.ts`, over every string the layout produced, before a
  * single byte is written. By the time this file executes, the document is
  * known to be drawable. A check inside the writer could only refuse halfway
  * through a page it had already half-drawn, and a check per-primitive would
@@ -28,6 +28,7 @@ import type { Block, Document } from './layout.ts';
 import { pdfImageOf, type PdfImage } from '../pdf/image.ts';
 import { box, image, paragraph, rule, text, textRight, wrap, type Frame } from '../pdf/primitives.ts';
 import { widthOf } from '../pdf/helvetica.ts';
+import type { Seal } from '../pdf/seal.ts';
 import { ascii, fontName, literal, pt, rgb, writePdf, type Page } from '../pdf/writer.ts';
 
 const PAPER: Readonly<Record<string, Frame>> = {
@@ -604,7 +605,7 @@ function voidStamp(m: Metrics, word: string): number[] {
   ];
 }
 
-export function renderPdf(document: Document, paper: string): Uint8Array {
+export function renderPdf(document: Document, paper: string, seal?: Seal): Uint8Array {
   const sheet = metricsFor(paper);
   // A document with a foot on every page keeps that space clear of its blocks.
   const m = document.footer === undefined ? sheet : { ...sheet, bottom: sheet.bottom - footerSpace(document.footer, sheet) };
@@ -670,7 +671,7 @@ export function renderPdf(document: Document, paper: string): Uint8Array {
       for (const op of footerOps(footer, sheet, at + 1, pages.length)) page.stream.push(op);
     });
   }
-  return writePdf(pages);
+  return writePdf(pages, seal);
 }
 
 export { widthOf };

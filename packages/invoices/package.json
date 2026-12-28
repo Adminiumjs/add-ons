@@ -14,6 +14,7 @@
   "files": [
     "dist",
     "translations",
+    "LICENSE-FONTS.txt",
     "manifest.json",
     "TRADEMARKS.md",
     "README.md",

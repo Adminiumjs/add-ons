@@ -24,12 +24,14 @@
  *
  * ── WHAT THIS WRITER DOES NOT DO ───────────────────────────────────────────
  *
- * No encryption, no embedded fonts, no object streams, no incremental
- * updates, and no compression of its own content streams. It writes the
+ * No encryption, no object streams, no incremental updates, and no
+ * compression of its own content streams. It writes the
  * smallest correct PDF that draws text, rules and filled boxes in the base-14
  * faces every consumer already has — and, when a page asks for one, a picture
  * (`image.ts` turns a PNG or JPEG into the image object written here; its
- * streams are the one compressed thing in the file). Every
+ * streams are the one compressed thing in the file). An ARCHIVE file, which an
+ * e-invoice has to be, carries its fonts and the invoice's data too
+ * (`seal.ts`); they arrive ready made, and a plain document has none. Every
  * one of those absences is what lets this package have ZERO runtime
  * dependencies, which is the constraint the whole design answers to — `pdf-lib`
  * and `jsPDF` are design errors here, not shortcuts.
@@ -37,6 +39,7 @@
 
 import { CENTRAL_EUROPEAN_DIFFERENCES, centralEuropeanByte, widthOf, winAnsiByte, type FontWeight } from './helvetica.ts';
 import type { PdfImage } from './image.ts';
+import type { EmbeddedFont, Seal } from './seal.ts';
 
 /** ASCII text → bytes. For PDF syntax only: operators, dictionaries, numbers. */
 export function ascii(text: string): number[] {
@@ -175,7 +178,7 @@ export function rgb(hex: string): [number, number, number] {
  * contract package's own reference writer, which passed a deliberate mutation
  * until an object was moved past the stream.
  */
-export function writePdf(pages: readonly Page[]): Uint8Array {
+export function writePdf(pages: readonly Page[], seal?: Seal): Uint8Array {
   if (pages.length === 0) throw new Error('a PDF needs at least one page');
 
   const firstPage = 3;
@@ -224,8 +227,20 @@ export function writePdf(pages: readonly Page[]): Uint8Array {
     if (image.mask !== null) pictureObjects.push(imageObject(image.mask.entries, image.mask.data));
   }
 
+  /*
+   * AN ARCHIVE FILE'S OWN OBJECTS COME LAST OF ALL: the fonts themselves, the
+   * colour profile, the description and the attached data. A plain document
+   * has none of them, and keeps every byte it had.
+   */
+  const archive = seal === undefined ? null : archiveObjects(seal, nextObject, central);
+  const fontObject = (weight: FontWeight, face: FontFace): number[] => {
+    if (archive !== null) return archive.font(weight, face, centralEncoding);
+    const name = weight === 'bold' ? 'Helvetica-Bold' : 'Helvetica';
+    return ascii(`<</Type/Font/Subtype/Type1/BaseFont/${name}${face === 'central' ? centralEncoding : '/Encoding/WinAnsiEncoding'}>>`);
+  };
+
   const objects: (number[] | Uint8Array)[][] = [
-    [ascii('<</Type/Catalog/Pages 2 0 R>>')],
+    [ascii(`<</Type/Catalog/Pages 2 0 R${archive === null ? '' : archive.catalog}>>`)],
     [ascii(`<</Type/Pages/Kids[${kids}]/Count ${String(pages.length)}>>`)],
     ...pages.map((page, at) => [
       ascii(
@@ -239,19 +254,16 @@ export function writePdf(pages: readonly Page[]): Uint8Array {
       page.stream,
       ascii('\nendstream'),
     ]),
-    [ascii('<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>')],
-    [ascii('<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>')],
-    ...(central
-      ? [
-          [ascii(`<</Type/Font/Subtype/Type1/BaseFont/Helvetica${centralEncoding}>>`)],
-          [ascii(`<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold${centralEncoding}>>`)],
-        ]
-      : []),
+    [fontObject('regular', 'winansi')],
+    [fontObject('bold', 'winansi')],
+    ...(central ? [[fontObject('regular', 'central')], [fontObject('bold', 'central')]] : []),
     ...pictureObjects,
+    ...(archive === null ? [] : archive.objects),
   ];
 
   const bytes = new Bytes();
-  bytes.add(ascii('%PDF-1.4\n'));
+  // An archive file says at its top that it is not plain text: four bytes no ASCII file has.
+  bytes.add(archive === null ? ascii('%PDF-1.4\n') : [...ascii('%PDF-1.7\n%'), 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]);
   const offsets: number[] = [];
   objects.forEach((body, at) => {
     // THE ONE LINE THE WHOLE FILE IS ABOUT: the offset is how many BYTES have
@@ -268,8 +280,64 @@ export function writePdf(pages: readonly Page[]): Uint8Array {
   for (const offset of offsets) {
     bytes.add(ascii(`${String(offset).padStart(10, '0')} 00000 n \n`));
   }
-  bytes.add(ascii(`trailer\n<</Size ${String(size)}/Root 1 0 R>>\nstartxref\n${String(xref)}\n%%EOF\n`));
+  bytes.add(ascii(`trailer\n<</Size ${String(size)}/Root 1 0 R${archive === null ? '' : archive.trailer}>>\nstartxref\n${String(xref)}\n%%EOF\n`));
   return bytes.done();
+}
+
+/** A stream object: its dictionary's own entries, then its bytes. */
+function streamObject(entries: string, data: Uint8Array): (number[] | Uint8Array)[] {
+  return [ascii(`<<${entries}/Length ${String(data.length)}>>\nstream\n`), data, ascii('\nendstream')];
+}
+
+/** A text as a PDF string in UTF-16, which holds any letter: for a description a viewer shows, never for the page. */
+function textString(value: string): string {
+  let hex = 'FEFF';
+  for (let at = 0; at < value.length; at += 1) hex += value.charCodeAt(at).toString(16).padStart(4, '0');
+  return `<${hex.toUpperCase()}>`;
+}
+
+/**
+ * The objects of an archive file (PDF/A-3): each font it draws in with its
+ * descriptor, the colour profile and the one output intent that names it,
+ * the description, and the attached invoice — named in the catalogue twice,
+ * as a file people can open and as data that says the same as the pages
+ * (`/Alternative`).
+ */
+function archiveObjects(seal: Seal, first: number, central: boolean) {
+  const objects: (number[] | Uint8Array)[][] = [];
+  const add = (object: (number[] | Uint8Array)[]): string => `${String(first + objects.push(object) - 1)} 0 R`;
+  const packed = '/Filter/FlateDecode';
+
+  const descriptors = new Map<EmbeddedFont, string>();
+  for (const { winansi, central: ce } of Object.values(seal.fonts)) {
+    for (const font of central ? [winansi, ce] : [winansi]) {
+      const file = add(streamObject(`${packed}/Length1 ${String(font.length)}`, font.data));
+      // 32: a face with ordinary Latin letters, read through its Unicode map.
+      const facts = `/Flags 32/FontBBox[${font.bbox.join(' ')}]/ItalicAngle 0/Ascent ${String(font.ascent)}/Descent ${String(font.descent)}/CapHeight ${String(font.capHeight)}/StemV ${String(font.stem)}`;
+      descriptors.set(font, add([ascii(`<</Type/FontDescriptor/FontName/${font.name}${facts}/FontFile2 ${file}>>`)]));
+    }
+  }
+  const colours = add(streamObject(`${packed}/N 3`, seal.colours.data));
+  const intent = add([ascii(`<</Type/OutputIntent/S/GTS_PDFA1/OutputConditionIdentifier(sRGB)/Info(sRGB)/DestOutputProfile ${colours}>>`)]);
+  // Never packed: a reader finds the description without opening the file as a PDF.
+  const description = add(streamObject('/Type/Metadata/Subtype/XML', seal.description));
+  const { attachment } = seal;
+  const name = `(${attachment.name})`;
+  const file = add(streamObject(`/Type/EmbeddedFile/Subtype/${attachment.mediaType.replace('/', '#2F')}/Params<</Size ${String(attachment.data.length)}/ModDate(${attachment.at})>>`, attachment.data));
+  const attached = add([ascii(`<</Type/Filespec/F${name}/UF${name}/AFRelationship/Alternative/Desc${textString(attachment.about)}/EF<</F ${file}/UF ${file}>>>>`)]);
+
+  return {
+    objects,
+    catalog: `/Metadata ${description}/OutputIntents[${intent}]/Names<</EmbeddedFiles<</Names[${name}${attached}]>>>>/AF[${attached}]`,
+    trailer: `/ID[<${seal.id}><${seal.id}>]`,
+    font: (weight: FontWeight, face: FontFace, centralEncoding: string): number[] => {
+      const font = seal.fonts[weight][face];
+      return ascii(
+        `<</Type/Font/Subtype/TrueType/BaseFont/${font.name}/FirstChar 32/LastChar 255/Widths[${font.widths.join(' ')}]` +
+          `/FontDescriptor ${descriptors.get(font)!}${face === 'central' ? centralEncoding : '/Encoding/WinAnsiEncoding'}>>`,
+      );
+    },
+  };
 }
 
 /** An image XObject: its dictionary, then its already-filtered stream. */
