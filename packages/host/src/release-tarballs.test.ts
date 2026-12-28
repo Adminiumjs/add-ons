@@ -28,7 +28,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // @ts-expect-error a plain script of the repo, read as the release runs it
-import { declaredEntryPoints, publishManifest, releasedReadme, REQUIRED, xray } from '../../../scripts/tarball-shape.mjs';
+import { CARRIED_LICENCE, declaredEntryPoints, publishManifest, releasedReadme, REQUIRED, xray } from '../../../scripts/tarball-shape.mjs';
 
 const PACKAGES = join(new URL('../..', import.meta.url).pathname);
 const REPO = join(PACKAGES, '..');
@@ -159,7 +159,8 @@ describe.each(found)('release tarballs: $name', (addOn) => {
   it('ships beside dist only the papers, the files the manifest names and its words folder', () => {
     const outside = [...members.keys()].filter((path) => !path.startsWith('dist/')).sort();
     const words = existsSync(join(addOn.dir, 'translations')) ? filesUnder(addOn.dir, 'translations') : [];
-    expect(outside).toEqual([...new Set([...(REQUIRED as string[]), ...named(addOn).filter((path) => !path.startsWith('dist/')), ...words])].sort());
+    const licences = (addOn.pkg['files'] as string[]).filter((path) => CARRIED_LICENCE.test(path));
+    expect(outside).toEqual([...new Set([...(REQUIRED as string[]), ...licences, ...named(addOn).filter((path) => !path.startsWith('dist/')), ...words])].sort());
     // The chunk no manifest names rides along with the rest of the build.
     expect(members.has('dist/chunks/shared.js')).toBe(true);
   });
