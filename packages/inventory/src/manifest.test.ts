@@ -191,7 +191,7 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
   it('stays inside the limits a ledger is held to, and no action writes outside it', () => {
     for (const ledger of ledgers) {
       expect(Object.keys(ledger.writes).length).toBeLessThanOrEqual(12);
-      expect(Object.keys(ledger.actions).length).toBeLessThanOrEqual(16);
+      expect(Object.keys(ledger.actions).length).toBeLessThanOrEqual(24);
       for (const [name, action] of Object.entries(ledger.actions)) {
         expect(action.reads.length, name).toBeLessThanOrEqual(10);
         expect(action.writes, `${name} says what it writes`).toBeDefined();
@@ -230,11 +230,11 @@ const moveOf = (ref: string, from: string, to: string): Move => {
 const postingsOf = (ref: string): Posting[] => ((tableOf(ref) as unknown as { postings?: Posting[] }).postings ?? []);
 
 describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the documents', () => {
-  it('make thirty tables in all, and a ledger of sixteen actions over twelve of them', () => {
-    expect(tables).toHaveLength(30);
+  it('make thirty-two tables in all, and a ledger of nineteen actions over twelve of them', () => {
+    expect(tables).toHaveLength(32);
     const [stock] = ledgers;
     expect(Object.keys(stock?.actions ?? {}).sort()).toEqual(
-      ['adopt', 'count', 'count-mark', 'hold', 'hold-item', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'serve-waiting', 'transfer', 'use', 'use-item'].sort(),
+      ['adopt', 'batch-state', 'count', 'count-mark', 'hold', 'hold-item', 'make', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'serve-waiting', 'take', 'transfer', 'use', 'use-item'].sort(),
     );
     expect(Object.keys(stock?.writes ?? {})).toHaveLength(12);
   });
@@ -243,14 +243,15 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
     const own = tables.flatMap((table) => postingsOf(table.ref).map((posting) => ({ table: table.ref, ...posting })));
     expect(own.map((posting) => `${posting.table}/${posting.id} → ${posting.into.action}`).sort()).toEqual(
       [
+        'batch_marks/mark → batch-state',
         'count_lines/count → count',
         'count_marks/mark → count-mark',
+        'makings/make → make',
         'po_lines/cancel → on-order-close',
         'po_lines/close → on-order-close',
         'po_lines/on-order → on-order',
         'receipt_lines/receive → receive',
         'receipt_lines/send-back → send-back',
-        'receipt_lines/serve-gone → serve-waiting',
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',
         'reservations/serve → serve-waiting',

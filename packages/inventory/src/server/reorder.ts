@@ -3,7 +3,8 @@
  *
  * The request is a row a person makes; this decides what becomes of it, in
  * the same save. Enough of the item somewhere else for sale: say where, and
- * order nothing. No preferred supplier: say so. Otherwise put whole packs on
+ * order nothing. Made here: say how much to make, and order nothing. No
+ * preferred supplier: say so. Otherwise put whole packs on
  * a draft order for that supplier and place — the draft that already has the
  * item, else one with room, else a new one. Pressed again, the line is
  * raised if it is short and never added twice.
@@ -90,6 +91,13 @@ export function reorder(book: Book): void {
     return;
   }
 
+  const wanted = (forShelf ? max(max(readOr0(point['reorder_qty'], QTY), lack), whole(1, QTY)) : 0n) + missing;
+  if (textOf(point['source']) === 'made') {
+    settle({ status: 'to_make', qty: text(wanted, QTY) });
+    book.update(at, 'stock_points', point['id'] as never, { request_note: 'to_make', request_elsewhere: null, request_supplier: null });
+    return;
+  }
+
   if (pref === undefined) {
     settle({ status: 'needs_supplier' });
     book.update(at, 'stock_points', point['id'] as never, { request_note: 'needs_supplier', request_elsewhere: null, request_supplier: null });
@@ -99,7 +107,6 @@ export function reorder(book: Book): void {
 
   const packSize = readOr0(pref['pack_size'], QTY);
   if (packSize <= 0n) throw new Error('a preferred supplier with no pack size');
-  const wanted = (forShelf ? max(max(readOr0(point['reorder_qty'], QTY), lack), whole(1, QTY)) : 0n) + missing;
   const packs = ceilDiv(wanted, packSize);
 
   // The draft for this supplier and place: the one that has the item already, else one with room, else a new one.

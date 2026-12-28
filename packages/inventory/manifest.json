@@ -747,6 +747,51 @@
             }
           },
           {
+            "ref": "source",
+            "type": "enum",
+            "enum": [
+              "bought",
+              "made"
+            ],
+            "default": "bought",
+            "label": {
+              "en-US": "Where it comes from",
+              "de-DE": "Woher er kommt",
+              "fr-FR": "D’où il vient",
+              "da-DK": "Hvor den kommer fra",
+              "cs-CZ": "Odkud je",
+              "ar-EG": "من أين يأتي",
+              "zh-CN": "来自哪里",
+              "zh-TW": "來自哪裡"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "bought": {
+                    "en-US": "Bought",
+                    "de-DE": "Eingekauft",
+                    "fr-FR": "Acheté",
+                    "da-DK": "Købt",
+                    "cs-CZ": "Nakoupeno",
+                    "ar-EG": "مُشترى",
+                    "zh-CN": "采购",
+                    "zh-TW": "採購"
+                  },
+                  "made": {
+                    "en-US": "Made here",
+                    "de-DE": "Hier hergestellt",
+                    "fr-FR": "Fabriqué ici",
+                    "da-DK": "Lavet her",
+                    "cs-CZ": "Vyrobeno u nás",
+                    "ar-EG": "مصنوع هنا",
+                    "zh-CN": "自制",
+                    "zh-TW": "自製"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "when_out",
             "type": "enum",
             "enum": [
@@ -2276,6 +2321,93 @@
             }
           },
           {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "clear",
+              "waiting",
+              "blocked"
+            ],
+            "default": "clear",
+            "label": {
+              "en-US": "State",
+              "de-DE": "Zustand",
+              "fr-FR": "État",
+              "da-DK": "Tilstand",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "clear": {
+                    "en-US": "Good to use",
+                    "de-DE": "Verwendbar",
+                    "fr-FR": "Utilisable",
+                    "da-DK": "Kan bruges",
+                    "cs-CZ": "Lze použít",
+                    "ar-EG": "صالحة للاستخدام",
+                    "zh-CN": "可以使用",
+                    "zh-TW": "可以使用"
+                  },
+                  "waiting": {
+                    "en-US": "Waiting for a check",
+                    "de-DE": "Wartet auf Prüfung",
+                    "fr-FR": "En attente de contrôle",
+                    "da-DK": "Venter på kontrol",
+                    "cs-CZ": "Čeká na kontrolu",
+                    "ar-EG": "بانتظار الفحص",
+                    "zh-CN": "待检查",
+                    "zh-TW": "待檢查"
+                  },
+                  "blocked": {
+                    "en-US": "Stopped",
+                    "de-DE": "Gesperrt",
+                    "fr-FR": "Bloqué",
+                    "da-DK": "Spærret",
+                    "cs-CZ": "Zablokováno",
+                    "ar-EG": "موقوفة",
+                    "zh-CN": "已停用",
+                    "zh-TW": "已停用"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "state_note",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "label": {
+              "en-US": "Why",
+              "de-DE": "Warum",
+              "fr-FR": "Pourquoi",
+              "da-DK": "Hvorfor",
+              "cs-CZ": "Proč",
+              "ar-EG": "السبب",
+              "zh-CN": "原因",
+              "zh-TW": "原因"
+            }
+          },
+          {
+            "ref": "state_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Since",
+              "de-DE": "Seit",
+              "fr-FR": "Depuis",
+              "da-DK": "Siden",
+              "cs-CZ": "Od",
+              "ar-EG": "منذ",
+              "zh-CN": "起始时间",
+              "zh-TW": "起始時間"
+            }
+          },
+          {
             "ref": "expires_on",
             "type": "date",
             "nullable": true,
@@ -2466,6 +2598,29 @@
             }
           },
           {
+            "ref": "blocked",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "levels",
+                "via": "stock_point_id",
+                "sum": "blocked_qty"
+              }
+            },
+            "label": {
+              "en-US": "Stopped",
+              "de-DE": "Gesperrt",
+              "fr-FR": "Bloqué",
+              "da-DK": "Spærret",
+              "cs-CZ": "Zablokováno",
+              "ar-EG": "موقوفة",
+              "zh-CN": "已停用",
+              "zh-TW": "已停用"
+            }
+          },
+          {
             "ref": "on_order",
             "type": "decimal",
             "scale": 3,
@@ -2551,14 +2706,24 @@
               "formula": {
                 "sub": [
                   {
-                    "coalesce": [
-                      "on_hand",
-                      0
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "on_hand",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "reserved",
+                          0
+                        ]
+                      }
                     ]
                   },
                   {
                     "coalesce": [
-                      "reserved",
+                      "blocked",
                       0
                     ]
                   }
@@ -2747,6 +2912,57 @@
             }
           },
           {
+            "ref": "source",
+            "type": "enum",
+            "enum": [
+              "bought",
+              "made"
+            ],
+            "label": {
+              "en-US": "Where it comes from",
+              "de-DE": "Woher er kommt",
+              "fr-FR": "D’où il vient",
+              "da-DK": "Hvor den kommer fra",
+              "cs-CZ": "Odkud je",
+              "ar-EG": "من أين يأتي",
+              "zh-CN": "来自哪里",
+              "zh-TW": "來自哪裡"
+            },
+            "rules": {
+              "copy": {
+                "via": "item_id",
+                "from": "source",
+                "mode": "always",
+                "follow": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "bought": {
+                    "en-US": "Bought",
+                    "de-DE": "Eingekauft",
+                    "fr-FR": "Acheté",
+                    "da-DK": "Købt",
+                    "cs-CZ": "Nakoupeno",
+                    "ar-EG": "مُشترى",
+                    "zh-CN": "采购",
+                    "zh-TW": "採購"
+                  },
+                  "made": {
+                    "en-US": "Made here",
+                    "de-DE": "Hier hergestellt",
+                    "fr-FR": "Fabriqué ici",
+                    "da-DK": "Lavet her",
+                    "cs-CZ": "Vyrobeno u nás",
+                    "ar-EG": "مصنوع هنا",
+                    "zh-CN": "自制",
+                    "zh-TW": "自製"
+                  }
+                }
+              }
+            },
+            "nullable": true
+          },
+          {
             "ref": "item_name",
             "type": "text",
             "maxLength": 160,
@@ -2826,7 +3042,8 @@
               "drafted",
               "needs_supplier",
               "elsewhere",
-              "nobody_waits"
+              "nobody_waits",
+              "to_make"
             ],
             "default": "none",
             "label": {
@@ -2891,6 +3108,16 @@
                     "ar-EG": "لم يعد أحد ينتظر",
                     "zh-CN": "已无人等待",
                     "zh-TW": "已無人等待"
+                  },
+                  "to_make": {
+                    "en-US": "To be made here",
+                    "de-DE": "Hier herzustellen",
+                    "fr-FR": "À fabriquer ici",
+                    "da-DK": "Skal laves her",
+                    "cs-CZ": "Je třeba vyrobit",
+                    "ar-EG": "يجب تصنيعه هنا",
+                    "zh-CN": "需自制",
+                    "zh-TW": "需自製"
                   }
                 }
               }
@@ -3185,9 +3412,19 @@
                         "max": [
                           0,
                           {
-                            "coalesce": [
-                              "on_hand",
-                              0
+                            "sub": [
+                              {
+                                "coalesce": [
+                                  "on_hand",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "blocked",
+                                  0
+                                ]
+                              }
                             ]
                           }
                         ]
@@ -3658,6 +3895,61 @@
               "ar-EG": "محجوز جانبًا",
               "zh-CN": "已留出",
               "zh-TW": "已留出"
+            }
+          },
+          {
+            "ref": "held_back",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Stopped",
+              "de-DE": "Gesperrt",
+              "fr-FR": "Bloqué",
+              "da-DK": "Spærret",
+              "cs-CZ": "Zablokováno",
+              "ar-EG": "موقوفة",
+              "zh-CN": "已停用",
+              "zh-TW": "已停用"
+            }
+          },
+          {
+            "ref": "blocked_qty",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "held_back",
+                          true
+                        ]
+                      },
+                      {
+                        "gt": [
+                          "qty",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  "qty",
+                  0
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Stopped quantity",
+              "de-DE": "Gesperrte Menge",
+              "fr-FR": "Quantité bloquée",
+              "da-DK": "Spærret antal",
+              "cs-CZ": "Zablokované množství",
+              "ar-EG": "الكمية الموقوفة",
+              "zh-CN": "停用数量",
+              "zh-TW": "停用數量"
             }
           },
           {
@@ -4938,6 +5230,22 @@
             }
           },
           {
+            "ref": "taken",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "label": {
+              "en-US": "Taken already",
+              "de-DE": "Schon entnommen",
+              "fr-FR": "Déjà prélevé",
+              "da-DK": "Allerede taget",
+              "cs-CZ": "Již odebráno",
+              "ar-EG": "سُحب بالفعل",
+              "zh-CN": "已取用",
+              "zh-TW": "已取用"
+            }
+          },
+          {
             "ref": "expected_on",
             "type": "date",
             "nullable": true,
@@ -5148,6 +5456,10 @@
           [
             "level_id",
             "state"
+          ],
+          [
+            "source_table",
+            "source_row"
           ]
         ],
         "states": {
@@ -5795,6 +6107,354 @@
             "source_table",
             "source_row"
           ]
+        ]
+      },
+      {
+        "ref": "makings",
+        "label": {
+          "en-US": "Making entry",
+          "de-DE": "Herstellungsbuchung",
+          "fr-FR": "Entrée de fabrication",
+          "da-DK": "Fremstillingspost",
+          "cs-CZ": "Záznam o výrobě",
+          "ar-EG": "قيد تصنيع",
+          "zh-CN": "自制记录",
+          "zh-TW": "自製記錄"
+        },
+        "labelPlural": {
+          "en-US": "Making entries",
+          "de-DE": "Herstellungsbuchungen",
+          "fr-FR": "Entrées de fabrication",
+          "da-DK": "Fremstillingsposter",
+          "cs-CZ": "Záznamy o výrobě",
+          "ar-EG": "قيود التصنيع",
+          "zh-CN": "自制记录",
+          "zh-TW": "自製記錄"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "item_id",
+            "type": "fk",
+            "references": "items",
+            "label": {
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
+            }
+          },
+          {
+            "ref": "qty",
+            "type": "decimal",
+            "scale": 3,
+            "rules": {
+              "validation": {
+                "min": 0.001
+              }
+            },
+            "label": {
+              "en-US": "Quantity",
+              "de-DE": "Menge",
+              "fr-FR": "Quantité",
+              "da-DK": "Antal",
+              "cs-CZ": "Množství",
+              "ar-EG": "الكمية",
+              "zh-CN": "数量",
+              "zh-TW": "數量"
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "nullable": true,
+            "rules": {
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "default_place_id"
+                }
+              }
+            },
+            "label": {
+              "en-US": "Place",
+              "de-DE": "Lagerort",
+              "fr-FR": "Emplacement",
+              "da-DK": "Sted",
+              "cs-CZ": "Místo",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
+            }
+          },
+          {
+            "ref": "batch_code",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "normalize": "code"
+            },
+            "label": {
+              "en-US": "Batch",
+              "de-DE": "Charge",
+              "fr-FR": "Lot",
+              "da-DK": "Batch",
+              "cs-CZ": "Šarže",
+              "ar-EG": "التشغيلة",
+              "zh-CN": "批次",
+              "zh-TW": "批次"
+            }
+          },
+          {
+            "ref": "expires_on",
+            "type": "date",
+            "nullable": true,
+            "label": {
+              "en-US": "Expires on",
+              "de-DE": "Läuft ab am",
+              "fr-FR": "Expire le",
+              "da-DK": "Udløbsdato",
+              "cs-CZ": "Datum expirace",
+              "ar-EG": "تنتهي في",
+              "zh-CN": "到期日期",
+              "zh-TW": "到期日"
+            }
+          },
+          {
+            "ref": "unit_cost",
+            "type": "decimal",
+            "scale": 4,
+            "nullable": true,
+            "label": {
+              "en-US": "Unit cost",
+              "de-DE": "Stückkosten",
+              "fr-FR": "Coût unitaire",
+              "da-DK": "Kostpris pr. enhed",
+              "cs-CZ": "Jednotková cena",
+              "ar-EG": "تكلفة الوحدة",
+              "zh-CN": "单位成本",
+              "zh-TW": "單位成本"
+            },
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "avg_cost",
+            "type": "decimal",
+            "scale": 4,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "item_id",
+                "from": "cost_avg",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Average cost",
+              "de-DE": "Durchschnittskosten",
+              "fr-FR": "Coût moyen",
+              "da-DK": "Gennemsnitlig kostpris",
+              "cs-CZ": "Průměrná cena",
+              "ar-EG": "متوسط التكلفة",
+              "zh-CN": "平均成本",
+              "zh-TW": "平均成本"
+            }
+          },
+          {
+            "ref": "cost_used",
+            "type": "decimal",
+            "scale": 4,
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  "unit_cost",
+                  {
+                    "coalesce": [
+                      "avg_cost",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Cost used",
+              "de-DE": "Verwendete Kosten",
+              "fr-FR": "Coût utilisé",
+              "da-DK": "Brugt kostpris",
+              "cs-CZ": "Použitá cena",
+              "ar-EG": "التكلفة المستخدمة",
+              "zh-CN": "采用成本",
+              "zh-TW": "採用成本"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "clear",
+              "waiting"
+            ],
+            "default": "clear",
+            "label": {
+              "en-US": "State",
+              "de-DE": "Zustand",
+              "fr-FR": "État",
+              "da-DK": "Tilstand",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "clear": {
+                    "en-US": "Good to use",
+                    "de-DE": "Verwendbar",
+                    "fr-FR": "Utilisable",
+                    "da-DK": "Kan bruges",
+                    "cs-CZ": "Lze použít",
+                    "ar-EG": "صالحة للاستخدام",
+                    "zh-CN": "可以使用",
+                    "zh-TW": "可以使用"
+                  },
+                  "waiting": {
+                    "en-US": "Waiting for a check",
+                    "de-DE": "Wartet auf Prüfung",
+                    "fr-FR": "En attente de contrôle",
+                    "da-DK": "Venter på kontrol",
+                    "cs-CZ": "Čeká na kontrolu",
+                    "ar-EG": "بانتظار الفحص",
+                    "zh-CN": "待检查",
+                    "zh-TW": "待檢查"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 500,
+            "nullable": true,
+            "label": {
+              "en-US": "Note",
+              "de-DE": "Notiz",
+              "fr-FR": "Note",
+              "da-DK": "Note",
+              "cs-CZ": "Poznámka",
+              "ar-EG": "ملاحظة",
+              "zh-CN": "备注",
+              "zh-TW": "備註"
+            }
+          },
+          {
+            "ref": "voided_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Undone",
+              "de-DE": "Rückgängig gemacht",
+              "fr-FR": "Annulée",
+              "da-DK": "Fortrudt",
+              "cs-CZ": "Vráceno zpět",
+              "ar-EG": "تم التراجع عنه",
+              "zh-CN": "已撤销",
+              "zh-TW": "已復原"
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "By",
+              "de-DE": "Von",
+              "fr-FR": "Par",
+              "da-DK": "Af",
+              "cs-CZ": "Provedl",
+              "ar-EG": "بواسطة",
+              "zh-CN": "操作人",
+              "zh-TW": "操作者"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "When",
+              "de-DE": "Wann",
+              "fr-FR": "Quand",
+              "da-DK": "Hvornår",
+              "cs-CZ": "Kdy",
+              "ar-EG": "متى",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
+            }
+          }
+        ],
+        "postings": [
+          {
+            "id": "make",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "make"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "reverse": {
+              "on": {
+                "column": "voided_at",
+                "set": true
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "quantity": "qty",
+              "cost": "cost_used",
+              "place": "place_id",
+              "batch_code": "batch_code",
+              "expires": "expires_on",
+              "state": "state",
+              "unnamed": {
+                "value": "-"
+              }
+            }
+          }
         ]
       },
       {
@@ -8939,29 +9599,6 @@
                 "value": "-"
               }
             }
-          },
-          {
-            "id": "serve-gone",
-            "into": {
-              "addOn": "inventory",
-              "ledger": "stock",
-              "action": "serve-waiting"
-            },
-            "post": {
-              "on": {
-                "to": [
-                  "sent_back",
-                  "reversed"
-                ],
-                "from": [
-                  "posted"
-                ]
-              }
-            },
-            "map": {
-              "item": "item_id",
-              "place": "place_id"
-            }
           }
         ]
       },
@@ -11101,6 +11738,204 @@
         ]
       },
       {
+        "ref": "batch_marks",
+        "label": {
+          "en-US": "Batch check",
+          "de-DE": "Chargenprüfung",
+          "fr-FR": "Contrôle de lot",
+          "da-DK": "Batchkontrol",
+          "cs-CZ": "Kontrola šarže",
+          "ar-EG": "فحص تشغيلة",
+          "zh-CN": "批次检查",
+          "zh-TW": "批次檢查"
+        },
+        "labelPlural": {
+          "en-US": "Batch checks",
+          "de-DE": "Chargenprüfungen",
+          "fr-FR": "Contrôles de lot",
+          "da-DK": "Batchkontroller",
+          "cs-CZ": "Kontroly šarží",
+          "ar-EG": "فحوص التشغيلات",
+          "zh-CN": "批次检查",
+          "zh-TW": "批次檢查"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "batch_id",
+            "type": "fk",
+            "references": "batches",
+            "index": true,
+            "label": {
+              "en-US": "Batch",
+              "de-DE": "Charge",
+              "fr-FR": "Lot",
+              "da-DK": "Batch",
+              "cs-CZ": "Šarže",
+              "ar-EG": "التشغيلة",
+              "zh-CN": "批次",
+              "zh-TW": "批次"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "clear",
+              "waiting",
+              "blocked"
+            ],
+            "default": "blocked",
+            "label": {
+              "en-US": "State",
+              "de-DE": "Zustand",
+              "fr-FR": "État",
+              "da-DK": "Tilstand",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "clear": {
+                    "en-US": "Good to use",
+                    "de-DE": "Verwendbar",
+                    "fr-FR": "Utilisable",
+                    "da-DK": "Kan bruges",
+                    "cs-CZ": "Lze použít",
+                    "ar-EG": "صالحة للاستخدام",
+                    "zh-CN": "可以使用",
+                    "zh-TW": "可以使用"
+                  },
+                  "waiting": {
+                    "en-US": "Waiting for a check",
+                    "de-DE": "Wartet auf Prüfung",
+                    "fr-FR": "En attente de contrôle",
+                    "da-DK": "Venter på kontrol",
+                    "cs-CZ": "Čeká na kontrolu",
+                    "ar-EG": "بانتظار الفحص",
+                    "zh-CN": "待检查",
+                    "zh-TW": "待檢查"
+                  },
+                  "blocked": {
+                    "en-US": "Stopped",
+                    "de-DE": "Gesperrt",
+                    "fr-FR": "Bloqué",
+                    "da-DK": "Spærret",
+                    "cs-CZ": "Zablokováno",
+                    "ar-EG": "موقوفة",
+                    "zh-CN": "已停用",
+                    "zh-TW": "已停用"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "nullable": true,
+            "label": {
+              "en-US": "Only in",
+              "de-DE": "Nur in",
+              "fr-FR": "Seulement à",
+              "da-DK": "Kun i",
+              "cs-CZ": "Jen v místě",
+              "ar-EG": "فقط في",
+              "zh-CN": "仅限地点",
+              "zh-TW": "僅限地點"
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "label": {
+              "en-US": "Why",
+              "de-DE": "Warum",
+              "fr-FR": "Pourquoi",
+              "da-DK": "Hvorfor",
+              "cs-CZ": "Proč",
+              "ar-EG": "السبب",
+              "zh-CN": "原因",
+              "zh-TW": "原因"
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "By",
+              "de-DE": "Von",
+              "fr-FR": "Par",
+              "da-DK": "Af",
+              "cs-CZ": "Provedl",
+              "ar-EG": "بواسطة",
+              "zh-CN": "操作人",
+              "zh-TW": "操作者"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "When",
+              "de-DE": "Wann",
+              "fr-FR": "Quand",
+              "da-DK": "Hvornår",
+              "cs-CZ": "Kdy",
+              "ar-EG": "متى",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
+            }
+          }
+        ],
+        "postings": [
+          {
+            "id": "mark",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "batch-state"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "batch": "batch_id",
+              "state": "state",
+              "place": "place_id",
+              "note": "note"
+            }
+          }
+        ]
+      },
+      {
         "ref": "reorder_requests",
         "label": {
           "en-US": "Reorder request",
@@ -11281,7 +12116,8 @@
               "needs_supplier",
               "elsewhere",
               "drafted",
-              "dismissed"
+              "dismissed",
+              "to_make"
             ],
             "default": "open",
             "label": {
@@ -11346,6 +12182,16 @@
                     "ar-EG": "مُتجاهَل",
                     "zh-CN": "已忽略",
                     "zh-TW": "已略過"
+                  },
+                  "to_make": {
+                    "en-US": "To be made here",
+                    "de-DE": "Hier herzustellen",
+                    "fr-FR": "À fabriquer ici",
+                    "da-DK": "Skal laves her",
+                    "cs-CZ": "Je třeba vyrobit",
+                    "ar-EG": "يجب تصنيعه هنا",
+                    "zh-CN": "需自制",
+                    "zh-TW": "需自製"
                   }
                 }
               }
@@ -11835,6 +12681,9 @@
         "table:@uses:read",
         "table:@uses:create",
         "table:@uses:update",
+        "table:@makings:read",
+        "table:@makings:create",
+        "table:@makings:update",
         "table:@purchase_orders:read",
         "table:@purchase_orders:create",
         "table:@purchase_orders:update",
@@ -11867,6 +12716,8 @@
         "table:@count_lines:update",
         "table:@count_marks:read",
         "table:@count_marks:create",
+        "table:@batch_marks:read",
+        "table:@batch_marks:create",
         "table:@reorder_requests:read",
         "table:@reorder_requests:create",
         "table:@reorder_requests:update",
@@ -11948,6 +12799,11 @@
               "released"
             ]
           }
+        },
+        "makings": {
+          "writable": [
+            "voided_at"
+          ]
         }
       }
     },
@@ -11974,6 +12830,8 @@
         "table:@on_order_moves:read",
         "table:@uses:read",
         "table:@uses:create",
+        "table:@makings:read",
+        "table:@makings:create",
         "table:@purchase_orders:read",
         "table:@po_lines:read",
         "table:@receipts:read",
@@ -11994,6 +12852,8 @@
         "table:@count_lines:create",
         "table:@count_marks:read",
         "table:@count_marks:create",
+        "table:@batch_marks:read",
+        "table:@batch_marks:create",
         "table:@reorder_requests:read",
         "page:@inventory-items:view",
         "page:@inventory-stock-by-place:view",
@@ -12036,6 +12896,7 @@
             "unit",
             "decimals",
             "tracks_batches",
+            "source",
             "when_out",
             "allow_short",
             "active",
@@ -12054,6 +12915,7 @@
             "on_hand",
             "reserved",
             "set_aside",
+            "blocked",
             "on_order",
             "waiting",
             "coming",
@@ -12065,6 +12927,7 @@
             "last_counted_at",
             "for_sale",
             "item_active",
+            "source",
             "item_name",
             "place_name",
             "category_id",
@@ -12338,6 +13201,43 @@
             "count_line_id",
             "counted"
           ]
+        },
+        "batch_marks": {
+          "creatable": [
+            "batch_id",
+            "state",
+            "place_id",
+            "note"
+          ],
+          "creatableValues": {
+            "state": [
+              "waiting",
+              "blocked"
+            ]
+          }
+        },
+        "makings": {
+          "readable": [
+            "item_id",
+            "qty",
+            "place_id",
+            "batch_code",
+            "expires_on",
+            "state",
+            "note",
+            "voided_at",
+            "by",
+            "at"
+          ],
+          "creatable": [
+            "item_id",
+            "qty",
+            "place_id",
+            "batch_code",
+            "expires_on",
+            "state",
+            "note"
+          ]
         }
       }
     },
@@ -12363,6 +13263,7 @@
         "table:@reservations:read",
         "table:@on_order_moves:read",
         "table:@uses:read",
+        "table:@makings:read",
         "table:@purchase_orders:read",
         "table:@po_lines:read",
         "table:@receipts:read",
@@ -12372,6 +13273,7 @@
         "table:@counts:read",
         "table:@count_lines:read",
         "table:@count_marks:read",
+        "table:@batch_marks:read",
         "table:@reorder_requests:read",
         "table:@messages:read",
         "page:@inventory-overview:view",
@@ -13699,6 +14601,10 @@
                   "column": "tracks_batches"
                 },
                 {
+                  "column": "source",
+                  "control": "select"
+                },
+                {
                   "column": "when_out",
                   "control": "select"
                 },
@@ -13746,6 +14652,10 @@
           {
             "column": "tracks_batches",
             "control": "yes-no"
+          },
+          {
+            "column": "source",
+            "control": "one-of"
           },
           {
             "column": "when_out",
@@ -13822,6 +14732,10 @@
                 },
                 {
                   "column": "set_aside",
+                  "control": "readonly"
+                },
+                {
+                  "column": "blocked",
                   "control": "readonly"
                 },
                 {
@@ -14495,6 +15409,10 @@
           {
             "column": "expires_on",
             "control": "date-range"
+          },
+          {
+            "column": "held_back",
+            "control": "yes-no"
           }
         ]
       }
@@ -15022,6 +15940,96 @@
             "unit": "minutes"
           },
           {
+            "id": "made-here",
+            "kind": "branch",
+            "title": {
+              "en-US": "Is it made here?",
+              "de-DE": "Wird er hier hergestellt?",
+              "fr-FR": "Est-il fabriqué ici ?",
+              "da-DK": "Laves den her?",
+              "cs-CZ": "Vyrábí se u nás?",
+              "ar-EG": "هل يُصنع هنا؟",
+              "zh-CN": "是自制的吗？",
+              "zh-TW": "是自製的嗎？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "to_make"
+            },
+            "branches": [
+              {
+                "id": "made-here-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-made-here",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is low in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird knapp in {{record.place_name}}",
+                        "fr-FR": "Stock bas : {{record.item_name}} dans {{record.place_name}}",
+                        "da-DK": "{{record.item_name}} er ved at løbe tør på {{record.place_name}}",
+                        "cs-CZ": "{{record.item_name}}: nízký stav na místě {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منخفض في {{record.place_name}}",
+                        "zh-CN": "{{record.item_name}} 在 {{record.place_name}} 库存偏低",
+                        "zh-TW": "{{record.item_name}}在{{record.place_name}}庫存偏低"
+                      },
+                      "body": {
+                        "en-US": "{{record.available}} left; the level is {{record.reorder_level}}. It is made here, so no order was drafted: make more.",
+                        "de-DE": "{{record.available}} übrig; der Meldebestand ist {{record.reorder_level}}. Der Artikel wird hier hergestellt, darum gibt es keinen Bestellentwurf: Stellen Sie neuen her.",
+                        "fr-FR": "Il en reste {{record.available}} ; le seuil est {{record.reorder_level}}. L’article est fabriqué ici, aucune commande n’a donc été préparée : fabriquez-en d’autres.",
+                        "da-DK": "Der er {{record.available}} tilbage; niveauet er {{record.reorder_level}}. Den laves her, så der er ikke lavet en ordrekladde: lav flere.",
+                        "cs-CZ": "Zbývá {{record.available}}, hranice je {{record.reorder_level}}. Položka se vyrábí u nás, koncept objednávky proto nevznikl: vyrobte další.",
+                        "ar-EG": "المتبقي {{record.available}}؛ والحد {{record.reorder_level}}. هذا الصنف يُصنع هنا، لذلك لم يُعد أمر شراء: اصنعوا المزيد.",
+                        "zh-CN": "剩余 {{record.available}}；补货点为 {{record.reorder_level}}。该物品为自制，因此没有起草采购单：请再制作一些。",
+                        "zh-TW": "剩餘 {{record.available}}；補貨點為 {{record.reorder_level}}。該品項為自製，因此沒有草擬採購單：請再製作一些。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-made-here",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "made-here-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
             "id": "no-supplier",
             "kind": "branch",
             "title": {
@@ -15463,6 +16471,96 @@
               },
               {
                 "id": "nothing-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "made-here",
+            "kind": "branch",
+            "title": {
+              "en-US": "Is it made here?",
+              "de-DE": "Wird er hier hergestellt?",
+              "fr-FR": "Est-il fabriqué ici ?",
+              "da-DK": "Laves den her?",
+              "cs-CZ": "Vyrábí se u nás?",
+              "ar-EG": "هل يُصنع هنا؟",
+              "zh-CN": "是自制的吗？",
+              "zh-TW": "是自製的嗎？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "to_make"
+            },
+            "branches": [
+              {
+                "id": "made-here-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-made-here",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                        "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                        "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                        "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                        "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                        "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "{{record.to_order}} to make. It is made here, so no order was drafted.",
+                        "de-DE": "{{record.to_order}} herzustellen. Der Artikel wird hier hergestellt, darum gibt es keinen Bestellentwurf.",
+                        "fr-FR": "{{record.to_order}} à fabriquer. L’article est fabriqué ici, aucune commande n’a donc été préparée.",
+                        "da-DK": "{{record.to_order}} skal laves. Den laves her, så der er ikke lavet en ordrekladde.",
+                        "cs-CZ": "K výrobě: {{record.to_order}}. Položka se vyrábí u nás, koncept objednávky proto nevznikl.",
+                        "ar-EG": "المطلوب تصنيعه: {{record.to_order}}. هذا الصنف يُصنع هنا، لذلك لم يُعد أمر شراء.",
+                        "zh-CN": "需制作 {{record.to_order}}。该物品为自制，因此没有起草采购单。",
+                        "zh-TW": "需製作 {{record.to_order}}。該品項為自製，因此沒有草擬採購單。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-made-here",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "made-here-no",
                 "label": "No",
                 "nodes": []
               }
@@ -15918,6 +17016,96 @@
               },
               {
                 "id": "nothing-no",
+                "label": "No",
+                "nodes": []
+              }
+            ]
+          },
+          {
+            "id": "made-here",
+            "kind": "branch",
+            "title": {
+              "en-US": "Is it made here?",
+              "de-DE": "Wird er hier hergestellt?",
+              "fr-FR": "Est-il fabriqué ici ?",
+              "da-DK": "Laves den her?",
+              "cs-CZ": "Vyrábí se u nás?",
+              "ar-EG": "هل يُصنع هنا؟",
+              "zh-CN": "是自制的吗？",
+              "zh-TW": "是自製的嗎？"
+            },
+            "condition": {
+              "left": {
+                "field": "request_note"
+              },
+              "op": "is",
+              "right": "to_make"
+            },
+            "branches": [
+              {
+                "id": "made-here-yes",
+                "label": "Yes",
+                "nodes": [
+                  {
+                    "id": "tell-made-here",
+                    "kind": "action",
+                    "title": {
+                      "en-US": "Tell the stock manager",
+                      "de-DE": "Lagerleitung informieren",
+                      "fr-FR": "Prévenir le responsable du stock",
+                      "da-DK": "Giv lageransvarlig besked",
+                      "cs-CZ": "Upozornit správce skladu",
+                      "ar-EG": "إبلاغ مسؤول المخزون",
+                      "zh-CN": "通知库存管理员",
+                      "zh-TW": "通知庫存管理員"
+                    },
+                    "action": {
+                      "kind": "notification",
+                      "to": {
+                        "roles": [
+                          "manager"
+                        ]
+                      },
+                      "title": {
+                        "en-US": "{{record.item_name}} is waited for in {{record.place_name}}",
+                        "de-DE": "{{record.item_name}} wird in {{record.place_name}} erwartet",
+                        "fr-FR": "{{record.item_name}} est attendu à {{record.place_name}}",
+                        "da-DK": "Der ventes på {{record.item_name}} i {{record.place_name}}",
+                        "cs-CZ": "Na {{record.item_name}} se čeká v {{record.place_name}}",
+                        "ar-EG": "{{record.item_name}} منتظَر في {{record.place_name}}",
+                        "zh-CN": "{{record.place_name}} 有人等待 {{record.item_name}}",
+                        "zh-TW": "{{record.place_name}} 有人等待 {{record.item_name}}"
+                      },
+                      "body": {
+                        "en-US": "{{record.to_order}} to make. It is made here, so no order was drafted.",
+                        "de-DE": "{{record.to_order}} herzustellen. Der Artikel wird hier hergestellt, darum gibt es keinen Bestellentwurf.",
+                        "fr-FR": "{{record.to_order}} à fabriquer. L’article est fabriqué ici, aucune commande n’a donc été préparée.",
+                        "da-DK": "{{record.to_order}} skal laves. Den laves her, så der er ikke lavet en ordrekladde.",
+                        "cs-CZ": "K výrobě: {{record.to_order}}. Položka se vyrábí u nás, koncept objednávky proto nevznikl.",
+                        "ar-EG": "المطلوب تصنيعه: {{record.to_order}}. هذا الصنف يُصنع هنا، لذلك لم يُعد أمر شراء.",
+                        "zh-CN": "需制作 {{record.to_order}}。该物品为自制，因此没有起草采购单。",
+                        "zh-TW": "需製作 {{record.to_order}}。該品項為自製，因此沒有草擬採購單。"
+                      }
+                    }
+                  },
+                  {
+                    "id": "stop-made-here",
+                    "kind": "stop",
+                    "title": {
+                      "en-US": "Stop",
+                      "de-DE": "Stopp",
+                      "fr-FR": "Arrêter",
+                      "da-DK": "Stop",
+                      "cs-CZ": "Zastavit",
+                      "ar-EG": "إيقاف",
+                      "zh-CN": "停止",
+                      "zh-TW": "停止"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "made-here-no",
                 "label": "No",
                 "nodes": []
               }
@@ -18402,6 +19590,7 @@
                 "state",
                 "qty",
                 "aside_qty",
+                "taken",
                 "got",
                 "po_line_id",
                 "expected_on"
@@ -18418,8 +19607,17 @@
           "levels": {
             "insert": [
               "stock_point_id",
-              "batch_id"
-            ]
+              "batch_id",
+              "held_back"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "held_back"
+              ]
+            }
           },
           "stock_points": {
             "insert": [
@@ -18448,8 +19646,19 @@
               "code",
               "unassigned",
               "expires_on",
-              "received_on"
-            ]
+              "received_on",
+              "state"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "state",
+                "state_note",
+                "state_at"
+              ]
+            }
           },
           "items": {
             "insert": [
@@ -19706,10 +20915,33 @@
                   {
                     "column": "stock_point_id",
                     "from": "points.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "idle",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
                   },
                   {
                     "column": "batch_id",
                     "from": "batches.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 0
                   }
                 ],
                 "limit": 1000
@@ -19733,6 +20965,31 @@
                     "from": "input.place"
                   }
                 ]
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "held",
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
@@ -19751,7 +21008,8 @@
               "movements",
               "items",
               "stock_points",
-              "on_order_moves"
+              "on_order_moves",
+              "reservations"
             ]
           },
           "count-mark": {
@@ -20254,6 +21512,427 @@
               "po_lines",
               "reorder_requests",
               "stock_points"
+            ]
+          },
+          "make": {
+            "inputs": {
+              "item": "link",
+              "quantity": "number",
+              "cost": "decimal",
+              "place": "link",
+              "batch_code": "text?",
+              "expires": "date?",
+              "state": "text?",
+              "unnamed": "text"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "items",
+                "table": "items",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.item"
+                  }
+                ]
+              },
+              {
+                "as": "points",
+                "table": "stock_points",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "batches",
+                "table": "batches",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  },
+                  {
+                    "column": "code",
+                    "from": [
+                      "input.batch_code",
+                      "input.unnamed"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "idle",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "batches.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 0
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "places",
+                "table": "places",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.place"
+                  }
+                ]
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "held",
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              }
+            ],
+            "locks": [
+              {
+                "read": "items",
+                "column": "id",
+                "table": "items"
+              },
+              {
+                "read": "points",
+                "column": "id",
+                "table": "stock_points"
+              }
+            ],
+            "writes": [
+              "movements",
+              "levels",
+              "stock_points",
+              "batches",
+              "items",
+              "reservations"
+            ]
+          },
+          "take": {
+            "inputs": {
+              "item": "link",
+              "quantity": "number",
+              "batch": "link?",
+              "place": "link?",
+              "held": "rowRef?",
+              "kind": "text?",
+              "reason": "link?",
+              "note": "text?",
+              "strict": "bool?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "items",
+                "table": "items",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.item"
+                  }
+                ]
+              },
+              {
+                "as": "points",
+                "table": "stock_points",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "batches",
+                "table": "batches",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "unassigned",
+                    "eq": true
+                  }
+                ]
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": [
+                      "input.batch",
+                      "batches.id"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "places",
+                "table": "places",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "input.place",
+                      "setting.default_place_id"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "reasons",
+                "table": "reasons",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.reason"
+                  }
+                ]
+              },
+              {
+                "as": "hold",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "input.held.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "input.held.row"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "aside",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "held",
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 200
+              }
+            ],
+            "locks": [
+              {
+                "read": "items",
+                "column": "id",
+                "table": "items"
+              },
+              {
+                "read": "points",
+                "column": "id",
+                "table": "stock_points"
+              }
+            ],
+            "writes": [
+              "movements",
+              "levels",
+              "stock_points",
+              "batches",
+              "reservations"
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "items",
+                "column": "allow_short"
+              }
+            }
+          },
+          "batch-state": {
+            "inputs": {
+              "batch": "link",
+              "state": "text",
+              "place": "link?",
+              "note": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "batch",
+                "table": "batches",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.batch"
+                  }
+                ]
+              },
+              {
+                "as": "items",
+                "table": "items",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "batch.item_id"
+                  }
+                ]
+              },
+              {
+                "as": "points",
+                "table": "stock_points",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "idle",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "batch_id",
+                    "from": "batch.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 0
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "held",
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              }
+            ],
+            "locks": [
+              {
+                "read": "items",
+                "column": "id",
+                "table": "items"
+              },
+              {
+                "read": "points",
+                "column": "id",
+                "table": "stock_points"
+              }
+            ],
+            "writes": [
+              "batches",
+              "levels",
+              "reservations"
             ]
           }
         }
