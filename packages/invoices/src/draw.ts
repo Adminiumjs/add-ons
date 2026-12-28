@@ -120,6 +120,35 @@ export interface DrawOptions {
   readonly seal?: Seal;
 }
 
+/** What the subject says, laid out as the page both formats draw. */
+function laidOut(input: RenderInput, options: DrawOptions): { document: Document; words: ReturnType<typeof wordsFor> } & Pick<BoundDocument, 'body' | 'facts'> {
+  const drawn = documentFrom(input.kind, input.subject, input.body, input.settings);
+  const { body, extras, facts } = options.bound === undefined ? drawn : options.bound(drawn);
+  const words = wordsFor(input.subject.locale);
+  // Whether the document's own words can be drawn in the PDF's fonts at all:
+  // only then is an undrawable currency sign swapped for its code.
+  const latin = undrawnCharacters(Object.values(words).join('\n')).length === 0;
+  const document = layout({
+    kind: input.kind,
+    body,
+    extras,
+    facts,
+    words,
+    formats: formatsFor(input.subject.locale, facts.currency, { latin, cents: body.cents, timezone: input.subject.now.timezone }),
+    locale: input.subject.locale,
+    rtl: isRtl(input.subject.locale),
+    authored: input.body !== undefined,
+    narrow: input.paper === 'receipt-80mm',
+    ...(input.copy === true ? { copy: true } : {}),
+  });
+  return { document, body, facts, words };
+}
+
+/** The characters of this document the PDF has no letter for: the very question a draw asks, without drawing. */
+export function undrawnIn(input: RenderInput, options: DrawOptions = {}): readonly string[] {
+  return undrawnCharacters(drawnText(laidOut(input, options).document));
+}
+
 export function renderSync(input: RenderInput, options: DrawOptions = {}): readonly RenderedDocument[] | DocumentError {
   if (!isKnownKind(input.kind)) {
     return {
@@ -141,26 +170,7 @@ export function renderSync(input: RenderInput, options: DrawOptions = {}): reado
   const refusal = refuseSubject(input.kind, input.subject);
   if (refusal !== null) return refusal;
 
-  const drawn = documentFrom(input.kind, input.subject, input.body, input.settings);
-  const { body, extras, facts } = options.bound === undefined ? drawn : options.bound(drawn);
-  const words = wordsFor(input.subject.locale);
-  // Whether the document's own words can be drawn in the PDF's fonts at all:
-  // only then is an undrawable currency sign swapped for its code.
-  const latin = undrawnCharacters(Object.values(words).join('\n')).length === 0;
-  const document = layout({
-    kind: input.kind,
-    body,
-    extras,
-    facts,
-    words,
-    formats: formatsFor(input.subject.locale, facts.currency, { latin, cents: body.cents, timezone: input.subject.now.timezone }),
-    locale: input.subject.locale,
-    rtl: isRtl(input.subject.locale),
-    authored: input.body !== undefined,
-    narrow: input.paper === 'receipt-80mm',
-    ...(input.copy === true ? { copy: true } : {}),
-  });
-
+  const { document, body, facts, words } = laidOut(input, options);
   // A statement is in no series: it is named by the day it runs to. A signed
   // copy is in none either, and is named by the work — never by a code.
   const fileNumber =

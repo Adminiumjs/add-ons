@@ -131,6 +131,32 @@ describe('the data inside', () => {
   });
 });
 
+describe('the figures', () => {
+  /** What the PDF itself draws, read out of its pages: one line for each run of text. */
+  const drawnBy = (file: RenderedDocument): string[] => {
+    const all = text(file);
+    const pages = [...all.matchAll(/stream\n(q\n[\s\S]*?)\nendstream/g)].map((match) => match[1]!);
+    return pages.flatMap((page) => [...page.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((match) => match[1]!.replace(/\\(.)/g, '$1').replace(/\u0080/g, '€').replace(/\u00a0/g, ' ')));
+  };
+  it.each(Object.entries(COMPLETE))('of %s are the same in the data, on the print page and in the PDF', async (_, input) => {
+    const files = await draw(input);
+    const xml = await xmlOf(input);
+    const digits = input.subject.fields.currency === 'JPY' ? 0 : 2;
+    const format = new Intl.NumberFormat(input.subject.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const spaced = (value: string): string => value.replace(/[\u00a0\u202f]/g, ' ');
+    const said = (name: string): string[] => [...xml.matchAll(new RegExp(`<ram:${name}(?: [^>]*)?>(-?[\\d.]+)<`, 'g'))].map((match) => spaced(format.format(Math.abs(Number(match[1])))));
+    // The page prints the tax by its rate, as the data does under each.
+    const figures = [...said('GrandTotalAmount'), ...said('TaxBasisTotalAmount'), ...said('CalculatedAmount').filter((tax) => Number(tax.replace(/\D/g, '')) > 0), ...said('LineTotalAmount')];
+    expect(figures.length).toBeGreaterThan(3);
+    const pdf = drawnBy(pdfOf(files)!).join('\n');
+    const page = spaced(new TextDecoder().decode(files.find((file) => file.format === 'html')!.bytes));
+    for (const figure of figures) {
+      expect(pdf).toContain(figure);
+      expect(page).toContain(figure);
+    }
+  });
+});
+
 describe('an incomplete invoice', () => {
   const wrong: Readonly<Record<string, RenderInput>> = {
     'seller-street': ask(subject(), {}, { seller_street: '' }),
@@ -266,21 +292,133 @@ describe('languages the PDF has no letters for', () => {
   });
   it('is held back, naming the letters, when a name itself cannot be drawn', async () => {
     const outcome = await provider.render(ask(subject({ customerName: '上海 GmbH' })));
-    expect(codesOf(outcome)).toEqual(['letters']);
-    expect(isDocumentError(outcome) && outcome.detail).toContain('上');
+    expect(codesOf(outcome)).toEqual(['letters-customer']);
+    expect(isDocumentError(outcome) && outcome.detail).toContain('“上海 GmbH” (上 海)');
   });
 });
 
 describe('the check before an invoice is issued', () => {
   it('finds the same reasons on a draft, but not what issuing fills in', async () => {
-    const { original: _, ...draft } = ask(subject({ issuedAt: null, dueAt: null, terms: null, status: 'draft', customerPostcode: null }, {}, { number: null as never }));
+    const { original: _, ...draft } = ask(subject({ issuedAt: null, dueAt: null, status: 'draft', customerPostcode: null }, {}, { number: null as never }));
     expect((await provider.check!(draft)).map((reason) => reason.code)).toEqual(['customer-postcode']);
+  });
+  it('asks a draft for its terms: without them it would go out with no day due', async () => {
+    const { original: _, ...draft } = ask(subject({ issuedAt: null, dueAt: null, terms: null, status: 'draft' }, {}, { number: null as never }));
+    expect((await provider.check!(draft)).map((reason) => reason.code)).toEqual(['due']);
+  });
+  it('says that a customer has no name also where no e-invoice is asked for: nothing could be drawn', async () => {
+    const nobody = ask(subject({ customerName: '', customerPrivate: true }));
+    expect((await provider.check!(nobody)).map((reason) => reason.code)).toEqual(['customer-name']);
+    expect(isDocumentError(await provider.render(nobody))).toBe(true);
   });
   it('answers before the day e-invoices begin, and asks nothing for a private person', async () => {
     const early = ask(subject({ customerCity: null }), {}, { einvoices_from: '2030-01-01' });
     expect((await provider.check!(early)).map((reason) => reason.code)).toEqual(['customer-city']);
     expect(await provider.check!(ask(subject({ customerCity: null, customerPrivate: true })))).toEqual([]);
   });
+});
+
+describe('text that was pasted', () => {
+  const line = (desc: string, more: Record<string, unknown> = {}) => ask(subject({ subtotal: 60_000, tax: 11_400, total: 71_400, ...more }, { items: [{ desc: 'Gestaltung', qty: 1, rate: 30_000, amount: 30_000 }, { desc, qty: 1, rate: 30_000, amount: 30_000 }] }));
+  const page = (files: readonly RenderedDocument[]) => new TextDecoder().decode(files.find((file) => file.format === 'html')!.bytes);
+
+  it.each<[string, string, string]>([
+    ['letters in two pieces', 'Ba\u0308ckerei Lo\u0308we', 'Bäckerei Löwe'],
+    ['a space of no width', 'Bäckerei\u200b Lö\u200bwe', 'Bäckerei Löwe'],
+    ['a byte-order mark and a mark of direction', '\ufeffBäckerei Löwe\u200e', 'Bäckerei Löwe'],
+    ['a place to break a word', 'Bäcke\u00adrei Löwe', 'Bäckerei Löwe'],
+    ['a thin space', 'Bäckerei\u2009Löwe', 'Bäckerei Löwe'],
+    ['control characters', 'Bäckerei\u0007 Löwe\u0000', 'Bäckerei Löwe'],
+    ['letters cast as one', 'O\ufb03ce Löwe', 'Office Löwe'],
+  ])('is put right on the page and in the data alike: %s', async (_, typed, read) => {
+    const input = ask(subject({ customerName: typed }));
+    expect(await provider.check!(input)).toEqual([]);
+    expect(await xmlOf(input)).toContain(`<ram:Name>${read}</ram:Name>`);
+    expect(page(await draw(input))).toContain(read);
+    expect(pdfOf(await draw(input))!.bytes).toEqual(pdfOf(await draw(ask(subject({ customerName: read }))))!.bytes);
+  });
+
+  it('spells a copy as its original does, and leaves every other document as it was given', async () => {
+    const { original: _, ...plain } = ask(subject({ customerName: 'Lo\u0308we GmbH' }));
+    expect(page(await draw({ ...plain, copy: true }))).toContain('Löwe GmbH');
+    expect(page(await draw(plain))).toContain('Lo\u0308we GmbH');
+  });
+
+  it('keeps the marks that join letters where a script needs them', async () => {
+    const files = await draw(ask(subject({ customerName: 'می\u200cخواهم', customerPrivate: true })));
+    expect(page(files)).toContain('می\u200cخواهم');
+  });
+
+  it('names the line and the character, on a draft as on the invoice', async () => {
+    const input = line('Montage → Hamburg');
+    const reasons = await provider.check!({ ...input, original: undefined });
+    expect(reasons.map((reason) => [reason.code, reason.about])).toEqual([['letters-lines', 'invoice']]);
+    for (const text of Object.values(reasons[0]!.text)) expect(text).toContain('2: “Montage → Hamburg” (→)');
+    expect((await provider.render(input) as DocumentError).reasons).toEqual(reasons);
+  });
+
+  it('says whose details, or which settings, when it is not a line', async () => {
+    expect((await provider.check!(ask(subject({ customerCity: 'Köln ✓' })))).map((reason) => [reason.code, reason.about])).toEqual([['letters-customer', 'customer']]);
+    expect((await provider.check!(ask(subject(), {}, { footer: 'Danke ♥' }))).map((reason) => [reason.code, reason.about])).toEqual([['letters-settings', 'settings']]);
+    expect((await provider.check!(ask(subject({ title: 'Teil ①' })))).map((reason) => [reason.code, reason.about])).toEqual([['letters', 'invoice']]);
+  });
+
+  it('gives a character without a look of its own by its number', async () => {
+    const [reason] = await provider.check!(line('Rabatt\u0336 alt'));
+    expect(reason!.text['de-DE']).toContain('2: “RabattU+0336 alt” (U+0336)');
+  });
+
+  it('stays within what the host reads, however much is wrong', async () => {
+    const items = Array.from({ length: 300 }, (_, at) => ({ desc: `→ ${'Lang '.repeat(60)}${String(at)}`, qty: 1, unit: `unit ${'x'.repeat(50)}${String(at)}`, rate: 100, amount: 7 }));
+    const outcome = (await provider.render(ask(subject({ customerName: '', customerLines: [], customerPostcode: null, customerCity: null, customerCountry: null, customerVatId: 'x', serviceFrom: null, serviceTo: null, dueAt: null, terms: null, title: '①', taxNote: 'reverse-charge' }, { items }), {}, { seller_street: '', seller_postcode: '', seller_city: '', vat_id: 'x', tax_number: '', iban: 'x', footer: '♥' }))) as DocumentError;
+    expect(outcome.reasons!.length).toBeGreaterThan(12);
+    expect(outcome.reasons!.length).toBeLessThanOrEqual(20);
+    for (const text of [...Object.values(outcome.says!), ...outcome.reasons!.flatMap((reason) => Object.values(reason.text))]) expect(text!.length).toBeLessThanOrEqual(4000);
+  });
+});
+
+/*
+ * THE RULE ITSELF, not one case of it: an invoice's lines are locked once it is
+ * issued, so whatever the check lets through has to be drawable, and whatever
+ * the draw refuses has to have been said before.
+ */
+describe('whatever the check passes can be drawn', () => {
+  let seed = 112;
+  const roll = (most: number): number => ((seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0) >>> 16) % most;
+  const pick = <T,>(from: readonly T[]): T => from[roll(from.length)]!;
+  const TEXTS = ['', null, 'Müller & Söhne', 'Montage → Hamburg', 'Lo\u0308we', 'a\u200bb', '上海', 'Işık Ğ', 'x'.repeat(900), '🦁', '≥ 5', 'STRAẞE', 'A\u0301\u0336', ']]> <b>', 'مرحبا', 'Žižkov\tŘ', '\ud800', '①②③', 'U\u202eTF', '\u00a0', 7, true] as const;
+  const DAYS = [null, '', '2027-01-12', '2026-12-31', '2027-02-30', 'soon', '2027-01-12T08:00:00Z'] as const;
+  const some = (): RenderInput => {
+    const items = Array.from({ length: roll(4) }, () => ({ desc: pick(TEXTS), qty: pick([1, 2.5, 0, -1, null, 'x']), unit: pick(['', 'h', 'kg', ...TEXTS]), rate: pick([60_000, 0, -5, 25_000]), amount: pick([60_000, 0, 50_000, null]), discount: pick([null, 0, 10]), discountKind: pick(['percent', 'amount', null]), taxRate: pick([undefined, 1900, 0]), exemptReason: pick([undefined, '', '§ 4 →']), options: pick([undefined, ['Raum', '→']]), date: pick(DAYS), share: pick([null, 50]) }));
+    const sound = [{ desc: pick(['Gestaltung', 'Lo\u0308we', 'a → b', '√']), qty: 1, rate: 60_000, amount: 60_000 }];
+    // Half of them sound but for a text or two, or almost none would get past the check.
+    const fields = roll(2) === 0
+      ? { subtotal: 60_000, tax: 11_400, total: 71_400, [pick(['customerName', 'customerCity', 'title', 'poNumber', 'customerContact', 'taxNoteText', 'notes'])]: pick(TEXTS), customerPrivate: pick([true, false]) }
+      : { customerName: pick(TEXTS), customerLines: pick([[], ['Weg 1'], ['→ 3']]), customerPostcode: pick(['50667', null, '①']), customerCountry: pick(['DE', 'CH', 'FR', null, 'Deutschland', '→']), customerPrivate: pick([true, false]), customerVatId: pick([null, 'FR40303265045', '→']), currency: pick(['EUR', 'JPY', 'KWD', '€', '₿', null]), taxNote: pick([null, 'exempt', 'reverse-charge', '→']), terms: pick([null, 'net14', 'in 9 → Tagen']), dueAt: pick(DAYS), serviceFrom: pick(DAYS), taxRate: pick([1900, 0, null]), tax: pick([0, 20_881, null]), total: pick([130_781, 109_900, 0, null]), title: pick(TEXTS) };
+    return ask(subject(fields, { items: 'customerLines' in fields ? items : sound }, { locale: pick(['de-DE', 'en-US', 'cs-CZ', 'ar-EG', 'zh-CN', 'fr-FR']) }), { formats: pick([['html', 'pdf'], ['pdf'], ['html']]) }, { small_business: pick([false, false, true]), footer: pick(['Danke', 'Danke', '♥']), prefix_cancellation: pick(['', 'ST-', '→']) });
+  };
+
+  it('over two thousand made-up invoices, good and bad, as drafts and as issued', async () => {
+    let passed = 0;
+    let stopped = 0;
+    for (let at = 0; at < 2000; at += 1) {
+      const input = some();
+      const { original: _, ...asked } = input;
+      const draft = { ...asked, subject: { ...asked.subject, fields: { ...asked.subject.fields, issuedAt: null, status: 'draft' } } };
+      const before = await provider.check!(draft);
+      expect(before.length).toBeLessThanOrEqual(20);
+      const after = await provider.render(input);
+      const says = `${String(at)}: ${JSON.stringify(input.subject.fields)} ${JSON.stringify(input.subject.collections['items'])} ${isDocumentError(after) ? after.detail : ''}`;
+      expect(before.map((reason) => reason.code), says).toEqual(isDocumentError(after) ? before.length === 0 ? ['a refusal nobody was told of'] : before.map((reason) => reason.code) : []);
+      expect(before.map((reason) => reason.code), says).not.toContain('undrawn');
+      if (isDocumentError(after)) {
+        stopped += 1;
+        if (after.code === 'HELD') expect(before, says).toEqual(after.reasons);
+      } else if (after.length > 0) passed += 1;
+    }
+    expect(passed).toBeGreaterThan(400);
+    expect(stopped).toBeGreaterThan(400);
+  }, 120_000);
 });
 
 describe('a copy of an invoice that has an original', () => {

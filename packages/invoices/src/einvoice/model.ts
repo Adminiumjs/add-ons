@@ -108,7 +108,7 @@ export interface InvoiceDataInput {
   readonly seller: SellerSettings;
   readonly words: LayoutWords;
   readonly formats: Formats;
-  /** A draft is looked at before it is issued: its number, its day and what is due are not asked for yet. */
+  /** A draft is looked at before it is issued: its number and its day are not asked for yet. */
   readonly draft?: boolean;
 }
 
@@ -207,7 +207,8 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
 
   const termWord = facts.terms === '' ? '' : termText(facts.terms, words);
   const terms = cancels ? words.nothingToPay : isDay(body.due) ? '' : termWord;
-  if (!cancels && !draft) need(isDay(body.due) || terms !== '', 'due');
+  // Of a draft too: a day due is worked out from the terms, and one without either would go out without both.
+  if (!cancels) need(isDay(body.due) || terms !== '', 'due');
 
   // ── the figures ───────────────────────────────────────────────────────────
   const scale = facts.scale;
@@ -295,7 +296,7 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     total: sumText([total], scale),
   };
   if (strangeUnits.size > 0) codes.add('line-unit');
-  return { data, reasons: [...codes].map((code) => reasonOf(code, code === 'line-unit' ? [...strangeUnits].join(', ') : '')) };
+  return { data, reasons: [...codes].map((code) => reasonOf(code, code === 'line-unit' ? [...strangeUnits].slice(0, 5).map((unit) => unit.slice(0, 40)).join(', ') : '')) };
 }
 
 /** The tax a rate makes of a net amount, unrounded enough to compare. */

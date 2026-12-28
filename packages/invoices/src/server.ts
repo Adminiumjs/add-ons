@@ -24,6 +24,7 @@ import type {
 import { renderSync } from './draw.ts';
 import { ORIGINAL_KINDS } from './einvoice/decide.ts';
 import { heldBack, renderOriginal } from './einvoice/original.ts';
+import { tidy } from './einvoice/tidy.ts';
 import { describe, kinds } from './kinds.ts';
 
 const KEY = 'invoices';
@@ -49,7 +50,9 @@ export class InvoiceDocumentRenderer implements DocumentRenderer {
    * network, no disk, no font to load.
    */
   render(input: RenderInput): Promise<readonly RenderedDocument[] | DocumentError> {
-    return Promise.resolve(input.original === undefined ? renderSync(input) : renderOriginal(input));
+    if (input.original !== undefined) return Promise.resolve(renderOriginal(input));
+    // A copy stands beside an original, and spells everything as that does.
+    return Promise.resolve(renderSync(input.copy === true ? tidy(input) : input));
   }
 
   /** What would hold an e-invoice back, so a screen can say it before the invoice is issued. */

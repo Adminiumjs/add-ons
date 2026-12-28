@@ -12,7 +12,7 @@
  */
 import type { DocumentError, DocumentReason, RenderInput, RenderedDocument } from '@adminium/add-on-host/contracts';
 
-import { renderSync } from '../draw.ts';
+import { renderSync, undrawnIn } from '../draw.ts';
 import { sealFor } from '../pdf/archive.ts';
 import { formatsFor } from '../render/format.ts';
 import { wordsFor } from '../render/words.ts';
@@ -20,8 +20,10 @@ import { settingsFrom } from '../settings.ts';
 import { documentFrom, type BoundDocument } from '../subject.ts';
 import { writeCii } from './cii.ts';
 import { hasOriginal, lawAsks, verdictOf } from './decide.ts';
+import { lettersIn } from './letters.ts';
 import { invoiceData, type InvoiceData } from './model.ts';
-import { reasonOf, sayAll } from './reasons.ts';
+import { MOST, reasonOf, sayAll } from './reasons.ts';
+import { tidy } from './tidy.ts';
 
 /** The invoice as it was issued, whatever has happened to it since. */
 export function asIssued(bound: BoundDocument): BoundDocument {
@@ -31,7 +33,15 @@ export function asIssued(bound: BoundDocument): BoundDocument {
   };
 }
 
-const boundOf = (input: RenderInput): BoundDocument => asIssued(documentFrom(input.kind, input.subject, input.body, input.settings));
+/** How the invoice is looked at: as it was issued, or, for a draft, as it would be on a day it may be issued. */
+interface Look {
+  readonly bound: (bound: BoundDocument) => BoundDocument;
+  readonly draft: boolean;
+}
+const ISSUED: Look = { bound: asIssued, draft: false };
+const draftOf = (day: string): Look => ({ draft: true, bound: (bound) => asIssued({ ...bound, body: { ...bound.body, issued: bound.body.issued > day ? bound.body.issued : day } }) });
+
+const boundOf = (input: RenderInput, look: Look): BoundDocument => look.bound(documentFrom(input.kind, input.subject, input.body, input.settings));
 
 function dataOf(input: RenderInput, bound: BoundDocument, draft: boolean): ReturnType<typeof invoiceData> {
   const words = wordsFor(input.subject.locale);
@@ -45,52 +55,50 @@ function dataOf(input: RenderInput, bound: BoundDocument, draft: boolean): Retur
   });
 }
 
-const held = (reasons: readonly DocumentReason[]): DocumentError => {
+const held = (all: readonly DocumentReason[]): DocumentError => {
+  const reasons = all.slice(0, MOST);
   const says = sayAll(reasons);
   return { code: 'HELD', detail: says['en-US'], says, reasons };
 };
 
 const isError = (outcome: ReturnType<typeof renderSync>): outcome is DocumentError => !Array.isArray(outcome);
+const hasPdf = (files: readonly RenderedDocument[]): boolean => files.some((file) => file.format === 'pdf');
+const inGerman = (input: RenderInput): RenderInput => ({ ...input, subject: { ...input.subject, locale: 'de-DE' } });
 
 /** The answer to "this row has no original yet": the original, a refusal with its reasons, or nothing at all for a row that is not one. */
 export function renderOriginal(input: RenderInput): readonly RenderedDocument[] | DocumentError {
+  return make(tidy(input), ISSUED);
+}
+
+function make(input: RenderInput, look: Look): readonly RenderedDocument[] | DocumentError {
   const settings = settingsFrom(input.settings);
   const { original, ...plain } = input;
-  const bound = boundOf(input);
+  const bound = boundOf(input, look);
   // Not a row for this: nothing is drawn, and the host asks again without the word.
   if (!hasOriginal(input, bound, settings)) return [];
 
-  const { reasons } = dataOf(input, bound, false);
+  const { reasons } = dataOf(input, bound, look.draft);
   const verdict = verdictOf(input.kind, bound, settings, reasons, original?.others ?? []);
-  if (verdict === 'held') return held(reasons);
+  // Where the law asks for the PDF, every letter has to be in it: in German at the least, which every business in Germany reads.
+  const asked = verdict === 'held' || (verdict === 'zugferd' && lawAsks(bound, settings));
+  const letters = asked ? lettersIn(undrawnIn(inGerman(plain), look), bound) : [];
+  if (verdict === 'held' || letters.length > 0) return held([...reasons, ...letters]);
 
   const formats = input.formats.includes('pdf') ? input.formats : [...input.formats, 'pdf' as const];
-  const drawn = verdict === 'zugferd' ? drawEInvoice({ ...plain, formats }) : renderSync({ ...plain, formats }, { bound: asIssued });
+  const draw = (one: RenderInput) => (verdict === 'zugferd' ? drawEInvoice(one, look) : renderSync(one, look));
+  let drawn = draw({ ...plain, formats });
+  // The page's language, or a name on it, has letters the PDF cannot draw: German where the law asks, else the print page.
+  if (asked && (isError(drawn) ? drawn.code === 'LATIN_ONLY' : !hasPdf(drawn))) drawn = draw(inGerman({ ...plain, formats: ['html', 'pdf'] }));
+  else if (isError(drawn) && drawn.code === 'LATIN_ONLY') drawn = draw({ ...plain, formats: ['html', 'pdf'] });
   if (isError(drawn)) return drawn;
-  if (drawn.some((file) => file.format === 'pdf')) {
-    const mark = verdict === 'zugferd' ? { format: 'zugferd', profile: 'en16931' } : { format: 'pdf' };
-    return drawn.map((file) => (file.format === 'pdf' ? { ...file, original: mark } : file));
-  }
-
-  // The page's language has letters the PDF cannot draw.
-  if (verdict === 'zugferd' && lawAsks(bound, settings)) {
-    // The law asks for the PDF, so it is made in German, which every business in Germany reads.
-    const german = drawEInvoice({ ...plain, formats: ['html', 'pdf'], subject: { ...plain.subject, locale: 'de-DE' } });
-    if (isError(german)) return german;
-    if (german.some((file) => file.format === 'pdf')) {
-      return german.map((file) => (file.format === 'pdf' ? { ...file, original: { format: 'zugferd', profile: 'en16931' } } : file));
-    }
-    // Still not: a name nobody can translate. Which letters is the PDF's own refusal.
-    const refusal = renderSync({ ...plain, formats: ['pdf'], subject: { ...plain.subject, locale: 'de-DE' } }, { bound: asIssued });
-    const letters = isError(refusal) ? (refusal.dropped ?? []).join(' ') : '';
-    return held([reasonOf('letters', letters)]);
-  }
-  return drawn.map((file) => ({ ...file, original: { format: file.format } }));
+  if (!hasPdf(drawn)) return drawn.map((file) => ({ ...file, original: { format: file.format } }));
+  const mark = verdict === 'zugferd' ? { format: 'zugferd', profile: 'en16931' } : { format: 'pdf' };
+  return drawn.map((file) => (file.format === 'pdf' ? { ...file, original: mark } : file));
 }
 
-function drawEInvoice(input: RenderInput): readonly RenderedDocument[] | DocumentError {
-  const { data } = dataOf(input, boundOf(input), false);
-  return renderSync(input, { bound: asIssued, seal: sealFor({ xml: new TextEncoder().encode(writeCii(data)), title: titleOf(data, input), author: data.seller.name, at: input.subject.now.iso }) });
+function drawEInvoice(input: RenderInput, look: Look): readonly RenderedDocument[] | DocumentError {
+  const { data } = dataOf(input, boundOf(input, look), look.draft);
+  return renderSync(input, { ...look, seal: sealFor({ xml: new TextEncoder().encode(writeCii(data)), title: titleOf(data, input), author: data.seller.name, at: input.subject.now.iso }) });
 }
 
 function titleOf(data: InvoiceData, input: RenderInput): string {
@@ -103,12 +111,27 @@ function titleOf(data: InvoiceData, input: RenderInput): string {
  * are off and wherever nobody has to send one. It answers as soon as a day to
  * begin is set, also before that day: that is when there is time to complete
  * a customer.
+ *
+ * It MAKES the original, as `renderOriginal` does and through the same steps,
+ * and hands over why that failed instead of the files. So whatever passes here
+ * can be drawn: once an invoice is issued its lines are locked, and nobody
+ * could put right what this had missed.
  */
 export function heldBack(input: RenderInput): readonly DocumentReason[] {
-  const settings = settingsFrom(input.settings);
-  const bound = boundOf(input);
-  const begun = { ...bound, body: { ...bound.body, issued: '9999-12-31' } };
-  if (!hasOriginal(input, begun, settings)) return [];
-  if (verdictOf(input.kind, bound, settings, [reasonOf('number')], input.original?.others ?? []) !== 'held') return [];
-  return dataOf(input, bound, true).reasons;
+  try {
+    const asked = tidy({ ...input, original: input.original ?? { others: [] } });
+    const settings = settingsFrom(asked.settings);
+    const today = asked.subject.now.iso.slice(0, 10);
+    const outcome = make(asked, draftOf(settings.einvoicesFrom > today ? settings.einvoicesFrom : today));
+    if (!isError(outcome)) return [];
+    return outcome.reasons ?? [refusal(outcome)];
+  } catch (error) {
+    return [undrawn(error instanceof Error ? error.message : String(error))];
+  }
 }
+
+/** A refusal of the plain draw as a reason: a customer without a name is one nobody is asked for elsewhere. */
+function refusal(outcome: DocumentError): DocumentReason {
+  return outcome.code === 'MISSING_SLOT' && outcome.detail === "'customerName' has no value" ? reasonOf('customer-name') : undrawn(outcome.detail ?? outcome.code);
+}
+const undrawn = (detail: string): DocumentReason => reasonOf('undrawn', detail.slice(0, 200));

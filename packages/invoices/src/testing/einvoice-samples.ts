@@ -95,6 +95,9 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   usual: ask(subject()),
   english: ask(subject({}, {}, { locale: 'en-US' })),
   czech: ask(subject({ customerName: 'Pekárna Žižkov Příbram s.r.o.' }, {}, { locale: 'cs-CZ' })),
+  turkish: ask(subject({ customerName: 'Yıldız Işık Mağazacılık GmbH', customerContact: 'İpek Doğan' }, { items: [{ desc: 'Beratung, ≥ 5 Stunden', qty: 1, rate: 109_900, amount: 109_900 }] })),
+  // Letters in two pieces, a space of no width, a thin one, a mark of direction: as text comes out of a file's name or a web page.
+  pasted: ask(subject({ customerName: 'Ba\u0308ckerei\u2009Lo\u0308we\u200b & So\u0308hne GmbH\u200e', title: '\ufeffNeuer Auf\u00adtritt' })),
   'one-day': ask(subject({ serviceFrom: '2026-12-10', serviceTo: '2026-12-10' })),
   'days-on-lines': ask(
     subject(
