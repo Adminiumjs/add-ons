@@ -369,7 +369,7 @@ describe('the check before an invoice is issued', () => {
 
 describe('an invoice whose original is gone', () => {
   // Nothing was kept of it: an older backup of the host's own data was put back.
-  const gone = async (input: RenderInput, madeOn = '2027-01-12', others: NonNullable<RenderInput['original']>['others'] = []) => provider.check!({ ...input, original: { others, missing: { madeOn } } });
+  const gone = async (input: RenderInput, notBefore = '2027-01-12', others: NonNullable<RenderInput['original']>['others'] = []) => provider.check!({ ...input, original: { others, missing: { notBefore } } });
   const codes = async (...args: Parameters<typeof gone>) => (await gone(...args)).map((reason) => reason.code);
 
   it('is named with its number, by one reason alone', async () => {
@@ -388,8 +388,8 @@ describe('an invoice whose original is gone', () => {
     for (const issuedAt of ['2026-06-30', '2026-12-31', '2027-01-01']) expect(await codes(ask(subject({ issuedAt })), '2027-01-12')).toEqual([]);
     expect(await codes(ask(subject({ issuedAt: '2027-01-02' })), '2027-01-02')).toEqual(['original-missing']);
   });
-  it('is never one made before that and dated later', async () => {
-    for (const madeOn of ['2026-06-30', '2026-12-31', '2027-01-01']) expect(await codes(ask(subject()), madeOn)).toEqual([]);
+  it('is never one that may have gone out before that, dated later', async () => {
+    for (const notBefore of ['2026-06-30', '2026-12-31', '2027-01-01']) expect(await codes(ask(subject()), notBefore)).toEqual([]);
   });
   it('is not asked for while e-invoices are off, elsewhere than in Germany, of a draft, or without a number', async () => {
     expect(await codes(ask(subject(), {}, { einvoices_from: '' }))).toEqual([]);

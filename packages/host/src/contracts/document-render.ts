@@ -244,10 +244,12 @@ export interface RenderInput {
      * Only to `check`: the row is issued and has a number, and the host has
      * neither an original of it nor anything kept to make one from. The answer
      * is one reason `original-missing` where it should have one by today's
-     * settings, else an empty list. `madeOn`: the day the record was created,
-     * in the time zone the document is dated in, `YYYY-MM-DD`.
+     * settings, else an empty list. `notBefore`: the latest day of which the
+     * host knows that the row was not issued before it (for a kind made of
+     * void rows: not voided before it), in the time zone the document is dated
+     * in, `YYYY-MM-DD`.
      */
-    missing?: { madeOn: string };
+    missing?: { notBefore: string };
   };
   /** Present: the row HAS an original, and somebody asked for the document as it stands today. Never together with `original`. */
   copy?: true;
