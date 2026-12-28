@@ -34,7 +34,7 @@ describe('credit notes and what they pay off', () => {
     const first = await put(credit('C1', on.id, 24_000));
     // What the sender does after anything but `saved`: it looks, and where nothing is there, it creates again.
     if (!('saved' in first)) {
-      const found = await books.find({ company, kind: 'credit', numbers: ['C1'] });
+      const found = await books.find({ company, kind: 'credit', numbers: ['C1'], afterPut: true });
       if ('found' in found && found.found.length === 0) await saved(put(credit('C1', on.id, 24_000)));
     }
     expect(openThere(there)).toEqual({ owed: [], credit: [] });
@@ -49,7 +49,7 @@ describe('credit notes and what they pay off', () => {
       throw new Error('gone');
     });
     expect(await put(credit('C1', on.id, 24_000))).toEqual({ accountingError: 'UNAVAILABLE' });
-    const found = await books.find({ company, kind: 'credit', numbers: ['C1'] });
+    const found = await books.find({ company, kind: 'credit', numbers: ['C1'], afterPut: true });
     expect(found).toMatchObject({ found: [{ number: 'C1', state: 'live', total: 24_000 }] });
     expect(openThere(there)).toEqual({ owed: [], credit: [] });
   });
@@ -84,7 +84,7 @@ describe('what a look goes on with', () => {
     const on = await saved(all.put(doc('1', 24_000)));
     all.xero.failNext((one) => one.url.pathname.endsWith('/Allocations'), () => new Response('', { status: 429, headers: { 'retry-after': '20' } }));
     expect(await all.put(credit('C1', on.id, 24_000))).toEqual({ accountingError: 'UNAVAILABLE' });
-    return { ...all, look: (numbers = ['C1']) => all.books.find({ company, kind: 'credit', numbers }) };
+    return { ...all, look: (numbers = ['C1']) => all.books.find({ company, kind: 'credit', numbers, afterPut: true }) };
   };
   it('is said to be there only once it is paid off', async () => {
     const { xero, look, there } = await half();
@@ -98,15 +98,16 @@ describe('what a look goes on with', () => {
   it('is nothing where nobody waits for an answer: a look at night writes nothing, while sending is paused or not', async () => {
     const { xero, put, books, there } = made();
     const on = await saved(put(doc('1', 24_000)));
-    xero.failNext((one) => one.url.pathname.endsWith('/Allocations'), () => Response.json({ Message: 'No' }, { status: 400 }));
-    await saved(put(credit('C1', on.id, 24_000)));
+    xero.failNext((one) => one.url.pathname.endsWith('/Allocations'), () => new Response('', { status: 503 }));
+    expect(await put(credit('C1', on.id, 24_000))).toEqual({ accountingError: 'UNAVAILABLE' });
     const asked = { company, kind: 'credit' as const, numbers: ['C1'] };
     const before = xero.requests.length;
     expect(await books.find(asked)).toMatchObject({ found: [{ number: 'C1' }] });
     expect(xero.requests.slice(before).every((one) => one.method === 'GET')).toBe(true);
     expect(openThere(there)).toEqual({ owed: [240], credit: [240] });
-    // The sender says so when it is the one that asks, also after this server was started again.
-    await books.find({ ...asked, afterPut: true });
+    // The sender says that it is the one that asks. That may be another server, so nothing is kept from the put.
+    const second = createAccountingProvider({ http: xero.http, subject: 'somebody', signal: new AbortController().signal });
+    await second.find({ ...asked, afterPut: true });
     expect(openThere(there)).toEqual({ owed: [], credit: [] });
   });
   it('is nothing where several are asked for at once, or by their id', async () => {
@@ -128,7 +129,7 @@ describe('what a look goes on with', () => {
     for (const number of ['C1', 'C2']) await saved(put(credit(number, on.id, 3_000)));
     xero.failNext((one) => one.url.pathname.endsWith('/Allocations'), () => new Response('', { status: 503 }));
     expect(await put(moved('refund', 'R1', paid.id, 6_000))).toEqual({ accountingError: 'UNAVAILABLE' });
-    expect(await books.find({ company, kind: 'refund', numbers: ['R1'] })).toMatchObject({ found: [{ number: 'R1', kind: 'refund' }] });
+    expect(await books.find({ company, kind: 'refund', numbers: ['R1'], afterPut: true })).toMatchObject({ found: [{ number: 'R1', kind: 'refund' }] });
     expect(openThere(there)).toEqual({ owed: [], credit: [] });
   });
 });

@@ -5,7 +5,7 @@ import { heldCredit, heldInvoice, heldPayment, kindOfPayment } from './held.ts';
 import { goesAsNumber } from './put.ts';
 import { kindOfInvoice, paymentSaidBy, saidBy } from './reference.ts';
 import { STOPPED, refuse, refused } from './refusal.ts';
-import { goOn, halfway } from './settle.ts';
+import { goOn } from './settle.ts';
 import { isGuid, textOf, type Json } from './wire.ts';
 
 const MARKED_MAX = 500;
@@ -88,12 +88,10 @@ export async function find(client: Client, company: string, kind: DocumentKind, 
   // Only the sender's own look, after an answer that was lost, may finish what that document pays off. Every other one
   // writes nothing: it may come while somebody has paused the sending.
   const goingOn = async (rows: readonly Json[]): Promise<Refused | null> => {
-    const [number, ...others] = asked;
-    if (number === undefined || others.length > 0 || !(afterPut || halfway.has(company, kind, number))) return null;
+    if (!afterPut || asked.length !== 1) return null;
     for (const row of rows) {
       const said = await goOn(client, company, row);
       if (refused(said)) return said;
-      halfway.done(company, kind, number);
     }
     return null;
   };

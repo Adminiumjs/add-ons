@@ -61,8 +61,7 @@ to look at the matching once.
   *Money back*. Look at yours before you turn a switch on. What Xero does not take waits
   here for you.
 - **Gift cards sold on the page of Offers itself** have a switch of their own. It needs
-  Adminium 0.4.23 and a version of Offers that knows it. If you don't see the switch,
-  enter them by hand. Cards sold in an app go with that app.
+  a version of Offers that knows it. If you don't see the switch, enter them by hand. Cards sold in an app go with that app.
 - **Customers.** One who is in Xero under the same name is used, unless another e-mail
   address stands there. So a customer whose address changes becomes a second contact with
   the new address behind the name. In Xero you can merge the two; new invoices then go to

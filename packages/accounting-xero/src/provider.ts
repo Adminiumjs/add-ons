@@ -15,7 +15,6 @@ import type { Company, Provider, ProviderInput } from './contract.ts';
 import { find, marked, read } from './look.ts';
 import { put } from './put.ts';
 import { refuse, refused } from './refusal.ts';
-import { halfway } from './settle.ts';
 import { CONNECTIONS, XERO_KEY, accountOf, isGuid, linkOf, rowsOf, taxCodeOf } from './wire.ts';
 
 export function createAccountingProvider(input: ProviderInput): Provider {
@@ -57,11 +56,7 @@ export function createAccountingProvider(input: ProviderInput): Provider {
     },
 
     find: ({ company, kind, numbers, afterPut }) => find(client, company, kind, numbers, afterPut === true),
-    async put(asked) {
-      const said = await put(client, asked);
-      halfway.said(asked.company, asked.document, said);
-      return said;
-    },
+    put: (asked) => put(client, asked),
     read: ({ company, documents }) => read(client, company, documents),
     marked: ({ company, mark, since }) => marked(client, company, mark, since),
     link: ({ company, kind, id }) => linkOf(knownOf(company)?.shortCode ?? null, kind, id),
