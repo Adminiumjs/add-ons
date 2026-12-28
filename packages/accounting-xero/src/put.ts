@@ -27,6 +27,9 @@ export const goesAsNumber = (number: string): boolean => /^[\x20-\x7e]+$/.test(n
 /** What stands for "no tax" on a line. */
 const noTaxIn = (version: string | null): string => (version === 'AU' ? 'BASEXCLUDED' : 'NONE');
 
+/** By its own id, which stays when its code goes to another account. A code is taken as well. */
+const accountOf = (account: string, code: 'AccountCode' | 'Code'): Json => ({ [isGuid(account) ? 'AccountID' : code]: account });
+
 interface Row {
   text: string;
   account: string;
@@ -47,7 +50,7 @@ function linesOf(rows: readonly Row[], decimals: number): Json[] | null {
   for (const one of rows.flatMap(within)) {
     const [net, tax] = [written(one.net, decimals), written(one.tax, decimals)];
     if (net === null || tax === null) return null;
-    out.push({ Description: one.text, Quantity: 1, UnitAmount: net, LineAmount: net, AccountCode: one.account, TaxType: one.taxCode, TaxAmount: tax });
+    out.push({ Description: one.text, Quantity: 1, UnitAmount: net, LineAmount: net, ...accountOf(one.account, 'AccountCode'), TaxType: one.taxCode, TaxAmount: tax });
   }
   return out;
 }
@@ -79,7 +82,7 @@ export async function put(client: Client, { company, mark, repeatKey, document }
     const [money, ...others] = document.money;
     const Amount = written(document.total, decimals);
     if (money === undefined || others.length > 0 || Amount === null) return refuse('REFUSED');
-    const made = await client.create('Payments', 'Payments', company, { ...on, Account: { Code: money.account }, Date: day, Amount, Reference: paymentReferenceOf(number, mark) }, key);
+    const made = await client.create('Payments', 'Payments', company, { ...on, Account: accountOf(money.account, 'Code'), Date: day, Amount, Reference: paymentReferenceOf(number, mark) }, key);
     return turned(made) ? why(client, company, document, made.sentences) : refused(made) ? made : saved(heldPayment(made.row, base ?? document.currency));
   }
 

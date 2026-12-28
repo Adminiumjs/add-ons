@@ -95,6 +95,20 @@ describe('what a look goes on with', () => {
     expect(await look()).toMatchObject({ found: [{ number: 'C1' }] });
     expect(openThere(there)).toEqual({ owed: [], credit: [] });
   });
+  it('is nothing where nobody waits for an answer: a look at night writes nothing, while sending is paused or not', async () => {
+    const { xero, put, books, there } = made();
+    const on = await saved(put(doc('1', 24_000)));
+    xero.failNext((one) => one.url.pathname.endsWith('/Allocations'), () => Response.json({ Message: 'No' }, { status: 400 }));
+    await saved(put(credit('C1', on.id, 24_000)));
+    const asked = { company, kind: 'credit' as const, numbers: ['C1'] };
+    const before = xero.requests.length;
+    expect(await books.find(asked)).toMatchObject({ found: [{ number: 'C1' }] });
+    expect(xero.requests.slice(before).every((one) => one.method === 'GET')).toBe(true);
+    expect(openThere(there)).toEqual({ owed: [240], credit: [240] });
+    // The sender says so when it is the one that asks, also after this server was started again.
+    await books.find({ ...asked, afterPut: true });
+    expect(openThere(there)).toEqual({ owed: [], credit: [] });
+  });
   it('is nothing where several are asked for at once, or by their id', async () => {
     const { books, look, there } = await half();
     expect(await look(['C1', 'C2'])).toMatchObject({ found: [{ number: 'C1' }] });
@@ -159,6 +173,28 @@ describe('a customer', () => {
     const second = await put(doc('2', 1_000));
     expect(second).toMatchObject({ saved: { number: '2' } });
     expect(there.invoices[1]!['Contact']).toMatchObject({ ContactID: other['ContactID'] });
+  });
+});
+
+describe('an account', () => {
+  it('is the same one after its code went to another', async () => {
+    const { xero, put, books, there } = made();
+    const said = await books.accounts({ company });
+    const id = (code: string) => ('accounts' in said ? said.accounts.find((one) => one.code === code)!.id : '');
+    const [sales, till] = [id('200'), id('611')];
+    const of = (code: string) => xero.organisations[0]!.accounts.find((one) => one.Code === code)!;
+    const [first, other] = [of('200'), of('260')];
+    Object.assign(first, { Code: '201' });
+    Object.assign(other, { Code: '200' });
+    const line = { text: 'Work', account: sales, taxCode: 'ZERORATEDOUTPUT', net: 1_000, tax: 0 };
+    const on = await saved(put(doc('1', 1_000, { lines: [line] })));
+    expect(there.invoices[0]!['LineItems']).toMatchObject([{ AccountCode: '201', AccountID: sales }]);
+    await saved(put(doc('P1', 1_000, { kind: 'payment', on: on.id, lines: [], money: [{ account: till, amount: 1_000 }] })));
+    expect(there.payments).toMatchObject([{ Account: { Code: '611', AccountID: till } }]);
+    Object.assign(first, { Status: 'ARCHIVED' });
+    expect(await put(doc('2', 1_000, { lines: [line] }))).toEqual({ accountingError: 'NOT_MATCHED', part: 'account', ref: sales });
+    const gone = '5f0c1a7e-0000-4000-8000-999999999999';
+    expect(await put(doc('3', 1_000, { lines: [{ ...line, account: gone }] }))).toEqual({ accountingError: 'NOT_MATCHED', part: 'account', ref: gone });
   });
 });
 

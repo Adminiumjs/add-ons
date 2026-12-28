@@ -1,10 +1,13 @@
 /** What Adminium's own suite for `accounting-provider@1` is run with, against the stand-in. */
+import { accountIdOf } from './fake-books.ts';
 import { createAccountingProvider } from '../provider.ts';
 import { createFakeXero, dateOf, DEMO } from './fake-xero.ts';
 
 const xero = createFakeXero();
 const company = DEMO.tenantId;
 const books = xero.books(company);
+
+const accountId = (code: string): string => accountIdOf(DEMO, DEMO.accounts.find((one) => one.Code === code)!);
 
 export const options = {
   name: 'Xero, against the stand-in',
@@ -21,7 +24,7 @@ export const options = {
     },
   },
   company,
-  match: { sales: '200', tax: { code: 'OUTPUT2', rateBp: 2000 }, money: '611', otherMoney: '810' },
+  match: { sales: accountId('200'), tax: { code: 'OUTPUT2', rateBp: 2000 }, money: accountId('611'), otherMoney: accountId('810') },
   currency: 'GBP',
   openDay: '2026-12-15',
   earlierDay: '2026-11-20',

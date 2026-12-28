@@ -6,7 +6,7 @@
  */
 import { decimalsOf, minorOf, written } from './amounts.ts';
 import { keyFrom, turned, type Client } from './client.ts';
-import type { Answer } from './contract.ts';
+import type { Answer, BooksDocument, DocumentKind } from './contract.ts';
 import { inside } from './held.ts';
 import { saidBy } from './reference.ts';
 import { refused } from './refusal.ts';
@@ -60,9 +60,7 @@ export async function settle(client: Client, company: string, notes: readonly Js
 
 /**
  * A document of ours that a look finds and that has not paid off what it
- * belongs to: the answer to it, or to what follows it, was lost. The sender
- * looks for one by its number before it is sent and soon after, and later only
- * by its id: what somebody changes there afterwards stays as they want it.
+ * belongs to: the answer to it, or to what follows it, was lost.
  */
 export async function goOn(client: Client, company: string, row: Json): Promise<Answer<{ done: true }>> {
   const { mark, sort, about } = saidBy(textOf(row['Reference']));
@@ -74,3 +72,21 @@ export async function goOn(client: Client, company: string, row: Json): Promise<
   const notes = await creditFor(client, company, contact, about);
   return refused(notes) ? notes : settle(client, company, notes.rows, [row], decimals);
 }
+
+/**
+ * Credit notes and money back whose `put` was asked for and not answered, for
+ * as long as this server runs. Until there is an answer they are not sent, and
+ * only the sender looks for such a one, and never while sending is paused.
+ */
+const open = new Set<string>();
+const MOST = 1_000;
+const keyOf = (company: string, kind: DocumentKind, number: string): string => `${company} ${kind} ${number}`;
+export const halfway = {
+  said(company: string, { kind, number }: Pick<BooksDocument, 'kind' | 'number'>, answer: Answer<unknown>): void {
+    if (kind !== 'credit' && kind !== 'refund') return;
+    if (!refused(answer)) open.delete(keyOf(company, kind, number));
+    else if (answer.accountingError === 'UNAVAILABLE' && open.size < MOST) open.add(keyOf(company, kind, number));
+  },
+  has: (company: string, kind: DocumentKind, number: string): boolean => open.has(keyOf(company, kind, number)),
+  done: (company: string, kind: DocumentKind, number: string): void => void open.delete(keyOf(company, kind, number)),
+};

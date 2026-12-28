@@ -59,8 +59,9 @@ const MEANINGS: readonly (readonly [RegExp, Exclude<Meaning, null>])[] = [
   [/lock date|locked period|period .*(?:closed|locked)/i, 'closed'],
   [/currency/i, 'currency'],
   [/tax ?type|tax code|tax rate/i, 'tax'],
+  [/account could not be found/i, 'account'],
   [/outstanding|not of valid status|exceeds? the|greater than the (?:amount|total|remaining)|cannot be (?:paid|allocated)|could not be found/i, 'target'],
-  [/account code|account .*(?:not valid|invalid|archived|does not exist)|valid payment account/i, 'account'],
+  [/account (?:code|id)\b|account .*(?:not valid|invalid|archived|does not exist)|valid payment account/i, 'account'],
   [/contact|e-?mail address|tax number/i, 'party'],
 ];
 export function meaningOf(sentences: readonly string[]): Meaning {

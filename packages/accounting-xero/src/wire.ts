@@ -81,7 +81,9 @@ export function accountOf(row: Json): Account | null {
   const type = textOf(row['Type'], 40);
   if (code === null || type === null || type === 'BANK') return null;
   const use = USES[type] ?? (yes(row['EnablePaymentsToAccount']) ? 'money' : 'other');
-  return { id: code, code, name: textOf(row['Name']) ?? code, use, active: (textOf(row['Status'], 20) ?? 'ACTIVE') === 'ACTIVE' };
+  // Its own id, and not its code: somebody may give the code to another account.
+  const id = row['AccountID'];
+  return { id: isGuid(id) ? id : code, code, name: textOf(row['Name']) ?? code, use, active: (textOf(row['Status'], 20) ?? 'ACTIVE') === 'ACTIVE' };
 }
 
 /** A tax rate that sales can have. Its rate is what it comes to when it is made of several. */

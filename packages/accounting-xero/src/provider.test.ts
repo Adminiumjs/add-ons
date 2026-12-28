@@ -37,7 +37,7 @@ describe('the accounts and rates', () => {
     const { books } = made();
     const said = await books.accounts({ company });
     if (!('accounts' in said)) throw new Error('refused');
-    expect(said.accounts.map((one) => [one.id, one.use, one.active])).toEqual([['200', 'sales', true], ['260', 'sales', true], ['270', 'income', true], ['310', 'cost', true], ['611', 'money', true], ['612', 'money', true], ['620', 'other', true], ['810', 'debt', true], ['960', 'other', true], ['299', 'sales', false]]);
+    expect(said.accounts.map((one) => [one.code, one.use, one.active])).toEqual([['200', 'sales', true], ['260', 'sales', true], ['270', 'income', true], ['310', 'cost', true], ['611', 'money', true], ['612', 'money', true], ['620', 'other', true], ['810', 'debt', true], ['960', 'other', true], ['299', 'sales', false]]);
   });
   it('are the rates sales can have, in hundredths of a percent', async () => {
     const { books } = made();

@@ -24,7 +24,7 @@ export async function why(client: Client, tenant: string, document: BooksDocumen
 
   const accounts = await client.list('Accounts', tenant);
   if (!refused(accounts)) {
-    const rows = new Map(accounts.rows.map((row) => [textOf(row['Code'], 10), row]));
+    const rows = new Map(accounts.rows.flatMap((row) => [[textOf(row['Code'], 10), row] as const, [textOf(row['AccountID']), row] as const]));
     const pays = document.kind === 'payment';
     for (const ref of [...document.lines, ...document.money].map((one) => one.account)) {
       const row = rows.get(ref);

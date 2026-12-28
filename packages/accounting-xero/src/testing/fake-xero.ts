@@ -8,7 +8,7 @@
  */
 import { createHash } from 'node:crypto';
 
-import { FakeBooks, Turned, filtered } from './fake-books.ts';
+import { FakeBooks, Turned, accountIdOf, filtered } from './fake-books.ts';
 
 export interface FakeAccount {
   Code?: string;
@@ -206,7 +206,7 @@ export function createFakeXero(options: { organisations?: FakeOrganisation[]; pa
     const { accounts, taxRates, tenantId, tenantType: _type, ...organisation } = mine;
     const rest = request.url.pathname.replace('/api.xro/2.0/', '');
     if (rest === 'Organisation') return json(200, { Id: '1', Status: 'OK', Organisations: [{ ...organisation, OrganisationID: tenantId, OrganisationStatus: 'ACTIVE' }] });
-    if (rest === 'Accounts') return json(200, { Accounts: accounts.map((one, at) => ({ AccountID: `ebd06280-af70-4bed-97c6-7451a454ad${String(10 + at)}`, Status: 'ACTIVE', EnablePaymentsToAccount: false, ...one })) });
+    if (rest === 'Accounts') return json(200, { Accounts: accounts.map((one) => ({ AccountID: accountIdOf(mine, one), Status: 'ACTIVE', EnablePaymentsToAccount: false, ...one })) });
     if (rest === 'TaxRates') return json(200, { TaxRates: taxRates });
     return papers(request, books(tenantId), rest) ?? new Response('The resource you\'re looking for cannot be found', { status: 404 });
   }
