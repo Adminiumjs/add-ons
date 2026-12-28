@@ -28,15 +28,16 @@ import type { BoundDocument } from '../subject.ts';
  * What is one whole: half an address of today beside half of the one an
  * invoice was issued with would be a place nobody lives at. The text on how
  * to pay is with the account, because a new account beside the old text would
- * contradict it.
+ * contradict it. The name is with the address as well: an invoice issued
+ * without any address must not take the one of a customer renamed since.
  */
 const TOGETHER = {
   slots: [
-    ['customerLines', 'customerPostcode', 'customerCity', 'customerCountry'],
+    ['customerName', 'customerLines', 'customerPostcode', 'customerCity', 'customerCountry'],
     ['customerName', 'customerVatId'],
   ],
   settings: [
-    ['business_lines', 'seller_street', 'seller_postcode', 'seller_city', 'seller_country'],
+    ['business_name', 'business_lines', 'seller_street', 'seller_postcode', 'seller_city', 'seller_country'],
     ['business_name', 'vat_id'],
     ['payment_instructions', 'iban', 'bic', 'account_holder'],
   ],

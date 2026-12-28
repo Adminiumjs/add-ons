@@ -45,14 +45,18 @@ describe('which rows have an original', () => {
     ]);
   });
 
-  it('says which of their values are one whole, by names there are, each in one group', () => {
+  it('says which of their values are one whole, by names there are, each address with the name it belongs to', () => {
     for (const { kind, together } of provider.originals!()) {
       const slots = together!.slots!.flat();
       const settings = together!.settings!.flat();
       const known = new Set(provider.describe(kind).slots.map((slot) => slot.id));
       expect(slots.filter((name) => !known.has(name)), kind).toEqual([]);
       expect(settings.filter((name) => !(name in DEFAULT_SETTING_VALUES)), kind).toEqual([]);
-      for (const names of [slots, settings]) expect(new Set(names).size).toBe(names.length);
+      // Only a name is in two groups: with its address, and with its VAT ID.
+      const twice = (names: readonly string[]) => names.filter((name, at) => names.indexOf(name) !== at);
+      expect([twice(slots), twice(settings)], kind).toEqual([['customerName'], ['business_name']]);
+      expect(together!.slots![0]).toEqual(expect.arrayContaining(['customerName', 'customerLines', 'customerCity']));
+      expect(together!.settings![0]).toEqual(expect.arrayContaining(['business_name', 'business_lines', 'seller_city']));
     }
   });
 
