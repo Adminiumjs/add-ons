@@ -601,5 +601,7 @@
   "quickbooksWrongOneText": "請重新登入並選擇正確的公司。在您於此處確認公司之前，不會傳送任何內容。",
   "quickbooksHolding": "在 QuickBooks 中：開啟會計科目表，新增一個類型為「Other current assets」的科目。然後在這裡重新讀取清單。",
   "quickbooksNumbers": "請先在 QuickBooks 中開啟兩項設定",
-  "quickbooksNumbersText": "在「Account and settings」的「Sales」下：「Custom transaction numbers」。不開啟就無法傳送。在「Advanced」下：號碼重複使用時的警告。"
+  "quickbooksNumbersText": "在「Account and settings」的「Sales」下：「Custom transaction numbers」。不開啟就無法傳送。在「Advanced」下：號碼重複使用時的警告。",
+  "cardsApart": "在「優惠」中售出的禮品卡暫不傳送",
+  "cardsApartText": "直接在「優惠」頁面售出、儲值、更正或終止的禮品卡暫時不會進入您的帳目。請手動輸入。在應用程式中（例如收銀台或商店）售出的禮品卡會進入帳目。"
 }

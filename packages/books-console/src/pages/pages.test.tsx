@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CHOICES, DocumentsPage, FilesPage, MatchingPage, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
@@ -703,6 +703,27 @@ describe('what takes its time, or cannot be shown', () => {
     expect(text()).toContain(WORDS['en-US']!.xeroLimitText);
     press('Open the guide');
     expect(world.went.at(-1)).toMatch(/guide$/);
+  });
+  it('says that gift cards sold in Offers do not go, unless it is sure there are none', async () => {
+    const said = 'Gift cards sold in Offers do not go yet';
+    open('switches', [], {}, { hasOffers: async () => true });
+    await screen.findByText(said);
+    cleanup();
+    open('switches', [], {}, { hasOffers: async () => { throw new Refused(500, 'down'); } });
+    await screen.findByText(said);
+    cleanup();
+    // Somebody who does not manage add-ons is not told of all of them.
+    open('switches', [], { me: { connect: false } });
+    await screen.findByText(said);
+    cleanup();
+    const sure = open('switches');
+    await screen.findByRole('radiogroup', { name: /Point of Sale/ });
+    await act(async () => { await sure.hasOffers(); });
+    expect(text()).not.toContain(said);
+    cleanup();
+    open('switches', [], {}, { ...withCompany({}, { cardsNotSent: [{ place: 'offers', say: 'Cards sold in Offers are not sent: 3 this month, EUR 150.00' }] }), hasOffers: async () => true });
+    await screen.findByText('Cards sold in Offers are not sent: 3 this month, EUR 150.00');
+    expect(text()).not.toContain(said);
   });
   it('a hold without words here is said in the server’s', async () => {
     open('start', [], {}, withCompany({}, { hold: 'something-new', holdSay: 'The books are being moved.' }));

@@ -51,6 +51,10 @@ Some apps ask first whether everything you sell has the same tax rate. Such an a
 keeps one tax sum for a whole order, so with several rates its takings cannot be
 sent. You enter them by hand.
 
+**Gift cards sold on the page of Offers itself do not go yet**, nor what is topped up,
+corrected or ended there. Enter them by hand. Cards sold in an app, such as the till or a
+shop, go.
+
 Three more things are on this page. Ask your accountant about the first two:
 
 - **Corrections**: what changes after it was sent goes as a difference, on the day

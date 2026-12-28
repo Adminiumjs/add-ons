@@ -1,7 +1,7 @@
 /** SWITCHES: what may go to the books, and whether a person looks first. What only the owner knows is asked here, in plain words. */
 import { useState, type ReactNode } from 'react';
 
-import { useAskAll } from '../ask.ts';
+import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type Gear, type Question, type Rule } from '../doors.ts';
 import { Alert, Button, EmptyState, RadioCard, RadioGroup, SegmentedControl, Select, Switch } from '../kit.ts';
 import type { BooksService } from '../service.ts';
@@ -21,6 +21,10 @@ function Switches({ service, company, me }: OpenView): ReactNode {
   const doors = useDoors();
   const askAll = useAskAll();
   const { busy, error, wish, clear } = useWish();
+  // Only who manages add-ons is told of all of them, so only there "no" means no. A server that counts these cards says it itself.
+  const counted = company.cardsNotSent;
+  const offers = useAsk(counted === undefined ? 'offers' : null, () => doors.hasOffers());
+  const apart = counted === undefined && (offers.data === true || offers.error !== undefined || (offers.data === false && !me.connect));
   /** The switch that waits for an answer, and what it is to be turned to once it is there. */
   const [asking, setAsking] = useState<{ rule: Rule; question: Question; then: Gear | null } | null>(null);
   const [answer, setAnswer] = useState('');
@@ -51,6 +55,8 @@ function Switches({ service, company, me }: OpenView): ReactNode {
       <ReadOnly me={me} />
       {asking === null ? <Refusal error={error} /> : null}
       {service.before === undefined || company.rules.some((one) => one.gear !== 'off') ? null : <Alert tone="info" title={t(service.before.title)} body={t(service.before.text)} />}
+      {(counted ?? []).map((one) => <Alert key={one.place} tone="warn" title={one.say} />)}
+      {apart ? <Alert tone="info" title={t('cardsApart')} body={t('cardsApartText')} /> : null}
       {main.length === 0 ? <Card><EmptyState title={t('noRules')} body={t('noRulesText')} /></Card> : (
         <section className="bc-card bc-flat">
           {main.map((rule) => {

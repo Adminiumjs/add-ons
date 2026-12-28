@@ -299,6 +299,7 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       if (what === 'real-sale') tried.splice(0, tried.length);
       return done;
     },
+    hasOffers: () => copy(false),
     proof: () => copy(proof()),
     undated: () => copy({ apps: [{ place: 'till', app: 'Point of Sale', of: 'days' as const, rows: undated, seen: seen.filter((one) => one.day === null), real: [], whole: { rows: whole(undated), seen: whole(seen.filter((one) => one.day === null)), real: whole([]) }, more: false }] }),
     async seenTo(_id, span, rows, note) {

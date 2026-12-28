@@ -601,5 +601,7 @@
   "quickbooksWrongOneText": "Log ind igen, og vælg det rigtige. Intet sendes, før du bekræfter firmaet her.",
   "quickbooksHolding": "I QuickBooks: åbn kontoplanen, og tilføj en konto af typen “Other current assets”. Læs derefter listen igen her.",
   "quickbooksNumbers": "Slå først to ting til i QuickBooks",
-  "quickbooksNumbersText": "Under “Account and settings”, “Sales”: “Custom transaction numbers”. Uden den kan intet sendes. Under “Advanced”: advarslen, når et nummer bruges to gange."
+  "quickbooksNumbersText": "Under “Account and settings”, “Sales”: “Custom transaction numbers”. Uden den kan intet sendes. Under “Advanced”: advarslen, når et nummer bruges to gange.",
+  "cardsApart": "Gavekort solgt i „Tilbud“ kommer ikke med endnu",
+  "cardsApartText": "Gavekort, der sælges, fyldes op, rettes eller afsluttes på selve siden „Tilbud“, kommer endnu ikke i dit regnskab. Tast dem ind i hånden. Gavekort solgt i en app, som kassen eller butikken, kommer med."
 }

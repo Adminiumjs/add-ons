@@ -72,6 +72,8 @@ export interface Company {
   lookingAgain: number;
   /** Whether somebody said that the adviser looked at the accounts as they are now. Null: nobody asks for that here. */
   agreed: { holds: boolean; by: string | null; at: number | null } | null;
+  /** What was sold as gift cards on a page of its own and does not go, each with its whole sentence. Missing: this server does not know. */
+  cardsNotSent?: readonly { place: string; say: string }[];
 }
 export interface Compared extends Span {
   at: number;
@@ -317,6 +319,8 @@ export interface Doors {
   act(id: string, what: 'put-back' | 'real-sale' | 'same' | 'look-again'): Promise<unknown>;
   /** Seen, what somebody changed in the books, and left as it is there. */
   changeSeen(id: string, change: string): Promise<unknown>;
+  /** Whether Offers, which sells gift cards on a page of its own, is among the add-ons this person is told of. */
+  hasOffers(): Promise<boolean>;
   proof(company: string, span: Span, page: number): Promise<Proof>;
   undated(company: string, page: number): Promise<{ apps: readonly UndatedApp[] }>;
   seenTo(company: string, span: Span | null, rows: readonly (RowRef & { seen: string })[], note: string | null): Promise<{ kept: number }>;
@@ -373,6 +377,7 @@ export const SERVER: Doors = {
   without: (id, rows, reason) => api.post(at('entries', id, 'without'), { rows: rows.map(({ connectionId, tableName, rowKey }) => ({ connectionId, tableName, rowKey })), reason }),
   act: (id, what) => api.post(at('entries', id, what), {}),
   changeSeen: (id, change) => api.post(at('entries', id, 'seen'), { seen: change }),
+  hasOffers: async () => (await api.get<{ addOns: readonly { key: string }[] }>('/api/v1/add-ons')).addOns.some((one) => one.key === 'offers'),
   proof: (company, span, page) => api.get(`${at('company', company, 'proof')}${asked({ ...span, page })}`),
   undated: (company, page) => api.get(`${at('company', company, 'undated')}${asked({ page })}`),
   seenTo: (company, span, rows, note) => api.post(at('company', company, 'seen'), { span, rows: rows.map(({ connectionId, tableName, rowKey, seen }) => ({ connectionId, tableName, rowKey, seen })), note }),

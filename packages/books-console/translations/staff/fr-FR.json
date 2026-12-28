@@ -601,5 +601,7 @@
   "quickbooksWrongOneText": "Connectez-vous à nouveau et choisissez la bonne. Rien n’est envoyé avant que vous confirmiez l’entreprise ici.",
   "quickbooksHolding": "Dans QuickBooks : ouvrez le plan comptable et ajoutez un compte du type « Other current assets ». Relisez ensuite la liste ici.",
   "quickbooksNumbers": "Activez d’abord deux réglages dans QuickBooks",
-  "quickbooksNumbersText": "Sous « Account and settings », « Sales » : « Custom transaction numbers ». Sans cela, rien ne peut être envoyé. Sous « Advanced » : l’avertissement quand un numéro est utilisé deux fois."
+  "quickbooksNumbersText": "Sous « Account and settings », « Sales » : « Custom transaction numbers ». Sans cela, rien ne peut être envoyé. Sous « Advanced » : l’avertissement quand un numéro est utilisé deux fois.",
+  "cardsApart": "Les cartes cadeaux vendues dans « Offres » ne partent pas encore",
+  "cardsApartText": "Les cartes vendues, rechargées, corrigées ou clôturées sur la page « Offres » elle-même ne vont pas encore dans vos livres. Saisissez-les à la main. Les cartes vendues dans une application, comme la caisse ou la boutique, y vont."
 }

@@ -601,5 +601,7 @@
   "quickbooksWrongOneText": "سجّل الدخول مرة أخرى واختر الصحيحة. لا يُرسل شيء قبل أن تؤكد الشركة هنا.",
   "quickbooksHolding": "في QuickBooks: افتح دليل الحسابات وأضف حسابًا من النوع «Other current assets». ثم أعد قراءة القائمة هنا.",
   "quickbooksNumbers": "شغّل أولًا أمرين في QuickBooks",
-  "quickbooksNumbersText": "في «Account and settings» ثم «Sales»: «Custom transaction numbers». من دونه لا يمكن إرسال شيء. وفي «Advanced»: التنبيه عند استخدام رقم مرتين."
+  "quickbooksNumbersText": "في «Account and settings» ثم «Sales»: «Custom transaction numbers». من دونه لا يمكن إرسال شيء. وفي «Advanced»: التنبيه عند استخدام رقم مرتين.",
+  "cardsApart": "بطاقات الهدايا المباعة في «العروض» لا تُرسل بعد",
+  "cardsApartText": "البطاقات التي تُباع أو تُشحن أو تُصحَّح أو تُنهى في صفحة «العروض» نفسها لا تصل إلى دفاترك بعد. أدخلها يدويًا. أما البطاقات المباعة في تطبيق، مثل نقطة البيع أو المتجر، فتصل."
 }
