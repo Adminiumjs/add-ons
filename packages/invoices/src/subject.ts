@@ -139,6 +139,19 @@ export function inSeries(number: string, prefix: string): string {
   return /^\d+$/.test(number) ? `${prefix}${number}` : number;
 }
 
+/**
+ * The number of a document that cancels an invoice.
+ *
+ * It is drawn from the invoice's row, so Adminium hands over the invoice's own
+ * number where the row has one, and a bare count where it has none. Two papers
+ * never carry one number, so both are printed after the cancellation's prefix:
+ * `VOID-INV-0042`, `VOID-7`. An invoice is cancelled once, so the first is
+ * given once too. A number the app wrote for the cancellation stays as it is.
+ */
+export function asCancellation(number: string, invoice: string, prefix: string): string {
+  return number.trim() === invoice.trim() ? `${prefix}${number}` : inSeries(number, prefix);
+}
+
 /** Every required slot with no engine-supplied default that has no value. */
 export function missingSlots(kind: string, subject: DocumentSubject): readonly string[] {
   const missing: string[] = [];
@@ -575,7 +588,7 @@ export interface SubjectFacts {
   };
   /** A document that corrects an invoice: the day that invoice was issued, or `''`. */
   readonly referenceDate: string;
-  /** Whether this credit note cancels a whole invoice: drawn from the invoice's own row, numbered by Adminium's register. */
+  /** Whether this credit note cancels a whole invoice: drawn from the invoice's own row, with a number of its own. */
   readonly cancels: boolean;
   readonly quote: {
     readonly sentOn: string;
@@ -739,13 +752,14 @@ export function documentFrom(
    * `subject.number`, and a slip is in no series), and never in the receipt
    * series. Read here, once, from its own slot.
    */
-  // A credit note of an app ready for e-invoices that maps no number of its own is numbered by Adminium's register: a bare count.
-  const cancels = kind === 'credit-note' && subject.fields.customerCountry !== undefined && subject.fields.number === undefined;
+  // A credit note that maps the day of the invoice, in an app ready for e-invoices, takes that whole invoice back. Its `number`
+  // says nothing about it: Adminium fills that slot for every document.
+  const cancels = kind === 'credit-note' && subject.fields.customerCountry !== undefined && subject.fields.referenceDate !== undefined;
   if (slip) {
     if (has('orderNumber')) next.number = textOf(subject.fields.orderNumber);
   } else {
     const given = subject.number !== null && subject.number !== '' ? subject.number : has('number') ? textOf(subject.fields.number) : '';
-    if (given !== '') next.number = kind === 'receipt' ? inSeries(given, settings.prefixes.receipt) : cancels ? inSeries(given, settings.cancellationPrefix) : given;
+    if (given !== '') next.number = kind === 'receipt' ? inSeries(given, settings.prefixes.receipt) : cancels ? asCancellation(given, textOf(subject.fields.references), settings.cancellationPrefix) : given;
   }
 
   if (has('issuedAt')) next.issued = dateOf(subject.fields.issuedAt);

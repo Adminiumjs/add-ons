@@ -129,7 +129,7 @@ export interface InvoiceSettings {
   readonly smallBusiness: boolean;
   /** The first day whose invoices are e-invoices, `YYYY-MM-DD`; `''` is off. */
   readonly einvoicesFrom: string;
-  /** Printed before the count of a document that cancels an invoice. */
+  /** Printed before the number of a document that cancels an invoice. Never empty: it is what tells the two numbers apart. */
   readonly cancellationPrefix: string;
 }
 
@@ -359,6 +359,6 @@ export function settingsFrom(raw: Readonly<Record<string, unknown>> | undefined)
     smallBusiness: flag(values.small_business, false),
     // Anything that is not a day is off: an e-invoice is never made because a value could not be read.
     einvoicesFrom: /^\d{4}-\d{2}-\d{2}$/.test(trimmed(values.einvoices_from)) ? trimmed(values.einvoices_from) : '',
-    cancellationPrefix: prefix('prefix_cancellation', DEFAULT_SETTINGS.cancellationPrefix),
+    cancellationPrefix: prefix('prefix_cancellation', '') || DEFAULT_SETTINGS.cancellationPrefix,
   };
 }

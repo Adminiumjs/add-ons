@@ -7,12 +7,12 @@
  * the checkers cannot know: that the data says what the page says, and that
  * nothing is sent where something is missing.
  */
-import type { DocumentError, RenderInput, RenderedDocument } from '@adminium/add-on-host/contracts';
+import type { DocumentError, DocumentSubject, RenderInput, RenderedDocument } from '@adminium/add-on-host/contracts';
 import { isDocumentError } from '@adminium/add-on-host/contracts';
 import { describe, expect, it } from 'vitest';
 
 import provider, { renderSync } from '../server.ts';
-import { ask, COMPLETE, subject } from '../testing/einvoice-samples.ts';
+import { ask, COMPLETE, COUNTED, subject } from '../testing/einvoice-samples.ts';
 import { REASON_CODES, reasonOf } from './reasons.ts';
 
 const text = (file: RenderedDocument | undefined): string => new TextDecoder('latin1').decode(file!.bytes);
@@ -125,7 +125,7 @@ describe('the data inside', () => {
   it('takes an invoice back with a document of its own that names it', async () => {
     const xml = await xmlOf(COMPLETE.cancellation!);
     expect(xml).toContain('<ram:TypeCode>381</ram:TypeCode>');
-    expect(xml).toContain('<ram:ID>VOID-7</ram:ID>');
+    expect(xml).toContain('<ram:ID>VOID-INV-0042</ram:ID>');
     expect(xml).toMatch(/<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>INV-0042<\/ram:IssuerAssignedID>.*20270112/);
     expect(xml).not.toContain('IBANID');
   });
@@ -216,8 +216,20 @@ describe('what cancels an invoice', () => {
   });
   it('says on the page what it is, which invoice it takes back, and that nothing is to be paid', async () => {
     const html = new TextDecoder().decode((await draw(COMPLETE.cancellation!)).find((file) => file.format === 'html')!.bytes);
-    for (const part of ['Stornorechnung', 'VOID-7', 'INV-0042']) expect(html).toContain(part);
+    for (const part of ['Stornorechnung', 'VOID-INV-0042', 'INV-0042']) expect(html).toContain(part);
     expect(html).not.toContain('So bezahlen Sie');
+  });
+});
+
+describe('the number of a cancellation', () => {
+  const numberOf = async (one: DocumentSubject, settings = {}) => /VOID-[\w-]+|ST-[\w-]+/.exec(new TextDecoder().decode((await draw(ask(one, { kind: 'credit-note' }, settings))).find((file) => file.format === 'html')!.bytes))?.[0];
+  it('is a count of its own where the invoices have no number', async () => {
+    expect(await numberOf(COUNTED)).toBe('VOID-7');
+  });
+  it('is never the number of the invoice, not even with the prefix emptied', async () => {
+    const own = COMPLETE.cancellation!.subject;
+    expect(await numberOf(own, { prefix_cancellation: 'ST-' })).toBe('ST-INV-0042');
+    expect(await numberOf(own, { prefix_cancellation: '' })).toBe('VOID-INV-0042');
   });
 });
 

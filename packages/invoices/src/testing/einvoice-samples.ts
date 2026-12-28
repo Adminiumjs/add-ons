@@ -37,6 +37,8 @@ export function subject(fields: Fields = {}, collections: Record<string, Fields[
     entity: null,
     number: 'INV-0042',
     fields: {
+      // Adminium fills this slot for every document, whether or not the app maps it.
+      number: over.number === undefined ? 'INV-0042' : (over.number ?? undefined),
       customerName: 'Bäckerei Löwe & Söhne GmbH',
       customerContact: 'Amara Okafor',
       customerEmail: 'buchhaltung@loewe.example',
@@ -80,8 +82,10 @@ export function ask(one: DocumentSubject, over: Partial<RenderInput> = {}, setti
   return { kind: 'invoice', subject: one, formats: ['html', 'pdf'], paper: 'a4', settings: { ...SELLER, ...settings }, original: { others: [] }, ...over };
 }
 
-const CANCELS: Fields = { number: undefined, status: undefined, dueAt: undefined, terms: undefined, paid: undefined, balance: undefined, references: 'INV-0042', referenceDate: '2027-01-12', issuedAt: '2027-01-20' };
-const cancelled = (fields: Fields = {}): DocumentSubject => subject({ ...CANCELS, ...fields }, {}, { number: '7', now: { iso: '2027-01-20T09:15:00.000Z', timezone: 'Europe/Berlin' } });
+const CANCELS: Fields = { status: undefined, dueAt: undefined, terms: undefined, paid: undefined, balance: undefined, references: 'INV-0042', referenceDate: '2027-01-12', issuedAt: '2027-01-20' };
+const cancelled = (fields: Fields = {}): DocumentSubject => subject({ ...CANCELS, ...fields }, {}, { now: { iso: '2027-01-20T09:15:00.000Z', timezone: 'Europe/Berlin' } });
+/** The same of an app whose invoices have no number of their own: Adminium counts. */
+export const COUNTED: DocumentSubject = subject(CANCELS, {}, { number: '7', now: { iso: '2027-01-20T09:15:00.000Z', timezone: 'Europe/Berlin' } });
 const OF_AN_EINVOICE = { others: [{ kind: 'invoice', format: 'zugferd', profile: 'en16931', number: 'INV-0042' }] };
 
 const vat3 = (note: string, lines: Fields[], figures: Fields): DocumentSubject => subject({ taxRate: null, taxNote: note === '' ? null : note, ...figures }, { items: lines });
