@@ -608,7 +608,7 @@
   "enteredYes": "Ja, jede Zahlung",
   "enteredYesText": "Ein Verkauf geht ganz in die Bücher. Was nicht eingetragen ist, steht dort als noch offen.",
   "enteredNo": "Nein, nicht jede Zahlung",
-  "enteredNoText": "Ein Verkauf geht nur so weit in die Bücher, wie seine Zahlungen eingetragen sind. Was fehlt, sehen Sie beim Abgleich eines Monats. Sie tragen es von Hand ein.",
+  "enteredNoText": "Ein Verkauf geht nur so weit in die Bücher, wie seine Zahlungen eingetragen sind. Was fehlt, sehen Sie, wenn Sie einen Monat vergleichen. Sie tragen es von Hand ein.",
   "enteredSaidYes": "Jede Zahlung wird eingetragen: angegeben von {n} am {d}.",
   "enteredSaidNo": "Nicht jede Zahlung wird eingetragen: angegeben von {n} am {d}.",
   "enteredSince": "Sobald ein Tag in Ihren Büchern steht, gilt eine neue Antwort nur für das, was ab heute verkauft wird.",

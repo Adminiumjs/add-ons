@@ -80,7 +80,7 @@ function Switches({ service, company, me }: OpenView): ReactNode {
               <div key={rule.rule} className="bc-line" style={{ display: 'grid', gap: 11 }}>
                 <div className="bc-row bc-wrap">
                   <Icon name={look.icon} size={19} className="bc-ink-neutral" />
-                  <div className="bc-wide"><b style={{ fontSize: 14 }}>{name}</b><div className="bc-mut">{t(look.does)}{rule.sinceDay !== null && rule.sinceDay !== company.startDay ? ` ${t('fromDay', { d: talk.day(rule.sinceDay) })}` : ''}</div></div>
+                  <div className="bc-wide"><b style={{ fontSize: 14 }}>{name}</b><div className="bc-mut">{t(look.does)}{rule.sinceDay !== null && rule.sinceDay !== company.startDay ? ` · ${t('fromDay', { d: talk.day(rule.sinceDay) })}` : ''}</div></div>
                   {no !== undefined ? <Chip tone="neutral" icon="ban">{t('cannotGo')}</Chip> : (
                     <SegmentedControl
                       aria-label={name}
