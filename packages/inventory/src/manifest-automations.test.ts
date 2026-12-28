@@ -216,7 +216,9 @@ describe('very many batches of one item', () => {
     const rule = ruleOf('many-batches');
     expect(rule.trigger).toEqual({ kind: 'schedule', schedule: { kind: 'daily', time: '08:00' }, forEach: { table: 'items', where: [{ left: { field: 'batches_here' }, op: 'gt', right: 799 }], once: 'per-spell' } });
     expect(rule.graph.nodes.map((node) => node.action?.kind ?? node.kind)).toEqual(['trigger', 'notification']);
-    expect(columnsOf('items').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'levels', via: 'item_id', sum: 'in_use', where: { column: 'unassigned', eq: false } } });
+    // Counted at the place first, beside its other totals: an item's own row is written once a save, not twice.
+    expect(columnsOf('stock_points').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'levels', via: 'stock_point_id', sum: 'in_use', where: { column: 'unassigned', eq: false } } });
+    expect(columnsOf('items').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'stock_points', via: 'item_id', sum: 'batches_here' } });
   });
 });
 

@@ -169,6 +169,7 @@ export const COLUMNS: Readonly<Record<string, string>> = {
   'stock_points.source': 'Where it comes from',
   'stock_points.blocked': 'Stopped',
   'stock_points.blocked_aside': 'Set aside, stopped',
+  'stock_points.batches_here': 'Batches with stock',
   'stock_points.request_note': 'Reorder',
   'stock_points.request_elsewhere': 'Enough in',
   'stock_points.request_supplier': 'On a draft order for',

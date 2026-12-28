@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "inventory",
   "name": "Inventory",
-  "version": "1.0.63",
+  "version": "1.0.64",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -1042,13 +1042,9 @@
             "default": 0,
             "rules": {
               "rollup": {
-                "from": "levels",
+                "from": "stock_points",
                 "via": "item_id",
-                "sum": "in_use",
-                "where": {
-                  "column": "unassigned",
-                  "eq": false
-                }
+                "sum": "batches_here"
               }
             },
             "label": {
@@ -2645,6 +2641,32 @@
               "ar-EG": "محجوز جانبًا، موقوف",
               "zh-CN": "已留出、已停用",
               "zh-TW": "已留出、已停用"
+            }
+          },
+          {
+            "ref": "batches_here",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "levels",
+                "via": "stock_point_id",
+                "sum": "in_use",
+                "where": {
+                  "column": "unassigned",
+                  "eq": false
+                }
+              }
+            },
+            "label": {
+              "en-US": "Batches with stock",
+              "de-DE": "Chargen mit Bestand",
+              "fr-FR": "Lots en stock",
+              "da-DK": "Batches på lager",
+              "cs-CZ": "Šarže se zásobou",
+              "ar-EG": "تشغيلات فيها مخزون",
+              "zh-CN": "有库存的批次",
+              "zh-TW": "有庫存的批次"
             }
           },
           {
@@ -13046,6 +13068,7 @@
             "set_aside",
             "blocked",
             "blocked_aside",
+            "batches_here",
             "on_order",
             "waiting",
             "coming",
