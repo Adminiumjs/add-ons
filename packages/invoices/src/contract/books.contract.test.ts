@@ -145,10 +145,13 @@ describe.skipIf(REPO === '').each(ENGINES.flatMap((engine) => ([3, 2, 1] as cons
     const expected = bills.length + payments.length + credits.length + payments.filter((row) => cents(row['refunded_amount']) > 0).length;
     // Adminium looks every ten minutes: each time the clock is put just before one, as if a working day went by.
     let went: Entry[] = [];
-    for (let i = 0; i < 12; i += 1) {
+    const whole = (): boolean => went.length === expected && went.every((one) => one.state === 'sent');
+    for (let i = 0; i < 12 && !whole(); i += 1) {
       await w.clock(Date.UTC(2026, 11, 1, 9 + i, 9, 50));
-      went = await until(async () => ((await entries()).some((one) => one.state !== 'sent') || i === 0 ? undefined : await entries()), 'the books', 45_000).catch(() => entries());
-      if (went.length === expected && went.every((one) => one.state === 'sent')) break;
+      await until(async () => {
+        went = await entries();
+        return whole() ? true : undefined;
+      }, 'the books', 45_000).catch(() => undefined);
     }
     expect(went.filter((one) => one.state !== 'sent').map((one) => [one.kind, one.number, one.state, one.code, one.say])).toEqual([]);
     const sum = (kind: string, column: 'total' | 'tax' = 'total'): number => went.filter((one) => one.kind === kind).reduce((all, one) => all + Math.abs(one[column] ?? 0), 0);
