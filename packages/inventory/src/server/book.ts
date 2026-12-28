@@ -82,8 +82,10 @@ export class Book {
   }
 
   /**
-   * The levels read: those that hold something, and beside them the empty ones of a batch this call may put stock back
-   * onto (`idle`). Any other empty level is not read: an item sees hundreds of batches come and go, and a call reads so many rows at most.
+   * The levels read: those that hold something, and beside them the empty ones
+   * this call may put stock onto (`idle`): of the batch it names, or in the
+   * place it moves to. Any other empty level is not read: an item sees hundreds
+   * of batches come and go, and a call reads so many rows at most.
    */
   private rowsOf(name: string): Row[] {
     return name === 'levels' ? [...this.read('levels'), ...this.read('idle')] : this.read(name);

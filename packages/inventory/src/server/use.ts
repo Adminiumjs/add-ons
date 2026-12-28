@@ -56,6 +56,8 @@ export interface Ask {
   /** The batch a person named, by its key as it was handed over. */
   batch: PostingScalar | null;
   strict: boolean;
+  /** The item itself is named, and with it every level its batch may have; a host row brings the empty ones of a move only. */
+  byItem: boolean;
   reason: unknown;
   note: unknown;
 }
@@ -85,7 +87,10 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
   // Stock put back or made: onto the batch named, else the one nobody has named.
   const into = IN_KINDS[ask.kind];
   if (into !== undefined) {
-    const level = ask.batch === null ? book.unassignedLevel(line.line, point) : book.level(line.line, point, ask.batch, false);
+    // A batch whose level may be there, empty and unread, is never made a second time: the stock is back, and a person says on which batch.
+    const unsure = ask.batch !== null && !ask.byItem && book.levelRead(point, ask.batch) === null;
+    if (unsure) book.note(line.line, 'to-check', nameOf(item));
+    const level = ask.batch === null || unsure ? book.unassignedLevel(line.line, point) : book.level(line.line, point, ask.batch, false);
     book.move(line.line, level, into, usage.amount, { reason: ask.reason as never, note: ask.note as never });
     return;
   }
@@ -203,6 +208,7 @@ export function use(book: Book, byItem: boolean): void {
       kind: asked !== null && (OUT_KINDS.includes(asked) || IN_KINDS[asked] !== undefined) ? asked : 'used',
       batch: inputKey(line, 'batch'),
       strict: yes(line.inputs['strict']),
+      byItem,
       reason: line.inputs['reason'] ?? null,
       note: line.inputs['note'] ?? null,
     };

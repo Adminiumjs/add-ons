@@ -18500,10 +18500,10 @@
                     ]
                   },
                   {
-                    "column": "batch_id",
+                    "column": "place_id",
                     "from": [
-                      "input.batch",
-                      "levels.batch_id"
+                      "links.to_place_id",
+                      "kit_lines.to_place_id"
                     ]
                   }
                 ],
@@ -18761,10 +18761,10 @@
                     ]
                   },
                   {
-                    "column": "batch_id",
+                    "column": "place_id",
                     "from": [
-                      "input.batch",
-                      "levels.batch_id"
+                      "links.to_place_id",
+                      "kit_lines.to_place_id"
                     ]
                   }
                 ],
@@ -19123,8 +19123,8 @@
                 "table": "levels",
                 "by": [
                   {
-                    "column": "stock_point_id",
-                    "from": "points.id"
+                    "column": "item_id",
+                    "from": "input.item"
                   }
                 ],
                 "where": [
@@ -19169,8 +19169,8 @@
                 "table": "levels",
                 "by": [
                   {
-                    "column": "stock_point_id",
-                    "from": "points.id"
+                    "column": "item_id",
+                    "from": "input.item"
                   },
                   {
                     "column": "batch_id",

@@ -277,7 +277,7 @@ export function useItem(book: Book): void {
       book,
       line,
       { item, amount, action: 'use', place, to: null },
-      { kind: asked !== null && TAKES.includes(asked) ? asked : 'used', batch: inputKey(line, 'batch'), strict: false, reason: null, note: null },
+      { kind: asked !== null && TAKES.includes(asked) ? asked : 'used', batch: inputKey(line, 'batch'), strict: false, byItem: true, reason: null, note: null },
       { promise: false, own: point?.row === null || point === null ? 0n : (kept.get(String(point.row['id'])) ?? 0n) },
     );
   }
