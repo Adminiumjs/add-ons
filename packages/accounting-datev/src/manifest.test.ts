@@ -26,9 +26,9 @@ const SHIPPED = walk(SRC).filter((file) => /\.tsx?$/.test(file) && !file.include
 const SERVER = ['contract.ts', 'charts.ts', 'settings.ts', 'table.ts', 'writer.ts', 'server.ts'].map((name) => join(SRC, name));
 
 describe('the manifest', () => {
-  it('has one thing the released validator does not know yet: the contract of the files', () => {
+  it('is one the released validator takes', () => {
     const result = validateManifest(manifest);
-    expect(result.ok ? [] : result.issues.map((issue) => String(issue.path))).toEqual(['addOn.provides.0.contract']);
+    expect(result.ok ? [] : result.issues.map((issue) => String(issue.path))).toEqual([]);
   });
 
   it('provides accounting-file@1 from the file the build writes, and the five pages', () => {

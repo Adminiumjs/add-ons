@@ -33,8 +33,8 @@
   },
   "devDependencies": {
     "@adminium/add-on-books-console": "*",
-    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.17",
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.22",
     "@adminium/add-on-host": "*",
-    "@adminiumjs/manifest": "0.4.17"
+    "@adminiumjs/manifest": "0.4.22"
   }
 }
