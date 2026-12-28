@@ -178,7 +178,10 @@ function drawParties(entry: Extract<Block, { kind: 'parties' }>, m: Metrics, cur
     // column beside their label, and wrap under one another rather than run
     // over it. A figure or a day is one line, as it always was.
     const room = metaWidth - widthOf(row.label, m.small + 0.5, 'bold') - 12;
-    const lines = row.words === true ? wrap(row.value, room, { sizePt: m.body }) : [row.value];
+    // Only a period that would run over its label takes a second line, after its dash.
+    const dash = row.value.indexOf(' – ');
+    const over = dash > 0 && widthOf(row.value, m.body) > room + 9;
+    const lines = row.words === true ? wrap(row.value, room, { sizePt: m.body }) : over ? [row.value.slice(0, dash + 2), row.value.slice(dash + 3)] : [row.value];
     lines.forEach((line, at) => {
       cursor.ops.push(...textRight(m.frame, right(m), metaY + m.body + at * m.leading, line, { sizePt: m.body, color: INK }));
     });

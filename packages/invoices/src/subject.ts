@@ -662,7 +662,7 @@ function addressLines({ street, postcode, city }: SellerSettings): readonly stri
 function withAccount(letterhead: Letterhead, seller: SellerSettings, asked: boolean): Letterhead {
   if (!asked || seller.iban === '' || namesAnIban(letterhead.paymentInstructions)) return letterhead;
   const iban = `IBAN ${seller.iban.replace(/(.{4})(?=.)/g, '$1 ')}`;
-  const account = [seller.accountHolder, seller.bic === '' ? iban : `${iban} · BIC ${seller.bic}`].filter((line) => line !== '');
+  const account = [seller.accountHolder, iban, seller.bic === '' ? '' : `BIC ${seller.bic}`].filter((line) => line !== '');
   return { ...letterhead, paymentInstructions: [letterhead.paymentInstructions, ...account].filter((line) => line !== '').join('\n') };
 }
 
