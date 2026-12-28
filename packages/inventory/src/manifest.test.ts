@@ -169,7 +169,7 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
     }
   });
 
-  it('reads no empty level but the ones of a batch a call may put stock onto, so an item with a thousand sold-out batches still sells', () => {
+  it('reads no empty level but the ones a call may put stock onto (of the batch it names, or where it moves to), so an item with a thousand sold-out batches still sells', () => {
     type Read = { as: string; table: string; by: { column: string }[]; where?: { column: string; eq?: unknown }[] };
     let found = 0;
     for (const ledger of ledgers) {
@@ -177,7 +177,7 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
         for (const read of (action.reads as Read[]).filter((one) => one.table === 'levels' && !one.by.some((by) => by.column === 'id'))) {
           found += 1;
           const inUse = read.where?.some((where) => where.column === 'in_use' && where.eq === 1) === true;
-          expect(inUse || read.by.some((by) => by.column === 'batch_id'), `${name}: ${read.as}`).toBe(true);
+          expect(inUse || read.by.some((by) => by.column === 'batch_id' || by.column === 'place_id'), `${name}: ${read.as}`).toBe(true);
         }
         // Batches too are read by their code, or the one nobody has named: never all an item has had.
         for (const read of (action.reads as Read[]).filter((one) => one.table === 'batches')) {
