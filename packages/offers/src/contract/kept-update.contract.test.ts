@@ -43,7 +43,7 @@ describe.skipIf(REPO === '' || !FITS).each(ENGINES)('points that go on after the
   let coffee: Row;
 
   beforeAll(async () => {
-    w = await openWorld({ engine, file: 13, now: Date.UTC(2026, 11, 1, 9), addOn: packAddOn(BEFORE), app: shopBundle(true) });
+    w = await openWorld({ engine, file: 13, now: Date.UTC(2026, 11, 1, 9), addOn: packAddOn(BEFORE), app: shopBundle(true, '1.0.0', undefined, true), customers: true });
     latte = await w.make('counter_items', { name: 'Latte', price: '5.00' });
     await w.set('offers_settings', (await settings())['id'], { points_state: 'on', points_since: '2026-12-01', points_each: '2', points_terms: 'Points are kept for 36 months.', points_terms_version: '1' });
     coffee = await w.make('offers_points_rewards', { name: 'Coffee', points: 50, worth: 'amount', value: '5.00', min_spend: '0' });
@@ -79,6 +79,20 @@ describe.skipIf(REPO === '' || !FITS).each(ENGINES)('points that go on after the
     expect(await member('gone')).toMatchObject({ state: 'left', email: null, kept_until: null });
   });
 
+  it('a reason typed before stays with the staff: nothing of it is in what the member may read', async () => {
+    await w.make('counter_customers', { name: 'Dana', email: 'dana@day-guests.dev' });
+    const page = await w.visitor('dana@day-guests.dev');
+    const reads = async (): Promise<string> => JSON.stringify(ok(await page.reads('offers_points_entries_verified')));
+    const old = await reads();
+    expect(old).toContain('"adjust"');
+    expect(old).not.toContain('For the staff alone');
+    await w.make('offers_points_adjustments', { member_id: who['dana']!['id'], points: 1, reason: 'Sorry for the wait' });
+    await w.make('offers_points_adjustments', { member_id: who['dana']!['id'], points: -1, reason: 'Counted twice' });
+    const now = await reads();
+    expect(now).toContain('Sorry for the wait');
+    expect(now).not.toContain('For the staff alone');
+  });
+
   it('the rate that is on is the first of the list, without anybody saving the settings', async () => {
     await until(async () => ((await settings())['points_book'] === 'open' ? true : undefined), 'the first rate', 150_000);
     const rates = JSON.parse(String((await settings())['points_rates'])) as Row[];
@@ -99,7 +113,7 @@ describe.skipIf(REPO === '' || !FITS).each(ENGINES)('points that go on after the
       shopBundle(true, '1.1.0', (table) => {
         table('orders').columns.push({ ref: 'made_at', type: 'timestamptz', nullable: true });
         table('orders').postings.find((one: Row) => one['id'] === 'points').map.rated_at = 'made_at';
-      }),
+      }, true),
     );
     const had = await balance('dana');
     await finish(await order('dana', '10.00', { made_at: '2026-12-01T09:00:00.000Z' }));
