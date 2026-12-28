@@ -1,5 +1,7 @@
 # @adminium/add-on-live-chat
 
+## 1.0.63
+
 ## 1.0.62
 
 ## 1.0.61

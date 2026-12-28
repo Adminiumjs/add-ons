@@ -1,5 +1,16 @@
 # @adminium/add-on-inventory
 
+## 1.0.63
+
+### Patch Changes
+
+- bf21156: **An item with a thousand batches still sells.** Every sale, delivery, transfer and hold read all the batches an item has ever had, sold-out ones too, and beyond 1,000 of them each save was refused, at a till as well. Batches that hold nothing no longer count. An item that was stuck sells again within about a quarter of an hour of the update, with nothing to do by hand: a new automation, "Sold-out batches", marks the ones sold out before it, once each.
+- 751b3a6: **Stock can be set aside for one job or order**, by any app that asks for it. Nobody else sells, moves or picks it, and it is used up or given back later. A job may also wait for a part that is not there: the part goes on a draft order for its supplier with the job's number, reads ordered once the order is sent, and is set aside as soon as the delivery is booked in. The app is told what became of it: set aside, waiting, ordered and for which day, or let go.
+
+  A new page, "Set aside and waiting", lists who has what. A manager can let one go there; whoever has waited longest for it gets it. Two new automations put what somebody waits for on a draft order and tell the stock manager. Both are on, and do nothing until an app sets stock aside.
+
+  Apps that already use Inventory work as before.
+
 ## 1.0.62
 
 ## 1.0.61
