@@ -58,6 +58,9 @@ die Zuordnung einmal von Ihrer Buchhaltung ansehen.
 - **Wie viele Rechnungen Sie freigeben dürfen.** Das kleinste Paket von Xero gibt nur
   **20 Rechnungen im Monat** frei, und jeder Tag einer App zählt als eine. Sehen Sie nach,
   bevor Sie einen Schalter umlegen. Was darüber liegt, wartet hier und sagt es.
+- **Gutscheine, die auf der Seite „Angebote“ selbst verkauft werden**, gehen noch nicht,
+  ebenso was dort aufgeladen, berichtigt oder beendet wird. Tragen Sie sie von Hand ein.
+  Gutscheine, die in einer App verkauft werden, gehen.
 - **Ein abgeschlossener Monat** bleibt abgeschlossen. Was hineingehört, wartet hier und
   fragt Sie nach dem Tag.
 - **Ein gesendeter Tag** lässt sich in Xero nicht stornieren, weil er null ergibt. Ändert

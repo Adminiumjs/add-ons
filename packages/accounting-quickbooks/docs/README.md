@@ -73,6 +73,8 @@ accountant to look at the matching once.
 
 ## Good to know
 
+- **Gift cards sold on the page of Offers itself** do not go yet, nor what is topped up,
+  corrected or ended there. Enter them by hand. Cards sold in an app go.
 - **A closed month** stays closed. With a closing date set in QuickBooks, what belongs
   before it waits here and asks you which day it should have.
 - **In the United States** one document can have one sales tax only. An invoice with two
