@@ -68,7 +68,7 @@ function Switches({ service, company, me }: OpenView): ReactNode {
       <ReadOnly me={me} />
       {asking === null ? <Refusal error={error} /> : null}
       {service.before === undefined || company.rules.some((one) => one.gear !== 'off') ? null : <Alert tone="info" title={t(service.before.title)} body={t(service.before.text)} />}
-      {(counted ?? []).map((one) => <Alert key={one.place} tone="warn" title={one.say} />)}
+      {(counted ?? []).map((one) => <Alert key={`${one.place} ${one.from}`} tone="warn" title={one.say} />)}
       {apart ? <Alert tone="info" title={t('cardsApart')} body={t('cardsApartText')} /> : null}
       {main.length === 0 ? <Card><EmptyState title={t('noRules')} body={t('noRulesText')} /></Card> : (
         <section className="bc-card bc-flat">

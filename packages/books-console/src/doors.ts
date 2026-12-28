@@ -74,7 +74,7 @@ export interface Company {
   /** Whether somebody said that the adviser looked at the accounts as they are now. Null: nobody asks for that here. */
   agreed: { holds: boolean; by: string | null; at: number | null } | null;
   /** What was sold as gift cards on a page of its own and does not go, each with its whole sentence. Missing: this server does not know. */
-  cardsNotSent?: readonly { place: string; say: string }[];
+  cardsNotSent?: readonly { place: string; from: string; to: string; say: string }[];
 }
 export interface Compared extends Span {
   at: number;

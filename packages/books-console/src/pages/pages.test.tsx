@@ -836,8 +836,9 @@ describe('what takes its time, or cannot be shown', () => {
     await act(async () => { await sure.hasOffers(); });
     expect(text()).not.toContain(said);
     cleanup();
-    open('switches', [], {}, { ...withCompany({}, { cardsNotSent: [{ place: 'offers', say: 'Cards sold in Offers are not sent: 3 this month, EUR 150.00' }] }), hasOffers: async () => true });
+    open('switches', [], {}, { ...withCompany({}, { cardsNotSent: [{ place: 'offers', from: '2026-11-01', to: '2026-11-30', say: 'Cards sold in Offers are not sent: 1 in November' }, { place: 'offers', from: '2026-12-01', to: '2026-12-31', say: 'Cards sold in Offers are not sent: 3 this month, EUR 150.00' }] }), hasOffers: async () => true });
     await screen.findByText('Cards sold in Offers are not sent: 3 this month, EUR 150.00');
+    await screen.findByText('Cards sold in Offers are not sent: 1 in November');
     expect(text()).not.toContain(said);
   });
   it('a hold without words here is said in the server’s', async () => {
