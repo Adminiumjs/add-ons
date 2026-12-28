@@ -50,6 +50,9 @@ const orderReads = (onOrder: string, open: Row[], received = '0.000') => ({ orde
 const ordered = (qty: string, kind: string) => ({ op: 'insert', table: 'on_order_moves', line: '700', values: { stock_point_id: 500, qty, kind } }) as PostingOutput['rows'][number];
 const ON_IT = { state: 'ordered', po_line_id: 700, expected_on: '2026-10-08' };
 
+/** Two pumps that arrive at what they cost before. */
+const arrives = (inputs: Record<string, string | number | null> = {}) => [lineFor('L1', { item: 50, quantity: 2, cost: '3.1000', guessed: 0, place: PLACE.back, ...inputs })];
+
 const PREF = { id: 9, item_id: 50, supplier_id: 5, supplier_code: 'P-12', pack_name: 'box', pack_size: '2.000', price: '30.0000', rank: 'preferred', supplier_name: 'Northgate' };
 const DRAFT = { id: 71, supplier_id: 5, place_id: PLACE.back, status: 'draft', lines: 1 };
 const reorder = (points: Row[], open: Row[], lines: Row[] = [], because = 'waiting', prefs: Row[] = [PREF]) =>
@@ -149,6 +152,35 @@ export const ASIDE_CASES: Case[] = [
         change(12, { qty: '1.000', got: '1.000' }),
       ],
     },
+  },
+  {
+    name: 'S16b · in the very save that books the delivery: the goods come off what is on order, the oldest has its part, and the next waits for the rest',
+    input: call({ action: 'receive', lines: arrives({ po: 70, po_line: 700 }), reads: { ...shelf('0.000', { on_order: '2.000' }, [hold(11, 'ordered', '1.000', { po_line_id: 700, expected_on: '2026-10-08' }), hold(12, 'ordered', '2.000', { po_line_id: 700, expected_on: '2026-10-08' })]), order_lines: [{ ...LINE, received: '2.000', order_status: 'sent', order_place_id: PLACE.back }] } }),
+    expect: {
+      rows: [
+        movement('L1', 5000, 'received', '2.000', '3.1000'),
+        { op: 'insert', table: 'on_order_moves', line: 'L1', values: { stock_point_id: 500, qty: '-2.000', kind: 'received' } },
+        kept({ qty: '1.000', state: 'held', wanted: '1.000', got: '1.000', source_table: 'shop:things', source_row: '12', for_label: 'J-12', waits: true, part_of_id: 12, for_receipt_id: 9012 }),
+        change(11, { state: 'held', got: '1.000' }),
+        change(12, { state: 'waiting', qty: '1.000', got: '1.000', po_line_id: null, expected_on: null }),
+      ],
+    },
+  },
+  {
+    name: 'S16c · old stock loaded past its date is given to nobody',
+    input: call({ action: 'receive', lines: arrives({ item: 51, batch_code: 'OLD', expires: '2026-09-30', kind: 'opening' }), reads: { ...chargers(), levels: [], batches: [], order_lines: [], open: [hold(31, 'waiting', '1.000', { stock_point_id: 510, item_id: 51 })] } }),
+    expect: {
+      rows: [
+        { op: 'insert', table: 'batches', label: 'b:51:OLD', line: 'L1', values: { item_id: 51, code: 'OLD', unassigned: false, expires_on: '2026-09-30', received_on: '2026-10-01' } },
+        { op: 'insert', table: 'levels', label: 'l:p510:b:51:OLD', line: 'L1', values: { stock_point_id: 510, batch_id: { '@row': 'b:51:OLD' } } },
+        movement('L1', { '@row': 'l:p510:b:51:OLD' }, 'opening', '2.000', '3.1000'),
+      ],
+    },
+  },
+  {
+    name: 'S16d · a delivery undone lets go of nothing it had set aside: whom it is taken from is judged after',
+    input: call({ action: 'receive', phase: 'reverse', lines: arrives(), reads: { ...shelf('5.000'), order_lines: [] }, written: { movements: [{ id: 1, level_id: 5000, stock_point_id: 500, kind: 'received', qty: '2.000', unit_cost: '3.1000', receipt_id: 8000 }], reservations: [hold(13, 'held', '1.000', { receipt_id: 8000, part_of_id: 12, for_receipt_id: 9012 })] } }),
+    expect: { rows: [movement('L1', 5000, 'received', '-2.000', '3.1000', { reverses_id: 1 })] },
   },
   {
     name: 'S17 · stock past its date is given to nobody',

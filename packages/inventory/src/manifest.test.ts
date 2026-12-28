@@ -71,7 +71,7 @@ describe('the manifest', () => {
     // the typing is where a sale still waiting would be missed, and the one save that asks for it.
     const actions = Object.entries(manifest.addOn.ledgers[0]!.actions) as [string, { settledFirst?: boolean; unavailable?: unknown }][];
     expect(actions.filter(([, action]) => action.settledFirst === true).map(([name]) => name)).toEqual(['count-mark']);
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.17');
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.25');
   });
 
   it('says that a hold nobody could judge does not stand where the settings refuse one that is short', () => {
@@ -193,7 +193,7 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
       expect(Object.keys(ledger.writes).length).toBeLessThanOrEqual(12);
       expect(Object.keys(ledger.actions).length).toBeLessThanOrEqual(16);
       for (const [name, action] of Object.entries(ledger.actions)) {
-        expect(action.reads.length, name).toBeLessThanOrEqual(6);
+        expect(action.reads.length, name).toBeLessThanOrEqual(10);
         expect(action.writes, `${name} says what it writes`).toBeDefined();
         for (const ref of action.writes ?? []) expect(Object.keys(ledger.writes), `${name} → ${ref}`).toContain(ref);
       }
@@ -250,7 +250,6 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
         'po_lines/on-order → on-order',
         'receipt_lines/receive → receive',
         'receipt_lines/send-back → send-back',
-        'receipt_lines/serve → serve-waiting',
         'receipt_lines/serve-gone → serve-waiting',
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',

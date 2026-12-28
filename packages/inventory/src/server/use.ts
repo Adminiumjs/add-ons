@@ -168,10 +168,10 @@ export function reverseMoves(book: Book): void {
 }
 
 /** The opposite of everything the round wrote: each movement given back, each hold let go, what was on order as it was. */
-export function reverse(book: Book): void {
+export function reverse(book: Book, holds = true): void {
   const at = book.first();
   reverseMoves(book);
-  for (const row of book.written('reservations')) {
+  if (holds) for (const row of book.written('reservations')) {
     if (row['state'] === 'held') book.update(at, 'reservations', row['id'] as never, { state: 'released' });
   }
   // What a round took off (or put on) what is on order is put back: the units are expected again.

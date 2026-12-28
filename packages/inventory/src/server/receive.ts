@@ -4,12 +4,14 @@
  * A receipt line is one item, a quantity, a cost and, for an item kept by
  * batch, the batch it came in. It puts the quantity on the level of that
  * batch in the place it arrived, moves the item's average cost, takes what
- * arrived off what was on order, and says how far the order has come.
+ * arrived off what was on order, and gives it to whoever waits for the item,
+ * oldest first, in this same save.
  * Opening stock is the same action with another kind.
  */
 
 import type { PostingLine } from '@adminium/add-on-contracts';
 
+import { holdsOf, keep, serveAt } from './aside.ts';
 import { type Book, inputKey, inputText, type Level, type Point, type Row, same, textOf, type Value, yes } from './book.ts';
 import { averageAfter, averageBefore, onHand, setAverage } from './cost.ts';
 import { COST, max, min, QTY, read, readOr0 } from './decimal.ts';
@@ -67,6 +69,7 @@ function levelOf(book: Book, line: PostingLine, item: Row, point: Point): Level 
 }
 
 export function receive(book: Book): void {
+  const holds = holdsOf(book, 'open');
   for (const line of book.input.lines) {
     const { item, qty, cost, guessed } = arrived(book, line);
     const opening = inputText(line, 'kind') === 'opening';
@@ -94,6 +97,7 @@ export function receive(book: Book): void {
       }
       const batch = book.codedBatch(line.line, item, code, { expires: expires === null ? null : expires.slice(0, 10), received: book.input.today });
       level = book.level(line.line, here, batch.ref, false);
+      if (level.row === null) level.expires = batch.row === null ? expires : (batch.row['expires_on'] ?? null);
     }
     const point = level.point;
     if (guessed) book.note(line.line, 'cost-to-check', textOf(item['name']) ?? undefined);
@@ -115,12 +119,19 @@ export function receive(book: Book): void {
     if (point.row !== null && yes(point.row['reorder_paused']) && point.row['reorder_level'] !== null && readOr0(point.row['available'], QTY) + qty > readOr0(point.row['reorder_level'], QTY)) {
       book.update(line.line, 'stock_points', point.row['id'] as never, { reorder_paused: false });
     }
+    serveAt(book, line.line, item, point, holds, qty);
   }
+  keep(book, book.first(), holds);
 }
 
-/** A receipt line undone: what the round wrote is given back, and the average worked back. The order stays as it reads. */
+/**
+ * A receipt line undone: what the round wrote is given back, and the average
+ * worked back. The order stays as it reads. What it had set aside for whoever
+ * waited is theirs, not this round's to let go: `serve-waiting` follows, and
+ * sends the youngest back to waiting where the shelf no longer covers them.
+ */
 export function receiveReverse(book: Book): void {
-  reverse(book);
+  reverse(book, false);
   for (const line of book.input.lines) {
     const { item, qty, cost } = arrived(book, line);
     const before = averageBefore(onHand(book, item), readOr0(item['cost_avg'], COST), qty, cost);

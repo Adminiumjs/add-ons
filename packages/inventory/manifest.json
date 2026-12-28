@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.17",
+    "minAdminiumVersion": "0.4.25",
     "requires": []
   },
   "capabilities": [],
@@ -8938,25 +8938,6 @@
               "unnamed": {
                 "value": "-"
               }
-            }
-          },
-          {
-            "id": "serve",
-            "into": {
-              "addOn": "inventory",
-              "ledger": "stock",
-              "action": "serve-waiting"
-            },
-            "post": {
-              "on": {
-                "to": [
-                  "posted"
-                ]
-              }
-            },
-            "map": {
-              "item": "item_id",
-              "place": "place_id"
             }
           },
           {
@@ -19481,10 +19462,33 @@
                   {
                     "column": "stock_point_id",
                     "from": "points.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "idle",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
                   },
                   {
                     "column": "batch_id",
                     "from": "batches.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 0
                   }
                 ],
                 "limit": 1000
@@ -19509,6 +19513,31 @@
                     "from": "input.place"
                   }
                 ]
+              },
+              {
+                "as": "open",
+                "table": "reservations",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "waits",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "held",
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
@@ -19529,7 +19558,8 @@
               "stock_points",
               "batches",
               "items",
-              "on_order_moves"
+              "on_order_moves",
+              "reservations"
             ]
           },
           "serve-waiting": {

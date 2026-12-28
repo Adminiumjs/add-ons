@@ -335,7 +335,7 @@ function coverAll(book: Book, item: Row, holds: readonly Hold[]): void {
   for (const row of book.read('points')) {
     if (!same(row['item_id'], item['id'])) continue;
     const point = book.pointRead(item, row['place_id']);
-    if (point !== null) cover(point, holds, onOrderOf(point));
+    if (point !== null) cover(point, holds, book.onOrderAt(point));
   }
 }
 
@@ -352,19 +352,25 @@ export function serveWaiting(book: Book): void {
   const holds = holdsOf(book, 'open');
   for (const line of book.input.lines) {
     const item = book.item(line.inputs['item']);
-    const point = book.pointRead(item, line.inputs['place']);
-    if (point !== null) {
-      takeBack(book, point, holds);
-      serve(book, line.line, point, holds);
-    }
-    coverAll(book, item, holds);
+    serveAt(book, line.line, item, book.pointRead(item, line.inputs['place']), holds);
   }
   keep(book, book.first(), holds);
 }
 
+/** The same for one line. `came`: what this very call brings into the place, which the totals read do not hold yet. */
+export function serveAt(book: Book, line: string, item: Row, point: Point | null, holds: readonly Hold[], came = 0n): void {
+  // Nobody waits at a stock point that was not there before.
+  if (point !== null && point.row !== null) {
+    if (came !== 0n) book.promise(point, -came);
+    takeBack(book, point, holds, came);
+    serve(book, line, point, holds);
+  }
+  coverAll(book, item, holds);
+}
+
 /** Holds the shelf does not cover any more, back to waiting: the youngest first. */
-function takeBack(book: Book, point: Point, holds: readonly Hold[]): void {
-  let lack = readOr0(point.row?.['reserved'], QTY) - readOr0(point.row?.['on_hand'], QTY);
+function takeBack(book: Book, point: Point, holds: readonly Hold[], came: bigint): void {
+  let lack = readOr0(point.row?.['reserved'], QTY) - readOr0(point.row?.['on_hand'], QTY) - came;
   let undone = 0n;
   for (const hold of [...holds].reverse()) {
     if (lack <= 0n) break;

@@ -46,6 +46,8 @@ export interface Level {
   point: Point;
   unassigned: boolean;
   batch: string;
+  /** The date of a batch whose level this answer adds: one that was read carries its own. */
+  expires?: Value;
 }
 
 /** The columns through which a row read names a place. */
@@ -62,6 +64,8 @@ export class Book {
   /** What this call set aside at each point with no batch named, and what it left waiting there. */
   private readonly loose = new Map<string, bigint>();
   private readonly waiting = new Map<string, bigint>();
+  /** What this call put on order at each point, or took off. */
+  private readonly ordered = new Map<string, bigint>();
   private readonly points = new Map<string, Point>();
   private readonly levels = new Map<string, Level>();
   private readonly batches = new Map<string, Ref>();
@@ -373,6 +377,12 @@ export class Book {
   /** A change of what is on order at a stock point. `qty` is signed: more on order is plus. */
   onOrder(line: string, point: Point, qty: bigint, kind: string): void {
     this.insert(line, 'on_order_moves', { stock_point_id: point.ref as Value | { '@row': string }, qty: text(qty, QTY), kind });
+    this.ordered.set(point.key, (this.ordered.get(point.key) ?? 0n) + qty);
+  }
+
+  /** What is on order at a stock point once this call is done. */
+  onOrderAt(point: Point): bigint {
+    return (point.row === null ? 0n : readOr0(point.row['on_order'], QTY)) + (this.ordered.get(point.key) ?? 0n);
   }
 
   /** Marks a stock point as one to count again. A point this answer adds cannot be marked yet. */

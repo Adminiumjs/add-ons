@@ -25,7 +25,7 @@ export interface Picked {
 }
 
 const expiryOf = (level: Level): string | null => {
-  const value = level.row?.['expires_on'];
+  const value = level.row === null ? level.expires : level.row['expires_on'];
   return value === null || value === undefined || value === '' ? null : String(value).slice(0, 10);
 };
 
