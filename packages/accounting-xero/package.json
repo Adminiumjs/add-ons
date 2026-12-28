@@ -1,0 +1,40 @@
+{
+  "name": "@adminium/add-on-accounting-xero",
+  "private": true,
+  "heldBack": "What only Xero itself can prove has not been proved there yet.",
+  "version": "1.0.60",
+  "type": "module",
+  "description": "Xero — sends each day's takings, invoices and payments from your apps to your own Xero organisation, once each, through an app you make there yourself.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adminiumjs/add-ons.git",
+    "directory": "packages/accounting-xero"
+  },
+  "homepage": "https://adminium.dev/marketplace",
+  "bugs": "https://github.com/Adminiumjs/add-ons/issues",
+  "files": [
+    "dist",
+    "translations",
+    "manifest.json",
+    "TRADEMARKS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/words/sync.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run",
+    "contract": "vitest run --config vitest.contract.ts",
+    "conformance": "vitest run --config vitest.conformance.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@adminium/add-on-books-console": "*",
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.17",
+    "@adminium/add-on-host": "*",
+    "@adminiumjs/manifest": "0.4.17"
+  }
+}

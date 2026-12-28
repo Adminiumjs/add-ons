@@ -1,0 +1,192 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "accounting-quickbooks",
+  "name": "QuickBooks Online",
+  "version": "1.0.60",
+  "publisher": {
+    "id": "adminium",
+    "name": "Adminium",
+    "url": "https://adminium.dev"
+  },
+  "license": "MIT",
+  "description": {
+    "key": "addon.accounting-quickbooks.line",
+    "fallback": "Sends what your apps sold to your own QuickBooks Online: each day’s takings, invoices and payments, once each. Nothing goes until you turn it on."
+  },
+  "categories": [
+    "data"
+  ],
+  "compatibility": {
+    "minAdminiumVersion": "0.4.22",
+    "requires": [
+      "oauth-connect",
+      "outbound-http"
+    ]
+  },
+  "capabilities": [
+    "oauth-connect",
+    "outbound-http"
+  ],
+  "addOn": {
+    "attaches": [
+      {
+        "app": "*"
+      }
+    ],
+    "scope": "server",
+    "connect": {
+      "kind": "oauth2",
+      "accounts": "install",
+      "authorizeUrl": "https://appcenter.intuit.com/connect/oauth2",
+      "tokenUrl": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+      "revokeUrl": "https://developer.api.intuit.com/v2/oauth2/tokens/revoke",
+      "accessUrl": "https://c1.qbo.intuit.com/qbo1/login?pagereq=appcenter/myapps",
+      "scopes": [
+        "openid",
+        "com.intuit.quickbooks.accounting"
+      ],
+      "requiredScopes": [
+        "com.intuit.quickbooks.accounting"
+      ],
+      "identity": {
+        "subject": "realmid",
+        "address": [
+          "email"
+        ]
+      }
+    },
+    "network": {
+      "allow": [
+        "appcenter.intuit.com",
+        "oauth.platform.intuit.com",
+        "developer.api.intuit.com",
+        "quickbooks.api.intuit.com"
+      ]
+    },
+    "provides": [
+      {
+        "contract": "accounting-provider",
+        "version": 1,
+        "server": "dist/server.js"
+      }
+    ],
+    "publicSettings": [],
+    "hostApi": 2,
+    "navGroups": [
+      {
+        "key": "accounting-quickbooks",
+        "label": {
+          "key": "addon.accounting-quickbooks.nav",
+          "fallback": "Accounting"
+        },
+        "labels": {
+          "en-US": "Accounting",
+          "de-DE": "Buchhaltung",
+          "fr-FR": "Comptabilité",
+          "da-DK": "Regnskab",
+          "cs-CZ": "Účetnictví",
+          "ar-EG": "المحاسبة",
+          "zh-CN": "记账",
+          "zh-TW": "記帳"
+        },
+        "order": 5
+      }
+    ],
+    "pages": [
+      {
+        "ref": "accounting-quickbooks-start",
+        "title": {
+          "key": "addon.accounting-quickbooks.page.start",
+          "fallback": "Accounting"
+        },
+        "titles": {
+          "en-US": "Accounting",
+          "de-DE": "Buchhaltung",
+          "fr-FR": "Comptabilité",
+          "da-DK": "Regnskab",
+          "cs-CZ": "Účetnictví",
+          "ar-EG": "المحاسبة",
+          "zh-CN": "记账",
+          "zh-TW": "記帳"
+        },
+        "icon": "landmark",
+        "client": "dist/pages/start.js",
+        "nav": {
+          "group": "accounting-quickbooks",
+          "order": 10
+        }
+      },
+      {
+        "ref": "accounting-quickbooks-documents",
+        "title": {
+          "key": "addon.accounting-quickbooks.page.documents",
+          "fallback": "Documents"
+        },
+        "titles": {
+          "en-US": "Documents",
+          "de-DE": "Belege",
+          "fr-FR": "Pièces",
+          "da-DK": "Bilag",
+          "cs-CZ": "Doklady",
+          "ar-EG": "المستندات",
+          "zh-CN": "单据",
+          "zh-TW": "單據"
+        },
+        "icon": "files",
+        "client": "dist/pages/documents.js",
+        "nav": {
+          "group": "accounting-quickbooks",
+          "order": 20
+        }
+      },
+      {
+        "ref": "accounting-quickbooks-matching",
+        "title": {
+          "key": "addon.accounting-quickbooks.page.matching",
+          "fallback": "Matching"
+        },
+        "titles": {
+          "en-US": "Matching",
+          "de-DE": "Zuordnung",
+          "fr-FR": "Correspondances",
+          "da-DK": "Parring",
+          "cs-CZ": "Přiřazení",
+          "ar-EG": "المطابقة",
+          "zh-CN": "科目对应",
+          "zh-TW": "科目對應"
+        },
+        "icon": "arrow-left-right",
+        "client": "dist/pages/matching.js",
+        "nav": {
+          "group": "accounting-quickbooks",
+          "order": 30
+        }
+      },
+      {
+        "ref": "accounting-quickbooks-switches",
+        "title": {
+          "key": "addon.accounting-quickbooks.page.switches",
+          "fallback": "Switches"
+        },
+        "titles": {
+          "en-US": "Switches",
+          "de-DE": "Freigaben",
+          "fr-FR": "Autorisations",
+          "da-DK": "Tilladelser",
+          "cs-CZ": "Povolení",
+          "ar-EG": "ما يُرسل",
+          "zh-CN": "开关",
+          "zh-TW": "開關"
+        },
+        "icon": "sliders-horizontal",
+        "client": "dist/pages/switches.js",
+        "nav": {
+          "group": "accounting-quickbooks",
+          "order": 40
+        }
+      }
+    ]
+  },
+  "settings": []
+}

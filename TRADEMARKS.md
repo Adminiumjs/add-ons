@@ -79,6 +79,9 @@ including the ones that name no company.
 | Wallet payments | `packages/payments-paypal` | `WP` | **PayPal** | PayPal, Inc. |
 | Bank debit payments | `packages/payments-gocardless` | `BD` | **GoCardless** | GoCardless Ltd |
 | Card readers | `packages/payments-square` | `CR` | **Square**, **Square Terminal**; a card scheme it names: **Interac** | Block, Inc.; Interac Corp. |
+| Files for DATEV | `packages/accounting-datev` | `DTV` | **DATEV** | DATEV eG |
+| QuickBooks Online | `packages/accounting-quickbooks` | `QBO` | **QuickBooks**, **Intuit** | Intuit Inc. |
+| Xero | `packages/accounting-xero` | `XRO` | **Xero** | Xero Limited |
 | Lead finder | `packages/lead-finder` | `LF` | **Hunter**, **OpenCorporates**; public registers it names: Companies House, the Register of France (Recherche d’entreprises), the Register of Norway (Brønnøysundregistrene) | Hunter Web Services, Inc.; OpenCorporates Ltd |
 
 Adminium and the Adminium name are marks of the Adminium project. Every add-on
@@ -1186,6 +1189,96 @@ An owner who saves a key is bound by that service's terms, not by Adminium's:
 
 This repository ships no keys. The add-on's tests answer from handwritten
 replies about made-up companies; none calls a real service.
+
+---
+
+# Files for DATEV — DATEV
+
+**DATEV** is a trademark of DATEV eG. It is referenced **nominatively only**: to
+say which program these files are for, and which numbers a tax adviser reads out
+of it.
+
+## Not affiliated
+
+Adminium and this add-on are not affiliated with, sponsored by, endorsed by,
+certified by or in partnership with DATEV eG. The files are written from the
+format DATEV publishes for everybody, and were put through the checking program
+DATEV gives out. DATEV itself has not tested or approved them, and the add-on's
+guide says that no tax adviser has read one in yet.
+
+## How the name is written
+
+The add-on is "Files for DATEV", never "DATEV" alone and never a possessive form
+of the mark. "DATEV-Format" and the names of its columns are quoted as that
+format's own words.
+
+## No logo, no brand colour
+
+The add-on is represented by a monogram tile in `--fg-muted` on `--surface-3`. No
+DATEV logo, colour or typeface appears in its code, its README or its guide.
+
+## Charts of accounts
+
+SKR03 and SKR04 are charts of accounts DATEV publishes. The add-on holds the
+numbers of the accounts it offers or refuses, and words of its own for them. It
+does not carry a copy of a chart.
+
+---
+
+# QuickBooks Online — QuickBooks, Intuit
+
+**QuickBooks** and **Intuit** are trademarks of Intuit Inc. They are referenced
+**nominatively only**: to say which service this add-on sends to, and which words a
+person finds on that service's own pages.
+
+## Not affiliated
+This is an independent add-on. It is not made by, endorsed by, sponsored by,
+certified by or in partnership with Intuit Inc., and it is not listed in the
+QuickBooks App Store. Each business signs in with an app it makes at Intuit itself.
+
+## How the names are written
+"QuickBooks Online" is used to name the service, never as part of a name of ours
+beyond the add-on's own title in the list, and never in a possessive form of the mark
+as a title. The words of its forms ("Keys and credentials", "Custom transaction
+numbers") are quoted so that a person finds them there.
+
+## No logo, no brand colour
+No QuickBooks or Intuit logo, colour or typeface appears in its code, its README or
+its guide.
+
+## Their interface
+Written from the pages Intuit publishes for developers:
+<https://developer.intuit.com/app/developer/qbo/docs/get-started>. The stand-in the
+tests use is our own, about made-up companies; it calls no real service and holds no
+key.
+
+---
+
+# Xero — Xero
+
+**Xero** is a trademark of Xero Limited. It is referenced **nominatively only**: to
+say which service this add-on sends to, and which words a person finds on that
+service's own pages.
+
+## Not affiliated
+This is an independent add-on. It is not made by, endorsed by, sponsored by,
+certified by or in partnership with Xero Limited, and it is not listed in Xero's own
+App Store. Each business signs in with an app it makes at Xero itself.
+
+## How the name is written
+"Xero" is used to name the service, never as part of a name of ours beyond the
+add-on's own title in the list, and never in a possessive form of the mark as a
+title. The words of its forms ("Just my organisation", "Enable payments to this
+account") are quoted so that a person finds them there.
+
+## No logo, no brand colour
+No Xero logo, colour or typeface appears in its code, its README or its guide.
+
+## Their interface
+Written from the pages Xero publishes for developers:
+<https://developer.xero.com/documentation/api/accounting/overview>. The stand-in the
+tests use is our own, about made-up companies; it calls no real service and holds no
+key.
 
 ---
 

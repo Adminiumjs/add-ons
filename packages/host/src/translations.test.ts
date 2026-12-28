@@ -95,8 +95,8 @@ describe('the add-ons that keep their words in translations/', () => {
     });
 
     it('ships it: the folder is in the files the release packs (a package never published ships nothing)', () => {
-      const pkg = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { files?: string[]; private?: boolean };
-      if (pkg.private === true) expect(pkg.files).toBeUndefined();
+      const pkg = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { files?: string[]; private?: boolean; heldBack?: string };
+      if (pkg.private === true && pkg.heldBack === undefined) expect(pkg.files).toBeUndefined();
       else expect(pkg.files ?? []).toContain(TRANSLATIONS_DIR);
     });
 

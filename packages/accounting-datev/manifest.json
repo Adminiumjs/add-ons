@@ -1,0 +1,292 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "accounting-datev",
+  "name": "Files for DATEV",
+  "version": "1.0.60",
+  "publisher": {
+    "id": "adminium",
+    "name": "Adminium",
+    "url": "https://adminium.dev"
+  },
+  "license": "MIT",
+  "description": {
+    "key": "addon.accounting-datev.line",
+    "fallback": "Writes what your apps sold into files for your tax adviser’s DATEV, once a month. You download them and send them on."
+  },
+  "categories": [
+    "data"
+  ],
+  "compatibility": {
+    "minAdminiumVersion": "0.4.22",
+    "requires": []
+  },
+  "capabilities": [],
+  "addOn": {
+    "attaches": [
+      {
+        "app": "*"
+      }
+    ],
+    "scope": "server",
+    "connect": {
+      "kind": "none"
+    },
+    "provides": [
+      {
+        "contract": "accounting-file",
+        "version": 1,
+        "server": "dist/server.js"
+      }
+    ],
+    "publicSettings": [],
+    "hostApi": 2,
+    "navGroups": [
+      {
+        "key": "accounting-datev",
+        "label": {
+          "key": "addon.accounting-datev.nav",
+          "fallback": "Accounting"
+        },
+        "labels": {
+          "en-US": "Accounting",
+          "de-DE": "Buchhaltung",
+          "fr-FR": "Comptabilité",
+          "da-DK": "Regnskab",
+          "cs-CZ": "Účetnictví",
+          "ar-EG": "المحاسبة",
+          "zh-CN": "记账",
+          "zh-TW": "記帳"
+        },
+        "order": 5
+      }
+    ],
+    "pages": [
+      {
+        "ref": "accounting-datev-start",
+        "title": {
+          "key": "addon.accounting-datev.page.start",
+          "fallback": "Accounting"
+        },
+        "titles": {
+          "en-US": "Accounting",
+          "de-DE": "Buchhaltung",
+          "fr-FR": "Comptabilité",
+          "da-DK": "Regnskab",
+          "cs-CZ": "Účetnictví",
+          "ar-EG": "المحاسبة",
+          "zh-CN": "记账",
+          "zh-TW": "記帳"
+        },
+        "icon": "landmark",
+        "client": "dist/pages/start.js",
+        "nav": {
+          "group": "accounting-datev",
+          "order": 10
+        }
+      },
+      {
+        "ref": "accounting-datev-documents",
+        "title": {
+          "key": "addon.accounting-datev.page.documents",
+          "fallback": "Documents"
+        },
+        "titles": {
+          "en-US": "Documents",
+          "de-DE": "Belege",
+          "fr-FR": "Pièces",
+          "da-DK": "Bilag",
+          "cs-CZ": "Doklady",
+          "ar-EG": "المستندات",
+          "zh-CN": "单据",
+          "zh-TW": "單據"
+        },
+        "icon": "files",
+        "client": "dist/pages/documents.js",
+        "nav": {
+          "group": "accounting-datev",
+          "order": 20
+        }
+      },
+      {
+        "ref": "accounting-datev-matching",
+        "title": {
+          "key": "addon.accounting-datev.page.matching",
+          "fallback": "Matching"
+        },
+        "titles": {
+          "en-US": "Matching",
+          "de-DE": "Zuordnung",
+          "fr-FR": "Correspondances",
+          "da-DK": "Parring",
+          "cs-CZ": "Přiřazení",
+          "ar-EG": "المطابقة",
+          "zh-CN": "科目对应",
+          "zh-TW": "科目對應"
+        },
+        "icon": "arrow-left-right",
+        "client": "dist/pages/matching.js",
+        "nav": {
+          "group": "accounting-datev",
+          "order": 30
+        }
+      },
+      {
+        "ref": "accounting-datev-switches",
+        "title": {
+          "key": "addon.accounting-datev.page.switches",
+          "fallback": "Switches"
+        },
+        "titles": {
+          "en-US": "Switches",
+          "de-DE": "Freigaben",
+          "fr-FR": "Autorisations",
+          "da-DK": "Tilladelser",
+          "cs-CZ": "Povolení",
+          "ar-EG": "ما يُرسل",
+          "zh-CN": "开关",
+          "zh-TW": "開關"
+        },
+        "icon": "sliders-horizontal",
+        "client": "dist/pages/switches.js",
+        "nav": {
+          "group": "accounting-datev",
+          "order": 40
+        }
+      },
+      {
+        "ref": "accounting-datev-files",
+        "title": {
+          "key": "addon.accounting-datev.page.files",
+          "fallback": "Files"
+        },
+        "titles": {
+          "en-US": "Files",
+          "de-DE": "Dateien",
+          "fr-FR": "Fichiers",
+          "da-DK": "Filer",
+          "cs-CZ": "Soubory",
+          "ar-EG": "الملفات",
+          "zh-CN": "文件",
+          "zh-TW": "檔案"
+        },
+        "icon": "file-text",
+        "client": "dist/pages/files.js",
+        "nav": {
+          "group": "accounting-datev",
+          "order": 50
+        }
+      }
+    ]
+  },
+  "settings": [
+    {
+      "key": "adviser_number",
+      "type": "string",
+      "label": {
+        "key": "addon.accounting-datev.setting.adviser_number",
+        "fallback": "Adviser number"
+      },
+      "help": {
+        "key": "addon.accounting-datev.setting.adviser_number.help",
+        "fallback": "Up to 7 digits. At the adviser’s it is called “Beraternummer”."
+      }
+    },
+    {
+      "key": "client_number",
+      "type": "string",
+      "label": {
+        "key": "addon.accounting-datev.setting.client_number",
+        "fallback": "Client number"
+      },
+      "help": {
+        "key": "addon.accounting-datev.setting.client_number.help",
+        "fallback": "Up to 5 digits. At the adviser’s it is called “Mandantennummer”."
+      }
+    },
+    {
+      "key": "account_digits",
+      "type": "number",
+      "min": 4,
+      "max": 8,
+      "label": {
+        "key": "addon.accounting-datev.setting.account_digits",
+        "fallback": "Digits of an account"
+      },
+      "help": {
+        "key": "addon.accounting-datev.setting.account_digits.help",
+        "fallback": "At the adviser’s it is called “Sachkontenlänge”."
+      }
+    },
+    {
+      "key": "chart",
+      "type": "enum",
+      "enum": [
+        "03",
+        "04"
+      ],
+      "label": {
+        "key": "addon.accounting-datev.setting.chart",
+        "fallback": "Which chart of accounts?"
+      }
+    },
+    {
+      "key": "year_month",
+      "type": "number",
+      "min": 1,
+      "max": 12,
+      "label": {
+        "key": "addon.accounting-datev.setting.year_month",
+        "fallback": "Business year starts in"
+      }
+    },
+    {
+      "key": "first_day",
+      "type": "string",
+      "label": {
+        "key": "addon.accounting-datev.setting.first_day",
+        "fallback": "First day"
+      },
+      "help": {
+        "key": "addon.accounting-datev.setting.first_day.help",
+        "fallback": "Only if your business began this year."
+      }
+    },
+    {
+      "key": "day_account",
+      "type": "string",
+      "label": {
+        "key": "addon.accounting-datev.setting.day_account",
+        "fallback": "For the takings of a day"
+      },
+      "help": {
+        "key": "addon.accounting-datev.setting.day_account.help",
+        "fallback": "What was sold and how it was paid meet here. After every day it is empty again."
+      }
+    },
+    {
+      "key": "customers_account",
+      "type": "string",
+      "label": {
+        "key": "addon.accounting-datev.setting.customers_account",
+        "fallback": "For all customers together"
+      },
+      "help": {
+        "key": "addon.accounting-datev.setting.customers_account.help",
+        "fallback": "Invoices and their payments go here, so no customer’s name is in the file. It has one digit more than the others."
+      }
+    },
+    {
+      "key": "agreed_accounts",
+      "type": "string",
+      "label": {
+        "key": "addon.accounting-datev.setting.agreed_accounts",
+        "fallback": "Accounts the adviser has looked at"
+      },
+      "help": {
+        "key": "addon.accounting-datev.setting.agreed_accounts.help",
+        "fallback": "Kept by the page Matching. Nothing is typed here."
+      }
+    }
+  ]
+}

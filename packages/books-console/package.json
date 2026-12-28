@@ -1,0 +1,29 @@
+{
+  "name": "@adminium/add-on-books-console",
+  "private": true,
+  "version": "1.0.60",
+  "type": "module",
+  "description": "The console screens the bookkeeping add-ons share: connecting, matching, switches, documents and the files of a month. Bundled into each, never published.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./parts": "./src/parts/index.ts",
+    "./sample": "./src/sample/index.tsx",
+    "./testing": "./src/testing/host.tsx",
+    "./contract": "./src/contract/index.ts",
+    "./contract/visit": "./src/contract/visit.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "contract": "vitest run --config vitest.contract.ts",
+    "show": "node src/contract/show.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.17",
+    "@adminium/add-on-host": "*"
+  }
+}
