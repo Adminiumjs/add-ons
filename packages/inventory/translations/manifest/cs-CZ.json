@@ -405,5 +405,6 @@
   "{{record.item_name}} is waited for in {{record.place_name}}": "Na {{record.item_name}} se čeká v {{record.place_name}}",
   "Nobody waits for {{record.item_name}} any more": "Na {{record.item_name}} už nikdo nečeká",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "Je stále v konceptu objednávky u {{record.request_supplier}}. Pokud ji nepotřebujete, snižte množství nebo řádek odeberte.",
-  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "K objednání: {{record.to_order}}. Je v konceptu objednávky u {{record.request_supplier}}."
+  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "K objednání: {{record.to_order}}. Je v konceptu objednávky u {{record.request_supplier}}.",
+  "Holds stock": "Má zásobu"
 }

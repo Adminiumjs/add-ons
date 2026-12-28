@@ -405,5 +405,6 @@
   "{{record.item_name}} is waited for in {{record.place_name}}": "{{record.place_name}} 有人等待 {{record.item_name}}",
   "Nobody waits for {{record.item_name}} any more": "已无人等待 {{record.item_name}}",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "它仍在 {{record.request_supplier}} 的采购单草稿中。如不需要，请减少数量或删除该行。",
-  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "需订购 {{record.to_order}}。已加入 {{record.request_supplier}} 的采购单草稿。"
+  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "需订购 {{record.to_order}}。已加入 {{record.request_supplier}} 的采购单草稿。",
+  "Holds stock": "有库存"
 }

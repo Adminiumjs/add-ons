@@ -405,5 +405,6 @@
   "{{record.item_name}} is waited for in {{record.place_name}}": "{{record.item_name}} wird in {{record.place_name}} erwartet",
   "Nobody waits for {{record.item_name}} any more": "Niemand wartet mehr auf {{record.item_name}}",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "Der Artikel steht noch auf einem Bestellentwurf für {{record.request_supplier}}. Verringern oder entfernen Sie die Zeile, wenn Sie ihn nicht brauchen.",
-  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} zu bestellen. Der Artikel steht auf einem Bestellentwurf für {{record.request_supplier}}."
+  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} zu bestellen. Der Artikel steht auf einem Bestellentwurf für {{record.request_supplier}}.",
+  "Holds stock": "Hat Bestand"
 }

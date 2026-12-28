@@ -405,5 +405,6 @@
   "{{record.item_name}} is waited for in {{record.place_name}}": "{{record.item_name}} is waited for in {{record.place_name}}",
   "Nobody waits for {{record.item_name}} any more": "Nobody waits for {{record.item_name}} any more",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.",
-  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}."
+  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.",
+  "Holds stock": "Holds stock"
 }

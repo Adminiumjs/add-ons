@@ -3623,6 +3623,61 @@
             }
           },
           {
+            "ref": "in_use",
+            "type": "int",
+            "default": 1,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "unassigned",
+                          true
+                        ]
+                      },
+                      {
+                        "neq": [
+                          {
+                            "coalesce": [
+                              "qty",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "neq": [
+                          {
+                            "coalesce": [
+                              "set_aside",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Holds stock",
+              "de-DE": "Hat Bestand",
+              "fr-FR": "Contient du stock",
+              "da-DK": "Har lager",
+              "cs-CZ": "Má zásobu",
+              "ar-EG": "فيه مخزون",
+              "zh-CN": "有库存",
+              "zh-TW": "有庫存"
+            }
+          },
+          {
             "ref": "receipt_id",
             "type": "fk",
             "references": "postings",
@@ -8902,7 +8957,10 @@
               "expires": "expires_on",
               "po_line": "po_line_id",
               "po": "po_id",
-              "kind": "kind"
+              "kind": "kind",
+              "unnamed": {
+                "value": "-"
+              }
             }
           },
           {
@@ -8928,7 +8986,10 @@
               "cost": "cost_used",
               "place": "place_id",
               "batch_code": "batch_code",
-              "po": "po_id"
+              "po": "po_id",
+              "unnamed": {
+                "value": "-"
+              }
             }
           },
           {
@@ -18423,11 +18484,17 @@
                     ]
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
                 "limit": 1000
               },
               {
-                "as": "batches",
-                "table": "batches",
+                "as": "idle",
+                "table": "levels",
                 "by": [
                   {
                     "column": "item_id",
@@ -18435,14 +18502,22 @@
                       "links.item_id",
                       "kit_lines.item_id"
                     ]
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": [
+                      "input.batch",
+                      "levels.batch_id"
+                    ]
                   }
                 ],
                 "where": [
                   {
-                    "column": "unassigned",
-                    "eq": true
+                    "column": "in_use",
+                    "eq": 0
                   }
-                ]
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
@@ -18543,6 +18618,12 @@
                       "links.item_id",
                       "kit_lines.item_id"
                     ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
                   }
                 ],
                 "limit": 1000
@@ -18664,11 +18745,17 @@
                     ]
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
                 "limit": 1000
               },
               {
-                "as": "batches",
-                "table": "batches",
+                "as": "idle",
+                "table": "levels",
                 "by": [
                   {
                     "column": "item_id",
@@ -18676,14 +18763,22 @@
                       "links.item_id",
                       "kit_lines.item_id"
                     ]
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": [
+                      "input.batch",
+                      "levels.batch_id"
+                    ]
                   }
                 ],
                 "where": [
                   {
-                    "column": "unassigned",
-                    "eq": true
+                    "column": "in_use",
+                    "eq": 0
                   }
-                ]
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
@@ -18767,23 +18862,34 @@
                     "from": "points.id"
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
                 "limit": 1000
               },
               {
-                "as": "batches",
-                "table": "batches",
+                "as": "idle",
+                "table": "levels",
                 "by": [
                   {
-                    "column": "item_id",
-                    "from": "items.id"
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "input.batch"
                   }
                 ],
                 "where": [
                   {
-                    "column": "unassigned",
-                    "eq": true
+                    "column": "in_use",
+                    "eq": 0
                   }
-                ]
+                ],
+                "limit": 1000
               },
               {
                 "as": "places",
@@ -18878,6 +18984,12 @@
                   {
                     "column": "stock_point_id",
                     "from": "points.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
                   }
                 ],
                 "limit": 1000
@@ -19019,6 +19131,12 @@
                     "from": "points.id"
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
                 "limit": 1000
               },
               {
@@ -19049,6 +19167,30 @@
                     ]
                   }
                 ]
+              },
+              {
+                "as": "idle",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": [
+                      "input.batch",
+                      "levels.batch_id"
+                    ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 0
+                  }
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
@@ -19128,7 +19270,8 @@
               "expires": "date?",
               "po": "link?",
               "po_line": "link?",
-              "kind": "text?"
+              "kind": "text?",
+              "unnamed": "text"
             },
             "phases": [
               "post",
@@ -19157,23 +19300,34 @@
                 "limit": 1000
               },
               {
-                "as": "levels",
-                "table": "levels",
-                "by": [
-                  {
-                    "column": "stock_point_id",
-                    "from": "points.id"
-                  }
-                ],
-                "limit": 1000
-              },
-              {
                 "as": "batches",
                 "table": "batches",
                 "by": [
                   {
                     "column": "item_id",
                     "from": "items.id"
+                  },
+                  {
+                    "column": "code",
+                    "from": [
+                      "input.batch_code",
+                      "input.unnamed"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "batches.id"
                   }
                 ],
                 "limit": 1000
@@ -19260,6 +19414,12 @@
                     "from": "points.id"
                   }
                 ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
                 "limit": 1000
               },
               {
@@ -19306,7 +19466,8 @@
               "cost": "decimal",
               "place": "link",
               "batch_code": "text?",
-              "po": "link?"
+              "po": "link?",
+              "unnamed": "text"
             },
             "phases": [
               "post"
@@ -19334,23 +19495,34 @@
                 "limit": 1000
               },
               {
-                "as": "levels",
-                "table": "levels",
-                "by": [
-                  {
-                    "column": "stock_point_id",
-                    "from": "points.id"
-                  }
-                ],
-                "limit": 1000
-              },
-              {
                 "as": "batches",
                 "table": "batches",
                 "by": [
                   {
                     "column": "item_id",
                     "from": "items.id"
+                  },
+                  {
+                    "column": "code",
+                    "from": [
+                      "input.batch_code",
+                      "input.unnamed"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "batches.id"
                   }
                 ],
                 "limit": 1000

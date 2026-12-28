@@ -405,5 +405,6 @@
   "{{record.item_name}} is waited for in {{record.place_name}}": "Der ventes på {{record.item_name}} i {{record.place_name}}",
   "Nobody waits for {{record.item_name}} any more": "Ingen venter længere på {{record.item_name}}",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "Varen står stadig på en ordrekladde til {{record.request_supplier}}. Sæt antallet ned, eller fjern linjen, hvis I ikke skal bruge den.",
-  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} skal bestilles. Varen står på en ordrekladde til {{record.request_supplier}}."
+  "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} skal bestilles. Varen står på en ordrekladde til {{record.request_supplier}}.",
+  "Holds stock": "Har lager"
 }

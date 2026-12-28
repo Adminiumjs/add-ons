@@ -81,6 +81,14 @@ export class Book {
     return (this.input.reads[name] ?? []) as Row[];
   }
 
+  /**
+   * The levels read: those that hold something, and beside them the empty ones of a batch this call may put stock back
+   * onto (`idle`). Any other empty level is not read: an item sees hundreds of batches come and go, and a call reads so many rows at most.
+   */
+  private rowsOf(name: string): Row[] {
+    return name === 'levels' ? [...this.read('levels'), ...this.read('idle')] : this.read(name);
+  }
+
   /** The rows read whose column holds this key, in the order they were read: none for an empty key. */
   readBy(name: string, column: string, key: unknown): readonly Row[] {
     if (blank(key)) return [];
@@ -88,7 +96,7 @@ export class Book {
     let index = this.indexes.get(of);
     if (index === undefined) {
       index = new Map();
-      for (const row of this.read(name)) {
+      for (const row of this.rowsOf(name)) {
         if (blank(row[column])) continue;
         const at = String(row[column]);
         const rows = index.get(at);
@@ -223,9 +231,10 @@ export class Book {
     const key = String(item['id']);
     const known = this.batches.get(key);
     if (known !== undefined) return known;
-    const row = this.readBy('batches', 'item_id', item['id']).find((one) => yes(one['unassigned']));
+    // It is made with its first level and never without one, and a level of it is always read: any place's level names it.
+    const found = this.readBy('batches', 'item_id', item['id']).find((one) => yes(one['unassigned']))?.['id'] ?? this.readBy('levels', 'item_id', item['id']).find((one) => yes(one['unassigned']))?.['batch_id'];
     let ref: Ref;
-    if (row !== undefined) ref = row['id'] as PostingScalar;
+    if (found !== undefined && !blank(found)) ref = found as PostingScalar;
     else {
       const label = `b:${key}:-`;
       this.insert(line, 'batches', { item_id: item['id'] as Value, code: '-', unassigned: true, expires_on: null, received_on: null }, label);
