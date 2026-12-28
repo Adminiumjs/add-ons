@@ -223,6 +223,25 @@ export interface RenderInput {
    * provider release rather than a contract release across eighteen repos.
    */
   body?: Readonly<Record<string, unknown>>;
+  /**
+   * Present: the row is in the state its kind's original is made in
+   * (`originals()`), it has none yet, and what comes back may become it. The
+   * provider marks a document as the original, or marks none ("not a row for
+   * this": the host then draws again without this word), or refuses with
+   * `HELD`. Asked more than once for one row, only one answer is ever kept, so
+   * the answer depends on the input alone.
+   */
+  original?: { others: readonly DocumentOriginalRef[] };
+  /** Present: the row HAS an original, and somebody asked for the document as it stands today. Never together with `original`. */
+  copy?: true;
+}
+
+/** An original the host keeps of the same row, of another kind this provider draws. */
+export interface DocumentOriginalRef {
+  kind: string;
+  format: string;
+  profile: string | null;
+  number: string | null;
 }
 
 export interface RenderedDocument {
@@ -233,13 +252,29 @@ export interface RenderedDocument {
   bytes: Uint8Array;
   locale: string;
   warnings: readonly string[];
+  /**
+   * The answer to `RenderInput.original`: this file IS the original. The host
+   * keeps it and hands it out from then on, whoever asks and whatever has
+   * changed since. `format` says what it is (`zugferd`, or `pdf` for an
+   * ordinary one that is kept all the same).
+   */
+  original?: { format: string; profile?: string };
 }
 
 export type DocumentErrorCode =
   | 'LATIN_ONLY'
   | 'UNSUPPORTED_KIND'
   | 'MISSING_SLOT'
-  | 'INVALID_SUBJECT';
+  | 'INVALID_SUBJECT'
+  | 'HELD';
+
+/** One thing a document has to carry and does not, in words for whoever can put it right. */
+export interface DocumentReason {
+  /** Stable, for a screen that leads to the field. */
+  code: string;
+  about: 'customer' | 'invoice' | 'settings';
+  text: LocalizedText;
+}
 
 /**
  * A refusal is DATA, returned — never thrown, and never a silent partial
@@ -251,6 +286,10 @@ export interface DocumentError {
   detail?: string;
   /** `LATIN_ONLY` only: the glyphs that could not be drawn. */
   dropped?: readonly string[];
+  /** `HELD` only: why no original can be made yet, whole, in every language. */
+  says?: LocalizedText;
+  /** `HELD` only: the same, one by one. */
+  reasons?: readonly DocumentReason[];
 }
 
 /** Narrows `render`'s union without a `code in x` incantation at every call site. */
@@ -266,4 +305,12 @@ export interface DocumentRenderer {
   kinds(): readonly DocumentKind[];
   describe(kind: string): DocumentOutline;
   render(input: RenderInput): Promise<readonly RenderedDocument[] | DocumentError>;
+  /**
+   * The kinds that can have an ORIGINAL — one file, made once and handed out
+   * for ever — and the state of the row it is made in. Absent, the host never
+   * asks for one and nothing changes.
+   */
+  originals?(): readonly { readonly kind: string; readonly when: 'issued' | 'void' }[];
+  /** What would hold an original back, without drawing it. Works on a draft. Empty: nothing. */
+  check?(input: RenderInput): Promise<readonly DocumentReason[]>;
 }

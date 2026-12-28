@@ -563,6 +563,15 @@ export interface SettingsPanelPayload extends SlotPayload {
    * alone, tsc was happy, and the carrier's settings form threw on `.map`.
    */
   samples: readonly CatalogueSample[];
+  /**
+   * What this host can do that an older one cannot, for a setting that needs
+   * it: `document-originals` — it keeps the original of an issued document
+   * (`document-render@1`). A form without the word says it needs a newer host
+   * rather than offering a switch nothing answers.
+   */
+  capabilities?: readonly string[];
+  /** Today where the business is, `YYYY-MM-DD`, for a setting that begins on a day. A form never asks the browser's own clock. */
+  today?: string;
 }
 
 /** `nav.add-on.routes` — a whole page in the host's shell, for an add-on that needs one. */
