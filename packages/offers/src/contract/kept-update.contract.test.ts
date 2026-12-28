@@ -86,7 +86,7 @@ describe.skipIf(REPO === '' || !FITS).each(ENGINES)('points that go on after the
   });
 
   it('an app that says nothing new earns and gives back as it did', async () => {
-    await w.set('offers_settings', (await settings())['id'], { points_each: '1' });
+    await w.make('offers_points_rate_changes', { settings_id: (await settings())['id'], points_by: 'money', points_each: '1', points_from: '0' });
     expect(await balance('dana')).toBe(85);
     await finish(open);
     expect(await balance('dana')).toBe(95);
@@ -106,6 +106,12 @@ describe.skipIf(REPO === '' || !FITS).each(ENGINES)('points that go on after the
     expect(await balance('dana')).toBe(had + 20);
     await finish(await order('dana', '10.00'));
     expect(await balance('dana')).toBe(had + 30);
+  });
+
+  it('is switched off and on again with its rate as it was', async () => {
+    const id = (await settings())['id'];
+    for (const values of [{ points_state: 'off' }, { points_state: 'on', points_by: 'money', points_each: '1', points_from: '0.00' }]) await w.set('offers_settings', id, values);
+    expect((JSON.parse(String((await settings())['points_rates'])) as Row[]).map((one) => Number(one['each']))).toEqual([2, 1]);
   });
 
   it('a new row of an old card says how it was paid, and the old one stays as it was', async () => {

@@ -138,7 +138,7 @@ describe('the manifest', () => {
 });
 
 describe('the tables', () => {
-  it('are the twenty-nine of the design, each with a key of its own, first', () => {
+  it('are the thirty of the design, each with a key of its own, first', () => {
     expect(tables.map((table) => table.ref).sort()).toEqual(
       [
         'applied',
@@ -170,6 +170,7 @@ describe('the tables', () => {
         'points_entries',
         'points_actions',
         'points_adjustments',
+        'points_rate_changes',
       ].sort(),
     );
     for (const table of tables) {
@@ -665,11 +666,14 @@ describe('the ledger', () => {
       'points_adjustments points-adjust → points-close',
       'points_lots points-end → points-close',
       'points_members points-forget → points-close',
+      'points_rate_changes points-rate-change → points-rate',
       'settings points-first-rate → points-rate',
       'settings points-rate → points-rate',
       'voucher_actions voucher-action → voucher-action via voucher_id',
     ]);
     for (const table of tables) for (const posting of table.postings ?? []) expect(posting.into, `${table.ref}.${posting.id}`).toMatchObject({ addOn: 'offers', ledger: table.ref.startsWith('points_') || table.ref === 'settings' ? 'points' : 'value' });
+    // No rule posts again on a change: a figure sent in another spelling (`1` for `1.00`) would be one, and the save refused.
+    for (const table of tables) for (const posting of table.postings ?? []) expect(Object.keys(posting), `${table.ref}.${posting.id}`).not.toContain('onChange');
     // A card closed by a person or by the clock writes its closing row from the move itself, and nothing takes that back.
     const cards = tableOf('gift_cards').postings!;
     expect(cards.map((posting) => posting.post?.on)).toEqual([{ to: ['void'] }, { to: ['expired'] }]);

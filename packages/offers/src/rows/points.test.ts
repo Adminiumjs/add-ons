@@ -780,11 +780,19 @@ describe('whatever is done, in any order', () => {
 
 describe('the rate an order was promised', () => {
   const at = (day: string, hour = 9): string => `${day}T${String(hour).padStart(2, '0')}:00:00.000Z`;
+  /** The settings' row is the book's own: what the ledger writes there is what the next order is worked out by. */
+  const settled = (): void => {
+    const { id: _id, ...row } = book.one('settings', 1);
+    Object.assign(book.settings, row);
+  };
   const said = (each: string, from = '0', by = 'money') => {
-    Object.assign(book.settings, { points_each: each, points_from: from, points_by: by });
-    book.post('points-rate', { table: 'offers:settings', row: 'one' }, [{ inputs: { settings: 1, by, each, from } }], { phase: 'reverse' });
-    book.post('points-rate', { table: 'offers:settings', row: 'one' }, [{ inputs: { settings: 1, by, each, from } }]);
-    book.settings['points_rates'] = book.one('settings', 1)['points_rates'] ?? null;
+    book.post('points-rate', { table: 'offers:points_rate_changes', row: String((count += 1)) }, [{ inputs: { settings: 1, by, each, from } }]);
+    settled();
+  };
+  const switchedOn = () => {
+    Object.assign(book.one('settings', 1), { points_state: 'on' });
+    book.post('points-rate', { table: 'offers:settings', row: String((count += 1)) }, [{ inputs: { settings: 1 } }]);
+    settled();
   };
   const rates = (): { since: string | null; each: string }[] => JSON.parse(String(book.settings['points_rates']));
   const earned = (order: string, more: Record<string, unknown>): number => {
@@ -793,8 +801,9 @@ describe('the rate an order was promised', () => {
     return balance() - had;
   };
   beforeEach(() => {
-    book.all('settings').push({ id: 1, points_rates: null });
+    book.all('settings').push({ id: 1, points_state: 'off', points_by: 'money', points_each: '5.00', points_from: '0.00', points_rates: null });
     said('1');
+    switchedOn();
     book.today = '2026-12-10';
     said('2');
     book.today = '2026-12-20';
@@ -803,6 +812,8 @@ describe('the rate an order was promised', () => {
   it('is written down with its moment, once for each change', () => {
     said('2.00');
     expect(rates()).toEqual([{ since: null, by: 'money', each: '1', from: '0' }, { since: '2026-12-10T10:00:00.000Z', by: 'money', each: '2', from: '0' }]);
+    switchedOn();
+    expect(rates()).toHaveLength(2);
     for (let n = 0; n < 80; n += 1) {
       book.today = `2027-0${String(1 + (n % 9))}-0${String(1 + (n % 7))}`;
       said(String(3 + n));
@@ -813,9 +824,18 @@ describe('the rate an order was promised', () => {
     expect(rates().map((rule) => rule.each)).toEqual(['82', '9']);
   });
   it('is the settings\' own where the clock writes the first one down', () => {
-    Object.assign(book.one('settings', 1), { points_rates: null, points_by: 'money', points_each: '3', points_from: '0' });
-    book.post('points-rate', { table: 'offers:settings', row: 'first' }, [{ inputs: { settings: 1 } }], { origin: 'system' });
-    expect(JSON.parse(String(book.one('settings', 1)['points_rates']))).toEqual([{ since: null, by: 'money', each: '3', from: '0' }]);
+    Object.assign(book.one('settings', 1), { points_rates: null, points_each: '3.00' });
+    switchedOn();
+    expect(rates()).toEqual([{ since: null, by: 'money', each: '3.00', from: '0' }]);
+  });
+  it('keeps the one before a change that comes ahead of the clock, and one set in the settings alone', () => {
+    Object.assign(book.one('settings', 1), { points_rates: null, points_each: '3.00' });
+    said('4');
+    expect(rates().map((rule) => [rule.since === null, rule.each])).toEqual([[true, '3.00'], [false, '4']]);
+    book.one('settings', 1)['points_each'] = '6.00';
+    said('7');
+    expect(rates().map((rule) => rule.each)).toEqual(['3.00', '4', '6.00', '7']);
+    expect(book.settings['points_each']).toBe('7');
   });
   it('is the one of the moment the order was made', () => {
     expect(earned('1', {})).toBe(200);

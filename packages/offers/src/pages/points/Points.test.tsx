@@ -55,9 +55,11 @@ describe('how guests earn', () => {
     await waitFor(() => expect(page()).toContain('you give back up to 2.00'));
     fireEvent.change(screen.getByLabelText(/^Points for each/), { target: { value: '2' } });
     await waitFor(() => expect(page()).toContain('you give back up to 4.00'));
-    expect(saves('update', 'settings')).toEqual([]);
+    expect(saves('create', 'points_rate_changes')).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saves('update', 'settings')).toEqual([{ points_by: 'money', points_each: '2', points_from: '0.00', points_warn_days: 30 }]));
+    await waitFor(() => expect(saves('create', 'points_rate_changes')).toEqual([{ settings_id: 1, points_by: 'money', points_each: '2', points_from: '0.00' }]));
+    // Nothing else was changed, so nothing else is sent.
+    expect(saves('update', 'settings')).toEqual([]);
   });
 
   it('a new end counts from next month, and the end of today stays beside it', async () => {
@@ -106,6 +108,9 @@ describe('on, ending and on again', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Switch on' }));
     await waitFor(() => expect(saves('update', 'settings')).toHaveLength(1));
     expect(saves('update', 'settings')[0]).toMatchObject({ points_state: 'on', points_since: today(), points_terms_version: today(), points_terms: expect.stringMatching(/no money value/) });
+    // The rate is as it was: nothing says it again in a spelling of its own.
+    for (const figure of ['points_by', 'points_each', 'points_from', 'points_warn_days', 'points_months']) expect(saves('update', 'settings')[0], figure).not.toHaveProperty(figure);
+    expect(saves('create', 'points_rate_changes')).toEqual([]);
   });
 
   it('ends with a question that says how many points stay good, and is switched on again', async () => {

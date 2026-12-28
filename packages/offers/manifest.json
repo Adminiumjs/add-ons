@@ -406,12 +406,8 @@
                 ]
               }
             },
-            "onChange": "repost",
             "map": {
-              "settings": "id",
-              "by": "points_by",
-              "each": "points_each",
-              "from": "points_from"
+              "settings": "id"
             }
           },
           {
@@ -5036,6 +5032,97 @@
             }
           }
         ]
+      },
+      {
+        "ref": "points_rate_changes",
+        "postings": [
+          {
+            "id": "points-rate-change",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-rate"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "settings": "settings_id",
+              "by": "points_by",
+              "each": "points_each",
+              "from": "points_from"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "settings_id",
+            "type": "fk",
+            "references": "settings"
+          },
+          {
+            "ref": "points_by",
+            "type": "enum",
+            "enum": [
+              "money",
+              "order"
+            ],
+            "default": "money"
+          },
+          {
+            "ref": "points_each",
+            "type": "decimal",
+            "scale": 2,
+            "default": 1,
+            "rules": {
+              "validation": {
+                "min": 0.01,
+                "max": 10000
+              }
+            }
+          },
+          {
+            "ref": "points_from",
+            "type": "money",
+            "scale": "currency",
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          }
+        ]
       }
     ]
   },
@@ -5112,6 +5199,8 @@
         "table:@points_actions:create",
         "table:@points_adjustments:read",
         "table:@points_adjustments:create",
+        "table:@points_rate_changes:read",
+        "table:@points_rate_changes:create",
         "page:@offers-overview:view",
         "page:@offers-discounts:view",
         "page:@offers-codes:view",
@@ -5371,6 +5460,14 @@
             "member_id",
             "points",
             "reason"
+          ]
+        },
+        "points_rate_changes": {
+          "creatable": [
+            "settings_id",
+            "points_by",
+            "points_each",
+            "points_from"
           ]
         }
       }
@@ -14637,6 +14734,9 @@
                 "id"
               ],
               "set": [
+                "points_by",
+                "points_each",
+                "points_from",
                 "points_rates"
               ]
             }

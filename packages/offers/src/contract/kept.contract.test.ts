@@ -46,7 +46,7 @@ describe.skipIf(REPO === '').each(ENGINES)('what is kept on %s', (engine) => {
     const who = await k.joins();
     const before = iso();
     await forward(2 * HOUR);
-    await k.set({ points_each: '3' });
+    await k.rate('3');
     expect((await rates()).map((one) => Number(one['each']))).toEqual([1, 3]);
     // Another setting says nothing new, and a save that failed leaves nothing behind.
     await k.set({ from_name: 'The counter' });
@@ -64,7 +64,7 @@ describe.skipIf(REPO === '').each(ENGINES)('what is kept on %s', (engine) => {
     expect(await earned({ made_at: before, page_rate: '100', page_by: 'money', page_from: '0' })).toBe(10);
     // Two hours ago is too long for a page that was still open.
     expect(await earned({ made_at: now, page_rate: '1', page_by: 'money', page_from: '0' })).toBe(30);
-    await k.set({ points_each: '1' });
+    await k.rate('1.00');
     const after = iso(10 * 60_000);
     expect(await earned({ made_at: after, page_rate: '3', page_by: 'money', page_from: '0' })).toBe(30);
     expect(await earned({ made_at: after })).toBe(10);
@@ -76,9 +76,35 @@ describe.skipIf(REPO === '').each(ENGINES)('what is kept on %s', (engine) => {
     expect((await rates()).length).toBeGreaterThan(0);
     // And the rate can be changed as before.
     const count = (await rates()).length;
-    await k.set({ points_each: '4' });
-    await k.set({ points_each: '1' });
+    await k.rate('4');
+    await k.rate('1');
     expect(await rates()).toHaveLength(count + 2);
+  });
+
+  it('a save of the settings is never refused over the spelling of a figure, on, off and on again', async () => {
+    const untouched = { points_by: 'money', points_each: '1', points_from: '0.00' };
+    for (const values of [
+      { points_state: 'off' },
+      { points_state: 'on', ...untouched },
+      { points_state: 'off' },
+      { points_state: 'on', ...untouched, points_each: '2.5' },
+      { points_state: 'off', points_from: '0' },
+      { points_state: 'on', ...untouched, points_from: '5' },
+      { points_each: '1.00', points_from: '0.0000' },
+      { points_each: '1', points_from: '0', points_warn_days: 31 },
+      { points_state: 'ending' },
+      { points_state: 'on' },
+    ]) {
+      const said = await k.w.change('offers_settings', (await settings())['id'], values);
+      expect(said.status, `${JSON.stringify(values)} ${k.said(said)}`).toBe(200);
+    }
+    // What was set there and not on the page is what counts from then on.
+    const who = await k.joins();
+    await k.w.change('offers_settings', (await settings())['id'], { points_each: '2.00' });
+    await k.finished(who, '10.00', { made_at: iso(10 * 60_000) });
+    expect(await k.agreed(who)).toBe(20);
+    await k.rate('1');
+    expect(await rates().then((all) => all.map((one) => Number(one['each'])).slice(-2))).toEqual([2, 1]);
   });
 
   it('goods given back take their points, and shipping takes none', async () => {

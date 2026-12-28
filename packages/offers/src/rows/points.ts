@@ -473,22 +473,32 @@ function saidSo(line: PostingLine, rule: Rule): boolean {
   return sent.includes(true) && (!sent[0] || money(rate) === money(rule.each)) && (!sent[1] || textOf(by) === rule.by) && (!sent[2] || money(from) === money(rule.from));
 }
 
-/** The rate was set, or changed: it is written down with its moment, so that an order made before goes by the one it was promised. */
+/**
+ * The rate is written down with its moment, so that an order made before a
+ * change goes by the one it was promised. A change typed on the Points page is
+ * a row of its own that names the three figures: they are set here, in the
+ * same save. Switching on, and the clock's own first look at a program that
+ * is on already, name none: the settings' own are written down.
+ */
 export function keepRate(input: PostingInput, answer: Answer): void {
   const line = input.lines[0];
   const row = read(input, 'book')[0];
   if (input.phase === 'reverse' || line === undefined || row === undefined) return;
-  const rules = rulesOf(row['points_rates']);
-  // The clock's own first rate names no figures: a figure it named could not be changed any more. They are the row's.
   const { by = null, each = null, from = null } = line.inputs;
-  const next = ruleOf(by ?? row['points_by'], each ?? row['points_each'], from ?? row['points_from'], rules.length === 0 ? null : input.now);
-  const last = rules.at(-1);
-  if (last !== undefined && alike(last, next)) return;
+  const typed = by !== null || each !== null || from !== null;
+  const old = ruleOf(row['points_by'], row['points_each'], row['points_from']);
+  const next = typed ? ruleOf(by ?? old.by, each ?? old.each, from ?? old.from) : old;
+  const set: Record<string, Scalar> = typed ? { points_by: next.by, points_each: next.each, points_from: next.from } : {};
+  const rules = rulesOf(row['points_rates']);
+  // Nobody was promised a rate while there were no points yet: the first one known is the one they start with.
+  const starting = rules.length === 0 && typed && textOf(row['points_state']) === 'off';
+  const all = [...rules];
+  if (!starting) for (const rule of [old, next]) if (all.length === 0 || !alike(all.at(-1)!, rule)) all.push({ ...rule, since: all.length === 0 ? null : input.now });
   const oldest = (toInstant(input.now) ?? 0) - RATES_DAYS * 86_400_000;
-  const all = [...rules, next];
   // A rule goes once the one after it has been in force for long enough.
   const kept = all.filter((_, index) => index === all.length - 1 || (toInstant(all[index + 1]!.since) ?? 0) >= oldest).slice(-RATES_MAX);
-  answer.update('settings', line.line, row['id'] ?? null, { points_rates: JSON.stringify(kept) });
+  if (!typed && all.length === rules.length) return;
+  answer.update('settings', line.line, row['id'] ?? null, { ...set, ...(all.length === rules.length ? {} : { points_rates: JSON.stringify(kept) }) });
 }
 
 // ── an order is finished, and what is given back of it ───────────────────────
