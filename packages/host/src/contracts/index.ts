@@ -29,6 +29,7 @@ export type {
   DocumentFormat,
   DocumentKind,
   DocumentLocaleId,
+  DocumentOriginalKind,
   DocumentOriginalRef,
   DocumentOutline,
   DocumentPaper,

@@ -231,7 +231,16 @@ export interface RenderInput {
    * `HELD`. Asked more than once for one row, only one answer is ever kept, so
    * the answer depends on the input alone.
    */
-  original?: { others: readonly DocumentOriginalRef[] };
+  original?: {
+    others: readonly DocumentOriginalRef[];
+    /**
+     * Slots and settings that were empty when the row was issued and can't be
+     * filled in any more: the rest of their group (`DocumentOriginalKind.together`)
+     * says something else today. A reason that asks for one of them has to say
+     * that filling it in no longer helps.
+     */
+    parted?: readonly string[];
+  };
   /** Present: the row HAS an original, and somebody asked for the document as it stands today. Never together with `original`. */
   copy?: true;
 }
@@ -242,6 +251,19 @@ export interface DocumentOriginalRef {
   format: string;
   profile: string | null;
   number: string | null;
+}
+
+/** A kind that can have an original, and what of it is one whole. */
+export interface DocumentOriginalKind {
+  readonly kind: string;
+  readonly when: 'issued' | 'void';
+  /**
+   * What was empty when the row was issued may be read from the record later.
+   * Values named together here are taken only while the filled ones of their
+   * group still say the same, so no address is put together of two. A name
+   * stands in one group at most.
+   */
+  readonly together?: { readonly slots?: readonly (readonly string[])[]; readonly settings?: readonly (readonly string[])[] };
 }
 
 export interface RenderedDocument {
@@ -316,7 +338,7 @@ export interface DocumentRenderer {
    * for ever — and the state of the row it is made in. Absent, the host never
    * asks for one and nothing changes.
    */
-  originals?(): readonly { readonly kind: string; readonly when: 'issued' | 'void' }[];
+  originals?(): readonly DocumentOriginalKind[];
   /** What would hold an original back, without drawing it. Works on a draft. Empty: nothing. */
   check?(input: RenderInput): Promise<readonly DocumentReason[]>;
 }

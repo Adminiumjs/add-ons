@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import provider, { renderSync } from '../server.ts';
 import { ask, COMPLETE, COUNTED, subject } from '../testing/einvoice-samples.ts';
+import { DEFAULT_SETTING_VALUES } from '../settings.ts';
 import { REASON_CODES, reasonOf } from './reasons.ts';
 
 const text = (file: RenderedDocument | undefined): string => new TextDecoder('latin1').decode(file!.bytes);
@@ -38,10 +39,21 @@ const heldFor = async (input: RenderInput): Promise<string[]> => {
 
 describe('which rows have an original', () => {
   it('says which kinds, and when', () => {
-    expect(provider.originals!()).toEqual([
+    expect(provider.originals!().map(({ kind, when }) => ({ kind, when }))).toEqual([
       { kind: 'invoice', when: 'issued' },
       { kind: 'credit-note', when: 'void' },
     ]);
+  });
+
+  it('says which of their values are one whole, by names there are, each in one group', () => {
+    for (const { kind, together } of provider.originals!()) {
+      const slots = together!.slots!.flat();
+      const settings = together!.settings!.flat();
+      const known = new Set(provider.describe(kind).slots.map((slot) => slot.id));
+      expect(slots.filter((name) => !known.has(name)), kind).toEqual([]);
+      expect(settings.filter((name) => !(name in DEFAULT_SETTING_VALUES)), kind).toEqual([]);
+      for (const names of [slots, settings]) expect(new Set(names).size).toBe(names.length);
+    }
   });
 
   it.each<[string, RenderInput]>([
@@ -354,6 +366,16 @@ describe('an invoice that went out and is held back', () => {
   });
   it('does not where something was empty: that can still be filled in', async () => {
     expect(await codes(ask(subject({ customerCity: null, customerPostcode: null }), {}, { seller_street: '' }))).not.toContain('issued-wrong');
+  });
+  it('says so of an empty value too, once the rest of its address is another one', async () => {
+    const input = ask(subject({ customerCity: null, customerPostcode: null }), {}, { seller_city: '' });
+    const parted = async (...names: string[]) => codesOf(await provider.render({ ...input, original: { others: [], parted: names } }));
+    expect(await parted()).toEqual(['seller-city', 'customer-postcode', 'customer-city']);
+    expect(await parted('customerCity')).toEqual(['seller-city', 'customer-postcode', 'customer-city', 'issued-wrong']);
+    expect(await parted('seller_city')).toContain('issued-wrong');
+    // Parted, and nobody asks for it: no reason of ours.
+    expect(await parted('iban', 'customerVatId')).not.toContain('issued-wrong');
+    expect((await provider.check!({ ...input, original: { others: [], parted: ['customerCity'] } })).map((reason) => reason.code)).toContain('issued-wrong');
   });
   it('does not of a draft, nor of what cancels an invoice', async () => {
     const draft = ask(subject({ customerVatId: 'DE12', issuedAt: null, status: 'draft' }));

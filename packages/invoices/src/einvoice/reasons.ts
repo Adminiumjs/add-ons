@@ -83,7 +83,13 @@ const EMPTY: ReadonlySet<string> = new Set<ReasonCode>([
   'customer-name', 'customer-street', 'customer-postcode', 'customer-city', 'customer-country', 'customer-vat-needed',
   'number', 'issued', 'reference', 'service', 'due', 'line-text', 'tax-reason',
 ]);
-export const isEmpty = (one: DocumentReason): boolean => EMPTY.has(one.code);
+/** The value a reason asks for, by the name the host knows it under. */
+const ASKS: Readonly<Record<string, string>> = {
+  'seller-name': 'business_name', 'seller-street': 'seller_street', 'seller-postcode': 'seller_postcode', 'seller-city': 'seller_city', 'seller-vat-needed': 'vat_id',
+  'customer-name': 'customerName', 'customer-street': 'customerLines', 'customer-postcode': 'customerPostcode', 'customer-city': 'customerCity', 'customer-country': 'customerCountry', 'customer-vat-needed': 'customerVatId',
+};
+/** Whether filling something in still helps. Not where the host says that the value can't be taken any more. */
+export const canBeFilled = (one: DocumentReason, parted: readonly string[]): boolean => EMPTY.has(one.code) && !parted.includes(ASKS[one.code] ?? '');
 
 const OPENING = inEight(['No e-invoice yet.', 'Noch keine E-Rechnung.', 'Pas encore de facture électronique.', 'Elektronická faktura zatím není.', 'Endnu ingen e-faktura.', '尚无法生成电子发票。', '尚無法產生電子發票。', 'لا توجد فاتورة إلكترونية بعد.']);
 

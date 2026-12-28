@@ -14,6 +14,7 @@
 import type {
   DocumentError,
   DocumentKind,
+  DocumentOriginalKind,
   DocumentOutline,
   DocumentReason,
   DocumentRenderer,
@@ -40,7 +41,7 @@ export class InvoiceDocumentRenderer implements DocumentRenderer {
     return describe(kind);
   }
 
-  originals(): readonly { readonly kind: string; readonly when: 'issued' | 'void' }[] {
+  originals(): readonly DocumentOriginalKind[] {
     return ORIGINAL_KINDS;
   }
 

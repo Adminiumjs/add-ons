@@ -22,7 +22,7 @@ import { writeCii } from './cii.ts';
 import { hasOriginal, lawAsks, verdictOf } from './decide.ts';
 import { lettersIn } from './letters.ts';
 import { invoiceData, type InvoiceData } from './model.ts';
-import { isEmpty, MOST, reasonOf, sayAll } from './reasons.ts';
+import { canBeFilled, MOST, reasonOf, sayAll } from './reasons.ts';
 import { tidy } from './tidy.ts';
 
 /** The invoice as it was issued, whatever has happened to it since. */
@@ -55,12 +55,16 @@ function dataOf(input: RenderInput, bound: BoundDocument, draft: boolean): Retur
   });
 }
 
-/** On an issued invoice, what was filled in and is wrong stays so: the way out is a new invoice, and that is said too. */
+/**
+ * On an issued invoice, what was filled in and is wrong stays so, and what was
+ * empty stays so once the rest of it has changed: the way out is a new
+ * invoice, and that is said too.
+ */
 function closing(input: RenderInput, bound: BoundDocument, look: Look, all: readonly DocumentReason[]): readonly DocumentReason[] {
   // What cancels it can still be put right: nobody has it, and there is no voiding it.
   if (look.draft || input.kind !== 'invoice') return [];
   const letterhead = bound.body.from.length > 0 ? bound.body.from : bound.facts.letterhead.lines;
-  const stays = all.some((one) => !isEmpty(one) && !(one.code === 'seller-address' && letterhead.join('').trim() === ''));
+  const stays = all.some((one) => !canBeFilled(one, input.original?.parted ?? []) && !(one.code === 'seller-address' && letterhead.join('').trim() === ''));
   return stays ? [reasonOf('issued-wrong')] : [];
 }
 

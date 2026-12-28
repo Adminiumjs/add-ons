@@ -18,16 +18,34 @@
  * What cancels an invoice takes the form of the invoice it cancels: only an
  * invoice that went out as an e-invoice is taken back by one.
  */
-import type { DocumentOriginalRef, DocumentReason, RenderInput } from '@adminium/add-on-host/contracts';
+import type { DocumentOriginalKind, DocumentOriginalRef, DocumentReason, RenderInput } from '@adminium/add-on-host/contracts';
 
 import type { InvoiceSettings } from '../settings.ts';
 import { isPositive, sumText } from '../shape-money.ts';
 import type { BoundDocument } from '../subject.ts';
 
-export const ORIGINAL_KINDS = [
-  { kind: 'invoice', when: 'issued' },
-  { kind: 'credit-note', when: 'void' },
-] as const;
+/**
+ * What is one whole: half an address of today beside half of the one an
+ * invoice was issued with would be a place nobody lives at. The text on how
+ * to pay is with the account, because a new account beside the old text would
+ * contradict it.
+ */
+const TOGETHER = {
+  slots: [
+    ['customerLines', 'customerPostcode', 'customerCity', 'customerCountry'],
+    ['customerName', 'customerVatId'],
+  ],
+  settings: [
+    ['business_lines', 'seller_street', 'seller_postcode', 'seller_city', 'seller_country'],
+    ['business_name', 'vat_id'],
+    ['payment_instructions', 'iban', 'bic', 'account_holder'],
+  ],
+} as const;
+
+export const ORIGINAL_KINDS: readonly DocumentOriginalKind[] = [
+  { kind: 'invoice', when: 'issued', together: TOGETHER },
+  { kind: 'credit-note', when: 'void', together: TOGETHER },
+];
 
 export type Verdict = 'none' | 'zugferd' | 'pdf' | 'held';
 
