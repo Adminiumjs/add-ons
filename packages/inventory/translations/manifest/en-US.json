@@ -411,12 +411,9 @@
   "Mark it as looked at": "Mark it as looked at",
   "Looked at": "Looked at",
   "Batches with stock": "Batches with stock",
-  "Very many batches": "Very many batches",
   "Very many batches of one item: tell the stock manager": "Very many batches of one item: tell the stock manager",
   "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.": "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.",
-  "An item reaches 800 batches with stock": "An item reaches 800 batches with stock",
   "{{record.name}} has {{record.batches_here}} batches with stock": "{{record.name}} has {{record.batches_here}} batches with stock",
   "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.": "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.",
-  "Wait an hour": "Wait an hour",
-  "Still so many batches": "Still so many batches"
+  "Every morning, for each item with 800 batches or more": "Every morning, for each item with 800 batches or more"
 }

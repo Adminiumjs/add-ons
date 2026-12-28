@@ -411,12 +411,9 @@
   "Mark it as looked at": "Markér den som set efter",
   "Looked at": "Set efter",
   "Batches with stock": "Partier på lager",
-  "Very many batches": "Meget mange partier",
   "Very many batches of one item: tell the stock manager": "Meget mange partier af én vare: giv lageransvarlig besked",
   "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.": "Giver lageransvarlig besked én gang, når 800 partier af én vare er på lager samtidig, talt pr. sted. Over 1.000 kan varen ikke sælges.",
-  "An item reaches 800 batches with stock": "En vare når 800 partier på lager",
   "{{record.name}} has {{record.batches_here}} batches with stock": "{{record.name}} har {{record.batches_here}} partier på lager",
   "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.": "Over 1.000 kan den ikke længere sælges. Tæl små rester ned til nul, eller fortsæt med en ny vare.",
-  "Wait an hour": "Vent en time",
-  "Still so many batches": "Stadig så mange partier"
+  "Every morning, for each item with 800 batches or more": "Hver morgen, for hver vare med 800 partier eller flere"
 }

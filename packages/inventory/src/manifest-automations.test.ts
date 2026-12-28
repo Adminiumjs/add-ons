@@ -210,14 +210,11 @@ describe('sending a draft order by itself', () => {
 });
 
 describe('very many batches of one item', () => {
-  it('tells once, at 800 of the 1,000 a sale can read, when it is still so an hour later', () => {
+  it('tells once an item, at 800 of the 1,000 a sale can read', () => {
     const rule = ruleOf('many-batches');
-    expect(rule.trigger).toEqual({ kind: 'record', event: 'updated', table: 'items', changedColumn: 'many_batches', when: [{ left: { field: 'many_batches' }, op: 'is', right: 1 }] });
-    // The hour is for a shop just updated, whose sold-out batches are still being marked.
-    expect(rule.graph.nodes.map((node) => node.action?.kind ?? node.kind)).toEqual(['trigger', 'wait', 'condition', 'notification']);
-    const [here, many] = ['batches_here', 'many_batches'].map((ref) => columnsOf('items').find((column) => column.ref === ref)?.rules);
-    expect(here).toEqual({ rollup: { from: 'levels', via: 'item_id', sum: 'in_use', where: { column: 'in_use', eq: 1 } } });
-    expect(many).toMatchObject({ formula: { if: [{ gte: ['batches_here', 800] }, 1, 0] }, announce: true });
+    expect(rule.trigger).toEqual({ kind: 'schedule', schedule: { kind: 'daily', time: '08:00' }, forEach: { table: 'items', where: [{ left: { field: 'batches_here' }, op: 'gt', right: 799 }], once: true } });
+    expect(rule.graph.nodes.map((node) => node.action?.kind ?? node.kind)).toEqual(['trigger', 'notification']);
+    expect(columnsOf('items').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'levels', via: 'item_id', sum: 'in_use' } });
   });
 });
 

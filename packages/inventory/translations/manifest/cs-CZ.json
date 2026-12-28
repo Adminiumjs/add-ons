@@ -411,12 +411,9 @@
   "Mark it as looked at": "Označit jako zkontrolovanou",
   "Looked at": "Zkontrolováno",
   "Batches with stock": "Šarže se zásobou",
-  "Very many batches": "Velmi mnoho šarží",
   "Very many batches of one item: tell the stock manager": "Velmi mnoho šarží jedné položky: upozornit správce skladu",
   "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.": "Jednou upozorní správce skladu, když má zásobu 800 šarží jedné položky najednou, počítáno na každém místě. Nad 1 000 už položku nelze prodat.",
-  "An item reaches 800 batches with stock": "Položka dosáhne 800 šarží se zásobou",
   "{{record.name}} has {{record.batches_here}} batches with stock": "{{record.name}} má {{record.batches_here}} šarží se zásobou",
   "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.": "Nad 1 000 už ji nepůjde prodat. Malé zbytky snižte inventurou na nulu, nebo pokračujte s novou položkou.",
-  "Wait an hour": "Počkat hodinu",
-  "Still so many batches": "Stále tolik šarží"
+  "Every morning, for each item with 800 batches or more": "Každé ráno, u každé položky s 800 a více šaržemi"
 }

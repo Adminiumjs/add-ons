@@ -999,11 +999,7 @@
               "rollup": {
                 "from": "levels",
                 "via": "item_id",
-                "sum": "in_use",
-                "where": {
-                  "column": "in_use",
-                  "eq": 1
-                }
+                "sum": "in_use"
               }
             },
             "label": {
@@ -1015,67 +1011,6 @@
               "ar-EG": "دفعات فيها مخزون",
               "zh-CN": "有库存的批次",
               "zh-TW": "有庫存的批次"
-            }
-          },
-          {
-            "ref": "many_batches",
-            "type": "int",
-            "nullable": true,
-            "rules": {
-              "formula": {
-                "if": [
-                  {
-                    "gte": [
-                      "batches_here",
-                      800
-                    ]
-                  },
-                  1,
-                  0
-                ]
-              },
-              "announce": true,
-              "options": {
-                "values": [
-                  {
-                    "value": "0",
-                    "label": {
-                      "en-US": "No",
-                      "de-DE": "Nein",
-                      "fr-FR": "Non",
-                      "da-DK": "Nej",
-                      "cs-CZ": "Ne",
-                      "ar-EG": "لا",
-                      "zh-CN": "否",
-                      "zh-TW": "否"
-                    }
-                  },
-                  {
-                    "value": "1",
-                    "label": {
-                      "en-US": "Yes",
-                      "de-DE": "Ja",
-                      "fr-FR": "Oui",
-                      "da-DK": "Ja",
-                      "cs-CZ": "Ano",
-                      "ar-EG": "نعم",
-                      "zh-CN": "是",
-                      "zh-TW": "是"
-                    },
-                    "tone": "warn"
-                  }
-                ]
-              }
-            },
-            "label": {
-              "en-US": "Very many batches",
-              "de-DE": "Sehr viele Chargen",
-              "fr-FR": "Très nombreux lots",
-              "da-DK": "Meget mange partier",
-              "cs-CZ": "Velmi mnoho šarží",
-              "ar-EG": "دفعات كثيرة جدًا",
-              "zh-CN": "批次过多",
-              "zh-TW": "批次過多"
             }
           },
           {
@@ -12128,7 +12063,6 @@
             "pack_size",
             "on_hand",
             "batches_here",
-            "many_batches",
             "receipt_id"
           ]
         },
@@ -16779,19 +16713,24 @@
       },
       "enabled": true,
       "trigger": {
-        "kind": "record",
-        "event": "updated",
-        "table": "items",
-        "changedColumn": "many_batches",
-        "when": [
-          {
-            "left": {
-              "field": "many_batches"
-            },
-            "op": "is",
-            "right": 1
-          }
-        ]
+        "kind": "schedule",
+        "schedule": {
+          "kind": "daily",
+          "time": "08:00"
+        },
+        "forEach": {
+          "table": "items",
+          "where": [
+            {
+              "left": {
+                "field": "batches_here"
+              },
+              "op": "gt",
+              "right": 799
+            }
+          ],
+          "once": true
+        }
       },
       "graph": {
         "version": 1,
@@ -16800,51 +16739,14 @@
             "id": "t",
             "kind": "trigger",
             "title": {
-              "en-US": "An item reaches 800 batches with stock",
-              "de-DE": "Ein Artikel erreicht 800 Chargen mit Bestand",
-              "fr-FR": "Un article atteint 800 lots en stock",
-              "da-DK": "En vare når 800 partier på lager",
-              "cs-CZ": "Položka dosáhne 800 šarží se zásobou",
-              "ar-EG": "يصل صنف إلى 800 دفعة فيها مخزون",
-              "zh-CN": "物品达到 800 个有库存的批次",
-              "zh-TW": "品項達到 800 個有庫存的批次"
-            }
-          },
-          {
-            "id": "wait",
-            "kind": "wait",
-            "title": {
-              "en-US": "Wait an hour",
-              "de-DE": "Eine Stunde warten",
-              "fr-FR": "Attendre une heure",
-              "da-DK": "Vent en time",
-              "cs-CZ": "Počkat hodinu",
-              "ar-EG": "انتظر ساعة",
-              "zh-CN": "等待一小时",
-              "zh-TW": "等待一小時"
-            },
-            "amount": 60,
-            "unit": "minutes"
-          },
-          {
-            "id": "still",
-            "kind": "condition",
-            "title": {
-              "en-US": "Still so many batches",
-              "de-DE": "Immer noch so viele Chargen",
-              "fr-FR": "Toujours autant de lots",
-              "da-DK": "Stadig så mange partier",
-              "cs-CZ": "Stále tolik šarží",
-              "ar-EG": "ما زالت الدفعات كثيرة",
-              "zh-CN": "批次仍然过多",
-              "zh-TW": "批次仍然過多"
-            },
-            "condition": {
-              "left": {
-                "field": "many_batches"
-              },
-              "op": "is",
-              "right": 1
+              "en-US": "Every morning, for each item with 800 batches or more",
+              "de-DE": "Jeden Morgen, für jeden Artikel mit 800 Chargen oder mehr",
+              "fr-FR": "Chaque matin, pour chaque article de 800 lots ou plus",
+              "da-DK": "Hver morgen, for hver vare med 800 partier eller flere",
+              "cs-CZ": "Každé ráno, u každé položky s 800 a více šaržemi",
+              "ar-EG": "كل صباح، لكل صنف لديه 800 دفعة أو أكثر",
+              "zh-CN": "每天早上，针对每个有 800 个或更多批次的物品",
+              "zh-TW": "每天早上，針對每個有 800 個或更多批次的品項"
             }
           },
           {
