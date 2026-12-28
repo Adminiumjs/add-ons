@@ -254,7 +254,7 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
   await upload('apps', options.app);
   const what = { key: options.app.key, version: options.app.version, connectionId: connection };
   const { plan } = ok(await root.send<{ plan: { checksum: string; installable: boolean } }>('POST', '/api/v1/apps/plan', what));
-  if (!plan.installable) throw new Error(`the app cannot be installed: ${JSON.stringify(plan).slice(0, 3000)}`);
+  if (!plan.installable) throw new Error(`the app cannot be installed: ${JSON.stringify((plan as Row)["problems"] ?? plan).slice(0, 3000)}`);
   const installed = ok(await root.send<{ rules: { skipped: unknown[] }; publicAccess?: { keyId: string } }>('POST', '/api/v1/apps/install', { ...what, planChecksum: plan.checksum, addOns: [{ key: addOn.key, version: addOn.version }], ...(options.customers === true ? { publicAccess: true } : {}) }));
   if (installed.rules.skipped.length > 0) throw new Error(`rules left out: ${JSON.stringify(installed.rules.skipped)}`);
 
