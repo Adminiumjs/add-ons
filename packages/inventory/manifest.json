@@ -12127,6 +12127,8 @@
             "pack_name",
             "pack_size",
             "on_hand",
+            "batches_here",
+            "many_batches",
             "receipt_id"
           ]
         },
