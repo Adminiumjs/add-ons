@@ -613,7 +613,7 @@
   "enteredSaidNo": "并非每一笔付款都会录入：由 {n} 于 {d} 确认。",
   "enteredSince": "一旦有一天进入账簿，新的回答只对今天起售出的内容有效。",
   "askUnknown": "此开关在等待一个本页面还不认识的问题",
-  "askUnknownText": "请更新 {s} 附加组件，问题就会显示在这里。",
+  "askUnknownText": "请更新 {s} 插件，问题就会显示在这里。",
   "proofUnentered": "从未录入的付款",
   "proofUnenteredText": "这些销售的款项没有全部录入，因此按照您的选择，这部分不在账簿中。在应用中录入付款后会自动发送，或者由您手动记入账簿。",
   "cardsTitle": "礼品卡与您的账簿",
