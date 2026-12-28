@@ -11,6 +11,8 @@ if (Number.isFinite(target)) {
   const RealDate = Date;
   let offset = target - RealDate.now();
   const now = () => RealDate.now() + offset;
+  /** How far this clock is ahead, for whoever asks a clock that did not move. */
+  globalThis.contractAhead = () => offset;
   const file = process.env.CONTRACT_CLOCK_FILE;
   process.on('SIGUSR2', () => {
     const [at, turn] = readFileSync(file, 'utf8').trim().split(' ');

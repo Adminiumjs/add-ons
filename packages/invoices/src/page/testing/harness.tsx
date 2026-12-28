@@ -91,9 +91,9 @@ export interface MountResult {
  * Render `element` under the host's route shape: `/add-ons/invoices/$`.
  *
  * `path` is what the host's URL would be, so a test can mount the manager
- * (`documents`) or one document (`documents/inv_1`) exactly as a click would.
+ * (`invoices`) or one document (`invoices/inv_1`) exactly as a click would.
  */
-export function mountPage(element: ReactNode, path = '/add-ons/invoices/documents'): MountResult {
+export function mountPage(element: ReactNode, path = '/add-ons/invoices/invoices'): MountResult {
   const queryClient = createTestQueryClient();
   const rootRoute = createRootRoute();
   const pageRoute = createRoute({

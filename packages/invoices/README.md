@@ -50,6 +50,12 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
 - `invoices/quote@1` — a document (sent, accepted, declined, withdrawn) and its
   lines.
 
+Each invoice shape also says what the books need to know (`books`, Adminium
+0.4.22): which invoices are issued and which are void, their net, tax and rate
+(per line in `@3`), what was paid, how and when, what was given back of it, and
+the credit notes. With an accounting add-on, invoices of an app built on a shape
+can then go to the books, once somebody switches that on. Nothing goes by itself.
+
 On a table built on a shape, Adminium keeps the rules the shape declares: the
 numbers run without gaps per series (`INV-`, `REC-`, and the quote series), each
 line's amount, the tax and the total are worked out in the currency's own

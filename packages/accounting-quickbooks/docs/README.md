@@ -1,5 +1,8 @@
 # Your sales in QuickBooks Online
 
+> **Not released yet, and unproven with the real service.** This guide is written ahead: you
+> cannot install the add-on yet.
+
 You keep your books in QuickBooks Online. This sends what your apps sold there, by
 itself, each document once. You find it in the menu under **Accounting**.
 

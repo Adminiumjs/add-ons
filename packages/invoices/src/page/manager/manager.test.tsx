@@ -181,7 +181,7 @@ function stubFetch(fixture: Fixture) {
  * not about a hundred string edits; the assertions below that name an address
  * were changed, because those are about where a click actually goes.
  */
-const HOST_PATH = '/add-ons/invoices/documents';
+const HOST_PATH = '/add-ons/invoices/invoices';
 
 async function renderPage(fixture: Fixture = {}, path = '/invoices') {
   vi.stubGlobal('WebSocket', FakeWebSocket);

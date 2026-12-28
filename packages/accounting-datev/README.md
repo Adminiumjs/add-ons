@@ -9,7 +9,7 @@ pass them on. Nothing leaves your server by itself.
 > tax adviser has read one into their own DATEV yet. Give yours
 > **one month first**, and ask them to look at it before you go on.
 
-The guide: [English](docs/README.md) · [Deutsch](docs/de-DE/README.md)
+The guide: [English](docs/README.md) · [Deutsch](docs/de-DE/README.md) · [Français](docs/fr-FR/README.md) · [Čeština](docs/cs-CZ/README.md) · [Dansk](docs/da-DK/README.md) · [العربية](docs/ar-EG/README.md) · [简体中文](docs/zh-CN/README.md) · [繁體中文](docs/zh-TW/README.md)
 
 ## What it needs
 

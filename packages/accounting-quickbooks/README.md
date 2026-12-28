@@ -4,9 +4,9 @@ Sends what your apps sold to your own QuickBooks Online: each day's takings, you
 invoices, their payments, credit notes and money given back. Each once. Nothing goes
 until you turn it on.
 
-> **Not yet proved with QuickBooks itself.** So far it was tried against a stand-in
-> written from the pages Intuit publishes. It is not released before the real
-> service has answered.
+> **Not released yet, and unproven with the real service.** So far it was tried only
+> against a stand-in written from the pages Intuit publishes. It is in no release of these
+> add-ons, and comes out once QuickBooks itself has answered.
 
 The guide: [English](docs/README.md)
 

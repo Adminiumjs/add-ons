@@ -17,6 +17,7 @@ import manifest from '../manifest.json' with { type: 'json' };
 import { COMPANY_MARKS, INERT_ORIGINS, NEVER_IN_A_BROWSER } from './add-on-facts.ts';
 import { register } from './index.ts';
 import { kinds } from './kinds.ts';
+import { documentPath, managerPath } from './page/routes.ts';
 import { DEFAULT_SETTING_VALUES } from './settings.ts';
 import { OUTPUT } from '../vite.config.ts';
 
@@ -63,6 +64,40 @@ describe('the manifest', () => {
       .fills.map((fill) => `${fill.slot}@${String(fill.order)}`)
       .sort();
     expect(filled).toEqual(declared);
+  });
+
+  it('has its page under its own key, where `routes.ts` sends the browser', () => {
+    // From its floor on Adminium opens a page by a permission that names its ref alone, so a ref begins with the add-on's key.
+    expect(manifest.addOn.pages.map((page) => page.ref)).toEqual(['invoices']);
+    expect(managerPath()).toBe(`/add-ons/${manifest.key}/${manifest.addOn.pages[0]!.ref}`);
+    expect(documentPath('inv_1')).toBe('/add-ons/invoices/invoices/inv_1');
+  });
+
+  it('tells the books of each invoice shape what is a sale, a payment and a credit note, by columns it has', () => {
+    type Books = { document: Record<string, unknown>; payments: Record<string, unknown>; credits?: Record<string, unknown> };
+    const told = manifest.addOn.shapes.map((shape) => ({
+      shape: `${shape.name}@${String(shape.version)}`,
+      books: (shape as unknown as { books?: Books }).books,
+      parts: shape.parts as unknown as Record<string, { columns: { ref: string; enum?: string[] }[] }>,
+    }));
+    // A quote is no sale.
+    expect(told.filter((one) => one.books !== undefined).map((one) => one.shape)).toEqual(['invoice@1', 'invoice@2', 'invoice@3']);
+    for (const { shape, books, parts } of told) {
+      if (books === undefined) continue;
+      const has = (part: string, column: unknown) => expect(parts[part]!.columns.map((one) => one.ref), `${shape} ${part}`).toContain(column);
+      const { when, void: withdrawn, lines, ...figures } = books.document as { when: { column: string; in: string[] }; void: { column: string; in: string[] }; lines?: Record<string, string> };
+      for (const column of Object.values(figures)) has('document', column);
+      for (const mark of [when, withdrawn]) {
+        has('document', mark.column);
+        expect(parts['document']!.columns.find((one) => one.ref === mark.column)!.enum).toEqual(expect.arrayContaining(mark.in));
+      }
+      if (lines !== undefined) for (const [word, column] of Object.entries(lines)) if (word !== 'part') has(lines['part']!, column);
+      for (const [word, column] of Object.entries(books.payments)) if (word !== 'part') for (const one of [column].flat()) has('payments', one);
+      for (const [word, column] of Object.entries(books.credits ?? {})) if (word !== 'part') has('credits', column);
+      // What was given back of a payment is told wherever the shape keeps it, and a credit note where there are any.
+      expect('less' in books.payments, shape).toBe(parts['payments']!.columns.some((one) => one.ref === 'refunded_amount'));
+      expect(books.credits !== undefined, shape).toBe(parts['credits'] !== undefined);
+    }
   });
 
   it('needs nothing to connect to, so it ships no demo transport', () => {
