@@ -50,7 +50,7 @@ export interface Beside {
   tried: number;
   undated: number;
 }
-export type Headline = 'stopped' | 'needs' | 'look' | 'moving' | 'off' | 'nothing-yet' | 'all-sent' | 'nothing-waits';
+export type Headline = 'stopped' | 'needs' | 'look' | 'moving' | 'no-app' | 'off' | 'nothing-yet' | 'all-sent' | 'nothing-waits';
 
 /**
  * The one sentence on top. "All sent" is said only where every list that can
@@ -62,6 +62,7 @@ export function headlineOf(company: Pick<Company, 'hold' | 'counts' | 'rules' | 
   const { counts, rules } = company;
   if (company.hold !== null) return 'stopped';
   if (counts['needs-you'] > 0) return 'needs';
+  if (rules.length === 0 && counts.waiting === 0 && counts['on-its-way'] === 0 && counts.sent === 0) return 'no-app';
   if (rules.every((one) => one.gear === 'off') && counts.waiting === 0 && counts['on-its-way'] === 0 && counts.sent === 0) return 'off';
   const asked = rules.some((one) => one.gear !== 'off' && one.waits.length > 0);
   if (counts.waiting > 0 || counts.changed > 0 || open > 0 || asked || (beside !== undefined && beside.differ + beside.tried + beside.undated > 0)) return 'look';

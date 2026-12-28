@@ -9,6 +9,12 @@ Steuerbüro eine.** Das Programm prüft die Form einer Datei, nicht ob Ihre Kont
 und Ihre Steuer stimmen. Geben Sie Ihrem Steuerbüro zuerst
 einen Monat und bitten Sie es, ihn anzusehen, bevor Sie weitermachen.
 
+**Heute die Rechnungen, die Tageseinnahmen später.** In den Dateien stehen heute die Rechnungen
+einer App, die sie mit dem Add-on Invoices & Receipts führt, mit ihren Gutschriften und
+Zahlungen. Die Tageseinnahmen der Apps folgen mit deren Updates. Was hier über Einnahmen,
+Anzahlungen, Gutscheine und Trinkgeld steht, gilt ab dann. Geben Sie Ihre Einnahmen bis dahin
+weiter wie bisher.
+
 Sie finden alles im Menü unter **Buchhaltung**. Diese Anleitung gibt es auch
 [auf Englisch](../README.md).
 
@@ -84,7 +90,7 @@ Tragen Sie es von Hand ein, oder geben Sie es Ihrem Steuerbüro:
   hat einen eigenen Schalter. Er braucht Adminium 0.4.23 und eine Version von „Angebote“,
   die ihn kennt. Sehen Sie den Schalter nicht, sind diese Gutscheine **nicht in den
   Dateien**: Geben Sie sie Ihrem Steuerbüro von Hand. Gutscheine, die in einer App
-  verkauft werden, etwa an der Kasse, sind darin.
+  verkauft werden, kommen mit den Einnahmen dieser App.
 - **Nicht eingetragene Zahlungen**: Manche Apps fragen, ob Sie jede Zahlung eintragen.
   Sagen Sie nein, steht ein Verkauf nur so weit in den Dateien, wie seine Zahlungen
   eingetragen sind. Der Rest steht unter *Vergleichen*.

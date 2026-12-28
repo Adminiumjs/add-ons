@@ -305,6 +305,31 @@ describe('matching', () => {
 });
 
 describe('switches', () => {
+  const invoices = { rule: 'invoices', words: { key: 'invoices', app: null }, gear: 'off', sinceDay: null, waits: [], open: [] };
+  const corrections = { ...invoices, rule: 'corrections', words: { key: 'corrections', app: null } };
+  it('says that daily takings follow, where only invoices can go', async () => {
+    open('switches', [], {}, withCompany({}, { rules: [invoices, corrections], questions: [] }));
+    expect(await screen.findByText('Daily takings are not here yet')).toBeTruthy();
+    expect(screen.getByText(/follow with the updates of your apps/)).toBeTruthy();
+    expect(screen.getByRole('switch')).toBeTruthy();
+  });
+  it('says nothing of it once an app gives its days', async () => {
+    open('switches');
+    expect(await screen.findByText('Invoices')).toBeTruthy();
+    expect(screen.queryByText('Daily takings are not here yet')).toBeNull();
+  });
+  it('has no empty box where no app has anything, here and on the first page', async () => {
+    const none = withCompany({}, { rules: [], questions: [], counts: { ...QUIET, sent: 0 } });
+    open('switches', [], {}, none);
+    expect(await screen.findByText('None of your apps has anything for the books')).toBeTruthy();
+    expect(screen.queryByText('Daily takings are not here yet')).toBeNull();
+    expect([...document.querySelectorAll('.bc-card')].filter((one) => one.textContent === '')).toEqual([]);
+    cleanup();
+    open('start', [], {}, none);
+    expect(await screen.findByText('None of your apps has anything for the books')).toBeTruthy();
+    expect([...document.querySelectorAll('.bc-card')].filter((one) => one.textContent === '')).toEqual([]);
+    expect(screen.queryByText('To the switches')).toBeNull();
+  });
   it('asks for the tax rates before a shop is switched on', async () => {
     const sample = open('switches');
     const shop = within(await screen.findByRole('radiogroup', { name: 'Takings of Online Shop' }));

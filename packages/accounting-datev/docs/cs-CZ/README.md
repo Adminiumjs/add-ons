@@ -7,6 +7,11 @@ co vaše aplikace prodaly, stanou soubory, které DATEV umí načíst. Stáhnete
 se dívá na tvar souboru, ne na to, jestli máte správné účty a daň. Dejte svému poradci
 nejdřív jeden měsíc a požádejte ho, ať si ho projde, než budete pokračovat.
 
+**Dnes faktury, denní tržby později.** V souborech jsou dnes faktury z aplikace, která je vede
+s doplňkem Invoices & Receipts, s dobropisy a platbami. Denní tržby aplikací přijdou s jejich
+aktualizacemi. Co tento návod říká o tržbách, zálohách, dárkových poukazech a spropitném,
+platí až od té doby. Zatím předávejte tržby tak jako dosud.
+
 Najdete to v nabídce pod **Účetnictví**. Tento návod je také
 [v angličtině](../README.md) a [v němčině](../de-DE/README.md).
 
@@ -74,8 +79,8 @@ dejte poradci:
 - **Dárkové poukazy**: prodaný poukaz jsou peníze, které dlužíte. Prodejem se stane, až když
   se použije. Co se prodá, dobije, opraví nebo ukončí na samotné stránce Nabídky, má vlastní
   přepínač. Potřebuje Adminium 0.4.23 a verzi Nabídek, která ho zná. Pokud přepínač nevidíte,
-  tyto poukazy **v souborech nejsou**: dejte je poradci ručně. Poukazy prodané v aplikaci,
-  třeba na pokladně nebo v obchodě, v nich jsou.
+  tyto poukazy **v souborech nejsou**: dejte je poradci ručně. Poukazy prodané v aplikaci
+  přijdou s tržbami této aplikace.
 - **Nikdy nezadané platby**: některé aplikace se ptají, jestli zadáváte každou platbu. Když
   řeknete ne, je prodej v souborech jen do výše zadaných plateb. Zbytek najdete pod
   *Porovnat*.

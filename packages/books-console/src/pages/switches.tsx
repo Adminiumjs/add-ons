@@ -61,6 +61,8 @@ function Switches({ service, company, me }: OpenView): ReactNode {
   const reply = (question: Question, said: string): void => void act(question.question, () => doors.answer(company.id, question.question, said, question.about));
   const asks = asking === null ? undefined : ASKS[kindOf(asking.question.question)];
   const main = company.rules.filter((one) => one.words.key !== 'corrections');
+  /** Invoices go, and no app here gives its days yet: said, so nobody looks for a switch that is not there. */
+  const later = main.length > 0 && !main.some((one) => one.words.key === 'days');
   return (
     <Page title={t('mayGo')} sub={`${service.name} · ${company.name}`}>
       <ReadOnly me={me} />
@@ -110,7 +112,8 @@ function Switches({ service, company, me }: OpenView): ReactNode {
           })}
         </section>
       )}
-      <section className="bc-card bc-flat">
+      {later ? <Alert tone="info" title={t('takingsLater')} body={t('takingsLaterText')} /> : null}
+      {corrections === undefined && deposit === undefined && ends === undefined ? null : <section className="bc-card bc-flat">
         {corrections === undefined ? null : (
           <Plain title={t('ruleCorrections')} text={t('correctionsText')}>
             <Switch aria-label={t('ruleCorrections')} checked={corrections.gear !== 'off'} disabled={!may || busy !== null} onCheckedChange={(on) => turn(corrections, on ? 'self' : 'off')} />
@@ -126,7 +129,7 @@ function Switches({ service, company, me }: OpenView): ReactNode {
             <Select aria-label={t('dayEnds')} value={ends.answer ?? '0'} disabled={!may || busy !== null} options={ends.options.map((one) => ({ value: one, label: `0${one}:00` }))} onChange={(event) => reply(ends, event.target.value)} />
           </Plain>
         )}
-      </section>
+      </section>}
       <span role="status" className="bc-hidden">{busy === null ? '' : t('saving')}</span>
       {asking === null || asks === undefined ? null : (
         <Ask

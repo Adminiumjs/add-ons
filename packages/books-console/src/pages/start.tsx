@@ -153,6 +153,9 @@ function Standing(view: OpenView): ReactNode {
         return <Big tone="neutral" icon="send" title={t('onTheWay', { n: counts['on-its-way'] })} text={t('onTheWayText', { s: service.name })} />;
       case 'off':
         return <Big tone="accent" icon="sliders-horizontal" title={t('allOff')} text={t('allOffText')} action={<Button variant="primary" onClick={() => go(unmatched ? 'matching' : 'switches')}>{unmatched ? t('toMatching') : t('toSwitches')}</Button>} />;
+      case 'no-app':
+        // Nothing to switch on, so nothing to press either.
+        return <Big tone="neutral" icon="clock" title={t('noRules')} text={t('noRulesText')} />;
       case 'nothing-yet':
         return <Big tone="neutral" icon="clock" title={t('nothingYet')} text={t('nothingYetText')} />;
       case 'all-sent':
@@ -201,7 +204,7 @@ function Standing(view: OpenView): ReactNode {
         <Stat label={t('listOut')} value={counts['left-out']} hint={t('statOutText')} onOpen={() => go('documents', 'in', 'left-out')} />
       </div>
       {comparedAt === null || (beside !== undefined && beside.differ + beside.tried + beside.undated > 0) ? null : <p className="bc-mut bc-small">{comparedAt}: {compared?.say} <button type="button" className="bc-link" onClick={() => go('documents', 'compare', month)}>{t('compare')}</button></p>}
-      <section className="bc-card bc-flat" aria-label={t('switches')}>
+      {company.rules.length === 0 ? null : <section className="bc-card bc-flat" aria-label={t('switches')}>
         <ul>
           {company.rules.filter((one) => one.words.key !== 'corrections').map((rule) => {
             const look = ruleLook(rule);
@@ -214,7 +217,7 @@ function Standing(view: OpenView): ReactNode {
             );
           })}
         </ul>
-      </section>
+      </section>}
       <ReadOnly me={me} />
     </Page>
   );

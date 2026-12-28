@@ -7,6 +7,11 @@ solgt, til filer, som DATEV kan læse. Du henter dem og giver dem videre.
 Programmet ser på filens form, ikke på, om dine konti og din moms er rigtige. Giv først din
 revisor én måned, og bed dem se på den, før du går videre.
 
+**Fakturaer i dag, daglig omsætning senere.** I dag rummer filerne fakturaerne fra en app, der
+fører dem med tilføjelsen Invoices & Receipts, med kreditnotaer og betalinger. Appenes daglige
+omsætning følger med deres opdateringer. Det, vejledningen siger om omsætning, forudbetaling,
+gavekort og drikkepenge, gælder fra da af. Giv indtil da din omsætning videre, som du gør nu.
+
 Du finder det i menuen under **Regnskab**. Vejledningen findes også
 [på engelsk](../README.md) og [på tysk](../de-DE/README.md).
 
@@ -74,7 +79,7 @@ eller giv det til din revisor:
   Det, der sælges, fyldes op, rettes eller afsluttes på selve siden Tilbud, har sin egen
   kontakt. Den kræver Adminium 0.4.23 og en version af Tilbud, der kender den. Kan du ikke se
   kontakten, er de gavekort **ikke i filerne**: Giv dem til din revisor i hånden. Gavekort
-  solgt i en app, for eksempel kassen eller en butik, er med.
+  solgt i en app kommer med den apps omsætning.
 - **Betalinger, der aldrig blev indtastet**: nogle apps spørger, om du indtaster hver
   betaling. Siger du nej, er et salg kun med i filerne, så langt dets betalinger er indtastet.
   Resten står under *Sammenlign*.
