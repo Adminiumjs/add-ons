@@ -3,7 +3,7 @@
  * than Xero allows an app; every failure comes back as a word of the contract.
  */
 import type { Answer, ProviderInput } from './contract.ts';
-import { failure, refuse, refused, sentencesOf } from './refusal.ts';
+import { STOPPED, failure, refuse, refused, sentencesOf } from './refusal.ts';
 import { API, TENANT, isGuid, isJson, organisationOf, rowsOf, type Json, type Organisation } from './wire.ts';
 
 /** Xero answers no more than five calls of one app at a time. */
@@ -94,7 +94,11 @@ export function createClient({ http, signal }: Pick<ProviderInput, 'http' | 'sig
       const said = await bodyOf(response);
       return { sentences: refused(said) ? [] : sentencesOf(said.body) };
     }
-    if (!response.ok) return failure(response);
+    if (!response.ok) {
+      const said = await failure(response);
+      // Where another call goes through, it is a text in this document that is stopped, today and tomorrow.
+      return said === STOPPED && !refused(await organisation(tenant)) ? refuse('REFUSED') : said;
+    }
     const said = await bodyOf(response);
     if (refused(said)) return said;
     const row = isJson(said.body) ? rowsOf(said.body[name])?.[0] : undefined;

@@ -9,6 +9,13 @@ import { isJson, rowsOf, textOf, type Json } from './wire.ts';
 export const refuse = (accountingError: Refused['accountingError'], more: Omit<Refused, 'accountingError'> = {}): Refused => ({ accountingError, ...more });
 export const refused = (value: unknown): value is Refused => typeof value === 'object' && value !== null && 'accountingError' in value;
 
+/**
+ * A page of the firewall before Xero, instead of an answer of Xero: it stops
+ * some texts, such as a customer called "../../x" or "<b>". It says nothing
+ * about a permission, and Xero never saw the call.
+ */
+export const STOPPED: Refused = refuse('UNAVAILABLE');
+
 const DAY_MS = 86_400_000;
 /** Xero says how many seconds to wait: until the next minute, or until tomorrow. */
 function waitOf(response: Response): number | undefined {
@@ -26,7 +33,8 @@ export async function failure(response: Response): Promise<Refused> {
   if (status === 401) return refuse(/insufficient_scope/i.test(response.headers.get('www-authenticate') ?? '') ? 'PERMISSION_MISSING' : 'UNAUTHORIZED');
   if (status === 403) {
     const said: unknown = await response.json().catch(() => null);
-    return refuse(isJson(said) && textOf(said['Detail'] ?? said['detail']) === 'AuthenticationUnsuccessful' ? 'COMPANY_MISSING' : 'PERMISSION_MISSING');
+    if (!isJson(said)) return STOPPED;
+    return refuse(textOf(said['Detail'] ?? said['detail']) === 'AuthenticationUnsuccessful' ? 'COMPANY_MISSING' : 'PERMISSION_MISSING');
   }
   return refuse(status >= 500 || status === 408 ? 'UNAVAILABLE' : 'REFUSED');
 }
@@ -40,8 +48,10 @@ export function sentencesOf(body: unknown): string[] {
   return [...(rowsOf(body['Elements']) ?? []).flatMap(inside), ...(own === null ? [] : [own])];
 }
 
-export type Meaning = 'number' | 'closed' | 'tax' | 'account' | 'currency' | 'party' | 'target' | 'limit' | null;
+export type Meaning = 'key' | 'number' | 'closed' | 'tax' | 'account' | 'currency' | 'party' | 'target' | 'limit' | null;
 const MEANINGS: readonly (readonly [RegExp, Exclude<Meaning, null>])[] = [
+  // "Idempotency Key: … is used with a different request."
+  [/idempotency key/i, 'key'],
   // "You have reached the limit of invoices you can approve": the smallest subscription, as other programs' help pages quote it.
   [/reached (?:the|your) .*limit/i, 'limit'],
   [/must be unique|number .*already (?:been used|exists|in use)/i, 'number'],

@@ -73,6 +73,7 @@ describe('a refusal', () => {
     ['a permission not given', () => new Response('', { status: 401, headers: { 'www-authenticate': 'Bearer error="insufficient_scope"' } }), { accountingError: 'PERMISSION_MISSING' }],
     ['an organisation taken away', () => Response.json({ Detail: 'AuthenticationUnsuccessful' }, { status: 403 }), { accountingError: 'COMPANY_MISSING' }],
     ['a user without the right', () => Response.json({ Detail: 'Somebody Else may not do this' }, { status: 403 }), { accountingError: 'PERMISSION_MISSING' }],
+    ['the firewall before Xero', () => new Response('<HTML><TITLE>Access Denied</TITLE></HTML>', { status: 403, headers: { 'content-type': 'text/html' } }), { accountingError: 'UNAVAILABLE' }],
     ['a page instead of an answer', () => new Response('<html>'), { accountingError: 'UNAVAILABLE' }],
     ['an answer without the list', () => Response.json({ Status: 'OK' }), { accountingError: 'UNAVAILABLE' }],
     ['no answer', () => Promise.reject(new Error('gone')), { accountingError: 'UNAVAILABLE' }],

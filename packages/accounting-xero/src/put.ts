@@ -72,11 +72,11 @@ export async function put(client: Client, { company, mark, repeatKey, document }
 
   switch (document.kind) {
     case 'invoice': {
-      const contact = await contactFor(client, company, document.party);
+      const contact = await contactFor(client, company, document.party, key);
       return refused(contact) ? contact : invoice(contact.contact, referenceOf(mark, 'invoice'), sold((one) => one.text));
     }
     case 'takings': {
-      const contact = await contactFor(client, company, null);
+      const contact = await contactFor(client, company, null, key);
       if (refused(contact)) return contact;
       // A line that was sold may not begin like one that says how it was paid.
       const said = (text: string) => (text.startsWith(RECEIVED.trim()) ? `· ${text}` : text);
@@ -94,7 +94,7 @@ export async function put(client: Client, { company, mark, repeatKey, document }
         [contact, about, due] = [id, textOf(target.row['InvoiceNumber']) ?? '', minorOf(target.row['AmountDue'], decimals) ?? 0];
       }
       if (contact === null) {
-        const made = await contactFor(client, company, document.party);
+        const made = await contactFor(client, company, document.party, key);
         if (refused(made)) return made;
         contact = made.contact;
       }

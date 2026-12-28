@@ -137,10 +137,10 @@ export class FakeBooks {
   void(invoice: string): void {
     this.end(invoice, 'VOIDED');
   }
-  /** Xero voids an approved invoice nothing was paid on, and deletes a draft. */
+  /** Xero voids an approved invoice nothing was paid on, a day that comes to zero too, and deletes a draft. */
   end(invoice: string, status: unknown): Row {
     const row = this.invoices.find((one) => one['InvoiceID'] === invoice);
-    if (row === undefined || row['Status'] !== (status === 'VOIDED' ? 'AUTHORISED' : 'DRAFT') || row['AmountDue'] !== row['Total']) return turn('Invoice not of valid status for modification');
+    if (row === undefined || (row['Status'] !== (status === 'VOIDED' ? 'AUTHORISED' : 'DRAFT') && !(status === 'VOIDED' && row['Status'] === 'PAID' && row['Total'] === 0)) || row['AmountDue'] !== row['Total']) return turn('Invoice not of valid status for modification');
     row['Status'] = status;
     row['AmountDue'] = 0;
     this.touch(row);

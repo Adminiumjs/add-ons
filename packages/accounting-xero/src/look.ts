@@ -1,10 +1,10 @@
 /** LOOKING: by number, by id, and by when it was made. A look that could not be finished is an error, never a short answer. */
-import type { Client } from './client.ts';
+import type { Client, List } from './client.ts';
 import type { Answer, DocumentKind, Held } from './contract.ts';
 import { heldCredit, heldInvoice, heldPayment, kindOfPayment } from './held.ts';
 import { goesAsNumber } from './put.ts';
 import { kindOfInvoice, paymentSaidBy, saidBy } from './reference.ts';
-import { refuse, refused } from './refusal.ts';
+import { STOPPED, refuse, refused } from './refusal.ts';
 import { isGuid, textOf, type Json } from './wire.ts';
 
 const MARKED_MAX = 500;
@@ -12,6 +12,22 @@ type Rows = Answer<{ rows: Json[] }>;
 const either = (said: readonly string[]): string => said.join(' OR ');
 const sales = (row: Json): boolean => row['Type'] === 'ACCREC';
 const credits = (row: Json): boolean => row['Type'] === 'ACCRECCREDIT';
+
+/** How a number begins, up to the first sign a firewall could stumble over. */
+const plainStart = (number: string): string => /^[A-Za-z0-9._-]*/.exec(number)![0];
+/** The short look; and where the firewall before Xero stops it, a wider one by how the numbers begin. What comes too much is left out by the caller. */
+async function wide(client: Client, name: List, company: string, query: Record<string, string>, numbers: readonly string[], begins: (start: string) => string): Promise<Rows> {
+  const said = await client.all(name, company, query);
+  if (said !== STOPPED) return said;
+  const rows = new Map<unknown, Json>();
+  for (const start of new Set(numbers.map(plainStart))) {
+    // Nothing plain to ask for: it was not looked for, and that is said.
+    const more = start === '' ? STOPPED : await client.all(name, company, { where: begins(start) });
+    if (refused(more)) return more;
+    for (const row of more.rows) rows.set(row['InvoiceID'] ?? row['CreditNoteID'] ?? row['PaymentID'], row);
+  }
+  return { rows: [...rows.values()] };
+}
 
 /** Every one of them read, or no answer. */
 function heldAll(rows: readonly Json[], held: (row: Json) => Held | null): Answer<{ documents: Held[] }> {
@@ -41,8 +57,9 @@ export async function find(client: Client, company: string, kind: DocumentKind, 
     const [plain, comma] = [numbers.filter((one) => !one.includes(',')), numbers.filter((one) => one.includes(','))];
     const rows: Json[] = [];
     const looks: Rows[] = [];
-    if (plain.length > 0) looks.push(await client.all('Invoices', company, { InvoiceNumbers: plain.join(',') }));
-    if (comma.length > 0) looks.push(await client.all('Invoices', company, { where: `Type=="ACCREC" AND (${either(comma.map((one) => `InvoiceNumber=="${one}"`))})` }));
+    const byNumber = (start: string) => `Type=="ACCREC" AND InvoiceNumber.StartsWith("${start}")`;
+    if (plain.length > 0) looks.push(await wide(client, 'Invoices', company, { InvoiceNumbers: plain.join(',') }, plain, byNumber));
+    if (comma.length > 0) looks.push(await wide(client, 'Invoices', company, { where: `Type=="ACCREC" AND (${either(comma.map((one) => `InvoiceNumber=="${one}"`))})` }, comma, byNumber));
     for (const said of looks) {
       if (refused(said)) return said;
       rows.push(...said.rows.filter((row) => sales(row) && wanted.has(textOf(row['InvoiceNumber']) ?? '') && kindOfInvoice(textOf(row['Reference'])) === kind));
@@ -50,11 +67,11 @@ export async function find(client: Client, company: string, kind: DocumentKind, 
     return heldAll(rows, heldInvoice);
   };
   const notes = async () => {
-    const said = await client.all('CreditNotes', company, { where: `Type=="ACCRECCREDIT" AND (${either(numbers.map((one) => `CreditNoteNumber=="${one}"`))})` });
+    const said = await wide(client, 'CreditNotes', company, { where: `Type=="ACCRECCREDIT" AND (${either(numbers.map((one) => `CreditNoteNumber=="${one}"`))})` }, numbers, (start) => `Type=="ACCRECCREDIT" AND CreditNoteNumber.StartsWith("${start}")`);
     return refused(said) ? said : heldAll(said.rows.filter((row) => credits(row) && wanted.has(textOf(row['CreditNoteNumber']) ?? '')), heldCredit);
   };
   const payments = async () => {
-    const said = await client.all('Payments', company, { where: either(numbers.map((one) => `Reference.StartsWith("${one} ")`)) });
+    const said = await wide(client, 'Payments', company, { where: either(numbers.map((one) => `Reference.StartsWith("${one} ")`)) }, numbers, (start) => `Reference.StartsWith("${start}")`);
     return refused(said) ? said : heldAll(said.rows.filter((row) => kindOfPayment(row) === kind && wanted.has(paymentSaidBy(textOf(row['Reference']))?.number ?? '')), (row) => heldPayment(row, base));
   };
   if (numbers.length === 0) {

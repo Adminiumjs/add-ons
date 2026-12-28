@@ -1,7 +1,7 @@
 # Ihre Verkäufe in Xero
 
-> **Noch nicht veröffentlicht und mit dem echten Dienst nicht erprobt.** Diese Anleitung ist
-> vorab geschrieben: Installieren lässt sich das Add-on noch nicht.
+> **Noch nicht veröffentlicht.** Diese Anleitung ist vorab geschrieben: Installieren lässt
+> sich das Add-on noch nicht.
 
 Sie führen Ihre Bücher in Xero. Hier geht von selbst dorthin, was Ihre Apps verkauft
 haben, jeder Beleg einmal. Sie finden alles im Menü unter **Buchhaltung**. Diese
@@ -67,12 +67,15 @@ die Zuordnung einmal von Ihrer Buchhaltung ansehen.
   verkauft werden, gehen mit dieser App.
 - **Ein abgeschlossener Monat** bleibt abgeschlossen. Was hineingehört, wartet hier und
   fragt Sie nach dem Tag.
-- **Ein gesendeter Tag** lässt sich in Xero nicht stornieren, weil er null ergibt. Ändert
-  sich ein Verkauf dieses Tages, geht der Unterschied als zweiter Eintrag.
+- **Ein gesendeter Tag** wird von hier nie geändert. Ändert sich ein Verkauf dieses Tages,
+  geht der Unterschied als zweiter Eintrag. Bitte stornieren Sie in Xero keinen Tag: Seine
+  Nummer bleibt dort vergeben, der Tag lässt sich also nicht noch einmal senden.
 - **Erinnerungen.** Erinnert Xero Ihre Kunden von selbst, gilt das auch für Rechnungen
   von hier. Sehen Sie dort unter *Invoice reminders* nach.
 - **Nummern.** Xero nimmt nur einfache Buchstaben, Ziffern und Zeichen. Eine Rechnung mit
   `Ä` oder Anführungszeichen in der Nummer bleibt hier und sagt es.
+- **Text, der wie Programmcode aussieht**, etwa ein Kunde namens `<script>`, wird vor Xero
+  aufgehalten. Auch diese Rechnung bleibt hier.
 - **Mindestens alle 60 Tage** muss es mit Xero sprechen, sonst melden Sie sich neu an. Mit
   eingeschalteten Schaltern geschieht das von selbst.
 - **Zum Beenden** trennen Sie die Verbindung hier. Damit endet auch der Zugriff bei Xero.

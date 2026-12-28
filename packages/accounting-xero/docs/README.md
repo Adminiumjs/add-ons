@@ -1,7 +1,6 @@
 # Your sales in Xero
 
-> **Not released yet, and unproven with the real service.** This guide is written ahead: you
-> cannot install the add-on yet.
+> **Not released yet.** This guide is written ahead: you cannot install the add-on yet.
 
 You keep your books in Xero. This sends what your apps sold there, by itself, each
 document once. You find it in the menu under **Accounting**. This guide is also
@@ -65,12 +64,15 @@ to look at the matching once.
   enter them by hand. Cards sold in an app go with that app.
 - **A closed month** stays closed. What belongs in one waits here and asks you which
   day it should have.
-- **A day once sent** cannot be voided in Xero, because it comes to zero. If a sale
-  of that day changes, the difference goes as a second entry.
+- **A day once sent** is never changed from here. If a sale of that day changes, the
+  difference goes as a second entry. Please don't void a day in Xero: its number stays
+  used there, so the day cannot be sent a second time.
 - **Reminders.** If Xero reminds your customers by itself, it does so for invoices
   sent from here too. Look at *Invoice reminders* there.
 - **Numbers.** Xero takes only plain letters, digits and signs. An invoice whose
   number holds an `Ä` or a quote mark stays here and says so.
+- **Text that looks like computer code**, such as a customer called `<script>`, is stopped
+  before it reaches Xero. That invoice stays here too.
 - **Every 60 days at least** it has to talk to Xero, or you sign in again. With the
   switches on it does so by itself.
 - **To end it**, disconnect it here. That ends the access at Xero too. If Xero does not

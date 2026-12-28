@@ -13,6 +13,8 @@ const live = (row: Json): boolean => (textOf(row['Status'], 20) ?? 'ACTIVE') ===
 
 export async function why(client: Client, tenant: string, document: BooksDocument, sentences: readonly string[]): Promise<Refused> {
   const meaning = meaningOf(sentences);
+  // The first try may have gone through: to be looked for, and Xero keeps a key for hours.
+  if (meaning === 'key') return refuse('UNAVAILABLE');
   if (meaning === 'number') return refuse('NUMBER_TAKEN');
   if (meaning === 'closed') return refuse('CLOSED');
   if (meaning === 'limit') return refuse('PLAN_LIMIT');
