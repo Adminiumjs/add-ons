@@ -54,12 +54,14 @@ const REASONS = {
   'tax-small': reason('invoice', 'The settings say that your business charges no VAT, but this invoice does.', 'Laut Einstellungen berechnet Ihr Unternehmen keine Umsatzsteuer, diese Rechnung aber schon.', 'Selon les réglages, votre entreprise ne facture pas de TVA, mais cette facture en contient.', 'Podle nastavení vaše firma DPH neúčtuje, tato faktura ale ano.', 'Ifølge indstillingerne opkræver din virksomhed ikke moms, men det gør denne faktura.', '设置中注明您的企业不收增值税，但此发票计了税。', '設定中註明您的企業不收增值稅，但此發票計了稅。', 'تقول الإعدادات إن نشاطك لا يحتسب ضريبة القيمة المضافة، لكن هذه الفاتورة تحتسبها.'),
   'tax-abroad': reason('invoice', 'An e-invoice cannot say yet why this customer abroad is charged no tax.', 'Eine E-Rechnung kann noch nicht sagen, warum dieser Kunde im Ausland keine Steuer zahlt.', 'Une facture électronique ne peut pas encore dire pourquoi ce client à l’étranger ne paie pas de taxe.', 'Elektronická faktura zatím neumí říct, proč tento zahraniční zákazník daň neplatí.', 'En e-faktura kan endnu ikke sige, hvorfor denne kunde i udlandet ikke betaler afgift.', '电子发票目前还无法说明为何不对该境外客户计税。', '電子發票目前還無法說明為何不對該境外客戶計稅。', 'لا تستطيع الفاتورة الإلكترونية بعد أن تذكر سبب عدم احتساب ضريبة على هذا العميل في الخارج.'),
   negative: reason('invoice', 'The total is below zero. Money given back needs a credit note.', 'Der Gesamtbetrag liegt unter null. Eine Rückzahlung braucht eine Rechnungskorrektur.', 'Le total est inférieur à zéro. Un remboursement demande un avoir.', 'Celková částka je pod nulou. Na vrácené peníze je potřeba dobropis.', 'Totalen er under nul. Penge tilbage kræver en kreditnota.', '总额低于零。退款需要开具贷记单。', '總額低於零。退款需要開立貸記單。', 'الإجمالي أقل من صفر. المبلغ المُعاد يحتاج إلى إشعار دائن.'),
-  'letters-lines': reason('invoice', 'The PDF has no letter for a character in these lines: {named}', 'Für ein Zeichen in diesen Positionen hat das PDF keinen Buchstaben: {named}', 'Le PDF n’a pas de lettre pour un caractère de ces lignes : {named}', 'Pro znak v těchto položkách nemá PDF písmeno: {named}', 'PDF’en har intet bogstav til et tegn på disse linjer: {named}', 'PDF 没有这些行中某个字符的字形：{named}', 'PDF 沒有這些列中某個字元的字形：{named}', 'لا يوجد في ملف PDF شكل لحرف في هذه البنود: {named}'),
-  'letters-customer': reason('customer', 'The PDF has no letter for a character in the customer’s details: {named}', 'Für ein Zeichen in den Angaben zum Kunden hat das PDF keinen Buchstaben: {named}', 'Le PDF n’a pas de lettre pour un caractère des coordonnées du client : {named}', 'Pro znak v údajích zákazníka nemá PDF písmeno: {named}', 'PDF’en har intet bogstav til et tegn i kundens oplysninger: {named}', 'PDF 没有客户资料中某个字符的字形：{named}', 'PDF 沒有客戶資料中某個字元的字形：{named}', 'لا يوجد في ملف PDF شكل لحرف في بيانات العميل: {named}'),
-  'letters-settings': reason('settings', 'The PDF has no letter for a character in your invoice settings: {named}', 'Für ein Zeichen in Ihren Rechnungseinstellungen hat das PDF keinen Buchstaben: {named}', 'Le PDF n’a pas de lettre pour un caractère de vos réglages de facture : {named}', 'Pro znak v nastavení vašich faktur nemá PDF písmeno: {named}', 'PDF’en har intet bogstav til et tegn i dine fakturaindstillinger: {named}', 'PDF 没有您发票设置中某个字符的字形：{named}', 'PDF 沒有您發票設定中某個字元的字形：{named}', 'لا يوجد في ملف PDF شكل لحرف في إعدادات فواتيرك: {named}'),
-  letters: reason('invoice', 'The PDF has no letter for a character on the invoice: {named}', 'Für ein Zeichen auf der Rechnung hat das PDF keinen Buchstaben: {named}', 'Le PDF n’a pas de lettre pour un caractère de la facture : {named}', 'Pro znak na faktuře nemá PDF písmeno: {named}', 'PDF’en har intet bogstav til et tegn på fakturaen: {named}', 'PDF 没有发票上某个字符的字形：{named}', 'PDF 沒有發票上某個字元的字形：{named}', 'لا يوجد في ملف PDF شكل لحرف في الفاتورة: {named}'),
+  'letters-lines': reason('invoice', 'The PDF has no letter for a character in these lines: {named}', 'Für ein Zeichen in diesen Positionen hat das PDF keinen Buchstaben: {named}', 'Le PDF n’a pas de lettre pour un caractère de ces lignes : {named}', 'Znak v těchto položkách nemá v PDF písmeno: {named}', 'PDF’en har intet bogstav til et tegn på disse linjer: {named}', 'PDF 没有这些行中某个字符的字形：{named}', 'PDF 沒有這些列中某個字元的字形：{named}', 'لا يوجد في ملف PDF شكل لحرف في هذه البنود: {named}'),
+  'letters-customer': reason('customer', 'The PDF has no letter for a character in the customer’s details: {named}', 'Für ein Zeichen in den Angaben zum Kunden hat das PDF keinen Buchstaben: {named}', 'Le PDF n’a pas de lettre pour un caractère des coordonnées du client : {named}', 'Znak v údajích zákazníka nemá v PDF písmeno: {named}', 'PDF’en har intet bogstav til et tegn i kundens oplysninger: {named}', 'PDF 没有客户资料中某个字符的字形：{named}', 'PDF 沒有客戶資料中某個字元的字形：{named}', 'لا يوجد في ملف PDF شكل لحرف في بيانات العميل: {named}'),
+  'letters-settings': reason('settings', 'The PDF has no letter for a character in your invoice settings: {named}', 'Für ein Zeichen in Ihren Rechnungseinstellungen hat das PDF keinen Buchstaben: {named}', 'Le PDF n’a pas de lettre pour un caractère de vos réglages de facture : {named}', 'Znak v nastavení vašich faktur nemá v PDF písmeno: {named}', 'PDF’en har intet bogstav til et tegn i dine fakturaindstillinger: {named}', 'PDF 没有您发票设置中某个字符的字形：{named}', 'PDF 沒有您發票設定中某個字元的字形：{named}', 'لا يوجد في ملف PDF شكل لحرف في إعدادات فواتيرك: {named}'),
+  letters: reason('invoice', 'The PDF has no letter for a character on the invoice: {named}', 'Für ein Zeichen auf der Rechnung hat das PDF keinen Buchstaben: {named}', 'Le PDF n’a pas de lettre pour un caractère de la facture : {named}', 'Znak na faktuře nemá v PDF písmeno: {named}', 'PDF’en har intet bogstav til et tegn på fakturaen: {named}', 'PDF 没有发票上某个字符的字形：{named}', 'PDF 沒有發票上某個字元的字形：{named}', 'لا يوجد في ملف PDF شكل لحرف في الفاتورة: {named}'),
   // Nothing else is known to stop a draw; were there something, it is said before the invoice goes.
   undrawn: reason('invoice', 'The invoice cannot be drawn as it stands: {named}', 'Die Rechnung lässt sich so nicht erstellen: {named}', 'La facture ne peut pas être créée telle quelle : {named}', 'Fakturu takto nelze vytvořit: {named}', 'Fakturaen kan ikke laves, som den er: {named}', '发票目前无法生成：{named}', '發票目前無法產生：{named}', 'لا يمكن إنشاء الفاتورة بوضعها الحالي: {named}'),
+  // Said last, once the invoice is issued and something on it is there but wrong.
+  'issued-wrong': reason('invoice', 'An issued invoice keeps what it said: put this right, void the invoice and write a new one.', 'Eine ausgestellte Rechnung behält, was auf ihr stand: Berichtigen Sie das, stornieren Sie die Rechnung und schreiben Sie eine neue.', 'Une facture émise garde ce qu’elle disait : corrigez cela, annulez la facture et faites-en une nouvelle.', 'Vystavená faktura si ponechá, co na ní stálo: opravte to, stornujte ji a vystavte novou.', 'En udstedt faktura beholder det, der stod på den: ret det, annullér fakturaen, og skriv en ny.', '已开具的发票会保留当时的内容：请更正后作废此发票，再开一张新的。', '已開立的發票會保留當時的內容：請更正後作廢此發票，再開一張新的。', 'الفاتورة الصادرة تحتفظ بما ورد فيها: صحّح ذلك، ثم ألغِ الفاتورة وأنشئ فاتورة جديدة.'),
 } as const;
 
 export type ReasonCode = keyof typeof REASONS;
@@ -71,6 +73,18 @@ export function reasonOf(code: ReasonCode, named = ''): DocumentReason {
   return { code, about, text: filled };
 }
 
+/**
+ * What was EMPTY when an invoice was issued, and can still be filled in: the
+ * host reads it from the record then. Whatever else holds an issued invoice
+ * back was there and is wrong, and stays as it was.
+ */
+const EMPTY: ReadonlySet<string> = new Set<ReasonCode>([
+  'seller-name', 'seller-street', 'seller-postcode', 'seller-city', 'seller-tax', 'seller-vat-needed',
+  'customer-name', 'customer-street', 'customer-postcode', 'customer-city', 'customer-country', 'customer-vat-needed',
+  'number', 'issued', 'reference', 'service', 'due', 'line-text', 'tax-reason',
+]);
+export const isEmpty = (one: DocumentReason): boolean => EMPTY.has(one.code);
+
 const OPENING = inEight(['No e-invoice yet.', 'Noch keine E-Rechnung.', 'Pas encore de facture électronique.', 'Elektronická faktura zatím není.', 'Endnu ingen e-faktura.', '尚无法生成电子发票。', '尚無法產生電子發票。', 'لا توجد فاتورة إلكترونية بعد.']);
 
 /** The host takes at most so many reasons, and so many letters in one text; more of either, and it would read none. */
@@ -79,8 +93,9 @@ const LONGEST = 3600;
 
 /** Every reason in one text, for a mail that failed or a notice; those that no longer fit come up once the first are mended. */
 export function sayAll(all: readonly DocumentReason[]): LocalizedText {
-  let room = LONGEST;
-  const reasons = all.filter((entry) => (room -= Math.max(...Object.values(entry.text).map((line) => line.length)) + 1) > 0);
+  // The last sentence of an issued invoice is kept room for: it says what to do.
+  let room = LONGEST - 200;
+  const reasons = all.filter((entry) => entry.code === 'issued-wrong' || (room -= Math.max(...Object.values(entry.text).map((line) => line.length)) + 1) > 0);
   return Object.fromEntries(
     Object.keys(OPENING).map((tag) => [tag, [OPENING, ...reasons.map((entry) => entry.text)].map((text) => text[tag as keyof LocalizedText]).join(tag.startsWith('zh') ? '' : ' ')]),
   ) as unknown as LocalizedText;

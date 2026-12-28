@@ -32,7 +32,8 @@ const codesOf = (outcome: DocumentError | readonly RenderedDocument[]): string[]
 const heldFor = async (input: RenderInput): Promise<string[]> => {
   const outcome = await provider.render(input);
   expect(isDocumentError(outcome) && outcome.code).toBe('HELD');
-  return codesOf(outcome);
+  // The closing sentence of an issued invoice has tests of its own.
+  return codesOf(outcome).filter((code) => code !== 'issued-wrong');
 };
 
 describe('which rows have an original', () => {
@@ -292,7 +293,7 @@ describe('languages the PDF has no letters for', () => {
   });
   it('is held back, naming the letters, when a name itself cannot be drawn', async () => {
     const outcome = await provider.render(ask(subject({ customerName: '上海 GmbH' })));
-    expect(codesOf(outcome)).toEqual(['letters-customer']);
+    expect(codesOf(outcome)).toEqual(['letters-customer', 'issued-wrong']);
     expect(isDocumentError(outcome) && outcome.detail).toContain('“上海 GmbH” (上 海)');
   });
 });
@@ -312,15 +313,43 @@ describe('the check before an invoice is issued', () => {
     expect(isDocumentError(await provider.render(nobody))).toBe(true);
   });
   it('answers before the day e-invoices begin, and asks nothing for a private person', async () => {
-    const early = ask(subject({ customerCity: null }), {}, { einvoices_from: '2030-01-01' });
-    expect((await provider.check!(early)).map((reason) => reason.code)).toEqual(['customer-city']);
+    const early = (fields: Record<string, unknown>) => ask(subject({ customerCity: null, ...fields }), {}, { einvoices_from: '2030-01-01' });
+    expect((await provider.check!(early({ issuedAt: null, status: 'draft' }))).map((reason) => reason.code)).toEqual(['customer-city']);
+    // One that went out before that day has no original, and lacks nothing.
+    expect(await provider.check!(early({}))).toEqual([]);
     expect(await provider.check!(ask(subject({ customerCity: null, customerPrivate: true })))).toEqual([]);
+  });
+});
+
+describe('an invoice that went out and is held back', () => {
+  const codes = async (input: RenderInput) => {
+    const outcome = await provider.render(input);
+    // The check says the same of it, and so does the mail that failed.
+    expect(await provider.check!({ ...input, original: undefined })).toEqual(isDocumentError(outcome) ? outcome.reasons : []);
+    if (isDocumentError(outcome)) for (const [tag, text] of Object.entries(outcome.says!)) for (const reason of outcome.reasons!) expect(text).toContain(reason.text[tag as keyof typeof reason.text]);
+    return codesOf(outcome);
+  };
+  it('says so where something is there and wrong: it can only be voided and written anew', async () => {
+    expect(await codes(ask(subject({ customerVatId: 'DE12' })))).toEqual(['customer-vat-form', 'issued-wrong']);
+    expect(await codes(ask(subject({ customerName: 'STRAẞE GmbH' })))).toEqual(['letters-customer', 'issued-wrong']);
+    expect(await codes(ask(subject({ customerCity: null }), {}, { iban: 'DE12' }))).toContain('issued-wrong');
+  });
+  it('does not where something was empty: that can still be filled in', async () => {
+    expect(await codes(ask(subject({ customerCity: null, customerPostcode: null }), {}, { seller_street: '' }))).not.toContain('issued-wrong');
+  });
+  it('does not of a draft, nor of what cancels an invoice', async () => {
+    const draft = ask(subject({ customerVatId: 'DE12', issuedAt: null, status: 'draft' }));
+    expect((await provider.check!(draft)).map((reason) => reason.code)).toEqual(['customer-vat-form']);
+    const own = COMPLETE.cancellation!;
+    const taking = { ...own, subject: { ...own.subject, fields: { ...own.subject.fields, customerVatId: 'DE12' } } };
+    expect(codesOf(await provider.render(taking))).toEqual(['customer-vat-form']);
   });
 });
 
 describe('text that was pasted', () => {
   const line = (desc: string, more: Record<string, unknown> = {}) => ask(subject({ subtotal: 60_000, tax: 11_400, total: 71_400, ...more }, { items: [{ desc: 'Gestaltung', qty: 1, rate: 30_000, amount: 30_000 }, { desc, qty: 1, rate: 30_000, amount: 30_000 }] }));
   const page = (files: readonly RenderedDocument[]) => new TextDecoder().decode(files.find((file) => file.format === 'html')!.bytes);
+  const onDraft = ({ original: _, ...input }: RenderInput) => provider.check!({ ...input, subject: { ...input.subject, fields: { ...input.subject.fields, issuedAt: null, status: 'draft' } } });
 
   it.each<[string, string, string]>([
     ['letters in two pieces', 'Ba\u0308ckerei Lo\u0308we', 'Bäckerei Löwe'],
@@ -351,16 +380,16 @@ describe('text that was pasted', () => {
 
   it('names the line and the character, on a draft as on the invoice', async () => {
     const input = line('Montage → Hamburg');
-    const reasons = await provider.check!({ ...input, original: undefined });
+    const reasons = await onDraft(input);
     expect(reasons.map((reason) => [reason.code, reason.about])).toEqual([['letters-lines', 'invoice']]);
     for (const text of Object.values(reasons[0]!.text)) expect(text).toContain('2: “Montage → Hamburg” (→)');
-    expect((await provider.render(input) as DocumentError).reasons).toEqual(reasons);
+    expect((await provider.render(input) as DocumentError).reasons).toEqual([...reasons, reasonOf('issued-wrong')]);
   });
 
   it('says whose details, or which settings, when it is not a line', async () => {
-    expect((await provider.check!(ask(subject({ customerCity: 'Köln ✓' })))).map((reason) => [reason.code, reason.about])).toEqual([['letters-customer', 'customer']]);
-    expect((await provider.check!(ask(subject(), {}, { footer: 'Danke ♥' }))).map((reason) => [reason.code, reason.about])).toEqual([['letters-settings', 'settings']]);
-    expect((await provider.check!(ask(subject({ title: 'Teil ①' })))).map((reason) => [reason.code, reason.about])).toEqual([['letters', 'invoice']]);
+    expect((await onDraft(ask(subject({ customerCity: 'Köln ✓' })))).map((reason) => [reason.code, reason.about])).toEqual([['letters-customer', 'customer']]);
+    expect((await onDraft(ask(subject(), {}, { footer: 'Danke ♥' }))).map((reason) => [reason.code, reason.about])).toEqual([['letters-settings', 'settings']]);
+    expect((await onDraft(ask(subject({ title: 'Teil ①' })))).map((reason) => [reason.code, reason.about])).toEqual([['letters', 'invoice']]);
   });
 
   it('gives a character without a look of its own by its number', async () => {
@@ -412,8 +441,10 @@ describe('whatever the check passes can be drawn', () => {
       expect(before.map((reason) => reason.code), says).toEqual(isDocumentError(after) ? before.length === 0 ? ['a refusal nobody was told of'] : before.map((reason) => reason.code) : []);
       expect(before.map((reason) => reason.code), says).not.toContain('undrawn');
       if (isDocumentError(after)) {
+        const codes = (after.reasons ?? []).map((reason) => reason.code);
+        if (codes.includes('issued-wrong')) expect(codes.at(-1)).toBe('issued-wrong');
         stopped += 1;
-        if (after.code === 'HELD') expect(before, says).toEqual(after.reasons);
+        if (after.code === 'HELD') expect(before, says).toEqual(after.reasons!.filter((reason) => reason.code !== 'issued-wrong'));
       } else if (after.length > 0) passed += 1;
     }
     expect(passed).toBeGreaterThan(400);

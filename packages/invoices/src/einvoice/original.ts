@@ -22,7 +22,7 @@ import { writeCii } from './cii.ts';
 import { hasOriginal, lawAsks, verdictOf } from './decide.ts';
 import { lettersIn } from './letters.ts';
 import { invoiceData, type InvoiceData } from './model.ts';
-import { MOST, reasonOf, sayAll } from './reasons.ts';
+import { isEmpty, MOST, reasonOf, sayAll } from './reasons.ts';
 import { tidy } from './tidy.ts';
 
 /** The invoice as it was issued, whatever has happened to it since. */
@@ -55,8 +55,17 @@ function dataOf(input: RenderInput, bound: BoundDocument, draft: boolean): Retur
   });
 }
 
-const held = (all: readonly DocumentReason[]): DocumentError => {
-  const reasons = all.slice(0, MOST);
+/** On an issued invoice, what was filled in and is wrong stays so: the way out is a new invoice, and that is said too. */
+function closing(input: RenderInput, bound: BoundDocument, look: Look, all: readonly DocumentReason[]): readonly DocumentReason[] {
+  // What cancels it can still be put right: nobody has it, and there is no voiding it.
+  if (look.draft || input.kind !== 'invoice') return [];
+  const letterhead = bound.body.from.length > 0 ? bound.body.from : bound.facts.letterhead.lines;
+  const stays = all.some((one) => !isEmpty(one) && !(one.code === 'seller-address' && letterhead.join('').trim() === ''));
+  return stays ? [reasonOf('issued-wrong')] : [];
+}
+
+const held = (all: readonly DocumentReason[], last: readonly DocumentReason[] = []): DocumentError => {
+  const reasons = [...all.slice(0, MOST - last.length), ...last];
   const says = sayAll(reasons);
   return { code: 'HELD', detail: says['en-US'], says, reasons };
 };
@@ -82,7 +91,10 @@ function make(input: RenderInput, look: Look): readonly RenderedDocument[] | Doc
   // Where the law asks for the PDF, every letter has to be in it: in German at the least, which every business in Germany reads.
   const asked = verdict === 'held' || (verdict === 'zugferd' && lawAsks(bound, settings));
   const letters = asked ? lettersIn(undrawnIn(inGerman(plain), look), bound) : [];
-  if (verdict === 'held' || letters.length > 0) return held([...reasons, ...letters]);
+  if (verdict === 'held' || letters.length > 0) {
+    const all = [...reasons, ...letters];
+    return held(all, closing(input, bound, look, all));
+  }
 
   const formats = input.formats.includes('pdf') ? input.formats : [...input.formats, 'pdf' as const];
   const draw = (one: RenderInput) => (verdict === 'zugferd' ? drawEInvoice(one, look) : renderSync(one, look));
@@ -122,12 +134,18 @@ export function heldBack(input: RenderInput): readonly DocumentReason[] {
     const asked = tidy({ ...input, original: input.original ?? { others: [] } });
     const settings = settingsFrom(asked.settings);
     const today = asked.subject.now.iso.slice(0, 10);
-    const outcome = make(asked, draftOf(settings.einvoicesFrom > today ? settings.einvoicesFrom : today));
+    const outcome = make(asked, isIssued(asked) ? ISSUED : draftOf(settings.einvoicesFrom > today ? settings.einvoicesFrom : today));
     if (!isError(outcome)) return [];
     return outcome.reasons ?? [refusal(outcome)];
   } catch (error) {
     return [undrawn(error instanceof Error ? error.message : String(error))];
   }
+}
+
+/** Whether the invoice went out already, by the app's own word: then it is asked about as it is, not as it could be. */
+function isIssued(input: RenderInput): boolean {
+  const { facts, body } = documentFrom(input.kind, input.subject, input.body, input.settings);
+  return facts.status !== '' && facts.status !== 'draft' && body.issued !== '';
 }
 
 /** A refusal of the plain draw as a reason: a customer without a name is one nobody is asked for elsewhere. */
