@@ -2425,7 +2425,11 @@
               "rollup": {
                 "from": "reservations",
                 "via": "stock_point_id",
-                "sum": "aside_qty"
+                "sum": "aside_qty",
+                "where": {
+                  "column": "state",
+                  "eq": "held"
+                }
               }
             },
             "label": {
@@ -2471,7 +2475,11 @@
               "rollup": {
                 "from": "reservations",
                 "via": "stock_point_id",
-                "sum": "waiting_qty"
+                "sum": "waiting_qty",
+                "where": {
+                  "column": "state",
+                  "eq": "waiting"
+                }
               }
             },
             "label": {
@@ -2494,7 +2502,11 @@
               "rollup": {
                 "from": "reservations",
                 "via": "stock_point_id",
-                "sum": "coming_qty"
+                "sum": "coming_qty",
+                "where": {
+                  "column": "state",
+                  "eq": "ordered"
+                }
               }
             },
             "label": {
@@ -3608,7 +3620,11 @@
               "rollup": {
                 "from": "reservations",
                 "via": "level_id",
-                "sum": "aside_qty"
+                "sum": "aside_qty",
+                "where": {
+                  "column": "state",
+                  "eq": "held"
+                }
               }
             },
             "label": {
@@ -4137,6 +4153,12 @@
           "zh-CN": "库存变动",
           "zh-TW": "異動"
         },
+        "indexes": [
+          [
+            "level_id",
+            "out_qty"
+          ]
+        ],
         "columns": [
           {
             "ref": "id",
@@ -5226,6 +5248,14 @@
         "indexes": [
           [
             "item_id",
+            "state"
+          ],
+          [
+            "stock_point_id",
+            "state"
+          ],
+          [
+            "level_id",
             "state"
           ]
         ],
