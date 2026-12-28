@@ -406,5 +406,10 @@
   "Nobody waits for {{record.item_name}} any more": "Ingen venter længere på {{record.item_name}}",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "Varen står stadig på en ordrekladde til {{record.request_supplier}}. Sæt antallet ned, eller fjern linjen, hvis I ikke skal bruge den.",
   "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} skal bestilles. Varen står på en ordrekladde til {{record.request_supplier}}.",
-  "Holds stock": "Har lager"
+  "Holds stock": "Har lager",
+  "Sold-out batches: leave them out of a sale": "Udsolgte batches: spring dem over ved salg",
+  "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.": "Batches, der var udsolgt før opdateringen til denne version, mærkes én gang, så en vare, der har haft rigtig mange af dem, fortsat kan sælges. Ingen mængde ændres.",
+  "Every 15 minutes, for each batch sold out before the update": "Hvert 15. minut, for hver batch, der var udsolgt før opdateringen",
+  "Mark it as looked at": "Markér den som set efter",
+  "Looked at": "Set efter"
 }

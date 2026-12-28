@@ -406,5 +406,10 @@
   "Nobody waits for {{record.item_name}} any more": "لم يعد أحد ينتظر {{record.item_name}}",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "لا يزال في مسودة طلب لدى {{record.request_supplier}}. قلّل السطر أو أزله إذا لم تكن بحاجة إليه.",
   "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "المطلوب شراؤه: {{record.to_order}}. وهو في مسودة طلب لدى {{record.request_supplier}}.",
-  "Holds stock": "فيه مخزون"
+  "Holds stock": "فيه مخزون",
+  "Sold-out batches: leave them out of a sale": "التشغيلات النافدة: استبعادها عند البيع",
+  "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.": "تُوضع علامة مرة واحدة على التشغيلات التي نفدت قبل التحديث إلى هذا الإصدار، كي يستمر بيع الصنف الذي مرّ به عدد كبير جدًا منها. لا تتغير أي كمية.",
+  "Every 15 minutes, for each batch sold out before the update": "كل 15 دقيقة، لكل تشغيلة نفدت قبل التحديث",
+  "Mark it as looked at": "وضع علامة على أنها فُحصت",
+  "Looked at": "تم الفحص"
 }

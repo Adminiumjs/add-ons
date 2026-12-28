@@ -406,5 +406,10 @@
   "Nobody waits for {{record.item_name}} any more": "Nobody waits for {{record.item_name}} any more",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.",
   "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.",
-  "Holds stock": "Holds stock"
+  "Holds stock": "Holds stock",
+  "Sold-out batches: leave them out of a sale": "Sold-out batches: leave them out of a sale",
+  "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.": "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.",
+  "Every 15 minutes, for each batch sold out before the update": "Every 15 minutes, for each batch sold out before the update",
+  "Mark it as looked at": "Mark it as looked at",
+  "Looked at": "Looked at"
 }

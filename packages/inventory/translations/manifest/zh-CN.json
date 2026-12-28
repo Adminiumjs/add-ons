@@ -406,5 +406,10 @@
   "Nobody waits for {{record.item_name}} any more": "已无人等待 {{record.item_name}}",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "它仍在 {{record.request_supplier}} 的采购单草稿中。如不需要，请减少数量或删除该行。",
   "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "需订购 {{record.to_order}}。已加入 {{record.request_supplier}} 的采购单草稿。",
-  "Holds stock": "有库存"
+  "Holds stock": "有库存",
+  "Sold-out batches: leave them out of a sale": "已售完的批次：销售时不再读取",
+  "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.": "更新到此版本之前就已售完的批次会被标记一次，这样有过大量批次的物品仍可继续销售。不会更改任何数量。",
+  "Every 15 minutes, for each batch sold out before the update": "每 15 分钟，对更新前已售完的每个批次",
+  "Mark it as looked at": "标记为已检查",
+  "Looked at": "已检查"
 }

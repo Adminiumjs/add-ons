@@ -406,5 +406,10 @@
   "Nobody waits for {{record.item_name}} any more": "Niemand wartet mehr auf {{record.item_name}}",
   "It is still on a draft order for {{record.request_supplier}}. Lower or remove the line if you do not need it.": "Der Artikel steht noch auf einem Bestellentwurf für {{record.request_supplier}}. Verringern oder entfernen Sie die Zeile, wenn Sie ihn nicht brauchen.",
   "{{record.to_order}} to order. It is on a draft order for {{record.request_supplier}}.": "{{record.to_order}} zu bestellen. Der Artikel steht auf einem Bestellentwurf für {{record.request_supplier}}.",
-  "Holds stock": "Hat Bestand"
+  "Holds stock": "Hat Bestand",
+  "Sold-out batches: leave them out of a sale": "Ausverkaufte Chargen: beim Verkauf auslassen",
+  "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.": "Chargen, die schon vor dem Update auf diese Version ausverkauft waren, werden einmal markiert, damit ein Artikel mit sehr vielen davon verkäuflich bleibt. Keine Menge ändert sich.",
+  "Every 15 minutes, for each batch sold out before the update": "Alle 15 Minuten, für jede vor dem Update ausverkaufte Charge",
+  "Mark it as looked at": "Als geprüft markieren",
+  "Looked at": "Geprüft"
 }

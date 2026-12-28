@@ -3623,6 +3623,21 @@
             }
           },
           {
+            "ref": "looked_at",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Looked at",
+              "de-DE": "Geprüft",
+              "fr-FR": "Vérifié",
+              "da-DK": "Set efter",
+              "cs-CZ": "Zkontrolováno",
+              "ar-EG": "تم الفحص",
+              "zh-CN": "已检查",
+              "zh-TW": "已檢查"
+            }
+          },
+          {
             "ref": "in_use",
             "type": "int",
             "default": 1,
@@ -3653,6 +3668,22 @@
                         "gt": [
                           "set_aside",
                           0
+                        ]
+                      },
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "looked_at",
+                              true
+                            ]
+                          },
+                          {
+                            "gt": [
+                              "qty",
+                              0
+                            ]
+                          }
                         ]
                       }
                     ]
@@ -16633,6 +16664,103 @@
                 "ar-EG": "تبقى {{record.qty}} في {{record.place_name}}.",
                 "zh-CN": "{{record.place_name}} 还剩 {{record.qty}}。",
                 "zh-TW": "{{record.place_name}}剩餘 {{record.qty}}。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "sold-out-batches",
+      "name": {
+        "en-US": "Sold-out batches: leave them out of a sale",
+        "de-DE": "Ausverkaufte Chargen: beim Verkauf auslassen",
+        "fr-FR": "Lots épuisés : ne plus les lire à la vente",
+        "da-DK": "Udsolgte batches: spring dem over ved salg",
+        "cs-CZ": "Vyprodané šarže: při prodeji je vynechat",
+        "ar-EG": "التشغيلات النافدة: استبعادها عند البيع",
+        "zh-CN": "已售完的批次：销售时不再读取",
+        "zh-TW": "已售完的批次：銷售時不再讀取"
+      },
+      "description": {
+        "en-US": "Batches sold out before the update to this version are marked once, so that an item that has had a great many of them goes on selling. It changes no quantity.",
+        "de-DE": "Chargen, die schon vor dem Update auf diese Version ausverkauft waren, werden einmal markiert, damit ein Artikel mit sehr vielen davon verkäuflich bleibt. Keine Menge ändert sich.",
+        "fr-FR": "Les lots épuisés avant la mise à jour vers cette version sont marqués une fois, pour qu'un article qui en a eu un très grand nombre reste vendable. Aucune quantité ne change.",
+        "da-DK": "Batches, der var udsolgt før opdateringen til denne version, mærkes én gang, så en vare, der har haft rigtig mange af dem, fortsat kan sælges. Ingen mængde ændres.",
+        "cs-CZ": "Šarže vyprodané už před aktualizací na tuto verzi se jednou označí, aby se položka, která jich měla velmi mnoho, dala dál prodávat. Žádné množství se nemění.",
+        "ar-EG": "تُوضع علامة مرة واحدة على التشغيلات التي نفدت قبل التحديث إلى هذا الإصدار، كي يستمر بيع الصنف الذي مرّ به عدد كبير جدًا منها. لا تتغير أي كمية.",
+        "zh-CN": "更新到此版本之前就已售完的批次会被标记一次，这样有过大量批次的物品仍可继续销售。不会更改任何数量。",
+        "zh-TW": "更新到此版本之前就已售完的批次會被標記一次，這樣有過大量批次的品項仍可繼續銷售。不會更改任何數量。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "interval",
+          "everyMinutes": "15"
+        },
+        "forEach": {
+          "table": "levels",
+          "where": [
+            {
+              "left": {
+                "field": "in_use"
+              },
+              "op": "is",
+              "right": 1
+            },
+            {
+              "left": {
+                "field": "qty"
+              },
+              "op": "is",
+              "right": 0
+            },
+            {
+              "left": {
+                "field": "unassigned"
+              },
+              "op": "is",
+              "right": "false"
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "Every 15 minutes, for each batch sold out before the update",
+              "de-DE": "Alle 15 Minuten, für jede vor dem Update ausverkaufte Charge",
+              "fr-FR": "Toutes les 15 minutes, pour chaque lot épuisé avant la mise à jour",
+              "da-DK": "Hvert 15. minut, for hver batch, der var udsolgt før opdateringen",
+              "cs-CZ": "Každých 15 minut, u každé šarže vyprodané před aktualizací",
+              "ar-EG": "كل 15 دقيقة، لكل تشغيلة نفدت قبل التحديث",
+              "zh-CN": "每 15 分钟，对更新前已售完的每个批次",
+              "zh-TW": "每 15 分鐘，針對更新前已售完的每個批次"
+            }
+          },
+          {
+            "id": "mark",
+            "kind": "action",
+            "title": {
+              "en-US": "Mark it as looked at",
+              "de-DE": "Als geprüft markieren",
+              "fr-FR": "Le marquer comme vérifié",
+              "da-DK": "Markér den som set efter",
+              "cs-CZ": "Označit jako zkontrolovanou",
+              "ar-EG": "وضع علامة على أنها فُحصت",
+              "zh-CN": "标记为已检查",
+              "zh-TW": "標記為已檢查"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "looked_at": "true"
               }
             }
           }

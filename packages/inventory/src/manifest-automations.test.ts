@@ -61,7 +61,7 @@ const recordTable = (rule: Rule) => rule.trigger.table ?? rule.trigger.forEach?.
 const SENDS = { kind: 'record.update', values: { status: 'sent', sent_how: 'email' } };
 
 describe('the rules the add-on ships', () => {
-  it('are six, and only the four that email nobody are on from the start', () => {
+  it('are seven, and only the five that email nobody are on from the start', () => {
     expect(rules.map((rule) => [rule.key, rule.enabled])).toEqual([
       ['low-stock', true],
       ['somebody-waits', true],
@@ -69,11 +69,20 @@ describe('the rules the add-on ships', () => {
       ['send-drafts-daily', false],
       ['send-when-drafted', false],
       ['expiring-soon', true],
+      ['sold-out-batches', true],
     ]);
-    // What a rule switched on by default may do: tell a role, and make a request. Never send an order.
-    for (const rule of rules.filter((one) => one.enabled)) {
+    // What a rule switched on by default may do: tell a role, make a request, and mark a batch as looked at. Never send an order.
+    for (const rule of rules.filter((one) => one.enabled && one.key !== 'sold-out-batches')) {
       expect(steps(rule.graph.nodes).filter((node) => node.action?.kind === 'record.update'), rule.key).toEqual([]);
     }
+  });
+
+  it('marks a batch sold out before the update once, by a column that says nothing of how much there is', () => {
+    const rule = ruleOf('sold-out-batches');
+    expect(rule.trigger.forEach).toMatchObject({ table: 'levels', once: true });
+    expect(steps(rule.graph.nodes).flatMap((node) => (node.action === undefined ? [] : [node.action]))).toEqual([{ kind: 'record.update', values: { looked_at: 'true' } }]);
+    // Writing it works out again whether the level holds stock: the formula reads it.
+    expect(JSON.stringify(columnsOf('levels').find((column) => column.ref === 'in_use')?.rules)).toContain('looked_at');
   });
 
   it('name in every notice and every value only columns of the record the rule runs for', () => {
