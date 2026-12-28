@@ -71,9 +71,13 @@ eller giv det til din revisor:
 - **Betalt forud**: går til en konto for forudbetalinger og forlader den på salgsdagen. Under
   *Tilladelser* siger du, om momsen tæller, når pengene kommer.
 - **Gavekort**: et solgt gavekort er penge, du skylder. Det bliver til et salg, når det bruges.
-  Gavekort, der er solgt, fyldt op, rettet eller afsluttet på selve siden Tilbud, er **ikke i
-  filerne endnu**. Giv dem til din revisor i hånden. Gavekort solgt i en app, for eksempel
-  kassen eller en butik, er med.
+  Det, der sælges, fyldes op, rettes eller afsluttes på selve siden Tilbud, har sin egen
+  kontakt. Den kræver Adminium 0.4.23 og en version af Tilbud, der kender den. Kan du ikke se
+  kontakten, er de gavekort **ikke i filerne**: Giv dem til din revisor i hånden. Gavekort
+  solgt i en app, for eksempel kassen eller en butik, er med.
+- **Betalinger, der aldrig blev indtastet**: nogle apps spørger, om du indtaster hver
+  betaling. Siger du nej, er et salg kun med i filerne, så langt dets betalinger er indtastet.
+  Resten står under *Sammenlign*.
 - **Drikkepenge**: har deres egen konto uden moms. Spørg hvilken: Det kommer an på, om de er
   til dig eller til dit personale.
 - **Penge givet tilbage**: går den anden vej, på den dag de blev givet tilbage.
@@ -97,6 +101,7 @@ der med sit nummer, sin dag, sin forfaldsdag og sine beløb.
 ## Det, du aftaler med din revisor
 
 - Må omsætningen komme som én sum om dagen og alle fakturaer over én konto?
-- Hvilke konti til forudbetalinger, gavekort og drikkepenge?
+- Hvilke konti til forudbetalinger, gavekort og drikkepenge? Og til et gavekort, der afsluttes
+  eller rettes?
 - Filerne er aldrig låst. Det gør din revisor, når de er læst ind.
 - Hvor længe filerne skal gemmes, og hvad der skal gemmes sammen med dem.
