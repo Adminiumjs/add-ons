@@ -147,11 +147,15 @@ describe('looking', () => {
 
 describe('a customer', () => {
   it('whose contact was merged into another there goes to that one', async () => {
-    const { put, there } = made();
+    const { xero, put, there } = made();
     await saved(put(doc('1', 1_000)));
     const other = there.contact({ Name: 'Lind Studio' });
     // Xero: a merged contact is archived and names the one it went into.
     Object.assign(there.contacts[0]!, { ContactStatus: 'ARCHIVED', MergedToContactID: other['ContactID'] });
+    for (const [status, said] of [[429, { accountingError: 'RATE_LIMITED', retryAfterMs: 20_000 }], [503, { accountingError: 'UNAVAILABLE' }]] as const) {
+      xero.failNext((one) => one.url.pathname.endsWith(String(other['ContactID'])), () => new Response('', { status, headers: { 'retry-after': '20' } }));
+      expect(await put(doc('2', 1_000))).toEqual(said);
+    }
     const second = await put(doc('2', 1_000));
     expect(second).toMatchObject({ saved: { number: '2' } });
     expect(there.invoices[1]!['Contact']).toMatchObject({ ContactID: other['ContactID'] });

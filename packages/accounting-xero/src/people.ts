@@ -26,17 +26,21 @@ export async function contactFor(client: Client, tenant: string, party: Party | 
   const ours = await client.one('Contacts', tenant, number);
   if (refused(ours)) return ours;
   // Two contacts were made one there: the old one is archived and names the other. A few times at most.
-  const mergedInto = async (row: Json): Promise<Json> => {
+  const mergedInto = async (row: Json): Promise<Answer<{ row: Json }>> => {
     let at = row;
     for (let steps = 0; steps < 5 && isGuid(at['MergedToContactID']); steps += 1) {
       const next = await client.one('Contacts', tenant, at['MergedToContactID']);
-      if (refused(next) || next.row === null) break;
+      if (refused(next)) return next;
+      if (next.row === null) break;
       at = next.row;
     }
-    return at;
+    return { row: at };
   };
   // Somebody archived it: an invoice to it would be refused, and only they can bring it back.
-  if (ours.row !== null) return usable(await mergedInto(ours.row)) ?? refuse('NOT_MATCHED', { part: 'party' });
+  if (ours.row !== null) {
+    const now = await mergedInto(ours.row);
+    return refused(now) ? now : (usable(now.row) ?? refuse('NOT_MATCHED', { part: 'party' }));
+  }
 
   let free = true;
   if (!/["\\]/.test(name)) {
