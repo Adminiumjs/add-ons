@@ -434,5 +434,10 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "需制作 {{record.to_order}}。该物品为自制，因此没有起草采购单。",
   "Making entry": "自制记录",
   "Making entries": "自制记录",
-  "Set aside, stopped": "已留出、已停用"
+  "Set aside, stopped": "已留出、已停用",
+  "from suppliers": "向供应商",
+  "To make": "待制作",
+  "made here": "自制",
+  "Every batch has a code and a date, so a bad one can be stopped.": "每个批次都有编号和日期，有问题的批次可以停用。",
+  "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "自制：快用完时会提醒您制作，不会向供应商下单。"
 }

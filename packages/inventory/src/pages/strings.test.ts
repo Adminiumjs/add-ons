@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error — a build script, plain JavaScript with no types of its own.
 import { gather, render, SECTIONS, TARGET } from '../../scripts/page-strings.mjs';
+import { CSS } from './shared/look.tsx';
 import * as strings from './strings/index.ts';
 
 /** Every language's sections, put back together by tag for the checks below. */
-const BY_SECTION: Record<string, strings.InEveryLanguage> = { shared: strings.SHARED, refusal: strings.REFUSAL, receive: strings.RECEIVE, transfer: strings.TRANSFER, opening: strings.OPENING, counts: strings.COUNTS, rules: strings.RULES };
+const BY_SECTION: Record<string, strings.InEveryLanguage> = { shared: strings.SHARED, refusal: strings.REFUSAL, receive: strings.RECEIVE, transfer: strings.TRANSFER, opening: strings.OPENING, counts: strings.COUNTS, rules: strings.RULES, batch: strings.BATCH, made: strings.MADE };
 const LOCALES: Record<string, Record<string, Record<string, string>>> = Object.fromEntries(strings.LOCALE_TAGS.map((tag) => [tag, Object.fromEntries(Object.entries(BY_SECTION).map(([section, all]) => [section, { ...(all[tag] ?? {}) }]))]));
 
 const PAGES = new URL('.', import.meta.url).pathname;
@@ -41,8 +42,10 @@ describe("the screens' looks", () => {
 
   it('use no class the dashboard does not already draw', () => {
     const used = new Set<string>();
-    for (const file of SCREENS) for (const match of readFileSync(file, 'utf8').matchAll(/className="([^"]+)"/g)) for (const name of (match[1] as string).split(/\s+/)) used.add(name);
+    for (const file of SCREENS) for (const match of readFileSync(file, 'utf8').matchAll(/className="([^"]+)"/g)) for (const name of (match[1] as string).split(/\s+/)) if (!name.startsWith('inb-')) used.add(name);
     expect([...used].sort()).toEqual(KNOWN);
+    // What begins with `inb-` is this add-on's own, and stands in the one sheet it brings along.
+    for (const file of SCREENS) for (const match of readFileSync(file, 'utf8').matchAll(/className="([^"]+)"/g)) for (const name of (match[1] as string).split(/\s+/)) if (name.startsWith('inb-')) expect(CSS, `${file} · ${name}`).toContain(`.${name}`);
     // And none is put together at run time, where this list could not see it.
     for (const file of SCREENS) expect(readFileSync(file, 'utf8'), file).not.toMatch(/className=\{/);
   });

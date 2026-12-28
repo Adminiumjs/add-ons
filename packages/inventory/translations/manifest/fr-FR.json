@@ -434,5 +434,10 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "{{record.to_order}} à fabriquer. L’article est fabriqué ici, aucune commande n’a donc été préparée.",
   "Making entry": "Entrée de fabrication",
   "Making entries": "Entrées de fabrication",
-  "Set aside, stopped": "Mis de côté, bloqué"
+  "Set aside, stopped": "Mis de côté, bloqué",
+  "from suppliers": "auprès des fournisseurs",
+  "To make": "À fabriquer",
+  "made here": "fabriqués ici",
+  "Every batch has a code and a date, so a bad one can be stopped.": "Chaque lot a un code et une date : un mauvais lot peut être bloqué.",
+  "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "Fabriqué ici : quand il vient à manquer, on vous dit d’en fabriquer, et aucune commande ne part à un fournisseur."
 }

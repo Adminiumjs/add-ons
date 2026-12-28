@@ -54,6 +54,8 @@ export function refusal(t: AddOnTranslate, error: DataError, subject: Subject = 
           return { message: t('refusal.notAllowed', 'This is not allowed here.') };
         case 'receipt-open':
           return { message: t('refusal.receiptOpen', '{rows, plural, one {# row is} other {# rows are}} holding stock: put them back first', { rows: Number(details['rows'] ?? 0) }) };
+        case 'blocked':
+          return { message: t('refusal.blocked', 'This is blocked and cannot be used.') };
         case 'one-at-a-time':
           return { message: t('refusal.oneAtATime', 'These lines are saved one at a time.') };
         case 'too-large':

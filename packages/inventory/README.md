@@ -95,9 +95,12 @@ of what the job makes into **`make`**:
   already done with it goes through with the note `blocked`; Inventory's own pages refuse it, but for throwing it
   away. What was set aside without naming a batch moves to other batches while they last; the youngest waits.
 
-Without an app, *Batch checks* and *Making entries* do the same by hand. Everybody in the stockroom may stop a
-batch; the stock manager lets it go. An item marked *Made here* is never put on a draft order: when it is low, the
-stock manager is told how much to make.
+Without an app, two screens do the same by hand. **Batches** opens one batch: what came in, what is here, where the
+rest went and with which paper, and the button that stops it, which says before the tap whose order it touches.
+Everybody in the stockroom may stop a batch; the stock manager lets it go, and a stopped batch can still be written
+off, counted or sent back. **To make** lists the items marked *Made here* that are low or waited for, and *Add to
+stock* books in what was made. Such an item is never put on a draft order: the stock manager is told how much to
+make. Where the item's last goods came in from an app, the screen warns before the same goods are booked twice.
 
 ## The file that decides
 

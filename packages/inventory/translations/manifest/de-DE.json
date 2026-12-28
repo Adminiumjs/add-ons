@@ -434,5 +434,10 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "{{record.to_order}} herzustellen. Der Artikel wird hier hergestellt, darum gibt es keinen Bestellentwurf.",
   "Making entry": "Herstellungsbuchung",
   "Making entries": "Herstellungsbuchungen",
-  "Set aside, stopped": "Zurückgelegt, gesperrt"
+  "Set aside, stopped": "Zurückgelegt, gesperrt",
+  "from suppliers": "bei Lieferanten",
+  "To make": "Herzustellen",
+  "made here": "hier hergestellt",
+  "Every batch has a code and a date, so a bad one can be stopped.": "Jede Charge hat einen Code und ein Datum. So lässt sich eine schlechte sperren.",
+  "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "Hier hergestellt: Wird er knapp, werden Sie ans Herstellen erinnert, und an keinen Lieferanten geht eine Bestellung."
 }

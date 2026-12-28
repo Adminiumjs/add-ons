@@ -434,5 +434,10 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "{{record.to_order}} to make. It is made here, so no order was drafted.",
   "Making entry": "Making entry",
   "Making entries": "Making entries",
-  "Set aside, stopped": "Set aside, stopped"
+  "Set aside, stopped": "Set aside, stopped",
+  "from suppliers": "from suppliers",
+  "To make": "To make",
+  "made here": "made here",
+  "Every batch has a code and a date, so a bad one can be stopped.": "Every batch has a code and a date, so a bad one can be stopped.",
+  "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "Made here: when it runs low you are told to make it, and no order goes to a supplier."
 }

@@ -1,7 +1,7 @@
 /**
  * THE SCREENS THAT ARE CODE.
  *
- * Five of this add-on's screens are its own code: each a file of its own that
+ * Seven of this add-on's screens are its own code: each a file of its own that
  * the dashboard loads behind the page's permission. The manifest says where
  * each file is, where it sits in the rail, who may open it, and which buttons
  * on a record lead into it. This suite holds those to the build and to the
@@ -24,7 +24,7 @@ const screens = manifest.addOn.pages as { ref: string; client: string; nav?: { g
 const opens = (role: string, ref: string): boolean => manifest.roles.find((one) => one.key === role)!.permissions.includes(`page:@${ref}:view`);
 
 describe('the screens that are code', () => {
-  it('are five, each built into the file the manifest names, and they need the data kit', () => {
+  it('are seven, each built into the file the manifest names, and they need the data kit', () => {
     expect(Object.fromEntries(screens.map((page) => [page.ref, page.client]))).toEqual(OUTPUT.pages);
     expect(manifest.addOn.hostApi).toBe(2);
     for (const page of screens) expect(page.ref.startsWith('inventory-'), page.ref).toBe(true);
@@ -39,14 +39,16 @@ describe('the screens that are code', () => {
       'inventory-receive': 'stock:50',
       'inventory-transfer': null,
       'inventory-counts': 'stock:70',
+      'inventory-batch': 'stock:100',
+      'inventory-to-make': null,
       'inventory-opening-stock': 'stock-setup:160',
       'inventory-stock-rules': 'stock-setup:170',
     });
     // No two rows of the rail share a place.
     const orders = [...(manifest as unknown as { pages: { nav: { order: number } }[] }).pages.map((page) => page.nav.order), ...screens.flatMap((page) => (page.nav === undefined ? [] : [page.nav.order]))];
     expect(new Set(orders).size).toBe(orders.length);
-    // Only the counts keep addresses under their own: a count's sheet.
-    expect(screens.filter((page) => page.detail === true).map((page) => page.ref)).toEqual(['inventory-counts']);
+    // Two keep addresses under their own: a count's sheet, and one batch.
+    expect(screens.filter((page) => page.detail === true).map((page) => page.ref)).toEqual(['inventory-counts', 'inventory-batch']);
   });
 
   it('open for the people who work them: a clerk receives, moves and counts; a viewer reads counts; set-up is the manager\'s', () => {
@@ -54,6 +56,8 @@ describe('the screens that are code', () => {
     expect(who('inventory-receive')).toEqual(['manager', 'clerk']);
     expect(who('inventory-transfer')).toEqual(['manager', 'clerk']);
     expect(who('inventory-counts')).toEqual(['manager', 'clerk', 'viewer']);
+    expect(who('inventory-batch')).toEqual(['manager', 'clerk', 'viewer']);
+    expect(who('inventory-to-make')).toEqual(['manager', 'clerk', 'viewer']);
     expect(who('inventory-opening-stock')).toEqual(['manager']);
     expect(who('inventory-stock-rules')).toEqual(['manager']);
   });

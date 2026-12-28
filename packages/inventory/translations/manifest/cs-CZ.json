@@ -434,5 +434,10 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "K výrobě: {{record.to_order}}. Položka se vyrábí u nás, koncept objednávky proto nevznikl.",
   "Making entry": "Záznam o výrobě",
   "Making entries": "Záznamy o výrobě",
-  "Set aside, stopped": "Odloženo stranou, zablokováno"
+  "Set aside, stopped": "Odloženo stranou, zablokováno",
+  "from suppliers": "u dodavatelů",
+  "To make": "K výrobě",
+  "made here": "vyráběné u nás",
+  "Every batch has a code and a date, so a bad one can be stopped.": "Každá šarže má kód a datum, takže špatnou lze zablokovat.",
+  "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "Vyrobeno u nás: když dochází, dostanete zprávu, že ji máte vyrobit, a žádnému dodavateli nejde objednávka."
 }

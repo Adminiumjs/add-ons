@@ -37,6 +37,8 @@ export const OUTPUT = {
     'inventory-opening-stock': 'dist/pages/opening.js',
     'inventory-counts': 'dist/pages/counts.js',
     'inventory-stock-rules': 'dist/pages/rules.js',
+    'inventory-batch': 'dist/pages/batch.js',
+    'inventory-to-make': 'dist/pages/to-make.js',
   },
 } as const;
 

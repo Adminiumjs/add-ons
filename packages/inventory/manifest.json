@@ -12852,6 +12852,8 @@
         "page:@inventory-transfers:view",
         "page:@inventory-purchase-orders:view",
         "page:@inventory-batches:view",
+        "page:@inventory-batch:view",
+        "page:@inventory-to-make:view",
         "page:@inventory-suppliers:view",
         "page:@inventory-places:view",
         "page:@inventory-categories:view",
@@ -12984,6 +12986,8 @@
         "page:@inventory-transfers:view",
         "page:@inventory-purchase-orders:view",
         "page:@inventory-batches:view",
+        "page:@inventory-batch:view",
+        "page:@inventory-to-make:view",
         "page:@inventory-kits:view",
         "page:@inventory-receive:view",
         "page:@inventory-transfer:view",
@@ -13409,6 +13413,8 @@
         "page:@inventory-transfers:view",
         "page:@inventory-purchase-orders:view",
         "page:@inventory-batches:view",
+        "page:@inventory-batch:view",
+        "page:@inventory-to-make:view",
         "page:@inventory-suppliers:view",
         "page:@inventory-places:view",
         "page:@inventory-categories:view",
@@ -14027,7 +14033,7 @@
               "widget": "kpi-stat-card",
               "x": 0,
               "y": 3,
-              "w": 4,
+              "w": 3,
               "h": 3,
               "config": {
                 "title": "Expiring within 30 days",
@@ -14092,9 +14098,9 @@
             {
               "i": "open-orders",
               "widget": "kpi-stat-card",
-              "x": 4,
+              "x": 3,
               "y": 3,
-              "w": 4,
+              "w": 3,
               "h": 3,
               "config": {
                 "title": "Orders on the way",
@@ -14141,9 +14147,9 @@
             {
               "i": "to-reorder",
               "widget": "kpi-stat-card",
-              "x": 8,
+              "x": 6,
               "y": 3,
-              "w": 4,
+              "w": 3,
               "h": 3,
               "config": {
                 "title": "To reorder",
@@ -14159,6 +14165,17 @@
                 },
                 "deltaMode": "none",
                 "showSparkline": false,
+                "metricLabel": "from suppliers",
+                "metricLabels": {
+                  "en-US": "from suppliers",
+                  "de-DE": "bei Lieferanten",
+                  "fr-FR": "auprès des fournisseurs",
+                  "da-DK": "hos leverandører",
+                  "cs-CZ": "u dodavatelů",
+                  "ar-EG": "من الموردين",
+                  "zh-CN": "向供应商",
+                  "zh-TW": "向供應商"
+                },
                 "iconName": "clipboard-check",
                 "href": "/p/inventory-stock-by-place?f.to_reorder=eq:1",
                 "binding": {
@@ -14179,6 +14196,104 @@
                       "column": "to_reorder",
                       "op": "eq",
                       "value": 1
+                    },
+                    {
+                      "or": [
+                        {
+                          "column": "source",
+                          "op": "eq",
+                          "value": "bought"
+                        },
+                        {
+                          "column": "source",
+                          "op": "is_null"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "i": "to-make",
+              "widget": "kpi-stat-card",
+              "x": 9,
+              "y": 3,
+              "w": 3,
+              "h": 3,
+              "config": {
+                "title": "To make",
+                "titles": {
+                  "en-US": "To make",
+                  "de-DE": "Herzustellen",
+                  "fr-FR": "À fabriquer",
+                  "da-DK": "Skal laves",
+                  "cs-CZ": "K výrobě",
+                  "ar-EG": "للتصنيع",
+                  "zh-CN": "待制作",
+                  "zh-TW": "待製作"
+                },
+                "deltaMode": "none",
+                "showSparkline": false,
+                "metricLabel": "made here",
+                "metricLabels": {
+                  "en-US": "made here",
+                  "de-DE": "hier hergestellt",
+                  "fr-FR": "fabriqués ici",
+                  "da-DK": "laves her",
+                  "cs-CZ": "vyráběné u nás",
+                  "ar-EG": "مصنوعة هنا",
+                  "zh-CN": "自制",
+                  "zh-TW": "自製"
+                },
+                "iconName": "package-plus",
+                "href": "/add-ons/inventory/inventory-to-make",
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "stock_points",
+                    "type": "table"
+                  },
+                  "shape": "metric+delta",
+                  "aggregations": [
+                    {
+                      "fn": "count",
+                      "alias": "to_make"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "column": "source",
+                      "op": "eq",
+                      "value": "made"
+                    },
+                    {
+                      "column": "item_active",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "or": [
+                        {
+                          "and": [
+                            {
+                              "column": "low",
+                              "op": "eq",
+                              "value": 1
+                            },
+                            {
+                              "column": "reorder_paused",
+                              "op": "eq",
+                              "value": false
+                            }
+                          ]
+                        },
+                        {
+                          "column": "to_order",
+                          "op": "gt",
+                          "value": 0
+                        }
+                      ]
                     }
                   ]
                 }
@@ -14722,21 +14837,53 @@
               "id": "s2",
               "fields": [
                 {
-                  "column": "tracks_batches"
+                  "column": "tracks_batches",
+                  "help": {
+                    "en-US": "Every batch has a code and a date, so a bad one can be stopped.",
+                    "de-DE": "Jede Charge hat einen Code und ein Datum. So lässt sich eine schlechte sperren.",
+                    "fr-FR": "Chaque lot a un code et une date : un mauvais lot peut être bloqué.",
+                    "da-DK": "Hver batch har en kode og en dato, så en dårlig kan spærres.",
+                    "cs-CZ": "Každá šarže má kód a datum, takže špatnou lze zablokovat.",
+                    "ar-EG": "لكل تشغيلة رمز وتاريخ، فيمكن إيقاف التشغيلة السيئة.",
+                    "zh-CN": "每个批次都有编号和日期，有问题的批次可以停用。",
+                    "zh-TW": "每個批次都有編號和日期，有問題的批次可以停用。"
+                  }
                 },
                 {
                   "column": "source",
-                  "control": "select"
+                  "control": "segmented",
+                  "help": {
+                    "en-US": "Made here: when it runs low you are told to make it, and no order goes to a supplier.",
+                    "de-DE": "Hier hergestellt: Wird er knapp, werden Sie ans Herstellen erinnert, und an keinen Lieferanten geht eine Bestellung.",
+                    "fr-FR": "Fabriqué ici : quand il vient à manquer, on vous dit d’en fabriquer, et aucune commande ne part à un fournisseur.",
+                    "da-DK": "Lavet her: når den er ved at slippe op, får du besked på at lave flere, og ingen leverandør får en ordre.",
+                    "cs-CZ": "Vyrobeno u nás: když dochází, dostanete zprávu, že ji máte vyrobit, a žádnému dodavateli nejde objednávka.",
+                    "ar-EG": "مصنوع هنا: عندما يوشك على النفاد يصلك تذكير بتصنيعه، ولا يُرسل أي طلب إلى مورّد.",
+                    "zh-CN": "自制：快用完时会提醒您制作，不会向供应商下单。",
+                    "zh-TW": "自製：快用完時會提醒您製作，不會向供應商下單。"
+                  }
                 },
                 {
                   "column": "when_out",
                   "control": "select"
                 },
                 {
-                  "column": "pack_name"
+                  "column": "pack_name",
+                  "showWhen": {
+                    "field": "source",
+                    "in": [
+                      "bought"
+                    ]
+                  }
                 },
                 {
-                  "column": "pack_size"
+                  "column": "pack_size",
+                  "showWhen": {
+                    "field": "source",
+                    "in": [
+                      "bought"
+                    ]
+                  }
                 },
                 {
                   "column": "note",
@@ -15073,6 +15220,11 @@
             "column": "aside",
             "op": "eq",
             "value": true
+          },
+          {
+            "column": "qty",
+            "op": "gt",
+            "value": 0
           }
         ]
       }
@@ -15515,7 +15667,8 @@
       "nav": {
         "group": "stock",
         "icon": "layers",
-        "order": 100
+        "order": 101,
+        "offRail": true
       },
       "bindings": {
         "rows": "levels"
@@ -19618,6 +19771,49 @@
           "order": 70
         },
         "detail": true
+      },
+      {
+        "ref": "inventory-batch",
+        "title": {
+          "key": "addon.inventory.page.batch",
+          "fallback": "Batches"
+        },
+        "titles": {
+          "en-US": "Batches",
+          "de-DE": "Chargen",
+          "fr-FR": "Lots",
+          "da-DK": "Batches",
+          "cs-CZ": "Šarže",
+          "ar-EG": "التشغيلات",
+          "zh-CN": "批次",
+          "zh-TW": "批次"
+        },
+        "icon": "layers",
+        "client": "dist/pages/batch.js",
+        "nav": {
+          "group": "stock",
+          "order": 100
+        },
+        "detail": true
+      },
+      {
+        "ref": "inventory-to-make",
+        "title": {
+          "key": "addon.inventory.page.toMake",
+          "fallback": "To make"
+        },
+        "titles": {
+          "en-US": "To make",
+          "de-DE": "Herzustellen",
+          "fr-FR": "À fabriquer",
+          "da-DK": "Skal laves",
+          "cs-CZ": "K výrobě",
+          "ar-EG": "للتصنيع",
+          "zh-CN": "待制作",
+          "zh-TW": "待製作"
+        },
+        "icon": "package-plus",
+        "client": "dist/pages/to-make.js"
       },
       {
         "ref": "inventory-opening-stock",

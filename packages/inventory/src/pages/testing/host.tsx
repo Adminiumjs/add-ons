@@ -84,7 +84,7 @@ export const world = {
   search: {} as Record<string, unknown>,
   splat: '',
   navigated: [] as { to: string; search?: Record<string, unknown>; replace?: boolean }[],
-  toasts: [] as { variant?: string; title: unknown }[],
+  toasts: [] as { variant?: string; title: unknown; description?: unknown; action?: { label: string; onAction: () => void } }[],
   locale: 'en-US',
   nextId: 1000,
 };
@@ -576,10 +576,11 @@ export function format(message: string, args: Record<string, unknown> = {}): str
 
 const app = {
   ApiError: Refused,
-  PageActions: ({ title, subtitle, children }: Props) => (
+  PageActions: ({ title, subtitle, titleAdornment, children }: Props) => (
     <div data-part="page-actions">
       {title === undefined ? null : <h1>{title}</h1>}
       {subtitle === undefined ? null : <p>{subtitle}</p>}
+      {titleAdornment === undefined ? null : <div data-slot="beside">{titleAdornment}</div>}
       {children}
     </div>
   ),
@@ -600,7 +601,7 @@ const app = {
   t: (_key: string, fallback: string, args?: Record<string, unknown>) => format(fallback, args),
   useLocaleTag: () => world.locale,
   useAppToasts: () => ({
-    push: (toast: { variant?: string; title: unknown }) => {
+    push: (toast: { variant?: string; title: unknown; description?: unknown; action?: { label: string; onAction: () => void } }) => {
       world.toasts.push(toast);
       return String(world.toasts.length);
     },
@@ -632,7 +633,15 @@ installAddOnRuntime({
       PopoverContent: box('popover-content'),
       PopoverTrigger: box('popover-trigger'),
       SearchInput,
-      SegmentedControl: box('segmented'),
+      SegmentedControl: ({ options, value, onValueChange, disabled, ...aria }: Props) => (
+        <div role="tablist" {...aria}>
+          {(options as { value: string; label: React.ReactNode }[]).map((option) => (
+            <button key={option.value} type="button" role="tab" aria-selected={option.value === value} disabled={disabled} onClick={() => onValueChange(option.value)}>
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ),
       Spinner: ({ label }: Props) => <span role="status">{label}</span>,
       Tabs: box('tabs'),
       TabsContent: box('tabs-content'),
@@ -674,7 +683,10 @@ installAddOnRuntime({
       Field,
       Input,
       NumberInput,
-      Textarea: Input,
+      Textarea: ({ rows, ...rest }: Props) => {
+        void rows;
+        return <textarea {...rest} />;
+      },
       DateInput: ({ error, ...rest }: Props) => {
         void error;
         return <input type="date" {...rest} />;

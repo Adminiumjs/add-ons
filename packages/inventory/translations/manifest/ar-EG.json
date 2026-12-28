@@ -434,5 +434,10 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "المطلوب تصنيعه: {{record.to_order}}. هذا الصنف يُصنع هنا، لذلك لم يُعد أمر شراء.",
   "Making entry": "قيد تصنيع",
   "Making entries": "قيود التصنيع",
-  "Set aside, stopped": "محجوز جانبًا، موقوف"
+  "Set aside, stopped": "محجوز جانبًا، موقوف",
+  "from suppliers": "من الموردين",
+  "To make": "للتصنيع",
+  "made here": "مصنوعة هنا",
+  "Every batch has a code and a date, so a bad one can be stopped.": "لكل تشغيلة رمز وتاريخ، فيمكن إيقاف التشغيلة السيئة.",
+  "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "مصنوع هنا: عندما يوشك على النفاد يصلك تذكير بتصنيعه، ولا يُرسل أي طلب إلى مورّد."
 }

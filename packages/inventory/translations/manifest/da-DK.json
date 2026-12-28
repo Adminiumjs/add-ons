@@ -434,5 +434,10 @@
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "{{record.to_order}} skal laves. Den laves her, så der er ikke lavet en ordrekladde.",
   "Making entry": "Fremstillingspost",
   "Making entries": "Fremstillingsposter",
-  "Set aside, stopped": "Lagt til side, spærret"
+  "Set aside, stopped": "Lagt til side, spærret",
+  "from suppliers": "hos leverandører",
+  "To make": "Skal laves",
+  "made here": "laves her",
+  "Every batch has a code and a date, so a bad one can be stopped.": "Hver batch har en kode og en dato, så en dårlig kan spærres.",
+  "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "Lavet her: når den er ved at slippe op, får du besked på at lave flere, og ingen leverandør får en ordre."
 }
