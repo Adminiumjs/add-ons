@@ -9051,7 +9051,7 @@
       },
       "help": {
         "key": "addon.invoices.setting.seller_country.help",
-        "fallback": "Two letters, such as DE."
+        "fallback": "The country as two letters, such as DE."
       }
     },
     {
@@ -9064,7 +9064,7 @@
       },
       "help": {
         "key": "addon.invoices.setting.vat_id.help",
-        "fallback": "With the letters of its country, such as DE123456789. Printed in the letterhead beside the tax number."
+        "fallback": "With the letters of its country, such as DE123456789. Printed in the letterhead beside the tax number. Without one, the tax number is enough."
       }
     },
     {
