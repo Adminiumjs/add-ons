@@ -272,6 +272,10 @@ mail goes a month before.
   rate was in force at that moment or in the hour before it, for a page that was
   open while the rate changed. Any other figure is not listened to, and nothing
   is refused over it. Without `rated_at` today's rate counts.
+  A rate is changed on the Points page, or by a script with a row in
+  `points_rate_changes`: it sets the three figures and keeps the moment, in one
+  save. Figures written into the settings themselves count from then on, but
+  their moment is not kept.
 - `points-return`, from the refund row, with `order`, `amount`, `order_base` and
   `order_total` (what the order came to, without gift cards sold on it). Where the
   app knows it, `goods` says how much of `amount` is for goods, and `order_goods`
