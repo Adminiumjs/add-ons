@@ -13,7 +13,7 @@ import { isGuid, textOf, type Json } from './wire.ts';
 const NAME_MAX = 255;
 const low = (text: string | null): string => (text ?? '').trim().toLowerCase();
 
-/** `key`: the document's own, another one after a refusal: Xero gives the same key the same refusal for hours, also where somebody has put it right there. */
+/** `key`: the document's own, another one after a refusal: Xero gives the same key the same refusal for some minutes, also where somebody has put it right there. */
 export async function contactFor(client: Client, tenant: string, party: Party | null, key: string): Promise<Answer<{ contact: string }>> {
   const name = party === null ? 'Daily sales' : (textOf(party.name, NAME_MAX) ?? '');
   if (name === '') return refuse('NOT_MATCHED', { part: 'party' });

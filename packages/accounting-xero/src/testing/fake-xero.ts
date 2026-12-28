@@ -111,7 +111,7 @@ export function createFakeXero(options: { organisations?: FakeOrganisation[]; pa
     const key = request.headers.get('idempotency-key');
     if (key === null) return make();
     const before = answers.get(key);
-    if (before !== undefined) return before.body === request.body ? new Response(before.answer, { status: before.status, headers: { 'content-type': 'application/json' } }) : invalid(`Idempotency Key: ${key} is used with a different request.`);
+    if (before !== undefined) return before.body === request.body ? new Response(before.answer, { status: before.status, headers: { 'content-type': 'application/json' } }) : json(400, { Type: null, Title: 'BadRequest', Status: 400, Detail: `Idempotency Key: ${key} is used with a different request.`, Instance: 'c0d9c2b1-0f5c-4a0e-8f0a-2b1f3f4b1c11', Extensions: {} });
     const response = make();
     return response.clone().text().then((answer) => { answers.set(key, { body: request.body, status: response.status, answer }); return response; });
   }

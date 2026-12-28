@@ -44,7 +44,8 @@ export function sentencesOf(body: unknown): string[] {
   if (!isJson(body)) return [];
   const of = (row: Json): string[] => (rowsOf(row['ValidationErrors']) ?? []).flatMap((one) => textOf(one['Message'], 500) ?? []);
   const inside = (row: Json): string[] => [...of(row), ...['LineItems', 'Contact', 'Invoice', 'CreditNote', 'Account'].flatMap((name) => { const part = row[name]; return Array.isArray(part) ? (rowsOf(part) ?? []).flatMap(of) : isJson(part) ? of(part) : []; })];
-  const own = textOf(body['Message'], 500);
+  // What is wrong with the call and not with a document, a key that was used, stands in a field of its own.
+  const own = textOf(body['Message'] ?? body['Detail'] ?? body['detail'], 500);
   return [...(rowsOf(body['Elements']) ?? []).flatMap(inside), ...(own === null ? [] : [own])];
 }
 
