@@ -20,9 +20,8 @@ import type { InvoiceDetail, InvoiceDocumentKind, InvoiceSummary, ShownIn } from
 import { emptyBody } from './model/envelope.js';
 import { jsonResponse, mountPage } from './testing/harness.js';
 import { setShownInScope, type TestShownInScope } from './testing/host.js';
-import { shownInKit } from './shownIn.js';
 
-const HOST_PATH = '/add-ons/invoices/documents';
+const HOST_PATH = '/add-ons/invoices/invoices';
 
 class FakeWebSocket {
   onopen: (() => void) | null = null;
@@ -271,22 +270,5 @@ describe('Shown in — the editor', () => {
     await renderEditor('tpl_north');
     await screen.findAllByTestId('shown-in-control');
     expect(screen.queryByTestId('shown-in-hidden-note')).toBeNull();
-  });
-});
-
-describe('Shown in — a host before 0.3.49', () => {
-  it('stands in with parts that draw nothing and cuts that keep every row', () => {
-    const kit = shownInKit({});
-    const draw = (part: unknown, props: object): unknown => (part as (props: object) => unknown)(props);
-    expect(draw(kit.ShownInChips, { shownIn: undefined })).toBeNull();
-    expect(draw(kit.CurrentWorkspaceChip, {})).toBeNull();
-    expect(draw(kit.HiddenHereNote, { shownIn: ALL })).toBeNull();
-    const list = kit.useShownInList();
-    expect(list.scope.active).toBe(false);
-    expect(list.showColumn).toBe(false);
-    expect(list.filter).toBeNull();
-    expect(list.workspaceId).toBeUndefined();
-    expect(list.keeps({ mode: 'chosen', workspaceIds: [] })).toBe(true);
-    expect(kit.useShownInPicker().keeps({ mode: 'chosen', workspaceIds: [] })).toBe(true);
   });
 });

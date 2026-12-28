@@ -195,7 +195,7 @@ async function renderCanvas(doc: InvoiceDetail = detail(fullBody())) {
   stubFetch(doc);
   const { router } = mountPage(
     <InvoicesAddOnPage />,
-    `/add-ons/invoices/documents/${doc.id}`,
+    `/add-ons/invoices/invoices/${doc.id}`,
   );
   const paper = await screen.findByTestId('invoices-paper');
   return { paper, router, user: userEvent.setup() };

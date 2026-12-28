@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.1",
+    "minAdminiumVersion": "0.4.22",
     "requires": []
   },
   "addOn": {
@@ -49,7 +49,7 @@
     ],
     "pages": [
       {
-        "ref": "documents",
+        "ref": "invoices",
         "title": {
           "key": "addon.invoices.nav",
           "fallback": "Invoices"
@@ -2388,6 +2388,37 @@
               }
             }
           ]
+        },
+        "books": {
+          "document": {
+            "number": "number",
+            "day": "issued_on",
+            "due": "due_on",
+            "currency": "currency",
+            "when": {
+              "column": "status",
+              "in": [
+                "sent"
+              ]
+            },
+            "void": {
+              "column": "status",
+              "in": [
+                "void"
+              ]
+            },
+            "net": "subtotal",
+            "tax": "tax",
+            "total": "total",
+            "rate": "tax_rate"
+          },
+          "payments": {
+            "part": "payments",
+            "day": "paid_on",
+            "amount": "amount",
+            "method": "method",
+            "unless": "voided"
+          }
         }
       },
       {
@@ -5478,6 +5509,41 @@
               }
             }
           ]
+        },
+        "books": {
+          "document": {
+            "number": "number",
+            "day": "issued_on",
+            "due": "due_on",
+            "currency": "currency",
+            "when": {
+              "column": "status",
+              "in": [
+                "sent"
+              ]
+            },
+            "void": {
+              "column": "status",
+              "in": [
+                "void"
+              ]
+            },
+            "net": "subtotal",
+            "tax": "tax",
+            "total": "total",
+            "rate": "tax_rate"
+          },
+          "payments": {
+            "part": "payments",
+            "day": "paid_on",
+            "amount": "amount",
+            "less": [
+              "refunded_amount"
+            ],
+            "provider": "provider",
+            "method": "method",
+            "unless": "voided"
+          }
         }
       },
       {
@@ -8505,6 +8571,54 @@
               }
             }
           ]
+        },
+        "books": {
+          "document": {
+            "number": "number",
+            "day": "issued_on",
+            "due": "due_on",
+            "currency": "currency",
+            "when": {
+              "column": "status",
+              "in": [
+                "sent"
+              ]
+            },
+            "void": {
+              "column": "status",
+              "in": [
+                "void"
+              ]
+            },
+            "net": "subtotal",
+            "tax": "tax",
+            "total": "total",
+            "lines": {
+              "part": "lines",
+              "net": "amount",
+              "tax": "tax",
+              "rate": "tax_rate",
+              "exempt": "exempt_reason"
+            },
+            "note": "tax_note"
+          },
+          "payments": {
+            "part": "payments",
+            "day": "paid_on",
+            "amount": "amount",
+            "less": [
+              "refunded_amount"
+            ],
+            "provider": "provider",
+            "method": "method",
+            "unless": "voided"
+          },
+          "credits": {
+            "part": "credits",
+            "number": "number",
+            "day": "issued_on",
+            "amount": "amount"
+          }
         }
       }
     ],
