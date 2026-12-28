@@ -146,7 +146,19 @@ const CENTRAL_EUROPEAN_GLYPHS: readonly (readonly [string, string, number, numbe
   ['Ű', 'Uhungarumlaut', 722, 722], ['ű', 'uhungarumlaut', 556, 611],
   ['Ź', 'Zacute', 611, 611], ['ź', 'zacute', 500, 500],
   ['Ż', 'Zdotaccent', 611, 611], ['ż', 'zdotaccent', 500, 500],
+  // Added later, so always after the ones above (`FIRST_LETTERS`): Turkish, the Baltic languages, and three signs people type.
+  ['Ğ', 'Gbreve', 778, 778], ['ğ', 'gbreve', 556, 611], ['İ', 'Idotaccent', 278, 278], ['ı', 'dotlessi', 278, 278],
+  ['Ā', 'Amacron', 667, 722], ['ā', 'amacron', 556, 556], ['Ē', 'Emacron', 667, 667], ['ē', 'emacron', 556, 556],
+  ['Ė', 'Edotaccent', 667, 667], ['ė', 'edotaccent', 556, 556], ['Ģ', 'Gcommaaccent', 778, 778], ['ģ', 'gcommaaccent', 556, 611],
+  ['Ī', 'Imacron', 278, 278], ['ī', 'imacron', 278, 278], ['Į', 'Iogonek', 278, 278], ['į', 'iogonek', 222, 278],
+  ['Ķ', 'Kcommaaccent', 667, 722], ['ķ', 'kcommaaccent', 500, 556], ['Ļ', 'Lcommaaccent', 556, 611], ['ļ', 'lcommaaccent', 222, 278],
+  ['Ņ', 'Ncommaaccent', 722, 722], ['ņ', 'ncommaaccent', 556, 611], ['Ō', 'Omacron', 778, 778], ['ō', 'omacron', 556, 611],
+  ['Ū', 'Umacron', 722, 722], ['ū', 'umacron', 556, 611], ['Ų', 'Uogonek', 722, 722], ['ų', 'uogonek', 556, 611],
+  ['≤', 'lessequal', 549, 549], ['≥', 'greaterequal', 549, 549], ['≠', 'notequal', 549, 549],
 ];
+
+/** How many of them the face began with: a document that draws no later one declares exactly these, as it always did. */
+const FIRST_LETTERS = CENTRAL_EUROPEAN_GLYPHS.findIndex(([character]) => character === 'Ğ');
 
 const CENTRAL_EUROPEAN: ReadonlyMap<string, { byte: number; glyph: string; regular: number; bold: number }> = new Map(
   CENTRAL_EUROPEAN_GLYPHS.map(([character, glyph, regular, bold], at) => [character, { byte: 0x21 + at, glyph, regular, bold }]),
@@ -161,6 +173,11 @@ export function centralEuropeanByte(character: string): number | null {
 export const CENTRAL_EUROPEAN_DIFFERENCES: readonly (readonly [number, string])[] = CENTRAL_EUROPEAN_GLYPHS.map(
   ([, glyph], at) => [0x21 + at, glyph] as const,
 );
+
+/** The part of it a document has to declare, by the highest byte it draws. */
+export function differencesUpTo(byte: number): readonly (readonly [number, string])[] {
+  return byte < 0x21 + FIRST_LETTERS ? CENTRAL_EUROPEAN_DIFFERENCES.slice(0, FIRST_LETTERS) : CENTRAL_EUROPEAN_DIFFERENCES;
+}
 
 /**
  * The byte WinAnsiEncoding gives a character, or `null` when it draws none.

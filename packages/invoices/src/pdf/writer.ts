@@ -37,7 +37,7 @@
  * and `jsPDF` are design errors here, not shortcuts.
  */
 
-import { CENTRAL_EUROPEAN_DIFFERENCES, centralEuropeanByte, widthOf, winAnsiByte, type FontWeight } from './helvetica.ts';
+import { centralEuropeanByte, differencesUpTo, widthOf, winAnsiByte, type FontWeight } from './helvetica.ts';
 import type { PdfImage } from './image.ts';
 import type { EmbeddedFont, Seal } from './seal.ts';
 
@@ -187,13 +187,14 @@ export function writePdf(pages: readonly Page[], seal?: Seal): Uint8Array {
   const boldFont = regularFont + 1;
   // The Central European face is declared only when a page draws in it, so a
   // WinAnsi document keeps exactly the objects it always had.
-  const central = pages.some((page) => usesCentralFace(page.stream));
+  const highest = Math.max(0, ...pages.map((page) => highestCentral(page.stream)));
+  const central = highest > 0;
   const centralRegular = boldFont + 1;
   const centralBold = boldFont + 2;
   const fonts =
     `/F1 ${String(regularFont)} 0 R/F2 ${String(boldFont)} 0 R` +
     (central ? `/F3 ${String(centralRegular)} 0 R/F4 ${String(centralBold)} 0 R` : '');
-  const differences = CENTRAL_EUROPEAN_DIFFERENCES.map(([byte, glyph]) => `${String(byte)}/${glyph}`).join(' ');
+  const differences = differencesUpTo(highest).map(([byte, glyph]) => `${String(byte)}/${glyph}`).join(' ');
   const centralEncoding = `/Encoding<</Type/Encoding/BaseEncoding/WinAnsiEncoding/Differences[${differences}]>>`;
 
   const kids = pages.map((_, at) => `${String(firstPage + at)} 0 R`).join(' ');
@@ -355,15 +356,20 @@ export function fontName(weight: FontWeight, face: FontFace = 'winansi'): string
   return weight === 'bold' ? '/F2' : '/F1';
 }
 
-/** Whether a content stream selects the Central European face (`/F3` or `/F4 … Tf`). */
-function usesCentralFace(stream: readonly number[]): boolean {
-  const needle = [0x2f, 0x46]; // "/F"
+/** The highest byte a content stream draws in the Central European face (`/F3` or `/F4 … Tf`), or 0 when it never selects it. */
+function highestCentral(stream: readonly number[]): number {
+  let highest = 0;
   for (let at = 0; at + 3 < stream.length; at += 1) {
-    if (stream[at] !== needle[0] || stream[at + 1] !== needle[1]) continue;
-    const digit = stream[at + 2];
-    if ((digit === 0x33 || digit === 0x34) && stream[at + 3] === 0x20) return true;
+    if (stream[at] !== 0x2f || stream[at + 1] !== 0x46 || (stream[at + 2] !== 0x33 && stream[at + 2] !== 0x34) || stream[at + 3] !== 0x20) continue;
+    // What it selects the face for follows at once, in brackets.
+    let next = stream.indexOf(0x28, at) + 1;
+    while (next > 0 && next < stream.length && stream[next] !== 0x29) {
+      if (stream[next] === 0x5c) next += 1;
+      highest = Math.max(highest, stream[next]!);
+      next += 1;
+    }
   }
-  return false;
+  return highest;
 }
 
 export { widthOf };

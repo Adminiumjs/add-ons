@@ -31,7 +31,7 @@ if (icc === undefined) {
 /** Every character the writer draws, by the byte it is drawn as in each face. */
 const PLAIN = new Map();
 const CENTRAL = new Map();
-for (let code = 0x20; code <= 0x2122; code += 1) {
+for (let code = 0x20; code <= 0x2265; code += 1) {
   const character = String.fromCodePoint(code);
   const byte = winAnsiByte(character);
   // The first character that maps to a byte is the byte's own: the look-alikes come after it.

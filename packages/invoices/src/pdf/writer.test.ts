@@ -290,6 +290,15 @@ describe('the Central European face', () => {
     ]);
   });
 
+  it('draws the Turkish and Baltic letters too, and declares them only where one is drawn', () => {
+    expect(undrawnCharacters('Yıldız Işık Ğğ İstanbul Šiauliai Ģirts Ķekava ≥ 5 ≤ 7 ≠ 0')).toEqual([]);
+    const encoding = (words: string) => /Differences\[([^\]]*)\]/.exec(LATIN1.decode(writePdf([onePage(text(FRAME, 40, 60, words, { sizePt: 11 }))])))![1]!;
+    expect(encoding('Żółć').endsWith('/zdotaccent')).toBe(true);
+    expect(encoding('Yıldız')).toContain('/dotlessi');
+    // The byte of "ļ" and its like may need a bracket's escape; the line still comes out whole.
+    expect(encoding('Ļaudis ≠')).toContain('/notequal');
+  });
+
   it('declares the second face only for a page that draws in it', () => {
     const plain = LATIN1.decode(writePdf([onePage(text(FRAME, 40, 60, 'Müller', { sizePt: 11 }))]));
     expect(plain).not.toContain('/F3');
