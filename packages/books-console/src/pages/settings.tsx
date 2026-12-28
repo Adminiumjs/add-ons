@@ -75,7 +75,7 @@ export function Settings({ service, state, company, me }: OpenView): ReactNode {
           />
           {sums.map((one) => (
             <div key={`${one.place} ${one.currency}`}>
-              <Facts facts={[[<div key="what"><b style={{ color: 'var(--fg)' }}>{t('openOrders')} · <Name>{one.app}</Name></b><div className="bc-small">{t('openOrdersIn', { n: one.orders })}</div></div>, <Money key="sum" minor={one.total} currency={one.currency} decimals={one.decimals} strong />]]} />
+              <Facts facts={[[<div key="what"><b style={{ color: 'var(--fg)' }}>{t((one.cards ?? 0) > 0 && one.orders === 0 ? 'openCards' : 'openOrders')} · <Name>{one.app}</Name></b><div className="bc-small">{(one.cards ?? 0) > 0 && one.orders === 0 ? t('openCardsIn', { n: one.cards! }) : t('openOrdersIn', { n: one.orders })}</div></div>, <Money key="sum" minor={one.total} currency={one.currency} decimals={one.decimals} strong />]]} />
               <details className="bc-small">
                 <summary>{t('lineByLine')}</summary>
                 <Facts facts={[...one.lines.map((line) => [talk.line(line.line), <Taxed key={line.line} net={line.net} tax={line.tax} currency={one.currency} decimals={one.decimals} />] as const), ...one.money.map((line) => [talk.line(line.line), <Money key={line.line} minor={line.amount} currency={one.currency} decimals={one.decimals} />] as const)]} />

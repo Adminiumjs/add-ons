@@ -117,10 +117,10 @@ export function wishesOf({ entry, now }: Pick<EntryView, 'entry' | 'now'>, hand 
 
 /** The lists of the comparison a person can see to by hand. What goes by itself, or is only told, is none. */
 export const SEE_TO: ReadonlySet<ProofList | 'rows'> = new Set(['differ', 'apart', 'tried', 'rows'] as const);
-export const PROOF_ORDER = ['differ', 'waiting', 'apart', 'tried', 'open', 'seen', 'real'] as const;
+export const PROOF_ORDER = ['differ', 'waiting', 'apart', 'tried', 'open', 'unentered', 'seen', 'real'] as const;
 export const PROOF_PAGE = 100;
 export const pagesOf = (counts: readonly number[]): number => Math.max(1, ...counts.map((one) => Math.ceil(one / PROOF_PAGE)));
-export const lengthsOf = (apps: readonly Pick<ProofApp, 'whole'>[]): number[] => apps.flatMap((app) => PROOF_ORDER.map((list) => app.whole[list].count));
+export const lengthsOf = (apps: readonly Pick<ProofApp, 'whole'>[]): number[] => apps.flatMap((app) => PROOF_ORDER.map((list) => app.whole[list]?.count ?? 0));
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 export const monthOf = (day: string): string => day.slice(0, 7);
@@ -148,6 +148,8 @@ export const inSpan = (day: string, span: Span): boolean => day >= span.from && 
 
 /** The page of a row's own table, where this person has one. */
 export const recordPath = (tables: readonly { connectionId: string; table: string; slug: string }[], row: RowRef): string | null => {
+  // `@cards` is no row: it is what is left over on all the gift cards.
+  if (row.rowKey.startsWith('@')) return null;
   const page = tables.find((one) => one.connectionId === row.connectionId && one.table === row.tableName);
   return page === undefined ? null : `/p/${encodeURIComponent(page.slug)}/r/${encodeURIComponent(row.rowKey)}`;
 };

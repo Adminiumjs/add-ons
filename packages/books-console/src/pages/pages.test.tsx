@@ -404,6 +404,32 @@ describe('documents', () => {
     await screen.findByRole('button', { name: 'Seen to it: 1031' });
     expect(sample.asked).toEqual([{ what: 'seen', with: { span: { from: '2027-06-01', to: '2027-06-30' }, rows: 1, note: 'Put right on Monday' } }, { what: 'not-seen', with: ['seen-1031'] }]);
   });
+  it('gift cards stand against the books, with the figures behind the sentence', async () => {
+    open('documents', ['compare'], { newer: true });
+    const offers = within(await screen.findByRole('region', { name: 'Offers' }));
+    expect(offers.getByText(/€35.00 differs, in Offers/)).toBeTruthy();
+    expect(offers.getByText('12 gift card entries looked at')).toBeTruthy();
+    const table = within(offers.getByRole('table', { name: 'Gift cards against your books' }));
+    expect(table.getAllByRole('columnheader').map((one) => one.textContent)).toEqual(['App', 'On the cards', 'In your books', 'Not sent', 'Differs']);
+    // What no row explains leads to no page, and can be seen to.
+    expect(offers.queryByRole('button', { name: 'Offers' })).toBeNull();
+    expect(offers.getByRole('button', { name: 'Seen to it: Offers' })).toBeTruthy();
+    expect(offers.getByRole('button', { name: 'Seen to it: 7' })).toBeTruthy();
+  });
+  it('payments never entered are listed, and are nobody’s to see to', async () => {
+    open('documents', ['compare'], { newer: true });
+    const till = within(await screen.findByRole('region', { name: 'Point of Sale' }));
+    expect(till.getByText('Payments never entered (1)')).toBeTruthy();
+    expect(till.queryByRole('button', { name: 'Seen to it: 1061' })).toBeNull();
+    cleanup();
+    open('documents', ['compare']);
+    await screen.findByRole('region', { name: 'Point of Sale' });
+    expect(text()).not.toContain('never entered');
+    cleanup();
+    open('documents', ['entry', 'sent-3'], { newer: true });
+    await screen.findByText('One sale of this day has payments that were never entered');
+    expect(text()).toContain('€59.50');
+  });
   it('a test payment can be a real sale', async () => {
     const sample = open('documents', ['compare']);
     fireEvent.click(await screen.findByRole('button', { name: 'This was a real sale: 1020' }));
@@ -464,6 +490,11 @@ describe('what was open before', () => {
     open('start', ['company'], {}, withCompany({}, { counts: { ...QUIET, sent: 0 }, rules: [] }));
     await screen.findByRole('heading', { name: 'One sum your books need once' });
     expect(text()).toContain('Orders still open · Point of Sale3 orders, paid ahead or still owed€340.00');
+    expect(text()).not.toContain('Left on gift cards');
+    cleanup();
+    open('start', ['company'], { newer: true });
+    await screen.findByText(/Left on gift cards/);
+    expect(text()).toContain('Left on gift cards · Offers4 cards with something left on them€120.00');
     fireEvent.change(screen.getByLabelText('Start day'), { target: { value: '2027-06-10' } });
     await screen.findByRole('heading', { name: 'Your books need no sum from here' });
   });
@@ -536,7 +567,7 @@ describe('the files of a month', () => {
 });
 
 describe('in every language', () => {
-  const VISITS: readonly (readonly [BooksPage, string[], SampleOptions])[] = [['start', [], {}], ['start', ['choose'], { at: 'new' }], ['start', ['guide'], { at: 'new' }], ['start', ['company'], {}], ['documents', [], {}], ['documents', ['entry', 'stuck'], {}], ['documents', ['entry', 'look'], {}], ['documents', ['compare'], {}], ['matching', [], {}], ['switches', [], {}], ['files', ['2027-06'], { kind: 'file' }]];
+  const VISITS: readonly (readonly [BooksPage, string[], SampleOptions])[] = [['start', [], {}], ['start', ['choose'], { at: 'new' }], ['start', ['guide'], { at: 'new' }], ['start', ['company'], {}], ['documents', [], {}], ['documents', ['entry', 'stuck'], {}], ['documents', ['entry', 'look'], {}], ['documents', ['compare'], {}], ['matching', [], {}], ['switches', [], {}], ['switches', [], { newer: true }], ['documents', ['compare'], { newer: true }], ['start', ['company'], { newer: true }], ['matching', [], { newer: true }], ['files', ['2027-06'], { kind: 'file' }]];
   it.each(Object.keys(WORDS))('%s leaves no slot open and no word out', async (tag) => {
     world.locale = tag;
     for (const [page, rest, options] of VISITS) {
@@ -703,6 +734,57 @@ describe('what takes its time, or cannot be shown', () => {
     expect(text()).toContain(WORDS['en-US']!.xeroLimitText);
     press('Open the guide');
     expect(world.went.at(-1)).toMatch(/guide$/);
+  });
+  it('asks one question after the other, and any answer to the second will do', async () => {
+    const sample = open('switches', [], { newer: true });
+    fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Takings of Bookings' })).getByRole('radio', { name: 'By itself' }));
+    fireEvent.click(dialog().getByRole('radio', { name: 'Yes, one rate for everything' }));
+    fireEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    await screen.findByText('Do you enter every payment in Bookings?');
+    expect((dialog().getByRole<HTMLButtonElement>('button', { name: 'Save' })).disabled).toBe(true);
+    fireEvent.click(dialog().getByRole('radio', { name: 'No, not every payment' }));
+    fireEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Not every payment is entered: said by Lena Vogt on June 16/);
+    expect(sample.asked).toEqual([
+      { what: 'answer', with: { question: 'one-rate:visits', answer: 'yes' } },
+      { what: 'answer', with: { question: 'unentered:visits', answer: 'no' } },
+      { what: 'turn', with: { rule: 'days:visits', gear: 'self' } },
+    ]);
+    expect(screen.queryByText('Cannot be sent')).toBeNull();
+    // Later the other answer: nothing is switched by it.
+    press(/^This has changed: Not every payment/);
+    expect(dialog().getByText(/a new answer counts only for what is sold from today on/)).toBeTruthy();
+    fireEvent.click(dialog().getByRole('radio', { name: 'Yes, every payment' }));
+    fireEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    await screen.findByText(/^Every payment is entered: said by/);
+    expect(sample.asked.at(-1)).toEqual({ what: 'answer', with: { question: 'unentered:visits', answer: 'yes' } });
+  });
+  it('stops at the first question where its answer forbids the switch', async () => {
+    const sample = open('switches', [], { newer: true });
+    fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Takings of Bookings' })).getByRole('radio', { name: 'By itself' }));
+    fireEvent.click(dialog().getByRole('radio', { name: 'No, there are several' }));
+    fireEvent.click(dialog().getByRole('button', { name: 'Save' }));
+    await screen.findByText('Cannot be sent');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(wished(sample)).toEqual(['answer']);
+  });
+  it('asks nothing for the gift cards of Offers, and nothing an older server does not ask', async () => {
+    open('switches', [], { newer: true });
+    const offers = within(await screen.findByRole('radiogroup', { name: 'Takings of Offers' }));
+    expect(offers.getByRole<HTMLInputElement>('radio', { name: 'By itself' })).toBeTruthy();
+    expect(text()).not.toContain('Gift cards sold in Offers do not go yet');
+    cleanup();
+    open('switches');
+    await screen.findByRole('radiogroup', { name: 'Takings of Online Shop' });
+    expect(text()).not.toContain('every payment');
+  });
+  it('a question it does not know is told, and never answered', async () => {
+    const rule = { rule: 'days:shop', words: { key: 'days', app: 'Online Shop' }, gear: 'off', sinceDay: null, waits: [], open: ['something-new:shop'] };
+    const sample = open('switches', [], {}, withCompany({}, { rules: [rule], questions: [{ question: 'something-new:shop', words: { key: 'something-new', app: 'Online Shop' }, options: ['yes', 'no'], about: null, answer: null, needed: null, saidBy: null, saidAt: null }] }));
+    await screen.findByText('This switch waits for a question that this page does not know yet');
+    fireEvent.click(screen.getByRole('radio', { name: 'By itself' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sample.asked).toEqual([]);
   });
   it('says that gift cards sold in Offers do not go, unless it is sure there are none', async () => {
     const said = 'Gift cards sold in Offers do not go yet';

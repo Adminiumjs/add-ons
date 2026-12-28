@@ -119,6 +119,15 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
       {sides === null && entry.state === 'sent' ? <Alert tone="info" title={t('sidesGone')} body={t('sidesGoneText')} /> : null}
       <Sides view={found.data} company={company} service={service} even={!problem || now?.ok === true} />
       {sides !== null && now?.ok === true && !problem ? <Card><Heading title={t('checkedTitle')} /><ul style={{ display: 'grid', gap: 6 }}>{(sides.money.length > 0 && sides.lines.length > 0 ? (['checkSides', 'checkPayments', 'checkAccounts'] as const) : (['checkSums', 'checkAccounts'] as const)).map((key) => <li key={key} className="bc-row bc-top" style={{ gap: 10 }}><Icon name="check" size={17} className="bc-ink-pos" style={{ marginTop: 1 }} /><span>{t(key)}</span></li>)}</ul><p className="bc-mut">{entry.kind === 'takings' ? t('taxByTicket') : null}</p></Card> : null}
+      {(found.data.unentered ?? []).length === 0 ? null : (
+        <Card>
+          <Heading title={t('notAllEntered', { n: found.data.unentered!.length })} text={t('notAllEnteredText')} />
+          <Facts facts={found.data.unentered!.map((one) => {
+            const to = recordPath(me.tables, one);
+            return [to === null ? <Mono key="n">{one.label}</Mono> : <button key="n" type="button" className="bc-link" onClick={() => void navigate({ to })}><Mono>{one.label}</Mono></button>, <Money key="m" minor={one.total} currency={one.currency} decimals={one.decimals} />] as const;
+          })} />
+        </Card>
+      )}
       <Records rows={rowsIn(rows)} tables={me.tables} kind={entry.kind} currency={entry.currency} />
       <History view={found.data} service={service.name} />
       {asking === 'leave-out' ? <LeaveOut view={found.data} busy={busy === 'leave-out'} error={error} onClose={() => setAsking(null)} onYes={(reason) => void act('leave-out', () => doors.leaveOut(entry.id, reason))} /> : null}

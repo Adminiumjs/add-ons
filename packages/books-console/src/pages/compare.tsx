@@ -6,6 +6,7 @@ import { useDoors, type ProofList, type ProvedRow, type SeenRow, type Span, type
 import { count } from '../format.ts';
 import { Alert, Button, Field, Pagination, Select, Textarea, useNavigate } from '../kit.ts';
 import { PROOF_ORDER, SEE_TO, lengthsOf, monthOf, monthsSince, pagesOf, recordPath, spanOf } from '../model.ts';
+import { Cards } from '../parts/cards.tsx';
 import { Sums } from '../parts/figures.tsx';
 import { NoView, Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
 import { Ask, Card, Chip, Mono, Name, Refusal, useWish } from '../parts/parts.tsx';
@@ -13,13 +14,15 @@ import { Skeleton } from '../kit.ts';
 import { useTalk } from '../parts/talk.tsx';
 import type { WordKey } from '../words/index.ts';
 
-type AnyList = ProofList | 'rows';
+type AnyList = ProofList | 'unentered' | 'rows';
+const NONE: Whole = { count: 0, sums: [] };
 const WORDS: Readonly<Record<AnyList, { title: WordKey; text: WordKey }>> = {
   differ: { title: 'proofDiffer', text: 'proofDifferText' },
   waiting: { title: 'proofWaiting', text: 'proofWaitingText' },
   apart: { title: 'proofApart', text: 'proofApartText' },
   tried: { title: 'proofTried', text: 'proofTriedText' },
   open: { title: 'proofOpen', text: 'proofOpenText' },
+  unentered: { title: 'proofUnentered', text: 'proofUnenteredText' },
   seen: { title: 'proofSeen', text: 'proofSeenText' },
   real: { title: 'proofReal', text: 'proofRealText' },
   rows: { title: 'proofUndated', text: 'proofUndatedText' },
@@ -103,10 +106,11 @@ export function ComparePage(view: OpenView & { month: string | undefined }): Rea
           {proof.data.apps.map((app) => (
             <section key={`${app.place} ${app.of}`} className="bc-card bc-flat" aria-label={app.app}>
               <div className="bc-line bc-row bc-wrap">
-                <div className="bc-wide"><h2 className="bc-h2"><Name>{app.app}</Name></h2><p className="bc-mut">{t(app.of === 'days' ? 'ordersLooked' : 'invoicesLooked', { n: app.orders })}</p></div>
+                <div className="bc-wide"><h2 className="bc-h2"><Name>{app.app}</Name></h2><p className="bc-mut">{t(app.of === 'invoices' ? 'invoicesLooked' : app.cards == null ? 'ordersLooked' : 'cardsLooked', { n: app.orders })}</p></div>
                 {app.equal ? <Chip tone="pos" icon="check">{app.whole.seen.count === 0 ? t('equal') : t('equalSeen', { n: app.whole.seen.count })}</Chip> : <Chip tone="warn" icon="circle-alert">{t('notEqual')}</Chip>}
               </div>
-              {lists(app.app, `${app.place} ${app.of}`, PROOF_ORDER.map((list) => [list, app[list], app.whole[list]] as const), span)}
+              {app.cards == null || app.currency === null ? null : <Cards cards={app.cards} currency={app.currency} />}
+              {lists(app.app, `${app.place} ${app.of}`, PROOF_ORDER.map((list) => [list, app[list] ?? [], app.whole[list] ?? NONE] as const), span)}
             </section>
           ))}
         </>
@@ -144,7 +148,7 @@ function List({ app, list, rows, whole, me, may, busy, onSee, onOpen, onReal, on
   const seeable = SEE_TO.has(list as 'differ') && may;
   const heading = `${t(title)} (${count(whole.count, tag)})`;
   return (
-    <details className="bc-line" open={list !== 'open' && list !== 'seen' && list !== 'real'}>
+    <details className="bc-line" open={list !== 'open' && list !== 'unentered' && list !== 'seen' && list !== 'real'}>
       <summary>{heading}</summary>
       <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
         <div className="bc-row bc-wrap bc-top">
