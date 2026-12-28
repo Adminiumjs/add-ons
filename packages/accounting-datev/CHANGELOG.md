@@ -8,7 +8,7 @@
 
   **DATEV's own checking program found nothing wrong with the files; no tax adviser has read one in yet.** Give yours one month first, and ask them to look at it.
 
-  **Invoices today, daily takings later.** Today the files hold the invoices of an app that keeps them with the add-on Invoices & Receipts, with their credit notes. The daily takings of the apps follow with their updates. Until then, pass on your takings as you do now.
+  **Invoices today, daily takings later.** Today the files hold the invoices of an app that keeps them with the add-on Invoices & Receipts, with their credit notes. Not every app that uses this add-on does so yet. The daily takings of the apps follow with their updates. Until then, pass on your takings as you do now.
 
   Good to know:
 

@@ -8,9 +8,10 @@ Programmet ser på filens form, ikke på, om dine konti og din moms er rigtige. 
 revisor én måned, og bed dem se på den, før du går videre.
 
 **Fakturaer i dag, daglig omsætning senere.** I dag rummer filerne fakturaerne fra en app, der
-fører dem med tilføjelsen Invoices & Receipts, med kreditnotaer og betalinger. Appenes daglige
-omsætning følger med deres opdateringer. Det, vejledningen siger om omsætning, forudbetaling,
-gavekort og drikkepenge, gælder fra da af. Giv indtil da din omsætning videre, som du gør nu.
+fører dem med tilføjelsen Invoices & Receipts, med kreditnotaer og betalinger. Det gør ikke
+alle apps med denne tilføjelse endnu. Appenes daglige omsætning følger med deres opdateringer.
+Det, vejledningen siger om omsætning, forudbetaling, gavekort og drikkepenge, gælder fra da
+af. Giv indtil da din omsætning videre, som du gør nu.
 
 Du finder det i menuen under **Regnskab**. Vejledningen findes også
 [på engelsk](../README.md) og [på tysk](../de-DE/README.md).

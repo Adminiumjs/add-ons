@@ -265,7 +265,7 @@
   "noRight": "Vous ne pouvez pas voir la comptabilité",
   "noRightText": "La personne propriétaire peut vous en donner le droit.",
   "noRules": "Aucune de vos applications n’a rien pour la comptabilité",
-  "noRulesText": "Les factures d’une application apparaissent ici si elle les tient avec le module Invoices & Receipts. Les recettes quotidiennes des applications suivront avec leurs mises à jour. D’ici là, saisissez ce qui manque dans votre comptabilité, comme vous le faites maintenant.",
+  "noRulesText": "Les factures d’une application apparaissent ici si elle les tient avec le module Invoices & Receipts. Toutes les applications qui utilisent ce module ne le font pas encore. Les recettes quotidiennes des applications suivront avec leurs mises à jour. D’ici là, saisissez ce qui manque dans votre comptabilité, comme vous le faites maintenant.",
   "noSuchAccount": "Ce compte n’existe pas",
   "notAsked": "{s} n’a pas pu être interrogé",
   "notAskedText": "Rien n’a été enregistré. Réessayez dans quelques minutes.",

@@ -5,8 +5,9 @@ and payments today, each in a file of its own, and takings later. You download t
 them on. Nothing leaves your server by itself.
 
 > **Invoices today, daily takings later.** Today the files hold the invoices of an app that
-> keeps them with the add-on Invoices & Receipts. The daily takings of the apps follow with
-> their updates. What stands here about takings counts from then on.
+> keeps them with the add-on Invoices & Receipts. Not every app that uses this add-on does
+> so yet. The daily takings of the apps follow with their updates. What stands here about
+> takings counts from then on.
 
 > **Not yet read in by a tax adviser.** The files follow the format DATEV
 > publishes, and DATEV's own checking program found nothing wrong with them. No

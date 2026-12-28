@@ -265,7 +265,7 @@
   "noRight": "Účetnictví nemůžete vidět",
   "noRightText": "Právo k nahlédnutí vám může dát vlastník.",
   "noRules": "Žádná z vašich aplikací nemá nic pro účetnictví",
-  "noRulesText": "Faktury aplikace jsou zde, pokud je vede s doplňkem Invoices & Receipts. Denní tržby aplikací přijdou s jejich aktualizacemi. Do té doby zapisujte do účetnictví, co chybí, tak jako dosud.",
+  "noRulesText": "Faktury aplikace jsou zde, pokud je vede s doplňkem Invoices & Receipts. Zatím to neumí každá aplikace, která tento doplněk používá. Denní tržby aplikací přijdou s jejich aktualizacemi. Do té doby zapisujte do účetnictví, co chybí, tak jako dosud.",
   "noSuchAccount": "Takový účet neexistuje",
   "notAsked": "{s} se nepodařilo zeptat",
   "notAskedText": "Nic se neuložilo. Zkuste to znovu za několik minut.",

@@ -11,9 +11,9 @@ einen Monat und bitten Sie es, ihn anzusehen, bevor Sie weitermachen.
 
 **Heute die Rechnungen, die Tageseinnahmen später.** In den Dateien stehen heute die Rechnungen
 einer App, die sie mit dem Add-on Invoices & Receipts führt, mit ihren Gutschriften und
-Zahlungen. Die Tageseinnahmen der Apps folgen mit deren Updates. Was hier über Einnahmen,
-Anzahlungen, Gutscheine und Trinkgeld steht, gilt ab dann. Geben Sie Ihre Einnahmen bis dahin
-weiter wie bisher.
+Zahlungen. Das kann noch nicht jede App, die dieses Add-on nutzt. Die Tageseinnahmen der Apps
+folgen mit deren Updates. Was hier über Einnahmen, Anzahlungen, Gutscheine und Trinkgeld steht,
+gilt ab dann. Geben Sie Ihre Einnahmen bis dahin weiter wie bisher.
 
 Sie finden alles im Menü unter **Buchhaltung**. Diese Anleitung gibt es auch
 [auf Englisch](../README.md).

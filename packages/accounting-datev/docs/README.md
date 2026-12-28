@@ -9,9 +9,10 @@ and tax are right. Give yours one month first, and ask them to look at
 it before you go on.
 
 **Invoices today, daily takings later.** Today the files hold the invoices of an app that keeps
-them with the add-on Invoices & Receipts, with their credit notes and payments. The daily
-takings of the apps follow with their updates. What this guide says about takings, deposits,
-gift cards and tips counts from then on. Until then, pass on your takings as you do now.
+them with the add-on Invoices & Receipts, with their credit notes and payments. Not every app
+that uses this add-on does so yet. The daily takings of the apps follow with their updates.
+What this guide says about takings, deposits, gift cards and tips counts from then on. Until
+then, pass on your takings as you do now.
 
 You find it in the menu under **Accounting**. This guide is also there
 in [Deutsch](de-DE/README.md) · [Français](fr-FR/README.md) · [Čeština](cs-CZ/README.md) ·

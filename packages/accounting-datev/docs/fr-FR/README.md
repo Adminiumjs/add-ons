@@ -11,9 +11,10 @@ regarder avant de continuer.
 
 **Les factures aujourd'hui, les recettes quotidiennes plus tard.** Les fichiers contiennent
 aujourd'hui les factures d'une application qui les tient avec le module Invoices & Receipts,
-avec leurs avoirs et leurs paiements. Les recettes quotidiennes des applications suivront avec
-leurs mises à jour. Ce que ce guide dit des recettes, des acomptes, des cartes cadeaux et des
-pourboires vaut à partir de là. D'ici là, transmettez vos recettes comme maintenant.
+avec leurs avoirs et leurs paiements. Toutes les applications qui utilisent ce module ne le
+font pas encore. Les recettes quotidiennes des applications suivront avec leurs mises à jour.
+Ce que ce guide dit des recettes, des acomptes, des cartes cadeaux et des pourboires vaut à
+partir de là. D'ici là, transmettez vos recettes comme maintenant.
 
 Tout se trouve dans le menu, sous **Comptabilité**. Ce guide existe aussi
 [en anglais](../README.md) et [en allemand](../de-DE/README.md).

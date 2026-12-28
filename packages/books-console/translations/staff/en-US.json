@@ -265,7 +265,7 @@
   "noRight": "You cannot see the books",
   "noRightText": "The owner can give you the right to see them.",
   "noRules": "None of your apps has anything for the books",
-  "noRulesText": "The invoices of an app stand here if it keeps them with the add-on Invoices & Receipts. The daily takings of the apps follow with their updates. Until then, enter in your books what is missing, as you do now.",
+  "noRulesText": "The invoices of an app stand here if it keeps them with the add-on Invoices & Receipts. Not every app that uses this add-on does so yet. The daily takings of the apps follow with their updates. Until then, enter in your books what is missing, as you do now.",
   "noSuchAccount": "No such account",
   "notAsked": "{s} could not be asked",
   "notAskedText": "Nothing was saved. Try again in a few minutes.",

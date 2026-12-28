@@ -8,9 +8,10 @@ se dívá na tvar souboru, ne na to, jestli máte správné účty a daň. Dejte
 nejdřív jeden měsíc a požádejte ho, ať si ho projde, než budete pokračovat.
 
 **Dnes faktury, denní tržby později.** V souborech jsou dnes faktury z aplikace, která je vede
-s doplňkem Invoices & Receipts, s dobropisy a platbami. Denní tržby aplikací přijdou s jejich
-aktualizacemi. Co tento návod říká o tržbách, zálohách, dárkových poukazech a spropitném,
-platí až od té doby. Zatím předávejte tržby tak jako dosud.
+s doplňkem Invoices & Receipts, s dobropisy a platbami. Zatím to neumí každá aplikace, která
+tento doplněk používá. Denní tržby aplikací přijdou s jejich aktualizacemi. Co tento návod
+říká o tržbách, zálohách, dárkových poukazech a spropitném, platí až od té doby. Zatím
+předávejte tržby tak jako dosud.
 
 Najdete to v nabídce pod **Účetnictví**. Tento návod je také
 [v angličtině](../README.md) a [v němčině](../de-DE/README.md).
