@@ -199,6 +199,9 @@ export function renderSync(input: RenderInput, options: DrawOptions = {}): reado
     }
   }
 
+  // A cancellation prints its own number, not the one it was handed (`asCancellation`), and the host's list says the same.
+  const printed = body.number.trim();
+  const numbered = facts.cancels && printed !== '' && printed.length <= 60 && printed !== input.subject.number ? { number: printed } : {};
   const documents: RenderedDocument[] = [];
   for (const format of formats) {
     documents.push(
@@ -210,6 +213,7 @@ export function renderSync(input: RenderInput, options: DrawOptions = {}): reado
             bytes: renderHtml(document, input.paper),
             locale: input.subject.locale,
             warnings,
+            ...numbered,
           }
         : {
             format: 'pdf',
@@ -229,6 +233,7 @@ export function renderSync(input: RenderInput, options: DrawOptions = {}): reado
               // image too large to decode, say) is left off the PDF, and said.
               ...(undrawnPicture(document) ? ['the signature picture is drawn in HTML only'] : []),
             ],
+            ...numbered,
           },
     );
   }

@@ -259,6 +259,12 @@ export interface RenderedDocument {
    * ordinary one that is kept all the same).
    */
   original?: { format: string; profile?: string };
+  /**
+   * The number printed on it, where that is not `subject.number`: 1 to 60
+   * characters, no blanks around it, the same on every file of one answer.
+   * The host's own list, its mails and its search then say what the paper says.
+   */
+  number?: string;
 }
 
 export type DocumentErrorCode =

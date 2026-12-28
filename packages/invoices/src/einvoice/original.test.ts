@@ -233,6 +233,28 @@ describe('the number of a cancellation', () => {
   });
 });
 
+describe('the number the host is told', () => {
+  const told = async (input: RenderInput) => [...new Set((await draw(input)).map((file) => file.number))];
+  const own = COMPLETE.cancellation!.subject;
+  const plain = { kind: 'credit-note', original: undefined };
+  it('is what a cancellation printed: on the original, on an ordinary draw and on a copy', async () => {
+    expect(await told(COMPLETE.cancellation!)).toEqual(['VOID-INV-0042']);
+    expect(await told(ask(own, plain))).toEqual(['VOID-INV-0042']);
+    expect(await told(ask(COUNTED, plain))).toEqual(['VOID-7']);
+  });
+  it('is not said where the host handed over that very number, which is printed as it is', async () => {
+    const copy = await draw(ask({ ...own, number: 'VOID-INV-0042' }, { ...plain, copy: true }, { prefix_cancellation: 'ST-' }));
+    expect(copy.map((file) => file.number)).toEqual([undefined, undefined]);
+    const page = new TextDecoder().decode(copy.find((file) => file.format === 'html')!.bytes);
+    expect(page).toContain('VOID-INV-0042');
+    expect(page).not.toContain('ST-');
+  });
+  it('is not said of any other document', async () => {
+    expect(await told(COMPLETE.usual!)).toEqual([undefined]);
+    expect(await told(ask({ ...own, fields: { ...own.fields, referenceDate: undefined } }, plain))).toEqual([undefined]);
+  });
+});
+
 describe('languages the PDF has no letters for', () => {
   it('is drawn in German where the law asks for the PDF', async () => {
     const files = await draw(ask(subject({}, {}, { locale: 'ar-EG' })));

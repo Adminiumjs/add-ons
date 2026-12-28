@@ -390,5 +390,7 @@ export const renderedDocumentSchema = z
     bytes: z.instanceof(Uint8Array),
     locale: z.string().min(2),
     warnings: z.array(z.string()),
+    original: z.object({ format: z.string().min(1), profile: z.string().min(1).optional() }).strict().optional(),
+    number: z.string().min(1).max(60).optional(),
   })
   .strict();
