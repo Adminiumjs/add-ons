@@ -11866,7 +11866,6 @@
             "ref": "batch_id",
             "type": "fk",
             "references": "batches",
-            "index": true,
             "label": {
               "en-US": "Batch",
               "de-DE": "Charge",
@@ -12030,6 +12029,11 @@
               "note": "note"
             }
           }
+        ],
+        "indexes": [
+          [
+            "batch_id"
+          ]
         ]
       },
       {
@@ -13013,6 +13017,7 @@
             "reserved",
             "set_aside",
             "blocked",
+            "blocked_aside",
             "on_order",
             "waiting",
             "coming",
