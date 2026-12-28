@@ -516,7 +516,7 @@
   "xeroErrorPageText": "„Invalid redirect_uri“: adresa tam není do posledního písmene ta druhá z kroku 2. Jakákoli jiná chyba: Client ID není správné.",
   "xeroHolding": "V Xero: přidejte účet typu „Current Asset“ a zaškrtněte „Enable payments to this account“. Pak zde seznam načtěte znovu.",
   "xeroLimit": "Nejdřív se podívejte na své předplatné u Xero",
-  "xeroLimitText": "To nejmenší schválí jen 20 faktur měsíčně. Každý den jedné aplikace se počítá jako jedna.",
+  "xeroLimitText": "To nejmenší schválí jen 20 faktur měsíčně. Každý den jedné aplikace se počítá jako jedna, stejně tak peníze vrácené bez dobropisu.",
   "xeroNew": "Zvolte „New app“, dejte jí tento název a na otázky odpovězte takto:",
   "xeroNotListed": "Vaše organizace není v seznamu Xera",
   "xeroNotListedText": "Váš uživatel tam potřebuje roli Standard, Adviser nebo Administrator a právo připojovat aplikace.",
