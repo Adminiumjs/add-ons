@@ -433,5 +433,6 @@
   "{{record.available}} left; the level is {{record.reorder_level}}. It is made here, so no order was drafted: make more.": "Der er {{record.available}} tilbage; niveauet er {{record.reorder_level}}. Den laves her, så der er ikke lavet en ordrekladde: lav flere.",
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "{{record.to_order}} skal laves. Den laves her, så der er ikke lavet en ordrekladde.",
   "Making entry": "Fremstillingspost",
-  "Making entries": "Fremstillingsposter"
+  "Making entries": "Fremstillingsposter",
+  "Booked in by an app": "Bogført af en app"
 }

@@ -383,7 +383,7 @@ export class Book {
   }
 
   /** One movement of a level. `qty` is signed: in is plus. */
-  move(line: string, level: Level, kind: string, qty: bigint, more: { cost?: bigint; reason?: Value; note?: Value; reverses?: Value; pair?: { '@row': string }; label?: string } = {}): void {
+  move(line: string, level: Level, kind: string, qty: bigint, more: { cost?: bigint; reason?: Value; note?: Value; reverses?: Value; pair?: { '@row': string }; label?: string; fromApp?: boolean } = {}): void {
     const cost = more.cost ?? readOr0(level.point.item['cost_avg'], COST);
     this.insert(
       line,
@@ -397,6 +397,7 @@ export class Book {
         note: more.note ?? null,
         reverses_id: more.reverses ?? null,
         pair_id: more.pair ?? null,
+        ...(more.fromApp === true ? { from_app: true } : {}),
       },
       more.label,
     );

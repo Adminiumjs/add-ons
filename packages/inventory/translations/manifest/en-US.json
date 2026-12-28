@@ -433,5 +433,6 @@
   "{{record.available}} left; the level is {{record.reorder_level}}. It is made here, so no order was drafted: make more.": "{{record.available}} left; the level is {{record.reorder_level}}. It is made here, so no order was drafted: make more.",
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "{{record.to_order}} to make. It is made here, so no order was drafted.",
   "Making entry": "Making entry",
-  "Making entries": "Making entries"
+  "Making entries": "Making entries",
+  "Booked in by an app": "Booked in by an app"
 }

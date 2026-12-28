@@ -433,5 +433,6 @@
   "{{record.available}} left; the level is {{record.reorder_level}}. It is made here, so no order was drafted: make more.": "{{record.available}} übrig; der Meldebestand ist {{record.reorder_level}}. Der Artikel wird hier hergestellt, darum gibt es keinen Bestellentwurf: Stellen Sie neuen her.",
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "{{record.to_order}} herzustellen. Der Artikel wird hier hergestellt, darum gibt es keinen Bestellentwurf.",
   "Making entry": "Herstellungsbuchung",
-  "Making entries": "Herstellungsbuchungen"
+  "Making entries": "Herstellungsbuchungen",
+  "Booked in by an app": "Von einer App eingebucht"
 }

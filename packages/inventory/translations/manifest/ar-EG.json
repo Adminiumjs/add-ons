@@ -433,5 +433,6 @@
   "{{record.available}} left; the level is {{record.reorder_level}}. It is made here, so no order was drafted: make more.": "المتبقي {{record.available}}؛ والحد {{record.reorder_level}}. هذا الصنف يُصنع هنا، لذلك لم يُعد أمر شراء: اصنعوا المزيد.",
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "المطلوب تصنيعه: {{record.to_order}}. هذا الصنف يُصنع هنا، لذلك لم يُعد أمر شراء.",
   "Making entry": "قيد تصنيع",
-  "Making entries": "قيود التصنيع"
+  "Making entries": "قيود التصنيع",
+  "Booked in by an app": "أدخله تطبيق"
 }

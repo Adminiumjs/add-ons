@@ -433,5 +433,6 @@
   "{{record.available}} left; the level is {{record.reorder_level}}. It is made here, so no order was drafted: make more.": "剩余 {{record.available}}；补货点为 {{record.reorder_level}}。该物品为自制，因此没有起草采购单：请再制作一些。",
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "需制作 {{record.to_order}}。该物品为自制，因此没有起草采购单。",
   "Making entry": "自制记录",
-  "Making entries": "自制记录"
+  "Making entries": "自制记录",
+  "Booked in by an app": "由应用登记"
 }

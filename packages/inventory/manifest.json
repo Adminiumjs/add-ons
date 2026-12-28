@@ -4940,6 +4940,21 @@
             }
           },
           {
+            "ref": "from_app",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Booked in by an app",
+              "de-DE": "Von einer App eingebucht",
+              "fr-FR": "Saisi par une app",
+              "da-DK": "Bogført af en app",
+              "cs-CZ": "Zapsala aplikace",
+              "ar-EG": "أدخله تطبيق",
+              "zh-CN": "由应用登记",
+              "zh-TW": "由應用程式登記"
+            }
+          },
+          {
             "ref": "by",
             "type": "text",
             "maxLength": 120,
@@ -12961,6 +12976,7 @@
             "receipt_id",
             "reverses_id",
             "pair_id",
+            "from_app",
             "by",
             "at"
           ]
@@ -19562,7 +19578,8 @@
               "reason_id",
               "note",
               "reverses_id",
-              "pair_id"
+              "pair_id",
+              "from_app"
             ]
           },
           "reservations": {

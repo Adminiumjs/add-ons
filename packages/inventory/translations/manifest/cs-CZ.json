@@ -433,5 +433,6 @@
   "{{record.available}} left; the level is {{record.reorder_level}}. It is made here, so no order was drafted: make more.": "Zbývá {{record.available}}, hranice je {{record.reorder_level}}. Položka se vyrábí u nás, koncept objednávky proto nevznikl: vyrobte další.",
   "{{record.to_order}} to make. It is made here, so no order was drafted.": "K výrobě: {{record.to_order}}. Položka se vyrábí u nás, koncept objednávky proto nevznikl.",
   "Making entry": "Záznam o výrobě",
-  "Making entries": "Záznamy o výrobě"
+  "Making entries": "Záznamy o výrobě",
+  "Booked in by an app": "Zapsala aplikace"
 }

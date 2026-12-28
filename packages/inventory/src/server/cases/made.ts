@@ -29,6 +29,8 @@ const newBatch = (values: Record<string, unknown> = {}, stopped = false) => [
   { op: 'insert', table: 'batches', label: 'b:60:C', line: 'L1', values: { item_id: 60, code: 'C', unassigned: false, expires_on: '2027-01-31', received_on: '2026-10-01', ...values } },
   { op: 'insert', table: 'levels', label: 'l:p600:b:60:C', line: 'L1', values: { stock_point_id: 600, batch_id: { '@row': 'b:60:C' }, ...(stopped ? { held_back: true } : {}) } },
 ] as PostingOutput['rows'];
+/** An app's row brought them. */
+const APP = { from_app: true };
 const NEW_LEVEL = { '@row': 'l:p600:b:60:C' };
 
 // ── taken ───────────────────────────────────────────────────────────────────
@@ -48,7 +50,7 @@ export const MADE_CASES: Case[] = [
     expect: {
       rows: [
         ...newBatch(),
-        movement('L1', NEW_LEVEL, 'made', '12.000', '6.2000'),
+        movement('L1', NEW_LEVEL, 'made', '12.000', '6.2000', APP),
         change('items', 60, { cost_avg: '4.6500' }),
         change('stock_points', 600, { cost_avg: '4.6500' }),
         change('reservations', 31, { state: 'held', got: '14.000' }),
@@ -58,12 +60,17 @@ export const MADE_CASES: Case[] = [
   {
     name: 'M2 · made and waiting for a check: on hand, and nobody has it yet',
     input: made({ state: 'waiting' }, { points: [jars('0.000')], batches: [], levels: [], open: [hold(31, 'waiting', '2.000')] }),
-    expect: { rows: [...newBatch({ state: 'waiting' }, true), movement('L1', NEW_LEVEL, 'made', '12.000', '3.1000')] },
+    expect: { rows: [...newBatch({ state: 'waiting' }, true), movement('L1', NEW_LEVEL, 'made', '12.000', '3.1000', APP)] },
   },
   {
     name: 'M3 · a second output with the same code joins its batch, stopped as that is, whatever is asked; nothing is a price',
     input: made({ batch_code: 'A', state: 'clear', cost: 0 }, { points: [jars('12.000', { blocked: '12.000', available: '0.000' })], batches: [STOPPED], levels: [at(6001, STOPPED, '12.000', { held_back: true })], open: [hold(31, 'waiting', '2.000')] }),
-    expect: { rows: [movement('L1', 6001, 'made', '12.000', '0.0000'), change('items', 60, { cost_avg: '1.5500' }), change('stock_points', 600, { cost_avg: '1.5500' })] },
+    expect: { rows: [movement('L1', 6001, 'made', '12.000', '0.0000', APP), change('items', 60, { cost_avg: '1.5500' }), change('stock_points', 600, { cost_avg: '1.5500' })] },
+  },
+  {
+    name: 'M3 · by hand, on our own page: the movement names no app',
+    input: made({ batch_code: 'A' }, { points: [jars('0.000')], batches: [A], levels: [at(6001, A, '0.000')] }, { source: { table: 'inventory:makings', row: '1' } }),
+    expect: { rows: [movement('L1', 6001, 'made', '12.000', '3.1000')] },
   },
   {
     name: 'M4 · an item kept by batch needs its code',
