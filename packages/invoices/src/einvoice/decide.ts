@@ -16,7 +16,8 @@
  *      month would turn an invoice already sent into a second, different one.
  *
  * What cancels an invoice takes the form of the invoice it cancels: only an
- * invoice that went out as an e-invoice is taken back by one.
+ * invoice that went out as an e-invoice is taken back by one, and one that did
+ * is, also where e-invoices have been turned off since.
  */
 import type { DocumentOriginalKind, DocumentOriginalRef, DocumentReason, RenderInput } from '@adminium/add-on-host/contracts';
 
@@ -54,10 +55,11 @@ export type Verdict = 'none' | 'zugferd' | 'pdf' | 'held';
 const SMALL_AMOUNT = '250';
 
 /** Whether this document can have an original at all; step 1 above. */
-export function hasOriginal(input: Pick<RenderInput, 'kind'>, bound: BoundDocument, settings: InvoiceSettings): boolean {
+export function hasOriginal(input: Pick<RenderInput, 'kind' | 'original'>, bound: BoundDocument, settings: InvoiceSettings): boolean {
   const { facts, body } = bound;
-  if (settings.einvoicesFrom === '' || settings.seller.country !== 'DE') return false;
   if (!facts.customer.ready || !(input.kind === 'invoice' || facts.cancels)) return false;
+  if (input.kind !== 'invoice' && (input.original?.others ?? []).some((other) => other.kind === 'invoice')) return true;
+  if (settings.einvoicesFrom === '' || settings.seller.country !== 'DE') return false;
   return body.issued >= settings.einvoicesFrom;
 }
 

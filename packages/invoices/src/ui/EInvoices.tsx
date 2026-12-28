@@ -2,11 +2,11 @@
  * E-invoices in the settings: what they are and for whom, the business's
  * details in parts, and the switch.
  *
- * ── THE SWITCH IS A DAY, AND IT IS ALWAYS TOMORROW ─────────────────────────
+ * ── THE SWITCH IS A DAY, TODAY OR LATER ────────────────────────────────────
  *
- * An invoice of today may already be with a customer as the PDF it was this
- * morning. Beginning tomorrow, no invoice is ever two documents. Which day
- * tomorrow is, the host says (`payload.today`, in the business's own time
+ * Whether an invoice is an e-invoice is decided once, when it is issued: one
+ * that went out this morning stays the PDF it was. A day in the past would
+ * promise otherwise, so none can be chosen. Which day is today, the host says (`payload.today`, in the business's own time
  * zone); a host that does not say it does not keep originals either, and the
  * switch says what it needs instead of pretending.
  *
@@ -23,11 +23,7 @@ import type { StringKey } from '../i18n/strings.ts';
 import { useLocale, useT } from '../i18n/t.ts';
 import { settingsFrom } from '../settings.ts';
 import { Committed } from './Committed.tsx';
-import { Button, Field, Note } from './atoms.tsx';
-
-const DAY = 86_400_000;
-
-const dayAfter = (day: string): string => new Date(Date.parse(`${day}T00:00:00.000Z`) + DAY).toISOString().slice(0, 10);
+import { Button, Field, inputStyle, Note } from './atoms.tsx';
 
 export function EInvoices({ payload }: { payload: SettingsPanelPayload }) {
   const t = useT();
@@ -39,6 +35,10 @@ export function EInvoices({ payload }: { payload: SettingsPanelPayload }) {
   const on = settings.einvoicesFrom !== '';
   const today = (payload.capabilities ?? []).includes('document-originals') ? payload.today : undefined;
   const { missing, address } = ownGaps(settings);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const first = chosen ?? today ?? '';
+  // Days in this form compare as text. An emptied field is no day either.
+  const past = today !== undefined && !(first >= today);
   const abroad = seller.country !== '' && seller.country !== 'DE';
   const complete = missing.length === 0 && !address && !abroad;
 
@@ -153,10 +153,24 @@ export function EInvoices({ payload }: { payload: SettingsPanelPayload }) {
         ) : (
           <>
             {today === undefined ? <Note>{t('addon.invoices.einvoice.newer')}</Note> : null}
+            {today !== undefined ? (
+              <Field label={t('addon.invoices.setting.einvoices_from')}>
+                <input
+                  type="date"
+                  style={inputStyle}
+                  min={today}
+                  value={first}
+                  onChange={(event) => {
+                    setChosen(event.target.value);
+                  }}
+                />
+              </Field>
+            ) : null}
+            <Note>{t(past ? 'addon.invoices.problem.day' : 'addon.invoices.einvoice.stays')}</Note>
             <Button
-              disabled={today === undefined || !complete}
+              disabled={today === undefined || past || !complete}
               onClick={() => {
-                if (today !== undefined) payload.patch({ einvoices_from: dayAfter(today) });
+                if (today !== undefined && !past) payload.patch({ einvoices_from: first });
               }}
             >
               {t('addon.invoices.einvoice.turnOn')}

@@ -275,6 +275,18 @@ describe('what cancels an invoice', () => {
       expect(pdfOf(await draw({ ...COMPLETE.cancellation!, original: { others } }))!.original).toEqual({ format: 'pdf' });
     }
   });
+  it('takes the form of the invoice also where e-invoices were turned off since, or begin on a later day', async () => {
+    const { cancellation } = COMPLETE;
+    const others = [{ kind: 'invoice', format: 'zugferd', profile: 'en16931', number: 'INV-0042' }];
+    for (const einvoices_from of ['', '2099-01-01']) {
+      const settings = { ...cancellation!.settings, einvoices_from };
+      expect(pdfOf(await draw({ ...cancellation!, settings, original: { others } }))!.original).toEqual({ format: 'zugferd', profile: 'en16931' });
+      expect(pdfOf(await draw({ ...cancellation!, settings, original: { others: [{ ...others[0]!, format: 'pdf', profile: null }] } }))!.original).toEqual({ format: 'pdf' });
+      // Of an invoice nothing was kept of, nothing is kept either; an invoice itself asks the switch alone.
+      expect(await provider.render({ ...cancellation!, settings, original: { others: [] } })).toEqual([]);
+      expect(await provider.render(ask(subject(), {}, { einvoices_from }))).toEqual([]);
+    }
+  });
   it('says on the page what it is, which invoice it takes back, and that nothing is to be paid', async () => {
     const html = new TextDecoder().decode((await draw(COMPLETE.cancellation!)).find((file) => file.format === 'html')!.bytes);
     for (const part of ['Stornorechnung', 'VOID-INV-0042', 'INV-0042']) expect(html).toContain(part);

@@ -167,10 +167,22 @@ describe('e-invoices', () => {
     expect(button('einvoice.turnOn').disabled).toBe(true);
   });
 
-  it('begin tomorrow, by the day the host says it is', () => {
+  it('begin on the day chosen, today at the earliest, by the day the host says it is', () => {
     const patch = mount(COMPLETE, HOST);
-    fireEvent.click(button('einvoice.turnOn'));
-    expect(patch).toHaveBeenLastCalledWith({ einvoices_from: '2027-03-01' });
+    const day = screen.getByLabelText(word('setting.einvoices_from')) as HTMLInputElement;
+    expect([day.type, day.value, day.min]).toEqual(['date', '2027-02-28', '2027-02-28']);
+    expect(screen.getByText(word('einvoice.stays'))).toBeTruthy();
+    for (const wrong of ['2027-02-27', '']) {
+      fireEvent.change(day, { target: { value: wrong } });
+      expect(screen.getByText(word('problem.day'))).toBeTruthy();
+      expect(button('einvoice.turnOn').disabled).toBe(true);
+    }
+    expect(patch).not.toHaveBeenCalled();
+    for (const right of ['2027-02-28', '2028-01-01']) {
+      fireEvent.change(day, { target: { value: right } });
+      fireEvent.click(button('einvoice.turnOn'));
+      expect(patch).toHaveBeenLastCalledWith({ einvoices_from: right });
+    }
   });
 
   it('need a host that keeps originals, and say so', () => {
