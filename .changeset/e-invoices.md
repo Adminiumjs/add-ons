@@ -7,3 +7,5 @@
 **Every invoice then keeps one original.** The file your customer got is kept and stays the same. A payment or a cancellation shows on a copy that says so. An invoice that lacks something the law asks for is held back, and says what is missing.
 
 **New on the page:** your VAT ID in the letterhead, your IBAN under "How to pay" when your text names no account (in an app that is ready), the sentence a small business (§ 19 UStG) has to print, and the unit of a line, such as "2.5 h", in an app that keeps one. Nothing changes on a document until you fill these in.
+
+**A period of service has room.** In German and French its days could run into the word beside them in the PDF; they now take two lines. Only invoices on which the words ran into each other look different.
