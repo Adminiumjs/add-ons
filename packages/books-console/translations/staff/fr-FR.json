@@ -602,7 +602,7 @@
   "quickbooksNumbers": "Activez d’abord deux réglages dans QuickBooks",
   "quickbooksNumbersText": "Sous « Account and settings », « Sales » : « Custom transaction numbers ». Sans cela, rien ne peut être envoyé. Sous « Advanced » : l’avertissement quand un numéro est utilisé deux fois.",
   "cardsApart": "Les cartes cadeaux vendues dans « Offres » ne partent pas encore",
-  "cardsApartText": "Les cartes vendues, rechargées, corrigées ou clôturées sur la page « Offres » elle-même ne vont pas encore dans vos livres. Saisissez-les à la main. Les cartes vendues dans une application, comme la caisse ou la boutique, y vont.",
+  "cardsApartText": "Les cartes vendues, rechargées, corrigées ou clôturées sur la page « Offres » elle-même ne vont pas encore dans vos livres. Saisissez-les à la main. Les cartes vendues dans une application viennent avec les recettes de cette application.",
   "enteredAsk": "Saisissez-vous chaque paiement dans {a} ?",
   "enteredText": "Certaines entreprises encaissent des espèces ou un virement sans jamais les saisir. Votre comptabilité afficherait alors comme dû un argent que vous avez déjà.",
   "enteredYes": "Oui, chaque paiement",

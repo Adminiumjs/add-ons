@@ -602,7 +602,7 @@
   "quickbooksNumbers": "Schalten Sie zuerst zwei Dinge in QuickBooks ein",
   "quickbooksNumbersText": "Unter „Account and settings“, „Sales“: „Custom transaction numbers“. Ohne das kann nichts gesendet werden. Unter „Advanced“: die Warnung, wenn eine Nummer zweimal vorkommt.",
   "cardsApart": "Gutscheine aus „Angebote“ gehen noch nicht",
-  "cardsApartText": "Gutscheine, die auf der Seite „Angebote“ selbst verkauft, aufgeladen, berichtigt oder beendet werden, gehen noch nicht in Ihre Bücher. Tragen Sie sie von Hand ein. Gutscheine, die in einer App verkauft werden, etwa an der Kasse oder im Shop, gehen.",
+  "cardsApartText": "Gutscheine, die auf der Seite „Angebote“ selbst verkauft, aufgeladen, berichtigt oder beendet werden, gehen noch nicht in Ihre Bücher. Tragen Sie sie von Hand ein. Gutscheine, die in einer App verkauft werden, kommen mit den Einnahmen dieser App.",
   "enteredAsk": "Tragen Sie in {a} jede Zahlung ein?",
   "enteredText": "Manche Betriebe nehmen Bargeld oder eine Überweisung an und tragen sie nie ein. In Ihren Büchern stünde dann Geld als offen, das Sie längst haben.",
   "enteredYes": "Ja, jede Zahlung",

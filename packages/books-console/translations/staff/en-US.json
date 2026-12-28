@@ -602,7 +602,7 @@
   "quickbooksNumbers": "Switch two things on in QuickBooks first",
   "quickbooksNumbersText": "Under “Account and settings”, “Sales”: “Custom transaction numbers”. Without it nothing can be sent. Under “Advanced”: the warning when a number is used twice.",
   "cardsApart": "Gift cards sold in Offers do not go yet",
-  "cardsApartText": "Cards sold, topped up, corrected or ended on the page of Offers itself do not go to your books yet. Enter them by hand. Cards sold in an app, such as the till or a shop, go.",
+  "cardsApartText": "Cards sold, topped up, corrected or ended on the page of Offers itself do not go to your books yet. Enter them by hand. Cards sold in an app come with the takings of that app.",
   "enteredAsk": "Do you enter every payment in {a}?",
   "enteredText": "Some businesses take cash or a bank transfer and never enter it. Your books would then show money as owed that you already have.",
   "enteredYes": "Yes, every payment",

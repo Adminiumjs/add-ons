@@ -602,7 +602,7 @@
   "quickbooksNumbers": "Slå først to ting til i QuickBooks",
   "quickbooksNumbersText": "Under “Account and settings”, “Sales”: “Custom transaction numbers”. Uden den kan intet sendes. Under “Advanced”: advarslen, når et nummer bruges to gange.",
   "cardsApart": "Gavekort solgt i „Tilbud“ kommer ikke med endnu",
-  "cardsApartText": "Gavekort, der sælges, fyldes op, rettes eller afsluttes på selve siden „Tilbud“, kommer endnu ikke i dit regnskab. Tast dem ind i hånden. Gavekort solgt i en app, som kassen eller butikken, kommer med.",
+  "cardsApartText": "Gavekort, der sælges, fyldes op, rettes eller afsluttes på selve siden „Tilbud“, kommer endnu ikke i dit regnskab. Tast dem ind i hånden. Gavekort solgt i en app kommer med den apps omsætning.",
   "enteredAsk": "Indtaster du hver betaling i {a}?",
   "enteredText": "Nogle virksomheder tager imod kontanter eller en overførsel og indtaster det aldrig. Så ville dit regnskab vise penge som skyldige, som du allerede har.",
   "enteredYes": "Ja, hver betaling",

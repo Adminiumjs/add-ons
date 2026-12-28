@@ -602,7 +602,7 @@
   "quickbooksNumbers": "请先在 QuickBooks 中开启两项设置",
   "quickbooksNumbersText": "在“Account and settings”的“Sales”下：“Custom transaction numbers”。不开启就无法发送。在“Advanced”下：号码重复使用时的警告。",
   "cardsApart": "在“优惠”中售出的礼品卡暂不发送",
-  "cardsApartText": "直接在“优惠”页面售出、充值、更正或终止的礼品卡暂时不会进入您的账目。请手动录入。在应用中（例如收银台或商店）售出的礼品卡会进入账目。",
+  "cardsApartText": "直接在“优惠”页面售出、充值、更正或终止的礼品卡暂时不会进入您的账目。请手动录入。在应用中售出的礼品卡会随该应用的收入一起进入账目。",
   "enteredAsk": "您会在 {a} 中录入每一笔付款吗？",
   "enteredText": "有些商家收了现金或转账却从不录入。这样，账簿会把您已经收到的钱显示为欠款。",
   "enteredYes": "是，每一笔都录入",

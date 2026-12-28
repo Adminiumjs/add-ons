@@ -59,7 +59,7 @@ only for what is sold from that day on.
 **Gift cards sold on the page of Offers itself** have a switch of their own, for what is
 sold, topped up, corrected or ended there. It needs Adminium 0.4.23 and a version of
 Offers that knows it. If you don't see the switch, enter them by hand. The page says how
-many there are. Cards sold in an app, such as the till or a shop, go with that app.
+many there are. Cards sold in an app come with the takings of that app.
 
 Three more things are on this page. Ask your accountant about the first two:
 
