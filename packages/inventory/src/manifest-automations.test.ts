@@ -36,7 +36,7 @@ interface Rule {
     changedColumn?: string;
     when?: Condition[];
     schedule?: { kind: string; time: string };
-    forEach?: { table: string; where: Condition[]; once: boolean };
+    forEach?: { table: string; where: Condition[]; once: boolean | 'per-spell' };
   };
   graph: { nodes: Node[] };
 }
@@ -212,11 +212,11 @@ describe('sending a draft order by itself', () => {
 });
 
 describe('very many batches of one item', () => {
-  it('tells once an item, at 800 of the 1,000 a sale can read', () => {
+  it('tells each time an item reaches 800 of the 1,000 batches a sale can read', () => {
     const rule = ruleOf('many-batches');
-    expect(rule.trigger).toEqual({ kind: 'schedule', schedule: { kind: 'daily', time: '08:00' }, forEach: { table: 'items', where: [{ left: { field: 'batches_here' }, op: 'gt', right: 799 }], once: true } });
+    expect(rule.trigger).toEqual({ kind: 'schedule', schedule: { kind: 'daily', time: '08:00' }, forEach: { table: 'items', where: [{ left: { field: 'batches_here' }, op: 'gt', right: 799 }], once: 'per-spell' } });
     expect(rule.graph.nodes.map((node) => node.action?.kind ?? node.kind)).toEqual(['trigger', 'notification']);
-    expect(columnsOf('items').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'levels', via: 'item_id', sum: 'in_use' } });
+    expect(columnsOf('items').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'levels', via: 'item_id', sum: 'in_use', where: { column: 'unassigned', eq: false } } });
   });
 });
 

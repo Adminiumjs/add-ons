@@ -1044,7 +1044,11 @@
               "rollup": {
                 "from": "levels",
                 "via": "item_id",
-                "sum": "in_use"
+                "sum": "in_use",
+                "where": {
+                  "column": "unassigned",
+                  "eq": false
+                }
               }
             },
             "label": {
@@ -17871,14 +17875,14 @@
         "zh-TW": "同一品項批次過多：通知庫存管理員"
       },
       "description": {
-        "en-US": "Tells the stock manager once when 800 batches of one item hold stock at the same time, counted in each place. Beyond 1,000 the item cannot be sold.",
-        "de-DE": "Informiert die Lagerleitung einmal, wenn 800 Chargen eines Artikels gleichzeitig Bestand haben, je Lagerort gezählt. Über 1.000 kann der Artikel nicht mehr verkauft werden.",
-        "fr-FR": "Prévient une fois le responsable du stock quand 800 lots d’un article sont en stock en même temps, comptés par emplacement. Au-delà de 1 000, l’article ne peut plus être vendu.",
-        "da-DK": "Giver lageransvarlig besked én gang, når 800 batches af én vare er på lager samtidig, talt pr. sted. Over 1.000 kan varen ikke sælges.",
-        "cs-CZ": "Jednou upozorní správce skladu, když má zásobu 800 šarží jedné položky najednou, počítáno na každém místě. Nad 1 000 už položku nelze prodat.",
-        "ar-EG": "يُبلغ مسؤول المخزون مرة واحدة عندما تحتوي 800 تشغيلة من صنف واحد على مخزون في الوقت نفسه، محسوبة لكل مكان. فوق 1,000 لا يمكن بيع الصنف.",
-        "zh-CN": "当同一物品有 800 个批次同时有库存（按每个存放地点计）时，通知库存管理员一次。超过 1,000 个后该物品将无法销售。",
-        "zh-TW": "當同一品項有 800 個批次同時有庫存（按每個存放地點計）時，通知庫存管理員一次。超過 1,000 個後該品項將無法銷售。"
+        "en-US": "Tells the stock manager when an item reaches 800 batches with stock, counted in each place, and again only after it fell below. One sale can take from 1,000 batches, all its items together; beyond that it is refused.",
+        "de-DE": "Informiert die Lagerleitung, wenn ein Artikel 800 Chargen mit Bestand erreicht, je Lagerort gezählt, und erst wieder, nachdem er darunter lag. Ein Verkauf kann aus 1.000 Chargen nehmen, alle seine Artikel zusammen; darüber wird er abgelehnt.",
+        "fr-FR": "Prévient le responsable du stock quand un article atteint 800 lots en stock, comptés par emplacement, puis seulement après être repassé en dessous. Une vente peut puiser dans 1 000 lots, tous ses articles ensemble ; au-delà, elle est refusée.",
+        "da-DK": "Giver lageransvarlig besked, når en vare når 800 batches på lager, talt pr. sted, og først igen, når den har været under. Et salg kan tage fra 1.000 batches, alle dets varer tilsammen; derover bliver det afvist.",
+        "cs-CZ": "Upozorní správce skladu, když položka dosáhne 800 šarží se zásobou, počítáno na každém místě, a znovu až poté, co klesla níž. Jeden prodej může brát z 1 000 šarží, za všechny své položky dohromady; nad to je odmítnut.",
+        "ar-EG": "يُبلغ مسؤول المخزون عندما يصل صنف إلى 800 تشغيلة فيها مخزون، محسوبة لكل مكان، ثم لا يبلغه ثانية إلا بعد أن ينخفض عنها. يمكن لعملية بيع واحدة أن تأخذ من 1,000 تشغيلة لكل أصنافها معًا؛ وما زاد يُرفض.",
+        "zh-CN": "当物品达到 800 个有库存的批次（按每个存放地点计）时通知库存管理员，降到以下后再次达到才会再通知。一次销售最多可从 1,000 个批次中取货（所有物品合计），超过则会被拒绝。",
+        "zh-TW": "當品項達到 800 個有庫存的批次（按每個存放地點計）時通知庫存管理員，降到以下後再次達到才會再通知。一次銷售最多可從 1,000 個批次中取貨（所有品項合計），超過則會被拒絕。"
       },
       "enabled": true,
       "trigger": {
@@ -17898,7 +17902,7 @@
               "right": 799
             }
           ],
-          "once": true
+          "once": "per-spell"
         }
       },
       "graph": {
@@ -17949,14 +17953,14 @@
                 "zh-TW": "{{record.name}}有 {{record.batches_here}} 個有庫存的批次"
               },
               "body": {
-                "en-US": "Beyond 1,000 it cannot be sold any more. Count small leftovers down to nothing, or go on with a new item.",
-                "de-DE": "Über 1.000 kann er nicht mehr verkauft werden. Zählen Sie kleine Reste auf null, oder führen Sie einen neuen Artikel weiter.",
-                "fr-FR": "Au-delà de 1 000, il ne pourra plus être vendu. Ramenez les petits restes à zéro par un comptage, ou continuez avec un nouvel article.",
-                "da-DK": "Over 1.000 kan den ikke længere sælges. Tæl små rester ned til nul, eller fortsæt med en ny vare.",
-                "cs-CZ": "Nad 1 000 už ji nepůjde prodat. Malé zbytky snižte inventurou na nulu, nebo pokračujte s novou položkou.",
-                "ar-EG": "فوق 1,000 لن يمكن بيعه. اجعل البقايا الصغيرة صفرًا بالجرد، أو تابع بصنف جديد.",
-                "zh-CN": "超过 1,000 个后将无法销售。请通过盘点将少量余货清零，或改用新物品。",
-                "zh-TW": "超過 1,000 個後將無法銷售。請透過盤點將少量餘貨歸零，或改用新品項。"
+                "en-US": "One sale can take from 1,000 batches, all its items together; beyond that it is refused. Count batches that are used up as 0, or go on with a new item.",
+                "de-DE": "Ein Verkauf kann aus 1.000 Chargen nehmen, alle seine Artikel zusammen; darüber wird er abgelehnt. Zählen Sie aufgebrauchte Chargen als 0, oder machen Sie mit einem neuen Artikel weiter.",
+                "fr-FR": "Une vente peut puiser dans 1 000 lots, tous ses articles ensemble ; au-delà, elle est refusée. Comptez à 0 les lots épuisés lors d’un inventaire, ou continuez avec un nouvel article.",
+                "da-DK": "Et salg kan tage fra 1.000 batches, alle dets varer tilsammen; derover bliver det afvist. Tæl opbrugte batches som 0, eller fortsæt med en ny vare.",
+                "cs-CZ": "Jeden prodej může brát z 1 000 šarží, za všechny své položky dohromady; nad to je odmítnut. Spotřebované šarže zapište při inventuře jako 0, nebo pokračujte s novou položkou.",
+                "ar-EG": "يمكن لعملية بيع واحدة أن تأخذ من 1,000 تشغيلة لكل أصنافها معًا؛ وما زاد يُرفض. سجّل التشغيلات المستهلكة بالقيمة 0 عند الجرد، أو تابع بصنف جديد.",
+                "zh-CN": "一次销售最多可从 1,000 个批次中取货（所有物品合计），超过则会被拒绝。请在盘点时将已用完的批次记为 0，或改用新物品。",
+                "zh-TW": "一次銷售最多可從 1,000 個批次中取貨（所有品項合計），超過則會被拒絕。請在盤點時將已用完的批次記為 0，或改用新品項。"
               }
             }
           }
