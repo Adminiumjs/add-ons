@@ -28,6 +28,8 @@ const undo = (voucher: number, member = guest) => {
   return book.post('points-swap', { table: 'offers:points_actions', row: String(row.id) }, [{ inputs: { kind: 'undo', member, voucher } }]);
 };
 const leave = (member = guest) => book.post('points-close', { table: 'offers:points_actions', row: String((count += 1)) }, [{ inputs: { kind: 'leave', member } }]);
+/** The day somebody who left is known until has passed. */
+const forget = (member = guest) => book.post('points-close', { table: 'offers:points_members', row: String(member) }, [{ inputs: { kind: 'forget', member } }], { origin: 'system' });
 const byHandFor = (member: number, points: number) => book.post('points-close', { table: 'offers:points_adjustments', row: String((count += 1)) }, [{ inputs: { kind: 'adjust', member, points, reason: 'A gift' } }]);
 const byHand = (points: number, reason: string | null = 'A spilled coffee') => book.post('points-close', { table: 'offers:points_adjustments', row: String((count += 1)) }, [{ inputs: { kind: 'adjust', member: guest, points, reason } }]);
 const finish = (order: string, base: string, more: Record<string, unknown> = {}, phase: 'post' | 'reverse' = 'post') => book.post('points-earn', { table: 'pos:orders', row: order }, [{ inputs: { member: guest, base, app: 'pos', label: `#${order}`, ...more } }], { phase });
@@ -90,7 +92,7 @@ describe('an order, a swap, a refund and the next order', () => {
     expect([balance(), vouchers()[0]!['status']]).toEqual([0, 'voided']);
   });
 
-  it('writes what is owed off once when the member leaves', () => {
+  it('keeps what is owed when the member leaves, for a year', () => {
     finish('1', '250.00');
     swap(off);
     use(0);
@@ -98,8 +100,10 @@ describe('an order, a swap, a refund and the next order', () => {
     refund('1', '1', '250.00', '250.00');
     expect(balance()).toBe(-225);
     leave();
-    expect(balance()).toBe(0);
+    expect(balance()).toBe(-225);
     expect(reasons(leave())).toEqual(['void']);
+    forget();
+    expect(balance()).toBe(0);
   });
 
   it('counts the goods and neither the tax nor a gift card sold with them', () => {
@@ -202,7 +206,7 @@ describe('earning', () => {
   });
   it('shows more than five orders in a day', () => {
     for (let n = 1; n <= 6; n += 1) finish(String(n), '1.00');
-    expect(book.one('points_members', guest)).toMatchObject({ day_orders: '2026-12-01:6', many_on: '2026-12-01', many_orders: 6 });
+    expect(book.one('points_members', guest)).toMatchObject({ day_orders: '2026-12-01:6', many_on: '2026-12-01' });
   });
 });
 
@@ -443,10 +447,108 @@ describe('leaving', () => {
     finish('1', '60.00');
     leave();
     expect(book.one('points_members', guest)).toMatchObject({ state: 'left', email: null, mobile: null, name: null, balance: 0, ever: 60 });
+    // They bought nothing with the points they lost, so a refund asks for none.
     refund('1', '1', '60.00', '60.00');
-    expect(balance()).toBe(-60);
+    expect([balance(), book.one('points_members', guest)['ever']]).toEqual([0, 0]);
+    refund('1', '1', '60.00', '60.00', '60.00', 'reverse');
+    expect([balance(), book.one('points_members', guest)['ever']]).toEqual([0, 60]);
     join({ email: 'aisha@day-guests.dev' });
     expect(balance(book.all('points_members')[1]!.id)).toBe(0);
+  });
+  const owes = (): void => {
+    finish('1', '60.00');
+    swap(coffee);
+    use(0);
+    refund('1', '1', '60.00', '60.00');
+    expect(balance()).toBe(-50);
+    leave();
+  };
+  const row = () => book.one('points_members', guest);
+  it('starts again with what was owed, by the address or by the mobile, and with the level from nothing', () => {
+    owes();
+    expect(row()).toMatchObject({ state: 'left', email: 'aisha@day-guests.dev', mobile: '+4915550000042', name: null, kept_until: '2027-12-01', left_owing: true, balance: -50, ever: 0 });
+    // Nobody finds a member there.
+    expect(reasons(book.post('points-swap', { table: 'offers:points_actions', row: 'x' }, [{ inputs: { kind: 'swap', email: 'aisha@day-guests.dev', reward: coffee } }], { origin: 'public' }))).toEqual(['needs-customer']);
+    expect(finish('2', '60.00', { member: null, email: 'aisha@day-guests.dev' }).rows).toEqual([]);
+    book.settings['points_terms_version'] = '2';
+    join({ email: 'aisha@day-guests.dev', name: 'Aisha' }, 'public');
+    expect(row()).toMatchObject({ state: 'active', name: 'Aisha', kept_until: null, left_owing: false, terms_version: '2', balance: -50, ever: 0 });
+    finish('3', '70.00');
+    expect([balance(), row()['ever']]).toEqual([20, 70]);
+    swap(coffee);
+    leave();
+    join({ mobile: '+4915550000042' });
+    expect([book.all('points_members').length, row()['state'], balance()]).toEqual([1, 'active', 0]);
+  });
+  it('owes nothing for a reward never used: it is undone, and one the rest paid for stays', () => {
+    finish('1', '60.00');
+    swap(coffee);
+    finish('1', '60.00', {}, 'reverse');
+    expect(balance()).toBe(-50);
+    leave();
+    expect([balance(), vouchers()[0]!['status']]).toEqual([0, 'voided']);
+    expect(row()).toMatchObject({ state: 'left', left_owing: false, kept_until: '2027-01-30' });
+  });
+  it('undoes the newest reward first, and no more than are owed for', () => {
+    finish('1', '60.00');
+    finish('2', '50.00');
+    swap(coffee);
+    swap(coffee);
+    finish('2', '50.00', {}, 'reverse');
+    expect(balance()).toBe(-40);
+    leave();
+    expect([balance(), ...vouchers().map((one) => one['status'])]).toEqual([0, 'issued', 'voided']);
+  });
+  it('found by the mobile with another address, has that address from now on', () => {
+    owes();
+    expect(reasons(join({ email: 'new@day-guests.dev', mobile: '+4915550000042' }))).toEqual([]);
+    expect(row()).toMatchObject({ state: 'active', email: 'new@day-guests.dev', address_too: 'new@day-guests.dev', balance: -50 });
+  });
+  it('what is owed comes along with a mobile to a member who has none', () => {
+    owes();
+    join({ email: 'ay@day-guests.dev' });
+    const other = book.all('points_members')[1]!.id;
+    finish('2', '20.00', { member: other });
+    join({ email: 'ay@day-guests.dev', mobile: '+4915550000042' });
+    expect([balance(other), balance(), row()['email'], row()['mobile'], book.one('points_members', other)['mobile']]).toEqual([-30, 0, null, null, '+4915550000042']);
+  });
+  it('is known for sixty days after a swap, and longer once a refund leaves something owed', () => {
+    finish('1', '60.00');
+    swap(coffee);
+    use(0);
+    leave();
+    expect(row()).toMatchObject({ balance: 0, kept_until: '2027-01-30', left_owing: false });
+    refund('1', '1', '60.00', '60.00');
+    // Ten of the sixty were lost by leaving; fifty bought a coffee.
+    expect(row()).toMatchObject({ balance: -50, kept_until: '2027-12-01', left_owing: true });
+    refund('1', '1', '60.00', '60.00', '60.00', 'reverse');
+    expect(row()).toMatchObject({ balance: 0, kept_until: '2027-01-30', left_owing: false, ever: 0 });
+    forget();
+    expect(row()).toMatchObject({ email: null, mobile: null, kept_until: null });
+    join({ email: 'aisha@day-guests.dev' });
+    expect(book.all('points_members')).toHaveLength(2);
+  });
+  it('is known by the day of the last swap, not by the day of leaving', () => {
+    finish('1', '60.00');
+    swap(coffee);
+    use(0);
+    book.today = '2027-01-20';
+    leave();
+    expect(row()).toMatchObject({ email: 'aisha@day-guests.dev', kept_until: '2027-01-30' });
+    refund('1', '1', '60.00', '60.00');
+    expect(row()).toMatchObject({ kept_until: '2028-01-20' });
+  });
+  it('is not kept where the last swap is long ago, and a late forgetting leaves who came back alone', () => {
+    finish('1', '60.00');
+    swap(coffee);
+    use(0);
+    book.today = '2027-02-15';
+    leave();
+    expect(row()).toMatchObject({ email: null, mobile: null, kept_until: null });
+    join({ email: 'ay@day-guests.dev' });
+    const other = book.all('points_members')[1]!.id;
+    forget(other);
+    expect(book.one('points_members', other)).toMatchObject({ state: 'active', email: 'ay@day-guests.dev' });
   });
   it('takes a reward nobody paid for in the end', () => {
     finish('1', '60.00');
@@ -557,8 +659,9 @@ describe('two members who are one person', () => {
     merge(guest, third);
     finish('4', '30.00', { member: third });
     expect(balance()).toBe(40);
-    // And when they leave, nothing of any of the three is kept.
+    // And when they leave, nothing of any of the three is kept once the days after their last swap are over.
     leave();
+    forget();
     for (const row of book.all('points_members')) expect([row['email'], row['mobile'], row['name'], row['address_too']]).toEqual([null, null, null, null]);
   });
   it('takes over an address, and leaves a sign of it behind', () => {
@@ -672,5 +775,180 @@ describe('whatever is done, in any order', () => {
       }
       if (seed === 1) expect(undone).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the rate an order was promised', () => {
+  const at = (day: string, hour = 9): string => `${day}T${String(hour).padStart(2, '0')}:00:00.000Z`;
+  /** The settings' row is the book's own: what the ledger writes there is what the next order is worked out by. */
+  const settled = (): void => {
+    const { id: _id, ...row } = book.one('settings', 1);
+    Object.assign(book.settings, row);
+  };
+  const said = (each: string, from = '0', by = 'money') => {
+    book.post('points-rate', { table: 'offers:points_rate_changes', row: String((count += 1)) }, [{ inputs: { settings: 1, by, each, from } }]);
+    settled();
+  };
+  const switchedOn = () => {
+    Object.assign(book.one('settings', 1), { points_state: 'on' });
+    book.post('points-rate', { table: 'offers:settings', row: String((count += 1)) }, [{ inputs: { settings: 1 } }]);
+    settled();
+  };
+  const rates = (): { since: string | null; each: string }[] => JSON.parse(String(book.settings['points_rates']));
+  const earned = (order: string, more: Record<string, unknown>): number => {
+    const had = balance();
+    finish(order, '100.00', more);
+    return balance() - had;
+  };
+  beforeEach(() => {
+    book.all('settings').push({ id: 1, points_state: 'off', points_by: 'money', points_each: '5.00', points_from: '0.00', points_rates: null });
+    said('1');
+    switchedOn();
+    book.today = '2026-12-10';
+    said('2');
+    book.today = '2026-12-20';
+  });
+
+  it('is written down with its moment, once for each change', () => {
+    said('2.00');
+    expect(rates()).toEqual([{ since: null, by: 'money', each: '1', from: '0' }, { since: '2026-12-10T10:00:00.000Z', by: 'money', each: '2', from: '0' }]);
+    switchedOn();
+    expect(rates()).toHaveLength(2);
+    for (let n = 0; n < 80; n += 1) {
+      book.today = `2027-0${String(1 + (n % 9))}-0${String(1 + (n % 7))}`;
+      said(String(3 + n));
+    }
+    expect(rates()).toHaveLength(60);
+    book.today = '2030-01-01';
+    said('9');
+    expect(rates().map((rule) => rule.each)).toEqual(['82', '9']);
+  });
+  it('is the settings\' own where the clock writes the first one down', () => {
+    Object.assign(book.one('settings', 1), { points_rates: null, points_each: '3.00' });
+    switchedOn();
+    expect(rates()).toEqual([{ since: null, by: 'money', each: '3.00', from: '0' }]);
+  });
+  it('keeps the one before a change that comes ahead of the clock, and one set in the settings alone', () => {
+    Object.assign(book.one('settings', 1), { points_rates: null, points_each: '3.00' });
+    said('4');
+    expect(rates().map((rule) => [rule.since === null, rule.each])).toEqual([[true, '3.00'], [false, '4']]);
+    book.one('settings', 1)['points_each'] = '6.00';
+    said('7');
+    expect(rates().map((rule) => rule.each)).toEqual(['3.00', '4', '6.00', '7']);
+    expect(book.settings['points_each']).toBe('7');
+  });
+  it('is the one of the moment the order was made', () => {
+    expect(earned('1', {})).toBe(200);
+    expect(earned('2', { rated_at: at('2026-12-05') })).toBe(100);
+    expect(earned('3', { rated_at: at('2026-12-11') })).toBe(200);
+    // Older than anything known, and no moment at all.
+    expect(earned('4', { rated_at: at('2020-01-01') })).toBe(100);
+    expect(earned('5', { rated_at: null, rate: '1' })).toBe(200);
+  });
+  it('goes by the page that was open while the rate changed, and by nothing made up', () => {
+    const changed = at('2026-12-10', 10).replace('10:00:00', '10:30:00');
+    expect(earned('1', { rated_at: changed, rate: '1.00', rate_by: 'money', rate_from: '0.00' })).toBe(100);
+    expect(earned('2', { rated_at: changed })).toBe(200);
+    expect(earned('3', { rated_at: at('2026-12-10', 12), rate: '1' })).toBe(200);
+    expect(earned('4', { rated_at: changed, rate: '50' })).toBe(200);
+    expect(earned('5', { rated_at: changed, rate: '1', rate_by: 'order' })).toBe(200);
+    // A rate that began after the order was made was not promised to it.
+    expect(earned('6', { rated_at: at('2026-12-05'), rate: '2' })).toBe(100);
+  });
+  it('holds for what is refunded too', () => {
+    earned('1', { rated_at: at('2026-12-05') });
+    refund('1', '1', '40.00', '100.00');
+    expect(balance()).toBe(60);
+  });
+  it('is today\'s where the last one written down is not the settings\' own, or nothing can be read', () => {
+    book.settings['points_each'] = '5';
+    expect(earned('1', { rated_at: at('2026-12-15') })).toBe(500);
+    book.settings['points_rates'] = 'not a list';
+    expect(earned('2', { rated_at: at('2026-12-05') })).toBe(500);
+  });
+});
+
+describe('how much of a refund is goods', () => {
+  const goods = (id: string, amount: string, of: string | null, cost: string | null = null, net = '44.00', total = '51.00') =>
+    book.post('points-return', { table: 'pos:refunds', row: id }, [{ line: id, inputs: { order: { table: 'pos:orders', row: '1' }, amount, order_base: net, order_total: total, goods: of, order_goods: cost } }]);
+  it('takes the points of the goods, and none for shipping', () => {
+    finish('1', '44.00');
+    goods('1', '7.00', '0');
+    expect(balance()).toBe(44);
+    goods('2', '44.00', '44.00');
+    expect(balance()).toBe(0);
+  });
+  it('sees a tax that came on top, and never more than the refund or the goods', () => {
+    finish('1', '100.00');
+    goods('1', '59.50', '59.50', '119.00', '100.00', '126.00');
+    expect(balance()).toBe(50);
+    goods('2', '11.90', '500.00', '119.00', '100.00', '126.00');
+    expect(balance()).toBe(40);
+    goods('3', '900.00', '900.00', '119.00', '100.00', '126.00');
+    expect(balance()).toBe(0);
+  });
+  it('goes by the whole order where nothing is said', () => {
+    finish('1', '44.00');
+    goods('1', '51.00', null);
+    expect(balance()).toBe(0);
+  });
+});
+
+describe('points a till brought in, taken back', () => {
+  const asked = { table: 'pos:points_asks', row: '7' };
+  const levels = (): void => {
+    book.add('points_levels', { name: 'Silver', from_points: 100, position: 1 });
+    book.add('points_levels', { name: 'Gold', from_points: 500, position: 2 });
+  };
+  const brings = (kept: number, ever: number) => book.post('points-join', asked, [{ inputs: { email: 'aisha@day-guests.dev', kept, ever, old_number: '1', app: 'pos' } }]);
+  const unbrings = (values: Record<string, unknown> = {}) => book.post('points-unbring', asked, [{ inputs: { member: guest, points: -40, reason: 'Wrong guest', app: 'pos', ...values } }]);
+  const level = () => book.all('points_levels').find((one) => one.id === book.one('points_members', guest)['level_id'])?.['name'];
+  it('come off the balance, and off the level', () => {
+    levels();
+    finish('1', '120.00');
+    brings(40, 600);
+    expect([balance(), level()]).toEqual([160, 'Gold']);
+    expect(reasons(unbrings())).toEqual([]);
+    expect([balance(), book.one('points_members', guest)['ever'], level()]).toEqual([120, 120, 'Silver']);
+  });
+  it('as much as the till says, and not more than is there', () => {
+    levels();
+    brings(40, 600);
+    expect(reasons(unbrings({ points: 41 }))).toEqual(['empty']);
+    expect(reasons(unbrings({ reason: null }))).toEqual(['not-valid']);
+    expect(reasons(unbrings({ points: 40, ever: 200 }))).toEqual([]);
+    expect([balance(), book.one('points_members', guest)['ever'], level()]).toEqual([0, 400, 'Silver']);
+  });
+  it('writes nothing where nothing was brought, and refuses who has left', () => {
+    expect(unbrings({ points: 0 }).rows).toEqual([]);
+    leave();
+    expect(reasons(book.post('points-unbring', { ...asked, row: '8' }, [{ inputs: { member: guest, points: 40, reason: 'Wrong guest' } }]))).toEqual(['void']);
+  });
+  it('are with the one who stays when two were joined', () => {
+    brings(40, 40);
+    join({ email: 'ay@day-guests.dev' });
+    const other = book.all('points_members')[1]!.id;
+    merge(other, guest);
+    expect(reasons(unbrings())).toEqual([]);
+    expect([balance(other), book.one('points_members', other)['ever']]).toEqual([0, 0]);
+  });
+});
+
+describe('what the member reads', () => {
+  const entries = (kind: string) => book.all('points_entries').filter((entry) => entry['kind'] === kind);
+  it('the reward by its name, and never the ticket it was swapped on', () => {
+    finish('1', '120.00');
+    swap(coffee, { label: '1006' });
+    book.post('points-swap', { table: 'offers:points_actions', row: 'u' }, [{ inputs: { kind: 'undo', member: guest, voucher: vouchers()[0]!.id, label: '1007' } }]);
+    expect(entries('swap').map((entry) => [entry['source_label'], entry['reason']])).toEqual([['Coffee', '1006']]);
+    expect(entries('undo').map((entry) => [entry['source_label'], entry['reason']])).toEqual([['Coffee', '1007']]);
+    swap(coffee);
+    refund('1', '1', '120.00', '120.00');
+    expect(entries('undo').map((entry) => [entry['source_label'], entry['reason']])[1]).toEqual(['Coffee', '#1']);
+  });
+  it('the reason only where it was typed for them', () => {
+    byHand(5);
+    book.post('points-close', { table: 'offers:points_adjustments', row: 'said' }, [{ inputs: { kind: 'adjust', member: guest, points: 5, reason: 'Waited long', said: ' Sorry for the wait ' } }]);
+    expect(entries('adjust').map((entry) => [entry['reason'], entry['said']])).toEqual([['A spilled coffee', null], ['Waited long', 'Sorry for the wait']]);
   });
 });

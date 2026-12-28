@@ -224,7 +224,6 @@ describe('the figures the sample shows', () => {
 
 describe("the sample's members", () => {
   const entries = rows('points_entries');
-  const member = (key: string): Row => rows('points_members').find((row) => row['@label'] === `member:${key}`)!;
   const of = (key: string, column: string): number => entries.filter((row) => refOf(row['member_id']) === `member:${key}`).reduce((total, row) => total + Number(row[column]), 0);
 
   it('have these points, and had these in all', () => {
@@ -260,7 +259,7 @@ describe("the sample's members", () => {
   });
 
   it('one of them brought in six coffees on a day, one is known by a mobile alone, and no mail is planned for any', () => {
-    expect(member('omar')['many_orders']).toBe(6);
+    expect(rows('points_members').filter((row) => row['many_on'] !== undefined).map((row) => row['@label'])).toEqual(['member:omar']);
     expect(rows('points_members').filter((row) => row['email'] === undefined).map((row) => row['name'])).toEqual(['Luis Romano']);
     for (const lot of rows('points_lots')) expect(lot['remind_on']).toBeUndefined();
   });

@@ -111,6 +111,7 @@ describe('the three roles', () => {
       points_entries: 'r',
       points_actions: 'rc',
       points_adjustments: 'rc',
+      points_rate_changes: 'rc',
     });
     expect(grid(desk)).toEqual({
       settings: 'r',
@@ -269,7 +270,8 @@ describe('the manager', () => {
           // Why a card was cancelled goes with that move, whoever makes it: a manager by hand, or a sale undone.
           // Whose voucher it is, a manager may change; joining two members changes it for the rewards that move.
           // Whom a person is in a group by, staff write; the ledger only takes it away from a row that holds nobody.
-          if (ref === 'status' || (table === 'group_members' && ref === 'email') || (table === 'vouchers' && (ref === 'holder_email' || ref === 'holder_name')) || (table === 'vouchers' && ref === 'expires_on') || (table === 'gift_cards' && ref === 'void_reason')) continue;
+          // The rate is the manager's: the page writes it by a row of its own, and a script may set it in the settings as before.
+          if ((table === 'settings' && ref !== 'points_rates') || ref === 'status' || (table === 'group_members' && ref === 'email') || (table === 'vouchers' && (ref === 'holder_email' || ref === 'holder_name')) || (table === 'vouchers' && ref === 'expires_on') || (table === 'gift_cards' && ref === 'void_reason')) continue;
           expect(columns(role, table, 'update'), `${role.key} changes ${table}.${ref}`).not.toContain(ref);
           // …nor starts a row with one, but for what a voucher made for a sale line says of itself, and what a person types
           // to join or to be known by: the ledger only wipes that once it has read it.
@@ -299,8 +301,8 @@ describe('the mover\'s columns', () => {
         expect(columns(role, 'gift_cards', 'update'), `${role.key} changes gift_cards.${kept}`).not.toContain(kept);
       }
     }
-    // The manager changes every other setting.
-    expect(columns(manager, 'settings', 'update').slice().sort()).toEqual(columnsOf('settings').filter((ref) => !['cards_paused', 'points_programme'].includes(ref)).sort());
+    // The manager changes every other setting; the rates so far are written by the ledger alone.
+    expect(columns(manager, 'settings', 'update').slice().sort()).toEqual(columnsOf('settings').filter((ref) => !['cards_paused', 'points_programme', 'points_book', 'points_rates'].includes(ref)).sort());
   });
 });
 
