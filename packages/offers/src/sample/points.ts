@@ -163,7 +163,7 @@ export function samplePoints(code: (n: number) => string): PointsSample {
       level_id: ref(`level:${level.key}`),
       ...(level.group === null ? {} : { group_id: ref(`group:${level.group}`) }),
       ...(last === null ? {} : { last_at: at(last.at), last_app: last.app }),
-      ...(many === undefined ? {} : { many_on: { '@day': Number(many[0].split(' ')[1]) }, many_orders: many[1] }),
+      ...(many === undefined ? {} : { many_on: { '@day': Number(many[0].split(' ')[1]) } }),
     });
     for (const month of [...lots.keys()].sort((a, b) => a - b)) out.lots.push({ '@label': `lot:${person.key}:${String(-month)}`, member_id: ref(member), month: `2001-${String(12 + month).padStart(2, '0')}`, ends_on: ends(person, month) });
     out.entries.push(...entries);

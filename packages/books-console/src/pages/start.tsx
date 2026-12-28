@@ -178,7 +178,7 @@ function Standing(view: OpenView): ReactNode {
       </Todo>
     );
   };
-  const asked = company.questions.filter((one) => one.needed !== null && one.answer === null && on.some((rule) => rule.waits.includes(one.question)));
+  const asked = company.questions.filter((one) => one.answer === null && on.some((rule) => rule.waits.includes(one.question)));
   const todos: ReactNode[] = [
     ...(first ? accounts : []),
     ...(needs.data?.entries ?? []).slice(0, SHOWN).map(entryRow),

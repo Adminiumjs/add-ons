@@ -51,7 +51,7 @@ export function One({ t, id }: { t: AddOnTranslate; id: string }): ReactNode {
   if (row === null || row['state'] === 'left' || row['forgotten'] === true || row['forgotten'] === 1) {
     return (
       <PageFrame t={t} title={t('members.title', 'Members')} backTo={back} loading={member.loading} error={member.error} onRetry={member.refetch} testId="offers-member">
-        <EmptyState title={t('members.gone', 'Nobody is here any more')} body={t('members.goneBody', 'This member left, or asked to be forgotten. Name, mobile and email are deleted.')} actions={<Button variant="secondary" onClick={() => void navigate({ to: back })}>{t('members.all', 'All members')}</Button>} />
+        <EmptyState title={t('members.gone', 'Nobody is here any more')} body={row !== null && text(row['kept_until']) !== '' ? t('members.goneKept', 'This member left. Mobile and email are kept until {day}, because of points a refund took back or may still take back. Then they are deleted.', { day: dayOf(row['kept_until'], locale) }) : t('members.goneBody', 'This member left, or asked to be forgotten. Name, mobile and email are deleted.')} actions={<Button variant="secondary" onClick={() => void navigate({ to: back })}>{t('members.all', 'All members')}</Button>} />
       </PageFrame>
     );
   }

@@ -24,7 +24,7 @@ interface Column {
   default?: Value;
   nullable?: boolean;
   unique?: boolean;
-  rules?: { rollup?: { from: string; via: string; sum?: string; count?: boolean; where?: { column: string; eq: Value } }; copy?: { via: string; from: string } };
+  rules?: { rollup?: { from: string; via: string; sum?: string; count?: boolean; latest?: { of: string; by: string }; where?: { column: string; eq: Value } }; copy?: { via: string; from: string } };
 }
 type Writes = Record<string, { insert?: string[]; update?: { set: string[] } }>;
 
@@ -75,7 +75,7 @@ export class Book {
         for (const row of this.rows.get(ref) ?? []) {
           if (rollup !== undefined) {
             const mine = this.all(rollup.from).filter((child) => String(child[rollup.via]) === String(row.id) && (rollup.where === undefined || child[rollup.where.column] === rollup.where.eq));
-            row[column.ref] = rollup.count === true ? mine.length : mine.reduce((total, child) => total + Number(child[rollup.sum!] ?? 0), 0);
+            row[column.ref] = rollup.latest !== undefined ? (mine.map((child) => child[rollup.latest!.of] ?? null).sort().at(-1) ?? null) : rollup.count === true ? mine.length : mine.reduce((total, child) => total + Number(child[rollup.sum!] ?? 0), 0);
           }
           if (copy !== undefined && row[copy.via] != null && copy.via === 'points_member_id') row[column.ref] = this.one('points_members', row[copy.via]!)[copy.from] ?? null;
         }

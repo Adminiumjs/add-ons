@@ -17,7 +17,9 @@ Nothing is fetched from anywhere and no account is needed.
   took it off. A card never goes below nothing.
 - **What was applied** to each order line, as it read at that moment.
 - **Points**, if you switch them on: members, what their orders earned them, the
-  rewards they swap points for, levels, and the month each point ends in.
+  rewards they swap points for, levels, and the month each point ends in. Of
+  somebody who left, the address and the mobile for a while where points were
+  missing or swapped lately (see Leaving), and the rates that were in force.
 
 ## How your tables use it
 
@@ -104,6 +106,13 @@ Offers cannot tell from a payment whether the order it pays holds a gift card:
 `spend` pays what the host maps to `due`. To keep a card from paying for a
 card, map `due` to what is due for goods, or refuse card payments on such an
 order with the posting's own `refuses`.
+
+**What each row of a card is in the books** (`card_ledger.books_way`): `cash`,
+`card` or `other` where it was sold or topped up on Offers' own page and paid that
+way, `corrected` where a person changed the balance, `ended` where a card was
+cancelled or ran out, `app` where an app's own row sold, spent or gave it back,
+and `brought` where the value came from another till. Rows written before Offers kept this have
+none: empty means unknown, and nobody guesses.
 
 ## Printed cards sold at a counter
 
@@ -254,9 +263,24 @@ mail goes a month before.
   `normalize: "email"`: an address is compared as it is stored. Nobody becomes a
   member by an order. **`base` must stand still once the order is finished**: a
   column a posting reads cannot change while the posting stands. Never give it a
-  figure that a later refund lowers; the refund has a posting of its own:
+  figure that a later refund lowers; the refund has a posting of its own.
+  **The rate the order was promised**, all of it optional: `rated_at` is the moment
+  the order was made, a column the app stamps itself. Offers keeps its rates with
+  the moments they began, and the order earns by the one in force then, however
+  long it takes to finish. `rate`, `rate_by` and `rate_from` are `points_each`,
+  `points_by` and `points_from` as the page showed them: they count where such a
+  rate was in force at that moment or in the hour before it, for a page that was
+  open while the rate changed. Any other figure is not listened to, and nothing
+  is refused over it. Without `rated_at` today's rate counts.
+  A rate is changed on the Points page, or by a script with a row in
+  `points_rate_changes`: it sets the three figures and keeps the moment, in one
+  save. Figures written into the settings themselves count from then on, but
+  their moment is not kept.
 - `points-return`, from the refund row, with `order`, `amount`, `order_base` and
-  `order_total` (what the order came to, without gift cards sold on it).
+  `order_total` (what the order came to, without gift cards sold on it). Where the
+  app knows it, `goods` says how much of `amount` is for goods, and `order_goods`
+  what all goods of the order cost the customer (left out: `order_base`): the
+  points go back by the goods alone, so shipping given back takes none.
 - `points-join`, `points-swap` (`kind`: `swap` or `undo`) and `points-close`
   (`kind`: `leave`), from a row of the app's own where a guest asks for it. A swap
   by a member's link needs `proof`: their address, or the last three digits of
@@ -267,6 +291,22 @@ mail goes a month before.
   others try again from the member's page. An app's role reads `points_members` and `points_rewards` through
   its grants and never writes `points_actions`, which is for this add-on's own
   screens. `points-join` also takes over a balance from before (`kept`, `ever`).
+- `points-unbring`, from the row that made that `points-join`, takes it back:
+  `points` off the balance, and `ever` off what counts for a level (left out: all
+  the row brought). It needs a `reason`, and never puts anybody below nothing.
+
+**An Offers that does not know an input or an action refuses the save.** The inputs
+`rated_at`, `rate`, `rate_by`, `rate_from`, `goods`, `order_goods` and `said`, and
+the action `points-unbring`, are newer than 1.0.60. An app that must also run beside
+an older Offers keeps a posting without them, and lets a column of its own say
+which of the two fires.
+
+**Every entry says where it is from.** `source_label` is the order's number, or the
+reward's name for a swap and an undo, and `app` is who sent it: an app that shows
+the points of another app names the place, not a number nobody knows. `said` is
+what was typed for the member to read. The reason of points given or taken on the
+member's page is that; an app hands over `said` only where whoever types is told
+who reads it. `reason` and who did it stay with the staff.
 
 **What an app's own pages show** comes from Offers itself, on the app's key:
 `settings` answers one row while points are on or ending (the name, by money or
@@ -297,7 +337,20 @@ below nothing.
 
 **Leaving** ends all points and takes the name, the address and the mobile off
 the member and off what they asked for. Rewards they have already stay theirs,
-unless they leave below nothing.
+unless they leave below nothing: then the ones not used are undone, the newest first,
+until nothing is missing. In two cases the address and the mobile, and
+nothing else that says who they are, stay with the row for a while
+(`kept_until`):
+
+- **For one year** where they leave below nothing. Whoever joins again with that
+  address or that mobile starts with what was missing.
+- **For 60 days after their last swap**, because an order may still be refunded
+  whose points are spent. When it is, they stay for the year, counted from leaving.
+
+After that day they are deleted without anybody doing a thing, and what was missing
+is nobody's any more. An erasure deletes them at once. The row is no membership
+meanwhile: its `state` is `left`, it earns nothing and swaps nothing. The sample
+terms say this to the members. **Terms you wrote yourself should say it too.**
 
 **Two members who are one person** are joined by a manager. Points, months and
 rewards nobody used yet move to the one who stays. The other row stays as a sign:
@@ -309,7 +362,8 @@ stays.
 
 **Somebody asks to be erased.** Erasing an address on Adminium's privacy page
 takes the name, the address and the mobile off the member with that address, off
-their months, their groups, their rewards from points and the mails that wait.
+their months, their groups, their rewards from points and the mails that wait. Somebody who left and
+is still known (above) is found and erased the same way.
 The sums stay and are nobody's. The address of somebody who was joined into
 another member is erased by itself. Three things to know:
 

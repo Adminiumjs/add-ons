@@ -138,7 +138,7 @@ describe('the manifest', () => {
 });
 
 describe('the tables', () => {
-  it('are the twenty-nine of the design, each with a key of its own, first', () => {
+  it('are the thirty of the design, each with a key of its own, first', () => {
     expect(tables.map((table) => table.ref).sort()).toEqual(
       [
         'applied',
@@ -170,6 +170,7 @@ describe('the tables', () => {
         'points_entries',
         'points_actions',
         'points_adjustments',
+        'points_rate_changes',
       ].sort(),
     );
     for (const table of tables) {
@@ -179,9 +180,9 @@ describe('the tables', () => {
   });
 
   it('bound every text column, so each can be indexed on every database', () => {
-    // The terms of the points program are a page of text, and the months a reward's points came from are as many as there are: nothing looks one up by them.
+    // The terms of the points program are a page of text, its rates are a list as long as they were changed, and the months a reward's points came from are as many as there are: nothing looks one up by them.
     const unbound = tables.flatMap((table) => table.columns.filter((one) => one.type === 'text' && one.maxLength === undefined).map((one) => `${table.ref}.${one.ref}`));
-    expect(unbound).toEqual(['settings.points_terms', 'vouchers.points_lots']);
+    expect(unbound).toEqual(['settings.points_terms', 'settings.points_rates', 'vouchers.points_lots']);
     for (const table of tables) {
       for (const column of table.columns.filter((one) => one.type === 'text' && !unbound.includes(`${table.ref}.${one.ref}`))) expect(column.maxLength, `${table.ref}.${column.ref}`).toBeGreaterThan(0);
     }
@@ -506,7 +507,7 @@ describe('the ledger', () => {
         locks: cardLock,
         writes: 'card_ledger, gift_cards',
       },
-      'card-action': { inputs: 'card link, action text, amount decimal, reason text', phases: 'post', reads: [card], locks: cardLock, writes: 'card_ledger, gift_cards' },
+      'card-action': { inputs: 'card link, action text, amount decimal, reason text, paid_by text?', phases: 'post', reads: [card], locks: cardLock, writes: 'card_ledger, gift_cards' },
       'voucher-action': {
         inputs: 'voucher link, action text',
         phases: 'post',
@@ -546,7 +547,7 @@ describe('the ledger', () => {
         writes: 'gift_cards, card_ledger',
       },
       // A printed card sold: named by the code typed (Adminium's lookup fills the link), and checked against it again.
-      activate: { inputs: 'card link?, code text?, reason text?', phases: 'post', reads: [card], locks: cardLock, writes: 'card_ledger, gift_cards' },
+      activate: { inputs: 'card link?, code text?, reason text?, paid_by text?', phases: 'post', reads: [card], locks: cardLock, writes: 'card_ledger, gift_cards' },
       // A person held in a group by a row of the app's (a membership), under the group's lock: two saves never count them at once.
       'group-member': {
         inputs: 'group link?, email text',
@@ -560,7 +561,7 @@ describe('the ledger', () => {
 
   it('writes, of each table, exactly the columns the design gives it', () => {
     expect(value.writes).toEqual({
-      card_ledger: { insert: ['card_id', 'kind', 'taken', 'value', 'balance_after', 'against_id', 'source_table', 'source_row', 'source_label', 'note', 'at'] },
+      card_ledger: { insert: ['card_id', 'kind', 'taken', 'value', 'balance_after', 'against_id', 'source_table', 'source_row', 'source_label', 'note', 'books_way', 'at'] },
       redemptions: {
         insert: ['kind', 'offer_id', 'code_id', 'voucher_id', 'reason_id', 'source_table', 'source_row', 'source_label', 'customer', 'amount', 'uses', 'prepaid', 'state', 'at'],
         update: { by: ['id'], set: ['state', 'at', 'given_back_at'] },
@@ -664,9 +665,15 @@ describe('the ledger', () => {
       'points_actions points-wipe → points-wipe',
       'points_adjustments points-adjust → points-close',
       'points_lots points-end → points-close',
+      'points_members points-forget → points-close',
+      'points_rate_changes points-rate-change → points-rate',
+      'settings points-first-rate → points-rate',
+      'settings points-rate → points-rate',
       'voucher_actions voucher-action → voucher-action via voucher_id',
     ]);
-    for (const table of tables) for (const posting of table.postings ?? []) expect(posting.into, `${table.ref}.${posting.id}`).toMatchObject({ addOn: 'offers', ledger: table.ref.startsWith('points_') ? 'points' : 'value' });
+    for (const table of tables) for (const posting of table.postings ?? []) expect(posting.into, `${table.ref}.${posting.id}`).toMatchObject({ addOn: 'offers', ledger: table.ref.startsWith('points_') || table.ref === 'settings' ? 'points' : 'value' });
+    // No rule posts again on a change: a figure sent in another spelling (`1` for `1.00`) would be one, and the save refused.
+    for (const table of tables) for (const posting of table.postings ?? []) expect(Object.keys(posting), `${table.ref}.${posting.id}`).not.toContain('onChange');
     // A card closed by a person or by the clock writes its closing row from the move itself, and nothing takes that back.
     const cards = tableOf('gift_cards').postings!;
     expect(cards.map((posting) => posting.post?.on)).toEqual([{ to: ['void'] }, { to: ['expired'] }]);
@@ -785,16 +792,16 @@ describe('printed gift cards', () => {
     expect(columnOf('card_activations', 'amount').rules).toEqual({ copy: { via: 'card_id', from: 'face', mode: 'always' } });
     expect(columnOf('card_activations', 'paid_by')).toMatchObject({ enum: ['cash', 'card', 'other'], default: 'cash' });
     // The code typed goes to the ledger too, which checks it is the card's.
-    expect(tableOf('card_activations').postings).toEqual([{ id: 'activate', into: { addOn: 'offers', ledger: 'value', action: 'activate' }, post: { on: { create: true } }, map: { card: 'card_id', code: 'card_code', reason: 'note' } }]);
+    expect(tableOf('card_activations').postings).toEqual([{ id: 'activate', into: { addOn: 'offers', ledger: 'value', action: 'activate' }, post: { on: { create: true } }, map: { card: 'card_id', code: 'card_code', reason: 'note', paid_by: 'paid_by' } }]);
   });
 });
 
 describe('the ledger of points', () => {
   const points = ledgers[1]!;
 
-  it('is six actions with receipts of the same book, and no save waits for it to be told no', () => {
+  it('is nine actions with receipts of the same book, and no save waits for it to be told no', () => {
     expect(points).toMatchObject({ id: 'points', receipts: 'postings' });
-    expect(Object.keys(points.actions)).toEqual(['points-earn', 'points-return', 'points-join', 'points-swap', 'points-close', 'points-merge', 'points-wipe']);
+    expect(Object.keys(points.actions)).toEqual(['points-earn', 'points-return', 'points-join', 'points-swap', 'points-close', 'points-merge', 'points-wipe', 'points-unbring', 'points-rate']);
     for (const [name, action] of Object.entries(points.actions)) {
       expect(action.reads.length, name).toBeLessThanOrEqual(6);
       for (const ref of action.writes ?? []) expect(Object.keys(points.writes), `${name} → ${ref}`).toContain(ref);
@@ -803,7 +810,7 @@ describe('the ledger of points', () => {
   });
 
   it('every act on somebody\'s points locks the member first: two at once are one after the other', () => {
-    for (const [name, action] of Object.entries(points.actions)) expect(action.locks[0], name).toMatchObject({ table: 'points_members', column: name === 'points-wipe' ? 'member_id' : 'id' });
+    for (const [name, action] of Object.entries(points.actions)) if (name !== 'points-rate') expect(action.locks[0], name).toMatchObject({ table: 'points_members', column: name === 'points-wipe' ? 'member_id' : 'id' });
   });
 
   it('writes no balance: what a member, a lot and a level have is counted from the rows', () => {

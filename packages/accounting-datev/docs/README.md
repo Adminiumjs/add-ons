@@ -82,9 +82,12 @@ Enter it by hand or give it to your adviser:
 - **Paid ahead**: goes to an account for deposits, and leaves it on the day of the
   sale. Under *Switches* you say whether the tax counts when the money arrives.
 - **Gift cards**: a sold one is money you owe. It becomes a sale when it is used.
-  Cards sold, topped up, corrected or ended on the page of Offers itself are **not in the
-  files yet**. Give them to your adviser by hand. Cards sold in an app
-  come with the takings of that app.
+  Cards sold, topped up, corrected or ended on the page of Offers itself have a switch of
+  their own. It needs Adminium 0.4.23 and a version of Offers that knows it. If you don't
+  see the switch, they are **not in the files**: give them to your adviser by hand. Cards
+  sold in an app come with the takings of that app.
+- **Payments nobody entered**: some apps ask whether you enter every payment. If you say
+  no, a sale is in the files only as far as its payments are. *Compare* lists the rest.
 - **Tips**: have an account of their own, without tax. Ask which one: it depends on
   whether they are for you or for your staff.
 - **Money given back**: goes the other way, on the day it was given back.
@@ -108,6 +111,7 @@ as `RE-Miller-12`, that name is in the file too.
 ## Things to settle with your adviser
 
 - May the takings come as one sum a day, and all invoices over one account?
-- Which accounts for deposits, gift cards and tips?
+- Which accounts for deposits, gift cards and tips? And for a gift card that ends or is
+  corrected?
 - These files are never locked. Your adviser does that after reading them in.
 - How long to keep the files, and what else to keep beside them.

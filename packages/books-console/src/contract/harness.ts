@@ -14,13 +14,15 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { Bundle } from './pack.ts';
-import { SERVICE_ADD_ON, shop, showingAddOn, till } from './practice.ts';
+import { NEWER_FLOOR, SERVICE_ADD_ON, shop, showingAddOn, till } from './practice.ts';
 
 export const REPO = process.env['ADMINIUM_REPO'] ?? '';
 /** Not from an address: beside a page's window an address is the window's. */
 const HERE = import.meta.dirname;
 export type Row = Record<string, unknown>;
 export type Engine = 'sqlite' | 'postgres' | 'mysql';
+/** Whether that Adminium asks which payments are never entered, and books the gift cards an add-on sells. */
+export const NEWER = REPO !== '' && (JSON.parse(readFileSync(join(REPO, 'apps', 'server', 'package.json'), 'utf8')) as { version: string }).version.localeCompare(NEWER_FLOOR, 'en', { numeric: true }) >= 0;
 const only = (process.env['CONTRACT_ENGINES'] ?? '').split(',').filter((one) => one !== '');
 const SERVERS: Record<Engine, string> = { sqlite: 'here', postgres: process.env['TEST_POSTGRES_URL'] ?? '', mysql: process.env['TEST_MYSQL_URL'] ?? '' };
 export const ENGINES = (['sqlite', 'postgres', 'mysql'] as const).filter((engine) => (only.length === 0 || only.includes(engine)) && SERVERS[engine] !== '');
@@ -198,7 +200,7 @@ export async function openWorld({ now, port = Number(process.env['CONTRACT_PORT'
     const upload = async (where: 'apps' | 'add-ons', bundle: Bundle): Promise<void> => void ok(await owner.send('POST', `/api/v1/${where}/upload?expectedSha512=${encodeURIComponent(bundle.integrity)}`, bundle.buffer));
     const addOn = async (one: Bundle): Promise<void> => {
       await upload('add-ons', one);
-      const what = { key: one.key, version: one.version, attachTo: [] };
+      const what = { key: one.key, version: one.version, attachTo: one.attachTo ?? [], ...(one.attachTo === undefined ? {} : { connectionId: connection }) };
       const { plan } = ok(await owner.send<{ plan: { checksum?: string; installable?: boolean } }>('POST', '/api/v1/add-ons/plan', what));
       if (plan.installable === false) throw new Error(`${one.key} cannot be installed: ${JSON.stringify(plan).slice(0, 3000)}`);
       ok(await owner.send('POST', '/api/v1/add-ons', { ...what, ...(plan.checksum === undefined ? {} : { planChecksum: plan.checksum }), publicAccess: true }));

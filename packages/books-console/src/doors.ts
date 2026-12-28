@@ -39,6 +39,7 @@ export interface Question {
   options: readonly string[];
   about: string | null;
   answer: string | null;
+  /** The answer its switches need. Null: none does, or any answer will do. Which switch still waits, its `open` says. */
   needed: string | null;
   saidBy: string | null;
   saidAt: number | null;
@@ -185,6 +186,8 @@ export interface EntryView {
   /** What happened with it, the oldest first. */
   events: readonly EntryEvent[];
   now: RightNow | null;
+  /** Sales of this day of which not all money was ever entered, and how much of each is in no entry. Missing: this server does not say. */
+  unentered?: readonly (RowRef & { label: string; currency: string; decimals: number; total: number })[];
 }
 export interface BooksLine {
   line: string;
@@ -220,6 +223,22 @@ export interface Whole {
   count: number;
   sums: readonly { currency: string; figures: Figures }[];
 }
+/** What is left on gift cards, against what the books owe on them, on the evening of `day`. */
+export interface CardsProof {
+  day: string;
+  decimals: number;
+  /** Left on them on the evening before the first day: as the rows tell it now, and as it was written down then. */
+  start: number;
+  startWritten: number | null;
+  brought: number;
+  left: number;
+  byHand: number;
+  notSent: number;
+  differs: number;
+  /** What each app did to the cards since, and what of it the books hold. */
+  apps: readonly { app: string; on: boolean; cards: number; booked: number; waiting: number; leftOut: number; byHand: number; notSent: number; differs: number }[];
+  say: string;
+}
 export type ProofList = 'differ' | 'waiting' | 'apart' | 'tried' | 'open' | 'seen' | 'real';
 export interface ProofApp extends Readonly<Record<'differ' | 'waiting' | 'apart' | 'tried' | 'open', readonly ProvedRow[]>>, Readonly<Record<'seen' | 'real', readonly SeenRow[]>> {
   place: string;
@@ -228,7 +247,11 @@ export interface ProofApp extends Readonly<Record<'differ' | 'waiting' | 'apart'
   currency: string | null;
   orders: number;
   equal: boolean;
-  whole: Readonly<Record<ProofList, Whole>>;
+  whole: Readonly<Record<ProofList, Whole>> & { unentered?: Whole };
+  /** Sold, and not all of the money was ever entered. No fault. This and `cards` are missing where the server does not know them. */
+  unentered?: readonly ProvedRow[];
+  /** Null: the cards are not this app's. */
+  cards?: CardsProof | null;
 }
 export interface Proof {
   equal: boolean;
@@ -254,6 +277,8 @@ export interface Opening extends TwoSides {
   currency: string;
   decimals: number;
   orders: number;
+  /** How many gift cards had something left on them, where they are sold here on a page of their own. */
+  cards?: number;
   total: number;
 }
 /** What the add-on says of a file as a whole, by its own code. */

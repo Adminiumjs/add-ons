@@ -82,10 +82,14 @@ Saisissez-le à la main ou donnez-le à votre cabinet :
 - **Payé d'avance** : va sur un compte d'acomptes, et le quitte le jour de la vente. Sous
   *Autorisations*, vous dites si la taxe compte dès que l'argent arrive.
 - **Cartes cadeaux** : une carte vendue est de l'argent que vous devez. Elle devient une
-  vente quand elle est utilisée. Les cartes vendues, rechargées, corrigées ou closes sur la
-  page Offres elle-même ne sont **pas encore dans les fichiers**. Donnez-les à votre cabinet
-  à la main. Les cartes vendues dans une application viendront avec les recettes de
-  cette application.
+  vente quand elle est utilisée. Ce qui est vendu, rechargé, corrigé ou clos sur la page
+  Offres elle-même a sa propre autorisation. Il faut Adminium 0.4.23 et une version d'Offres
+  qui la connaît. Si vous ne la voyez pas, ces cartes ne sont **pas dans les fichiers** :
+  donnez-les à votre cabinet à la main. Les cartes vendues dans une application viendront
+  avec les recettes de cette application.
+- **Paiements jamais saisis** : certaines applications demandent si vous saisissez chaque
+  paiement. Si vous dites non, une vente n'est dans les fichiers qu'à hauteur de ses
+  paiements saisis. Le reste est sous *Comparer*.
 - **Pourboires** : ont un compte à eux, sans taxe. Demandez lequel : cela dépend s'ils
   sont pour vous ou pour votre personnel.
 - **Argent rendu** : va dans l'autre sens, le jour où il a été rendu.
@@ -109,6 +113,7 @@ comme `RE-Miller-12`, ce nom est aussi dans le fichier.
 ## À régler avec votre cabinet
 
 - La recette peut-elle venir en une somme par jour, et toutes les factures sur un seul compte ?
-- Quels comptes pour les acomptes, les cartes cadeaux et les pourboires ?
+- Quels comptes pour les acomptes, les cartes cadeaux et les pourboires ? Et pour une
+  carte cadeau close ou corrigée ?
 - Ces fichiers ne sont jamais verrouillés. Votre cabinet le fait après l'importation.
 - Combien de temps garder les fichiers, et quoi garder avec eux.

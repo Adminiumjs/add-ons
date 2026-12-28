@@ -8,10 +8,18 @@ export const stateOf = async (caller: Caller): Promise<BooksState> => ok(await c
 const companyOf = async (world: World): Promise<NonNullable<BooksState['company']>> => (await stateOf(world.owner)).company!;
 
 /** A ticket sold and paid in full, in euros. `short`: so much of its payment is missing. */
-export async function sell(world: World, app: 'till' | 'shop', number: string, at: string, sum: { net: string; tax: string; total: string; paid?: string; way?: string; tip?: string; cards?: string; rate?: string }): Promise<number> {
+export async function sell(world: World, app: 'till' | 'shop' | 'desk', number: string, at: string, sum: { net: string; tax: string; total: string; paid?: string; way?: string; tip?: string; cards?: string; rate?: string }): Promise<number> {
   const table = `practice_${app}_`;
   const id = await world.make(`${table}orders`, { number, status: 'paid', rate: sum.rate ?? '20', net: sum.net, tax: sum.tax, total: sum.total, paid: sum.total, ...(sum.tip === undefined ? {} : { tip: sum.tip }), ...(sum.cards === undefined ? {} : { cards_sold: sum.cards }), closed_at: at });
   await world.make(`${table}order_payments`, { order_id: id, method: sum.way ?? 'cash', amount: sum.paid ?? sum.total, ...(sum.tip === undefined ? {} : { tip: sum.tip }), paid_at: at });
+  return id;
+}
+
+/** A change of what is owed on a gift card, written as the add-on that sells them writes it. */
+export async function moveCard(world: World, card: number | null, amount: number, at: string, way: 'app' | 'cash' | 'card' | 'corrected' | 'ended' | null, left = amount): Promise<number> {
+  const id = card ?? (await world.make('practice_counter_gift_cards', { code: `C-${at}`, balance: '0.00' }));
+  await world.make('practice_counter_card_ledger', { card_id: id, amount: amount.toFixed(2), books_way: way, at });
+  await world.change('practice_counter_gift_cards', id, { balance: left.toFixed(2) });
   return id;
 }
 

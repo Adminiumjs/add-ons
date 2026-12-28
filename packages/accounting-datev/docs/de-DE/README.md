@@ -86,10 +86,14 @@ Tragen Sie es von Hand ein, oder geben Sie es Ihrem Steuerbüro:
   Verkaufs. Unter *Freigaben* sagen Sie, ob die Steuer schon mit dem Geld zählt.
 - **Gutscheine**: Ein verkaufter Gutschein ist Geld, das Sie schulden. Zum Verkauf
   wird er, wenn er eingelöst wird.
-  Gutscheine, die auf der Seite „Angebote“ selbst verkauft, aufgeladen, berichtigt oder
-  beendet werden, sind **noch nicht in den Dateien**. Geben Sie sie Ihrem Steuerbüro von
-  Hand. Gutscheine, die in einer App verkauft werden, kommen mit den
-  Einnahmen dieser App.
+  Was auf der Seite „Angebote“ selbst verkauft, aufgeladen, berichtigt oder beendet wird,
+  hat einen eigenen Schalter. Er braucht Adminium 0.4.23 und eine Version von „Angebote“,
+  die ihn kennt. Sehen Sie den Schalter nicht, sind diese Gutscheine **nicht in den
+  Dateien**: Geben Sie sie Ihrem Steuerbüro von Hand. Gutscheine, die in einer App
+  verkauft werden, kommen mit den Einnahmen dieser App.
+- **Nicht eingetragene Zahlungen**: Manche Apps fragen, ob Sie jede Zahlung eintragen.
+  Sagen Sie nein, steht ein Verkauf nur so weit in den Dateien, wie seine Zahlungen
+  eingetragen sind. Der Rest steht unter *Vergleichen*.
 - **Trinkgeld**: hat ein eigenes Konto ohne Steuer. Fragen Sie, welches: Es kommt
   darauf an, ob es für Sie oder für Ihr Personal ist.
 - **Zurückgegebenes Geld**: läuft andersherum, an dem Tag, an dem es zurückging.
@@ -114,6 +118,7 @@ eines Kunden, etwa `RE-Müller-12`, dann steht er auch in der Datei.
 
 - Dürfen die Einnahmen als eine Summe je Tag kommen und alle Rechnungen über ein
   Konto?
-- Welche Konten für Anzahlungen, Gutscheine und Trinkgeld?
+- Welche Konten für Anzahlungen, Gutscheine und Trinkgeld? Und für einen Gutschein, der
+  endet oder berichtigt wird?
 - Diese Dateien sind nie festgeschrieben. Das macht Ihr Steuerbüro nach dem Einlesen.
 - Wie lange Sie die Dateien aufheben, und was dazu.

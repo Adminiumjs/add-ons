@@ -179,6 +179,7 @@ export function Earn(props: EarnProps): ReactNode {
           <Stack gap="md">
             <Muted>{version === '' ? t('points.terms.none', 'Written into each member’s record with the day and who heard it.') : <Rich text={t('points.terms.of', 'Terms of {month}. Written into each member’s record with the day and who heard it.', { month: HERE[0] })} parts={[<Strong key="month">{dayOf(version, locale, 'month') || version}</Strong>]} />}</Muted>
             <Alert tone="info" title={t('points.terms.check', 'This is our sample text. Have it checked.')} body={t('points.terms.leaveOut', 'Leave out books with a fixed price, medicine and tobacco.')} />
+            <Muted>{t('points.terms.leaving', 'When somebody leaves, their email and mobile are kept until 60 days after their last swap, or for one year if points are missing after a refund. If you write your own terms, say so in them.')}</Muted>
           </Stack>
         </Card>
       </Stack>

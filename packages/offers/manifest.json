@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "offers",
   "name": "Offers & gift cards",
-  "version": "1.0.61",
+  "version": "1.0.62",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -268,6 +268,20 @@
             "nullable": true
           },
           {
+            "ref": "points_rates",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "ref": "points_book",
+            "type": "enum",
+            "enum": [
+              "new",
+              "open"
+            ],
+            "default": "new"
+          },
+          {
             "ref": "points_programme",
             "type": "int",
             "default": 1,
@@ -340,6 +354,79 @@
             "type": "text",
             "maxLength": 80,
             "nullable": true
+          }
+        ],
+        "states": {
+          "column": "points_book",
+          "initial": "new",
+          "moves": {
+            "new": [
+              {
+                "to": "open",
+                "roles": [
+                  "manager"
+                ]
+              }
+            ],
+            "open": []
+          },
+          "timed": [
+            {
+              "from": "new",
+              "to": "open",
+              "at": {
+                "column": "points_since",
+                "time": "00:00"
+              }
+            }
+          ]
+        },
+        "postings": [
+          {
+            "id": "points-rate",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-rate"
+            },
+            "post": {
+              "on": {
+                "column": "points_state",
+                "in": [
+                  "on",
+                  "ending"
+                ]
+              }
+            },
+            "reverse": {
+              "on": {
+                "column": "points_state",
+                "in": [
+                  "off"
+                ]
+              }
+            },
+            "map": {
+              "settings": "id"
+            }
+          },
+          {
+            "id": "points-first-rate",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-rate"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "open"
+                ]
+              }
+            },
+            "map": {
+              "settings": "id"
+            }
           }
         ]
       },
@@ -2856,6 +2943,20 @@
             "nullable": true
           },
           {
+            "ref": "books_way",
+            "type": "enum",
+            "enum": [
+              "app",
+              "cash",
+              "card",
+              "other",
+              "corrected",
+              "ended",
+              "brought"
+            ],
+            "nullable": true
+          },
+          {
             "ref": "at",
             "type": "timestamptz"
           },
@@ -2904,7 +3005,8 @@
               "card": "card_id",
               "action": "action",
               "amount": "amount",
-              "reason": "reason"
+              "reason": "reason",
+              "paid_by": "paid_by"
             }
           }
         ],
@@ -2997,7 +3099,8 @@
             "map": {
               "card": "card_id",
               "code": "card_code",
-              "reason": "note"
+              "reason": "note",
+              "paid_by": "paid_by"
             }
           }
         ],
@@ -3962,12 +4065,37 @@
           {
             "ref": "left_at",
             "type": "timestamptz",
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "left"
+                  ]
+                }
+              }
+            }
           },
           {
             "ref": "left_owing",
             "type": "bool",
             "default": false
+          },
+          {
+            "ref": "kept_until",
+            "type": "date",
+            "nullable": true
+          },
+          {
+            "ref": "contact",
+            "type": "enum",
+            "enum": [
+              "kept",
+              "gone"
+            ],
+            "default": "kept"
           },
           {
             "ref": "below",
@@ -4016,6 +4144,25 @@
                 "from": "points_entries",
                 "via": "member_id",
                 "sum": "counts"
+              }
+            }
+          },
+          {
+            "ref": "last_swap",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "points_entries",
+                "via": "member_id",
+                "latest": {
+                  "of": "at",
+                  "by": "at"
+                },
+                "where": {
+                  "column": "kind",
+                  "eq": "swap"
+                }
               }
             }
           },
@@ -4077,6 +4224,57 @@
             "type": "fk",
             "references": "postings",
             "nullable": true
+          }
+        ],
+        "states": {
+          "column": "contact",
+          "initial": "kept",
+          "moves": {
+            "kept": [
+              {
+                "to": "gone",
+                "roles": [
+                  "manager"
+                ]
+              }
+            ],
+            "gone": []
+          },
+          "timed": [
+            {
+              "from": "kept",
+              "to": "gone",
+              "at": {
+                "column": "kept_until",
+                "time": "00:00",
+                "plus": {
+                  "days": 1
+                }
+              }
+            }
+          ]
+        },
+        "postings": [
+          {
+            "id": "points-forget",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-close"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "gone"
+                ]
+              }
+            },
+            "map": {
+              "kind": {
+                "value": "forget"
+              },
+              "member": "id"
+            }
           }
         ]
       },
@@ -4249,6 +4447,22 @@
             }
           },
           {
+            "ref": "lost",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "rollup": {
+                "from": "points_entries",
+                "via": "lot_id",
+                "sum": "points",
+                "where": {
+                  "column": "kind",
+                  "eq": "leave"
+                }
+              }
+            }
+          },
+          {
             "ref": "points_left",
             "type": "int",
             "nullable": true,
@@ -4406,6 +4620,12 @@
           },
           {
             "ref": "reason",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true
+          },
+          {
+            "ref": "said",
             "type": "text",
             "maxLength": 200,
             "nullable": true
@@ -4757,7 +4977,8 @@
               },
               "member": "member_id",
               "points": "points",
-              "reason": "reason"
+              "reason": "reason",
+              "said": "reason"
             }
           }
         ],
@@ -4786,6 +5007,97 @@
             "ref": "reason",
             "type": "text",
             "maxLength": 200
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "points_rate_changes",
+        "postings": [
+          {
+            "id": "points-rate-change",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-rate"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "settings": "settings_id",
+              "by": "points_by",
+              "each": "points_each",
+              "from": "points_from"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "settings_id",
+            "type": "fk",
+            "references": "settings"
+          },
+          {
+            "ref": "points_by",
+            "type": "enum",
+            "enum": [
+              "money",
+              "order"
+            ],
+            "default": "money"
+          },
+          {
+            "ref": "points_each",
+            "type": "decimal",
+            "scale": 2,
+            "default": 1,
+            "rules": {
+              "validation": {
+                "min": 0.01,
+                "max": 10000
+              }
+            }
+          },
+          {
+            "ref": "points_from",
+            "type": "money",
+            "scale": "currency",
+            "default": 0,
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
           },
           {
             "ref": "by",
@@ -4887,6 +5199,8 @@
         "table:@points_actions:create",
         "table:@points_adjustments:read",
         "table:@points_adjustments:create",
+        "table:@points_rate_changes:read",
+        "table:@points_rate_changes:create",
         "page:@offers-overview:view",
         "page:@offers-discounts:view",
         "page:@offers-codes:view",
@@ -5147,6 +5461,14 @@
             "points",
             "reason"
           ]
+        },
+        "points_rate_changes": {
+          "creatable": [
+            "settings_id",
+            "points_by",
+            "points_each",
+            "points_from"
+          ]
         }
       }
     },
@@ -5301,6 +5623,7 @@
             "source_table",
             "source_row",
             "source_label",
+            "books_way",
             "at",
             "by",
             "receipt_id"
@@ -5363,6 +5686,7 @@
             "joined_by",
             "terms_version",
             "left_at",
+            "kept_until",
             "old_number",
             "balance",
             "ever",
@@ -5399,6 +5723,7 @@
             "source_row",
             "source_label",
             "voucher_id",
+            "said",
             "at"
           ]
         },
@@ -5559,6 +5884,7 @@
             "source_table",
             "source_row",
             "source_label",
+            "books_way",
             "at",
             "by",
             "receipt_id"
@@ -5632,6 +5958,7 @@
             "joined_by",
             "terms_version",
             "left_at",
+            "kept_until",
             "old_number",
             "balance",
             "ever",
@@ -5668,6 +5995,7 @@
             "source_row",
             "source_label",
             "voucher_id",
+            "said",
             "at"
           ]
         }
@@ -8375,7 +8703,8 @@
         "kind",
         "points",
         "source_label",
-        "app"
+        "app",
+        "said"
       ]
     },
     {
@@ -13225,6 +13554,7 @@
               "source_row",
               "source_label",
               "note",
+              "books_way",
               "at"
             ]
           },
@@ -13753,7 +14083,8 @@
               "card": "link",
               "action": "text",
               "amount": "decimal",
-              "reason": "text"
+              "reason": "text",
+              "paid_by": "text?"
             },
             "phases": [
               "post"
@@ -14156,7 +14487,8 @@
             "inputs": {
               "card": "link?",
               "code": "text?",
-              "reason": "text?"
+              "reason": "text?",
+              "paid_by": "text?"
             },
             "phases": [
               "post"
@@ -14265,7 +14597,7 @@
                 "name",
                 "language",
                 "state",
-                "left_at",
+                "kept_until",
                 "left_owing",
                 "below",
                 "old_table",
@@ -14277,7 +14609,7 @@
                 "last_app",
                 "day_orders",
                 "many_on",
-                "many_orders",
+                "terms_version",
                 "merged_into",
                 "address_too"
               ]
@@ -14318,6 +14650,7 @@
               "source_label",
               "voucher_id",
               "reason",
+              "said",
               "at"
             ],
             "update": {
@@ -14394,6 +14727,19 @@
                 "proof"
               ]
             }
+          },
+          "settings": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "points_by",
+                "points_each",
+                "points_from",
+                "points_rates"
+              ]
+            }
           }
         },
         "actions": {
@@ -14404,7 +14750,11 @@
               "base": "decimal?",
               "on": "date?",
               "app": "text?",
-              "label": "text?"
+              "label": "text?",
+              "rated_at": "timestamp?",
+              "rate": "decimal?",
+              "rate_by": "text?",
+              "rate_from": "decimal?"
             },
             "phases": [
               "post",
@@ -14523,7 +14873,9 @@
               "order_base": "decimal?",
               "order_total": "decimal?",
               "app": "text?",
-              "label": "text?"
+              "label": "text?",
+              "goods": "decimal?",
+              "order_goods": "decimal?"
             },
             "phases": [
               "post",
@@ -14860,7 +15212,8 @@
               "email": "text?",
               "points": "number?",
               "reason": "text?",
-              "app": "text?"
+              "app": "text?",
+              "said": "text?"
             },
             "phases": [
               "post"
@@ -15104,6 +15457,149 @@
             ],
             "writes": [
               "points_actions"
+            ]
+          },
+          "points-unbring": {
+            "inputs": {
+              "member": "link",
+              "points": "number",
+              "ever": "number?",
+              "reason": "text",
+              "said": "text?",
+              "app": "text?",
+              "label": "text?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "member",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.member"
+                  }
+                ]
+              },
+              {
+                "as": "stays",
+                "table": "points_members",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "member.merged_into"
+                  }
+                ]
+              },
+              {
+                "as": "mine",
+                "table": "points_entries",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "source.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
+                "as": "lots",
+                "table": "points_lots",
+                "by": [
+                  {
+                    "column": "member_id",
+                    "from": [
+                      "input.member",
+                      "member.merged_into"
+                    ]
+                  }
+                ]
+              },
+              {
+                "as": "levels",
+                "table": "points_levels",
+                "by": [
+                  {
+                    "column": "programme",
+                    "from": "setting.points_programme"
+                  }
+                ]
+              },
+              {
+                "as": "people",
+                "table": "group_members",
+                "by": [
+                  {
+                    "column": "email",
+                    "from": [
+                      "member.email",
+                      "stays.email"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "member",
+                "column": "id",
+                "table": "points_members"
+              },
+              {
+                "read": "member",
+                "column": "merged_into",
+                "table": "points_members"
+              },
+              {
+                "read": "levels",
+                "column": "group_id",
+                "table": "groups"
+              }
+            ],
+            "writes": [
+              "points_members",
+              "points_lots",
+              "points_entries",
+              "group_members"
+            ]
+          },
+          "points-rate": {
+            "inputs": {
+              "settings": "link",
+              "by": "text?",
+              "each": "decimal?",
+              "from": "decimal?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "book",
+                "table": "settings",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.settings"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "book",
+                "column": "id",
+                "table": "settings"
+              }
+            ],
+            "writes": [
+              "settings"
             ]
           }
         }

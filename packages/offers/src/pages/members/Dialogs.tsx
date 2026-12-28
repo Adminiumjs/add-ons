@@ -104,7 +104,7 @@ export function Adjust({ t, member, onClose, onSaved }: Common & { member: DataR
       <Field label={t('members.col.points', 'Points')} required {...(wrong.points === undefined ? {} : { error: wrong.points })}>
         <AffixInput value={points} inputMode="numeric" dir="ltr" error={wrong.points !== undefined} onChange={(event) => setPoints(event.target.value.trim())} />
       </Field>
-      <Field label={t('members.adjust.reason', 'Reason')} required hint={t('members.adjust.reasonHint', 'The guest does not see it. Managers do, with your name.')} {...(wrong.reason === undefined ? {} : { error: wrong.reason })}>
+      <Field label={t('members.adjust.reason', 'Reason')} required hint={t('members.adjust.reasonHint', 'The guest reads it beside these points. Managers see your name with it.')} {...(wrong.reason === undefined ? {} : { error: wrong.reason })}>
         <Textarea value={reason} maxLength={200} rows={2} error={wrong.reason !== undefined} onChange={(event) => setReason(event.target.value)} />
       </Field>
       {n > 0 && (give || after >= 0) ? <Muted>{give && ends !== null ? t('members.adjust.thenEnds', 'Then {n} points. The new ones end on {day}.', { n: count(after, locale), day: dayOf(ends, locale) }) : t('members.adjust.then', 'Then {n} points.', { n: count(after, locale) })}</Muted> : null}
@@ -132,7 +132,16 @@ export function Leave({ t, member, vouchers, onClose, onSaved }: Common & { memb
   const write = useWrite('points_actions');
   const doing = useDoing(t);
   const now = Number(member['balance'] ?? 0);
-  const kept = vouchers.map((voucher) => (text(voucher['expires_on']) === '' ? text(voucher['public_name']) : t('members.leave.until', '{reward}, good until {day}', { reward: text(voucher['public_name']), day: dayOf(voucher['expires_on'], locale, 'short') })));
+  // The newest rewards are undone until nothing is owed; all of them where that is not enough.
+  const undone = new Set<DataRow>();
+  let left = now;
+  for (const voucher of [...vouchers].sort((a, b) => Number(b['id']) - Number(a['id']))) {
+    if (left >= 0) break;
+    undone.add(voucher);
+    left += Number(voucher['points_spent'] ?? 0);
+  }
+  const named = (list: readonly DataRow[]): string => list.map((voucher) => (text(voucher['expires_on']) === '' ? text(voucher['public_name']) : t('members.leave.until', '{reward}, good until {day}', { reward: text(voucher['public_name']), day: dayOf(voucher['expires_on'], locale, 'short') }))).join('; ');
+  const [stop, kept] = [vouchers.filter((voucher) => undone.has(voucher)), vouchers.filter((voucher) => !undone.has(voucher))];
   return (
     <Ask t={t} danger title={t('members.leave.title', 'Let {name} leave?', { name: nameOf(t, member) })} yes={t('members.leave', 'Let them leave')} saving={doing.saving} failed={doing.failed} onClose={onClose} onYes={() => void doing.run(async () => {
       await write.create({ kind: 'leave', member_id: member['id'] ?? null, app: 'offers' });
@@ -140,9 +149,10 @@ export function Leave({ t, member, vouchers, onClose, onSaved }: Common & { memb
     })}>
       <Stack gap="sm">
         {now > 0 ? <span className="text-body-sm">{t('members.leave.lost', '{n} points are lost, today.', { n: count(now, locale) })}</span> : null}
-        {kept.length === 0 ? null : <span className="text-body-sm">{now < 0 ? t('members.leave.voided', 'Points are open from a refund, so rewards not used yet stop working: {list}.', { list: kept.join('; ') }) : t('members.leave.kept', 'Vouchers from points stay: {list}.', { list: kept.join('; ') })}</span>}
-        <span className="text-body-sm">{t('members.leave.gone', 'Name, mobile and email go from the program. Orders stay as they are.')}</span>
-        <Muted>{t('members.leave.only', 'Only when the guest asks for it. Joining again starts at 0.')}</Muted>
+        {stop.length === 0 ? null : <span className="text-body-sm">{t('members.leave.voided', 'Points are open from a refund, so rewards not used yet stop working: {list}.', { list: named(stop) })}</span>}
+        {kept.length === 0 ? null : <span className="text-body-sm">{t('members.leave.kept', 'Vouchers from points stay: {list}.', { list: named(kept) })}</span>}
+        <span className="text-body-sm">{left < 0 ? t('members.leave.owes', 'The name goes from the program. Mobile and email stay for one year with the open points: joining again starts with them. Orders stay as they are.') : t('members.leave.gone', 'Name, mobile and email go from the program. After a swap in the last 60 days, mobile and email stay until 60 days after it, because an order may still be refunded. Orders stay as they are.')}</span>
+        <Muted>{left < 0 ? t('members.leave.asked', 'Only when the guest asks for it.') : t('members.leave.only', 'Only when the guest asks for it. Joining again starts at 0.')}</Muted>
       </Stack>
     </Ask>
   );

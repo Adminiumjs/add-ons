@@ -33,6 +33,7 @@ export function Points({ t }: { t: AddOnTranslate }): ReactNode {
   const tab: Tab = TABS.find((one) => one === search['tab']) ?? 'points';
   const settings = useRecords('settings', { pageSize: 1 });
   const write = useWrite('settings');
+  const rates = useWrite('points_rate_changes');
   const rewards = useRewards();
   const earning = useEarning();
   const [typed, setTyped] = useState<Partial<Draft>>({});
@@ -69,10 +70,15 @@ export function Points({ t }: { t: AddOnTranslate }): ReactNode {
   const rate: Rate = { by: draft.by, each: Number(draft.each) || 0, from: Number(draft.from) || 0 };
   const edits = role.editPoints;
 
-  /** What the first tab holds, as the settings keep it. A new end counts from next month: what was earned keeps its own. */
+  /** The rate, where its figures are others than before: a row of its own, so that an order made earlier keeps the one it was promised. */
+  const changedRate = (): Record<string, DataValue> | null => {
+    const same = kept.by === draft.by && Number(kept.each) === Number(draft.each) && Number(kept.from || '0') === Number(draft.from || '0');
+    return same ? null : { settings_id: now.id, points_by: draft.by, points_each: draft.each, points_from: draft.from || '0' };
+  };
+  /** What else changed on the first tab, as the settings keep it. A new end counts from next month: what was earned keeps its own. */
   const valuesOf = (): Record<string, DataValue> => {
-    const values: Record<string, DataValue> = { points_by: draft.by, points_each: draft.each, points_from: draft.from === '' ? '0' : draft.from, points_warn_days: Number(draft.warn || '0') };
-    if (kept.months !== draft.months) {
+    const values: Record<string, DataValue> = Number(kept.warn || '0') === Number(draft.warn || '0') ? {} : { points_warn_days: Number(draft.warn || '0') };
+    if (Number(kept.months) !== Number(draft.months)) {
       values['points_months'] = Number(draft.months);
       if (now.state !== 'off') {
         const pending = text(now.row['points_months_since']).slice(0, 10);
@@ -83,11 +89,12 @@ export function Points({ t }: { t: AddOnTranslate }): ReactNode {
     }
     return values;
   };
-  const save = async (values: Record<string, DataValue>, words: string): Promise<boolean> => {
+  const save = async (values: Record<string, DataValue>, words: string, rate: Record<string, DataValue> | null = null): Promise<boolean> => {
     setSaving(true);
     setFailed(null);
     try {
-      await write.update(now.id, values);
+      if (rate !== null) await rates.create(rate);
+      if (Object.keys(values).length > 0) await write.update(now.id, values);
       setTyped({});
       settings.refetch();
       toasts.push({ variant: 'success', title: words });
@@ -96,6 +103,8 @@ export function Points({ t }: { t: AddOnTranslate }): ReactNode {
       return true;
     } catch (caught) {
       setFailed(refusal(t, asDataError(caught)).message);
+      // The rate may be saved already.
+      if (rate !== null) settings.refetch();
       return false;
     } finally {
       setSaving(false);
@@ -103,7 +112,7 @@ export function Points({ t }: { t: AddOnTranslate }): ReactNode {
   };
   const sample = t(
     'points.terms.sample',
-    'You take part in our points program by your own choice. You earn points on finished orders and can swap them for the rewards we show. A refund takes back the points of what was refunded. Points have no money value, cannot be paid out and cannot be handed on. Each point ends on the date shown in your account, and we tell you before it does. We keep your name, your email or mobile number, and how many points each order gave, only to run the program. You can leave at any time: your points are then lost, and your name, email and number are deleted from the program. We may change or end the program with notice; points you already have stay good until their own end.',
+    'You take part in our points program by your own choice. You earn points on finished orders and can swap them for the rewards we show. A refund takes back the points of what was refunded. Points have no money value, cannot be paid out and cannot be handed on. Each point ends on the date shown in your account, and we tell you before it does. We keep your name, your email or mobile number, and how many points each order gave, only to run the program. You can leave at any time: your points are then lost, and your name, email and number are deleted from the program. If you swapped points in the 60 days before, we keep your email and number until 60 days after that swap; if points are missing after a refund, we keep them for one year, and whoever joins again starts with what is missing. We may change or end the program with notice; points you already have stay good until their own end.',
   );
   const terms = text(now.row['points_terms']) || sample;
   const switchOn = (): Promise<boolean> =>
@@ -116,6 +125,7 @@ export function Points({ t }: { t: AddOnTranslate }): ReactNode {
         ...(text(now.row['points_terms_version']) === '' ? { points_terms_version: today() } : {}),
       },
       t('points.nowOn', 'Points are on'),
+      changedRate(),
     );
 
   const Plus = lucideByName('plus');
@@ -128,7 +138,7 @@ export function Points({ t }: { t: AddOnTranslate }): ReactNode {
   ) : now.state === 'off' ? (
     <Button variant="primary" disabled={badEntry} onClick={() => setOpen('on')}>{t('points.switchOn', 'Switch on')}</Button>
   ) : (
-    <Button variant={dirty ? 'primary' : 'secondary'} disabled={!dirty || badEntry} loading={saving} onClick={() => void save(valuesOf(), t('points.saved', 'Saved'))}>{t('points.save', 'Save')}</Button>
+    <Button variant={dirty ? 'primary' : 'secondary'} disabled={!dirty || badEntry} loading={saving} onClick={() => void save(valuesOf(), t('points.saved', 'Saved'), changedRate())}>{t('points.save', 'Save')}</Button>
   );
   const subtitle = tab === 'rewards' ? t('points.sub.rewards', 'What guests can swap their points for') : tab === 'levels' ? t('points.sub.levels', 'What regulars get for coming back') : t('points.sub.points', 'What guests earn and what it costs you');
   const last = lots.rows[0] === undefined ? null : dayOf(lots.rows[0]['ends_on'], locale);

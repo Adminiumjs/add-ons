@@ -9,7 +9,11 @@ export async function openTill(engine: Engine, file: number, app: Bundle, twoSer
   const w = await openWorld({ engine, file, now: START, app, twoServers, customers });
   const [settings] = await w.rows('offers_settings');
   const set = (values: Row): Promise<Row> => w.set('offers_settings', settings!['id'], values);
-  await set({ points_state: 'on', points_terms: 'Points are kept for 36 months.', points_terms_version: '1' });
+  await set({ points_state: 'on', points_terms: 'Points are kept for 36 months.', points_terms_version: '1' }).catch(async (error: unknown) => {
+    throw new Error(`${(await w.why()).split(`"cause"`).at(-1)} ${String(error)}`);
+  });
+  /** The rate, as the Points page saves it. */
+  const rate = (each: string, from = '0', by = 'money'): Promise<Row> => w.make('offers_points_rate_changes', { settings_id: settings!['id'], points_by: by, points_each: each, points_from: from });
   const latte = await w.make('counter_items', { name: 'Latte', price: '5.00' });
   let people = 0;
 
@@ -53,5 +57,5 @@ export async function openTill(engine: Engine, file: number, app: Bundle, twoSer
     return figure;
   };
   const said = (reply: Reply<unknown>): string => `${String(reply.status)} ${JSON.stringify(reply.body)}`;
-  return { w, set, latte, act, joins, order, paid, finished, signedIn, back, reward, swap, undo, merge, member, balance, vouchers, lots, saying, agreed, said };
+  return { w, set, rate, latte, act, joins, order, paid, finished, signedIn, back, reward, swap, undo, merge, member, balance, vouchers, lots, saying, agreed, said };
 }

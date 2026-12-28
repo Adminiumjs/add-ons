@@ -79,6 +79,8 @@ export function Big({ tone, icon, title, text, action }: { tone: Tone; icon: str
     </section>
   );
 }
+/** A figure that says itself what it is where the table's head is gone. */
+export const Told = ({ word, children }: { word: string; children: ReactNode }): ReactNode => <><span className="bc-only-small bc-mut">{word} </span>{children}</>;
 export const Facts = ({ facts }: { facts: readonly (readonly [ReactNode, ReactNode])[] }): ReactNode => (
   <dl className="bc-kv">
     {facts.map(([what, is], index) => (

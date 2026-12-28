@@ -68,7 +68,7 @@ export function List({ t }: { t: AddOnTranslate }): ReactNode {
   const mark = (row: DataRow): ReactNode => {
     const joined = momentOf(row['joined_at'], locale);
     if (Number(row['balance'] ?? 0) < 0) return <Tag tone="danger">{t('members.mark.below', 'Below zero after a refund')}</Tag>;
-    if (text(row['many_on']).slice(0, 10) >= since) return <Tag tone="warn">{t('members.mark.many', '{n} orders on {day}', { n: count(row['many_orders'], locale), day: dayOf(text(row['many_on']), locale, 'short') })}</Tag>;
+    if (text(row['many_on']).slice(0, 10) >= since) return <Tag tone="warn">{t('members.mark.many', 'More than 5 orders on {day}', { day: dayOf(text(row['many_on']), locale, 'short') })}</Tag>;
     if (holders.some((id) => text(id) === text(row['id']))) return <Tag tone="info">{t('members.mark.reward', 'Reward not used yet')}</Tag>;
     if (addresses && text(row['email']) === '') return <Tag>{t('members.mark.mobile', 'Mobile only')}</Tag>;
     if (joined !== null && joined.date.toDateString() === new Date().toDateString()) return <Tag tone="pos">{t('members.mark.new', 'New today')}</Tag>;

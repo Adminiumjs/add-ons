@@ -244,6 +244,8 @@ export function buildSample(): Bundle {
         ...(kind === 'refund' && spent !== null ? { against_id: ref(spent) } : {}),
         source_table: '',
         source_row: '',
+        // Nobody paid for a sample: no row of it is a sale or a payment of this shop.
+        books_way: 'brought',
         at: at(month_, dom, time),
         by: 'Sample',
       });
