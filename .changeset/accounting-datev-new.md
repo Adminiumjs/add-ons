@@ -8,6 +8,7 @@
 
 Good to know:
 - **An app's daily takings go in only if everything sold there has the same tax rate.** Our till and shops keep one tax sum for each order. A café with 7% on food and 19% on drinks can send its invoices, not its days.
+- **Gift cards sold on the page of Offers itself are not in the files yet.** Cards sold in an app, such as the till, are.
 - Invoices where the customer pays the tax, and anything that is not in euros, are left for you to enter by hand.
 - No name, address or tax number of a customer is written. An invoice's number goes in as it is.
 

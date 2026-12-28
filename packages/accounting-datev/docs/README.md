@@ -74,6 +74,9 @@ Enter it by hand or give it to your adviser:
 - **Paid ahead**: goes to an account for deposits, and leaves it on the day of the
   sale. Under *Switches* you say whether the tax counts when the money arrives.
 - **Gift cards**: a sold one is money you owe. It becomes a sale when it is used.
+  Cards sold, topped up, corrected or ended on the page of Offers itself are **not in the
+  files yet**. Give them to your adviser by hand. Cards sold in an app, such as the till
+  or a shop, are in them.
 - **Tips**: have an account of their own, without tax. Ask which one: it depends on
   whether they are for you or for your staff.
 - **Money given back**: goes the other way, on the day it was given back.

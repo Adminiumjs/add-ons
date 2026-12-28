@@ -80,6 +80,9 @@ Tragen Sie es von Hand ein, oder geben Sie es Ihrem Steuerbüro:
   Verkaufs. Unter *Freigaben* sagen Sie, ob die Steuer schon mit dem Geld zählt.
 - **Gutscheine**: Ein verkaufter Gutschein ist Geld, das Sie schulden. Zum Verkauf
   wird er, wenn er eingelöst wird.
+  Gutscheine, die auf der Seite „Angebote“ selbst verkauft, aufgeladen, berichtigt oder
+  beendet werden, sind **noch nicht in den Dateien**. Geben Sie sie Ihrem Steuerbüro von
+  Hand. Gutscheine, die in einer App verkauft werden, etwa an der Kasse, sind darin.
 - **Trinkgeld**: hat ein eigenes Konto ohne Steuer. Fragen Sie, welches: Es kommt
   darauf an, ob es für Sie oder für Ihr Personal ist.
 - **Zurückgegebenes Geld**: läuft andersherum, an dem Tag, an dem es zurückging.
