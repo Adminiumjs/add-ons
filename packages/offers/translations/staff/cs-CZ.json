@@ -266,6 +266,7 @@
   "lookup.adjust": "Upravit",
   "lookup.askManager": "Dobít, upravit nebo zrušit ji může vedoucí.",
   "lookup.batch": "Série",
+  "lookup.cameBack": "Po zrušení se na kartu vrátilo {amount}. Nikdo tuto částku nemůže utratit.",
   "lookup.cancelCard": "Zrušit kartu",
   "lookup.cancelled": "Karta končící na {last4} je zrušena",
   "lookup.code": "Kód",

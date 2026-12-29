@@ -2767,6 +2767,16 @@
             }
           },
           {
+            "ref": "refunded_out",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "ref": "mail_round",
+            "type": "int",
+            "nullable": true
+          },
+          {
             "ref": "moved_from",
             "type": "text",
             "maxLength": 64,
@@ -8852,10 +8862,58 @@
       {
         "kind": "gift_card_dated",
         "link": "card_id",
+        "repeatBy": "mail_round",
         "onChange": {
           "table": "gift_cards",
           "column": "notify",
           "to": "card_dated"
+        },
+        "due": {
+          "date": "send_on",
+          "days": 0,
+          "at": "09:00"
+        },
+        "dropWhen": [
+          {
+            "column": "status",
+            "in": [
+              "void",
+              "expired"
+            ],
+            "reason": "void"
+          },
+          {
+            "column": "balance",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          }
+        ],
+        "recipient": {
+          "column": "recipient_email",
+          "name": "recipient_name",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "gift_card_dated",
+        "link": "card_id",
+        "repeatBy": "mail_round",
+        "onChange": {
+          "table": "gift_cards",
+          "columns": [
+            "mail_round"
+          ],
+          "changed": true,
+          "where": [
+            {
+              "column": "status",
+              "eq": "active"
+            },
+            {
+              "column": "notify",
+              "eq": "card_dated"
+            }
+          ]
         },
         "due": {
           "date": "send_on",
@@ -8907,6 +8965,7 @@
       {
         "kind": "gift_card_expiring",
         "link": "card_id",
+        "repeatBy": "mail_round",
         "onChange": {
           "table": "gift_cards",
           "columns": [
@@ -8917,6 +8976,60 @@
             "column": "status",
             "eq": "active"
           }
+        },
+        "due": {
+          "date": "remind_on",
+          "days": 0,
+          "at": "09:00"
+        },
+        "dropWhen": [
+          {
+            "column": "status",
+            "in": [
+              "void",
+              "expired"
+            ],
+            "reason": "void"
+          },
+          {
+            "column": "balance",
+            "lte": 0,
+            "reason": "no-longer-needed"
+          },
+          {
+            "column": "recipient_forgotten",
+            "in": [
+              true
+            ],
+            "reason": "no-longer-needed"
+          }
+        ],
+        "recipient": {
+          "column": "recipient_email",
+          "name": "recipient_name",
+          "language": "language"
+        }
+      },
+      {
+        "kind": "gift_card_expiring",
+        "link": "card_id",
+        "repeatBy": "mail_round",
+        "onChange": {
+          "table": "gift_cards",
+          "columns": [
+            "mail_round"
+          ],
+          "changed": true,
+          "where": [
+            {
+              "column": "status",
+              "eq": "active"
+            },
+            {
+              "column": "remind_on",
+              "isNull": false
+            }
+          ]
         },
         "due": {
           "date": "remind_on",
@@ -13643,7 +13756,9 @@
                 "expires_on",
                 "remind_on",
                 "notify",
-                "void_reason"
+                "void_reason",
+                "refunded_out",
+                "mail_round"
               ]
             }
           },
@@ -13907,7 +14022,8 @@
               }
             ],
             "writes": [
-              "card_ledger"
+              "card_ledger",
+              "gift_cards"
             ]
           },
           "refund": {
@@ -13971,7 +14087,8 @@
               }
             ],
             "writes": [
-              "card_ledger"
+              "card_ledger",
+              "gift_cards"
             ]
           },
           "issue": {

@@ -266,6 +266,7 @@
   "lookup.adjust": "Adjust",
   "lookup.askManager": "A manager can top up, adjust or cancel it.",
   "lookup.batch": "Batch",
+  "lookup.cameBack": "{amount} came back to it after it was cancelled. Nobody can spend it.",
   "lookup.cancelCard": "Cancel the card",
   "lookup.cancelled": "The card ending {last4} is cancelled",
   "lookup.code": "Code",

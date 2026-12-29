@@ -6,32 +6,45 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ENGINES, ok, openWorld, PACKAGE, REPO, until, type Caller, type Reply, type Row, type World } from './harness.ts';
 import { packAddOn } from './pack.ts';
+import { dice, liveOn, type CardWorld } from '../testing/card-life.ts';
 import { shopBundle } from './shop.ts';
 
 const START = Date.UTC(2026, 11, 1, 9);
 const DAY = 86_400_000;
 const pk = { ref: 'id', type: 'int', role: 'pk' };
+const LIVES = Number(process.env['CARD_LIVES'] ?? 40);
 const text = (ref: string, maxLength: number): Row => ({ ref, type: 'text', maxLength, nullable: true });
 const money = (ref: string): Row => ({ ref, type: 'money', scale: 'currency', default: 0 });
 const into = (action: string): Row => ({ addOn: 'offers', ledger: 'value', action });
 
 /** The counter also sells cards to be mailed, as a web shop does. `parts`: its refunds name an amount, which an Offers before this one does not know. */
 const cardShop = (version: string, parts: boolean) =>
-  shopBundle(true, version, (_table, tables) => {
+  shopBundle(true, version, (table, tables) => {
+    // A visit paid by card and called off gives the card its money back.
+    const payments = table('payments');
+    payments.postings[0].reverse = { on: { column: 'state', in: ['back'], own: true } };
+    payments.columns.push({ ref: 'state', type: 'enum', enum: ['kept', 'back'], default: 'kept' });
+    const part = { into: into('recall'), only: { column: 'line_id', set: true }, map: { sale: 'line_id', amount: 'amount', reason: 'why' } };
     tables.push(
       { ref: 'sales', columns: [pk, { ref: 'state', type: 'enum', enum: ['paying', 'paid', 'cancelled'], default: 'paying' }] },
       {
         ref: 'gift_lines',
         postings: [
-          { id: 'card-make', into: into('issue'), via: 'sale_id', reserve: { on: { create: true } }, post: { on: { column: 'state', in: ['paid'] } }, reverse: { on: { column: 'state', in: ['cancelled'] } }, map: { amount: 'worth', to_name: 'to_name', to_email: 'to_email', language: 'language' } },
+          { id: 'card-make', into: into('issue'), via: 'sale_id', reserve: { on: { create: true } }, post: { on: { column: 'state', in: ['paid'] } }, reverse: { on: { column: 'state', in: ['cancelled'] } }, map: { card: 'card_id', amount: 'worth', to_name: 'to_name', to_email: 'to_email', language: 'language', send_on: 'send_on' } },
           { id: 'card-recall', into: into('recall'), via: 'sale_id', post: { on: { column: 'state', in: ['cancelled'] } }, map: { sale: { row: true } } },
         ],
-        columns: [pk, { ref: 'sale_id', type: 'fk', references: 'sales' }, money('worth'), text('to_name', 80), text('to_email', 200), text('language', 12)],
+        columns: [pk, { ref: 'sale_id', type: 'fk', references: 'sales' }, money('worth'), text('to_name', 80), text('to_email', 200), text('language', 12), { ref: 'send_on', type: 'date', nullable: true }, { ref: 'card_id', type: 'int', nullable: true, rules: { addOnLink: { addOn: 'offers', table: 'gift_cards' } } }],
       },
       {
         ref: 'gift_refunds',
-        ...(parts ? { postings: [{ id: 'card-part', into: into('recall'), post: { on: { create: true } }, reverse: { on: { column: 'state', in: ['failed'] } }, map: { sale: 'line_id', amount: 'amount', reason: 'why' } }] } : {}),
-        columns: [pk, { ref: 'line_id', type: 'fk', references: 'gift_lines' }, money('amount'), text('why', 200), { ref: 'state', type: 'enum', enum: ['sent', 'done', 'failed'], default: 'sent' }],
+        ...(parts ? {
+              postings: [
+                { id: 'card-part', ...part, post: { on: { create: true } }, reverse: { on: { column: 'state', in: ['failed'] } } },
+                // One that had failed and goes through after all takes the sum again.
+                { id: 'card-part-late', ...part, post: { on: { column: 'state', in: ['done'], from: ['failed'] } }, reverse: { on: { column: 'state', in: ['failed'], from: ['done'] } } },
+              ],
+            } : {}),
+        columns: [pk, { ref: 'line_id', type: 'fk', references: 'gift_lines', nullable: true }, money('amount'), text('why', 200), { ref: 'state', type: 'enum', enum: ['sent', 'done', 'failed'], default: 'sent' }],
       },
     );
   });
@@ -42,10 +55,10 @@ function desk(w: World) {
   const card = (id: unknown): Promise<Row> => w.row('offers_gift_cards', id);
   const history = async (id: unknown): Promise<Row[]> => (await w.rows('offers_card_ledger')).filter((row) => String(row['card_id']) === String(id));
   /** A card of so much, sold and paid: its sale, the line that sold it, and the card. */
-  const sold = async (worth = '50.00'): Promise<{ sale: Row; line: Row; card: Row; email: string }> => {
+  const sold = async (worth = '50.00', more: Row = {}): Promise<{ sale: Row; line: Row; card: Row; email: string }> => {
     guests += 1;
     const email = `mira.${String(guests)}@day-guests.dev`;
-    const sale = await w.make('counter_sales', { state: 'paying' }, { gift_lines: [{ worth, to_name: 'Mira', to_email: email, language: 'en-US' }] });
+    const sale = await w.make('counter_sales', { state: 'paying' }, { gift_lines: [{ worth, to_name: 'Mira', to_email: email, language: 'en-US', ...more }] });
     const line = (await w.rows('counter_gift_lines')).find((row) => String(row['sale_id']) === String(sale['id']))!;
     await w.set('counter_sales', sale['id'], { state: 'paid' });
     const made = (await w.rows('offers_gift_cards')).find((row) => row['recipient_email'] === email)!;
@@ -65,7 +78,11 @@ function desk(w: World) {
   const kinds = async (id: unknown): Promise<string[]> => (await history(id)).map((row) => `${String(row['kind'])} ${Number(row['taken']).toFixed(2)}`);
   const refused = (reply: Reply<unknown>): [number, unknown, number] => [reply.status, reply.details['reason'], Number(reply.details['left'])];
   const mails = async (id: unknown): Promise<unknown[]> => (await w.rows('offers_messages')).filter((row) => String(row['card_id']) === String(id)).map((row) => row['kind']);
-  return { card, history, sold, refund, pays, holds, kinds, refused, mails };
+  const callOff = (paid: Row): Promise<Row> => w.set('counter_payments', paid['id'], { state: 'back' });
+  const fails = (back: Row): Promise<Row> => w.set('counter_gift_refunds', back['id'], { state: 'failed' });
+  /** Each of its mails, with what became of it. */
+  const post = async (id: unknown): Promise<string[]> => (await w.rows('offers_messages')).filter((row) => String(row['card_id']) === String(id)).map((row) => `${String(row['kind'])} ${String(row['status'])}`);
+  return { card, history, sold, refund, pays, holds, kinds, refused, mails, callOff, fails, post };
 }
 
 describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on %s', (engine) => {
@@ -152,6 +169,127 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
     expect(await d.holds(one.card['id'])).toBe(10);
   });
 
+  it('a refund row that names no line is of something else: it is saved and takes nothing off any card', async () => {
+    const one = await d.sold();
+    const rows = (await w.rows('offers_card_ledger')).length;
+    ok(await w.save('counter_gift_refunds', { amount: '20.00' }));
+    expect((await w.rows('offers_card_ledger')).length).toBe(rows);
+    expect(await d.holds(one.card['id'])).toBe(50);
+  });
+
+  it('a payment called off after the rest was refunded: the card is one again for exactly that money, and its holder is told', async () => {
+    const one = await d.sold();
+    const visit = ok(await d.pays(one.card['id'], '18.60')).data;
+    ok(await d.refund(one.line, '31.40'));
+    expect(await d.card(one.card['id'])).toMatchObject({ status: 'void' });
+    await d.callOff(visit);
+    expect(await d.card(one.card['id'])).toMatchObject({ status: 'active', void_reason: null });
+    expect(await d.holds(one.card['id'])).toBeCloseTo(18.6, 4);
+    expect(await d.mails(one.card['id'])).toEqual(['gift_card', 'gift_card_cancelled', 'gift_card_again']);
+    ok(await d.pays(one.card['id'], '18.60'));
+  });
+
+  it('…and with that refunded too, a first refund that fails leaves its own sum on it and no more', async () => {
+    const one = await d.sold();
+    const visit = ok(await d.pays(one.card['id'], '20.00')).data;
+    const first = ok(await d.refund(one.line, '30.00')).data;
+    await d.callOff(visit);
+    ok(await d.refund(one.line, '20.00'));
+    expect(await d.holds(one.card['id'])).toBe(0);
+    await d.fails(first);
+    expect(await d.card(one.card['id'])).toMatchObject({ status: 'active' });
+    expect(await d.holds(one.card['id'])).toBe(30);
+    expect((await d.pays(one.card['id'], '30.01')).status).toBe(409);
+    ok(await d.pays(one.card['id'], '30.00'));
+  });
+
+  it('a card cancelled by hand stays so when a payment is called off: the money stands on it, its history says why, and it can still be refunded', async () => {
+    const one = await d.sold();
+    const visit = ok(await d.pays(one.card['id'], '20.00')).data;
+    await w.set('offers_gift_cards', one.card['id'], { status: 'void', void_reason: 'Stolen' });
+    await d.callOff(visit);
+    expect(await d.card(one.card['id'])).toMatchObject({ status: 'void', void_reason: 'Stolen' });
+    expect(await d.holds(one.card['id'])).toBe(20);
+    expect((await d.history(one.card['id'])).at(-1)).toMatchObject({ kind: 'refund', note: 'Came back after the card was closed.' });
+    expect(await d.mails(one.card['id'])).toEqual(['gift_card']);
+    ok(await d.refund(one.line, '20.00'));
+    expect(await d.holds(one.card['id'])).toBe(0);
+    expect(await d.card(one.card['id'])).toMatchObject({ status: 'void', void_reason: 'Stolen' });
+  });
+
+  it('a card cancelled by hand with nothing on it is not brought back by an older refund that fails, and its code is not mailed', async () => {
+    const one = await d.sold();
+    const [a, b] = [ok(await d.refund(one.line, '20.00')).data, ok(await d.refund(one.line, '30.00')).data];
+    await d.fails(b);
+    ok(await d.pays(one.card['id'], '30.00'));
+    await w.set('offers_gift_cards', one.card['id'], { status: 'void', void_reason: 'Stolen' });
+    const before = await d.mails(one.card['id']);
+    await d.fails(a);
+    expect(await d.card(one.card['id'])).toMatchObject({ status: 'void', void_reason: 'Stolen' });
+    expect(await d.holds(one.card['id'])).toBe(20);
+    expect(await d.mails(one.card['id'])).toEqual(before);
+    // The sum stands on it, so a second try has it to give back.
+    ok(await d.refund(one.line, '20.00'));
+    expect(await d.holds(one.card['id'])).toBe(0);
+  });
+
+  it('a refund that had failed and goes through after all takes its sum again, or is refused when it is spent', async () => {
+    const one = await d.sold();
+    const back = ok(await d.refund(one.line, '20.00')).data;
+    await d.fails(back);
+    await w.set('counter_gift_refunds', back['id'], { state: 'done' });
+    expect(await d.holds(one.card['id'])).toBe(30);
+    await d.fails(back);
+    expect(await d.holds(one.card['id'])).toBe(50);
+    ok(await d.pays(one.card['id'], '40.00'));
+    expect(d.refused(await w.change('counter_gift_refunds', back['id'], { state: 'done' }))).toEqual([409, 'used-up', 10]);
+    expect(await d.kinds(one.card['id'])).toEqual(['issue -50.00', 'recall 20.00', 'refund -20.00', 'recall 20.00', 'refund -20.00', 'spend 40.00']);
+  });
+
+  it(`never gives more than was put on it, over ${String(LIVES)} made-up lives`, async () => {
+    for (let life = 0; life < LIVES; life += 1) {
+      const roll = dice(7_000_003 + life);
+      const one = await d.sold();
+      const id = one.card['id'];
+      let second: Row | undefined;
+      const cents = (value: unknown): number => Math.round(Number(value) * 100);
+      const sum = (amount: number): string => (amount / 100).toFixed(2);
+      const refused = (reply: Reply<unknown>): boolean => {
+        if (reply.status < 300) return false;
+        expect([reply.status, reply.code]).toEqual([409, 'POSTING_REFUSED']);
+        return true;
+      };
+      const world: CardWorld<Row, Row> = {
+        topUp: async (amount) => {
+          const sale = await w.make('counter_sales', { state: 'paying' }, { gift_lines: [{ worth: sum(amount), card_id: id }] });
+          if (refused(await w.change('counter_sales', sale['id'], { state: 'paid' }))) return false;
+          second = (await w.rows('counter_gift_lines')).find((row) => String(row['sale_id']) === String(sale['id']))!;
+          return true;
+        },
+        bonus: async (amount) => !refused(await w.save('offers_card_actions', { card_id: id, action: 'top_up', amount: sum(amount), reason: 'Sorry', paid_by: 'other' })),
+        pay: async (amount) => {
+          const reply = await d.pays(id, sum(amount));
+          return refused(reply) ? null : reply.body.data;
+        },
+        callOff: async (paid) => void (await d.callOff(paid)),
+        refund: async (sale, amount) => {
+          const reply = await d.refund(sale === 'first' ? one.line : second!, sum(amount));
+          return refused(reply) ? { left: cents(reply.details['left']) } : { ref: reply.body.data };
+        },
+        fail: async (back) => void (await d.fails(back)),
+        succeed: async (back) => !refused(await w.change('counter_gift_refunds', back['id'], { state: 'done' })),
+        cancelSale: async () => !refused(await w.change('counter_sales', one.sale['id'], { state: 'cancelled' })),
+        cancelCard: async () => void (await w.set('offers_gift_cards', id, { status: 'void', void_reason: 'Lost' })),
+        expire: async () => void (await w.set('offers_gift_cards', id, { status: 'expired' })),
+        look: async () => {
+          const [now, rows] = [await d.card(id), await d.history(id)];
+          return { status: String(now['status']), balance: cents(now['balance']), rows: -rows.reduce((total, row) => total + cents(row['taken']), 0), notify: now['notify'] as string | null };
+        },
+      };
+      await liveOn(world, roll, 6 + roll(9));
+    }
+  }, 1_500_000);
+
   it('two refunds at once have what is left between them', async () => {
     for (let round = 0; round < 4; round += 1) {
       const one = await d.sold();
@@ -195,6 +333,35 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
     expect(await d.holds(one.card['id'])).toBe(25);
   });
 
+  it('a card dated for a later day goes out on its day, once, when its refund failed before; at once when it failed after; and never when its last day has passed', async () => {
+    const later = { send_on: '2026-12-04' };
+    const [kept, quick, slow, late, old, warned] = [await d.sold('50.00', later), await d.sold('50.00', later), await d.sold('50.00', later), await d.sold('50.00', later), await d.sold(), await d.sold()];
+    await w.set('offers_gift_cards', old.card['id'], { expires_on: '2026-12-03' });
+    await w.set('offers_gift_cards', warned.card['id'], { remind_on: '2026-12-04' });
+    // Failed before anything was made of it: the mail that waits is the one that goes.
+    await d.fails(ok(await d.refund(quick.line, '50.00')).data);
+    const backs = [ok(await d.refund(slow.line, '50.00')).data, ok(await d.refund(late.line, '50.00')).data, ok(await d.refund(old.line, '50.00')).data, ok(await d.refund(warned.line, '50.00')).data];
+    for (const one of [slow, late]) await until(async () => ((await d.post(one.card['id'])).includes('gift_card_dated skipped') ? true : undefined), 'the dated mail to be dropped', 150_000);
+    await until(async () => ((await d.post(warned.card['id'])).includes('gift_card_expiring skipped') ? true : undefined), 'the reminder to be dropped', 150_000);
+    for (const back of [backs[0]!, backs[3]!]) await d.fails(back);
+    for (const one of [kept, quick, slow]) expect((await d.post(one.card['id'])).filter((mail) => mail.endsWith(' sent'))).toEqual([]);
+    await w.clock((at += 3 * DAY));
+    for (const back of [backs[1]!, backs[2]!]) await d.fails(back);
+    expect(await d.card(old.card['id'])).toMatchObject({ status: 'void' });
+    expect(await d.holds(old.card['id'])).toBe(50);
+    const sent = async (one: { card: Row }): Promise<string[]> => (await d.post(one.card['id'])).filter((mail) => !mail.endsWith(' skipped')).sort();
+    const all = [kept, quick, slow, late, old, warned];
+    await until(async () => ((await Promise.all(all.map(sent))).flat().every((mail) => mail.endsWith(' sent')) ? true : undefined), 'the letters to go', 150_000);
+    expect(await Promise.all(all.map(sent))).toEqual([['gift_card_dated sent'], ['gift_card_dated sent'], ['gift_card_dated sent'], ['gift_card_again sent'], ['gift_card sent', 'gift_card_cancelled sent'], ['gift_card sent', 'gift_card_again sent', 'gift_card_cancelled sent', 'gift_card_expiring sent']]);
+    // A mail is marked as sent a moment before it reaches the post box.
+    const reached = async (): Promise<number[]> => {
+      const letters = await w.mails();
+      return all.map((one) => letters.filter((letter) => letter.to.some((to) => to.includes(one.email))).length);
+    };
+    await until(async () => ((await reached()).reduce((total, count) => total + count, 0) >= 10 ? true : undefined), 'the letters in the post box');
+    expect(await reached()).toEqual([1, 1, 1, 1, 2, 4]);
+  });
+
   it('a card run out: unspent, its money may still go back; partly spent, there is nothing left', async () => {
     const [clean, used] = [await d.sold(), await d.sold()];
     ok(await d.pays(used.card['id'], '5.00'));
@@ -236,7 +403,13 @@ describe.skipIf(REPO === '' || !FITS).each(ENGINES)('cards sold before the updat
   });
 
   it('are as they were, and an app that names no amount cancels as it did', async () => {
-    expect(await all()).toEqual(before);
+    // Two columns are new on a card, and say nothing of an old one.
+    const now = await all();
+    now['offers_gift_cards'] = now['offers_gift_cards']!.map(({ refunded_out: ended, mail_round: round, ...row }) => {
+      expect([ended, round]).toEqual([false, null]);
+      return row;
+    });
+    expect(now).toEqual(before);
     expect(d.refused(await w.change('counter_sales', used.sale['id'], { state: 'cancelled' }))).toEqual([409, 'used-up', expect.closeTo(31.4, 4)]);
     const one = await d.sold();
     await w.set('counter_sales', one.sale['id'], { state: 'cancelled' });

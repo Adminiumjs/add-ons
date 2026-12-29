@@ -89,6 +89,14 @@ describe('Look up', () => {
     expect(document.querySelector('[data-part="offers-status"]')?.textContent?.replace('​', '')).toBe('Gift card ending Q4XP, Active, 19.00 left');
   });
 
+  it('says of a cancelled card that money came back to it', async () => {
+    world.lookUp = () => cardAnswer({ status: 'void', balance: '18.60' });
+    render(<LookUp t={t} />);
+    await lookUp(CODE);
+    expect(await screen.findByText('18.60 came back to it after it was cancelled. Nobody can spend it.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adjust' })).toBeNull();
+  });
+
   it('the desk sees no top up, adjust or cancel', async () => {
     desk();
     world.lookUp = () => cardAnswer();

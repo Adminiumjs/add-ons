@@ -28,6 +28,8 @@ export interface ShownCard extends Base {
   pill: CardPill;
   /** Absent for a reader who may not see it. */
   balance: string | null;
+  /** Money that came to a cancelled card after it was closed: a payment called off, a refund that failed. */
+  cameBack: boolean;
   /** An older card, brought in from a till: it works at a staffed counter only. */
   moved: boolean;
   /** Whether the card has an address to send to; null when the reader is not told. */
@@ -82,6 +84,7 @@ function card(answer: LookUpAnswer, today: string): ShownCard {
     usable: why === null,
     why,
     balance,
+    cameBack: pill === 'void' && some(balance),
     expires,
     moved: text(row['moved_table']) !== null,
     hasAddress: 'recipient_email' in row ? text(row['recipient_email']) !== null : null,

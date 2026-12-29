@@ -240,6 +240,7 @@ function CardResult({ t, typed, shown, role, locale, date, busy, act, onOpen }: 
     >
       <Stack gap="md">
         {why === null ? null : <Alert tone={shown.why === 'void' ? 'danger' : 'warn'} title={why} />}
+        {shown.cameBack ? <Alert tone="warn" title={t('lookup.cameBack', '{amount} came back to it after it was cancelled. Nobody can spend it.', { amount: money(shown.balance, locale) })} /> : null}
         {shown.moved ? <Alert tone="info" title={t('lookup.moved', 'An older card · it works at a staffed counter only')} /> : null}
         {shown.balance === null ? null : <Stat label={t('lookup.left', 'Left')} value={<Amount value={shown.balance} locale={locale} />} />}
         <KeyValueList

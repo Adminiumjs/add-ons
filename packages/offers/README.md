@@ -93,6 +93,7 @@ sum that goes back:
 { "id": "card-part", "into": { "addOn": "offers", "ledger": "value", "action": "recall" },
   "post": { "on": { "create": true } },
   "reverse": { "on": { "column": "state", "in": ["failed"] } },
+  "only": { "column": "line_id", "set": true },
   "map": { "sale": "line_id", "amount": "amount" } }
 ```
 
@@ -106,20 +107,40 @@ sum that goes back:
   the books. A second refund, and a cancel of the whole sale, see what is gone.
 - With nothing left, the card is cancelled and its holder told, as when the
   sale is. (A card this sale only topped up stays.)
-- The refund did not go through: `reverse` puts the sum back, once. A card the
-  refund had cancelled is a card again, and a holder who was told so is sent it
-  once more. One that a person cancelled since, or that has run out, stays so,
-  with the sum on it and a word to staff.
-- A card cancelled or run out holds nothing. With none of the sale's money
-  spent, the money may still go back and nothing is written; with some spent,
-  it is refused. A card past its last day that has not been closed yet still
-  gives back what is on it.
+- The refund did not go through: `reverse` puts the sum back, once. **Trying it
+  again takes a new refund row**: a row that failed never takes the sum a second
+  time under this posting. An app whose failed refund can go through after all
+  on the same row adds a second posting for that: `post` on `{ "column": "state",
+  "in": ["done"], "from": ["failed"] }`, `reverse` on `{ "column": "state", "in":
+  ["failed"], "from": ["done"] }`, with the same map. It is refused when the
+  card no longer has the sum.
+- **Every refund row of a card names the line that sold it**, also one that
+  the app or Adminium writes by itself. With `only`, a row with no such link
+  takes nothing off any card; without `only`, it is refused.
+- A card cancelled or run out: what has come to it since comes off it like off
+  any card. What was written off when it was closed is gone already: with none
+  of the sale's money spent, the money may still go back and nothing is
+  written; with some spent, it is refused. A card past its last day that has
+  not been closed yet still gives back what is on it.
 - An empty `amount` is a recall of the whole card, as above: a refund row
   always names its sum.
 - Offers keeps no currency beside a card: the sum is in the money the card is
   in. An app that takes several maps the sum in that one, or refuses.
 - An Offers without this input refuses the save, so ask for the version that
   brought it.
+
+**Money that comes to a closed card** — a payment called off or given back, a
+refund that failed:
+
+- A card that is cancelled only because a refund left nothing on it is a card
+  again, with exactly that money. A holder who was told it was cancelled is
+  sent it once more; one dated for a later day goes out on its day. Not after
+  its whole sale was cancelled: then it stays cancelled.
+- A card that a person cancelled stays cancelled, and one that has run out
+  stays so. The money stands on it, its row in the history says "Came back
+  after the card was closed.", the Look up page says so of a cancelled card,
+  and staff who made the change are told to check. Nobody is mailed. The money
+  leaves the card by a refund of its sale.
 
 Every reverse of a save runs before its posts, so the two must fire on the
 same cancel. **A host that does not post `recall` on that cancel — on a later

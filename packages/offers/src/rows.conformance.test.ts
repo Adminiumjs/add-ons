@@ -87,7 +87,9 @@ describe('what the shared suite does not compare', () => {
         const last = [...undone].reverse().find((values) => String(values['card_id']) === String(row['id']));
         if (last !== undefined) expect(cents(last['balance_after']), `${one.name}: card ${String(row['id'])}`).toBe(cents(before['balance']));
       }
-      expect(back.notes ?? [], one.name).toEqual([]);
+      // Staff are told of money that comes to a card a person cancelled, and of nothing else.
+      const closed = ['spend', 'recall'].includes(one.input.action) && (one.input.reads['card'] ?? []).some((row) => row['status'] === 'void' && row['refunded_out'] !== true);
+      expect(back.notes ?? [], one.name).toEqual(closed && back.rows.length > 0 ? [{ line: expect.any(String), note: 'to-check' }] : []);
     }
     expect(seen).toBeGreaterThan(12);
   });
@@ -559,7 +561,7 @@ describe('a card a shopper\'s order makes, and its recall', () => {
     const both = (a: string, b: string) => provider.rows(call({ action: 'recall', lines: [part('r1', a), part('r2', b)], reads: { sold: [LOADED], card: [madeCard(31, { status: 'active', balance: '50.00' })], given: [], history: [LOADED] } }));
     expect(inserted(both('30.00', '20.00'), 'card_ledger').map((row) => row['balance_after'])).toEqual(['20.00', '0.00']);
     expect(both('30.00', '20.01').refusals).toEqual([{ line: 'r2', reason: 'used-up', left: '20.00' }]);
-    const dead = provider.rows(call({ action: 'recall', lines: [part('r1', '30.00'), part('r2', '20.01')], reads: { sold: [LOADED], card: [madeCard(31, { status: 'expired', balance: '0.00' })], given: [], history: [LOADED] } }));
+    const dead = provider.rows(call({ action: 'recall', lines: [part('r1', '30.00'), part('r2', '20.01')], reads: { sold: [LOADED], card: [madeCard(31, { status: 'expired', balance: '0.00' })], given: [], history: [LOADED, { id: 97, card_id: 31, kind: 'expire', taken: '50.00', value: '50.00', source_table: 'offers:gift_cards', source_row: '31' }] } }));
     expect(dead.refusals).toEqual([{ line: 'r2', reason: 'used-up', left: '20.00' }]);
   });
 

@@ -266,6 +266,7 @@
   "lookup.adjust": "调整",
   "lookup.askManager": "经理可以充值、调整或作废。",
   "lookup.batch": "批次",
+  "lookup.cameBack": "此卡作废后有 {amount} 退回卡内。无人可以使用这笔钱。",
   "lookup.cancelCard": "作废此卡",
   "lookup.cancelled": "尾号 {last4} 的卡已作废",
   "lookup.code": "券码",

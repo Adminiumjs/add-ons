@@ -266,6 +266,7 @@
   "lookup.adjust": "Justér",
   "lookup.askManager": "En leder kan fylde det op, justere det eller annullere det.",
   "lookup.batch": "Serie",
+  "lookup.cameBack": "{amount} kom tilbage på kortet, efter det blev annulleret. Ingen kan bruge beløbet.",
   "lookup.cancelCard": "Annullér kortet",
   "lookup.cancelled": "Kortet, der ender på {last4}, er annulleret",
   "lookup.code": "Kode",

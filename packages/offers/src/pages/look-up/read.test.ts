@@ -14,6 +14,10 @@ describe('what a look-up answer says', () => {
     expect(card({})).toMatchObject({ kind: 'card', pill: 'active', usable: true, why: null, balance: '19.00', last4: 'Q4XP', moved: false });
     expect(card({ status: 'inactive', balance: '0.00' })).toMatchObject({ pill: 'inactive', usable: false, why: 'inactive' });
     expect(card({ status: 'void' })).toMatchObject({ pill: 'void', usable: false, why: 'void' });
+    // Money that came to a cancelled card is said on it.
+    expect(card({ status: 'void', balance: '0.00' }).cameBack).toBe(false);
+    expect(card({ status: 'void', balance: '18.60' }).cameBack).toBe(true);
+    expect(card({}).cameBack).toBe(false);
     expect(card({ status: 'expired' })).toMatchObject({ pill: 'expired', usable: false, why: 'expired' });
     expect(card({ balance: '0.00' })).toMatchObject({ pill: 'active', usable: false, why: 'empty' });
     expect(card({ balance: '0.0000' })).toMatchObject({ why: 'empty' });

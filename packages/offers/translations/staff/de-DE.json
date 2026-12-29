@@ -266,6 +266,7 @@
   "lookup.adjust": "Anpassen",
   "lookup.askManager": "Die Leitung kann sie aufladen, anpassen oder stornieren.",
   "lookup.batch": "Serie",
+  "lookup.cameBack": "{amount} kamen nach der Stornierung auf die Karte zurück. Niemand kann sie ausgeben.",
   "lookup.cancelCard": "Karte stornieren",
   "lookup.cancelled": "Die Karte mit der Endung {last4} ist storniert",
   "lookup.code": "Code",

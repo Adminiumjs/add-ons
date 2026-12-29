@@ -266,6 +266,7 @@
   "lookup.adjust": "تعديل",
   "lookup.askManager": "المدير يستطيع إعادة شحنها أو تعديلها أو إلغاءها.",
   "lookup.batch": "الدفعة",
+  "lookup.cameBack": "عاد {amount} إلى البطاقة بعد إلغائها. لا يمكن لأحد إنفاقه.",
   "lookup.cancelCard": "إلغاء البطاقة",
   "lookup.cancelled": "أُلغيت البطاقة المنتهية بـ {last4}",
   "lookup.code": "الكود",

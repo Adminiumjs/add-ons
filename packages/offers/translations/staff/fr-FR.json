@@ -266,6 +266,7 @@
   "lookup.adjust": "Ajuster",
   "lookup.askManager": "Un responsable peut la recharger, l’ajuster ou l’annuler.",
   "lookup.batch": "Série",
+  "lookup.cameBack": "{amount} sont revenus sur la carte après son annulation. Personne ne peut les dépenser.",
   "lookup.cancelCard": "Annuler la carte",
   "lookup.cancelled": "La carte se terminant par {last4} est annulée",
   "lookup.code": "Code",

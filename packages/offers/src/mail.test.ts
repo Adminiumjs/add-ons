@@ -16,6 +16,7 @@ interface Producer {
   kind: string;
   link: string;
   repeat?: boolean;
+  repeatBy?: string;
   onChange?: { table: string; column?: string; to?: string; columns?: string[]; changed?: boolean; where?: Record<string, unknown> };
   onCreate?: { table: string; where?: Record<string, unknown> };
   due?: { date: string; days: number; at: string };
@@ -90,6 +91,18 @@ describe('the outbox', () => {
     expect(m.outbox.producers.filter((producer) => producer.repeat === true).map((producer) => producer.kind).sort()).toEqual(['gift_card_again', 'gift_card_again', 'gift_card_cancelled', 'voucher_again']);
     // A holder who was told their card is cancelled is sent it again when it is not.
     expect(m.outbox.producers.filter((one) => one.kind === 'gift_card_again')[1]!.onChange).toEqual({ table: 'gift_cards', column: 'notify', to: 'back' });
+    // A card that a refund ended before its day, and is one again: its dated mail and its reminder were dropped with it, and are queued anew, once a round.
+    for (const [kind, where] of [
+      ['gift_card_dated', { column: 'notify', eq: 'card_dated' }],
+      ['gift_card_expiring', { column: 'remind_on', isNull: false }],
+    ] as const) {
+      const [first, anew, ...more] = m.outbox.producers.filter((one) => one.kind === kind);
+      expect(more, kind).toEqual([]);
+      expect(anew!.onChange, kind).toEqual({ table: 'gift_cards', columns: ['mail_round'], changed: true, where: [{ column: 'status', eq: 'active' }, where] });
+      // One message a round, and one of an earlier round that still waits is overtaken.
+      expect([first!, anew!].map((one) => one.repeatBy), kind).toEqual(['mail_round', 'mail_round']);
+      expect([anew!.due, anew!.dropWhen], kind).toEqual([first!.due, first!.dropWhen]);
+    }
     // A cancelled card is not sent again.
     expect(m.outbox.producers.find((one) => one.kind === 'gift_card_again')!.onChange!.where).toEqual({ column: 'status', eq: 'active' });
     // Nor a voucher that is cancelled, used or past its day.

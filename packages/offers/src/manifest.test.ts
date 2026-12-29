@@ -484,13 +484,13 @@ describe('the ledger', () => {
         locks: 'offers.id of offers, codes.id of codes, vouchers.id of vouchers',
         writes: 'redemptions, vouchers, offers',
       },
-      spend: { inputs: 'card link?, due decimal?, ask decimal?, amount decimal, balance_after decimal, label text?', phases: 'post, reverse', reads: [card, 'mine: card_ledger by receipt_id ← receipt.id', 'given: card_ledger by against_id ← mine.id'], locks: cardLock, writes: 'card_ledger' },
+      spend: { inputs: 'card link?, due decimal?, ask decimal?, amount decimal, balance_after decimal, label text?', phases: 'post, reverse', reads: [card, 'mine: card_ledger by receipt_id ← receipt.id', 'given: card_ledger by against_id ← mine.id'], locks: cardLock, writes: 'card_ledger, gift_cards' },
       refund: {
         inputs: 'against_table text, against_row text, amount decimal?, label text?',
         phases: 'post, reverse',
         reads: ['spend: card_ledger by source_table ← input.against_table, source_row ← input.against_row where kind = spend', 'card: gift_cards by id ← spend.card_id', 'given: card_ledger by against_id ← spend.id'],
         locks: cardLock,
-        writes: 'card_ledger',
+        writes: 'card_ledger, gift_cards',
       },
       // A till's line names the card it loads; a shopper's line names none, and the card its sale made is found by the round's own receipts.
       issue: {
@@ -572,7 +572,7 @@ describe('the ledger', () => {
       // each carries and, when paid for already, its last day. A card cancelled by its sale says why.
       gift_cards: {
         insert: ['kind', 'code', 'status', 'issued_at', 'moved_from', 'moved_table', 'moving', 'recipient_name', 'recipient_email', 'sender_name', 'message', 'language', 'source_table', 'source_row', 'send_on', 'batch_id', 'face', 'expires_on', 'remind_on'],
-        update: { by: ['id'], set: ['status', 'issued_at', 'expires_on', 'remind_on', 'notify', 'void_reason'] },
+        update: { by: ['id'], set: ['status', 'issued_at', 'expires_on', 'remind_on', 'notify', 'void_reason', 'refunded_out', 'mail_round'] },
       },
       vouchers: {
         insert: ['batch_id', 'worth', 'value', 'what', 'source_table', 'source_row', 'units', 'public_name', 'uses_total', 'expires_on', 'note', 'holder_email', 'holder_name', 'language', 'sold', 'sale_price', 'tax_later', 'sale_table', 'sale_row', 'ends_hard', 'quiet', 'usable_from', 'only_at', 'remind_on', 'own_reminders'],
