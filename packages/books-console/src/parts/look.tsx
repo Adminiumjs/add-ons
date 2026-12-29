@@ -29,6 +29,7 @@ const CSS = `
 .bc-now{background:var(--accent);color:var(--accent-fg)}.bc-later{box-shadow:none;background:var(--surface-2)}
 .bc-copy{display:flex;align-items:center;min-height:36px;padding:7px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface-2);flex:1 1 220px;min-width:0}
 .bc-lines{width:100%;border-collapse:collapse}.bc-lines th{font-weight:600;font-size:12px;color:var(--fg-muted);text-align:start;padding:8px 20px;background:var(--surface-2);border-block:1px solid var(--border)}.bc-lines td{padding:11px 20px;border-top:1px solid var(--border);vertical-align:middle}.bc-lines tr:first-child td{border-top:0}
+.bc-then{width:100%;border-collapse:collapse}.bc-then th,.bc-then td{padding:8px 0;vertical-align:baseline;text-align:start;font-weight:400}.bc-then th+th,.bc-then td{text-align:end;padding-inline-start:12px}.bc-then td{font-weight:600}.bc-then thead th{font-size:12px;font-weight:600;color:var(--fg-muted);padding-top:0}.bc-then tbody tr{border-top:1px solid var(--border)}.bc-then tbody th{color:var(--fg-muted);overflow-wrap:anywhere}
 .bc-link{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;font-size:inherit;font-family:inherit;cursor:pointer;text-align:start}
 .bc-link:focus-visible,.bc summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .bc summary{cursor:pointer;font-weight:600}

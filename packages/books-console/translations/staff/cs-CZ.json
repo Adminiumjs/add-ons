@@ -638,5 +638,13 @@
   "takingsLater": "Denní tržby tu zatím nejsou",
   "takingsLaterText": "Přijdou s aktualizacemi vašich aplikací a jejich povolení se pak objeví zde. Do té doby zapisujte tržby do účetnictví tak jako dosud.",
   "toCollective": "Odeslat na souhrnný kontakt",
-  "withoutName": "Odeslat bez jména"
+  "withoutName": "Odeslat bez jména",
+  "outBefore": "Tento den už byl jednou vynechán",
+  "outBeforeText": "Jeho částky se od té doby změnily. Tady je jen rozdíl.",
+  "whatChanged": "Co se změnilo",
+  "figuresBefore": "Předtím",
+  "figuresNow": "Nyní",
+  "changeSent": "„{b}“ přidá do vašeho účetnictví jen rozdíl, jako samostatný doklad. To je správně, pokud jste tam den zapsali ručně s dřívějšími částkami. Samotný den zůstane vynechaný.",
+  "changeOut": "„{b}“ do vašeho účetnictví nic nepřidá. To je správně, pokud tam nynější částky už jsou, nebo pokud tam den nepatří.",
+  "changeOutText": "Rozdíl pak nepůjde do vašeho účetnictví. Kdykoli to můžete vrátit."
 }

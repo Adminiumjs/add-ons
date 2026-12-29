@@ -170,6 +170,19 @@ export interface TwoSides {
   lines: readonly { line: string; account: string | null; taxCode: string | null; net: number; tax: number }[];
   money: readonly { line: string; account: string | null; amount: number }[];
 }
+/** What a day came to, with what of it is sales and what is money. */
+export interface ChangedSums extends TwoSides {
+  net: number;
+  tax: number;
+  total: number;
+}
+/** What changed of a day somebody left out: its figures before, and now. The entry itself is the difference. */
+export interface ChangedDay {
+  /** The day's entry that was left out, and why. */
+  entry: { id: string; number: string; reason: string | null };
+  before: ChangedSums;
+  after: ChangedSums;
+}
 export interface EntryEvent {
   what: string;
   at: number;
@@ -190,6 +203,8 @@ export interface EntryView {
   collective?: true;
   /** Sales of this day of which not all money was ever entered, and how much of each is in no entry. Missing: this server does not say. */
   unentered?: readonly (RowRef & { label: string; currency: string; decimals: number; total: number })[];
+  /** It is what changed of a day that was left out. Null: it is not. Missing: this server does not say. */
+  changed?: ChangedDay | null;
 }
 export interface BooksLine {
   line: string;

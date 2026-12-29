@@ -7,6 +7,7 @@ import { Alert, Button, Input, RadioCard, RadioGroup, useNavigate } from '../kit
 import { recordPath, rowsIn, wishesOf, type Wish } from '../model.ts';
 import { Loading, NoView, Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
 import { Ask, Card, CopyButton, Facts, Heading, Icon, Money, Mono, Name, Refusal, StateChip, useWish } from '../parts/parts.tsx';
+import { Changed } from '../parts/changed.tsx';
 import { Sums } from '../parts/figures.tsx';
 import { Sides } from '../parts/sides.tsx';
 import { useTalk } from '../parts/talk.tsx';
@@ -37,6 +38,9 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
   const wishes = may ? wishesOf(found.data, hand) : [];
   const problem = ['needs-you', 'closed-month'].includes(entry.state) || (entry.state === 'prepared' && now?.ok === false);
   const blamed = now?.ok === false ? now.rows : [];
+  // Told as long as it is still to be decided. What came of it stands in its history.
+  const changed = waitsForYes(entry.state) ? (found.data.changed ?? null) : null;
+  const sends = wishes.find((one) => one === 'send' || one === 'send-today');
   const act = async (name: string, what: () => Promise<unknown>): Promise<boolean> => {
     const went = await wish(name, what);
     // Refused or not, what stands here may be another by now.
@@ -84,7 +88,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
             <h2 className="bc-mid">{talk.say('notInBooks', { w: whatIs(entry, talk) })}</h2>
             <dl style={{ display: 'grid', gap: 12, fontSize: 14 }}>
               <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatIsWrong')}</dt><dd>{now?.ok === false && now.say === null && now.why === 'later' ? t('appLater') : whyNot(service, said, talk.tag)}</dd></div>
-              <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatItDoes')}</dt><dd>{talk.say(entry.kind === 'takings' ? 'wholeDayOut' : entry.kind === 'invoice' ? 'invoiceOut' : 'entryOut', { e: <Money minor={entry.total} currency={entry.currency} strong /> })}</dd></div>
+              <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatItDoes')}</dt><dd>{talk.say(entry.kind === 'takings' && changed === null ? 'wholeDayOut' : entry.kind === 'invoice' ? 'invoiceOut' : 'entryOut', { e: <Money minor={entry.total} currency={entry.currency} strong /> })}</dd></div>
             </dl>
             {may ? (
               <>
@@ -115,6 +119,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
         </div>
       ) : null}
       <About view={found.data} service={service.name} byFile={company.byFile} onOpen={(other) => go('documents', 'entry', other)} {...(may ? { onSeen: (change: string) => void act('seen', () => doors.changeSeen(entry.id, change)), seeing: busy === 'seen' } : {})} />
+      {changed === null ? null : <Changed changed={changed} entry={entry} onOpen={(other) => go('documents', 'entry', other)} {...(sends === undefined ? {} : { send: t(YES[sends]) })} {...(wishes.includes('leave-out') ? { out: t('leaveOut') } : {})} />}
       {sides === null && !problem ? <Card><Facts facts={[...(entry.tax === null ? [] : [[t('tax'), <Money key="t" minor={entry.tax} currency={entry.currency} />] as const]), [t('total'), <Money key="s" minor={entry.total} currency={entry.currency} />]]} /></Card> : null}
       {sides === null && entry.state === 'sent' ? <Alert tone="info" title={t('sidesGone')} body={t('sidesGoneText')} /> : null}
       <Sides view={found.data} company={company} service={service} even={!problem || now?.ok === true} />
@@ -141,6 +146,8 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
     </Page>
   );
 }
+
+const waitsForYes = (state: string): boolean => ['prepared', 'needs-you', 'closed-month'].includes(state);
 
 /** What stands above a document that needs nothing: where it is, and that it never goes twice. */
 function About({ view, service, byFile, seeing = false, onSeen, onOpen }: { view: EntryView; service: string; byFile: boolean; seeing?: boolean; onSeen?: (change: string) => void; onOpen: (entry: string) => void }): ReactNode {
@@ -222,7 +229,7 @@ function LeaveOut({ view, busy, error, onYes, onClose }: { view: EntryView; busy
   const reason = why === 'hand' ? t('byHandReason') : why === 'not' ? t('notTheseReason') : own.trim();
   return (
     <Ask title={t('leaveOutAsk', { w: whatText(view.entry, talk) })} icon="circle-minus" yes={t('leaveOut')} busy={busy} off={reason === ''} error={error} onYes={() => onYes(reason)} onClose={onClose}>
-      <p style={{ fontSize: 14 }}>{talk.say('leaveOutText', { e: <Money minor={view.entry.total} currency={view.entry.currency} strong /> })}</p>
+      <p style={{ fontSize: 14 }}>{view.changed == null ? talk.say('leaveOutText', { e: <Money minor={view.entry.total} currency={view.entry.currency} strong /> }) : t('changeOutText')}</p>
       <RadioGroup value={why} onValueChange={setWhy} aria-label={t('why')}>
         <RadioCard value="hand" title={t('byHandReason')} />
         <RadioCard value="not" title={t('notTheseReason')} />

@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { BooksFile } from '../doors.ts';
-import { ok, openWorld, type World } from './harness.ts';
+import { ok, openWorld, TELLS_CHANGED, type World } from './harness.ts';
 import { nightOf, sell, stateOf } from './stage.ts';
 import { dialog, FILE, text, visit } from './visit.tsx';
 
@@ -100,5 +100,20 @@ describe('a month in files', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Make a file of the new ones' }, LONG));
     await waitFor(async () => expect((await files()).length).toBeGreaterThan(before.length), LONG);
     for (const one of before) expect((await files()).find((now) => now.id === one.id)?.handedAt).toBe(one.handedAt);
+  });
+  it.skipIf(!TELLS_CHANGED)('what changed of a day that was left out waits with both figures, and a yes puts it with the next file', async () => {
+    const list = async (of: string): Promise<{ id: string; day: string }[]> => ok(await world.owner.send<{ entries: { id: string; day: string }[] }>('GET', `/api/v1/books/company/${(await stateOf(world.owner)).company!.id}/entries?list=${of}`)).entries;
+    const ticket = await sell(world, 'till', 'T-4', '2027-07-01T09:00:00Z', { net: '10.00', tax: '1.90', total: '35.70', rate: '19' });
+    await night('2027-07-02T03:30:00', (counts) => counts['needs-you'] === 1, 'the day that does not add up');
+    ok(await world.owner.send('POST', `/api/v1/books/entries/${(await list('needs-you'))[0]!.id}/leave-out`, { reason: 'By hand' }));
+    await world.change('practice_till_orders', ticket, { net: '30.00', tax: '5.70' });
+    await night('2027-07-03T03:20:00', (counts) => counts.waiting === 1, 'what changed of it');
+    const { id } = (await list('waiting'))[0]!;
+    visit(world.owner, FILE, 'documents', 'entry', id);
+    const note = within(await screen.findByRole('region', { name: 'This day was left out before' }, LONG));
+    expect(note.getByRole('row', { name: /^Total/ }).textContent).toBe('Total€35.70€35.70');
+    expect(note.getByRole('row', { name: /^Sales at 19%/ }).textContent).toBe('Sales at 19%€10.00 + €1.90 Tax€30.00 + €5.70 Tax');
+    press('Send');
+    await waitFor(async () => expect((await list('on-its-way')).map((one) => one.id)).toContain(id), LONG);
   });
 });

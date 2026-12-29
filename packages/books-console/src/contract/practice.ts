@@ -14,6 +14,8 @@ type Doc = Record<string, unknown>;
 export const FLOOR = '0.4.22';
 /** The first that asks whether every payment is entered, and that books the gift cards an add-on sells on its own page. */
 export const NEWER_FLOOR = '0.4.23';
+/** The first that says what changed of a day that was left out. */
+export const CHANGED_FLOOR = '0.4.25';
 const pk = { ref: 'id', type: 'int', role: 'pk' };
 const money = (ref: string): Doc => ({ ref, type: 'decimal', scale: 2, default: 0 });
 const moment = (ref: string): Doc => ({ ref, type: 'timestamptz', nullable: true });

@@ -638,5 +638,13 @@
   "takingsLater": "每日收入目前還不在這裡",
   "takingsLaterText": "它會隨您的應用程式的更新加入，屆時開關會顯示在這裡。在此之前，請照現在的做法把收入記入帳簿。",
   "toCollective": "傳送到彙總聯絡人",
-  "withoutName": "不帶姓名傳送"
+  "withoutName": "不帶姓名傳送",
+  "outBefore": "這一天之前已被排除",
+  "outBeforeText": "此後它的金額有變動。這裡只列出差額。",
+  "whatChanged": "變動內容",
+  "figuresBefore": "之前",
+  "figuresNow": "現在",
+  "changeSent": "「{b}」只把差額作為單獨的項目記入您的帳簿。如果您已自己按之前的金額在那邊記入這一天，就選它。這一天本身仍然保持排除。",
+  "changeOut": "「{b}」不會把任何內容記入您的帳簿。如果那邊已經是現在的金額，或者這一天不屬於這些帳簿，就選它。",
+  "changeOutText": "差額將不會記入您的帳簿。您可以隨時放回。"
 }

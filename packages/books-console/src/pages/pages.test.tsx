@@ -396,6 +396,38 @@ describe('documents', () => {
     press('Put it back');
     await waitFor(() => expect(sample.asked).toEqual([{ what: 'leave-out', with: { id: 'look', reason: 'A private party' } }, { what: 'put-back', with: 'look' }]));
   });
+  it('says of a day left out before what it was, what it is, and what each answer does', async () => {
+    const sample = open('documents', ['entry', 'difference'], { newer: true });
+    const note = within(await screen.findByRole('region', { name: 'This day was left out before' }));
+    expect(text()).toContain('Only the difference stands here.Reason: I enter it in my books by hand.');
+    const rows = note.getAllByRole('row').map((row) => [...row.children].map((one) => one.textContent));
+    expect(rows).toEqual([['What changed', 'Before', 'Now'], ['Total', '€333.00', '€333.00'], ['Tax', '€19.00', '€33.00'], ['Paid in advance or still owed', '€214.00', '€0.00'], ['Sales at 7%', '€0.00', '€200.00 + €14.00 Tax']]);
+    expect(note.getAllByRole('listitem').map((one) => one.textContent!.slice(0, 34))).toEqual(['“Send” brings only the difference ', '“Leave it out” brings nothing into']);
+    fireEvent.click(screen.getByRole('button', { name: 'Leave it out' }));
+    expect(dialog().getByText('The difference will then not go to your books. You can put it back at any time.')).toBeTruthy();
+    fireEvent.click(dialog().getByRole('button', { name: 'Leave it out' }));
+    await screen.findByText('Left out by Lena Vogt');
+    expect(screen.queryByRole('region', { name: 'This day was left out before' })).toBeNull();
+    expect(wished(sample)).toEqual(['leave-out']);
+  });
+  it('names no button to a person who has none, and opens the day that was left out', async () => {
+    open('documents', ['entry', 'difference'], { newer: true, me: { manage: false } });
+    const note = within(await screen.findByRole('region', { name: 'This day was left out before' }));
+    expect(note.queryAllByRole('listitem')).toEqual([]);
+    fireEvent.click(note.getByRole('button', { name: 'Open the entry' }));
+    expect(world.went.at(-1)).toContain('entry/day-out');
+  });
+  it('says nothing of it where the server does not, or says that it is not', async () => {
+    const sample = sampleBooks({ newer: true });
+    for (const changed of [undefined, null]) {
+      open('documents', ['entry', 'difference'], {}, { entry: async (id) => { const { changed: _, ...rest } = await sample.entry(id); return changed === undefined ? rest : { ...rest, changed }; } });
+      await screen.findByRole('button', { name: 'Send' });
+      expect(text()).not.toContain('left out before');
+      fireEvent.click(screen.getByRole('button', { name: 'Leave it out' }));
+      expect(dialog().getByText(/will then not be in your books/)).toBeTruthy();
+      cleanup();
+    }
+  });
   it('books on today what came too late, once the day was shown', async () => {
     const sample = open('documents', ['entry', 'refused']);
     fireEvent.click(await screen.findByRole('button', { name: 'Book it today' }));
@@ -617,7 +649,7 @@ describe('the files of a month', () => {
 });
 
 describe('in every language', () => {
-  const VISITS: readonly (readonly [BooksPage, string[], SampleOptions])[] = [['start', [], {}], ['start', ['choose'], { at: 'new' }], ['start', ['guide'], { at: 'new' }], ['start', ['company'], {}], ['documents', [], {}], ['documents', ['entry', 'stuck'], {}], ['documents', ['entry', 'look'], {}], ['documents', ['compare'], {}], ['matching', [], {}], ['switches', [], {}], ['switches', [], { newer: true }], ['documents', ['compare'], { newer: true }], ['start', ['company'], { newer: true }], ['matching', [], { newer: true }], ['files', ['2027-06'], { kind: 'file' }]];
+  const VISITS: readonly (readonly [BooksPage, string[], SampleOptions])[] = [['start', [], {}], ['start', ['choose'], { at: 'new' }], ['start', ['guide'], { at: 'new' }], ['start', ['company'], {}], ['documents', [], {}], ['documents', ['entry', 'stuck'], {}], ['documents', ['entry', 'look'], {}], ['documents', ['entry', 'difference'], { newer: true }], ['documents', ['compare'], {}], ['matching', [], {}], ['switches', [], {}], ['switches', [], { newer: true }], ['documents', ['compare'], { newer: true }], ['start', ['company'], { newer: true }], ['matching', [], { newer: true }], ['files', ['2027-06'], { kind: 'file' }]];
   it.each(Object.keys(WORDS))('%s leaves no slot open and no word out', async (tag) => {
     world.locale = tag;
     for (const [page, rest, options] of VISITS) {

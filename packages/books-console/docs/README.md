@@ -93,6 +93,15 @@ Both have the same sum. Press **Send**, or **Leave it out**.
 Taken out or left out by mistake? Open it under **Documents**, **Left out**, and
 press **Put it back**.
 
+**A day you left out has changed.** From Adminium 0.4.25 on, the page says so and
+shows the total, the tax and each changed line before and now. The entry is only
+the difference.
+
+- You had entered the day in your books by hand, with the figures from before:
+  press **Send**. The difference goes there.
+- The figures of now are there already, or the day does not belong there: press
+  **Leave it out**.
+
 **No answer yet.** Your books did not say whether something arrived. It is looked
 for there by itself and never sent twice. You don't have to do anything.
 

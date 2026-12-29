@@ -638,5 +638,13 @@
   "takingsLater": "每日收入目前还不在这里",
   "takingsLaterText": "它会随您的应用的更新加入，届时开关会显示在这里。在此之前，请照现在的做法把收入记入账簿。",
   "toCollective": "发送到汇总联系人",
-  "withoutName": "不带姓名发送"
+  "withoutName": "不带姓名发送",
+  "outBefore": "这一天之前已被排除",
+  "outBeforeText": "此后它的金额有变动。这里只列出差额。",
+  "whatChanged": "变动内容",
+  "figuresBefore": "之前",
+  "figuresNow": "现在",
+  "changeSent": "“{b}”只把差额作为单独的条目记入您的账簿。如果您已自己按之前的金额在那边记入这一天，就选它。这一天本身仍然保持排除。",
+  "changeOut": "“{b}”不会把任何内容记入您的账簿。如果那边已经是现在的金额，或者这一天不属于这些账簿，就选它。",
+  "changeOutText": "差额将不会记入您的账簿。您可以随时放回。"
 }

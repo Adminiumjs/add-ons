@@ -638,5 +638,13 @@
   "takingsLater": "Den daglige omsætning er her ikke endnu",
   "takingsLaterText": "Den følger med opdateringerne af dine apps, og dens tilladelse står så her. Skriv indtil da din omsætning ind i dit regnskab, som du gør nu.",
   "toCollective": "Send det til samlekontakten",
-  "withoutName": "Send det uden navnet"
+  "withoutName": "Send det uden navnet",
+  "outBefore": "Denne dag er blevet udeladt før",
+  "outBeforeText": "Dens tal har ændret sig siden. Her står kun forskellen.",
+  "whatChanged": "Hvad der er ændret",
+  "figuresBefore": "Før",
+  "figuresNow": "Nu",
+  "changeSent": "“{b}” lægger kun forskellen i dit regnskab, som et bilag for sig. Det er rigtigt, hvis du selv har skrevet dagen ind der med tallene fra før. Selve dagen forbliver udeladt.",
+  "changeOut": "“{b}” lægger intet i dit regnskab. Det er rigtigt, hvis tallene fra nu allerede står der, eller hvis dagen ikke hører til der.",
+  "changeOutText": "Forskellen kommer så ikke i dit regnskab. Du kan altid lægge den tilbage."
 }

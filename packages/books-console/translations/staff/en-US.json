@@ -638,5 +638,13 @@
   "takingsLater": "Daily takings are not here yet",
   "takingsLaterText": "They follow with the updates of your apps, and their switch then stands here. Until then, enter your takings in your books as you do now.",
   "toCollective": "Send it to the collective contact",
-  "withoutName": "Send it without their name"
+  "withoutName": "Send it without their name",
+  "outBefore": "This day was left out before",
+  "outBeforeText": "Its figures have changed since. Only the difference stands here.",
+  "whatChanged": "What changed",
+  "figuresBefore": "Before",
+  "figuresNow": "Now",
+  "changeSent": "“{b}” brings only the difference into your books, as an entry of its own. That is right if you entered the day there yourself with the figures from before. The day itself stays left out.",
+  "changeOut": "“{b}” brings nothing into your books. That is right if the figures of now are there already, or if the day does not belong there.",
+  "changeOutText": "The difference will then not go to your books. You can put it back at any time."
 }
