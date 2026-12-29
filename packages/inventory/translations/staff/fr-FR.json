@@ -558,6 +558,7 @@
   "batch.tooManyBody": "Choisissez « Un seul emplacement » et procédez emplacement par emplacement.",
   "batch.touch.again": "{order} retrouve ses {n}",
   "batch.touch.back": "{order} attend de nouveau {n}",
+  "batch.touch.backMore": "{order} attend {n} de plus",
   "batch.touch.gets": "{order} reçoit ses {n}",
   "batch.touch.getsMore": "C’est l’attente la plus longue.",
   "batch.touch.go": "{n} sont de nouveau en vente",

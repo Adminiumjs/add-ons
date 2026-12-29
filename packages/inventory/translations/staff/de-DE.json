@@ -558,6 +558,7 @@
   "batch.tooManyBody": "Wählen Sie „Nur an einem Lagerort“ und gehen Sie Ort für Ort vor.",
   "batch.touch.again": "{order} hat {n} wieder",
   "batch.touch.back": "{order} wartet wieder auf {n}",
+  "batch.touch.backMore": "{order} wartet auf {n} mehr",
   "batch.touch.gets": "{order} bekommt {n}",
   "batch.touch.getsMore": "Hier wird am längsten gewartet.",
   "batch.touch.go": "{n} sind wieder zum Verkauf da",

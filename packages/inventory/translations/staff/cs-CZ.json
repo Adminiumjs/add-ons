@@ -558,6 +558,7 @@
   "batch.tooManyBody": "Zvolte „Jen na jednom místě“ a postupujte místo po místě.",
   "batch.touch.again": "{order} má svých {n} zpět",
   "batch.touch.back": "{order} znovu čeká na {n}",
+  "batch.touch.backMore": "{order} čeká na dalších {n}",
   "batch.touch.gets": "{order} dostane {n}",
   "batch.touch.getsMore": "Čeká nejdéle.",
   "batch.touch.go": "{n} je znovu k prodeji",

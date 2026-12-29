@@ -125,6 +125,8 @@ export interface TableColumn {
   label: string;
   align?: 'start' | 'end';
   render?: (row: DataRow) => ReactNode;
+  /** Default true: a tap on the heading sorts the rows on show. */
+  sortable?: boolean;
 }
 export const DataTable = part<{ columns: readonly TableColumn[]; rows: readonly DataRow[] | undefined; rowKey?: string; onRowClick?: (row: DataRow) => void; loading?: boolean; empty?: ReactNode; cardsBelow?: number }>(data, 'DataTable');
 export const StatusPill = part<{ status: string; tone?: Tone; children?: ReactNode }>(data, 'StatusPill');

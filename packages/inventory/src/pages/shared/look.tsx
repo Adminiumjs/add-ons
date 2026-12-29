@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { lucideByName, type Tone } from './host.ts';
+import { lucideByName, type TableColumn, type Tone } from './host.ts';
 
 export const CSS = `
 .inb-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 20px}
@@ -35,6 +35,7 @@ export const CSS = `
 .inb-row svg{flex:none;width:16px;height:16px}
 .inb-tag{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .inb-tag svg{flex:none;width:14px;height:14px}
+.inb-keyed{white-space:normal}
 .inb-more{font-size:13px}
 .inb-scroll{overflow-x:auto;max-width:100%}
 .inb-pad{padding:12px 16px}
@@ -90,6 +91,9 @@ export function usePhone(): boolean {
   }, []);
   return phone;
 }
+
+/** Columns nobody sorts: a tap would sort one page of a longer list, and the room kept for its arrow pushes a heading off its numbers. */
+export const unsorted = (columns: readonly TableColumn[]): TableColumn[] => columns.map((column) => ({ ...column, sortable: false }));
 
 /** What the tones are drawn in. */
 export const COLOUR: Readonly<Record<Tone, string>> = { neutral: 'var(--fg-muted)', accent: 'var(--accent)', pos: 'var(--pos)', warn: 'var(--warn)', danger: 'var(--danger)', info: 'var(--info)' };

@@ -28,6 +28,8 @@ export interface Facts {
 export interface For {
   label: string;
   qty: number;
+  /** It waits for some already: this comes on top. */
+  more?: true;
 }
 
 export interface Touches {
@@ -68,6 +70,8 @@ export function touches({ levels, points, holds }: Facts, act: { stop: boolean; 
   const back: For[] = [];
   const gets: For[] = [];
   const others: For[] = [];
+  /** The orders that wait before the act, in any place. */
+  const waited = new Set<string>();
   const name = (hold: DataRow): string => text(hold['for_label']);
   for (const point of points) {
     const here = hit.filter((level) => text(level['stock_point_id']) === text(point['id']));
@@ -81,6 +85,7 @@ export function touches({ levels, points, holds }: Facts, act: { stop: boolean; 
     for (const hold of held) if (ids.has(text(hold['level_id']))) keeps.push({ label: name(hold), qty: milli(hold['qty']) });
     const loose = held.filter((hold) => text(hold['level_id']) === '');
     const missing = mine.filter((hold) => WAITS.includes(text(hold['state']))).map((hold) => ({ id: Number(hold['id']), label: name(hold), qty: milli(hold['qty']), was: milli(hold['qty']) }));
+    for (const one of missing) waited.add(one.label);
     let available = milli(point['available']) + (act.stop ? own - moved : moved - own);
     if (act.stop) {
       let lack = milli(point['reserved']) - (milli(point['blocked_aside']) + own) - (milli(point['on_hand']) - milli(point['blocked']) - moved);
@@ -114,7 +119,7 @@ export function touches({ levels, points, holds }: Facts, act: { stop: boolean; 
     availableBefore,
     availableAfter,
     keeps: together(keeps),
-    back: together(back),
+    back: together(back).map((one) => (one.label !== '' && waited.has(one.label) ? { ...one, more: true as const } : one)),
     gets: together(gets),
     others: together(others),
   };

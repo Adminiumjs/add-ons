@@ -44,6 +44,13 @@ describe('what stopping a batch touches', () => {
     expect([what.back, what.keeps]).toEqual([[], [{ label: 'A', qty: 4000 }]]);
   });
 
+  it('says of an order that waits already that it waits for more', () => {
+    const { levels, points, holds } = facts();
+    const what = touches({ levels, points, holds: [...holds, { id: 4, stock_point_id: 10, level_id: null, state: 'waiting', qty: '12.000', aside: true, waits: true, for_label: 'C' }] }, { stop: true, place: '1' });
+    // The 14 that C keeps of its 18, and the 12 it waited for before.
+    expect(what.back).toEqual([{ label: 'C', qty: 4000, more: true }]);
+  });
+
   it('stops one place alone and leaves the rest', () => {
     const what = touches(facts(), { stop: true, place: '2' });
     expect([what.qty, what.rest, what.availableAfter]).toEqual([14_000, 25_000, 29_000]);

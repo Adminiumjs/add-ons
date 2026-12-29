@@ -558,6 +558,7 @@
   "batch.tooManyBody": "請選擇「僅一個地點」，逐一處理。",
   "batch.touch.again": "{order} 重新得到 {n}",
   "batch.touch.back": "{order} 重新等待 {n}",
+  "batch.touch.backMore": "{order} 再多等 {n}",
   "batch.touch.gets": "{order} 得到 {n}",
   "batch.touch.getsMore": "等候時間最長。",
   "batch.touch.go": "{n} 可重新銷售",

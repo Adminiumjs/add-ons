@@ -558,6 +558,7 @@
   "batch.tooManyBody": "اختر \"في موقع واحد فقط\" وتابع موقعًا بعد موقع.",
   "batch.touch.again": "استعاد {order} حصته {n}",
   "batch.touch.back": "يعود {order} إلى انتظار {n}",
+  "batch.touch.backMore": "ينتظر {order} {n} إضافية",
   "batch.touch.gets": "يحصل {order} على {n}",
   "batch.touch.getsMore": "هو الأطول انتظارًا.",
   "batch.touch.go": "{n} للبيع من جديد",

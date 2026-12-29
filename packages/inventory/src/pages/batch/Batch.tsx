@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { Alert, Button, Card, DataTable, EmptyState, Link, Stack, asDataError, lucideByName, useAccess, useLocaleTag, useMoney, useNavigate, useRead, type AddOnTranslate, type DataError, type DataRow, type TableColumn } from '../shared/host.ts';
 import { amount, milli, text, yes } from '../shared/amounts.ts';
-import { Look, usePhone } from '../shared/look.tsx';
+import { Look, unsorted, usePhone } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { ActDialog, type Before } from './ActDialog.tsx';
 import { BATCHES } from './Batches.tsx';
@@ -237,7 +237,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
       title={t('batch.titleOf', 'Batch {code}', { code })}
       {...(name === '' ? {} : { subtitle: name })}
       backTo={BATCHES}
-      {...(phone ? {} : { beside: <StateTag t={t} state={state} /> })}
+      {...(phone || partly ? {} : { beside: <StateTag t={t} state={state} /> })}
       testId="inventory-batch"
       actions={
         phone ? null : stopButton
@@ -251,7 +251,12 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
             {text(first?.['at']) === '' ? null : t('batch.figure.on', 'on {day}', { day: day(first?.['at']) })}
           </Of>
           <Of name={wholly ? t('batch.figure.stopped', 'Here, not for sale') : t('batch.figure.here', 'Here')} value={n(total)} colour={wholly ? 'var(--danger)' : 'var(--accent)'}>
-            {partly ? t('batch.figure.partly', '{n} of them not for sale', { n: n(stoppedQty) }) : aside > 0 ? t('batch.figure.aside', '{n} set aside', { n: n(aside) }) : null}
+            {partly ? (
+              <span className="inb-tag inb-keyed">
+                <span className="inb-dot" style={{ background: 'var(--danger)' }} aria-hidden="true" />
+                {t('batch.figure.partly', '{n} of them not for sale', { n: n(stoppedQty) })}
+              </span>
+            ) : aside > 0 ? t('batch.figure.aside', '{n} set aside', { n: n(aside) }) : null}
           </Of>
           {figures.parts.map((part) => (
             <Of key={part.part} name={partWords(t, part.part)} value={n(part.qty)} colour={SHADE[part.part]} />
@@ -279,7 +284,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
                 </div>
               ))
             ) : (
-              <DataTable columns={placeColumns} rows={here} empty={<EmptyState compact title={t('batch.where.nothing', 'Nothing left')} />} />
+              <DataTable columns={unsorted(placeColumns)} rows={here} empty={<EmptyState compact title={t('batch.where.nothing', 'Nothing left')} />} />
             )}
             {held.length === 0 ? null : (
               <div className="inb-foot">

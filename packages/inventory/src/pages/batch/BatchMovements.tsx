@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { Card, DataTable, EmptyState, Figure, Link, Pagination, SegmentedControl, Stack, lucideByName, useLocaleTag, useRead, useRecords, type AddOnTranslate, type DataFilter, type DataRow, type TableColumn } from '../shared/host.ts';
 import { amount, milli, signed, text } from '../shared/amounts.ts';
+import { unsorted } from '../shared/look.tsx';
 import { CAME } from './load.ts';
 import { paperOf, papersOf, type Paper } from './papers.ts';
 
@@ -164,7 +165,7 @@ export function Movements({ t, places, count, connectionId, when, phone }: Movem
           </div>
         ))
       ) : (
-        <DataTable columns={columns} rows={list.rows} loading={list.loading} cardsBelow={600} empty={<EmptyState compact title={t('batch.moves.none', 'Nothing here')} />} />
+        <DataTable columns={unsorted(columns)} rows={list.rows} loading={list.loading} cardsBelow={600} empty={<EmptyState compact title={t('batch.moves.none', 'Nothing here')} />} />
       )}
       {list.rows.length === 0 ? null : (
         <div className="inb-foot">

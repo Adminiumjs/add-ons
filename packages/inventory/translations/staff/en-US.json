@@ -558,6 +558,7 @@
   "batch.tooManyBody": "Choose \"Only in one place\" and go place by place.",
   "batch.touch.again": "{order} has its {n} back",
   "batch.touch.back": "{order} goes back to waiting for {n}",
+  "batch.touch.backMore": "{order} waits for {n} more",
   "batch.touch.gets": "{order} gets its {n}",
   "batch.touch.getsMore": "It has waited longest.",
   "batch.touch.go": "{n} are for sale again",

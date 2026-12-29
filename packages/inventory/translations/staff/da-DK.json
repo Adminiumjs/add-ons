@@ -558,6 +558,7 @@
   "batch.tooManyBody": "Vælg „Kun ét sted“, og tag ét sted ad gangen.",
   "batch.touch.again": "{order} har sine {n} igen",
   "batch.touch.back": "{order} venter igen på {n}",
+  "batch.touch.backMore": "{order} venter på {n} mere",
   "batch.touch.gets": "{order} får sine {n}",
   "batch.touch.getsMore": "Den har ventet længst.",
   "batch.touch.go": "{n} er til salg igen",

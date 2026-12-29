@@ -207,7 +207,7 @@ function Stopped({ t, n, what, place, sold }: { t: AddOnTranslate; n: Say; what:
       ))}
       <More t={t} list={what.keeps} />
       {what.back.slice(0, NAMED).map((one, index) => (
-        <Touch key={`b ${one.label}`} icon="hourglass" tone="warn" title={t('batch.touch.back', '{order} goes back to waiting for {n}', { order: named(t, one), n: n(one.qty) })}>
+        <Touch key={`b ${one.label}`} icon="hourglass" tone="warn" title={one.more === true ? t('batch.touch.backMore', '{order} waits for {n} more', { order: named(t, one), n: n(one.qty) }) : t('batch.touch.back', '{order} goes back to waiting for {n}', { order: named(t, one), n: n(one.qty) })}>
           {index === 0 && other !== undefined ? t('batch.touch.other', '{order} gets its {n} from another batch.', { order: named(t, other), n: n(other.qty) }) : null}
         </Touch>
       ))}

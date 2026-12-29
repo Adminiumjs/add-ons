@@ -9,7 +9,7 @@ import { useState, type ReactNode } from 'react';
 
 import { Button, DataTable, EmptyState, Input, Link, Pagination, SegmentedControl, Stack, useAccess, useLocaleTag, useNavigate, useRecords, type AddOnTranslate, type DataFilter, type DataRow, type TableColumn } from '../shared/host.ts';
 import { amount, milli, text, yes } from '../shared/amounts.ts';
-import { Look } from '../shared/look.tsx';
+import { Look, unsorted } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { StateTag } from './state.tsx';
 
@@ -92,7 +92,7 @@ export function Batches({ t, start }: { t: AddOnTranslate; start: Cut }): ReactN
         />
       </Stack>
       <DataTable
-        columns={columns}
+        columns={unsorted(columns)}
         rows={levels.rows}
         loading={levels.loading}
         cardsBelow={720}
