@@ -95,7 +95,7 @@ export type BooksPage = 'start' | 'documents' | 'matching' | 'switches' | 'files
  * so it is offered only where it is installed.
  */
 export const CHOICES = [
-  { key: 'accounting-xero', name: 'Xero', kind: 'service', who: 'xeroWho', what: 'xeroApp', time: 'about10', held: true },
+  { key: 'accounting-xero', name: 'Xero', kind: 'service', who: 'xeroWho', what: 'xeroApp', time: 'about10', held: false },
   { key: 'accounting-datev', name: 'DATEV', kind: 'file', who: 'datevWho', what: 'datevNeeds', time: 'about5', held: false },
   { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', who: 'quickbooksWho', what: 'quickbooksApp', time: 'aboutHour', held: true },
 ] as const satisfies readonly { key: string; name: string; kind: BooksKind; who: WordKey; what: WordKey; time: WordKey; held: boolean }[];

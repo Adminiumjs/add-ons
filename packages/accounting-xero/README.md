@@ -4,8 +4,9 @@ Sends what your apps sold to your own Xero: each day's takings, your invoices,
 their payments, credit notes and money given back. Each once. Nothing goes until
 you turn it on.
 
-> **Not released yet.** It was proven at Xero itself, with a trial organisation and made-up
-> sales, but it is in no release of these add-ons so far.
+It was proven at Xero itself, with a trial organisation in the United Kingdom and
+made-up sales. No business has kept its books with it yet, so look at the first days
+in Xero yourself.
 
 The guide: [English](docs/README.md) · [Deutsch](docs/de-DE/README.md)
 

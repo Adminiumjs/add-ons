@@ -1,7 +1,5 @@
 # Your sales in Xero
 
-> **Not released yet.** This guide is written ahead: you cannot install the add-on yet.
-
 You keep your books in Xero. This sends what your apps sold there, by itself, each
 document once. You find it in the menu under **Accounting**. This guide is also
 there [in German](de-DE/README.md).
@@ -61,7 +59,8 @@ to look at the matching once.
   *Money back*. Look at yours before you turn a switch on. What Xero does not take waits
   here for you.
 - **Gift cards sold on the page of Offers itself** have a switch of their own. It needs
-  a version of Offers that knows it. If you don't see the switch, enter them by hand. Cards sold in an app go with that app.
+  a version of Offers that knows it. If you don't see the switch, enter them by hand.
+  Cards sold in an app go with that app.
 - **Customers.** One who is in Xero under the same name is used, unless another e-mail
   address stands there. So a customer whose address changes becomes a second contact with
   the new address behind the name. In Xero you can merge the two; new invoices then go to
