@@ -55,7 +55,7 @@ export function createAccountingProvider(input: ProviderInput): Provider {
       return refused(said) ? said : { known: true, day: said.organisation.closedUntil };
     },
 
-    find: ({ company, kind, numbers }) => find(client, company, kind, numbers),
+    find: ({ company, kind, numbers, afterPut }) => find(client, company, kind, numbers, afterPut === true),
     put: (asked) => put(client, asked),
     read: ({ company, documents }) => read(client, company, documents),
     marked: ({ company, mark, since }) => marked(client, company, mark, since),

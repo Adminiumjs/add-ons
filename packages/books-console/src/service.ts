@@ -121,7 +121,7 @@ export const XERO_GUIDE: BooksGuide = {
     ['xeroWrongOne', 'xeroWrongOneText'],
     ['xeroDenied', 'xeroDeniedText'],
   ],
-  walked: null,
+  walked: '2026-12-28',
 };
 
 /** Intuit's own pages, as its help described them on 27 December 2026. */

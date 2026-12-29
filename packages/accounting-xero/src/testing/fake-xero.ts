@@ -8,7 +8,7 @@
  */
 import { createHash } from 'node:crypto';
 
-import { FakeBooks, Turned, filtered } from './fake-books.ts';
+import { FakeBooks, Turned, accountIdOf, filtered } from './fake-books.ts';
 
 export interface FakeAccount {
   Code?: string;
@@ -62,6 +62,9 @@ export const DEMO: FakeOrganisation = { tenantId: 'c3d5e782-2153-4cda-bdb4-cec79
 export const REAL: FakeOrganisation = { tenantId: '70784a63-d24b-46a9-a4db-0e70a274b056', tenantType: 'ORGANISATION', Name: 'Harbour Studio Ltd', CountryCode: 'GB', BaseCurrency: 'GBP', Version: 'UK', IsDemoCompany: false, ShortCode: '!9kPq1', PeriodLockDate: dateOf('2026-03-31'), ...british() };
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...headers } });
+/** The page of the firewall before Xero, for a text that looks like an attack. */
+const DENIED = '<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1></BODY></HTML>';
+const stopped = (request: FakeRequest): boolean => /<script|\.\.\/|drop table|' or '[^']*'='/i.test(`${decodeURIComponent(request.url.search)}${request.body}`);
 const forbidden = (): Response => json(403, { Type: null, Title: 'Forbidden', Status: 403, Detail: 'AuthenticationUnsuccessful', Instance: 'c0d9c2b1-0f5c-4a0e-8f0a-2b1f3f4b1c11', Extensions: {} });
 const inBase64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString('base64url');
 
@@ -108,7 +111,7 @@ export function createFakeXero(options: { organisations?: FakeOrganisation[]; pa
     const key = request.headers.get('idempotency-key');
     if (key === null) return make();
     const before = answers.get(key);
-    if (before !== undefined) return before.body === request.body ? new Response(before.answer, { status: before.status, headers: { 'content-type': 'application/json' } }) : invalid('The idempotency key was used with another request');
+    if (before !== undefined) return before.body === request.body ? new Response(before.answer, { status: before.status, headers: { 'content-type': 'application/json' } }) : json(400, { Type: null, Title: 'BadRequest', Status: 400, Detail: `Idempotency Key: ${key} is used with a different request.`, Instance: 'c0d9c2b1-0f5c-4a0e-8f0a-2b1f3f4b1c11', Extensions: {} });
     const response = make();
     return response.clone().text().then((answer) => { answers.set(key, { body: request.body, status: response.status, answer }); return response; });
   }
@@ -145,7 +148,16 @@ export function createFakeXero(options: { organisations?: FakeOrganisation[]; pa
     const query = request.url.searchParams;
     const among = (key: string, field: (row: Record<string, unknown>) => unknown) => { const asked = query.get(key)?.split(','); return (row: Record<string, unknown>) => asked === undefined || asked.includes(String(field(row))); };
     const since = request.headers.get('if-modified-since');
-    const rows = filtered(list.rows, query.get('where'))
+    // An address that is too long is one Xero does not know.
+    if (request.url.href.length > 2_048) return new Response('The resource you\'re looking for cannot be found', { status: 404 });
+    let some: Record<string, unknown>[];
+    try {
+      some = filtered(list.rows, query.get('where'));
+    } catch (error) {
+      if (error instanceof Turned) return json(400, { ErrorNumber: 16, Type: 'QueryParseException', Message: error.message });
+      throw error;
+    }
+    const rows = some
       .filter(among('IDs', (row) => row[list.ids[0]!]))
       .filter(among('InvoiceNumbers', (row) => row['InvoiceNumber']))
       .filter(among('ContactIDs', (row) => (row['Contact'] as Record<string, unknown>)['ContactID']))
@@ -194,7 +206,7 @@ export function createFakeXero(options: { organisations?: FakeOrganisation[]; pa
     const { accounts, taxRates, tenantId, tenantType: _type, ...organisation } = mine;
     const rest = request.url.pathname.replace('/api.xro/2.0/', '');
     if (rest === 'Organisation') return json(200, { Id: '1', Status: 'OK', Organisations: [{ ...organisation, OrganisationID: tenantId, OrganisationStatus: 'ACTIVE' }] });
-    if (rest === 'Accounts') return json(200, { Accounts: accounts.map((one, at) => ({ AccountID: `ebd06280-af70-4bed-97c6-7451a454ad${String(10 + at)}`, Status: 'ACTIVE', EnablePaymentsToAccount: false, ...one })) });
+    if (rest === 'Accounts') return json(200, { Accounts: accounts.map((one) => ({ AccountID: accountIdOf(mine, one), Status: 'ACTIVE', EnablePaymentsToAccount: false, ...one })) });
     if (rest === 'TaxRates') return json(200, { TaxRates: taxRates });
     return papers(request, books(tenantId), rest) ?? new Response('The resource you\'re looking for cannot be found', { status: 404 });
   }
@@ -210,6 +222,7 @@ export function createFakeXero(options: { organisations?: FakeOrganisation[]; pa
       requests.push(request);
       const at = failures.findIndex((one) => one.match(request));
       if (at >= 0) return failures.splice(at, 1)[0]!.answer();
+      if (request.url.host === 'api.xero.com' && stopped(request)) return new Response(DENIED, { status: 403, headers: { 'content-type': 'text/html' } });
       return request.url.host === 'identity.xero.com' ? identity(request) : request.url.host === 'api.xero.com' ? api(request) : new Response(null, { status: 404 });
     },
   };

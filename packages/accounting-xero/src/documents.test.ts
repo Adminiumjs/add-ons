@@ -40,6 +40,35 @@ describe('an invoice', () => {
     const said = await books.find({ company, kind: 'invoice', numbers });
     expect('found' in said && said.found.map((one) => one.number).sort()).toEqual(numbers);
   });
+  it('is looked for by how its number begins, where the firewall before Xero stops the whole one', async () => {
+    const { books, put, there } = made();
+    const odd = "INV-1' or '1'='1";
+    for (const number of ['INV-1', 'INV-2,3']) await saved(put(invoice(number)));
+    // The number itself does not get through either, and that is no missing permission.
+    expect(await put(invoice(odd))).toEqual({ accountingError: 'REFUSED' });
+    expect(await books.find({ company, kind: 'invoice', numbers: [odd] })).toEqual({ found: [] });
+    expect(await books.find({ company, kind: 'invoice', numbers: [odd, 'INV-1'] })).toMatchObject({ found: [{ number: 'INV-1' }] });
+    expect(await books.find({ company, kind: 'invoice', numbers: [`${odd},2`, 'INV-2,3'] })).toMatchObject({ found: [{ number: 'INV-2,3' }] });
+    there.invoices[0]!['InvoiceNumber'] = odd;
+    expect(await books.find({ company, kind: 'invoice', numbers: [odd] })).toMatchObject({ found: [{ number: odd }] });
+    for (const kind of ['credit', 'payment', 'refund'] as const) expect(await books.find({ company, kind, numbers: [odd] })).toEqual({ found: [] });
+    expect(await books.find({ company, kind: 'invoice', numbers: ["' or '1'='1"] })).toEqual({ accountingError: 'UNAVAILABLE' });
+  });
+  it('with a text the firewall before Xero stops waits for a person; where nothing gets through, it is tried again', async () => {
+    const { xero, put, there } = made();
+    expect(await put(invoice('1', { party: { ...maya, name: '<script>alert(1)</script>' } }))).toEqual({ accountingError: 'REFUSED' });
+    expect(await put(invoice('2', { lines: [{ text: '../../etc', account: '200', taxCode: 'OUTPUT2', net: 10_001, tax: 2_001 }] }))).toEqual({ accountingError: 'REFUSED' });
+    const denied = () => new Response('<HTML></HTML>', { status: 403 });
+    xero.failNext((one) => one.method === 'PUT' && one.url.pathname.endsWith('/Invoices'), denied);
+    xero.failNext((one) => one.url.pathname.endsWith('/Organisation') && xero.requests.some((other) => other.method === 'PUT' && other.body.includes('"3"')), denied);
+    expect(await put(invoice('3'))).toEqual({ accountingError: 'UNAVAILABLE' });
+    expect(there.invoices).toEqual([]);
+  });
+  it('whose key was used for something else is looked for first', async () => {
+    const { put } = made();
+    await saved(put(invoice('1'), { repeatKey: 'one' }));
+    expect(await put(invoice('2'), { repeatKey: 'one' })).toEqual({ accountingError: 'UNAVAILABLE' });
+  });
   it('is not sent under a number Xero does not take', async () => {
     const { xero, books, put } = made();
     for (const number of ['Ä-1', 'A"1', 'A\\1', ' A']) expect(await put(invoice(number))).toEqual({ accountingError: 'REFUSED' });
@@ -98,6 +127,13 @@ describe('a day', () => {
     const back = { lines: [{ text: 'Sales', account: '200', taxCode: 'OUTPUT2', net: -1_000, tax: -200 }], money: [{ account: '611', amount: -1_200 }], net: -1_000, tax: -200, total: -1_200 };
     expect(await saved(put(day('D-1', back)))).toMatchObject({ total: -1_200, tax: -200 });
   });
+  it('that somebody voided there is found as void, and its number stays used', async () => {
+    const { books, put, there } = made();
+    const { id } = await saved(put(day('D-1')));
+    there.end(id, 'VOIDED');
+    expect(await books.find({ company, kind: 'takings', numbers: ['D-1'] })).toMatchObject({ found: [{ id, total: 12_002, state: 'void' }] });
+    expect(await put(day('D-1'), { repeatKey: 'again' })).toEqual({ accountingError: 'NUMBER_TAKEN' });
+  });
   it('whose number somebody used by hand is not written, and theirs stays', async () => {
     const { books, put, there } = made();
     there.typed({ number: 'D-1', day: '2026-12-15', total: 500 });
@@ -117,10 +153,10 @@ describe('credit and money back', () => {
     expect(there.notes).toMatchObject([{ Reference: 'ABCDC10000 credit 1', RemainingCredit: 0 }]);
     expect(there.invoices).toMatchObject([{ Status: 'PAID', AmountDue: 0 }]);
   });
-  it('is saved even where setting it against the invoice did not work', async () => {
+  it('is saved even where Xero does not want it set against the invoice', async () => {
     const { xero, put, there } = made();
     const on = await saved(put(invoice('1')));
-    xero.failNext(about('/Allocations'), () => new Response('', { status: 503 }));
+    xero.failNext(about('/Allocations'), () => Response.json({ Message: 'No' }, { status: 400 }));
     expect(await saved(put(credit('C1', on.id)))).toMatchObject({ number: 'C1' });
     expect(there.notes).toMatchObject([{ RemainingCredit: 120.02 }]);
   });

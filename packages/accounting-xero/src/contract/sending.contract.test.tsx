@@ -39,7 +39,8 @@ describe.each(ENGINES)('sending to Xero on %s', (engine: Engine) => {
     const { accounts, taxCodes } = ok(await world.owner.send<BooksLists>('GET', `/api/v1/books/company/${id}/lists`));
     expect(accounts.map((one) => one.code)).not.toContain('090');
     const code = (rateBp: number | null) => taxCodes.find((one) => one.active && one.rateBp === (rateBp ?? 2000))!.id;
-    ok(await world.owner.send('PUT', `/api/v1/books/company/${id}/lines`, { lines: lines.map((one) => ({ line: one.line, account: one.group === 'money' ? (one.line === 'card' ? '612' : '611') : one.group === 'debts' ? '810' : '200', taxCode: one.taxed ? code(one.rateBp) : null })) }));
+    const account = (of: string) => accounts.find((one) => one.code === of)!.id;
+    ok(await world.owner.send('PUT', `/api/v1/books/company/${id}/lines`, { lines: lines.map((one) => ({ line: one.line, account: account(one.group === 'money' ? (one.line === 'card' ? '612' : '611') : one.group === 'debts' ? '810' : '200'), taxCode: one.taxed ? code(one.rateBp) : null })) }));
   };
   let bill: number;
   let paid: number;

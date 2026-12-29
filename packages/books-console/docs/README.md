@@ -14,9 +14,10 @@ You find it in the menu under **Accounting**.
 
 1. Press **Choose your books** and pick yours. Only one can be open at a time.
 2. Xero and QuickBooks: press **Open the guide**. You make an app of your own
-   there and paste two texts here. Nobody has walked these steps with a real
-   account yet, and the page says so. If a page there looks different, follow
-   what it says. They also need an Adminium with an address on the internet.
+   there and paste two texts here. The steps at Xero have been tried with a real
+   account, those at QuickBooks not yet, and the page says so. If a page there
+   looks different, follow what it says. They also need an Adminium with an
+   address on the internet.
    DATEV needs neither; it asks for what your tax adviser tells you: two numbers
    and a few things about your accounts. The questions are there to copy.
 3. Check that the company is the right one and type its name, or its number.

@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CHOICES, DocumentsPage, FilesPage, MatchingPage, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
+import { CHOICES, DocumentsPage, FilesPage, MatchingPage, QUICKBOOKS_GUIDE, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
 import { DoorsContext, type Doors, type Entry } from '../doors.ts';
 import { Sides } from '../parts/sides.tsx';
 import { sampleBooks, type Sample, type SampleOptions } from '../sample/books.ts';
 import { Refused, resetWorld, world } from '../testing/host.tsx';
 
 const XERO: BooksService = { key: 'accounting-xero', name: 'Xero', kind: 'service', guide: XERO_GUIDE, home: 'https://go.xero.com', before: { title: 'xeroLimit', text: 'xeroLimitText' } };
+const QUICKBOOKS: BooksService = { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', guide: QUICKBOOKS_GUIDE };
 const DATEV: BooksService = { key: 'accounting-datev', name: 'DATEV', kind: 'file' };
 const PAGES = { start: StartPage, documents: DocumentsPage, matching: MatchingPage, switches: SwitchesPage, files: FilesPage } as const;
 const NOW = new Date(2027, 5, 16, 9, 30).getTime();
@@ -186,10 +187,10 @@ describe('connecting', () => {
     expect(xero.getByRole<HTMLButtonElement>('button').disabled).toBe(true);
     expect(button('Choose the file').disabled).toBe(false);
   });
-  it('the guide says that nobody has walked it, takes the pair, and then signs in', async () => {
+  it('the guide takes the pair, and then signs in', async () => {
     const sample = open('start', ['guide'], { at: 'new' });
-    await screen.findByText('These steps have not been tried at Xero yet');
-    expect(text()).toContain('https://office.example.com/x/connect/back');
+    await waitFor(() => expect(text()).toContain('https://office.example.com/x/connect/back'));
+    expect(text()).not.toContain('These steps have not been tried');
     fireEvent.change(screen.getByLabelText('Client ID'), { target: { value: ' an-id ' } });
     fireEvent.change(screen.getByLabelText('Client secret'), { target: { value: 'short' } });
     press('Check');
@@ -199,6 +200,13 @@ describe('connecting', () => {
     await waitFor(() => expect(button('Sign in to Xero')).toBeTruthy());
     press('Sign in to Xero');
     await waitFor(() => expect(wished(sample)).toEqual(['save-app', 'save-app', 'sign-in']));
+  });
+  it('the guide of a service where nobody has walked it says so', async () => {
+    world.key = QUICKBOOKS.key;
+    world.splat = `${QUICKBOOKS.key}-start/guide`;
+    const Start = PAGES.start;
+    render(<DoorsContext.Provider value={sampleBooks({ at: 'new' })}><Start service={QUICKBOOKS} /></DoorsContext.Provider>);
+    await screen.findByText('These steps have not been tried at QuickBooks Online yet');
   });
   it('the guide says it could not ask, and what may go wrong at Xero itself', async () => {
     open('start', ['guide'], { at: 'new' }, { saveApp: () => Promise.resolve({ known: null }) });
@@ -459,6 +467,23 @@ describe('documents', () => {
     const sample = open('documents', ['compare']);
     fireEvent.click(await screen.findByRole('button', { name: 'This was a real sale: 1020' }));
     await waitFor(() => expect(wished(sample)).toEqual(['real-sale']));
+  });
+  it('one whose customer was removed goes to the collective contact, where the server says it can', async () => {
+    const books = sampleBooks();
+    const one = (await books.entries('books', 'needs-you')).entries[0]!;
+    const view = await books.entry(one.id);
+    for (const [kind, name] of [['invoice', 'Send it to the collective contact'], ['credit', 'Send it without their name']] as const) {
+      const now = { ok: false, why: 'stuck', seen: null, about: null, code: 'does-not-add-up', part: 'check', ref: 'customer-removed', rows: [], say: 'The customer was removed.' };
+      const there = { ...view, entry: { ...view.entry, kind, there: false, unknown: false, code: 'does-not-add-up' }, now } as unknown as typeof view;
+      const sample = open('documents', ['entry', one.id], {}, { entry: () => Promise.resolve({ ...there, collective: true as const }) });
+      fireEvent.click(await screen.findByRole('button', { name }));
+      await waitFor(() => expect(wished(sample)).toEqual(['collective-contact']));
+      cleanup();
+      open('documents', ['entry', one.id], {}, { entry: () => Promise.resolve(there) });
+      await screen.findByText('The customer was removed.');
+      expect(screen.queryByRole('button', { name })).toBeNull();
+      cleanup();
+    }
   });
   it('lines without a day stand beside the months', async () => {
     const sample = open('documents', ['compare', 'undated']);
@@ -828,8 +853,9 @@ describe('what takes its time, or cannot be shown', () => {
     await act(async () => { await sure.hasOffers(); });
     expect(text()).not.toContain(said);
     cleanup();
-    open('switches', [], {}, { ...withCompany({}, { cardsNotSent: [{ place: 'offers', say: 'Cards sold in Offers are not sent: 3 this month, EUR 150.00' }] }), hasOffers: async () => true });
+    open('switches', [], {}, { ...withCompany({}, { cardsNotSent: [{ place: 'offers', from: '2026-11-01', to: '2026-11-30', say: 'Cards sold in Offers are not sent: 1 in November' }, { place: 'offers', from: '2026-12-01', to: '2026-12-31', say: 'Cards sold in Offers are not sent: 3 this month, EUR 150.00' }] }), hasOffers: async () => true });
     await screen.findByText('Cards sold in Offers are not sent: 3 this month, EUR 150.00');
+    await screen.findByText('Cards sold in Offers are not sent: 1 in November');
     expect(text()).not.toContain(said);
   });
   it('a hold without words here is said in the server’s', async () => {

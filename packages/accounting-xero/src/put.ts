@@ -8,12 +8,14 @@
  *   a payment     a payment on its invoice
  *   money back    paid out of the credit note where one is left over; else the
  *                 customer owes it again: a sales invoice whose one line is the
- *                 account the money left
+ *                 account the money left, and what is left of its credit notes
+ *                 pays it off
  */
 import { minorOf, written } from './amounts.ts';
 import { keyFrom, turned, type Client } from './client.ts';
 import type { Answer, BooksDocument, Held, PutInput } from './contract.ts';
 import { heldCredit, heldInvoice, heldPayment, inside } from './held.ts';
+import { creditFor, hasCredit, settle, stillOwed } from './settle.ts';
 import { contactFor } from './people.ts';
 import { RECEIVED, paymentReferenceOf, referenceOf, saidBy, wayOf } from './reference.ts';
 import { refuse, refused } from './refusal.ts';
@@ -25,6 +27,9 @@ export const goesAsNumber = (number: string): boolean => /^[\x20-\x7e]+$/.test(n
 /** What stands for "no tax" on a line. */
 const noTaxIn = (version: string | null): string => (version === 'AU' ? 'BASEXCLUDED' : 'NONE');
 
+/** By its own id, which stays when its code goes to another account. A code is taken as well. */
+const accountOf = (account: string, code: 'AccountCode' | 'Code'): Json => ({ [isGuid(account) ? 'AccountID' : code]: account });
+
 interface Row {
   text: string;
   account: string;
@@ -32,13 +37,20 @@ interface Row {
   net: number;
   tax: number;
 }
+/**
+ * Xero takes a line's tax only between nothing and the line's own amount. A
+ * day added up ticket by ticket can have other ones: a penny of tax on a net
+ * of zero, or a little tax to pay where more came back than was sold. Such a
+ * line goes as two, with the same sums, account and rate.
+ */
+const within = (one: Row): Row[] => (one.tax === 0 || (Math.sign(one.tax) === Math.sign(one.net) && Math.abs(one.tax) <= Math.abs(one.net)) ? [one] : [{ ...one, net: one.tax }, { ...one, net: one.net - one.tax, tax: 0 }]);
 /** Null: an amount Xero cannot hold. */
 function linesOf(rows: readonly Row[], decimals: number): Json[] | null {
   const out: Json[] = [];
-  for (const one of rows) {
+  for (const one of rows.flatMap(within)) {
     const [net, tax] = [written(one.net, decimals), written(one.tax, decimals)];
     if (net === null || tax === null) return null;
-    out.push({ Description: one.text, Quantity: 1, UnitAmount: net, LineAmount: net, AccountCode: one.account, TaxType: one.taxCode, TaxAmount: tax });
+    out.push({ Description: one.text, Quantity: 1, UnitAmount: net, LineAmount: net, ...accountOf(one.account, 'AccountCode'), TaxType: one.taxCode, TaxAmount: tax });
   }
   return out;
 }
@@ -55,28 +67,32 @@ export async function put(client: Client, { company, mark, repeatKey, document }
   const saved = (held: Held | null): Answer<{ saved: Held }> => (held === null ? refuse('UNAVAILABLE') : { saved: held });
 
   const sold = (text: (one: BooksDocument['lines'][number]) => string): Row[] => document.lines.map((one) => ({ text: text(one), account: one.account, taxCode: one.taxCode ?? noTax, net: one.net, tax: one.tax }));
-  async function invoice(contact: string, reference: string, rows: readonly Row[]): Promise<Answer<{ saved: Held }>> {
+  async function made(contact: string, reference: string, rows: readonly Row[]): Promise<Answer<{ row: Json }>> {
     const LineItems = linesOf(rows, decimals);
     if (LineItems === null) return refuse('REFUSED');
     const DueDate = document.due !== null && document.due > day ? document.due : day;
-    const made = await client.create('Invoices', 'Invoices', company, { Type: 'ACCREC', Status: 'AUTHORISED', InvoiceNumber: number, Reference: reference, Contact: { ContactID: contact }, Date: day, DueDate, CurrencyCode: document.currency, LineAmountTypes: 'Exclusive', LineItems }, key);
-    return turned(made) ? why(client, company, document, made.sentences) : refused(made) ? made : saved(heldInvoice(made.row));
+    const said = await client.create('Invoices', 'Invoices', company, { Type: 'ACCREC', Status: 'AUTHORISED', InvoiceNumber: number, Reference: reference, Contact: { ContactID: contact }, Date: day, DueDate, CurrencyCode: document.currency, LineAmountTypes: 'Exclusive', LineItems }, key);
+    return turned(said) ? why(client, company, document, said.sentences) : said;
+  }
+  async function invoice(contact: string, reference: string, rows: readonly Row[]): Promise<Answer<{ saved: Held }>> {
+    const said = await made(contact, reference, rows);
+    return refused(said) ? said : saved(heldInvoice(said.row));
   }
   async function pay(on: Json): Promise<Answer<{ saved: Held }>> {
     const [money, ...others] = document.money;
     const Amount = written(document.total, decimals);
     if (money === undefined || others.length > 0 || Amount === null) return refuse('REFUSED');
-    const made = await client.create('Payments', 'Payments', company, { ...on, Account: { Code: money.account }, Date: day, Amount, Reference: paymentReferenceOf(number, mark) }, key);
+    const made = await client.create('Payments', 'Payments', company, { ...on, Account: accountOf(money.account, 'Code'), Date: day, Amount, Reference: paymentReferenceOf(number, mark) }, key);
     return turned(made) ? why(client, company, document, made.sentences) : refused(made) ? made : saved(heldPayment(made.row, base ?? document.currency));
   }
 
   switch (document.kind) {
     case 'invoice': {
-      const contact = await contactFor(client, company, document.party);
+      const contact = await contactFor(client, company, document.party, key);
       return refused(contact) ? contact : invoice(contact.contact, referenceOf(mark, 'invoice'), sold((one) => one.text));
     }
     case 'takings': {
-      const contact = await contactFor(client, company, null);
+      const contact = await contactFor(client, company, null, key);
       if (refused(contact)) return contact;
       // A line that was sold may not begin like one that says how it was paid.
       const said = (text: string) => (text.startsWith(RECEIVED.trim()) ? `· ${text}` : text);
@@ -85,16 +101,16 @@ export async function put(client: Client, { company, mark, repeatKey, document }
     case 'payment':
       return isGuid(document.on) ? pay({ Invoice: { InvoiceID: document.on } }) : refuse('TARGET_MISSING');
     case 'credit': {
-      let [contact, about, due]: [string | null, string, number] = [null, '', 0];
+      let [contact, about, first]: [string | null, string, Json | null] = [null, '', null];
       if (document.on !== null) {
         const target = isGuid(document.on) ? await client.one('Invoices', company, document.on) : { row: null };
         if (refused(target)) return target;
         const id = target.row === null ? null : inside(target.row, 'Contact')['ContactID'];
         if (target.row === null || !isGuid(id) || ['VOIDED', 'DELETED'].includes(String(target.row['Status']))) return refuse('TARGET_MISSING');
-        [contact, about, due] = [id, textOf(target.row['InvoiceNumber']) ?? '', minorOf(target.row['AmountDue'], decimals) ?? 0];
+        [contact, about, first] = [id, textOf(target.row['InvoiceNumber']) ?? '', target.row];
       }
       if (contact === null) {
-        const made = await contactFor(client, company, document.party);
+        const made = await contactFor(client, company, document.party, key);
         if (refused(made)) return made;
         contact = made.contact;
       }
@@ -103,10 +119,12 @@ export async function put(client: Client, { company, mark, repeatKey, document }
       const made = await client.create('CreditNotes', 'CreditNotes', company, { Type: 'ACCRECCREDIT', Status: 'AUTHORISED', CreditNoteNumber: number, Reference: referenceOf(mark, 'credit', about), Contact: { ContactID: contact }, Date: day, CurrencyCode: document.currency, LineAmountTypes: 'Exclusive', LineItems }, key);
       if (turned(made)) return why(client, company, document, made.sentences);
       if (refused(made)) return made;
-      const held = heldCredit(made.row);
-      // It is saved, whatever becomes of this: what is not set against anything stays the customer's credit.
-      if (held !== null && document.on !== null) await settle(client, company, { credit: held.id, amount: held.total, decimals, invoice: document.on, about, due, contact, key });
-      return saved(held);
+      if (first !== null) {
+        const paidOff = await settle(client, company, [made.row], [first], decimals, () => stillOwed(client, company, contact!, about));
+        // It is there and pays for nothing yet: the look that follows such an answer finds it, and goes on with it.
+        if (refused(paidOff)) return refuse('UNAVAILABLE');
+      }
+      return saved(heldCredit(made.row));
     }
     case 'refund': {
       const [money, ...others] = document.money;
@@ -114,35 +132,17 @@ export async function put(client: Client, { company, mark, repeatKey, document }
       const from = await belongs(client, company, document);
       if (refused(from)) return from;
       if (from.credit !== null) return pay({ CreditNote: { CreditNoteID: from.credit } });
-      return invoice(from.contact, referenceOf(mark, 'refund', from.about), [{ text: `Money back${from.about === '' ? '' : ` for ${from.about}`}`, account: money.account, taxCode: noTax, net: document.total, tax: 0 }]);
+      const owed = await made(from.contact, referenceOf(mark, 'refund', from.about), [{ text: `Money back${from.about === '' ? '' : ` for ${from.about}`}`, account: money.account, taxCode: noTax, net: document.total, tax: 0 }]);
+      if (refused(owed)) return owed;
+      // No single credit note had enough for it, but they pay off what they can.
+      if (from.notes.length > 0 && refused(await settle(client, company, from.notes, [owed.row], decimals))) return refuse('UNAVAILABLE');
+      return saved(heldInvoice(owed.row));
     }
-  }
-}
-
-/** A credit note pays off its invoice; where that is paid, the money that was given back for it and is owed again. */
-async function settle(client: Client, company: string, of: { credit: string; amount: number; decimals: number; invoice: string; about: string; due: number; contact: string; key: string }): Promise<void> {
-  const targets = [{ id: of.invoice, due: of.due }];
-  if (of.due <= 0) {
-    const open = await client.all('Invoices', company, { ContactIDs: of.contact, Statuses: 'AUTHORISED' });
-    if (refused(open)) return;
-    for (const row of open.rows) {
-      const said = saidBy(textOf(row['Reference']));
-      if (said.sort === 'refund' && said.about === of.about && isGuid(row['InvoiceID'])) targets.push({ id: row['InvoiceID'], due: minorOf(row['AmountDue'], of.decimals) ?? 0 });
-    }
-  }
-  let left = of.amount;
-  for (const target of targets) {
-    const amount = Math.min(left, target.due);
-    const Amount = amount <= 0 ? null : written(amount, of.decimals);
-    if (Amount === null) continue;
-    const done = await client.create(`CreditNotes/${of.credit}/Allocations`, 'Allocations', company, { Amount, Invoice: { InvoiceID: target.id } }, await keyFrom(of.key, target.id));
-    if (turned(done) || refused(done)) return;
-    left -= amount;
   }
 }
 
 /** What money back belongs to: a payment, an invoice or a credit note. With the credit note it can be paid out of, if one has enough left. */
-async function belongs(client: Client, company: string, document: BooksDocument): Promise<Answer<{ contact: string; about: string; credit: string | null }>> {
+async function belongs(client: Client, company: string, document: BooksDocument): Promise<Answer<{ contact: string; about: string; credit: string | null; notes: Json[] }>> {
   const gone = refuse('TARGET_MISSING');
   if (!isGuid(document.on)) return gone;
   const enough = (row: Json) => row['Status'] === 'AUTHORISED' && row['CurrencyCode'] === document.currency && (minorOf(row['RemainingCredit'], document.decimals) ?? 0) >= document.total;
@@ -160,12 +160,12 @@ async function belongs(client: Client, company: string, document: BooksDocument)
     if (refused(note)) return note;
     const contact = note.row === null ? null : contactOf(note.row);
     if (note.row === null || contact === null || ['VOIDED', 'DELETED'].includes(String(note.row['Status']))) return gone;
-    return { contact, about: saidBy(textOf(note.row['Reference'])).about, credit: enough(note.row) ? on : null };
+    return { contact, about: saidBy(textOf(note.row['Reference'])).about, credit: enough(note.row) ? on : null, notes: [note.row].filter(hasCredit) };
   }
   const [contact, about] = [contactOf(invoice.row), textOf(invoice.row['InvoiceNumber']) ?? ''];
   if (contact === null || ['VOIDED', 'DELETED'].includes(String(invoice.row['Status']))) return gone;
-  const notes = await client.all('CreditNotes', company, { where: `Type=="ACCRECCREDIT" AND Contact.ContactID==guid("${contact}")` });
-  if (refused(notes)) return notes;
-  const note = notes.rows.find((row) => { const said = saidBy(textOf(row['Reference'])); return said.sort === 'credit' && said.about === about && enough(row); });
-  return { contact, about, credit: isGuid(note?.['CreditNoteID']) ? note['CreditNoteID'] : null };
+  const said = await creditFor(client, company, contact, about);
+  if (refused(said)) return said;
+  const note = said.rows.find(enough);
+  return { contact, about, credit: isGuid(note?.['CreditNoteID']) ? note['CreditNoteID'] : null, notes: said.rows };
 }

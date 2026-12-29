@@ -13,6 +13,8 @@ const live = (row: Json): boolean => (textOf(row['Status'], 20) ?? 'ACTIVE') ===
 
 export async function why(client: Client, tenant: string, document: BooksDocument, sentences: readonly string[]): Promise<Refused> {
   const meaning = meaningOf(sentences);
+  // The first try may have gone through: to be looked for, and Xero forgets a key after a quarter of an hour.
+  if (meaning === 'key') return refuse('UNAVAILABLE');
   if (meaning === 'number') return refuse('NUMBER_TAKEN');
   if (meaning === 'closed') return refuse('CLOSED');
   if (meaning === 'limit') return refuse('PLAN_LIMIT');
@@ -22,7 +24,7 @@ export async function why(client: Client, tenant: string, document: BooksDocumen
 
   const accounts = await client.list('Accounts', tenant);
   if (!refused(accounts)) {
-    const rows = new Map(accounts.rows.map((row) => [textOf(row['Code'], 10), row]));
+    const rows = new Map(accounts.rows.flatMap((row) => [[textOf(row['Code'], 10), row] as const, [textOf(row['AccountID']), row] as const]));
     const pays = document.kind === 'payment';
     for (const ref of [...document.lines, ...document.money].map((one) => one.account)) {
       const row = rows.get(ref);

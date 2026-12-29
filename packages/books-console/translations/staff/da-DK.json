@@ -516,7 +516,7 @@
   "xeroErrorPageText": "“Invalid redirect_uri”: adressen der er ikke bogstav for bogstav den anden fra trin 2. Enhver anden fejl: Client ID er ikke den rigtige.",
   "xeroHolding": "I Xero: Tilføj en konto af typen “Current Asset”, og sæt kryds ved “Enable payments to this account”. Læs så listen igen her.",
   "xeroLimit": "Se først på dit abonnement hos Xero",
-  "xeroLimitText": "Det mindste godkender kun 20 fakturaer om måneden. Hver dag i en app tæller som én.",
+  "xeroLimitText": "Det mindste godkender kun 20 fakturaer om måneden. Hver dag i en app tæller som én, og det gør penge givet tilbage uden kreditnota også.",
   "xeroNew": "Vælg “New app”, giv den dette navn, og svar sådan på spørgsmålene:",
   "xeroNotListed": "Din organisation er ikke på Xeros liste",
   "xeroNotListedText": "Din bruger der skal have rollen Standard, Adviser eller Administrator og ret til at forbinde apps.",
@@ -636,5 +636,7 @@
   "notAllEnteredText": "Disse beløb er ikke med i denne postering, sådan som du har valgt.",
   "lineCardsOther": "Gavekort rettet eller afsluttet",
   "takingsLater": "Den daglige omsætning er her ikke endnu",
-  "takingsLaterText": "Den følger med opdateringerne af dine apps, og dens tilladelse står så her. Skriv indtil da din omsætning ind i dit regnskab, som du gør nu."
+  "takingsLaterText": "Den følger med opdateringerne af dine apps, og dens tilladelse står så her. Skriv indtil da din omsætning ind i dit regnskab, som du gør nu.",
+  "toCollective": "Send det til samlekontakten",
+  "withoutName": "Send det uden navnet"
 }

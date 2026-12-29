@@ -46,6 +46,10 @@ describe('what a person may do with a document', () => {
   it('takes the order out of a day', () => expect(of(entry('needs-you'), stuck('order-paid', 1))).toEqual(['without', 'leave-out']));
   it('chooses an account first', () => expect(of(entry('needs-you'), stuck('no-match'))).toEqual(['match', 'leave-out']));
   it('sends nobody to choose one for a line that is entered by hand', () => expect(wishesOf({ entry: entry('needs-you'), now: stuck('no-match') } as Pick<EntryView, 'entry' | 'now'>, true)).toEqual(['by-hand', 'leave-out']));
+  it('sends one that names nobody to the contact all such share, where the server says it can', () => {
+    const nobody = { entry: entry('needs-you', { kind: 'invoice' }), now: stuck('does-not-add-up') } as Pick<EntryView, 'entry' | 'now'>;
+    expect([wishesOf({ ...nobody, collective: true }), wishesOf(nobody)]).toEqual([['collective-contact', 'leave-out'], ['leave-out']]);
+  });
   it('nothing with what is on its way or sent', () => expect([of(entry('putting'), null), of(entry('sent'), null)]).toEqual([[], []]));
   it('puts back what a person left out, and nothing that never goes', () => expect([of(entry('left-out', { reason: 'mine' }), null), of(entry('left-out'), null), of(entry('left-out', { code: 'test-payment' }), null)]).toEqual([['put-back'], [], ['real-sale']]));
   it('marks each state', () => expect([markOf(entry('sent')), markOf(entry('sent', { drift: 'void' })), markOf(entry('closed-month')), markOf(entry('unsure')), markOf(entry('looking')), markOf(entry('approved', { waitsFor: { id: 'b', kind: 'invoice', number: 'A-1' } }))]).toEqual(['sent', 'changed', 'needs', 'unsure', 'moving', 'invoice']));

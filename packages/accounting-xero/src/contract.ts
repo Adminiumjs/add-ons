@@ -106,7 +106,8 @@ export interface Provider {
   accounts(input: { company: string }): Promise<Answer<{ accounts: Account[] }>>;
   taxCodes(input: { company: string }): Promise<Answer<{ taxCodes: TaxCode[] }>>;
   closedUntil(input: { company: string }): Promise<Answer<{ known: boolean; day: string | null }>>;
-  find(input: { company: string; kind: DocumentKind; numbers: readonly string[] }): Promise<Answer<{ found: Held[] }>>;
+  /** `afterPut`: the sender asks, because an answer to its `put` was lost. Then what belongs to that `put` is finished; else a look writes nothing. From Adminium 0.4.24 on: an older one never says it, and would take half a credit note for a whole one. */
+  find(input: { company: string; kind: DocumentKind; numbers: readonly string[]; afterPut?: boolean }): Promise<Answer<{ found: Held[] }>>;
   put(input: PutInput): Promise<Answer<{ saved: Held }>>;
   read(input: { company: string; documents: readonly { kind: DocumentKind; id: string }[] }): Promise<Answer<{ documents: Held[] }>>;
   marked(input: { company: string; mark: string; since: string }): Promise<Answer<{ documents: Held[] }>>;

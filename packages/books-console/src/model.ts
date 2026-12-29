@@ -99,9 +99,9 @@ export function sidesOf(figures: Figures): { sales: { line: string; net: number;
 }
 
 /** What a person may do with an entry now. The server decides; this only leaves away what it would refuse. */
-export type Wish = 'send' | 'send-today' | 'without' | 'real-sale' | 'put-back' | 'same' | 'look-again' | 'leave-out' | 'by-hand' | 'match';
+export type Wish = 'send' | 'send-today' | 'without' | 'real-sale' | 'collective-contact' | 'put-back' | 'same' | 'look-again' | 'leave-out' | 'by-hand' | 'match';
 /** `hand`: a line in it never stands in a file, so matching it helps nobody. */
-export function wishesOf({ entry, now }: Pick<EntryView, 'entry' | 'now'>, hand = false): readonly Wish[] {
+export function wishesOf({ entry, now, collective }: Pick<EntryView, 'entry' | 'now' | 'collective'>, hand = false): readonly Wish[] {
   if (entry.state === 'left-out') return entry.code === 'test-payment' && entry.reason === null ? ['real-sale'] : entry.reason === null ? [] : ['put-back'];
   if (!['prepared', 'needs-you', 'closed-month'].includes(entry.state)) return [];
   const out: Wish[] = [];
@@ -112,6 +112,7 @@ export function wishesOf({ entry, now }: Pick<EntryView, 'entry' | 'now'>, hand 
   else if (now?.ok === true && now.never === null && !entry.there) out.push('send');
   else if (now?.ok === false && now.code === 'no-match') out.push(hand ? 'by-hand' : 'match');
   else if (now?.ok === false && entry.kind === 'takings' && now.rows.length > 0) out.push('without');
+  if (collective === true) out.push('collective-contact');
   if (!entry.unknown) out.push('leave-out');
   return out;
 }
