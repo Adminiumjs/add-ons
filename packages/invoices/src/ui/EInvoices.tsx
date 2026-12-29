@@ -154,17 +154,20 @@ export function EInvoices({ payload }: { payload: SettingsPanelPayload }) {
           <>
             {today === undefined ? <Note>{t('addon.invoices.einvoice.newer')}</Note> : null}
             {today !== undefined ? (
-              <Field label={t('addon.invoices.setting.einvoices_from')}>
-                <input
-                  type="date"
-                  style={inputStyle}
-                  min={today}
-                  value={first}
-                  onChange={(event) => {
-                    setChosen(event.target.value);
-                  }}
-                />
-              </Field>
+              // In a row of its own: a field grows along what holds it, which here runs down the page.
+              <div style={{ display: 'flex' }}>
+                <Field label={t('addon.invoices.setting.einvoices_from')}>
+                  <input
+                    type="date"
+                    style={inputStyle}
+                    min={today}
+                    value={first}
+                    onChange={(event) => {
+                      setChosen(event.target.value);
+                    }}
+                  />
+                </Field>
+              </div>
             ) : null}
             <Note>{t(past ? 'addon.invoices.problem.day' : 'addon.invoices.einvoice.stays')}</Note>
             <Button
