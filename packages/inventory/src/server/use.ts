@@ -15,7 +15,7 @@
 
 import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
-import { type Book, inputKey, inputText, type Point, type Row, textOf, yes } from './book.ts';
+import { type Book, inputKey, inputText, type Level, type Point, type Row, same, textOf, yes } from './book.ts';
 import { pick } from './batches.ts';
 import { max, min, QTY, read, shown, text } from './decimal.ts';
 import { quantityOf, type Usage, usagesOf } from './expand.ts';
@@ -23,8 +23,21 @@ import { pointOf } from './place.ts';
 import { movePair } from './transfer.ts';
 
 /** The kinds of movement a line may ask for that take stock, and the two that put it back. */
-const OUT_KINDS = ['sold', 'used', 'consumed', 'written_off'];
+export const OUT_KINDS = ['sold', 'used', 'consumed', 'written_off'];
 const IN_KINDS: Record<string, string> = { put_back: 'returned', made: 'made' };
+
+/** What is set aside at a stock point for the very job that takes: of goods anybody could pick, and by the level it names. */
+export interface Own {
+  beside: bigint;
+  from: Map<string, bigint>;
+}
+export const nothing = (): Own => ({ beside: 0n, from: new Map() });
+/** Adds a hold's amount. What it named from a stopped batch keeps no room beside the rest: those goods are nobody's to pick. */
+export function addOwn(book: Book, own: Own, point: Point, levelId: unknown, amount: bigint): void {
+  const level = levelId === null || levelId === undefined ? undefined : book.levelsOf(point).find((one) => same(one.row?.['id'], levelId));
+  if (level === undefined || !book.stopped(level)) own.beside += amount;
+  if (level !== undefined) own.from.set(level.key, (own.from.get(level.key) ?? 0n) + amount);
+}
 
 /** Whether a short promise is stopped: the item's own word, else the settings' for who is asking. */
 function stops(book: Book, item: Row): boolean {
@@ -67,7 +80,7 @@ export interface Ask {
  * move. `own`: how much of what is set aside at the point is set aside for
  * this very row, and so is its to take.
  */
-export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { promise, own }: { promise: boolean; own: bigint }): void {
+export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { promise, own }: { promise: boolean; own: Own }): void {
   if (usage.amount <= 0n) return;
   const item = usage.item;
   const point = pointOf(book, line, item, usage.place);
@@ -104,11 +117,20 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
     }
     book.note(line.line, 'to-check', nameOf(item));
   }
-  // What is set aside for somebody else. Inventory's own screens leave it be; work already done elsewhere goes through, and a person is told.
   const named = ask.batch === null ? null : book.levelRead(point, ask.batch);
-  const loose = book.beyondAside(point, own);
-  const beyond = loose === null || named === null ? loose : min(loose, max(0n, book.left(named) + own));
-  if (beyond !== null && usage.amount > beyond && ask.kind !== 'written_off') {
+  // A stopped batch, named by hand: only a write-off (and a move) takes of it, and no customer ever does. Work done elsewhere is done, and a person is told.
+  const stopped = named !== null && book.stopped(named) && ask.kind !== 'written_off';
+  if (stopped) {
+    if (ask.strict || book.input.origin === 'public') {
+      book.refuse(line.line, 'blocked', nameOf(item) === undefined ? {} : { item: nameOf(item) as string });
+      return;
+    }
+    book.note(line.line, 'blocked', nameOf(item));
+  }
+  // What is set aside for somebody else. Inventory's own screens leave it be; work already done elsewhere goes through, and a person is told.
+  const loose = book.beyondAside(point, own.beside);
+  const beyond = loose === null || named === null ? loose : min(loose, max(0n, book.left(named) + (own.from.get(named.key) ?? 0n)));
+  if (beyond !== null && usage.amount > beyond && ask.kind !== 'written_off' && !stopped) {
     if (ask.strict) {
       const name = nameOf(item);
       book.refuse(line.line, 'out-of-stock', { left: shown(beyond, decimalsOf(item)), ...(name === undefined ? {} : { item: name }) });
@@ -125,7 +147,11 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
   }
   if (promise) book.promise(point, usage.amount);
   for (const part of picked.takes) book.move(line.line, part.level, ask.kind, -part.amount, { reason: ask.reason as never, note: ask.note as never });
-  if (picked.shortfall > 0n) writeShort(book, line.line, point, ask.kind, picked.shortfall, ask);
+  if (picked.shortfall > 0n) {
+    writeShort(book, line.line, point, ask.kind, picked.shortfall, ask);
+    // Nothing left to pick, and stopped goods on the shelf: those may well be what went out.
+    if (named === null && book.levelsOf(point).some((level) => book.stopped(level) && book.left(level, true) > 0n)) book.note(line.line, 'blocked', nameOf(item));
+  }
 }
 
 /** One usage held: a reservation, judged against what the point can still give. */
@@ -163,21 +189,36 @@ export function reverseMoves(book: Book): void {
       note: null,
       reverses_id: row['id'] ?? null,
       pair_id: null,
+      ...book.paperBack(at, row),
     });
   }
 }
 
+/** What a round's movements did to the levels read, undone in this call's tallies too: whoever is served after sees it. */
+export function movedBack(book: Book, point: Point): bigint {
+  let change = 0n;
+  const levels = new Map<string, Level>(book.levelsOf(point).map((level) => [String(level.row?.['id']), level]));
+  for (const row of book.written('movements')) {
+    const level = levels.get(String(row['level_id']));
+    if (level === undefined) continue;
+    const qty = read(row['qty'], QTY) ?? 0n;
+    book.take(level, qty);
+    if (!book.stopped(level)) change -= qty;
+  }
+  return change;
+}
+
 /** The opposite of everything the round wrote: each movement given back, each hold let go, what was on order as it was. */
-export function reverse(book: Book): void {
+export function reverse(book: Book, holds = true): void {
   const at = book.first();
   reverseMoves(book);
-  for (const row of book.written('reservations')) {
+  if (holds) for (const row of book.written('reservations')) {
     if (row['state'] === 'held') book.update(at, 'reservations', row['id'] as never, { state: 'released' });
   }
   // What a round took off (or put on) what is on order is put back: the units are expected again.
   for (const row of book.written('on_order_moves')) {
     const qty = read(row['qty'], QTY) ?? 0n;
-    if (qty !== 0n) book.insert(at, 'on_order_moves', { stock_point_id: row['stock_point_id'] ?? null, qty: text(-qty, QTY), kind: 'reopened' });
+    if (qty !== 0n) book.orderAgain(at, row['stock_point_id'] ?? null, -qty);
   }
 }
 
@@ -214,7 +255,7 @@ export function use(book: Book, byItem: boolean): void {
     };
     for (const usage of usages) {
       if (phase === 'reserve') reserve(book, line, usage);
-      else take(book, line, usage, ask, { promise: origin === 'public' && held.length === 0, own: 0n });
+      else take(book, line, usage, ask, { promise: origin === 'public' && held.length === 0, own: nothing() });
     }
   }
 }

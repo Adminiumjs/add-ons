@@ -82,7 +82,7 @@ export function scopeWords(t: AddOnTranslate, scope: string, category: string): 
   }
 }
 
-export function CountsList({ t, startOpen }: { t: AddOnTranslate; startOpen: boolean }): ReactNode {
+export function CountsList({ t, startOpen, startPlace = '' }: { t: AddOnTranslate; startOpen: boolean; startPlace?: string }): ReactNode {
   const access = useAccess();
   const navigate = useNavigate();
   const locale = useLocaleTag();
@@ -134,18 +134,18 @@ export function CountsList({ t, startOpen }: { t: AddOnTranslate; startOpen: boo
       {page > 1 || counts.hasMore ? (
         <Pagination page={page} pageCount={counts.hasMore ? page + 1 : page} onPageChange={setPage} label={t('counts.pages', 'Pages of counts')} previousLabel={t('shared.previous', 'Previous')} nextLabel={t('shared.next', 'Next')} pageLabel={(n) => t('shared.pageN', 'Page {n}', { n })} />
       ) : null}
-      {mayStart ? <StartDialog t={t} open={starting} onClose={() => setStarting(false)} places={places.rows.filter((place) => place['active'] !== false && place['active'] !== 0)} categories={categories.rows} /> : null}
+      {mayStart ? <StartDialog t={t} startPlace={startPlace} open={starting} onClose={() => setStarting(false)} places={places.rows.filter((place) => place['active'] !== false && place['active'] !== 0)} categories={categories.rows} /> : null}
     </PageFrame>
   );
 }
 
-function StartDialog({ t, open, onClose, places, categories }: { t: AddOnTranslate; open: boolean; onClose: () => void; places: readonly DataRow[]; categories: readonly DataRow[] }): ReactNode {
+function StartDialog({ t, startPlace, open, onClose, places, categories }: { t: AddOnTranslate; startPlace: string; open: boolean; onClose: () => void; places: readonly DataRow[]; categories: readonly DataRow[] }): ReactNode {
   const read = useRead();
   const toasts = useAppToasts();
   const navigate = useNavigate();
   const counts = useTreeWrite('counts');
   const settings = useRecords('settings', { pageSize: 1, columns: ['default_place_id', 'count_stale_days'], enabled: open });
-  const [placeId, setPlaceId] = useState('');
+  const [placeId, setPlaceId] = useState(startPlace);
   const [scope, setScope] = useState<Scope>('all');
   const [categoryId, setCategoryId] = useState('');
   const [reading, setReading] = useState<number | null>(null);

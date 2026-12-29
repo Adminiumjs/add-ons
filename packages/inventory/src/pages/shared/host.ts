@@ -76,7 +76,7 @@ export const IconButton = part<IconButtonProps>(ui, 'IconButton');
  * with, and a closing tag of either would be the only place they occur.
  */
 export const Dialog = part<{ open: boolean; onOpenChange: (open: boolean) => void; size?: 'sm' | 'md' | 'lg' | 'xl'; children?: ReactNode }>(ui, 'Modal');
-export const DialogHeader = part<{ title: ReactNode; subtitle?: ReactNode; closeLabel: string; tone?: Tone }>(ui, 'ModalHeader');
+export const DialogHeader = part<{ title: ReactNode; subtitle?: ReactNode; closeLabel: string; tone?: Tone; icon?: ReactNode }>(ui, 'ModalHeader');
 export const DialogBody = part<{ children?: ReactNode }>(ui, 'ModalBody');
 export const DialogFooter = part<{ children?: ReactNode }>(ui, 'ModalFooter');
 
@@ -97,6 +97,7 @@ export interface SearchInputProps {
 }
 export const SearchInput = part<SearchInputProps>(ui, 'SearchInput');
 
+export const SegmentedControl = part<{ options: readonly { value: string; label: ReactNode; disabled?: boolean }[]; value: string; onValueChange: (value: string) => void; disabled?: boolean; 'aria-label'?: string }>(ui, 'SegmentedControl');
 export const EmptyState = part<{ title: ReactNode; body?: ReactNode; actions?: ReactNode; compact?: boolean; preset?: 'no-data' | 'all-caught-up' | 'no-matches' }>(ui, 'EmptyState');
 export const Tag = part<{ tone?: Tone; children?: ReactNode }>(ui, 'Tag');
 export const Spinner = part<{ label?: string; size?: 'sm' | 'md' | 'lg' }>(ui, 'Spinner');
@@ -124,6 +125,8 @@ export interface TableColumn {
   label: string;
   align?: 'start' | 'end';
   render?: (row: DataRow) => ReactNode;
+  /** Default true: a tap on the heading sorts the rows on show. */
+  sortable?: boolean;
 }
 export const DataTable = part<{ columns: readonly TableColumn[]; rows: readonly DataRow[] | undefined; rowKey?: string; onRowClick?: (row: DataRow) => void; loading?: boolean; empty?: ReactNode; cardsBelow?: number }>(data, 'DataTable');
 export const StatusPill = part<{ status: string; tone?: Tone; children?: ReactNode }>(data, 'StatusPill');
@@ -177,6 +180,7 @@ export interface NumberInputProps {
 }
 export const NumberInput = part<NumberInputProps>(data, 'NumberInput');
 
+export const Textarea = part<{ value: string; onChange: ChangeEventHandler<HTMLTextAreaElement>; rows?: number; maxLength?: number; disabled?: boolean; id?: string; 'aria-label'?: string }>(data, 'Textarea');
 export const DateInput = part<{ value: string; onChange: ChangeEventHandler<HTMLInputElement>; error?: boolean; disabled?: boolean; id?: string; 'aria-label'?: string; 'aria-describedby'?: string }>(data, 'DateInput');
 
 export interface SelectProps {

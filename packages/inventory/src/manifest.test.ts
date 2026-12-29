@@ -29,6 +29,7 @@ interface Table {
   ref: string;
   columns: Column[];
   unique?: string[][];
+  indexes?: string[][];
 }
 interface Scope {
   insert?: string[];
@@ -71,7 +72,7 @@ describe('the manifest', () => {
     // the typing is where a sale still waiting would be missed, and the one save that asks for it.
     const actions = Object.entries(manifest.addOn.ledgers[0]!.actions) as [string, { settledFirst?: boolean; unavailable?: unknown }][];
     expect(actions.filter(([, action]) => action.settledFirst === true).map(([name]) => name)).toEqual(['count-mark']);
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.17');
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.25');
   });
 
   it('says that a hold nobody could judge does not stand where the settings refuse one that is short', () => {
@@ -135,6 +136,13 @@ describe('the tables', () => {
     expect((tableOf('item_suppliers') as unknown as { capacity: unknown }).capacity).toEqual({ kind: 'parent', via: 'item_id', size: 1, countWhere: { column: 'rank', values: ['preferred'] } });
   });
 
+  it('find the rows that name a row of another table by an index: Adminium asks each such table whenever a row is made anywhere', () => {
+    for (const table of tables) {
+      if (ledgers.some((ledger) => ledger.receipts === table.ref) || !table.columns.some((column) => column.ref === 'source_table' && column.rules?.['tableRef'] === true)) continue;
+      expect([...(table.indexes ?? []), ...(table.unique ?? [])].map((columns) => columns.slice(0, 2).join(' ')), table.ref).toContain('source_table source_row');
+    }
+  });
+
   it('say which row of another table a link belongs to by a stored table name and a key', () => {
     const links = tableOf('links');
     expect(links.columns.find((column) => column.ref === 'source_table')?.rules).toEqual({ tableRef: true });
@@ -179,9 +187,9 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
           const inUse = read.where?.some((where) => where.column === 'in_use' && where.eq === 1) === true;
           expect(inUse || read.by.some((by) => by.column === 'batch_id' || by.column === 'place_id'), `${name}: ${read.as}`).toBe(true);
         }
-        // Batches too are read by their code, or the one nobody has named: never all an item has had.
+        // Batches too are read by their code, by the one row a stop names, or the one nobody has named: never all an item has had.
         for (const read of (action.reads as Read[]).filter((one) => one.table === 'batches')) {
-          expect(read.by.some((by) => by.column === 'code') || read.where?.some((where) => where.column === 'unassigned') === true, `${name}: ${read.as}`).toBe(true);
+          expect(read.by.some((by) => by.column === 'code') || read.where?.some((where) => where.column === 'unassigned') === true || (name === 'batch-state' && read.by.some((by) => by.column === 'id')), `${name}: ${read.as}`).toBe(true);
         }
       }
     }
@@ -191,9 +199,9 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
   it('stays inside the limits a ledger is held to, and no action writes outside it', () => {
     for (const ledger of ledgers) {
       expect(Object.keys(ledger.writes).length).toBeLessThanOrEqual(12);
-      expect(Object.keys(ledger.actions).length).toBeLessThanOrEqual(16);
+      expect(Object.keys(ledger.actions).length).toBeLessThanOrEqual(24);
       for (const [name, action] of Object.entries(ledger.actions)) {
-        expect(action.reads.length, name).toBeLessThanOrEqual(6);
+        expect(action.reads.length, name).toBeLessThanOrEqual(10);
         expect(action.writes, `${name} says what it writes`).toBeDefined();
         for (const ref of action.writes ?? []) expect(Object.keys(ledger.writes), `${name} → ${ref}`).toContain(ref);
       }
@@ -230,11 +238,11 @@ const moveOf = (ref: string, from: string, to: string): Move => {
 const postingsOf = (ref: string): Posting[] => ((tableOf(ref) as unknown as { postings?: Posting[] }).postings ?? []);
 
 describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the documents', () => {
-  it('make thirty tables in all, and a ledger of sixteen actions over twelve of them', () => {
-    expect(tables).toHaveLength(30);
+  it('make thirty-two tables in all, and a ledger of nineteen actions over twelve of them', () => {
+    expect(tables).toHaveLength(32);
     const [stock] = ledgers;
     expect(Object.keys(stock?.actions ?? {}).sort()).toEqual(
-      ['adopt', 'count', 'count-mark', 'hold', 'hold-item', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'serve-waiting', 'transfer', 'use', 'use-item'].sort(),
+      ['adopt', 'batch-state', 'count', 'count-mark', 'hold', 'hold-item', 'make', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'serve-waiting', 'take', 'transfer', 'use', 'use-item'].sort(),
     );
     expect(Object.keys(stock?.writes ?? {})).toHaveLength(12);
   });
@@ -243,15 +251,15 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
     const own = tables.flatMap((table) => postingsOf(table.ref).map((posting) => ({ table: table.ref, ...posting })));
     expect(own.map((posting) => `${posting.table}/${posting.id} → ${posting.into.action}`).sort()).toEqual(
       [
+        'batch_marks/mark → batch-state',
         'count_lines/count → count',
         'count_marks/mark → count-mark',
+        'makings/make → make',
         'po_lines/cancel → on-order-close',
         'po_lines/close → on-order-close',
         'po_lines/on-order → on-order',
         'receipt_lines/receive → receive',
         'receipt_lines/send-back → send-back',
-        'receipt_lines/serve → serve-waiting',
-        'receipt_lines/serve-gone → serve-waiting',
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',
         'reservations/serve → serve-waiting',

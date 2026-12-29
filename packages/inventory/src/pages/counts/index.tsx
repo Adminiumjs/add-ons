@@ -17,7 +17,7 @@ const t = wordsFor(SHARED, REFUSAL, COUNTS);
 export default function CountsPage(): ReactNode {
   const { _splat } = useParams({ strict: false });
   const id = (_splat ?? '').split('/').filter(Boolean)[1];
-  const start = useSearch({ strict: false })['start'];
+  const { start, place } = useSearch({ strict: false });
   if (id !== undefined) return <CountSheet key={id} t={t} countId={id} />;
-  return <CountsList t={t} startOpen={start === 1 || start === '1' || start === true} />;
+  return <CountsList t={t} startOpen={start === 1 || start === '1' || start === true} startPlace={['string', 'number'].includes(typeof place) ? String(place) : ''} />;
 }

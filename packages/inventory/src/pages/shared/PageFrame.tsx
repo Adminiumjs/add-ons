@@ -14,6 +14,8 @@ export interface PageFrameProps {
   title: string;
   subtitle?: string;
   backTo?: string;
+  /** Beside the title in the top bar: a state. */
+  beside?: ReactNode;
   /** Buttons for the dashboard's top bar. */
   actions?: ReactNode;
   loading?: boolean;
@@ -29,7 +31,7 @@ export interface PageFrameProps {
   children?: ReactNode;
 }
 
-export function PageFrame({ t, title, subtitle, backTo, actions, loading, refused, error, onRetry, status, width = 'page', testId, children }: PageFrameProps): ReactNode {
+export function PageFrame({ t, title, subtitle, backTo, beside, actions, loading, refused, error, onRetry, status, width = 'page', testId, children }: PageFrameProps): ReactNode {
   let body: ReactNode = children;
   if (refused === true) {
     body = <EmptyState title={t('shared.refused.title', 'You do not have permission to open this')} body={t('shared.refused.body', 'Ask a stock manager if you need it.')} />;
@@ -57,7 +59,7 @@ export function PageFrame({ t, title, subtitle, backTo, actions, loading, refuse
   }
   return (
     <PageSurface width={width} {...(testId === undefined ? {} : { testId })} className="leading-[normal]">
-      <PageActions title={title} documentTitle={title} {...(subtitle === undefined ? {} : { subtitle })} {...(backTo === undefined ? {} : { backTo })}>
+      <PageActions title={title} documentTitle={title} {...(subtitle === undefined ? {} : { subtitle })} {...(backTo === undefined ? {} : { backTo })} {...(beside === undefined ? {} : { titleAdornment: beside })}>
         {actions}
       </PageActions>
       <Stack gap="lg">{body}</Stack>

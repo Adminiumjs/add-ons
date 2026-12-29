@@ -302,6 +302,16 @@ export const STOCK_CASES: Case[] = [
     },
   },
   {
+    name: 'C16 · made here: how much to make, and nothing is ordered, a supplier or not',
+    input: reorderCall(806, { request: [request(806, 201, 21)], items: [I.tote], points: [{ ...totePoint, source: 'made' }], prefs: [totePref], drafts: [DRAFT], draft_lines: [] }),
+    expect: {
+      rows: [
+        { op: 'update', table: 'reorder_requests', line: '806', key: { id: 806 }, set: { status: 'to_make', qty: '20.000' } },
+        { op: 'update', table: 'stock_points', line: '806', key: { id: 201 }, set: { request_note: 'to_make', request_elsewhere: null, request_supplier: null } },
+      ],
+    },
+  },
+  {
     name: 'C16 · enough in the back room: say where, and order nothing',
     input: reorderCall(804, { request: [request(804, 201, 21)], items: [I.tote], points: [totePoint, toteBack], prefs: [totePref], drafts: [DRAFT], draft_lines: [] }),
     expect: {

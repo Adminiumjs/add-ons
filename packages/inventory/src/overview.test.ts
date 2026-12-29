@@ -89,8 +89,8 @@ describe('the Overview', () => {
     expect([sees('manager'), sees('clerk'), sees('viewer')]).toEqual([true, false, true]);
   });
 
-  it('has twelve cards that fit the grid and do not sit on one another', () => {
-    expect(cards.map((card) => card.i)).toEqual(['value', 'low', 'out', 'expiring', 'open-orders', 'to-reorder', 'running-low', 'by-place', 'expiring-soon', 'orders', 'movements', 'used']);
+  it('has thirteen cards that fit the grid and do not sit on one another', () => {
+    expect(cards.map((card) => card.i)).toEqual(['value', 'low', 'out', 'expiring', 'open-orders', 'to-reorder', 'to-make', 'running-low', 'by-place', 'expiring-soon', 'orders', 'movements', 'used']);
     for (const card of cards) expect(card.x + card.w, card.i).toBeLessThanOrEqual(12);
     for (const [n, a] of cards.entries()) {
       for (const b of cards.slice(n + 1)) {
@@ -145,6 +145,8 @@ describe('the Overview', () => {
       const href = card.config.href ?? card.config.viewAllHref;
       if (href === undefined) continue;
       const [path, query = ''] = href.split('?');
+      // What to make has a screen of its own.
+      if (path === '/add-ons/inventory/inventory-to-make') continue;
       const page = pages.find((one) => `/p/${one.ref}` === path) as (Page & { bindings?: { rows: string } }) | undefined;
       expect(page, `${card.i} · ${href}`).toBeDefined();
       for (const part of query.split('&').filter((one) => one !== '')) {
@@ -160,7 +162,9 @@ describe('the Overview', () => {
     expect(filtersOf('low')).toEqual([{ column: 'low', op: 'eq', value: 1 }]);
     // "Out" is said only of a point that has a level set: a place that simply holds none is not out.
     expect(filtersOf('out')).toEqual([{ column: 'low', op: 'eq', value: 1 }, { column: 'on_hand', op: 'lte', value: 0 }]);
-    expect(filtersOf('to-reorder')).toEqual([{ column: 'to_reorder', op: 'eq', value: 1 }]);
+    // What is made here is ordered from nobody: it has a card of its own. A point from before the question was bought.
+    expect(filtersOf('to-reorder')).toEqual([{ column: 'to_reorder', op: 'eq', value: 1 }, { or: [{ column: 'source', op: 'eq', value: 'bought' }, { column: 'source', op: 'is_null' }] }]);
+    expect(filtersOf('to-make')?.slice(0, 2)).toEqual([{ column: 'source', op: 'eq', value: 'made' }, { column: 'item_active', op: 'eq', value: true }]);
     expect(cards.find((card) => card.i === 'value')?.config.binding.aggregations).toEqual([{ fn: 'sum', column: 'value', alias: 'value' }]);
   });
 

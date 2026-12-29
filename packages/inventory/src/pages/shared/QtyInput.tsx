@@ -38,7 +38,9 @@ export function QtyInput({ value, onChange, decimals, packs, unit, error, disabl
       {...(disabled === undefined ? {} : { disabled })}
       {...(id === undefined ? {} : { id })}
       {...(onBlur === undefined ? {} : { onBlur })}
-      {...(labelled === true ? { label } : { 'aria-label': label })}
+      // Named both ways: with a unit beside it, the drawn label does not reach the field.
+      {...(labelled === true ? { label } : {})}
+      aria-label={label}
     />
   );
 }

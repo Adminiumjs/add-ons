@@ -317,6 +317,11 @@ export function buildSample(): Bundle {
 
   const POSTING_OF_SOURCE: Readonly<Record<string, string>> = { use: 'use', 'receipt-line': 'receive', 'transfer-line': 'move', 'count-line': 'count' };
   const receiptOf = (source: string) => postingOf.get(`${POSTING_OF_SOURCE[source.split(':')[0]!]!}|${source}`)!;
+  /** The paper a movement names: the row its posting was made for. */
+  const paperOf = (label: string) => {
+    const { source_table, source_row } = postings.find((posting) => posting['@label'] === label)!;
+    return { source_table, source_row };
+  };
   const outLabel = new Map<string, string>();
   const movements = real.map((move, n) => {
     const it = ITEM.get(move.sku)!;
@@ -335,6 +340,7 @@ export function buildSample(): Bundle {
       ...(move.of.doc === 'count' ? { reason_id: ref('reason:count-difference') } : {}),
       ...(move.of.doc === 'put-back' ? { note: PUT_BACK.note } : {}),
       receipt_id: ref(receiptOf(source)),
+      ...paperOf(receiptOf(source)),
       ...(pairOf === undefined ? {} : { pair_id: ref(pairOf) }),
       at: at(move.day, move.time),
     };

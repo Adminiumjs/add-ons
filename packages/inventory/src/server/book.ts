@@ -16,6 +16,9 @@ import type { PlannedRow, PostingInput, PostingLine, PostingNote, PostingOutput,
 
 import { COST, QTY, readOr0, text } from './decimal.ts';
 
+/** Why a line is refused, and what is only said of it: Adminium's words, with the one its published types do not know yet. */
+export type Reason = PostingReason | 'blocked';
+export type Note = PostingNote | 'blocked';
 export type Value = PostingScalar | null;
 export type Row = Record<string, Value>;
 /** The key of a row that was read, or the label of one this answer adds. */
@@ -25,6 +28,8 @@ export const same = (a: unknown, b: unknown): boolean => a !== null && a !== und
 export const blank = (value: unknown): boolean => value === null || value === undefined || value === '';
 /** A yes as each database hands one back. */
 export const yes = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true' || value === 't';
+/** Words as they are shown in lists and on a draft order: without control characters and line ends, and no blanks around them. */
+export const plainText = (value: unknown): string => (blank(value) || typeof value === 'object' ? '' : String(value).replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim());
 export const textOf = (value: unknown): string | null => (blank(value) ? null : String(value));
 
 /** A stock point: one item in one place. `row` is empty for one this answer adds. */
@@ -46,6 +51,10 @@ export interface Level {
   point: Point;
   unassigned: boolean;
   batch: string;
+  /** The date of a batch whose level this answer adds: one that was read carries its own. */
+  expires?: Value;
+  /** Whether a level this answer adds is one of a stopped batch. */
+  stopped?: boolean;
 }
 
 /** The columns through which a row read names a place. */
@@ -62,11 +71,17 @@ export class Book {
   /** What this call set aside at each point with no batch named, and what it left waiting there. */
   private readonly loose = new Map<string, bigint>();
   private readonly waiting = new Map<string, bigint>();
+  /** What this call put on order at each point, or took off. */
+  private readonly ordered = new Map<string, bigint>();
   private readonly points = new Map<string, Point>();
   private readonly levels = new Map<string, Level>();
   private readonly batches = new Map<string, Ref>();
+  /** The state each batch this answer adds starts in. */
+  private readonly begun = new Map<string, string | null>();
   /** The levels this answer adds, by the point they are of. */
   private readonly added = new Map<Point, Level[]>();
+  /** The levels this call stopped, or let go. */
+  private readonly stops = new Map<string, boolean>();
   private readonly updated = new Set<string>();
   private readonly noted = new Set<string>();
   /** The rows read, by the text of one of their columns: a call of forty kits looks at its levels hundreds of times. */
@@ -125,7 +140,38 @@ export class Book {
     return this.input.lines[0]?.line ?? '';
   }
 
-  insert(line: string, table: string, values: Record<string, Value | { '@row': string }>, label?: string): void {
+  /**
+   * The paper a movement was written for, so a batch says where it came from
+   * and where it went. Inventory's own papers are always named. Of an app a
+   * movement says which app it was (`by_app`; '-' for a table no app made),
+   * and names the row only where the app says so, line by line: with `paper`,
+   * or with the name it gives in `for`. Otherwise the stockroom would learn
+   * whose visit or whose stay an item was used for, and the app was never
+   * asked; a page then says that the app keeps the number.
+   */
+  private paper(line: string): { by_app: Value; source_table: Value; source_row: Value } {
+    const { table: source_table, row: source_row } = this.input.source;
+    if (source_table.startsWith('inventory:')) return { by_app: null, source_table, source_row };
+    const said = this.input.lines.find((one) => one.line === line)?.inputs;
+    const cut = source_table.indexOf(':');
+    const by_app = cut > 0 ? source_table.slice(0, cut) : '-';
+    return yes(said?.['paper']) || plainText(said?.['for']) !== '' ? { by_app, source_table, source_row } : { by_app, source_table: null, source_row: null };
+  }
+
+  /**
+   * The paper of a movement that gives back another. Whether the row is named
+   * was settled when the first one was written: a round may undo many lines at
+   * once, and an app may say otherwise by now. One from before papers were
+   * noted gets the app and no row.
+   */
+  paperBack(line: string, row: Row): { by_app: Value; source_table: Value; source_row: Value } {
+    const now = this.paper(line);
+    if (now.by_app === null || blank(row['by_app'])) return now.by_app === null ? now : { ...now, source_table: null, source_row: null };
+    return { by_app: row['by_app'] as Value, source_table: (row['source_table'] ?? null) as Value, source_row: (row['source_row'] ?? null) as Value };
+  }
+
+  insert(line: string, table: string, given: Record<string, Value | { '@row': string }>, label?: string): void {
+    const values = table === 'movements' ? { ...this.paper(line), ...given } : given;
     this.rows.push(label === undefined ? { op: 'insert', table, line, values } : { op: 'insert', table, label, line, values });
   }
 
@@ -137,11 +183,12 @@ export class Book {
     this.rows.push({ op: 'update', table, line, key: { id }, set });
   }
 
-  refuse(line: string, reason: PostingReason, more: { left?: string; item?: string } = {}): void {
-    this.refusals.push({ line, reason, ...more });
+  refuse(line: string, reason: Reason, more: { left?: string; item?: string } = {}): void {
+    this.refusals.push({ line, reason: reason as PostingReason, ...more });
   }
 
-  note(line: string, note: PostingNote, item?: string): void {
+  note(line: string, said: Note, item?: string): void {
+    const note = said as PostingNote;
     const mark = JSON.stringify([line, note, item]);
     if (this.noted.has(mark)) return;
     this.noted.add(mark);
@@ -223,8 +270,27 @@ export class Book {
     return level;
   }
 
-  /** The level of a batch in a stock point: the one read, or one this answer adds (once). */
-  level(line: string, point: Point, batch: Ref, unassigned: boolean): Level {
+  /**
+   * Whether a level's goods are stopped: on hand, for nobody to pick. The
+   * batch nobody has named never is.
+   */
+  stopped(level: Level): boolean {
+    return this.stops.get(level.key) ?? (level.row === null ? level.stopped === true : yes(level.row['held_back']));
+  }
+
+  /** Stops a level's goods, or lets them go. */
+  stop(line: string, level: Level, stopped: boolean): void {
+    if (this.stopped(level) === stopped || typeof level.ref === 'object') return;
+    this.stops.set(level.key, stopped);
+    this.update(line, 'levels', level.ref, { held_back: stopped });
+  }
+
+  /**
+   * The level of a batch in a stock point: the one read, or one this answer
+   * adds (once). A level added of a stopped batch is stopped too: `stopped`
+   * says so where the batch itself was read, else its other levels do.
+   */
+  level(line: string, point: Point, batch: Ref, unassigned: boolean, stopped?: boolean): Level {
     const batchKey = typeof batch === 'object' ? batch['@row'] : String(batch);
     if (point.row !== null && typeof batch !== 'object') {
       const row = this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => same(one['batch_id'], batch));
@@ -233,8 +299,9 @@ export class Book {
     const label = `l:${point.key}:${batchKey}`;
     const known = this.levels.get(label);
     if (known !== undefined) return known;
-    this.insert(line, 'levels', { stock_point_id: point.ref as Value | { '@row': string }, batch_id: batch as Value | { '@row': string } }, label);
-    const level: Level = { key: label, ref: { '@row': label }, row: null, point, unassigned, batch: batchKey };
+    const stop = !unassigned && (stopped ?? this.readBy('levels', 'batch_id', typeof batch === 'object' ? null : batch).some((one) => yes(one['held_back'])));
+    this.insert(line, 'levels', { stock_point_id: point.ref as Value | { '@row': string }, batch_id: batch as Value | { '@row': string }, ...(stop ? { held_back: true } : {}) }, label);
+    const level: Level = { key: label, ref: { '@row': label }, row: null, point, unassigned, batch: batchKey, stopped: stop };
     this.levels.set(label, level);
     this.added.set(point, [...(this.added.get(point) ?? []), level]);
     return level;
@@ -265,17 +332,18 @@ export class Book {
    * A batch with a code, of an item: the one read, or one this answer adds
    * (once). `made` says which, because only a new batch takes the date typed.
    */
-  codedBatch(line: string, item: Row, code: string, values: { expires: Value; received: Value }): { ref: Ref; made: boolean; row: Row | null } {
+  codedBatch(line: string, item: Row, code: string, values: { expires: Value; received: Value; state?: string | null }): { ref: Ref; made: boolean; row: Row | null; state: string | null } {
     const key = `${String(item['id'])}:${code}`;
     const row = this.readBy('batches', 'item_id', item['id']).find((one) => !yes(one['unassigned']) && String(one['code']) === code);
-    if (row !== undefined) return { ref: row['id'] as PostingScalar, made: false, row };
+    if (row !== undefined) return { ref: row['id'] as PostingScalar, made: false, row, state: textOf(row['state']) };
     const known = this.batches.get(key);
-    if (known !== undefined) return { ref: known, made: true, row: null };
+    if (known !== undefined) return { ref: known, made: true, row: null, state: this.begun.get(key) ?? null };
     const label = `b:${key}`.slice(0, 64);
-    this.insert(line, 'batches', { item_id: item['id'] as Value, code, unassigned: false, expires_on: values.expires, received_on: values.received }, label);
+    this.insert(line, 'batches', { item_id: item['id'] as Value, code, unassigned: false, expires_on: values.expires, received_on: values.received, ...(values.state ? { state: values.state } : {}) }, label);
     const ref: Ref = { '@row': label };
     this.batches.set(key, ref);
-    return { ref, made: true, row: null };
+    this.begun.set(key, values.state ?? null);
+    return { ref, made: true, row: null, state: values.state ?? null };
   }
 
   /** The level of a batch in a stock point as it was read, or nothing: for an action that may add none. */
@@ -300,6 +368,11 @@ export class Book {
   left(level: Level, named = false): bigint {
     const kept = named || level.row === null ? 0n : readOr0(level.row['set_aside'], QTY);
     return (level.row === null ? 0n : readOr0(level.row['qty'], QTY)) - kept - (this.took.get(level.key) ?? 0n);
+  }
+
+  /** What anybody may pick of a level: nothing of a stopped one. */
+  pickable(level: Level): bigint {
+    return this.stopped(level) ? 0n : this.left(level);
   }
 
   take(level: Level, amount: bigint): void {
@@ -337,10 +410,11 @@ export class Book {
 
   /** What a stock point can give without touching what is set aside, or nothing to say (null) when nothing is. `own`: what is set aside for whoever takes. */
   beyondAside(point: Point, own = 0n): bigint | null {
-    const aside = (point.row === null ? 0n : readOr0(point.row['set_aside'], QTY)) - own;
+    const aside = (point.row === null ? 0n : readOr0(point.row['set_aside'], QTY) - readOr0(point.row['blocked_aside'], QTY)) - own;
     if (aside <= 0n) return null;
-    const taken = this.levelsOf(point).reduce((sum, level) => sum + (this.took.get(level.key) ?? 0n), 0n);
-    const rest = readOr0(point.row?.['on_hand'], QTY) - taken - aside;
+    // Stopped goods keep nobody's box full, and what is taken of them empties none.
+    const taken = this.levelsOf(point).reduce((sum, level) => sum + (this.stopped(level) ? 0n : (this.took.get(level.key) ?? 0n)), 0n);
+    const rest = readOr0(point.row?.['on_hand'], QTY) - readOr0(point.row?.['blocked'], QTY) - taken - aside;
     return rest > 0n ? rest : 0n;
   }
 
@@ -373,6 +447,19 @@ export class Book {
   /** A change of what is on order at a stock point. `qty` is signed: more on order is plus. */
   onOrder(line: string, point: Point, qty: bigint, kind: string): void {
     this.insert(line, 'on_order_moves', { stock_point_id: point.ref as Value | { '@row': string }, qty: text(qty, QTY), kind });
+    this.ordered.set(point.key, (this.ordered.get(point.key) ?? 0n) + qty);
+  }
+
+  /** What this call puts back on order at a stock point known only by its key. */
+  orderAgain(line: string, pointId: Value, qty: bigint): void {
+    this.insert(line, 'on_order_moves', { stock_point_id: pointId, qty: text(qty, QTY), kind: 'reopened' });
+    const key = `p${String(pointId)}`;
+    this.ordered.set(key, (this.ordered.get(key) ?? 0n) + qty);
+  }
+
+  /** What is on order at a stock point once this call is done. */
+  onOrderAt(point: Point): bigint {
+    return (point.row === null ? 0n : readOr0(point.row['on_order'], QTY)) + (this.ordered.get(point.key) ?? 0n);
   }
 
   /** Marks a stock point as one to count again. A point this answer adds cannot be marked yet. */

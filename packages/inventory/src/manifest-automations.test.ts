@@ -126,15 +126,16 @@ describe('low stock', () => {
     expect(rule.graph.nodes[1]?.action).toEqual({ kind: 'record.create', table: 'reorder_requests', values: { stock_point_id: '{{record.id}}' } });
   });
 
-  it('then says what became of it: no supplier, enough elsewhere, or on a draft order', () => {
+  it('then says what became of it: made here, no supplier, enough elsewhere, or on a draft order', () => {
     const branches = rule.graph.nodes.filter((node) => node.kind === 'branch');
     expect(branches.map((node) => node.condition)).toEqual([
+      { left: { field: 'request_note' }, op: 'is', right: 'to_make' },
       { left: { field: 'request_note' }, op: 'is', right: 'needs_supplier' },
       { left: { field: 'request_note' }, op: 'is', right: 'elsewhere' },
     ]);
     // Each "yes" tells the manager and stops; only what is left reaches the last notice.
     for (const branch of branches) expect(branch.branches?.[0]?.nodes.map((node) => node.kind)).toEqual(['action', 'stop']);
-    expect(steps(rule.graph.nodes).filter((node) => node.action?.kind === 'notification')).toHaveLength(3);
+    expect(steps(rule.graph.nodes).filter((node) => node.action?.kind === 'notification')).toHaveLength(4);
     expect(rule.graph.nodes.at(-1)?.action?.kind).toBe('notification');
   });
 });
@@ -152,10 +153,11 @@ describe('somebody waits', () => {
     expect(branches.map((node) => node.condition)).toEqual([
       { left: { field: 'request_note' }, op: 'is', right: 'nobody_waits' },
       { left: { field: 'to_order' }, op: 'is', right: 0 },
+      { left: { field: 'request_note' }, op: 'is', right: 'to_make' },
       { left: { field: 'request_note' }, op: 'is', right: 'needs_supplier' },
       { left: { field: 'request_note' }, op: 'is', right: 'elsewhere' },
     ]);
-    expect(branches.map((node) => node.branches?.[0]?.nodes.map((step) => step.kind))).toEqual([['action', 'stop'], ['stop'], ['action', 'stop'], ['action', 'stop']]);
+    expect(branches.map((node) => node.branches?.[0]?.nodes.map((step) => step.kind))).toEqual([['action', 'stop'], ['stop'], ['action', 'stop'], ['action', 'stop'], ['action', 'stop']]);
     expect(rule.graph.nodes.at(-1)?.action?.kind).toBe('notification');
   });
 });
@@ -214,7 +216,9 @@ describe('very many batches of one item', () => {
     const rule = ruleOf('many-batches');
     expect(rule.trigger).toEqual({ kind: 'schedule', schedule: { kind: 'daily', time: '08:00' }, forEach: { table: 'items', where: [{ left: { field: 'batches_here' }, op: 'gt', right: 799 }], once: 'per-spell' } });
     expect(rule.graph.nodes.map((node) => node.action?.kind ?? node.kind)).toEqual(['trigger', 'notification']);
-    expect(columnsOf('items').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'levels', via: 'item_id', sum: 'in_use', where: { column: 'unassigned', eq: false } } });
+    // Counted at the place first, beside its other totals: an item's own row is written once a save, not twice.
+    expect(columnsOf('stock_points').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'levels', via: 'stock_point_id', sum: 'in_use', where: { column: 'unassigned', eq: false } } });
+    expect(columnsOf('items').find((column) => column.ref === 'batches_here')?.rules).toEqual({ rollup: { from: 'stock_points', via: 'item_id', sum: 'batches_here' } });
   });
 });
 

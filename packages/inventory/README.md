@@ -74,6 +74,53 @@ The page *Set aside and waiting* lists it all; a manager can let one go, and who
 set-aside stock alone. A till or a visit that takes it all the same goes through, staff are told to look,
 and *Stock by place* shows what is set aside but missing.
 
+## Taken in parts, made here, and a batch stopped
+
+Three more actions, from Adminium 0.4.25 on. A table of material taken for a job posts into **`take`**, a table
+of what the job makes into **`make`**:
+
+```json
+"map": { "item": "item_id", "quantity": "qty", "batch": "batch_id", "place": "place_id", "held": "part_id", "kind": { "value": "consumed" } }
+"map": { "item": "item_id", "quantity": "qty", "batch_code": "code", "expires": "best_before", "cost": "unit_cost", "place": "place_id", "state": "state", "unnamed": { "value": "-" } }
+```
+
+- **`take`** takes exactly this batch. `held` is a link to the row that set the material aside (`hold-item`), or
+  empty: what was set aside goes down with each step, and the rest stays set aside until that row lets go. More
+  than was set aside goes through; an item kept by batch needs its batch. Undone, the goods go back where they
+  were, and back to the job.
+- **`make`** puts goods on the shelf with their batch, their date and what they cost, once; a cost of 0 is a price.
+  A second output with the same code joins its batch and its state; goods that wait for a check cannot join a batch
+  that is clear, and are refused with `needs-batch`. Whoever waits for the item is served in the same save.
+- **`batch-state`** says of a batch that it is `clear`, `waiting` (for a check) or `blocked`, everywhere or in one
+  `place`. A batch that is not clear is on hand and not available: nothing picks it and no shop sells it. Work
+  already done with it goes through with the note `blocked`, and so does a sale that finds only stopped goods;
+  Inventory's own pages and a customer's row are refused, but for throwing it away. What was set aside without naming a batch moves to other batches while they last; the youngest waits.
+
+**Whose paper a movement names is yours to say.** A movement of an app says what moved, and names no row of yours,
+so a stockroom never learns whose visit or whose stay an item was used for. Where it may know, map `paper`
+(`"paper": { "value": true }`; `use`, `use-item`, `hold`, `return`, `take`, `make`), or give a name in `for`: the page
+of a batch then shows the order or the job beside the movement, as a link for whoever may open it. Without it the page
+says which app it was, when and how much, and that the app keeps the number.
+What is undone says what was said when it was booked.
+**Never map `paper` or `for` on rows that are private, a patient's visit or a guest's stay: everybody in the stockroom
+would see which one it was. And never set goods aside for such a row with `hold-item`: what it keeps always names its
+row to the stockroom, with `for` or without. `hold` and `use-item` do not.**
+
+Without an app, two screens do the same by hand. **Batches** opens one batch: what came in, what is here, where the
+rest went, with the papers that may be named, and the button that stops it, which says before the tap whose order it
+touches. Everybody in the stockroom may stop a batch; the stock manager lets it go, and a stopped batch can still be
+written off, counted or sent back. **To make** lists the items marked *Made here* that are low or waited for, and
+*Add to stock* books in what was made. Such an item is never put on a draft order: the stock manager is told how much
+to make. Where the item's last goods came in from an app, the screen warns before the same goods are booked twice.
+
+What a stop doesn't cover:
+
+- The owner of Adminium can untick "Stopped" by hand in the table of stock levels, and the goods there are on sale
+  again at once. The state of a batch itself can't be written by hand: stop it, and let it go, on its page.
+- "On hand" counts stopped goods, "available" doesn't. A screen that reads only the first shows them as there.
+- Goods of a stopped batch that come back without their batch named lie with the goods that have none, and can be sold.
+- Staff of an app who name a stopped batch get it, and are told. Only Inventory's own pages and customers are refused.
+
 ## The file that decides
 
 `dist/server.js` implements the `posting-rows@1` contract. It is one classic
