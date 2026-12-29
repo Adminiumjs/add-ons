@@ -8,13 +8,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Card, DataTable, EmptyState, Figure, Link, Pagination, SegmentedControl, Stack, lucideByName, useLocaleTag, useRead, useRecords, type AddOnTranslate, type DataFilter, type DataRow, type TableColumn } from '../shared/host.ts';
 import { amount, milli, signed, text } from '../shared/amounts.ts';
 import { unsorted } from '../shared/look.tsx';
-import { CAME } from './load.ts';
+import type { Unnamed } from './figures.ts';
+import { CAME, WENT } from './load.ts';
 import { paperOf, papersOf, type Paper } from './papers.ts';
 
 const PAGE_SIZE = 25;
-const OUT = ['sold', 'returned', 'used', 'consumed', 'written_off', 'sent_back', 'adjusted'];
 type Which = 'all' | 'in' | 'out' | 'moved';
-const KINDS: Readonly<Record<Which, readonly string[]>> = { all: [...CAME, ...OUT, 'moved_out'], in: CAME, out: OUT, moved: ['moved_out'] };
+const KINDS: Readonly<Record<Which, readonly string[]>> = { all: [...CAME, ...WENT, 'moved_out'], in: CAME, out: WENT, moved: ['moved_out'] };
 
 const ICON: Readonly<Record<string, string>> = { opening: 'package-plus', received: 'package-plus', made: 'package-plus', sold: 'arrow-up-right', used: 'arrow-up-right', consumed: 'arrow-up-right', returned: 'undo-2', written_off: 'package-x', sent_back: 'undo-2', adjusted: 'clipboard-check', moved_out: 'arrow-right-left' };
 
@@ -45,25 +45,34 @@ export function kindWords(t: AddOnTranslate, kind: string): string {
   }
 }
 
+/** What an app is called here: its name where Adminium says it, else its key, shown as one; '-' is a table no app made. */
+export function appWords(t: AddOnTranslate, apps: Readonly<Record<string, string>>, key: string): string {
+  if (key === '-') return t('batch.paper.ownTable', 'A table of your own');
+  return apps[key] ?? t('batch.paper.appKey', 'The app “{key}”', { key });
+}
+
 export interface MovementsProps {
   t: AddOnTranslate;
   /** Its levels, by key, and the place each lies in. */
   places: ReadonlyMap<string, string>;
   /** How many movements of each kind there are. */
   count: Readonly<Record<string, number>>;
+  /** Those that name no paper, by app; and what the apps are called. */
+  unnamed: Unnamed;
+  apps: Readonly<Record<string, string>>;
   connectionId: string;
   when: (value: unknown) => string;
   phone: boolean;
 }
 
-export function Movements({ t, places, count, connectionId, when, phone }: MovementsProps): ReactNode {
+export function Movements({ t, places, count, unnamed, apps, connectionId, when, phone }: MovementsProps): ReactNode {
   const locale = useLocaleTag();
   const read = useRead();
   const [which, setWhich] = useState<Which>('all');
   const [page, setPage] = useState(1);
   const levels = [...places.keys()];
   const of: DataFilter[] = [{ column: 'level_id', op: 'in', value: levels }, { column: 'kind', op: 'in', value: [...KINDS[which]] }];
-  const list = useRecords('movements', { filter: of, sort: [{ column: 'id', direction: 'desc' }], page, pageSize: PAGE_SIZE, columns: ['id', 'level_id', 'kind', 'qty', 'source_table', 'source_row', 'note', 'by', 'at'], enabled: levels.length > 0 });
+  const list = useRecords('movements', { filter: of, sort: [{ column: 'id', direction: 'desc' }], page, pageSize: PAGE_SIZE, columns: ['id', 'level_id', 'kind', 'qty', 'by_app', 'source_table', 'source_row', 'note', 'by', 'at'], enabled: levels.length > 0 });
   const total = KINDS[which].reduce((sum, kind) => sum + (count[kind] ?? 0), 0);
   // The other half of each move on show, and the papers: read once the rows are here, never held open.
   const [into, setInto] = useState<ReadonlyMap<string, string>>(new Map());
@@ -103,7 +112,9 @@ export function Movements({ t, places, count, connectionId, when, phone }: Movem
   const sumOf = (row: DataRow): ReactNode => <Figure>{text(row['kind']) === 'moved_out' ? amount(Math.abs(milli(row['qty'])), locale) : signed(milli(row['qty']), locale)}</Figure>;
   const paperIn = (row: DataRow): ReactNode => {
     const paper = paperOf(papers, row);
-    if (paper === undefined) return '\u2013';
+    const app = text(row['by_app']);
+    // The row says which app it was, and that the number is there: never as if there were nothing behind it.
+    if (paper === undefined) return app === '' || text(row['source_row']) !== '' ? '\u2013' : t('batch.paper.kept', '{app}, number kept there', { app: appWords(t, apps, app) });
     return (
       <>
         {paper.to === undefined ? paper.words : <Link to={paper.to}>{paper.words}</Link>}
@@ -128,6 +139,15 @@ export function Movements({ t, places, count, connectionId, when, phone }: Movem
     { key: 'by', label: t('batch.col.by', 'By'), render: (row) => text(row['by']) || '\u2013' },
   ];
   const from = (page - 1) * PAGE_SIZE + 1;
+  // Whoever calls a batch back must not take this list for all there is to know.
+  const all = amount(KINDS.all.reduce((sum, kind) => sum + (count[kind] ?? 0), 0) * 1000, locale);
+  const sumOfN = (rows: Unnamed): string => amount(rows.reduce((sum, one) => sum + one.n, 0) * 1000, locale);
+  const kept = unnamed.filter((one) => one.app !== null);
+  const early = unnamed.filter((one) => one.app === null);
+  const gaps = [
+    ...(kept.length === 0 ? [] : [t('batch.moves.kept', 'No number shown for {count} of {all} movements: {apps}. The app keeps the number; look there by day and amount.', { count: sumOfN(kept), all, apps: kept.map((one) => `${appWords(t, apps, one.app ?? '-')} (${amount(one.n * 1000, locale)})`).join(', ') })]),
+    ...(early.length === 0 ? [] : [t('batch.moves.early', 'No paper noted for {count} of {all} movements: Inventory did not write it down yet.', { count: sumOfN(early), all })]),
+  ];
   const choice = (
     <SegmentedControl
       aria-label={t('batch.moves.which', 'Which movements')}
@@ -151,6 +171,15 @@ export function Movements({ t, places, count, connectionId, when, phone }: Movem
       {...(phone ? {} : { actions: choice })}
     >
       {phone ? <div className="inb-pad inb-scroll">{choice}</div> : null}
+      {gaps.length === 0 ? null : (
+        <div className="inb-pad">
+          {gaps.map((gap) => (
+            <p key={gap} style={{ fontSize: 13 }}>
+              {gap}
+            </p>
+          ))}
+        </div>
+      )}
       {phone && list.rows.length > 0 ? (
         list.rows.map((row) => (
           <div key={text(row['id'])} className="inb-item">
@@ -158,7 +187,7 @@ export function Movements({ t, places, count, connectionId, when, phone }: Movem
               {kindOf(row)}
               {sumOf(row)}
             </div>
-            {paperOf(papers, row) === undefined ? null : <div>{paperIn(row)}</div>}
+            {paperOf(papers, row) === undefined && text(row['by_app']) === '' ? null : <div>{paperIn(row)}</div>}
             <div className="inb-small">
               {placeOf(row)} · {when(row['at'])}
             </div>

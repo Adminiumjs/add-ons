@@ -125,12 +125,12 @@ export const ASIDE_CASES: Case[] = [
   {
     name: 'S12 · the job uses the very number it kept',
     input: call({ action: 'hold-item', lines: one({ item: 51, batch: 561 }), reads: chargers(...SN1_KEPT), written: { reservations: [OWN_SN1] } }),
-    expect: { rows: [change(21, { state: 'fulfilled' }), movement('L1', 5101, 'used', '-1.000', '3.1000')] },
+    expect: { rows: [change(21, { state: 'fulfilled' }), movement('L1', 5101, 'used', '-1.000', '3.1000', { source_table: 'shop:things', source_row: '1' })] },
   },
   {
     name: 'S13 · used: every piece of the hold is done with, and the stock leaves the shelf once',
     input: call({ action: 'hold-item', lines: one({ quantity: 3, place: null, kind: 'consumed' }), reads: shelf('3.000', { reserved: '3.000', available: '0.000', set_aside: '3.000' }, [hold(11, 'held', '1.000', { wanted: '3.000', got: '3.000' }), hold(12, 'held', '2.000', { receipt_id: 7777, part_of_id: 11, for_receipt_id: 9011 })]), written: { reservations: [hold(11, 'held', '1.000', { wanted: '3.000', got: '3.000' })] } }),
-    expect: { rows: [change(11, { state: 'fulfilled' }), change(12, { state: 'fulfilled' }), movement('L1', 5000, 'consumed', '-3.000', '3.1000')] },
+    expect: { rows: [change(11, { state: 'fulfilled' }), change(12, { state: 'fulfilled' }), movement('L1', 5000, 'consumed', '-3.000', '3.1000', { source_table: 'shop:things', source_row: '1' })] },
   },
   {
     name: 'S14 · let go: both pieces, and the next in line has the part in the same save',
@@ -140,7 +140,7 @@ export const ASIDE_CASES: Case[] = [
   {
     name: 'S15 · given back after it was used: back on the shelf',
     input: call({ action: 'hold-item', phase: 'reverse', lines: one(), reads: shelf('0.000'), written: { reservations: [hold(11, 'fulfilled', '1.000')], movements: [{ id: 1, level_id: 5000, stock_point_id: 500, kind: 'used', qty: '-1.000', unit_cost: '3.1000', receipt_id: 8000 }] } }),
-    expect: { rows: [movement('L1', 5000, 'used', '1.000', '3.1000', { reverses_id: 1 })] },
+    expect: { rows: [movement('L1', 5000, 'used', '1.000', '3.1000', { reverses_id: 1, source_table: 'shop:things', source_row: '1' })] },
   },
   {
     name: 'S16 · a delivery serves the oldest first, and the next with what is left',
@@ -256,12 +256,12 @@ export const ASIDE_CASES: Case[] = [
   },
   {
     name: 'S30 · one that broke is written off all the same',
-    input: call({ action: 'use-item', lines: one({ strict: true, kind: 'written_off' }), reads: shelf('1.000', { reserved: '1.000', available: '0.000', set_aside: '1.000' }) }),
+    input: call({ action: 'use-item', lines: one({ strict: true, kind: 'written_off', for: null }), reads: shelf('1.000', { reserved: '1.000', available: '0.000', set_aside: '1.000' }) }),
     expect: { rows: [movement('L1', 5000, 'written_off', '-1.000', '3.1000')] },
   },
   {
     name: 'S31 · a till that sold it goes through, and staff are told to look',
-    input: call({ action: 'use-item', lines: one({ kind: 'sold' }), reads: shelf('1.000', { reserved: '1.000', available: '0.000', set_aside: '1.000' }) }),
+    input: call({ action: 'use-item', lines: one({ kind: 'sold', for: null }), reads: shelf('1.000', { reserved: '1.000', available: '0.000', set_aside: '1.000' }) }),
     expect: { rows: [movement('L1', 5000, 'sold', '-1.000', '3.1000')], notes: [{ line: 'L1', note: 'to-check', item: PUMP.name }] },
   },
   {

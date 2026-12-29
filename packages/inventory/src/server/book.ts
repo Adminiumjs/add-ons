@@ -138,10 +138,26 @@ export class Book {
     return this.input.lines[0]?.line ?? '';
   }
 
-  insert(line: string, table: string, given: Record<string, Value | { '@row': string }>, label?: string): void {
-    // Every movement names the paper it was written for, so a batch says where it came from and where it went.
+  /**
+   * The paper a movement was written for, so a batch says where it came from
+   * and where it went. Inventory's own papers are always named. Of an app a
+   * movement says which app it was (`by_app`; '-' for a table no app made),
+   * and names the row only where the app says so, line by line: with `paper`,
+   * or with the name it gives in `for`. Otherwise the stockroom would learn
+   * whose visit or whose stay an item was used for, and the app was never
+   * asked; a page then says that the app keeps the number.
+   */
+  private paper(line: string): { by_app: Value; source_table: Value; source_row: Value } {
     const { table: source_table, row: source_row } = this.input.source;
-    const values = table === 'movements' ? { ...given, source_table, source_row } : given;
+    if (source_table.startsWith('inventory:')) return { by_app: null, source_table, source_row };
+    const said = this.input.lines.find((one) => one.line === line)?.inputs;
+    const cut = source_table.indexOf(':');
+    const by_app = cut > 0 ? source_table.slice(0, cut) : '-';
+    return yes(said?.['paper']) || !blank(said?.['for']) ? { by_app, source_table, source_row } : { by_app, source_table: null, source_row: null };
+  }
+
+  insert(line: string, table: string, given: Record<string, Value | { '@row': string }>, label?: string): void {
+    const values = table === 'movements' ? { ...given, ...this.paper(line) } : given;
     this.rows.push(label === undefined ? { op: 'insert', table, line, values } : { op: 'insert', table, label, line, values });
   }
 

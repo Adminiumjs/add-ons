@@ -36,8 +36,9 @@ export function figuresOf(sums: Readonly<Record<string, number>>): Figures {
   return { came, made: (sums['made'] ?? 0) > 0, parts: order.flatMap((part) => ((parts.get(part) ?? 0) > 0 ? [{ part, qty: parts.get(part) as number }] : [])) };
 }
 
+/** Adminium answers one figure as `value`, several as `values` by their alias. */
 interface Answer {
-  result?: { items?: { key: string | null; values?: { qty?: number; n?: number } }[] };
+  result?: { items?: { key: string | null; value?: number; values?: { qty?: number; n?: number } }[] };
 }
 export interface Sums {
   qty: Record<string, number>;
@@ -67,4 +68,27 @@ export async function sumsOf(kit: { connectionId: string; movements: string }, l
     out.count[item.key] = Number(item.values?.n ?? 0);
   }
   return out;
+}
+
+/** How Adminium names the group of the rows whose column is empty. */
+const NONE = '__null';
+
+/** How many of the movements name no paper, by the app that keeps the number: null for those from before papers were noted. */
+export type Unnamed = readonly { app: string | null; n: number }[];
+
+export async function unnamedOf(kit: { connectionId: string; movements: string }, levelIds: readonly string[], kinds: readonly string[]): Promise<Unnamed> {
+  if (levelIds.length === 0) return [];
+  const answer = await api.post<Answer>('/api/v1/widget-data/query', {
+    descriptor: {
+      kind: 'table-query',
+      connectionId: kit.connectionId,
+      source: { name: kit.movements, type: 'table' },
+      shape: 'categorical',
+      groupBy: ['by_app'],
+      aggregations: [{ fn: 'count', alias: 'n' }],
+      filters: [{ column: 'level_id', op: 'in', value: [...levelIds] }, { column: 'kind', op: 'in', value: [...kinds] }, { column: 'source_row', op: 'is_null' }],
+      limit: 50,
+    },
+  });
+  return (answer.result?.items ?? []).map((item) => ({ app: item.key === null || item.key === '' || item.key === NONE ? null : item.key, n: Number(item.value ?? 0) })).filter((one) => one.n > 0);
 }

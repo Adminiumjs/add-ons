@@ -6,7 +6,8 @@
  * called is read where it lies, as the reader's own grants allow: a kind and
  * a number for everybody, a link and a customer's name only for somebody who
  * may open that paper. What cannot be read is left out, never an error on a
- * page somebody opened to stop goods.
+ * page somebody opened to stop goods. A movement of an app
+ * that keeps its row to itself names the app and no paper (`by_app`).
  */
 import { api, type AddOnTranslate, type DataRow, type Reads } from '../shared/host.ts';
 import { text } from '../shared/amounts.ts';

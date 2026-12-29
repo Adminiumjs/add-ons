@@ -88,7 +88,7 @@ describe('To make', () => {
   });
 
   it('warns when the last goods came from an app, by the batch where the code is known, and never refuses', async () => {
-    seed('movements', [{ id: 1, level_id: 71, kind: 'made', qty: '24.000', at: '2027-06-04T10:00:00.000Z', source_table: 'factory:jobs', source_row: '1' }]);
+    seed('movements', [{ id: 1, level_id: 71, kind: 'made', qty: '24.000', at: '2027-06-04T10:00:00.000Z', by_app: 'factory', source_table: null, source_row: null }]);
     render(<ToMake t={t} startOpen startItem="21" />);
     const dialog = screen.getByRole('dialog');
     expect(await within(dialog).findByText('Goods of this item last came from an app')).toBeTruthy();

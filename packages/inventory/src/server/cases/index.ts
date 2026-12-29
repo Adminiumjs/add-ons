@@ -5,10 +5,11 @@ import { MADE_CASES } from './made.ts';
 import { STOCK_CASES } from './stock.ts';
 import type { Case } from './world.ts';
 
-/** Every movement names the paper it was written for, in every example alike: said once here. */
+/** Which paper a movement names, said once here: Inventory's own always; of an app its name, and its row only where the example says so itself. */
 const withPaper = (one: Case): Case => {
-  const { table: source_table, row: source_row } = one.input.source;
-  const rows = one.expect.rows?.map((row) => (row.op === 'insert' && row.table === 'movements' ? { ...row, values: { ...row.values, source_table, source_row } } : row));
+  const { source } = one.input;
+  const paper = source.table.startsWith('inventory:') ? { by_app: null, source_table: source.table, source_row: source.row } : { by_app: source.table.split(':')[0]!, source_table: null, source_row: null };
+  const rows = one.expect.rows?.map((row) => (row.op === 'insert' && row.table === 'movements' ? { ...row, values: { ...paper, ...row.values } } : row));
   return rows === undefined ? one : { ...one, expect: { ...one.expect, rows } };
 };
 

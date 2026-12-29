@@ -40,13 +40,19 @@ beforeEach(() => {
   seed('reasons', [{ id: 3, label: 'Broken', for: 'write_off', active: true }]);
   api['get'] = async (path) => {
     asked.push({ path, body: null });
-    if (path === '/api/v1/add-ons/inventory/kit') return { connectionId: 'main', tables: { movements: { id: 'main.inventory_movements' } } };
+    if (path === '/api/v1/add-ons/inventory/kit') return { connectionId: 'main', tables: { movements: { id: 'main.inventory_movements' } }, hosts: [{ tableRef: 'pos:tickets', app: 'Point of Sale' }] };
     if (path === '/api/v1/bootstrap') return { nav: [{ items: [{ slug: 'shop-orders', fallback: 'Orders', connectionId: 'main', appKey: 'shop', sourceTable: 'main.shop_orders' }] }] };
     if (path.startsWith('/api/v1/data/main/main.shop_orders')) return { data: [{ id: 9, number: 'R-1001', customer_name: 'Tilda Brook' }] };
     throw new Refused('NOT_FOUND');
   };
   api['post'] = async (path, body) => {
     asked.push({ path, body });
+    const { groupBy } = (body as { descriptor: { groupBy: string[] } }).descriptor;
+    if (groupBy[0] === 'by_app') {
+      const by = new Map<string | null, number>();
+      for (const row of world.tables['movements'] ?? []) if (row['source_row'] === null && row['kind'] !== 'moved_in') by.set((row['by_app'] as string | undefined) ?? null, (by.get((row['by_app'] as string | undefined) ?? null) ?? 0) + 1);
+      return { result: { items: [...by].map(([key, n]) => ({ key: key ?? '__null', value: n })) } };
+    }
     const sums: Record<string, { qty: number; n: number }> = {};
     for (const row of world.tables['movements'] ?? []) {
       const sum = (sums[String(row['kind'])] ??= { qty: 0, n: 0 });
@@ -79,6 +85,20 @@ describe('one batch', () => {
     expect(screen.getByText('1 to 5 of 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Moved' }));
     await waitFor(() => expect(screen.getByText('1 to 1 of 1')).toBeTruthy());
+  });
+
+  it('says of an app that keeps the number to itself which app it was, and that the list is not all there is', async () => {
+    seed('movements', [
+      ...(world.tables['movements'] ?? []),
+      { id: 7, level_id: 71, kind: 'sold', qty: '-2.000', by_app: 'pos', source_table: null, source_row: null, by: 'Rosa Klim', at: AT, pair_id: null },
+      { id: 8, level_id: 71, kind: 'used', qty: '-1.000', by_app: 'yoga-studio', source_table: null, source_row: null, by: 'Rosa Klim', at: AT, pair_id: null },
+      { id: 9, level_id: 71, kind: 'used', qty: '-1.000', by_app: '-', source_table: null, source_row: null, by: 'Rosa Klim', at: AT, pair_id: null },
+    ]);
+    await open();
+    expect(await screen.findByText('Point of Sale, number kept there')).toBeTruthy();
+    expect(screen.getByText('The app “yoga-studio”, number kept there')).toBeTruthy();
+    expect(screen.getByText('No number shown for 3 of 8 movements: Point of Sale (1), The app “yoga-studio” (1), A table of your own (1). The app keeps the number; look there by day and amount.')).toBeTruthy();
+    expect(screen.getByText('No paper noted for 1 of 8 movements: Inventory did not write it down yet.')).toBeTruthy();
   });
 
   it('stops with a sentence, and says before the tap whom it touches', async () => {

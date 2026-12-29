@@ -5088,6 +5088,22 @@
             }
           },
           {
+            "ref": "by_app",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "App",
+              "de-DE": "App",
+              "fr-FR": "Application",
+              "da-DK": "App",
+              "cs-CZ": "Aplikace",
+              "ar-EG": "التطبيق",
+              "zh-CN": "应用",
+              "zh-TW": "應用程式"
+            }
+          },
+          {
             "ref": "source_table",
             "type": "text",
             "maxLength": 128,
@@ -13154,6 +13170,7 @@
             "receipt_id",
             "reverses_id",
             "pair_id",
+            "by_app",
             "source_table",
             "source_row",
             "by",
@@ -19950,6 +19967,7 @@
               "note",
               "reverses_id",
               "pair_id",
+              "by_app",
               "source_table",
               "source_row"
             ]
@@ -20153,7 +20171,8 @@
               "quantity": "number",
               "place": "link?",
               "batch": "link?",
-              "kind": "text?"
+              "kind": "text?",
+              "paper": "bool?"
             },
             "phases": [
               "post",
@@ -20290,7 +20309,8 @@
               "what": "rowRef",
               "quantity": "number",
               "to": "text?",
-              "place": "link?"
+              "place": "link?",
+              "paper": "bool?"
             },
             "phases": [
               "post"
@@ -20413,7 +20433,8 @@
               "quantity": "number",
               "place": "link?",
               "batch": "link?",
-              "kind": "text?"
+              "kind": "text?",
+              "paper": "bool?"
             },
             "phases": [
               "reserve",
@@ -20565,7 +20586,8 @@
               "kind": "text?",
               "reason": "link?",
               "note": "text?",
-              "strict": "bool?"
+              "strict": "bool?",
+              "paper": "bool?"
             },
             "phases": [
               "post",
@@ -21916,7 +21938,8 @@
               "batch_code": "text?",
               "expires": "date?",
               "state": "text?",
-              "unnamed": "text"
+              "unnamed": "text",
+              "paper": "bool?"
             },
             "phases": [
               "post",
@@ -22067,7 +22090,8 @@
               "kind": "text?",
               "reason": "link?",
               "note": "text?",
-              "strict": "bool?"
+              "strict": "bool?",
+              "paper": "bool?"
             },
             "phases": [
               "post",

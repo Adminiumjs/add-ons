@@ -94,6 +94,7 @@ export const COLUMNS: Readonly<Record<string, string>> = {
   packs: 'Packs',
   price: 'Pack cost',
   supplier_code: 'Supplier’s code',
+  by_app: 'App',
   source_table: 'Table',
   source_row: 'Row',
   per: 'For each',

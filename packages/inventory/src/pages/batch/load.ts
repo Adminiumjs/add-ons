@@ -5,7 +5,7 @@
  */
 import { api, listAll, type DataRow, type Reads, type UseAccessResult } from '../shared/host.ts';
 import { text } from '../shared/amounts.ts';
-import { sumsOf, type Sums } from './figures.ts';
+import { sumsOf, unnamedOf, type Sums, type Unnamed } from './figures.ts';
 import type { Facts } from './touches.ts';
 
 export interface Loaded {
@@ -17,6 +17,10 @@ export interface Loaded {
   /** What is set aside of this very batch. */
   held: DataRow[];
   sums: Sums;
+  /** The movements that name no paper, counted by the app that keeps the number. */
+  unnamed: Unnamed;
+  /** What the apps are called, by their key. */
+  apps: Readonly<Record<string, string>>;
   /** The movement it came in with. */
   first: DataRow | null;
   connectionId: string;
@@ -24,11 +28,16 @@ export interface Loaded {
 
 const MARKS = 50;
 export const CAME: readonly string[] = ['opening', 'received', 'made'];
+export const WENT: readonly string[] = ['sold', 'returned', 'used', 'consumed', 'written_off', 'sent_back', 'adjusted'];
 
 interface Kit {
   connectionId?: string;
   tables?: Record<string, { id?: string }>;
+  /** The tables of apps that book in Inventory, as rows name them (`<app>:<table>`), and what the app is called where Adminium says so. */
+  hosts?: readonly { tableRef?: string; app?: string }[];
 }
+
+const appsIn = (kit: Kit): Record<string, string> => Object.fromEntries((kit.hosts ?? []).flatMap(({ tableRef, app }) => (app === undefined || tableRef === undefined || !tableRef.includes(':') ? [] : [[tableRef.slice(0, tableRef.indexOf(':')), app]])));
 
 /** Null: there is no such batch, or not any more. */
 export async function loadBatch(read: Reads, access: Pick<UseAccessResult, 'canRead'>, id: string): Promise<Loaded | null> {
@@ -47,12 +56,13 @@ export async function loadBatch(read: Reads, access: Pick<UseAccessResult, 'canR
   const connectionId = kit.connectionId ?? '';
   const movements = kit.tables?.['movements']?.id;
   const moves = access.canRead('movements') && ids.length > 0;
-  const [held, sums, first] = await Promise.all([
+  const [held, sums, unnamed, first] = await Promise.all([
     access.canRead('reservations') && ids.length > 0 ? listAll(read, 'reservations', { filter: [{ column: 'level_id', op: 'in', value: ids }, { column: 'state', op: 'eq', value: 'held' }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'id', direction: 'asc' }], columns: ['id', 'level_id', 'for_label', 'qty', 'source_table', 'source_row'] }, 200) : [],
     moves && movements !== undefined ? sumsOf({ connectionId, movements }, ids) : { qty: {}, count: {} },
+    moves && movements !== undefined ? unnamedOf({ connectionId, movements }, ids, [...CAME, ...WENT, 'moved_out']) : [],
     moves ? read.list('movements', { filter: [{ column: 'level_id', op: 'in', value: ids }, { column: 'kind', op: 'in', value: [...CAME] }], sort: [{ column: 'id', direction: 'asc' }], pageSize: 1, columns: ['id', 'kind', 'by', 'at', 'source_table', 'source_row'] }).then((answer) => answer.rows[0] ?? null) : null,
   ]);
-  return { batch, item, levels, marks, held, sums, first, connectionId };
+  return { batch, item, levels, marks, held, sums, unnamed, apps: appsIn(kit), first, connectionId };
 }
 
 /** What a stop or a release will touch: read when the question is asked, not before. */

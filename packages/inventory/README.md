@@ -96,12 +96,20 @@ of what the job makes into **`make`**:
   already done with it goes through with the note `blocked`, and so does a sale that finds only stopped goods;
   Inventory's own pages and a customer's row are refused, but for throwing it away. What was set aside without naming a batch moves to other batches while they last; the youngest waits.
 
+**Whose paper a movement names is yours to say.** A movement of an app says what moved, and names no row of yours,
+so a stockroom never learns whose visit or whose stay an item was used for. Where it may know, map `paper`
+(`"paper": { "value": true }`; `use`, `use-item`, `hold`, `return`, `take`, `make`), or give a name in `for`: the page
+of a batch then shows the order or the job beside the movement, as a link for whoever may open it. Without it the page
+says which app it was, when and how much, and that the app keeps the number.
+**Never map `paper` on rows that are private, a patient's visit or a guest's stay: everybody in the stockroom would see
+which one it was.**
+
 Without an app, two screens do the same by hand. **Batches** opens one batch: what came in, what is here, where the
-rest went and with which paper, and the button that stops it, which says before the tap whose order it touches.
-Everybody in the stockroom may stop a batch; the stock manager lets it go, and a stopped batch can still be written
-off, counted or sent back. **To make** lists the items marked *Made here* that are low or waited for, and *Add to
-stock* books in what was made. Such an item is never put on a draft order: the stock manager is told how much to
-make. Where the item's last goods came in from an app, the screen warns before the same goods are booked twice.
+rest went, with the papers that may be named, and the button that stops it, which says before the tap whose order it
+touches. Everybody in the stockroom may stop a batch; the stock manager lets it go, and a stopped batch can still be
+written off, counted or sent back. **To make** lists the items marked *Made here* that are low or waited for, and
+*Add to stock* books in what was made. Such an item is never put on a draft order: the stock manager is told how much
+to make. Where the item's last goods came in from an app, the screen warns before the same goods are booked twice.
 
 What a stop doesn't cover:
 

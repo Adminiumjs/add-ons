@@ -3,8 +3,7 @@
  *
  * Goods an app has booked in and somebody then books by hand are there
  * twice. So before a booking by hand the item's last goods made are looked
- * at: they name the row they were written for, and a row of another maker's
- * table is an app's. A warning comes of it, never a refusal.
+ * at: each says which app booked it in, or none. A warning comes of it, never a refusal.
  */
 import { listAll, type DataRow, type Reads } from '../shared/host.ts';
 import { milli, text } from '../shared/amounts.ts';
@@ -20,7 +19,7 @@ export const NOT_KNOWN: FromApp = { last: false, batches: new Map() };
 const LEVELS = 1000;
 const ROWS = 100;
 
-const byApp = (row: DataRow): boolean => text(row['source_table']) !== '' && !text(row['source_table']).startsWith('inventory:');
+const byApp = (row: DataRow): boolean => text(row['by_app']) !== '';
 
 export async function fromApp(read: Reads, itemId: string): Promise<FromApp> {
   const levels = await listAll(read, 'levels', { filter: [{ column: 'item_id', op: 'eq', value: itemId }], sort: [{ column: 'id', direction: 'desc' }], columns: ['id', 'batch_id'] }, LEVELS);
@@ -30,7 +29,7 @@ export async function fromApp(read: Reads, itemId: string): Promise<FromApp> {
     filter: [{ column: 'level_id', op: 'in', value: [...batchOf.keys()] }, { column: 'kind', op: 'eq', value: 'made' }, { column: 'qty', op: 'gt', value: 0 }],
     sort: [{ column: 'id', direction: 'desc' }],
     pageSize: ROWS,
-    columns: ['id', 'level_id', 'qty', 'at', 'source_table'],
+    columns: ['id', 'level_id', 'qty', 'at', 'by_app'],
   });
   const batches = new Map<string, { qty: number; at: string }>();
   for (const row of rows) {

@@ -229,7 +229,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
         ))}
       </Card>
     );
-  const moves = access.canRead('movements') ? <Movements t={t} phone={phone} places={new Map(levels.map((level) => [text(level['id']), text(level['place_name'])]))} count={sums.count} connectionId={loaded.connectionId} when={when} /> : null;
+  const moves = access.canRead('movements') ? <Movements t={t} phone={phone} places={new Map(levels.map((level) => [text(level['id']), text(level['place_name'])]))} count={sums.count} unnamed={loaded.unnamed} apps={loaded.apps} connectionId={loaded.connectionId} when={when} /> : null;
 
   return (
     <PageFrame

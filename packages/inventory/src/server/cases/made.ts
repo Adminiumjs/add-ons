@@ -207,6 +207,21 @@ export const MADE_CASES: Case[] = [
     expect: { rows: [movement('L1', 6002, 'sold', '-3.000', '3.1000')] },
   },
   {
+    name: 'P1 · used by hand on Inventory\'s own page: the movement names that use',
+    input: { ...call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 3, place: PLACE.back, kind: 'used' })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...shelf({ blocked: '5.000', available: '10.000' }, { held_back: true }) } }), source: { table: 'inventory:uses', row: '4' } },
+    expect: { rows: [movement('L1', 6002, 'used', '-3.000', '3.1000')] },
+  },
+  {
+    name: 'P2 · used by an app that says nothing of its paper: the movement says what was used, never for whom',
+    input: { ...call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 3, place: PLACE.back, kind: 'used' })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...shelf({ blocked: '5.000', available: '10.000' }, { held_back: true }) } }) },
+    expect: { rows: [movement('L1', 6002, 'used', '-3.000', '3.1000')] },
+  },
+  {
+    name: 'P3 · an app that says so has its paper named',
+    input: { ...call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 3, place: PLACE.back, kind: 'sold', paper: true })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...shelf({ blocked: '5.000', available: '10.000' }, { held_back: true }) } }) },
+    expect: { rows: [movement('L1', 6002, 'sold', '-3.000', '3.1000', { source_table: 'shop:things', source_row: '1' })] },
+  },
+  {
     name: 'B5 · 71 on hand, 39 of them stopped, 4 of those kept for one job and 6 of the rest for another: 26 are sold',
     input: call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 26, place: PLACE.back, strict: true, kind: 'sold' })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...HALF_STOPPED } }),
     expect: { rows: [movement('L1', 6002, 'sold', '-26.000', '3.1000')] },
