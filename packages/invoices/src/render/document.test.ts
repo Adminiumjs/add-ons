@@ -559,8 +559,8 @@ describe('an invoice for several days — a guest house’s folio', () => {
   });
 
   it('puts a charge the desk added after the extras, with its day', async () => {
-    const html = page(await render('invoice', folioSubject({}, [{ desc: 'House red, a bottle', date: '2026-07-26', qty: 1, rate: 32_00, amount: 32_00 }])));
-    expect(tableRows(html).at(-1)).toEqual(['Jul 26, 2026', 'House red, a bottle', '1', '$32.00', '$32.00']);
+    const html = page(await render('invoice', folioSubject({}, [{ desc: 'A picnic basket', date: '2026-07-26', qty: 1, rate: 32_00, amount: 32_00 }])));
+    expect(tableRows(html).at(-1)).toEqual(['Jul 26, 2026', 'A picnic basket', '1', '$32.00', '$32.00']);
     expect(html).toContain('<span class="fig">$1,599.03</span>');
     expect(html).toMatch(/Amount due<\/span><span class="fig">\$1,099\.03</);
   });

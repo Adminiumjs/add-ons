@@ -109,7 +109,7 @@ describe("what this source will and will not take", () => {
   it("ignores a layout id the shop's setting names but this build does not have", () => {
     const source = createArtworkSource({
       open: () => Promise.resolve(null),
-      allowedLayouts: ["business-card", "beer-mat"],
+      allowedLayouts: ["business-card", "coaster"],
     });
     expect(source.available(CARD_JOB).ok).toBe(true);
   });

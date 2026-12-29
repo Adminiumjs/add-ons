@@ -258,8 +258,8 @@ const TICKET = (): AdjustLine[] => [other('1', 'Breakfast Bowl', '12.00', 3), ot
 const ONE_CROISSANT = voucher(40, 'One croissant', { worth: 'thing', what: 'item', source_table: ITEMS, source_row: 'Croissant' });
 
 /** Juniper's order: two pizzas of a pair and the rest, $64.50. */
-const PIZZA_PAIR = offer(3, 'Pizza pair', 'Two Pepperoni & honey, the cheaper one on us', { gives: 'bonus_item', buy_qty: 2, bonus_qty: 1, applies_to: 'lines' });
-const JUNIPER = (): AdjustLine[] => [other('1', 'Pepperoni & honey', '16.00', 2, { what: [{ as: 'item', table: ITEMS, row: 'Pepperoni & honey' }, { as: 'tag', table: '', row: 'pizza' }] }), other('2', 'Burrata salad', '13.50'), other('3', 'Tiramisu', '9.50', 2)];
+const PIZZA_PAIR = offer(3, 'Pizza pair', 'Two Hot peppers & honey, the cheaper one on us', { gives: 'bonus_item', buy_qty: 2, bonus_qty: 1, applies_to: 'lines' });
+const JUNIPER = (): AdjustLine[] => [other('1', 'Hot peppers & honey', '16.00', 2, { what: [{ as: 'item', table: ITEMS, row: 'Hot peppers & honey' }, { as: 'tag', table: '', row: 'pizza' }] }), other('2', 'Burrata salad', '13.50'), other('3', 'Tiramisu', '9.50', 2)];
 
 export const ADJUST_CASES: readonly AdjustCase[] = [
   {
