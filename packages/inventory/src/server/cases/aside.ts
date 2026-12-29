@@ -139,7 +139,7 @@ export const ASIDE_CASES: Case[] = [
   },
   {
     name: 'S15 · given back after it was used: back on the shelf',
-    input: call({ action: 'hold-item', phase: 'reverse', lines: one(), reads: shelf('0.000'), written: { reservations: [hold(11, 'fulfilled', '1.000')], movements: [{ id: 1, level_id: 5000, stock_point_id: 500, kind: 'used', qty: '-1.000', unit_cost: '3.1000', receipt_id: 8000 }] } }),
+    input: call({ action: 'hold-item', phase: 'reverse', lines: one(), reads: shelf('0.000'), written: { reservations: [hold(11, 'fulfilled', '1.000')], movements: [{ id: 1, level_id: 5000, stock_point_id: 500, kind: 'used', qty: '-1.000', unit_cost: '3.1000', receipt_id: 8000, by_app: 'shop', source_table: 'shop:things', source_row: '1' }] } }),
     expect: { rows: [movement('L1', 5000, 'used', '1.000', '3.1000', { reverses_id: 1, source_table: 'shop:things', source_row: '1' })] },
   },
   {

@@ -101,8 +101,10 @@ so a stockroom never learns whose visit or whose stay an item was used for. Wher
 (`"paper": { "value": true }`; `use`, `use-item`, `hold`, `return`, `take`, `make`), or give a name in `for`: the page
 of a batch then shows the order or the job beside the movement, as a link for whoever may open it. Without it the page
 says which app it was, when and how much, and that the app keeps the number.
-**Never map `paper` on rows that are private, a patient's visit or a guest's stay: everybody in the stockroom would see
-which one it was.**
+What is undone says what was said when it was booked.
+**Never map `paper` or `for` on rows that are private, a patient's visit or a guest's stay: everybody in the stockroom
+would see which one it was. And never set goods aside for such a row with `hold-item`: what it keeps always names its
+row to the stockroom, with `for` or without. `hold` and `use-item` do not.**
 
 Without an app, two screens do the same by hand. **Batches** opens one batch: what came in, what is here, where the
 rest went, with the papers that may be named, and the button that stops it, which says before the tap whose order it

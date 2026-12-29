@@ -189,6 +189,7 @@ export function reverseMoves(book: Book): void {
       note: null,
       reverses_id: row['id'] ?? null,
       pair_id: null,
+      ...book.paperBack(at, row),
     });
   }
 }

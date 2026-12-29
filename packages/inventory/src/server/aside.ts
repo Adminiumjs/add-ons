@@ -24,7 +24,7 @@
 
 import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
-import { type Book, blank, inputKey, inputText, keyOf, type Level, type Point, type Ref, type Row, same, textOf, type Value, yes } from './book.ts';
+import { type Book, blank, inputKey, inputText, keyOf, type Level, type Point, plainText, type Ref, type Row, same, textOf, type Value, yes } from './book.ts';
 import { expired } from './batches.ts';
 import { max, min, QTY, readOr0, shown, text } from './decimal.ts';
 import { quantityOf } from './expand.ts';
@@ -175,9 +175,7 @@ const asideRow = (book: Book, point: Point, qty: bigint, state: string, wanted: 
 
 /** Who a hold is for, on one line. */
 function forWhom(line: PostingLine): string | null {
-  const said = inputText(line, 'for');
-  // Control characters and line ends go: this is shown in lists and on a draft order.
-  const plain = said === null ? '' : said.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim().slice(0, FOR_LENGTH);
+  const plain = plainText(line.inputs['for']).slice(0, FOR_LENGTH);
   return plain === '' ? null : plain;
 }
 

@@ -97,8 +97,14 @@ describe('one batch', () => {
     await open();
     expect(await screen.findByText('Point of Sale, number kept there')).toBeTruthy();
     expect(screen.getByText('The app “yoga-studio”, number kept there')).toBeTruthy();
-    expect(screen.getByText('No number shown for 3 of 8 movements: Point of Sale (1), The app “yoga-studio” (1), A table of your own (1). The app keeps the number; look there by day and amount.')).toBeTruthy();
+    expect(screen.getByText('No number shown for 3 of 8 movements: Point of Sale (1), The app “yoga-studio” (1), A table of your own (1). The number is kept there: look it up by day and amount.')).toBeTruthy();
     expect(screen.getByText('No paper noted for 1 of 8 movements: Inventory did not write it down yet.')).toBeTruthy();
+  });
+
+  it('says of a paper that is noted and cannot be read that it cannot be shown', async () => {
+    seed('movements', [...(world.tables['movements'] ?? []), { id: 7, level_id: 71, kind: 'received', qty: '2.000', by_app: null, source_table: 'inventory:receipt_lines', source_row: '999', by: 'Rosa Klim', at: AT, pair_id: null }]);
+    await open();
+    expect(await screen.findByText('Paper can\u2019t be shown')).toBeTruthy();
   });
 
   it('stops with a sentence, and says before the tap whom it touches', async () => {

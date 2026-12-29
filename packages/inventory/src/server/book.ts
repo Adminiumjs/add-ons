@@ -28,6 +28,8 @@ export const same = (a: unknown, b: unknown): boolean => a !== null && a !== und
 export const blank = (value: unknown): boolean => value === null || value === undefined || value === '';
 /** A yes as each database hands one back. */
 export const yes = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true' || value === 't';
+/** Words as they are shown in lists and on a draft order: without control characters and line ends, and no blanks around them. */
+export const plainText = (value: unknown): string => (blank(value) || typeof value === 'object' ? '' : String(value).replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim());
 export const textOf = (value: unknown): string | null => (blank(value) ? null : String(value));
 
 /** A stock point: one item in one place. `row` is empty for one this answer adds. */
@@ -153,11 +155,23 @@ export class Book {
     const said = this.input.lines.find((one) => one.line === line)?.inputs;
     const cut = source_table.indexOf(':');
     const by_app = cut > 0 ? source_table.slice(0, cut) : '-';
-    return yes(said?.['paper']) || !blank(said?.['for']) ? { by_app, source_table, source_row } : { by_app, source_table: null, source_row: null };
+    return yes(said?.['paper']) || plainText(said?.['for']) !== '' ? { by_app, source_table, source_row } : { by_app, source_table: null, source_row: null };
+  }
+
+  /**
+   * The paper of a movement that gives back another. Whether the row is named
+   * was settled when the first one was written: a round may undo many lines at
+   * once, and an app may say otherwise by now. One from before papers were
+   * noted gets the app and no row.
+   */
+  paperBack(line: string, row: Row): { by_app: Value; source_table: Value; source_row: Value } {
+    const now = this.paper(line);
+    if (now.by_app === null || blank(row['by_app'])) return now.by_app === null ? now : { ...now, source_table: null, source_row: null };
+    return { by_app: row['by_app'] as Value, source_table: (row['source_table'] ?? null) as Value, source_row: (row['source_row'] ?? null) as Value };
   }
 
   insert(line: string, table: string, given: Record<string, Value | { '@row': string }>, label?: string): void {
-    const values = table === 'movements' ? { ...given, ...this.paper(line) } : given;
+    const values = table === 'movements' ? { ...this.paper(line), ...given } : given;
     this.rows.push(label === undefined ? { op: 'insert', table, line, values } : { op: 'insert', table, label, line, values });
   }
 

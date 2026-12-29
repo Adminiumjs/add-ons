@@ -222,6 +222,34 @@ export const MADE_CASES: Case[] = [
     expect: { rows: [movement('L1', 6002, 'sold', '-3.000', '3.1000', { source_table: 'shop:things', source_row: '1' })] },
   },
   {
+    name: 'P4 · a name of blanks names nothing',
+    input: { ...call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 3, place: PLACE.back, kind: 'sold', for: ' \n ' })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...shelf({ blocked: '5.000', available: '10.000' }, { held_back: true }) } }) },
+    expect: { rows: [movement('L1', 6002, 'sold', '-3.000', '3.1000')] },
+  },
+  {
+    name: 'P5 · two lines undone at once, one named, one not and one from before papers were noted: each stays as it was written, whatever the lines say now',
+    input: call({
+      action: 'use-item',
+      phase: 'reverse',
+      lines: [lineFor('L1', { item: 60, quantity: 3, place: PLACE.back, kind: 'sold', paper: true }), lineFor('L2', { item: 60, quantity: 2, place: PLACE.back, kind: 'used' })],
+      reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...shelf({ blocked: '5.000', available: '4.000' }, { held_back: true }) },
+      written: {
+        movements: [
+          { id: 1, level_id: 6002, kind: 'sold', qty: '-3.000', unit_cost: '3.1000', by_app: 'shop', source_table: 'shop:things', source_row: '1' },
+          { id: 2, level_id: 6002, kind: 'used', qty: '-2.000', unit_cost: '3.1000', by_app: 'shop', source_table: null, source_row: null },
+          { id: 3, level_id: 6002, kind: 'used', qty: '-1.000', unit_cost: '3.1000' },
+        ],
+      },
+    }),
+    expect: {
+      rows: [
+        movement('L1', 6002, 'sold', '3.000', '3.1000', { reverses_id: 1, source_table: 'shop:things', source_row: '1' }),
+        movement('L1', 6002, 'used', '2.000', '3.1000', { reverses_id: 2 }),
+        movement('L1', 6002, 'used', '1.000', '3.1000', { reverses_id: 3 }),
+      ],
+    },
+  },
+  {
     name: 'B5 · 71 on hand, 39 of them stopped, 4 of those kept for one job and 6 of the rest for another: 26 are sold',
     input: call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 26, place: PLACE.back, strict: true, kind: 'sold' })], reads: { items: [MUSTARD], idle: [], reasons: [], places: BACK, ...HALF_STOPPED } }),
     expect: { rows: [movement('L1', 6002, 'sold', '-26.000', '3.1000')] },

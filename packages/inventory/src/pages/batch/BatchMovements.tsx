@@ -114,7 +114,8 @@ export function Movements({ t, places, count, unnamed, apps, connectionId, when,
     const paper = paperOf(papers, row);
     const app = text(row['by_app']);
     // The row says which app it was, and that the number is there: never as if there were nothing behind it.
-    if (paper === undefined) return app === '' || text(row['source_row']) !== '' ? '\u2013' : t('batch.paper.kept', '{app}, number kept there', { app: appWords(t, apps, app) });
+    if (paper === undefined && text(row['source_row']) !== '') return t('batch.paper.unread', 'Paper can\u2019t be shown');
+    if (paper === undefined) return app === '' ? '\u2013' : t('batch.paper.kept', '{app}, number kept there', { app: appWords(t, apps, app) });
     return (
       <>
         {paper.to === undefined ? paper.words : <Link to={paper.to}>{paper.words}</Link>}
@@ -145,7 +146,7 @@ export function Movements({ t, places, count, unnamed, apps, connectionId, when,
   const kept = unnamed.filter((one) => one.app !== null);
   const early = unnamed.filter((one) => one.app === null);
   const gaps = [
-    ...(kept.length === 0 ? [] : [t('batch.moves.kept', 'No number shown for {count} of {all} movements: {apps}. The app keeps the number; look there by day and amount.', { count: sumOfN(kept), all, apps: kept.map((one) => `${appWords(t, apps, one.app ?? '-')} (${amount(one.n * 1000, locale)})`).join(', ') })]),
+    ...(kept.length === 0 ? [] : [t('batch.moves.kept', 'No number shown for {count} of {all} movements: {apps}. The number is kept there: look it up by day and amount.', { count: sumOfN(kept), all, apps: kept.map((one) => `${appWords(t, apps, one.app ?? '-')} (${amount(one.n * 1000, locale)})`).join(', ') })]),
     ...(early.length === 0 ? [] : [t('batch.moves.early', 'No paper noted for {count} of {all} movements: Inventory did not write it down yet.', { count: sumOfN(early), all })]),
   ];
   const choice = (
