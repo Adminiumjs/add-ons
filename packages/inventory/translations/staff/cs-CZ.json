@@ -489,6 +489,7 @@
   "batch.kind.returned": "Vráceno do skladu",
   "batch.kind.sentBack": "Odesláno zpět",
   "batch.kind.sold": "Prodáno",
+  "batch.kind.takenBack": "Vzato zpět",
   "batch.kind.used": "Použito",
   "batch.kind.writtenOff": "Odepsáno",
   "batch.list.empty": "Žádná šarže",

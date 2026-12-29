@@ -489,6 +489,7 @@
   "batch.kind.returned": "Zurückgelegt",
   "batch.kind.sentBack": "Zurückgesendet",
   "batch.kind.sold": "Verkauft",
+  "batch.kind.takenBack": "Zurückgenommen",
   "batch.kind.used": "Verbraucht",
   "batch.kind.writtenOff": "Ausgebucht",
   "batch.list.empty": "Keine Charge hier",

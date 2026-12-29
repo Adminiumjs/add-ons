@@ -8,7 +8,7 @@
  */
 import { useState, type ReactNode } from 'react';
 
-import { Button, Card, DataTable, EmptyState, Link, Stack, lucideByName, useAccess, useLocaleTag, useNavigate, useRecords, type AddOnTranslate, type DataFilter, type DataRow, type TableColumn } from '../shared/host.ts';
+import { Button, Card, DataTable, EmptyState, Link, Stack, lucideByName, useAccess, useLocaleTag, useNavigate, useRecords, type AddOnTranslate, type DataFilter, type DataRow } from '../shared/host.ts';
 import { amount, milli, text } from '../shared/amounts.ts';
 import { Look, usePhone } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
@@ -103,7 +103,7 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
           <div className="inb-small">{text(row['place_name'])}</div>
         </div>
         <div className="inb-end">
-          <div className="inb-title">{n(missing(row))}</div>
+          <div className="inb-title inb-much">{n(missing(row))}</div>
           <div className="inb-small">{t('made.missing', 'Missing')}</div>
         </div>
       </div>
@@ -122,55 +122,50 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
       {t('made.add', 'Add to stock')}
     </Button>
   ) : null;
-  const columns: TableColumn[] = [
-    {
-      key: 'item_name',
-      label: t('made.item', 'Item'),
-      render: (row) => (
-        <div>
-          <div className="inb-title">{text(row['item_name'])}</div>
-          <div className="inb-small">
-            {text(row['place_name'])} · {under(row)}
-          </div>
-          {stoppedLine(row)}
-        </div>
-      ),
-    },
-    {
-      key: 'available',
-      label: t('made.available', 'Available'),
-      render: (row) => {
-        const [has, level] = [Math.max(0, milli(row['available'])), milli(row['reorder_level'])];
-        return (
-          <div>
-            {level > 0 ? t('made.of', '{a} of {b}', { a: n(has), b: n(level) }) : n(has)}
-            {track(row)}
-          </div>
-        );
-      },
-    },
-    {
-      key: 'to_order',
-      label: t('made.missing', 'Missing'),
-      align: 'end',
-      render: (row) => (
-        <div>
-          <div className="inb-title">{n(missing(row))}</div>
-          <div className="inb-small">{usual(row)}</div>
-        </div>
-      ),
-    },
-    ...(mayAdd
-      ? [
-          {
-            key: 'id',
-            label: '',
-            align: 'end' as const,
-            render: addButton,
-          },
-        ]
-      : []),
-  ];
+  /** Drawn here and not with the kit's table: its columns are all as wide, and what an item says of itself needs more than a number does. */
+  const table = (
+    <table className="inb-table">
+      <thead>
+        <tr>
+          <th scope="col">{t('made.item', 'Item')}</th>
+          <th scope="col">{t('made.available', 'Available')}</th>
+          <th scope="col" className="inb-end">
+            {t('made.missing', 'Missing')}
+          </th>
+          {mayAdd ? (
+            <th scope="col">
+              <span className="sr-only">{t('made.add', 'Add to stock')}</span>
+            </th>
+          ) : null}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const [has, level] = [Math.max(0, milli(row['available'])), milli(row['reorder_level'])];
+          return (
+            <tr key={text(row['id'])}>
+              <td>
+                <div className="inb-title">{text(row['item_name'])}</div>
+                <div className="inb-small">
+                  {text(row['place_name'])} · {under(row)}
+                </div>
+                {stoppedLine(row)}
+              </td>
+              <td>
+                {level > 0 ? t('made.of', '{a} of {b}', { a: n(has), b: n(level) }) : n(has)}
+                {track(row)}
+              </td>
+              <td className="inb-end">
+                <div className="inb-title inb-much">{n(missing(row))}</div>
+                <div className="inb-small">{usual(row)}</div>
+              </td>
+              {mayAdd ? <td className="inb-end">{addButton(row)}</td> : null}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
   const due = (value: unknown): string => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${text(value).slice(0, 10)}T00:00:00Z`));
   const noneMade = nothing && !anyMade.loading && anyMade.rows.length === 0;
 
@@ -191,14 +186,13 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
       <Look />
       <div className="inb-side">
         <Card title={t('made.list', 'Make it')} description={t('made.listBody', 'Made here, at or below the reorder level')} padded={false}>
-          {phone && rows.length > 0 ? (
-            rows.map(onPhone)
+          {rows.length > 0 && !low.loading && !wanted.loading ? (
+            phone ? rows.map(onPhone) : table
           ) : (
             <DataTable
-              columns={columns}
-              rows={rows}
+              columns={[]}
+              rows={[]}
               loading={low.loading || wanted.loading}
-              cardsBelow={560}
               empty={
                 noneMade ? (
                   <EmptyState title={t('made.nothing', 'Nothing to make')} body={t('made.nothing.noItem', 'No item is set to "Made here" yet. You choose it on the item.')} actions={<Button variant="secondary" onClick={() => void navigate({ to: '/p/inventory-items' })}>{t('made.openItems', 'Open items')}</Button>} />

@@ -489,6 +489,7 @@
   "batch.kind.returned": "Remis en stock",
   "batch.kind.sentBack": "Renvoyé",
   "batch.kind.sold": "Vendu",
+  "batch.kind.takenBack": "Repris",
   "batch.kind.used": "Utilisé",
   "batch.kind.writtenOff": "Mis au rebut",
   "batch.list.empty": "Aucun lot ici",

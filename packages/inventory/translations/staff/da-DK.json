@@ -489,6 +489,7 @@
   "batch.kind.returned": "Lagt tilbage",
   "batch.kind.sentBack": "Sendt tilbage",
   "batch.kind.sold": "Solgt",
+  "batch.kind.takenBack": "Taget tilbage",
   "batch.kind.used": "Brugt",
   "batch.kind.writtenOff": "Afskrevet",
   "batch.list.empty": "Ingen batches her",

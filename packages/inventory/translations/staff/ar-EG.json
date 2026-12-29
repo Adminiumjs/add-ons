@@ -489,6 +489,7 @@
   "batch.kind.returned": "مُعاد",
   "batch.kind.sentBack": "مُرجَع",
   "batch.kind.sold": "مباع",
+  "batch.kind.takenBack": "أُلغيت الإضافة",
   "batch.kind.used": "مستخدم",
   "batch.kind.writtenOff": "مشطوب",
   "batch.list.empty": "لا توجد تشغيلات هنا",

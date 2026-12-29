@@ -489,6 +489,7 @@
   "batch.kind.returned": "已放回",
   "batch.kind.sentBack": "已退回",
   "batch.kind.sold": "已售出",
+  "batch.kind.takenBack": "已撤回",
   "batch.kind.used": "已使用",
   "batch.kind.writtenOff": "已報廢",
   "batch.list.empty": "這裡沒有批次",

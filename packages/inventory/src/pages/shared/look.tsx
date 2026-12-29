@@ -43,7 +43,15 @@ export const CSS = `
 .inb-apart{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .inb-wide{margin-top:12px}
 .inb-wide button,.inb-bottom button{width:100%;justify-content:center}
-.inb-bottom{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:12px 16px;border-top:1px solid var(--border);background:var(--surface)}
+.inb-table{width:100%;border-collapse:collapse;font-size:13px;color:var(--fg)}
+.inb-table th{padding:10px 14px;text-align:start;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-muted);background:var(--surface-2);border-bottom:1px solid var(--border)}
+.inb-table td{padding:12px 14px;vertical-align:top;border-bottom:1px solid var(--border)}
+.inb-table tr:last-child td{border-bottom:0}
+.inb-table th:first-child,.inb-table td:first-child{width:46%}
+.inb-table td:nth-child(2){min-width:110px}
+.inb-table .inb-end{text-align:end}
+.inb-much{font-size:16px}
+.inb-bottom{position:sticky;bottom:12px;z-index:5;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 6px 20px rgb(0 0 0/.14)}
 .inb-check{padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--fg)}
 .inb-check:last-child{border-bottom:0;padding-bottom:0}
 .inb-check p{margin:6px 0 2px}
@@ -59,7 +67,7 @@ export const CSS = `
 .inb-line{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--fg)}
 .inb-line:last-child{border-bottom:0}
 .inb-line b{display:block;font-weight:700}
-@media (max-width:1023px){.inb-side{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1199px){.inb-side{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:639px){.inb-two{grid-template-columns:minmax(0,1fr)}}
 `;
 

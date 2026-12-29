@@ -95,7 +95,7 @@ export function Movements({ t, places, count, connectionId, when, phone }: Movem
     return (
       <span className="inb-row">
         <Icon />
-        {kindWords(t, text(row['kind']))}
+        {text(row['kind']) === 'made' && milli(row['qty']) < 0 ? t('batch.kind.takenBack', 'Taken back') : kindWords(t, text(row['kind']))}
       </span>
     );
   };

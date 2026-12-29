@@ -489,6 +489,7 @@
   "batch.kind.returned": "Put back",
   "batch.kind.sentBack": "Sent back",
   "batch.kind.sold": "Sold",
+  "batch.kind.takenBack": "Taken back",
   "batch.kind.used": "Used",
   "batch.kind.writtenOff": "Written off",
   "batch.list.empty": "No batch here",
