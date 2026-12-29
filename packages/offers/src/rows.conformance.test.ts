@@ -554,6 +554,36 @@ describe('a card a shopper\'s order makes, and its recall', () => {
     expect(recall({ ...active, balance: String(paid!['balance_after']) }, [LOADED, paid!]).refusals).toEqual([{ line: 'g1', reason: 'used-up', left: '30.00' }]);
   });
 
+  it('two lines of one save that refund the same card have what is left between them', () => {
+    const part = (key: string, amount: string) => line(key, { sale: { table: GIFTS, row: 'g1' }, amount }, REFUNDS);
+    const both = (a: string, b: string) => provider.rows(call({ action: 'recall', lines: [part('r1', a), part('r2', b)], reads: { sold: [LOADED], card: [madeCard(31, { status: 'active', balance: '50.00' })], given: [], history: [LOADED] } }));
+    expect(inserted(both('30.00', '20.00'), 'card_ledger').map((row) => row['balance_after'])).toEqual(['20.00', '0.00']);
+    expect(both('30.00', '20.01').refusals).toEqual([{ line: 'r2', reason: 'used-up', left: '20.00' }]);
+    const dead = provider.rows(call({ action: 'recall', lines: [part('r1', '30.00'), part('r2', '20.01')], reads: { sold: [LOADED], card: [madeCard(31, { status: 'expired', balance: '0.00' })], given: [], history: [LOADED] } }));
+    expect(dead.refusals).toEqual([{ line: 'r2', reason: 'used-up', left: '20.00' }]);
+  });
+
+  it('a top-up is refunded off the card it went on, which stays its holder\'s; without an amount it is nobody\'s to recall', () => {
+    const first = { ...LOADED, id: 80, source_row: 'g0', value: '10.00', taken: '-10.00' };
+    const topUp = { ...LOADED, id: 88, kind: 'top_up', value: '20.00', taken: '-20.00' };
+    const spent = { id: 90, card_id: 31, kind: 'spend', taken: '15.00', value: '15.00', source_table: PAYMENTS, source_row: 'p1' };
+    const back = (amount: string | null, balance: string, history: Record<string, string | number | null>[]) => provider.rows(call({ action: 'recall', lines: [line('r1', { sale: { table: GIFTS, row: 'g1' }, amount }, REFUNDS)], reads: { sold: [topUp], card: [madeCard(31, { status: 'active', balance, notify: 'card' })], given: [], history: history as never } }));
+    // The card's older money is spent first: fifteen of the thirty are gone, and fifteen of the top-up are left.
+    expect(back('15.01', '15.00', [first, topUp, spent]).refusals).toEqual([{ line: 'r1', reason: 'used-up', left: '15.00' }]);
+    const all = back('15.00', '15.00', [first, topUp, spent]);
+    expect(all.rows).toEqual([expect.objectContaining({ op: 'insert' })]);
+    expect(back(null, '15.00', [first, topUp, spent])).toEqual({ rows: [], notes: [{ line: 'r1', note: 'not-linked' }] });
+  });
+
+  it('a till\'s sale undone after a part of it was refunded takes back the rest, not the whole of it again', () => {
+    const issued = { id: 9, card_id: 2, kind: 'issue', taken: '-50.00', value: '50.00', balance_after: '50.00', source_table: LINES, source_row: 'l1' };
+    const refunded = { id: 10, card_id: 2, kind: 'recall', taken: '20.00', value: '20.00', against_id: 9, source_table: REFUNDS, source_row: 'r1' };
+    // Forty more were put on it since.
+    const back = provider.rows(call({ action: 'issue', phase: 'reverse', lines: [line('l1', { card: 2, amount: '50.00' }, LINES)], reads: { card: [card(2, 'Q4XP', '70.00')], made: [], mine: [issued], given: [refunded] }, written: { card_ledger: [issued] } }));
+    expect(inserted(back, 'card_ledger')).toEqual([expect.objectContaining({ taken: '30.00', balance_after: '40.00', against_id: 9 })]);
+    expect(back.notes).toBeUndefined();
+  });
+
   it('a spent card\'s order cannot be cancelled and refunded: the reverse that runs first takes nothing back, and the recall refuses', () => {
     // A cancel fires the sale's reverse and the recall in one save; every reverse runs before every post.
     const spentCard = madeCard(31, { status: 'active', balance: '12.00', notify: 'card' });

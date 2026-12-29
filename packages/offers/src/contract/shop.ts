@@ -10,8 +10,8 @@ const fk = (ref: string, references: string, more: Doc = {}): Doc => ({ ref, typ
 const link = (ref: string, table: string, rules: Doc = {}): Doc => ({ ref, type: 'int', nullable: true, rules: { addOnLink: { addOn: 'offers', table }, ...rules } });
 const nullable = { nullable: true };
 
-/** `points: false` is the shop as it was before Offers had points. `change` makes one table of it another shop's; `customers` gives it a page its customers sign in to by mail. */
-export function shopBundle(points: boolean, version = '1.0.0', change?: (table: (ref: string) => any) => void, customers = false): Bundle {
+/** `points: false` is the shop as it was before Offers had points. `change` makes one table of it another shop's, or adds some; `customers` gives it a page its customers sign in to by mail. */
+export function shopBundle(points: boolean, version = '1.0.0', change?: (table: (ref: string) => any, tables: Doc[]) => void, customers = false): Bundle {
   const manifest = {
     kind: 'app',
     manifestVersion: 1,
@@ -141,7 +141,7 @@ export function shopBundle(points: boolean, version = '1.0.0', change?: (table: 
         }
       : {}),
   };
-  change?.((ref) => manifest.requiredSchema.tables.find((one) => one.ref === ref));
+  change?.((ref) => manifest.requiredSchema.tables.find((one) => one.ref === ref), manifest.requiredSchema.tables);
   return pack('counter', version, {
     'package.json': JSON.stringify({ name: '@adminiumjs/app-counter', version }),
     'manifest.json': JSON.stringify(manifest),

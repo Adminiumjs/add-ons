@@ -349,6 +349,7 @@
   "lookup.row.adjust": "已調整",
   "lookup.row.expire": "已過期",
   "lookup.row.issue": "已發放",
+  "lookup.row.recall": "售卡退款",
   "lookup.row.refund": "已退回",
   "lookup.row.spend": "已消費",
   "lookup.row.topUp": "已儲值",

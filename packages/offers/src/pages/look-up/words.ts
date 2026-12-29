@@ -82,6 +82,8 @@ export function ledgerKind(t: AddOnTranslate, kind: unknown): string {
       return t('lookup.row.void', 'Cancelled');
     case 'expire':
       return t('lookup.row.expire', 'Expired');
+    case 'recall':
+      return t('lookup.row.recall', 'Sale refunded');
     default:
       return String(kind ?? '');
   }

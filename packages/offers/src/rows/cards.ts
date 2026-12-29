@@ -358,6 +358,7 @@ function sendDay(input: PostingInput, given: unknown): string | null | false {
 /** The words a card cancelled by a sale's own undoing keeps, for staff. Rows hold no language, so they are plain English. */
 export const UNPAID_REASON = 'Its order was cancelled before it was paid.';
 export const RECALL_REASON = 'Its order was cancelled after it was paid.';
+export const REFUND_REASON = 'What was left on it was refunded.';
 
 /**
  * Whether the card's holder was ever sent their card: then they are told,
@@ -367,7 +368,7 @@ export const RECALL_REASON = 'Its order was cancelled after it was paid.';
 const wasSent = (card: Row, today: string): boolean => {
   const notify = textOf(card['notify']);
   const sendOn = textOf(card['send_on']);
-  return textOf(card['recipient_email']) !== null && (notify === 'card' || (notify === 'card_dated' && (sendOn === null || sendOn <= today)));
+  return textOf(card['recipient_email']) !== null && (notify === 'card' || notify === 'back' || (notify === 'card_dated' && (sendOn === null || sendOn <= today)));
 };
 
 /**
@@ -402,6 +403,125 @@ export function unissue(input: PostingInput, answer: Answer): void {
   }
 }
 
+/** What the rows took from their card, together (below nothing: gave to it). */
+const sumOf = (rows: readonly Row[], scale: number): bigint => rows.reduce((total, row) => total + (toUnits(row['taken'], scale) ?? 0n), 0n);
+
+/** The rows of a card's payments: each payment, and what was given back to it or taken again. */
+function paymentsOf(rows: readonly Row[]): Set<Row> {
+  const spends = new Set(rows.filter((row) => textOf(row['kind']) === 'spend').map((row) => String(row['id'])));
+  return new Set(rows.filter((row) => spends.has(String(row['id'])) || spends.has(String(row['against_id']))));
+}
+
+/** Of what one load of a sale put on its card: what can still be taken off it (`live`), and what is off it without anybody having spent it (`gone`). */
+interface Left {
+  live: bigint;
+  gone: bigint;
+}
+
+/** What this call has given back of each load so far, by the load's key: a second line that names the same sale has only the rest. */
+type GivenBack = Map<string, Left>;
+
+/** What of a load its sale may still give back. */
+function leftOf(input: PostingInput, balances: Balances, load: Row, already: Left): Left {
+  const scale = balances.scale;
+  const card = balances.card(load['card_id']);
+  if (card === undefined) throw new Error('a sale names a card that was not read');
+  const against = read(input, 'given').filter((row) => same(row['against_id'], load['id']));
+  // The sale undone by its own reverse, which writes an adjustment under the line that sold the card.
+  const undone = sumOf(against.filter((row) => textOf(row['kind']) === 'adjust' && same(row['source_table'], load['source_table']) && same(row['source_row'], load['source_row'])), scale);
+  const still = (toUnits(load['value'], scale) ?? 0n) - sumOf(against, scale) - already.live;
+  const rows = read(input, 'history').filter((row) => same(row['card_id'], load['card_id']));
+  const payments = paymentsOf(rows);
+  const later = rows.filter((row) => Number(row['id']) > Number(load['id']) && !same(row['against_id'], load['id']));
+  const status = textOf(card['status']);
+  if (status === 'void' || status === 'expired') {
+    const spent = sumOf(later.filter((row) => payments.has(row)), scale);
+    return { live: 0n, gone: undone + (spent > 0n || still < 0n ? 0n : still) - already.gone };
+  }
+  // Value somebody else put on the card since is not this sale's to give back.
+  const others = -sumOf(later.filter((row) => !payments.has(row)), scale);
+  const live = least(still, balances.of(load['card_id']) - (others > 0n ? others : 0n));
+  return { live: live > 0n ? live : 0n, gone: undone - already.gone };
+}
+
+/**
+ * A part of a sale's card refunded: so much is taken off the card, in the
+ * save that sends the money back, and the card goes on with the rest.
+ *
+ * At most what is left of what the sale put on it: a card's oldest money is
+ * spent first, and value put on it later by somebody else is not the sale's.
+ * More is refused with what is left (`used-up`), and nothing is written.
+ * Each refund leaves a row of its own (`recall`) against the load it takes
+ * back, so the next refund, and a cancel of the whole sale, see what is
+ * already gone.
+ *
+ * With nothing left on it, the card this sale made is cancelled and its
+ * holder told, as when its sale is cancelled. A card that was only topped up
+ * stays: it is somebody's card without this sale.
+ *
+ * A card that is cancelled or has run out holds nothing to take. Where not a
+ * cent of the sale's money was spent, that money may go back all the same,
+ * as it may when the sale is cancelled, and nothing is written; so may what
+ * the sale's own reverse took back. Where some was spent it is refused, like
+ * any spent card.
+ */
+function recallPart(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, loads: readonly Row[], givenBack: GivenBack): void {
+  const amount = toUnits(line.inputs['amount'], balances.scale);
+  if (amount === null || amount <= 0n) return answer.refuse(line.line, 'not-allowed');
+  const before = (load: Row): Left => givenBack.get(String(load['id'])) ?? { live: 0n, gone: 0n };
+  const lefts = loads.map((load) => ({ load, ...leftOf(input, balances, load, before(load)) }));
+  const most = lefts.reduce((total, one) => total + one.live + one.gone, 0n);
+  if (amount > most) return answer.refuse(line.line, 'used-up', balances.text(most));
+  let rest = amount;
+  for (const { load, live } of lefts) {
+    const taken = least(rest, live);
+    if (taken <= 0n) continue;
+    rest -= taken;
+    givenBack.set(String(load['id']), { ...before(load), live: before(load).live + taken });
+    const card = balances.card(load['card_id']) as Row;
+    const after = balances.move(card['id'], taken);
+    answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'recall', taken: balances.text(taken), value: balances.text(taken), balance_after: balances.text(after), against_id: load['id'] ?? null, ...booked(input, line, null) });
+    if (after === 0n && textOf(load['kind']) === 'issue') answer.update('gift_cards', line.line, card['id'] ?? null, { status: 'void', void_reason: textOf(line.inputs['reason']) ?? REFUND_REASON, ...(wasSent(card, input.today) ? { notify: 'cancelled' } : {}) });
+  }
+  // The rest is money no card holds any more.
+  for (const { load, gone } of lefts) {
+    const taken = least(rest, gone);
+    if (taken <= 0n) continue;
+    rest -= taken;
+    givenBack.set(String(load['id']), { ...before(load), gone: before(load).gone + taken });
+  }
+}
+
+/**
+ * A refund that did not go through: what it took off the card is put back,
+ * once. A card a refund had cancelled is a card again, and a holder who was
+ * told it is cancelled is sent it once more. One that a person cancelled
+ * since, or that has run out, stays so: the money stands on it, and staff
+ * are told.
+ */
+export function unrecall(input: PostingInput, answer: Answer): void {
+  const mine = written(input, 'card_ledger');
+  reverseCardRows(input, answer, 'refund', mine);
+  const [sold, history] = [read(input, 'sold'), read(input, 'history')];
+  /** A refund that left nothing on the card its sale had made: that is what cancelled it. */
+  const emptied = (row: Row): boolean => textOf(row['kind']) === 'recall' && toUnits(row['balance_after'], 6) === 0n && sold.some((load) => same(load['id'], row['against_id']) && textOf(load['kind']) === 'issue');
+  const seen = new Set<string>();
+  for (const back of [...answer.rows]) {
+    const id = back.op === 'insert' ? back.values['card_id'] : null;
+    const card = read(input, 'card').find((one) => same(one['id'], id));
+    if (card === undefined || seen.has(String(card['id']))) continue;
+    seen.add(String(card['id']));
+    const status = textOf(card['status']);
+    if (status !== 'void' && status !== 'expired') continue;
+    // What ended the card last: a refund, or somebody's hand.
+    const ends = history.filter((row) => same(row['card_id'], card['id']) && (emptied(row) || ['void', 'expire'].includes(String(row['kind']))));
+    const last = ends.sort((a, b) => Number(b['id']) - Number(a['id']))[0];
+    if (status === 'void' && last !== undefined && (emptied(last) || mine.some((row) => same(row['id'], last['id'])))) {
+      answer.update('gift_cards', back.line, card['id'] ?? null, { status: 'active', void_reason: null, ...(textOf(card['notify']) === 'cancelled' ? { notify: 'back' } : {}) });
+    } else answer.note(back.line, 'to-check');
+  }
+}
+
 /**
  * A card a sale loaded, cancelled because the sale is: named by the line
  * that sold it, under the card's own lock — the lock a payment by the card
@@ -431,6 +551,8 @@ export function unissue(input: PostingInput, answer: Answer): void {
  *
  * The refusal's word is `used-up`, with what is left: the contract a ledger
  * answers in has no word of its own for "partly spent".
+ *
+ * With an `amount`, so much is given back and no more (`recallPart`, above).
  */
 export function recall(input: PostingInput, answer: Answer): void {
   const sold = read(input, 'sold');
@@ -438,14 +560,20 @@ export function recall(input: PostingInput, answer: Answer): void {
   const given = read(input, 'given');
   /** Every row of each card the sales loaded: what was spent from it is read here. */
   const history = read(input, 'history');
-  const balances = new Balances(cards, scaleFor(input, [], cards, [...sold, ...given, ...history].flatMap((row) => [row['value'], row['taken']])));
+  const balances = new Balances(cards, scaleFor(input, ['amount'], cards, [...sold, ...given, ...history].flatMap((row) => [row['value'], row['taken']])));
   const scale = balances.scale;
   const cancelled = new Set<string>();
+  const givenBack: GivenBack = new Map();
   for (const line of input.lines) {
+    const part = textOf(line.inputs['amount']) !== null;
     const sale = line.inputs['sale'] as { table?: unknown; row?: unknown } | null | undefined;
-    const loads = sold.filter((row) => same(row['source_table'], sale?.table) && same(row['source_row'], sale?.row));
+    const loads = sold.filter((row) => same(row['source_table'], sale?.table) && same(row['source_row'], sale?.row) && (part || textOf(row['kind']) === 'issue'));
     if (loads.length === 0) {
       answer.note(line.line, 'not-linked');
+      continue;
+    }
+    if (part) {
+      recallPart(input, answer, line, balances, loads, givenBack);
       continue;
     }
     // What the sale put on each card and still has there: each load, less what a reverse took back against it.
@@ -460,9 +588,9 @@ export function recall(input: PostingInput, answer: Answer): void {
       if (cancelled.has(id) || loaded <= 0n) continue;
       const rows = history.filter((row) => same(row['card_id'], id));
       const isLoad = (ref: unknown): boolean => loads.some((row) => same(row['id'], ref));
-      const spends = new Set(rows.filter((row) => textOf(row['kind']) === 'spend').map((row) => String(row['id'])));
+      const payments = paymentsOf(rows);
       // What the card's payments took, less what went back to them, plus what was taken again: the whole of each payment's chain.
-      const spent = rows.filter((row) => spends.has(String(row['id'])) || spends.has(String(row['against_id']))).reduce((total, row) => total + (toUnits(row['taken'], scale) ?? 0n), 0n);
+      const spent = sumOf([...payments], scale);
       const status = textOf(card['status']);
       const dead = status === 'void' || status === 'expired';
       const balance = dead ? 0n : balances.of(id);
@@ -473,7 +601,7 @@ export function recall(input: PostingInput, answer: Answer): void {
       if (dead) continue;
       cancelled.add(id);
       // Value put on by somebody else — a top-up, a correction by hand — goes with the card, and staff are told to look.
-      const others = rows.some((row) => !isLoad(row['id']) && !isLoad(row['against_id']) && !spends.has(String(row['id'])) && !spends.has(String(row['against_id'])));
+      const others = rows.some((row) => !isLoad(row['id']) && !isLoad(row['against_id']) && !payments.has(row));
       if (others || balance > loaded) answer.note(line.line, 'to-check');
       answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'void', taken: balances.text(balance), value: balances.text(balance), balance_after: balances.text(balances.move(id, balance)), ...booked(input, line, 'ended') });
       answer.update('gift_cards', line.line, card['id'] ?? null, { status: 'void', void_reason: textOf(line.inputs['reason']) ?? RECALL_REASON, ...(wasSent(card, input.today) ? { notify: 'cancelled' } : {}) });

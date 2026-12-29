@@ -370,7 +370,8 @@ describe('the states', () => {
   it('every status the planner writes is a move the table lists', () => {
     // What the deciding code sets, from which state: a planned update is judged as a declared move.
     const written: Record<string, [string, string][]> = {
-      gift_cards: [['inactive', 'active']],
+      // A card that a refund ended is a card again when the refund did not go through.
+      gift_cards: [['inactive', 'active'], ['void', 'active']],
       vouchers: [
         ['issued', 'used'],
         ['used', 'issued'],
@@ -390,7 +391,7 @@ describe('the states', () => {
     }
     // The moves a manager or the clock makes are not the planner's.
     const planned = (ref: string) => Object.entries(movesOf(ref)).flatMap(([from, list]) => list.filter((one) => one.planned === true).map((one) => `${from} → ${one.to}`));
-    expect(planned('gift_cards')).toEqual(['inactive → active']);
+    expect(planned('gift_cards')).toEqual(['inactive → active', 'void → active']);
     expect(planned('vouchers').sort()).toEqual(written['vouchers']!.map(([from, to]) => `${from} → ${to}`).sort());
     expect(planned('offers')).toEqual([]);
     // No other table whose status the ledger may write.
@@ -418,10 +419,10 @@ describe('the states', () => {
     }
   });
 
-  it('every card starts holding nothing and inactive, and a cancelled or expired one stays so', () => {
+  it('every card starts holding nothing and inactive, and nobody makes a cancelled or expired one a card again', () => {
     const cards = tableOf('gift_cards').states!;
     expect(cards.initial).toBe('inactive');
-    expect(movesOf('gift_cards')['void']).toEqual([]);
+    expect(movesOf('gift_cards')['void']!.filter((one) => one.planned !== true)).toEqual([]);
     expect(movesOf('gift_cards')['expired']).toEqual([]);
     expect(columnOf('gift_cards', 'void_reason').rules).toMatchObject({ requiredWhen: { column: 'status', in: ['void'] } });
     expect(movesOf('vouchers')['voided']).toEqual([]);
@@ -495,15 +496,15 @@ describe('the ledger', () => {
       issue: {
         inputs: 'card link?, amount decimal?, label text?, to_name text?, to_email text?, message text?, sender text?, language text?, send_on date?',
         phases: 'reserve, post, reverse',
-        reads: [card, 'made: gift_cards by receipt_id ← receipt.id'],
+        reads: [card, 'made: gift_cards by receipt_id ← receipt.id', 'mine: card_ledger by receipt_id ← receipt.id', 'given: card_ledger by against_id ← mine.id'],
         locks: `${cardLock}, made.id of gift_cards`,
         writes: 'card_ledger, gift_cards',
       },
       // Named by the line that sold the card, under the card's own lock: the lock a payment by the card takes.
       recall: {
-        inputs: 'sale rowRef, reason text?, label text?',
-        phases: 'post',
-        reads: ['sold: card_ledger by source_table ← input.sale.table, source_row ← input.sale.row where kind = issue', 'card: gift_cards by id ← sold.card_id', 'given: card_ledger by against_id ← sold.id', 'history: card_ledger by card_id ← card.id'],
+        inputs: 'sale rowRef, amount decimal?, reason text?, label text?',
+        phases: 'post, reverse',
+        reads: ['sold: card_ledger by source_table ← input.sale.table, source_row ← input.sale.row where kind in issue,top_up', 'card: gift_cards by id ← sold.card_id', 'given: card_ledger by against_id ← sold.id', 'history: card_ledger by card_id ← card.id'],
         locks: cardLock,
         writes: 'card_ledger, gift_cards',
       },

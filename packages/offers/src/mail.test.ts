@@ -77,7 +77,7 @@ describe('the outbox', () => {
     expect(heard('credit').due).toBeUndefined();
     expect(heard('gift_card_dated').due).toEqual({ date: 'send_on', days: 0, at: '09:00' });
     const values = tables.find((table) => table.ref === 'gift_cards')!.columns.find((column) => column.ref === 'notify')!.enum!;
-    expect([...values].sort()).toEqual(['cancelled', 'card', 'card_dated', 'credit']);
+    expect([...values].sort()).toEqual(['back', 'cancelled', 'card', 'card_dated', 'credit']);
   });
 
   it('"Send again" is its own kind, heard on any change of one column, and sends each time', () => {
@@ -86,8 +86,10 @@ describe('the outbox', () => {
       expect(producer.repeat, kind).toBe(true);
       expect(producer.onChange, kind).toMatchObject({ table, columns: ['resent_at'], changed: true });
     }
-    // No other kind repeats: a card's own mail goes once.
-    expect(m.outbox.producers.filter((producer) => producer.repeat === true).map((producer) => producer.kind).sort()).toEqual(['gift_card_again', 'voucher_again']);
+    // A card's own mail goes once. A card can be cancelled twice: a refund that left nothing on it did not go through, and the next one did.
+    expect(m.outbox.producers.filter((producer) => producer.repeat === true).map((producer) => producer.kind).sort()).toEqual(['gift_card_again', 'gift_card_again', 'gift_card_cancelled', 'voucher_again']);
+    // A holder who was told their card is cancelled is sent it again when it is not.
+    expect(m.outbox.producers.filter((one) => one.kind === 'gift_card_again')[1]!.onChange).toEqual({ table: 'gift_cards', column: 'notify', to: 'back' });
     // A cancelled card is not sent again.
     expect(m.outbox.producers.find((one) => one.kind === 'gift_card_again')!.onChange!.where).toEqual({ column: 'status', eq: 'active' });
     // Nor a voucher that is cancelled, used or past its day.

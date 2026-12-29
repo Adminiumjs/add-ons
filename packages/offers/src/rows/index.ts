@@ -18,14 +18,14 @@
 
 import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 
-import { activate, cardAction, close, issue, makeBatch, move, recall, refund, spend, unissue } from './cards.ts';
+import { activate, cardAction, close, issue, makeBatch, move, recall, refund, spend, unissue, unrecall } from './cards.ts';
 import { groupMember } from './groups.ts';
 import { Answer, reverseCardRows } from './ledger.ts';
 import { closing, earn, giveBack, join, keepRate, merge, swap, unbring, wipe } from './points.ts';
 import { make, recallPack, redeem, sell, sellPack, voucherAction } from './uses.ts';
 
 /** What a row that takes back another is called, by the action whose row it takes back. */
-const TAKEN_BACK: Readonly<Record<string, string>> = { spend: 'refund', refund: 'adjust', issue: 'adjust', recall: 'adjust', 'card-action': 'adjust', void: 'adjust', expire: 'adjust', move: 'adjust', 'make-cards': 'adjust', activate: 'adjust' };
+const TAKEN_BACK: Readonly<Record<string, string>> = { spend: 'refund', refund: 'adjust', issue: 'adjust', 'card-action': 'adjust', void: 'adjust', expire: 'adjust', move: 'adjust', 'make-cards': 'adjust', activate: 'adjust' };
 
 /** The actions of the ledger for points, each by its name. */
 const POINTS: Readonly<Record<string, (input: PostingInput, answer: Answer) => void>> = { 'points-earn': earn, 'points-return': giveBack, 'points-join': join, 'points-swap': swap, 'points-close': closing, 'points-unbring': unbring, 'points-rate': keepRate, 'points-merge': merge, 'points-wipe': wipe };
@@ -47,6 +47,8 @@ export function rows(input: PostingInput): PostingOutput {
   else if (action === 'group-member') groupMember(input, answer);
   // A sale undone gives back what it put on a till's card, and cancels a card it made whose order was never paid.
   else if (action === 'issue' && input.phase === 'reverse') unissue(input, answer);
+  // A refund that did not go through puts back what it took off the card.
+  else if (action === 'recall' && input.phase === 'reverse') unrecall(input, answer);
   else if (input.phase === 'reverse') {
     const kind = TAKEN_BACK[action];
     if (kind === undefined && action !== 'voucher-action' && action !== 'make') throw new Error(`an action this ledger does not have: ${action}`);

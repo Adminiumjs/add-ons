@@ -2346,7 +2346,12 @@
                 ]
               }
             ],
-            "void": [],
+            "void": [
+              {
+                "to": "active",
+                "planned": true
+              }
+            ],
             "expired": []
           },
           "timed": [
@@ -2629,7 +2634,8 @@
               "card",
               "card_dated",
               "credit",
-              "cancelled"
+              "cancelled",
+              "back"
             ],
             "nullable": true
           },
@@ -2877,7 +2883,8 @@
               "refund",
               "adjust",
               "void",
-              "expire"
+              "expire",
+              "recall"
             ]
           },
           {
@@ -6995,7 +7002,8 @@
                       "refund",
                       "adjust",
                       "expire",
-                      "void"
+                      "void",
+                      "recall"
                     ],
                     "enumLabels": {
                       "issue": "Issued",
@@ -7004,7 +7012,8 @@
                       "refund": "Put back",
                       "adjust": "Adjusted",
                       "expire": "Expired",
-                      "void": "Cancelled"
+                      "void": "Cancelled",
+                      "recall": "Sale refunded"
                     }
                   },
                   {
@@ -8943,8 +8952,24 @@
         }
       },
       {
+        "kind": "gift_card_again",
+        "link": "card_id",
+        "repeat": true,
+        "onChange": {
+          "table": "gift_cards",
+          "column": "notify",
+          "to": "back"
+        },
+        "recipient": {
+          "column": "recipient_email",
+          "name": "recipient_name",
+          "language": "language"
+        }
+      },
+      {
         "kind": "gift_card_cancelled",
         "link": "card_id",
+        "repeat": true,
         "onChange": {
           "table": "gift_cards",
           "column": "notify",
@@ -13986,6 +14011,26 @@
                     "from": "receipt.id"
                   }
                 ]
+              },
+              {
+                "as": "mine",
+                "table": "card_ledger",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ]
+              },
+              {
+                "as": "given",
+                "table": "card_ledger",
+                "by": [
+                  {
+                    "column": "against_id",
+                    "from": "mine.id"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -14008,11 +14053,13 @@
           "recall": {
             "inputs": {
               "sale": "rowRef",
+              "amount": "decimal?",
               "reason": "text?",
               "label": "text?"
             },
             "phases": [
-              "post"
+              "post",
+              "reverse"
             ],
             "reads": [
               {
@@ -14031,7 +14078,10 @@
                 "where": [
                   {
                     "column": "kind",
-                    "eq": "issue"
+                    "in": [
+                      "issue",
+                      "top_up"
+                    ]
                   }
                 ]
               },

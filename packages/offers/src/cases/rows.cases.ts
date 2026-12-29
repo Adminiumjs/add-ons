@@ -112,6 +112,15 @@ export const LOADED: Row = { id: 88, card_id: 31, kind: 'issue', taken: '-50.00'
 const after = (id: number, kind: string, taken: string, more: Row = {}): Row => ({ id, card_id: 31, kind, taken, value: taken.replace('-', ''), source_table: PAYMENTS, source_row: `p${String(id)}`, ...more });
 /** The line names itself to the recall: its table and its key. */
 const recalled = (key = 'g1') => line(key, { sale: { table: GIFTS, row: key } }, GIFTS);
+/** A refund that took `taken` off the card `g1` made. */
+const part = (id: number, taken: string, row: string, left = '30.00'): Row => ({ id, card_id: 31, kind: 'recall', taken, value: taken, balance_after: left, against_id: 88, source_table: REFUNDS, source_row: row, books_way: 'app' });
+/** A refund row that gives back so much of the sale `g1`, on its card as it stands, after these rows of it and these earlier refunds. */
+const refundLine = (amount: string) => line('r1', { sale: { table: GIFTS, row: 'g1' }, amount }, REFUNDS);
+const refunding = (amount: string, cardNow: Row, since: Row[] = [], given: Row[] = []): PostingInput =>
+  call({ action: 'recall', lines: [refundLine(amount)], reads: { sold: [LOADED], card: [madeCard(31, { status: 'active', ...cardNow })], given, history: [LOADED, ...since, ...given] } });
+/** The same refund when it did not go through: `mine` is what it wrote. */
+const failing = (cardNow: Row, mine: Row, given: Row[] = [], since: Row[] = []): PostingInput =>
+  call({ action: 'recall', phase: 'reverse', lines: [refundLine(String(mine['value']))], reads: { sold: [LOADED], card: [madeCard(31, { status: 'active', ...cardNow })], given: [mine, ...given], history: [LOADED, mine, ...given, ...since] }, written: { card_ledger: [mine] } });
 /** A studio's line selling Movement Ten: ten uses of a category, for $360.00, to Ava. */
 /** A batch of printed cards as its row reads, and where its posting comes from. */
 export const CARD_BATCHES = 'offers:card_batches';
@@ -678,6 +687,92 @@ export const ROWS_CASES: readonly RowsCase[] = [
     input: call({ action: 'recall', lines: [line('g1', { sale: { table: GIFTS, row: 'g1' }, reason: 'Refunded at the bank' }, GIFTS)], reads: { sold: [LOADED], card: [madeCard(31, { status: 'active', balance: '70.00' })], given: [], history: [LOADED, after(94, 'top_up', '-20.00', { source_table: LINES, source_row: 'l9' })] } }),
     expect: { rows: [insert('card_ledger', { card_id: 31, kind: 'void', taken: '70.00', balance_after: '0.00' }), update('gift_cards', 31, { status: 'void', void_reason: 'Refunded at the bank' })] },
     also: { notes: [{ line: 'g1', note: 'to-check' }] },
+  },
+  {
+    name: 'P37 a part of a card\'s sale refunded: so much comes off the card, which goes on with the rest and nobody is told',
+    input: refunding('20.00', { balance: '50.00', notify: 'card' }),
+    expect: { rows: [insert('card_ledger', { card_id: 31, kind: 'recall', taken: '20.00', value: '20.00', balance_after: '30.00', against_id: 88, source_table: REFUNDS, source_row: 'r1', books_way: 'app' }, 'r1')] },
+  },
+  {
+    name: 'P37 …all that is left of a card partly spent: the card is cancelled, and its holder told',
+    input: refunding('31.40', { balance: '31.40', notify: 'card' }, [after(92, 'spend', '18.60')]),
+    expect: { rows: [insert('card_ledger', { kind: 'recall', taken: '31.40', balance_after: '0.00', against_id: 88 }), update('gift_cards', 31, { status: 'void', void_reason: 'What was left on it was refunded.', notify: 'cancelled' })] },
+  },
+  {
+    name: 'P37 …a cent more than is left is refused, and says what is left',
+    input: refunding('31.41', { balance: '31.40', notify: 'card' }, [after(92, 'spend', '18.60')]),
+    expect: { rows: [], refusals: [{ line: 'r1', reason: 'used-up', left: '31.40' }] },
+  },
+  {
+    name: 'P37 …a card spent to nothing has nothing to give back',
+    input: refunding('0.01', { balance: '0.00' }, [after(92, 'spend', '50.00')]),
+    expect: { rows: [], refusals: [{ line: 'r1', reason: 'used-up', left: '0.00' }] },
+  },
+  {
+    name: 'P37 …nothing, or less than nothing, is no refund',
+    input: refunding('0.00', { balance: '50.00' }),
+    expect: { rows: [], refusals: [{ line: 'r1', reason: 'not-allowed' }] },
+  },
+  {
+    name: 'P37 …value somebody put on the card since is not the sale\'s: only what is left of the sale\'s own goes back',
+    input: refunding('30.01', { balance: '70.00' }, [after(92, 'spend', '20.00'), after(94, 'top_up', '-40.00', { source_table: LINES, source_row: 'l9' })]),
+    expect: { rows: [], refusals: [{ line: 'r1', reason: 'used-up', left: '30.00' }] },
+  },
+  {
+    name: 'P37 …and with that gone back, the card goes on with what the other put on it',
+    input: refunding('30.00', { balance: '70.00', notify: 'card' }, [after(92, 'spend', '20.00'), after(94, 'top_up', '-40.00', { source_table: LINES, source_row: 'l9' })]),
+    expect: { rows: [insert('card_ledger', { kind: 'recall', taken: '30.00', balance_after: '40.00' })] },
+  },
+  {
+    name: 'P37 …a second refund has what the first one left',
+    input: refunding('30.01', { balance: '30.00' }, [], [part(98, '20.00', 'r0')]),
+    expect: { rows: [], refusals: [{ line: 'r1', reason: 'used-up', left: '30.00' }] },
+  },
+  {
+    name: 'P37 …a card cancelled by hand, or run out, without a cent spent: the money may go back, and there is nothing to take',
+    input: refunding('50.00', { status: 'expired', balance: '0.00' }, [after(97, 'expire', '50.00', { source_table: 'offers:gift_cards', source_row: '31' })]),
+    expect: { rows: [] },
+  },
+  {
+    name: 'P37 …no more of it than was not given back before',
+    input: refunding('30.01', { status: 'void', balance: '0.00' }, [after(99, 'void', '30.00', { source_table: 'offers:gift_cards', source_row: '31' })], [part(98, '20.00', 'r0')]),
+    expect: { rows: [], refusals: [{ line: 'r1', reason: 'used-up', left: '30.00' }] },
+  },
+  {
+    name: 'P37 …one partly spent and then cancelled holds nothing, and is refused like any spent card',
+    input: refunding('20.00', { status: 'void', balance: '0.00' }, [after(92, 'spend', '30.00'), after(93, 'void', '20.00', { source_table: 'offers:gift_cards', source_row: '31' })]),
+    expect: { rows: [], refusals: [{ line: 'r1', reason: 'used-up', left: '0.00' }] },
+  },
+  {
+    name: 'P37 …a card past its last day that still holds its money gives it back',
+    input: refunding('50.00', { balance: '50.00', expires_on: '2026-09-30' }),
+    expect: { rows: [insert('card_ledger', { kind: 'recall', taken: '50.00', balance_after: '0.00' }), update('gift_cards', 31, { status: 'void' })] },
+  },
+  {
+    name: 'P37 …a sale its own reverse has taken back has the money it took to give back, once',
+    input: refunding('50.01', { balance: '0.00' }, [], [{ id: 91, card_id: 31, kind: 'adjust', taken: '50.00', value: '50.00', against_id: 88, source_table: GIFTS, source_row: 'g1' }]),
+    expect: { rows: [], refusals: [{ line: 'r1', reason: 'used-up', left: '50.00' }] },
+  },
+  {
+    name: 'P38 a refund that did not go through puts back what it took, and a card it had not ended is left as it is',
+    input: failing({ balance: '30.00', notify: 'card' }, part(98, '20.00', 'r1')),
+    expect: { rows: [insert('card_ledger', { card_id: 31, kind: 'refund', taken: '-20.00', value: '20.00', balance_after: '50.00', against_id: 88, source_table: REFUNDS, source_row: 'r1', books_way: 'app' })] },
+  },
+  {
+    name: 'P38 …a card it had cancelled is a card again, and its holder is sent it once more',
+    input: failing({ status: 'void', balance: '0.00', notify: 'cancelled' }, part(98, '50.00', 'r1', '0.00')),
+    expect: { rows: [insert('card_ledger', { kind: 'refund', taken: '-50.00', balance_after: '50.00' }), update('gift_cards', 31, { status: 'active', void_reason: null, notify: 'back' })] },
+  },
+  {
+    name: 'P38 …so is one that a later refund had cancelled: the first one\'s money is on it again',
+    input: failing({ status: 'void', balance: '0.00', notify: 'cancelled' }, part(98, '20.00', 'r1'), [part(99, '30.00', 'r2', '0.00')]),
+    expect: { rows: [insert('card_ledger', { kind: 'refund', taken: '-20.00', balance_after: '20.00' }), update('gift_cards', 31, { status: 'active', notify: 'back' })] },
+  },
+  {
+    name: 'P38 …a card a person cancelled since stays cancelled: the money stands on it, and staff are told',
+    input: failing({ status: 'void', balance: '0.00', notify: 'cancelled' }, part(98, '20.00', 'r1'), [], [after(99, 'void', '30.00', { source_table: 'offers:gift_cards', source_row: '31' })]),
+    expect: { rows: [insert('card_ledger', { kind: 'refund', taken: '-20.00', balance_after: '20.00' })] },
+    also: { notes: [{ line: 'r1', note: 'to-check' }] },
   },
   {
     name: 'P21 an expired voucher is cancelled all the same',

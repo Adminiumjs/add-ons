@@ -349,6 +349,7 @@
   "lookup.row.adjust": "调整",
   "lookup.row.expire": "过期",
   "lookup.row.issue": "发放",
+  "lookup.row.recall": "售卡退款",
   "lookup.row.refund": "退回",
   "lookup.row.spend": "消费",
   "lookup.row.topUp": "充值",

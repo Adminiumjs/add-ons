@@ -349,6 +349,7 @@
   "lookup.row.adjust": "Upraveno",
   "lookup.row.expire": "Platnost vypršela",
   "lookup.row.issue": "Vystaveno",
+  "lookup.row.recall": "Prodej refundován",
   "lookup.row.refund": "Vráceno",
   "lookup.row.spend": "Utraceno",
   "lookup.row.topUp": "Dobito",

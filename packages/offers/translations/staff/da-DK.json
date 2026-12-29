@@ -349,6 +349,7 @@
   "lookup.row.adjust": "Justeret",
   "lookup.row.expire": "Udløbet",
   "lookup.row.issue": "Udstedt",
+  "lookup.row.recall": "Salg refunderet",
   "lookup.row.refund": "Lagt tilbage",
   "lookup.row.spend": "Brugt",
   "lookup.row.topUp": "Fyldt op",

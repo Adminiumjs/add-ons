@@ -349,6 +349,7 @@
   "lookup.row.adjust": "Adjusted",
   "lookup.row.expire": "Expired",
   "lookup.row.issue": "Issued",
+  "lookup.row.recall": "Sale refunded",
   "lookup.row.refund": "Put back",
   "lookup.row.spend": "Spent",
   "lookup.row.topUp": "Topped up",

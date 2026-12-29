@@ -72,7 +72,7 @@ line carries what the card needs (`to_name`, `to_email`, `message`, `sender`,
   or a rule with no reserve) loads nothing and tells staff to check. **Reverse**, when
   the order is cancelled: a card whose order was never paid is cancelled
   (`void`) and nobody is told; a paid order's card is left for the recall.
-- `recall` (post only), named by the line itself (`{"row": true}`), fired by
+- `recall`, named by the line itself (`{"row": true}`), fired by
   the same cancel. It takes the card's own lock — the one a payment by the
   card takes — so a spend and a recall take turns. It is refused (`used-up`,
   with what is left) when the card has paid for anything — read from its
@@ -84,6 +84,42 @@ line carries what the card needs (`to_name`, `to_email`, `message`, `sender`,
   judge is owed. Otherwise what is on the card is written
   off, the card is cancelled with a reason (the host may map its own to
   `reason`), and a recipient who was sent the card gets the "cancelled" mail.
+
+**A part of it refunded.** The app's refund row posts into `recall` too, with
+`sale` mapped to its link to the line that sold the card and `amount` to the
+sum that goes back:
+
+```json
+{ "id": "card-part", "into": { "addOn": "offers", "ledger": "value", "action": "recall" },
+  "post": { "on": { "create": true } },
+  "reverse": { "on": { "column": "state", "in": ["failed"] } },
+  "map": { "sale": "line_id", "amount": "amount" } }
+```
+
+- The sum comes off the card in the save that writes the refund, under the
+  card's lock, once for a refund row. At most what is left of what the sale
+  put on the card: a card's oldest money is spent first, and value somebody
+  put on it later stays on it. More is refused (`used-up`, with what is left)
+  and nothing is written.
+- It is a row of its own kind (`recall`, "Sale refunded"), against the row
+  that loaded the card: neither spending nor a manager's change, and `app` in
+  the books. A second refund, and a cancel of the whole sale, see what is gone.
+- With nothing left, the card is cancelled and its holder told, as when the
+  sale is. (A card this sale only topped up stays.)
+- The refund did not go through: `reverse` puts the sum back, once. A card the
+  refund had cancelled is a card again, and a holder who was told so is sent it
+  once more. One that a person cancelled since, or that has run out, stays so,
+  with the sum on it and a word to staff.
+- A card cancelled or run out holds nothing. With none of the sale's money
+  spent, the money may still go back and nothing is written; with some spent,
+  it is refused. A card past its last day that has not been closed yet still
+  gives back what is on it.
+- An empty `amount` is a recall of the whole card, as above: a refund row
+  always names its sum.
+- Offers keeps no currency beside a card: the sum is in the money the card is
+  in. An app that takes several maps the sum in that one, or refuses.
+- An Offers without this input refuses the save, so ask for the version that
+  brought it.
 
 Every reverse of a save runs before its posts, so the two must fire on the
 same cancel. **A host that does not post `recall` on that cancel — on a later

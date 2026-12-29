@@ -349,6 +349,7 @@
   "lookup.row.adjust": "Angepasst",
   "lookup.row.expire": "Abgelaufen",
   "lookup.row.issue": "Ausgestellt",
+  "lookup.row.recall": "Verkauf erstattet",
   "lookup.row.refund": "Zurückgebucht",
   "lookup.row.spend": "Ausgegeben",
   "lookup.row.topUp": "Aufgeladen",
