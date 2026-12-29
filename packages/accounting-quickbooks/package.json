@@ -2,7 +2,7 @@
   "name": "@adminium/add-on-accounting-quickbooks",
   "private": true,
   "heldBack": "What only QuickBooks itself can prove has not been proved there yet.",
-  "version": "1.0.64",
+  "version": "1.0.65",
   "type": "module",
   "description": "QuickBooks Online — sends each day's takings, invoices and payments from your apps to your own QuickBooks company, once each, through an app you make at Intuit yourself.",
   "license": "MIT",
