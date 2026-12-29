@@ -118,7 +118,7 @@ describe('release shape: discovery', () => {
       'accounting-datev',
       // The first that provides `accounting-provider@1`: held back until it is proved with the real service (below).
       'accounting-xero',
-      // The second service for the books, held back for the same reason.
+      // The second service for the books.
       'accounting-quickbooks',
       'personalizer',
       'shipping-dhl',
@@ -151,7 +151,7 @@ describe('release shape: discovery', () => {
 describe('release shape: what a release leaves out', () => {
   it('names every add-on held back, with why, and no other', () => {
     const held = found.flatMap((addOn) => (heldBack(addOn.pkg) === null ? [] : [addOn.name]));
-    expect(held).toEqual(['accounting-quickbooks', 'accounting-xero']);
+    expect(held).toEqual(['accounting-xero']);
   });
 
   it('refuses one held back without a reason, or not private', () => {

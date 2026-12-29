@@ -1,8 +1,5 @@
 # Your sales in QuickBooks Online
 
-> **Not released yet, and unproven with the real service.** This guide is written ahead: you
-> cannot install the add-on yet.
-
 You keep your books in QuickBooks Online. This sends what your apps sold there, by
 itself, each document once. You find it in the menu under **Accounting**.
 
@@ -87,8 +84,11 @@ accountant to look at the matching once.
   two invoices a month unless you use Intuit's own payments. What is over a limit stays
   here and says so. Take a larger subscription, or wait for the next month, and send it
   again.
-- **Another currency** needs *Multicurrency* in QuickBooks and an exchange rate for that
-  day. Without one the document waits here: we don't guess a rate.
+- **Another currency** needs *Multicurrency* in QuickBooks. The document keeps its
+  currency and goes with the rate QuickBooks has for its day; your totals there are in
+  your own currency. A customer who is there with another currency gets a second entry,
+  with the currency behind the name: QuickBooks allows one for each. Without a rate the document
+  waits here: we don't guess one.
 - **Numbers** may have 21 characters: plain letters, digits and signs. An invoice whose
   number is longer or holds an `Ä` stays here and says so.
 - **To end it**, disconnect it here. That ends the access at Intuit too. If Intuit does not

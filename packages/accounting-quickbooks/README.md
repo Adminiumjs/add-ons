@@ -4,9 +4,8 @@ Sends what your apps sold to your own QuickBooks Online: each day's takings, you
 invoices, their payments, credit notes and money given back. Each once. Nothing goes
 until you turn it on.
 
-> **Not released yet, and unproven with the real service.** So far it was tried only
-> against a stand-in written from the pages Intuit publishes. It is in no release of these
-> add-ons, and comes out once QuickBooks itself has answered.
+It was proven at QuickBooks itself, with a British and an American practice company and
+made-up sales.
 
 The guide: [English](docs/README.md)
 
@@ -32,6 +31,9 @@ The guide: [English](docs/README.md)
 
 QuickBooks wants a product or service on each line. So the add-on makes one for each
 account you choose, named like the account with "(Adminium …)" after it.
+
+A document in another currency goes in that currency, at the rate QuickBooks has for its
+day. That needs *Multicurrency* there; without it, or without a rate, the document waits.
 
 It creates and never changes or voids anything in QuickBooks. A customer who is there
 under the same name is used as they are.

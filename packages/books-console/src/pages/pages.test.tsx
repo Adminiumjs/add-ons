@@ -174,10 +174,9 @@ describe('connecting', () => {
     open('start', ['choose'], { at: 'new', kind: 'file' }, { state: async () => ({ ...(await sample.state()), addOns: [], server: { address: null, name: 'laptop' } }) });
     await screen.findByRole('region', { name: /DATEV/ });
     expect(screen.queryByRole('region', { name: 'Xero' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'QuickBooks Online' })).toBeNull();
-    // Nothing here needs an address then, and there is no second one to change to.
-    expect(text()).not.toContain('This server has no address on the internet');
-    expect(text()).not.toContain('One at a time');
+    await screen.findByRole('region', { name: 'QuickBooks Online' });
+    // QuickBooks needs an address, and this server has none.
+    expect(text()).toContain('This server has no address on the internet');
   });
   it('without an address on the internet only a file can be chosen', async () => {
     const sample = sampleBooks({ at: 'new', kind: 'file' });
