@@ -21,7 +21,7 @@ export function StateTag({ t, state }: { t: AddOnTranslate; state: string }): Re
   const Icon = lucideByName(STATE_ICON[state] ?? 'check');
   return (
     <Tag tone={STATE_TONE[state] ?? 'neutral'}>
-      <span className="inb-row">
+      <span className="inb-tag">
         <Icon />
         {stateWords(t, state)}
       </span>

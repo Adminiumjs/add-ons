@@ -66,19 +66,21 @@ export function Batches({ t, start }: { t: AddOnTranslate; start: Cut }): ReactN
     <PageFrame t={t} title={t('batch.list.title', 'Batches')} error={levels.error} onRetry={levels.refetch} testId="inventory-batches" actions={access.canCreate('makings') ? <Button variant="secondary" onClick={() => void navigate({ to: TO_MAKE })}>{t('batch.list.toMake', 'To make')}</Button> : null}>
       <Look />
       <Stack direction="row" gap="md" align="end" justify="between" wrap>
-        <SegmentedControl
-          aria-label={t('batch.list.which', 'Which batches')}
-          value={cut}
-          onValueChange={(next) => {
-            setCut(next as Cut);
-            setPage(1);
-          }}
-          options={[
-            { value: 'here', label: t('batch.list.here', 'With stock') },
-            { value: 'soon', label: t('batch.list.soon', 'Expiring within 30 days') },
-            { value: 'held', label: t('batch.list.held', 'Not for sale') },
-          ]}
-        />
+        <div className="inb-scroll">
+          <SegmentedControl
+            aria-label={t('batch.list.which', 'Which batches')}
+            value={cut}
+            onValueChange={(next) => {
+              setCut(next as Cut);
+              setPage(1);
+            }}
+            options={[
+              { value: 'here', label: t('batch.list.here', 'With stock') },
+              { value: 'soon', label: t('batch.list.soon', 'Expiring within 30 days') },
+              { value: 'held', label: t('batch.list.held', 'Not for sale') },
+            ]}
+          />
+        </div>
         <Input
           aria-label={t('batch.list.find', 'Find a batch code')}
           placeholder={t('batch.list.find', 'Find a batch code')}
@@ -98,7 +100,9 @@ export function Batches({ t, start }: { t: AddOnTranslate; start: Cut }): ReactN
         empty={<EmptyState title={code.trim() === '' ? t('batch.list.empty', 'No batch here') : t('batch.list.unknown', 'No batch has this code')} body={t('batch.list.emptyBody', 'Items marked "Kept in batches" get one with each delivery, or when you make them.')} />}
       />
       {page > 1 || levels.hasMore ? <Pagination page={page} pageCount={levels.hasMore ? page + 1 : page} onPageChange={setPage} label={t('batch.list.pages', 'Pages of batches')} previousLabel={t('shared.previous', 'Previous')} nextLabel={t('shared.next', 'Next')} pageLabel={(n) => t('shared.pageN', 'Page {n}', { n })} /> : null}
-      <Link to="/p/inventory-batches">{t('batch.list.more', 'More filters, and export')}</Link>
+      <div className="inb-more">
+        <Link to="/p/inventory-batches">{t('batch.list.more', 'More filters, and export')}</Link>
+      </div>
     </PageFrame>
   );
 }

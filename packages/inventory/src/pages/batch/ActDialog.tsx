@@ -110,10 +110,12 @@ function Open({ t, act, onClose, batch, facts, places, onlyPlace, sold, mayLetGo
   );
   const where = (
     <Stack gap="sm">
-      <RadioGroup value={everywhere ? 'all' : 'one'} onValueChange={(value) => setEverywhere(value === 'all')} aria-label={t('batch.where', 'Where')}>
-        <RadioCard value="all" title={t('batch.where.all', 'Everywhere')} />
-        <RadioCard value="one" title={t('batch.where.one', 'Only in one place')} />
-      </RadioGroup>
+      <Field label={t('batch.where', 'Where')}>
+        <RadioGroup value={everywhere ? 'all' : 'one'} onValueChange={(value) => setEverywhere(value === 'all')} aria-label={t('batch.where', 'Where')}>
+          <RadioCard value="all" title={t('batch.where.all', 'Everywhere')} />
+          <RadioCard value="one" title={t('batch.where.one', 'Only in one place')} />
+        </RadioGroup>
+      </Field>
       {everywhere ? null : <Select label={t('batch.col.place', 'Place')} value={place} onChange={(event) => setPlace(event.target.value)} options={places} disabled={busy} />}
     </Stack>
   );

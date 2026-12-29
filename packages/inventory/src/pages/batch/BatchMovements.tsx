@@ -52,9 +52,10 @@ export interface MovementsProps {
   count: Readonly<Record<string, number>>;
   connectionId: string;
   when: (value: unknown) => string;
+  phone: boolean;
 }
 
-export function Movements({ t, places, count, connectionId, when }: MovementsProps): ReactNode {
+export function Movements({ t, places, count, connectionId, when, phone }: MovementsProps): ReactNode {
   const locale = useLocaleTag();
   const read = useRead();
   const [which, setWhich] = useState<Which>('all');
@@ -89,62 +90,82 @@ export function Movements({ t, places, count, connectionId, when }: MovementsPro
     const to = into.get(text(row['id']));
     return text(row['kind']) !== 'moved_out' || to === undefined || to === '' ? from : t('batch.move.places', '{from} to {to}', { from, to });
   };
+  const kindOf = (row: DataRow): ReactNode => {
+    const Icon = lucideByName(ICON[text(row['kind'])] ?? 'arrow-right-left');
+    return (
+      <span className="inb-row">
+        <Icon />
+        {kindWords(t, text(row['kind']))}
+      </span>
+    );
+  };
+  const sumOf = (row: DataRow): ReactNode => <Figure>{text(row['kind']) === 'moved_out' ? amount(Math.abs(milli(row['qty'])), locale) : signed(milli(row['qty']), locale)}</Figure>;
+  const paperIn = (row: DataRow): ReactNode => {
+    const paper = paperOf(papers, row);
+    if (paper === undefined) return '\u2013';
+    return (
+      <>
+        {paper.to === undefined ? paper.words : <Link to={paper.to}>{paper.words}</Link>}
+        {paper.who === undefined ? null : `, ${paper.who}`}
+      </>
+    );
+  };
   const columns: TableColumn[] = [
     { key: 'at', label: t('batch.col.when', 'When'), render: (row) => when(row['at']) },
     {
       key: 'kind',
       label: t('batch.col.what', 'What'),
-      render: (row) => {
-        const Icon = lucideByName(ICON[text(row['kind'])] ?? 'arrow-right-left');
-        return (
-          <span className="inb-row">
-            <Icon />
-            {kindWords(t, text(row['kind']))}
-          </span>
-        );
-      },
+      render: kindOf,
     },
-    { key: 'qty', label: t('batch.col.amount', 'Amount'), align: 'end', render: (row) => <Figure>{text(row['kind']) === 'moved_out' ? amount(Math.abs(milli(row['qty'])), locale) : signed(milli(row['qty']), locale)}</Figure> },
+    { key: 'qty', label: t('batch.col.amount', 'Amount'), align: 'end', render: sumOf },
     { key: 'level_id', label: t('batch.col.place', 'Place'), render: placeOf },
     {
       key: 'source_row',
       label: t('batch.col.paper', 'Paper'),
-      render: (row) => {
-        const paper = paperOf(papers, row);
-        if (paper === undefined) return '\u2013';
-        return (
-          <>
-            {paper.to === undefined ? paper.words : <Link to={paper.to}>{paper.words}</Link>}
-            {paper.who === undefined ? null : `, ${paper.who}`}
-          </>
-        );
-      },
+      render: paperIn,
     },
     { key: 'by', label: t('batch.col.by', 'By'), render: (row) => text(row['by']) || '\u2013' },
   ];
   const from = (page - 1) * PAGE_SIZE + 1;
+  const choice = (
+    <SegmentedControl
+      aria-label={t('batch.moves.which', 'Which movements')}
+      value={which}
+      onValueChange={(next) => {
+        setWhich(next as Which);
+        setPage(1);
+      }}
+      options={[
+        { value: 'all', label: t('batch.moves.all', 'Everything') },
+        { value: 'in', label: t('batch.moves.in', 'Came in') },
+        { value: 'out', label: t('batch.moves.out', 'Went out') },
+        { value: 'moved', label: t('batch.moves.moved', 'Moved') },
+      ]}
+    />
+  );
   return (
     <Card
       title={t('batch.moves.title', 'Where it came from, where it went')}
       padded={false}
-      actions={
-        <SegmentedControl
-          aria-label={t('batch.moves.which', 'Which movements')}
-          value={which}
-          onValueChange={(next) => {
-            setWhich(next as Which);
-            setPage(1);
-          }}
-          options={[
-            { value: 'all', label: t('batch.moves.all', 'Everything') },
-            { value: 'in', label: t('batch.moves.in', 'Came in') },
-            { value: 'out', label: t('batch.moves.out', 'Went out') },
-            { value: 'moved', label: t('batch.moves.moved', 'Moved') },
-          ]}
-        />
-      }
+      {...(phone ? {} : { actions: choice })}
     >
-      <DataTable columns={columns} rows={list.rows} loading={list.loading} cardsBelow={720} empty={<EmptyState compact title={t('batch.moves.none', 'Nothing here')} />} />
+      {phone ? <div className="inb-pad inb-scroll">{choice}</div> : null}
+      {phone && list.rows.length > 0 ? (
+        list.rows.map((row) => (
+          <div key={text(row['id'])} className="inb-item">
+            <div className="inb-apart">
+              {kindOf(row)}
+              {sumOf(row)}
+            </div>
+            {paperOf(papers, row) === undefined ? null : <div>{paperIn(row)}</div>}
+            <div className="inb-small">
+              {placeOf(row)} · {when(row['at'])}
+            </div>
+          </div>
+        ))
+      ) : (
+        <DataTable columns={columns} rows={list.rows} loading={list.loading} cardsBelow={600} empty={<EmptyState compact title={t('batch.moves.none', 'Nothing here')} />} />
+      )}
       {list.rows.length === 0 ? null : (
         <div className="inb-foot">
           <Stack direction="row" gap="md" align="center" justify="between" wrap>

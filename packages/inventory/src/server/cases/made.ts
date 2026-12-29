@@ -146,6 +146,19 @@ export const MADE_CASES: Case[] = [
     expect: { rows: [change('batches', 601, { state: 'blocked', state_note: null, state_at: '2026-10-01T09:00:00.000Z' }), change('levels', 6001, { held_back: true })] },
   },
   {
+    name: 'B2 · what is left goes to the oldest to the last piece, though some of the stopped goods were set aside by name',
+    input: state('blocked', { points: [jars('8.000', { reserved: '8.000', available: '0.000', set_aside: '8.000' })], levels: [at(6001, A, '5.000', { set_aside: '2.000' }), at(6002, B, '3.000')], open: [hold(30, 'held', '2.000', { level_id: 6001 }), hold(31, 'held', '4.000'), hold(32, 'held', '2.000')] }),
+    expect: {
+      rows: [
+        change('batches', 601, { state: 'blocked', state_note: null, state_at: '2026-10-01T09:00:00.000Z' }),
+        change('levels', 6001, { held_back: true }),
+        { op: 'insert', table: 'reservations', line: 'L1', values: { stock_point_id: 600, item_id: 60, item_name: MUSTARD.name, place_id: PLACE.back, place_name: 'Back room', qty: '3.000', aside_qty: '3.000', state: 'held', aside: true, wanted: '3.000', got: '3.000', source_table: 'shop:things', source_row: '31', for_label: 'J-31', waits: true, part_of_id: 31, for_receipt_id: 9031 } },
+        change('reservations', 31, { state: 'waiting', qty: '1.000', aside_qty: '1.000', got: '3.000' }),
+        change('reservations', 32, { state: 'waiting', got: '0.000' }),
+      ],
+    },
+  },
+  {
     name: 'B3 · let go: whoever waits has it, oldest first',
     input: state('clear', { batch: [STOPPED], points: [jars('5.000', { blocked: '5.000', available: '0.000' })], levels: [at(6001, STOPPED, '5.000', { held_back: true })], open: [hold(31, 'waiting', '4.000'), hold(32, 'waiting', '4.000')] }),
     expect: {

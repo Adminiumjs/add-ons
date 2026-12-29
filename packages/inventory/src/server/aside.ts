@@ -373,11 +373,16 @@ export function serveWaiting(book: Book): void {
   keep(book, book.first(), holds);
 }
 
-/** The same for one line. `came`: what this very call brings into the place that anybody may have, or takes from it (below nothing); the totals read do not hold it yet. */
-export function serveAt(book: Book, line: string, item: Row, point: Point | null, holds: readonly Hold[], came = 0n): void {
+/**
+ * The same for one line. `came`: what this very call brings into the place that
+ * anybody may have, or takes from it (below nothing); the totals read do not
+ * hold it yet. `own`: how much of that is set aside by name. It was promised
+ * before and stays so, and frees or takes nothing.
+ */
+export function serveAt(book: Book, line: string, item: Row, point: Point | null, holds: readonly Hold[], came = 0n, own = 0n): void {
   // Nobody waits at a stock point that was not there before.
   if (point !== null && point.row !== null) {
-    if (came !== 0n) book.promise(point, -came);
+    if (came !== own) book.promise(point, own - came);
     takeBack(book, point, holds, came);
     serve(book, line, point, holds);
   }

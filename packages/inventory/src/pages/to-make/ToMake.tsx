@@ -10,7 +10,7 @@ import { useState, type ReactNode } from 'react';
 
 import { Button, Card, DataTable, EmptyState, Link, Stack, lucideByName, useAccess, useLocaleTag, useNavigate, useRecords, type AddOnTranslate, type DataFilter, type DataRow, type TableColumn } from '../shared/host.ts';
 import { amount, milli, text } from '../shared/amounts.ts';
-import { Look } from '../shared/look.tsx';
+import { Look, usePhone } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { AddDialog } from './AddDialog.tsx';
 import { missing, together } from './missing.ts';
@@ -25,6 +25,7 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
   const access = useAccess();
   const navigate = useNavigate();
   const locale = useLocaleTag();
+  const phone = usePhone();
   const mayOpen = access.canRead('stock_points') && access.canRead('items');
   const mayAdd = access.canCreate('makings');
   const seesOrders = access.canRead('po_lines') && access.canRead('purchase_orders');
@@ -62,34 +63,78 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
     }
     return milli(row['available']) <= 0 ? t('made.none', 'None left') : t('made.low', 'Running low');
   };
+  const stoppedLine = (row: DataRow): ReactNode =>
+    milli(row['blocked']) <= 0 ? null : (
+      <div className="inb-row">
+        <span className="inb-tag inb-danger">
+          <Stopped />
+          {t('made.stoppedHere', '{n} more lie here, stopped:', { n: n(milli(row['blocked'])) })}
+        </span>
+        {stopped.rows
+          .filter((level) => text(level['stock_point_id']) === text(row['id']))
+          .slice(0, 3)
+          .map((level) => (
+            <Link key={text(level['id'])} to={`${BATCH}/${text(level['batch_id'])}`}>
+              {text(level['batch_code'])}
+            </Link>
+          ))}
+      </div>
+    );
+  const track = (row: DataRow): ReactNode => {
+    const [has, level] = [Math.max(0, milli(row['available'])), milli(row['reorder_level'])];
+    return level <= 0 ? null : (
+      <div className="inb-track" aria-hidden="true">
+        <div className="inb-fill" style={{ width: `${String(Math.min(100, Math.round((has / level) * 100)))}%` }} />
+      </div>
+    );
+  };
+  const usual = (row: DataRow): ReactNode => (milli(row['reorder_qty']) > 0 ? t('made.usually', 'usually {n}', { n: n(milli(row['reorder_qty'])) }) : null);
+  const addButton = (row: DataRow): ReactNode => (
+    <Button size="sm" variant="secondary" iconLeft={<PackagePlus className="size-4" />} onClick={() => setAdding({ itemId: text(row['item_id']), placeId: text(row['place_id']), usually: milli(row['reorder_qty']) > 0 ? String(milli(row['reorder_qty']) / 1000) : '' })}>
+      {t('made.add', 'Add to stock')}
+    </Button>
+  );
+  /** One item on a phone: its name and what is missing, the bar, and the button across. */
+  const onPhone = (row: DataRow): ReactNode => (
+    <div key={text(row['id'])} className="inb-item">
+      <div className="inb-apart">
+        <div>
+          <div className="inb-title">{text(row['item_name'])}</div>
+          <div className="inb-small">{text(row['place_name'])}</div>
+        </div>
+        <div className="inb-end">
+          <div className="inb-title">{n(missing(row))}</div>
+          <div className="inb-small">{t('made.missing', 'Missing')}</div>
+        </div>
+      </div>
+      <div>{milli(row['reorder_level']) > 0 ? t('made.level', '{a} available, reorder level {b}', { a: n(Math.max(0, milli(row['available']))), b: n(milli(row['reorder_level'])) }) : t('made.orders.available', '{n} available', { n: n(Math.max(0, milli(row['available']))) })}</div>
+      {track(row)}
+      <div className="inb-row inb-small">
+        <span>{under(row)}</span>
+        <span>{usual(row)}</span>
+      </div>
+      {stoppedLine(row)}
+      {mayAdd ? <div className="inb-wide">{addButton(row)}</div> : null}
+    </div>
+  );
+  const add = mayAdd ? (
+    <Button iconLeft={<PackagePlus className="size-4" />} onClick={() => setAdding({})}>
+      {t('made.add', 'Add to stock')}
+    </Button>
+  ) : null;
   const columns: TableColumn[] = [
     {
       key: 'item_name',
       label: t('made.item', 'Item'),
-      render: (row) => {
-        const batches = stopped.rows.filter((level) => text(level['stock_point_id']) === text(row['id']));
-        return (
-          <div>
-            <div className="inb-title">{text(row['item_name'])}</div>
-            <div className="inb-small">
-              {text(row['place_name'])} · {under(row)}
-            </div>
-            {milli(row['blocked']) <= 0 ? null : (
-              <div className="inb-row">
-                <span className="inb-row inb-danger">
-                  <Stopped />
-                  {t('made.stoppedHere', '{n} more lie here, stopped:', { n: n(milli(row['blocked'])) })}
-                </span>
-                {batches.slice(0, 3).map((level) => (
-                  <Link key={text(level['id'])} to={`${BATCH}/${text(level['batch_id'])}`}>
-                    {text(level['batch_code'])}
-                  </Link>
-                ))}
-              </div>
-            )}
+      render: (row) => (
+        <div>
+          <div className="inb-title">{text(row['item_name'])}</div>
+          <div className="inb-small">
+            {text(row['place_name'])} · {under(row)}
           </div>
-        );
-      },
+          {stoppedLine(row)}
+        </div>
+      ),
     },
     {
       key: 'available',
@@ -99,11 +144,7 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
         return (
           <div>
             {level > 0 ? t('made.of', '{a} of {b}', { a: n(has), b: n(level) }) : n(has)}
-            {level > 0 ? (
-              <div className="inb-track" aria-hidden="true">
-                <div className="inb-fill" style={{ width: `${String(Math.min(100, Math.round((has / level) * 100)))}%` }} />
-              </div>
-            ) : null}
+            {track(row)}
           </div>
         );
       },
@@ -115,7 +156,7 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
       render: (row) => (
         <div>
           <div className="inb-title">{n(missing(row))}</div>
-          {milli(row['reorder_qty']) > 0 ? <div className="inb-small">{t('made.usually', 'usually {n}', { n: n(milli(row['reorder_qty'])) })}</div> : null}
+          <div className="inb-small">{usual(row)}</div>
         </div>
       ),
     },
@@ -125,11 +166,7 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
             key: 'id',
             label: '',
             align: 'end' as const,
-            render: (row: DataRow) => (
-              <Button size="sm" variant="secondary" iconLeft={<PackagePlus className="size-4" />} onClick={() => setAdding({ itemId: text(row['item_id']), placeId: text(row['place_id']), usually: milli(row['reorder_qty']) > 0 ? String(milli(row['reorder_qty']) / 1000) : '' })}>
-                {t('made.add', 'Add to stock')}
-              </Button>
-            ),
+            render: addButton,
           },
         ]
       : []),
@@ -149,30 +186,28 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
         wanted.refetch();
       }}
       testId="inventory-to-make"
-      actions={
-        mayAdd ? (
-          <Button iconLeft={<PackagePlus className="size-4" />} onClick={() => setAdding({})}>
-            {t('made.add', 'Add to stock')}
-          </Button>
-        ) : null
-      }
+      actions={phone ? null : add}
     >
       <Look />
       <div className="inb-side">
         <Card title={t('made.list', 'Make it')} description={t('made.listBody', 'Made here, at or below the reorder level')} padded={false}>
-          <DataTable
-            columns={columns}
-            rows={rows}
-            loading={low.loading || wanted.loading}
-            cardsBelow={720}
-            empty={
-              noneMade ? (
-                <EmptyState title={t('made.nothing', 'Nothing to make')} body={t('made.nothing.noItem', 'No item is set to "Made here" yet. You choose it on the item.')} actions={<Button variant="secondary" onClick={() => void navigate({ to: '/p/inventory-items' })}>{t('made.openItems', 'Open items')}</Button>} />
-              ) : (
-                <EmptyState title={t('made.nothing', 'Nothing to make')} body={t('made.nothing.body', 'Every item you make is above its reorder level, and nobody waits for one.')} />
-              )
-            }
-          />
+          {phone && rows.length > 0 ? (
+            rows.map(onPhone)
+          ) : (
+            <DataTable
+              columns={columns}
+              rows={rows}
+              loading={low.loading || wanted.loading}
+              cardsBelow={560}
+              empty={
+                noneMade ? (
+                  <EmptyState title={t('made.nothing', 'Nothing to make')} body={t('made.nothing.noItem', 'No item is set to "Made here" yet. You choose it on the item.')} actions={<Button variant="secondary" onClick={() => void navigate({ to: '/p/inventory-items' })}>{t('made.openItems', 'Open items')}</Button>} />
+                ) : (
+                  <EmptyState title={t('made.nothing', 'Nothing to make')} body={t('made.nothing.body', 'Every item you make is above its reorder level, and nobody waits for one.')} />
+                )
+              }
+            />
+          )}
         </Card>
         {!seesOrders ? null : (
           <Card title={t('made.orders', 'On order from suppliers')}>
@@ -187,7 +222,7 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
                     <div>
                       <b>{text(line['item_name'])}</b>
                       <span className="inb-small">{t('made.orders.available', '{n} available', { n: n(has) })} · </span>
-                      <Link to={`/p/inventory-purchase-orders/r/${text(line['po_id'])}`}>{text(head?.['number']) || text(line['po_id'])}</Link>
+                      <Link to={`/p/inventory-purchase-orders/r/${text(line['po_id'])}`}>{text(head?.['number']) || t('made.orders.open', 'Open the order')}</Link>
                     </div>
                     <div className="inb-end">
                       <b>{draft ? '\u2013' : `+${n(milli(line['open_qty']))}`}</b>
@@ -201,6 +236,7 @@ export function ToMake({ t, startOpen, startItem }: { t: AddOnTranslate; startOp
           </Card>
         )}
       </div>
+      {!phone || add === null ? null : <div className="inb-bottom">{add}</div>}
       {adding === null ? null : <AddDialog t={t} onClose={() => setAdding(null)} {...adding} />}
     </PageFrame>
   );

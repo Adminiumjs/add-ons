@@ -48,7 +48,7 @@ export async function loadBatch(read: Reads, access: Pick<UseAccessResult, 'canR
   const movements = kit.tables?.['movements']?.id;
   const moves = access.canRead('movements') && ids.length > 0;
   const [held, sums, first] = await Promise.all([
-    access.canRead('reservations') && ids.length > 0 ? listAll(read, 'reservations', { filter: [{ column: 'level_id', op: 'in', value: ids }, { column: 'state', op: 'eq', value: 'held' }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'id', direction: 'asc' }], columns: ['id', 'for_label', 'qty', 'source_table', 'source_row'] }, 200) : [],
+    access.canRead('reservations') && ids.length > 0 ? listAll(read, 'reservations', { filter: [{ column: 'level_id', op: 'in', value: ids }, { column: 'state', op: 'eq', value: 'held' }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'id', direction: 'asc' }], columns: ['id', 'level_id', 'for_label', 'qty', 'source_table', 'source_row'] }, 200) : [],
     moves && movements !== undefined ? sumsOf({ connectionId, movements }, ids) : { qty: {}, count: {} },
     moves ? read.list('movements', { filter: [{ column: 'level_id', op: 'in', value: ids }, { column: 'kind', op: 'in', value: [...CAME] }], sort: [{ column: 'id', direction: 'asc' }], pageSize: 1, columns: ['id', 'kind', 'by', 'at', 'source_table', 'source_row'] }).then((answer) => answer.rows[0] ?? null) : null,
   ]);

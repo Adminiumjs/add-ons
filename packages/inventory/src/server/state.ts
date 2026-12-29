@@ -49,16 +49,17 @@ export function batchState(book: Book): void {
       const note = inputText(line, 'note')?.slice(0, NOTE_LENGTH) ?? null;
       if (state !== (textOf(batch['state']) ?? 'clear') || note !== textOf(batch['state_note'])) book.update(line.line, 'batches', batch['id'] as never, { state, state_note: note, state_at: book.input.now });
     }
-    const came = new Map<string, { point: Point; qty: bigint }>();
+    const came = new Map<string, { point: Point; qty: bigint; own: bigint }>();
     for (const row of rows) {
       const point = book.pointRead(item, row['place_id']);
       const level = point === null ? null : book.levelRead(point, batch['id'] as never);
       if (point === null || level === null || book.stopped(level) === (state !== 'clear')) continue;
       book.stop(line.line, level, state !== 'clear');
       const there = max(0n, book.left(level, true));
-      if (there > 0n) came.set(point.key, { point, qty: state === 'clear' ? there : -there });
+      const own = there - max(0n, book.left(level));
+      if (there > 0n) came.set(point.key, state === 'clear' ? { point, qty: there, own } : { point, qty: -there, own: -own });
     }
-    for (const { point, qty } of came.values()) serveAt(book, line.line, item, point, holds, qty);
+    for (const { point, qty, own } of came.values()) serveAt(book, line.line, item, point, holds, qty, own);
   }
   keep(book, book.first(), holds);
 }

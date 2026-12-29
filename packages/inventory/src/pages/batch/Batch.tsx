@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { Alert, Button, Card, DataTable, EmptyState, Link, Stack, asDataError, lucideByName, useAccess, useLocaleTag, useMoney, useNavigate, useRead, type AddOnTranslate, type DataError, type DataRow, type TableColumn } from '../shared/host.ts';
 import { amount, milli, text, yes } from '../shared/amounts.ts';
-import { Look } from '../shared/look.tsx';
+import { Look, usePhone } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { ActDialog, type Before } from './ActDialog.tsx';
 import { BATCHES } from './Batches.tsx';
@@ -56,6 +56,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
   const read = useRead();
   const navigate = useNavigate();
   const locale = useLocaleTag();
+  const phone = usePhone();
   const cash = useMoney();
   const mayOpen = access.canRead('batches') && access.canRead('levels');
   const mayStop = access.canCreate('batch_marks');
@@ -142,8 +143,10 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
 
   const figures = figuresOf(sums.qty);
   const sold = figures.parts.find((part) => part.part === 'sold')?.qty ?? 0;
-  const bar = [{ key: 'here', qty: total, colour: wholly ? 'var(--danger)' : 'var(--accent)' }, ...figures.parts.filter((part) => part.part !== 'found').map((part) => ({ key: part.part as string, qty: part.qty, colour: SHADE[part.part] }))].filter((one) => one.qty > 0);
+  const bar = [{ key: 'here', qty: wholly ? 0 : total - stoppedQty, colour: 'var(--accent)' }, { key: 'stopped', qty: wholly ? total : stoppedQty, colour: 'var(--danger)' }, ...figures.parts.filter((part) => part.part !== 'found').map((part) => ({ key: part.part as string, qty: part.qty, colour: SHADE[part.part] }))].filter((one) => one.qty > 0);
   const delivery = first !== null && text(first['kind']) === 'received' ? paperOf(papers, first)?.to : undefined;
+  /** What is set aside from a stopped place can't go out; from another place of the same batch it can. */
+  const stuck = (hold: DataRow): boolean => wholly || stoppedAt.some((level) => text(level['id']) === text(hold['level_id']));
   const mayWriteOff = access.canCreate('uses') && here.length > 0;
   const mayCount = access.canCreate('counts') && here.length > 0;
   const [Stop, Go, Aside] = [lucideByName('octagon-x'), lucideByName('lock-open'), lucideByName('archive')];
@@ -172,7 +175,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
             {why === '' ? null : <span>{why}</span>}
             {mark === undefined ? null : <span className="inb-small">{t('batch.notice.by', 'Set by {who}, {when}', { who: text(mark['by']) || '\u2013', when: when(mark['at']) })}</span>}
             <Stack direction="row" gap="sm" align="center" wrap>
-              {mayLetGo ? (
+              {mayLetGo && !phone ? (
                 <Button size="sm" iconLeft={<Go className="size-4" />} onClick={() => ask('go')}>
                   {t('batch.go.go', 'Let it go again')}
                 </Button>
@@ -199,20 +202,45 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
       />
     );
 
+  const stopButton =
+    mayStop && !wholly ? (
+      <Button variant="secondary" iconLeft={<Stop className="size-4 inb-danger" />} onClick={() => ask('stop')}>
+        <span className="inb-danger">{t('batch.stop.go', 'Stop this batch')}</span>
+      </Button>
+    ) : null;
+  const goButton =
+    mayLetGo && (wholly || partly) ? (
+      <Button iconLeft={<Go className="size-4" />} onClick={() => ask('go')}>
+        {t('batch.go.go', 'Let it go again')}
+      </Button>
+    ) : null;
+  const checks =
+    marks.length === 0 ? null : (
+      <Card title={t('batch.checks.title', 'Checks')}>
+        {marks.map((one) => (
+          <div key={text(one['id'])} className="inb-check">
+            <div className="inb-row">
+              <StateTag t={t} state={text(one['state'])} />
+              {text(one['place_id']) === '' ? null : <span className="inb-small">{t('batch.checks.only', 'only in {place}', { place: placeName(one['place_id']) })}</span>}
+            </div>
+            {text(one['note']) === '' ? null : <p>{text(one['note'])}</p>}
+            <span className="inb-small">{t('batch.checks.by', '{who}, {when}', { who: text(one['by']) || '\u2013', when: when(one['at']) })}</span>
+          </div>
+        ))}
+      </Card>
+    );
+  const moves = access.canRead('movements') ? <Movements t={t} phone={phone} places={new Map(levels.map((level) => [text(level['id']), text(level['place_name'])]))} count={sums.count} connectionId={loaded.connectionId} when={when} /> : null;
+
   return (
     <PageFrame
       t={t}
       title={t('batch.titleOf', 'Batch {code}', { code })}
       {...(name === '' ? {} : { subtitle: name })}
       backTo={BATCHES}
-      beside={<StateTag t={t} state={state} />}
+      {...(phone ? {} : { beside: <StateTag t={t} state={state} /> })}
       testId="inventory-batch"
       actions={
-        mayStop && !wholly ? (
-          <Button variant="secondary" iconLeft={<Stop className="size-4" />} onClick={() => ask('stop')}>
-            <span className="inb-danger">{t('batch.stop.go', 'Stop this batch')}</span>
-          </Button>
-        ) : null
+        phone ? null : stopButton
       }
     >
       <Look />
@@ -240,7 +268,19 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
       <div className="inb-side">
         <Stack gap="lg">
           <Card title={t('batch.where.title', 'Where it lies')} padded={false}>
-            <DataTable columns={placeColumns} rows={here} empty={<EmptyState compact title={t('batch.where.nothing', 'Nothing left')} />} />
+            {phone && here.length > 0 ? (
+              here.map((level) => (
+                <div key={text(level['id'])} className="inb-item inb-apart">
+                  <span>{text(level['place_name'])}</span>
+                  <span className="inb-row">
+                    <StateTag t={t} state={stateAt(level)} />
+                    <b>{n(milli(level['qty']))}</b>
+                  </span>
+                </div>
+              ))
+            ) : (
+              <DataTable columns={placeColumns} rows={here} empty={<EmptyState compact title={t('batch.where.nothing', 'Nothing left')} />} />
+            )}
             {held.length === 0 ? null : (
               <div className="inb-foot">
                 {held.map((hold) => {
@@ -249,7 +289,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
                   return (
                     <div key={text(hold['id'])} className="inb-row">
                       <Aside />
-                      <span>{wholly ? t('batch.held.stopped', '{n} set aside, can’t go out either:', { n: n(milli(hold['qty'])) }) : t('batch.held.for', '{n} set aside for', { n: n(milli(hold['qty'])) })}</span>
+                      <span>{stuck(hold) ? t('batch.held.stopped', '{n} set aside, can’t go out either:', { n: n(milli(hold['qty'])) }) : t('batch.held.for', '{n} set aside for', { n: n(milli(hold['qty'])) })}</span>
                       {to === undefined ? <b>{order}</b> : <Link to={to}>{order}</Link>}
                     </div>
                   );
@@ -257,20 +297,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
               </div>
             )}
           </Card>
-          {marks.length === 0 ? null : (
-            <Card title={t('batch.checks.title', 'Checks')}>
-              {marks.map((one) => (
-                <div key={text(one['id'])} className="inb-check">
-                  <div className="inb-row">
-                    <StateTag t={t} state={text(one['state'])} />
-                    {text(one['place_id']) === '' ? null : <span className="inb-small">{t('batch.checks.only', 'only in {place}', { place: placeName(one['place_id']) })}</span>}
-                  </div>
-                  {text(one['note']) === '' ? null : <p>{text(one['note'])}</p>}
-                  <span className="inb-small">{t('batch.checks.by', '{who}, {when}', { who: text(one['by']) || '\u2013', when: when(one['at']) })}</span>
-                </div>
-              ))}
-            </Card>
-          )}
+          {phone ? moves : checks}
         </Stack>
         <Card title={t('batch.about.title', 'About this batch')}>
           <dl className="inb-pairs">
@@ -283,7 +310,15 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
           </dl>
         </Card>
       </div>
-      {access.canRead('movements') ? <Movements t={t} places={new Map(levels.map((level) => [text(level['id']), text(level['place_name'])]))} count={sums.count} connectionId={loaded.connectionId} when={when} /> : null}
+      {phone ? checks : moves}
+      {!phone || (stopButton === null && goButton === null) ? null : (
+        <div className="inb-bottom">
+          <Stack gap="sm">
+            {goButton}
+            {stopButton}
+          </Stack>
+        </div>
+      )}
       <ActDialog
         t={t}
         act={act}

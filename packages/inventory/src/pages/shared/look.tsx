@@ -5,7 +5,7 @@
  * batch's page needs beside the kit stands here, in the dashboard's colours.
  * Every name begins with `inb-`.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { lucideByName, type Tone } from './host.ts';
 
@@ -33,6 +33,17 @@ export const CSS = `
 .inb-pairs dd{margin:0;text-align:end;font-weight:600;color:var(--fg);overflow-wrap:anywhere}
 .inb-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--fg)}
 .inb-row svg{flex:none;width:16px;height:16px}
+.inb-tag{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.inb-tag svg{flex:none;width:14px;height:14px}
+.inb-more{font-size:13px}
+.inb-scroll{overflow-x:auto;max-width:100%}
+.inb-pad{padding:12px 16px}
+.inb-item{padding:14px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--fg)}
+.inb-item .inb-track{max-width:none;margin:8px 0}
+.inb-apart{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.inb-wide{margin-top:12px}
+.inb-wide button,.inb-bottom button{width:100%;justify-content:center}
+.inb-bottom{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:12px 16px;border-top:1px solid var(--border);background:var(--surface)}
 .inb-check{padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--fg)}
 .inb-check:last-child{border-bottom:0;padding-bottom:0}
 .inb-check p{margin:6px 0 2px}
@@ -54,6 +65,22 @@ export const CSS = `
 
 export function Look(): ReactNode {
   return <style>{CSS}</style>;
+}
+
+const NARROW = '(max-width: 639px)';
+
+/** On a phone a page stands in one column, and its main button at the foot, under the thumb. */
+export function usePhone(): boolean {
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(NARROW);
+    const hear = (): void => setPhone(query.matches);
+    hear();
+    query.addEventListener('change', hear);
+    return () => query.removeEventListener('change', hear);
+  }, []);
+  return phone;
 }
 
 /** What the tones are drawn in. */
