@@ -438,7 +438,7 @@
   "Set aside, stopped": "Lagt til side, spærret",
   "from suppliers": "hos leverandører",
   "To make": "Skal laves",
-  "made here": "laves her",
+  "items made here": "laves her",
   "Every batch has a code and a date, so a bad one can be stopped.": "Hver batch har en kode og en dato, så en dårlig kan spærres.",
   "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "Lavet her: når den er ved at slippe op, får du besked på at lave flere, og ingen leverandør får en ordre."
 }

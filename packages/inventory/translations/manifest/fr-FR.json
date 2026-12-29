@@ -438,7 +438,7 @@
   "Set aside, stopped": "Mis de côté, bloqué",
   "from suppliers": "auprès des fournisseurs",
   "To make": "À fabriquer",
-  "made here": "fabriqués ici",
+  "items made here": "fabriqués ici",
   "Every batch has a code and a date, so a bad one can be stopped.": "Chaque lot a un code et une date : un mauvais lot peut être bloqué.",
   "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "Fabriqué ici : quand il vient à manquer, on vous dit d’en fabriquer, et aucune commande ne part à un fournisseur."
 }

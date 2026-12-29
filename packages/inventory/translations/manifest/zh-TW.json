@@ -438,7 +438,7 @@
   "Set aside, stopped": "已留出、已停用",
   "from suppliers": "向供應商",
   "To make": "待製作",
-  "made here": "自製",
+  "items made here": "自製",
   "Every batch has a code and a date, so a bad one can be stopped.": "每個批次都有編號和日期，有問題的批次可以停用。",
   "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "自製：快用完時會提醒您製作，不會向供應商下單。"
 }

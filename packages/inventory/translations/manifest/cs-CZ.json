@@ -438,7 +438,7 @@
   "Set aside, stopped": "Odloženo stranou, zablokováno",
   "from suppliers": "u dodavatelů",
   "To make": "K výrobě",
-  "made here": "vyráběné u nás",
+  "items made here": "vyráběné u nás",
   "Every batch has a code and a date, so a bad one can be stopped.": "Každá šarže má kód a datum, takže špatnou lze zablokovat.",
   "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "Vyrobeno u nás: když dochází, dostanete zprávu, že ji máte vyrobit, a žádnému dodavateli nejde objednávka."
 }

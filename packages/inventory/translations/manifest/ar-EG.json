@@ -438,7 +438,7 @@
   "Set aside, stopped": "محجوز جانبًا، موقوف",
   "from suppliers": "من الموردين",
   "To make": "للتصنيع",
-  "made here": "مصنوعة هنا",
+  "items made here": "مصنوعة هنا",
   "Every batch has a code and a date, so a bad one can be stopped.": "لكل تشغيلة رمز وتاريخ، فيمكن إيقاف التشغيلة السيئة.",
   "Made here: when it runs low you are told to make it, and no order goes to a supplier.": "مصنوع هنا: عندما يوشك على النفاد يصلك تذكير بتصنيعه، ولا يُرسل أي طلب إلى مورّد."
 }

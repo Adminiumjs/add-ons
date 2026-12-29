@@ -14323,9 +14323,9 @@
                 },
                 "deltaMode": "none",
                 "showSparkline": false,
-                "metricLabel": "made here",
+                "metricLabel": "items made here",
                 "metricLabels": {
-                  "en-US": "made here",
+                  "en-US": "items made here",
                   "de-DE": "hier hergestellt",
                   "fr-FR": "fabriqués ici",
                   "da-DK": "laves her",
