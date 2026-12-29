@@ -613,6 +613,7 @@
   "made.itIs.waiting": "Wartet auf Prüfung",
   "made.itIs.waitingToo": "Wartet auf Prüfung, wie die Charge",
   "made.item": "Artikel",
+  "made.joins.good": "Charge {code} ist verwendbar. Ware, die auf Prüfung wartet, braucht einen eigenen Code.",
   "made.joins.stopped": "Charge {code} ist gesperrt",
   "made.joins.stoppedBody": "Was Sie dazugeben, ist auch gesperrt. Nehmen Sie einen neuen Code, wenn die Ware gut ist.",
   "made.joins.waiting": "Charge {code} wartet auf Prüfung",

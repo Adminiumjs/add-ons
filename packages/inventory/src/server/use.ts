@@ -118,10 +118,10 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
     book.note(line.line, 'to-check', nameOf(item));
   }
   const named = ask.batch === null ? null : book.levelRead(point, ask.batch);
-  // A stopped batch, named by hand: only a write-off (and a move) takes of it. Work done elsewhere is done, and a person is told.
+  // A stopped batch, named by hand: only a write-off (and a move) takes of it, and no customer ever does. Work done elsewhere is done, and a person is told.
   const stopped = named !== null && book.stopped(named) && ask.kind !== 'written_off';
   if (stopped) {
-    if (ask.strict) {
+    if (ask.strict || book.input.origin === 'public') {
       book.refuse(line.line, 'blocked', nameOf(item) === undefined ? {} : { item: nameOf(item) as string });
       return;
     }
@@ -147,7 +147,11 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
   }
   if (promise) book.promise(point, usage.amount);
   for (const part of picked.takes) book.move(line.line, part.level, ask.kind, -part.amount, { reason: ask.reason as never, note: ask.note as never });
-  if (picked.shortfall > 0n) writeShort(book, line.line, point, ask.kind, picked.shortfall, ask);
+  if (picked.shortfall > 0n) {
+    writeShort(book, line.line, point, ask.kind, picked.shortfall, ask);
+    // Nothing left to pick, and stopped goods on the shelf: those may well be what went out.
+    if (named === null && book.levelsOf(point).some((level) => book.stopped(level) && book.left(level, true) > 0n)) book.note(line.line, 'blocked', nameOf(item));
+  }
 }
 
 /** One usage held: a reservation, judged against what the point can still give. */

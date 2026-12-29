@@ -3,7 +3,8 @@
  * who has it at once.
  *
  * A code that exists already joins its batch, state and all, so the dialog
- * says when that batch is stopped. Goods an app books in by itself are warned
+ * says when that batch is stopped, and that goods still to be checked cannot
+ * join one that is on sale. Goods an app books in by itself are warned
  * of, because booked by hand as well they would be there twice.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -62,11 +63,18 @@ export function AddDialog({ t, onClose, itemId = '', placeId = '', usually = '' 
   const known = useRecords('batches', { filter: [{ column: 'item_id', op: 'eq', value: chosen }, { column: 'code', op: 'eq', value: kept }], pageSize: 1, columns: ['id', 'code', 'state', 'expires_on'], enabled: batches && chosen !== '' && kept !== '' });
   const batch = batches && kept !== '' ? known.rows.find((row) => text(row['code']) === kept) : undefined;
   const joined = batch === undefined ? null : text(batch['state']);
-  const held = joined === null || joined === 'clear' ? null : joined;
   const date = text(batch?.['expires_on']).slice(0, 10);
   const here = chosen !== '' && place !== '';
   const points = useRecords('stock_points', { filter: [{ column: 'item_id', op: 'eq', value: chosen }, { column: 'place_id', op: 'eq', value: place }], pageSize: 1, columns: ['id', 'available'], enabled: here });
   const pointId = text(points.rows[0]?.['id']);
+  // One place can be stopped while the batch is good, and the other way round: what lies here says it, and only without that the batch.
+  const lies = useRecords('levels', { filter: [{ column: 'batch_id', op: 'eq', value: text(batch?.['id']) }, { column: 'stock_point_id', op: 'eq', value: pointId }], pageSize: 1, columns: ['id', 'held_back'], enabled: batch !== undefined && pointId !== '' });
+  const level = batch === undefined || pointId === '' ? undefined : lies.rows[0];
+  const stops = level === undefined ? joined !== null && joined !== 'clear' : yes(level['held_back']);
+  const held = !stops ? null : joined === 'waiting' ? 'waiting' : 'blocked';
+  // Goods that wait for a check never join goods on sale: they would be sold with them.
+  const apart = batch !== undefined && held === null && state === 'waiting';
+  const ownCode = t('made.joins.good', 'Batch {code} is good to use. Goods that wait for a check need a code of their own.', { code: kept });
   const waits = useRecords('reservations', { filter: [{ column: 'stock_point_id', op: 'eq', value: pointId }, { column: 'state', op: 'in', value: ['waiting', 'ordered'] }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'id', direction: 'asc' }], pageSize: 100, columns: ['id', 'for_label', 'qty', 'aside'], enabled: here && pointId !== '' && access.canRead('reservations') });
 
   useEffect(() => {
@@ -86,7 +94,7 @@ export function AddDialog({ t, onClose, itemId = '', placeId = '', usually = '' 
   const gets = useMemo(() => whoGets(milli(qty), milli(points.rows[0]?.['available']), waits.rows.filter((row) => yes(row['aside']))), [qty, points.rows, waits.rows]);
   const same = batch === undefined ? undefined : app.batches.get(text(batch['id']));
   const warns = same !== undefined || app.last;
-  const wrong = { item: chosen === '', place: place === '', qty: milli(qty) <= 0, code: batches && kept === '' };
+  const wrong = { item: chosen === '', place: place === '', qty: milli(qty) <= 0, code: batches && kept === '', apart };
 
   const takeBack = async (id: string): Promise<void> => {
     try {
@@ -119,7 +127,9 @@ export function AddDialog({ t, onClose, itemId = '', placeId = '', usually = '' 
       });
       onClose();
     } catch (caught) {
-      setSaid(refusal(t, asDataError(caught)).message);
+      const error = asDataError(caught);
+      // Asked for no code though one was typed: that batch was let go, or begun, a moment ago.
+      setSaid(kept !== '' && state === 'waiting' && error.details?.['reason'] === 'needs-batch' ? ownCode : refusal(t, error).message);
       setBusy(false);
     }
   };
@@ -152,7 +162,7 @@ export function AddDialog({ t, onClose, itemId = '', placeId = '', usually = '' 
             {seesCost ? <NumberInput label={t('made.cost', 'Cost of one')} value={cost} onChange={setCost} decimals={4} disabled={busy} {...(milli(item?.['cost_avg']) > 0 ? { hint: t('made.costHint', 'Left empty, the average of {cost} stands.', { cost: cash(item?.['cost_avg']) }) } : {})} /> : null}
             {!batches ? null : (
               <>
-                <Input label={t('made.batch', 'Batch')} value={code} maxLength={CODE_MAX} disabled={busy} onChange={(event) => setCode(event.target.value)} {...(asked && wrong.code ? { error: t('made.batchMissing', 'Enter a code for the batch') } : { hint: t('made.batchHint', 'A code that exists already adds to that batch.') })} />
+                <Input label={t('made.batch', 'Batch')} value={code} maxLength={CODE_MAX} disabled={busy} onChange={(event) => setCode(event.target.value)} {...(apart ? { error: ownCode } : asked && wrong.code ? { error: t('made.batchMissing', 'Enter a code for the batch') } : { hint: t('made.batchHint', 'A code that exists already adds to that batch.') })} />
                 <Field label={t('made.expires', 'Expires on')}>
                   <DateInput value={date || expires} disabled={busy || date !== ''} onChange={(event) => setExpires(event.target.value)} />
                 </Field>

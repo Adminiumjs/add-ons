@@ -2459,7 +2459,43 @@
             "item_id",
             "code"
           ]
-        ]
+        ],
+        "states": {
+          "column": "state",
+          "initial": "clear",
+          "moves": {
+            "clear": [
+              {
+                "to": "waiting",
+                "planned": true
+              },
+              {
+                "to": "blocked",
+                "planned": true
+              }
+            ],
+            "waiting": [
+              {
+                "to": "clear",
+                "planned": true
+              },
+              {
+                "to": "blocked",
+                "planned": true
+              }
+            ],
+            "blocked": [
+              {
+                "to": "clear",
+                "planned": true
+              },
+              {
+                "to": "waiting",
+                "planned": true
+              }
+            ]
+          }
+        }
       },
       {
         "ref": "stock_points",
@@ -2606,7 +2642,11 @@
               "rollup": {
                 "from": "levels",
                 "via": "stock_point_id",
-                "sum": "blocked_qty"
+                "sum": "blocked_qty",
+                "where": {
+                  "column": "held_back",
+                  "eq": true
+                }
               }
             },
             "label": {
@@ -2629,7 +2669,11 @@
               "rollup": {
                 "from": "levels",
                 "via": "stock_point_id",
-                "sum": "blocked_aside"
+                "sum": "blocked_aside",
+                "where": {
+                  "column": "held_back",
+                  "eq": true
+                }
               }
             },
             "label": {

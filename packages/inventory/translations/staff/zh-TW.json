@@ -613,6 +613,7 @@
   "made.itIs.waiting": "待檢查",
   "made.itIs.waitingToo": "待檢查，與批次一致",
   "made.item": "品項",
+  "made.joins.good": "批次 {code} 可以使用。待檢查的貨需要使用自己的編號。",
   "made.joins.stopped": "批次 {code} 已停用",
   "made.joins.stoppedBody": "加入其中的貨也會停用。如果貨沒問題，請使用新編號。",
   "made.joins.waiting": "批次 {code} 待檢查",

@@ -613,6 +613,7 @@
   "made.itIs.waiting": "Waiting for a check",
   "made.itIs.waitingToo": "Waiting for a check, as the batch is",
   "made.item": "Item",
+  "made.joins.good": "Batch {code} is good to use. Goods that wait for a check need a code of their own.",
   "made.joins.stopped": "Batch {code} is stopped",
   "made.joins.stoppedBody": "What you add to it is stopped as well. Give it a new code if it is good.",
   "made.joins.waiting": "Batch {code} is waiting for a check",

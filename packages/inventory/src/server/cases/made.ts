@@ -69,6 +69,21 @@ export const MADE_CASES: Case[] = [
     expect: { rows: [movement('L1', 6001, 'made', '12.000', '0.0000'), change('items', 60, { cost_avg: '1.5500' }), change('stock_points', 600, { cost_avg: '1.5500' })] },
   },
   {
+    name: 'M3 · waiting for a check, with the code of a batch that is good: refused, or it would be sold with it',
+    input: made({ batch_code: 'A', state: 'waiting' }, { points: [jars('12.000')], batches: [A], levels: [at(6001, A, '12.000')], open: [hold(31, 'waiting', '2.000')] }),
+    expect: { rows: [], refusals: [{ line: 'L1', reason: 'needs-batch', item: MUSTARD.name }] },
+  },
+  {
+    name: 'M3 · nor when nothing of that batch is left, here or anywhere',
+    input: made({ batch_code: 'A', state: 'waiting' }, { points: [jars('0.000')], batches: [A], levels: [], open: [hold(31, 'waiting', '2.000')] }),
+    expect: { rows: [], refusals: [{ line: 'L1', reason: 'needs-batch', item: MUSTARD.name }] },
+  },
+  {
+    name: 'M3 · of a batch stopped in this place only, it joins what is stopped there',
+    input: made({ batch_code: 'A', state: 'waiting' }, { points: [jars('12.000', { blocked: '12.000', available: '0.000' })], batches: [A], levels: [at(6001, A, '12.000', { held_back: true })], open: [hold(31, 'waiting', '2.000')] }),
+    expect: { rows: [movement('L1', 6001, 'made', '12.000', '3.1000')] },
+  },
+  {
     name: 'M4 · an item kept by batch needs its code',
     input: made({ batch_code: null }, { points: [jars('0.000')], batches: [], levels: [] }),
     expect: { rows: [], refusals: [{ line: 'L1', reason: 'needs-batch', item: MUSTARD.name }] },
@@ -77,6 +92,11 @@ export const MADE_CASES: Case[] = [
     name: 'M5 · undone: out of its batch, the average back, and the youngest it had served waits again',
     input: made({ batch_code: 'A', cost: '3.1000' }, { points: [jars('12.000', { reserved: '3.000', available: '9.000', set_aside: '3.000' })], batches: [A], levels: [at(6001, A, '12.000')], open: [hold(31, 'held', '3.000')] }, { phase: 'reverse', written: { movements: [{ id: 1, level_id: 6001, stock_point_id: 600, kind: 'made', qty: '12.000', unit_cost: '3.1000', receipt_id: 8000 }] } }),
     expect: { rows: [movement('L1', 6001, 'made', '-12.000', '3.1000', { reverses_id: 1 }), change('reservations', 31, { state: 'waiting', got: '0.000' })] },
+  },
+  {
+    name: 'M5 · undone, and all of it was set aside by name: whoever keeps other goods keeps them',
+    input: made({ batch_code: 'A', cost: '3.1000' }, { points: [jars('15.000', { reserved: '13.000', available: '2.000', set_aside: '13.000' })], batches: [A], levels: [at(6001, A, '12.000', { set_aside: '10.000' }), at(6002, B, '3.000')], open: [hold(31, 'held', '3.000')] }, { phase: 'reverse', written: { movements: [{ id: 1, level_id: 6001, stock_point_id: 600, kind: 'made', qty: '12.000', unit_cost: '3.1000', receipt_id: 8000 }] } }),
+    expect: { rows: [movement('L1', 6001, 'made', '-12.000', '3.1000', { reverses_id: 1 })] },
   },
   {
     name: 'T1 · two of the three a job set aside: the third stays set aside',
@@ -102,6 +122,11 @@ export const MADE_CASES: Case[] = [
     name: 'T5 · a stopped batch, work done: it is done, and a person is told',
     input: taken({ held: null }, shelf({ blocked: '5.000', available: '10.000' }, { held_back: true })),
     expect: { rows: [movement('L1', 6001, 'consumed', '-2.000', '3.1000')], notes: [{ line: 'L1', note: 'blocked' as never, item: MUSTARD.name }] },
+  },
+  {
+    name: 'T5 · a stopped batch, named by a customer: refused, whatever the item or the settings allow',
+    input: taken({ held: null }, shelf({ blocked: '5.000', available: '10.000' }, { held_back: true }), { origin: 'public' }),
+    expect: { rows: [], refusals: [{ line: 'L1', reason: 'blocked' as never, item: MUSTARD.name }] },
   },
   {
     name: 'T6 · a stopped batch on one of our own pages: refused; thrown away it goes',
@@ -195,6 +220,16 @@ export const MADE_CASES: Case[] = [
     name: 'B5 · the job whose own is stopped takes of the other batch: what the next job keeps is not there for it',
     input: taken({ batch: 602, quantity: 27, strict: true }, { ...HALF_STOPPED, hold: [hold(31, 'held', '4.000', { level_id: 6001 })] }),
     expect: { rows: [], refusals: [{ line: 'L1', reason: 'out-of-stock', left: '26', item: MUSTARD.name }] },
+  },
+  {
+    name: 'B5 · sold by hand with only stopped goods on the shelf: it goes through, and a person is told of them',
+    input: call({ action: 'use-item', lines: [lineFor('L1', { item: 60, quantity: 2, place: PLACE.back, kind: 'sold' })], reads: { items: [MUSTARD], idle: [], reasons: [], batches: [], places: BACK, points: [jars('5.000', { blocked: '5.000', available: '0.000' })], levels: [at(6001, A, '5.000', { held_back: true }), at(6000, batch(600, MUSTARD, '-', null, true), '0.000')] } }),
+    expect: { rows: [movement('L1', 6000, 'sold', '-2.000', '3.1000'), change('stock_points', 600, { needs_count: true })], notes: ['short', 'batch-unknown', 'blocked'].map((note) => ({ line: 'L1', note: note as never, item: MUSTARD.name })) },
+  },
+  {
+    name: 'B5 · what one job kept of the stopped batch is let go: nobody gets goods that are not there',
+    input: call({ action: 'hold-item', phase: 'reverse', lines: [lineFor('L1', { item: 60, quantity: 5, place: PLACE.back })], reads: { items: [MUSTARD], batches: [], places: BACK, points: [jars('10.000', { reserved: '10.000', set_aside: '10.000', blocked: '5.000', blocked_aside: '5.000', available: '0.000' })], levels: [at(6001, A, '10.000'), at(6002, B, '5.000', { held_back: true, set_aside: '5.000' }), at(6000, batch(600, MUSTARD, '-', null, true), '-5.000')], open: [hold(30, 'held', '5.000', { level_id: 6002 }), hold(31, 'held', '5.000'), hold(32, 'waiting', '5.000')] }, written: { reservations: [hold(30, 'held', '5.000', { level_id: 6002 })] } }),
+    expect: { rows: [change('reservations', 30, { state: 'released' })] },
   },
   {
     name: 'B6 · carried to another place, stopped goods stay stopped',

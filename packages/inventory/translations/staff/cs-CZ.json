@@ -613,6 +613,7 @@
   "made.itIs.waiting": "Čeká na kontrolu",
   "made.itIs.waitingToo": "Čeká na kontrolu, stejně jako šarže",
   "made.item": "Položka",
+  "made.joins.good": "Šarži {code} lze použít. Zboží, které čeká na kontrolu, potřebuje vlastní kód.",
   "made.joins.stopped": "Šarže {code} je zablokována",
   "made.joins.stoppedBody": "Co přidáte, bude také zablokované. Je-li zboží v pořádku, dejte mu nový kód.",
   "made.joins.waiting": "Šarže {code} čeká na kontrolu",

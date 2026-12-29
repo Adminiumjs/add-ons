@@ -74,6 +74,8 @@ export class Book {
   private readonly points = new Map<string, Point>();
   private readonly levels = new Map<string, Level>();
   private readonly batches = new Map<string, Ref>();
+  /** The state each batch this answer adds starts in. */
+  private readonly begun = new Map<string, string | null>();
   /** The levels this answer adds, by the point they are of. */
   private readonly added = new Map<Point, Level[]>();
   /** The levels this call stopped, or let go. */
@@ -300,17 +302,18 @@ export class Book {
    * A batch with a code, of an item: the one read, or one this answer adds
    * (once). `made` says which, because only a new batch takes the date typed.
    */
-  codedBatch(line: string, item: Row, code: string, values: { expires: Value; received: Value; state?: string | null }): { ref: Ref; made: boolean; row: Row | null } {
+  codedBatch(line: string, item: Row, code: string, values: { expires: Value; received: Value; state?: string | null }): { ref: Ref; made: boolean; row: Row | null; state: string | null } {
     const key = `${String(item['id'])}:${code}`;
     const row = this.readBy('batches', 'item_id', item['id']).find((one) => !yes(one['unassigned']) && String(one['code']) === code);
-    if (row !== undefined) return { ref: row['id'] as PostingScalar, made: false, row };
+    if (row !== undefined) return { ref: row['id'] as PostingScalar, made: false, row, state: textOf(row['state']) };
     const known = this.batches.get(key);
-    if (known !== undefined) return { ref: known, made: true, row: null };
+    if (known !== undefined) return { ref: known, made: true, row: null, state: this.begun.get(key) ?? null };
     const label = `b:${key}`.slice(0, 64);
     this.insert(line, 'batches', { item_id: item['id'] as Value, code, unassigned: false, expires_on: values.expires, received_on: values.received, ...(values.state ? { state: values.state } : {}) }, label);
     const ref: Ref = { '@row': label };
     this.batches.set(key, ref);
-    return { ref, made: true, row: null };
+    this.begun.set(key, values.state ?? null);
+    return { ref, made: true, row: null, state: values.state ?? null };
   }
 
   /** The level of a batch in a stock point as it was read, or nothing: for an action that may add none. */

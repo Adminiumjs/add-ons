@@ -613,6 +613,7 @@
   "made.itIs.waiting": "En attente de contrôle",
   "made.itIs.waitingToo": "En attente de contrôle, comme le lot",
   "made.item": "Article",
+  "made.joins.good": "Le lot {code} est utilisable. Ce qui attend un contrôle a besoin de son propre code.",
   "made.joins.stopped": "Le lot {code} est bloqué",
   "made.joins.stoppedBody": "Ce que vous y ajoutez est bloqué aussi. Donnez un nouveau code si la marchandise est bonne.",
   "made.joins.waiting": "Le lot {code} attend un contrôle",

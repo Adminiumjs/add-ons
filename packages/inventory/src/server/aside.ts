@@ -324,7 +324,8 @@ export function releaseItem(book: Book): void {
       const level = blank(hold.row['level_id']) ? undefined : book.levelsOf(point).find((one) => same(one.row?.['id'], hold.row['level_id']));
       if (level === undefined) book.promiseLoose(point, -hold.qty);
       else {
-        book.promise(point, -hold.qty);
+        // Stopped goods let go are still nobody's to have.
+        if (!book.stopped(level)) book.promise(point, -hold.qty);
         book.take(level, -hold.qty);
       }
     }
@@ -391,8 +392,8 @@ export function serveAt(book: Book, line: string, item: Row, point: Point | null
 
 /** Holds the shelf does not cover any more, back to waiting: the youngest first. */
 function takeBack(book: Book, point: Point, holds: readonly Hold[], came: bigint): void {
-  // What is set aside by name from a stopped batch stays with it: no other goods stand in for it, and nobody gives theirs up for it.
-  const beside = book.levelsOf(point).reduce((sum, level) => sum + (book.stopped(level) ? readOr0(level.row?.['set_aside'], QTY) : 0n), 0n);
+  // What is set aside by name stays with its batch, stopped or gone again: no other goods stand in for it, and nobody gives theirs up for it.
+  const beside = book.levelsOf(point).reduce((sum, level) => sum + max(0n, readOr0(level.row?.['set_aside'], QTY) - (book.stopped(level) ? 0n : max(0n, book.left(level, true)))), 0n);
   let lack = readOr0(point.row?.['reserved'], QTY) - beside - (readOr0(point.row?.['on_hand'], QTY) - readOr0(point.row?.['blocked'], QTY)) - came;
   let undone = 0n;
   for (const hold of [...holds].reverse()) {

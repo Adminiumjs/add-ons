@@ -613,6 +613,7 @@
   "made.itIs.waiting": "Venter på kontrol",
   "made.itIs.waitingToo": "Venter på kontrol, ligesom batchen",
   "made.item": "Vare",
+  "made.joins.good": "Batch {code} kan bruges. Varer, der venter på kontrol, skal have deres egen kode.",
   "made.joins.stopped": "Batch {code} er spærret",
   "made.joins.stoppedBody": "Det, du lægger til, spærres også. Giv det en ny kode, hvis det er i orden.",
   "made.joins.waiting": "Batch {code} venter på kontrol",

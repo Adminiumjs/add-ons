@@ -6,6 +6,8 @@
 
 **A batch can be stopped.** Mark a batch as waiting for a check or as stopped, everywhere or in one place: it stays on hand and is no longer available, so nothing sells it. The page of a batch shows where it lies and where the rest went, with the paper of each movement, and says before the tap whose order it touches. Everybody in the stockroom can stop a batch; the stock manager lets it go again.
 
+Good to know: always stop a batch on its own page. The owner of Adminium can untick "Stopped" by hand in the table of stock levels, and those goods are on sale again at once. Screens that show what is on hand, not what is available, show stopped goods too. When a customer brings goods of a stopped batch back, name the batch: without it they lie with the goods that have none, and can be sold. An app's own till may still sell a stopped batch if its staff name it; it is told so.
+
 **Taken in parts.** An app can take exactly this batch for exactly that job, in as many steps as the job needs; the rest stays set aside until the job is done.
 
 Needs Adminium 0.4.25 or later.

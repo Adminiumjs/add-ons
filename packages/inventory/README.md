@@ -89,11 +89,12 @@ of what the job makes into **`make`**:
   than was set aside goes through; an item kept by batch needs its batch. Undone, the goods go back where they
   were, and back to the job.
 - **`make`** puts goods on the shelf with their batch, their date and what they cost, once; a cost of 0 is a price.
-  A second output with the same code joins its batch. Whoever waits for the item is served in the same save.
+  A second output with the same code joins its batch and its state; goods that wait for a check cannot join a batch
+  that is clear, and are refused with `needs-batch`. Whoever waits for the item is served in the same save.
 - **`batch-state`** says of a batch that it is `clear`, `waiting` (for a check) or `blocked`, everywhere or in one
   `place`. A batch that is not clear is on hand and not available: nothing picks it and no shop sells it. Work
-  already done with it goes through with the note `blocked`; Inventory's own pages refuse it, but for throwing it
-  away. What was set aside without naming a batch moves to other batches while they last; the youngest waits.
+  already done with it goes through with the note `blocked`, and so does a sale that finds only stopped goods;
+  Inventory's own pages and a customer's row are refused, but for throwing it away. What was set aside without naming a batch moves to other batches while they last; the youngest waits.
 
 Without an app, two screens do the same by hand. **Batches** opens one batch: what came in, what is here, where the
 rest went and with which paper, and the button that stops it, which says before the tap whose order it touches.
@@ -101,6 +102,14 @@ Everybody in the stockroom may stop a batch; the stock manager lets it go, and a
 off, counted or sent back. **To make** lists the items marked *Made here* that are low or waited for, and *Add to
 stock* books in what was made. Such an item is never put on a draft order: the stock manager is told how much to
 make. Where the item's last goods came in from an app, the screen warns before the same goods are booked twice.
+
+What a stop doesn't cover:
+
+- The owner of Adminium can untick "Stopped" by hand in the table of stock levels, and the goods there are on sale
+  again at once. The state of a batch itself can't be written by hand: stop it, and let it go, on its page.
+- "On hand" counts stopped goods, "available" doesn't. A screen that reads only the first shows them as there.
+- Goods of a stopped batch that come back without their batch named lie with the goods that have none, and can be sold.
+- Staff of an app who name a stopped batch get it, and are told. Only Inventory's own pages and customers are refused.
 
 ## The file that decides
 

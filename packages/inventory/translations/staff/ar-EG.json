@@ -613,6 +613,7 @@
   "made.itIs.waiting": "بانتظار الفحص",
   "made.itIs.waitingToo": "بانتظار الفحص، مثل التشغيلة",
   "made.item": "الصنف",
+  "made.joins.good": "التشغيلة {code} صالحة للاستخدام. البضاعة التي تنتظر الفحص تحتاج إلى رمز خاص بها.",
   "made.joins.stopped": "التشغيلة {code} موقوفة",
   "made.joins.stoppedBody": "ما تضيفه إليها يُوقف أيضًا. استخدم رمزًا جديدًا إن كانت البضاعة سليمة.",
   "made.joins.waiting": "التشغيلة {code} بانتظار الفحص",

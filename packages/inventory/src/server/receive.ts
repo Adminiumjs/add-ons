@@ -77,7 +77,7 @@ export interface Incoming {
   kind: string;
   /** Old stock loaded at the start may be past its date; on anything else such a date is typed wrong. */
   anyDate: boolean;
-  /** The state a new batch starts in; one that is there keeps its own. */
+  /** The state a new batch starts in; one that is there keeps its own, and one that is clear takes in nothing that is not. */
   state: string | null;
 }
 
@@ -115,8 +115,15 @@ export function bringIn(book: Book, line: PostingLine, { item, qty, cost, kind, 
       return null;
     }
     const batch = book.codedBatch(line.line, item, code, { expires, received: book.input.today, state: state === 'clear' ? null : state });
-    const now = batch.row === null ? state : textOf(batch.row['state']);
-    level = book.level(line.line, here, batch.ref, false, now !== null && now !== 'clear');
+    const now = batch.row === null ? batch.state : textOf(batch.row['state']);
+    const off = now !== null && now !== 'clear';
+    const lies = typeof batch.ref === 'object' ? null : book.levelRead(here, batch.ref);
+    // Goods that wait for a check never join goods on sale: they would be sold with them.
+    if (state !== null && state !== 'clear' && !(lies === null ? off : book.stopped(lies))) {
+      book.refuse(line.line, 'needs-batch', named);
+      return null;
+    }
+    level = book.level(line.line, here, batch.ref, false, off);
     if (level.row === null) level.expires = batch.row === null ? expires : (batch.row['expires_on'] ?? null);
   }
   book.move(line.line, level, kind, qty, { cost });
