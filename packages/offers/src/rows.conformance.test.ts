@@ -81,15 +81,16 @@ describe('what the shared suite does not compare', () => {
       // What was taken, taken back to the cent; each row against the one it undoes.
       expect(rows.reduce((total, values) => total + cents(values['taken']), 0) + undone.reduce((total, values) => total + cents(values['taken']), 0), one.name).toBe(0);
       // A row that undoes a refund is written against the payment the refund was for: that payment's rows then add up to what it still holds.
-      expect(undone.map((values) => values['against_id']), one.name).toEqual(written.map((row) => row['against_id'] ?? row['id']));
+      const ids = (some: readonly unknown[]): string[] => some.map(String).sort();
+      expect(ids(undone.map((values) => values['against_id'])), one.name).toEqual(ids(written.map((row) => row['against_id'] ?? row['id'])));
       for (const row of cards) {
         const before = ((one.input.reads['card'] ?? []) as Record<string, unknown>[]).find((candidate) => candidate['id'] === row['id'])!;
         const last = [...undone].reverse().find((values) => String(values['card_id']) === String(row['id']));
         if (last !== undefined) expect(cents(last['balance_after']), `${one.name}: card ${String(row['id'])}`).toBe(cents(before['balance']));
       }
       // Staff are told of money that comes to a card a person cancelled, and of nothing else.
-      const closed = ['spend', 'recall'].includes(one.input.action) && (one.input.reads['card'] ?? []).some((row) => row['status'] === 'void' && row['refunded_out'] !== true);
-      expect(back.notes ?? [], one.name).toEqual(closed && back.rows.length > 0 ? [{ line: expect.any(String), note: 'to-check' }] : []);
+      const came = undone.filter((values) => values['note'] === 'Came back after the card was closed.');
+      expect(back.notes ?? [], one.name).toEqual(came.map(() => ({ line: expect.any(String) as string, note: 'to-check' })));
     }
     expect(seen).toBeGreaterThan(12);
   });

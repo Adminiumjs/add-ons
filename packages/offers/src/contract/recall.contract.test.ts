@@ -153,9 +153,22 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
     expect(await d.kinds(one.card['id'])).toEqual(['issue -50.00', 'recall 50.00', 'refund -50.00', 'void 50.00']);
     // Nobody makes a cancelled card one again by hand.
     expect((await w.change('offers_gift_cards', one.card['id'], { status: 'active' })).status).toBeGreaterThanOrEqual(400);
-    // Not a cent of it was spent: the money may go back all the same, and nothing is on the card to take.
-    ok(await d.refund(one.line, '50.00'));
-    expect(await d.kinds(one.card['id'])).toHaveLength(4);
+    // Not a cent of it was spent: the money may go back all the same, and the write-off is set right for it, a part at a time.
+    ok(await d.refund(one.line, '20.00'));
+    const rest = ok(await d.refund(one.line, '30.00')).data;
+    expect((await d.kinds(one.card['id'])).slice(4)).toEqual(['write_off -20.00', 'recall 20.00', 'write_off -30.00', 'recall 30.00']);
+    expect(d.refused(await d.refund(one.line, '0.01'))).toEqual([409, 'used-up', 0]);
+    // It fails: written off again, the card closed as before, and the next one may try.
+    await d.fails(rest);
+    expect((await d.history(one.card['id'])).slice(-2).map((row) => [row['kind'], Number(row['taken']), Number(row['balance_after']), row['books_way'], row['note']])).toEqual([
+      ['refund', -30, 30, 'app', 'The refund did not go through. The card stays closed.'],
+      ['write_off', 30, 0, 'ended', 'The refund did not go through. The card stays closed.'],
+    ]);
+    expect(await d.card(one.card['id'])).toMatchObject({ status: 'void', void_reason: 'Lost' });
+    expect(await d.holds(one.card['id'])).toBe(0);
+    ok(await d.refund(one.line, '30.00'));
+    expect(await d.holds(one.card['id'])).toBe(0);
+    expect(await d.mails(one.card['id'])).toEqual(['gift_card', 'gift_card_cancelled', 'gift_card_again']);
   });
 
   it('one partly spent and cancelled by hand holds nothing to give back; a refund that fails after that leaves it cancelled', async () => {
@@ -283,7 +296,7 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
         expire: async () => void (await w.set('offers_gift_cards', id, { status: 'expired' })),
         look: async () => {
           const [now, rows] = [await d.card(id), await d.history(id)];
-          return { status: String(now['status']), balance: cents(now['balance']), rows: -rows.reduce((total, row) => total + cents(row['taken']), 0), notify: now['notify'] as string | null };
+          return { status: String(now['status']), balance: cents(now['balance']), rows: -rows.reduce((total, row) => total + cents(row['taken']), 0), told: -rows.reduce((total, row) => total + (row['books_way'] === 'app' ? 0 : cents(row['taken'])), 0), notify: now['notify'] as string | null };
         },
       };
       await liveOn(world, roll, 6 + roll(9));
@@ -307,6 +320,19 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
       const [back, paid] = await Promise.all([d.refund(one.line, '40.00'), d.pays(one.card['id'], '30.00', w.second)]);
       expect([back.status < 300, paid.status < 300].filter(Boolean)).toHaveLength(1);
       expect(await d.holds(one.card['id'])).toBe(back.status < 300 ? 10 : 20);
+    }
+  });
+
+  it('a sale cancelled gives nothing back to its card when an earlier refund of it fails: the money is owed to the buyer, who can still have all of it', async () => {
+    const [part, all] = [await d.sold(), await d.sold()];
+    for (const [one, amount] of [[part, '20.00'], [all, '50.00']] as const) {
+      const back = ok(await d.refund(one.line, amount)).data;
+      await w.set('counter_sales', one.sale['id'], { state: 'cancelled' });
+      await d.fails(back);
+      expect(await d.card(one.card['id'])).toMatchObject({ status: 'void' });
+      expect(await d.holds(one.card['id'])).toBe(0);
+      ok(await d.refund(one.line, '50.00'));
+      expect(await d.holds(one.card['id'])).toBe(0);
     }
   });
 
@@ -369,7 +395,8 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
     await w.clock((at += 6 * DAY));
     for (const one of [clean, used]) await until(async () => ((await d.card(one.card['id']))['status'] === 'expired' ? true : undefined), 'the card to run out', 150_000);
     ok(await d.refund(clean.line, '50.00'));
-    expect(await d.kinds(clean.card['id'])).toEqual(['issue -50.00', 'expire 50.00']);
+    expect(await d.kinds(clean.card['id'])).toEqual(['issue -50.00', 'expire 50.00', 'write_off -50.00', 'recall 50.00']);
+    expect(await d.card(clean.card['id'])).toMatchObject({ status: 'expired' });
     expect(d.refused(await d.refund(used.line, '1.00'))).toEqual([409, 'used-up', 0]);
   });
 });

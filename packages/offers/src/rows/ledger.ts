@@ -119,6 +119,14 @@ export const wayOf = (source: unknown, own: string | null): string | null => (te
 /** What was typed as the way of paying; whatever is not cash or a card is another way, and so is nothing at all. */
 export const paidWith = (typed: unknown): string => (typed === 'cash' || typed === 'card' ? typed : 'other');
 
+/**
+ * The kind of a row that takes back a part of what was written off when a
+ * card was closed, because the money it stood for goes back to the buyer. It
+ * comes with the row that takes that money off, so the card holds nothing
+ * more for it, and what is owed on cards goes down once.
+ */
+export const WRITE_OFF = 'write_off';
+
 /** A read's rows. */
 export const read = (input: PostingInput, name: string): Row[] => (input.reads[name] ?? []) as Row[];
 /** What this round has written to a table so far. */
@@ -201,7 +209,8 @@ export function reverseCardRows(input: PostingInput, answer: Answer, kind: strin
     const value = back < 0n ? -back : back;
     answer.insert('card_ledger', line, {
       card_id: row['card_id'] ?? null,
-      kind,
+      // What only sets a write-off right is called that both ways.
+      kind: textOf(row['kind']) === WRITE_OFF ? WRITE_OFF : kind,
       taken: amountText(-back, scale),
       value: amountText(value, scale),
       balance_after: balances.text(balances.move(row['card_id'], -back)),

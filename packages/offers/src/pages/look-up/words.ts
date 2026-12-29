@@ -84,8 +84,24 @@ export function ledgerKind(t: AddOnTranslate, kind: unknown): string {
       return t('lookup.row.expire', 'Expired');
     case 'recall':
       return t('lookup.row.recall', 'Sale refunded');
+    case 'write_off':
+      return t('lookup.row.writeOff', 'Write-off');
     default:
       return String(kind ?? '');
+  }
+}
+
+/** What the ledger itself writes beside a row is said in the reader's language; what somebody typed stays as it is. */
+export function ledgerNote(t: AddOnTranslate, note: string | null): string | null {
+  switch (note) {
+    case 'Came back after the card was closed.':
+      return t('lookup.note.cameBack', 'Came back after the card was closed.');
+    case 'Its sale was refunded after the card was closed.':
+      return t('lookup.note.afterClosed', 'Its sale was refunded after the card was closed.');
+    case 'The refund did not go through. The card stays closed.':
+      return t('lookup.note.staysClosed', 'The refund did not go through. The card stays closed.');
+    default:
+      return note;
   }
 }
 

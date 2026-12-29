@@ -67,6 +67,26 @@ const day = (value: unknown): string | null => (typeof value === 'string' && /^\
 /** More than nothing: a text amount, never a float sum. */
 const some = (amount: string | null): boolean => amount !== null && /[1-9]/.test(amount) && !amount.trim().startsWith('-');
 
+/**
+ * A card's history as somebody reads it. A sale refunded after its card was
+ * closed is two rows for the books: a part of the write-off taken back, and
+ * the refund that takes it off. The card never held that money again, so they
+ * are one line here: the refund, and what the card holds before and after it.
+ */
+function history(rows: readonly DataRow[]): readonly DataRow[] {
+  const cents = (value: unknown): number => Math.round(Number(value) * 10_000);
+  const pairs = (a: DataRow | undefined, b: DataRow | undefined): boolean => a !== undefined && b !== undefined && a['kind'] === 'write_off' && b['kind'] !== 'write_off' && a['at'] === b['at'] && a['note'] === b['note'] && cents(a['amount']) !== 0 && cents(a['amount']) === -cents(b['amount']);
+  const out: DataRow[] = [];
+  for (let n = 0; n < rows.length; n += 1) {
+    const [one, next] = [rows[n] as DataRow, rows[n + 1]];
+    const [off, other] = pairs(one, next) ? [one, next as DataRow] : pairs(next, one) ? [next as DataRow, one] : [null, one];
+    if (off !== null) n += 1;
+    // One gave to the card and the other took the same again: the lower figure is what it holds.
+    out.push(off === null ? other : { ...other, balance_after: cents(off['balance_after']) < cents(other['balance_after']) ? (off['balance_after'] ?? null) : (other['balance_after'] ?? null) });
+  }
+  return out;
+}
+
 function card(answer: LookUpAnswer, today: string): ShownCard {
   const row = answer.row;
   const pill = (['inactive', 'active', 'void', 'expired'] as const).find((state) => state === row['status']) ?? 'inactive';
@@ -91,7 +111,7 @@ function card(answer: LookUpAnswer, today: string): ShownCard {
     recipient: text(row['recipient_name']),
     sender: text(row['sender_name']),
     issued: text(row['issued_at']),
-    rows: answer.rows ?? [],
+    rows: history(answer.rows ?? []),
   };
 }
 

@@ -19,7 +19,7 @@ import type { PostingInput, PostingLine } from '@adminium/add-on-contracts';
 
 import { least, toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
-import { actedBy, amountText, Answer, Balances, paidWith, read, reverseCardRows, same, scaleOf, textOf, wayOf, wholeOf, written, yes, type Row, type Scalar } from './ledger.ts';
+import { actedBy, amountText, Answer, Balances, paidWith, read, reverseCardRows, same, scaleOf, textOf, wayOf, wholeOf, WRITE_OFF, written, yes, type Row, type Scalar } from './ledger.ts';
 import { languageOf, plainName, plainWords } from './words.ts';
 
 /** The row that acted, and how what it did stands in the books: `own` is said of this add-on's own rows alone. */
@@ -432,8 +432,16 @@ export const CAME_BACK = 'Came back after the card was closed.';
 function cameBack(input: PostingInput, answer: Answer, undone: ReadonlySet<string> = new Set()): void {
   const cards = read(input, 'card');
   const seen = new Set<string>();
-  for (const row of [...answer.rows]) {
+  const all = [...answer.rows];
+  for (const [n, row] of all.entries()) {
     if (row.op !== 'insert' || row.table !== 'card_ledger' || !String(row.values['taken']).startsWith('-')) continue;
+    // Written off again in the next row: nothing came to the card.
+    const after = all[n + 1];
+    if (after?.op === 'insert' && after.values['kind'] === WRITE_OFF && same(after.values['card_id'], row.values['card_id'])) {
+      row.values['note'] = STAYS_CLOSED;
+      after.values['note'] = STAYS_CLOSED;
+      continue;
+    }
     const card = cards.find((one) => same(one['id'], row.values['card_id']));
     const status = textOf(card?.['status']);
     if (card === undefined || (status !== 'void' && status !== 'expired')) continue;
@@ -479,23 +487,56 @@ function paymentsOf(rows: readonly Row[]): Set<Row> {
   return new Set(rows.filter((row) => spends.has(String(row['id'])) || spends.has(String(row['against_id']))));
 }
 
-/** Of what one load of a sale put on its card: what can still be taken off it (`live`), and what is off it without anybody having spent it (`gone`). */
+/**
+ * Of what one load of a sale put on its card: what can still be taken off it
+ * (`live`), and what is off it without anybody having spent it (`gone`) —
+ * with how much of that was written off as ended when the card was closed by
+ * hand or ran out (`ended`), which the books must not lose twice.
+ */
 interface Left {
   live: bigint;
   gone: bigint;
+  ended: bigint;
 }
+const NOTHING: Left = { live: 0n, gone: 0n, ended: 0n };
 
 /** What this call has given back of each load so far, by the load's key: a second line that names the same sale has only the rest. */
 type GivenBack = Map<string, Left>;
 
+/** A row that closed a card, or that took a closed card's money with its whole sale: neither is written against a load. */
+const closes = (row: Row): boolean => ['void', 'expire'].includes(String(row['kind'])) || (['recall', WRITE_OFF].includes(String(row['kind'])) && textOf(row['against_id']) === null);
+
 /** The rows that wrote off what was on a card when it was closed, and any that took that back. */
-function closingsOf(rows: readonly Row[]): Set<Row> {
-  const ended = new Set(rows.filter((row) => ['void', 'expire'].includes(String(row['kind']))).map((row) => String(row['id'])));
+function closingsOf(rows: readonly Row[], which: (row: Row) => boolean = () => true): Set<Row> {
+  const ended = new Set(rows.filter((row) => closes(row) && which(row)).map((row) => String(row['id'])));
   return new Set(rows.filter((row) => ended.has(String(row['id'])) || ended.has(String(row['against_id']))));
 }
 
+/** Whether what a closing wrote off is this add-on's to say to the books: closed by hand, run out, or somebody else's money that went with a sale. */
+const endedHere = (row: Row): boolean => (textOf(row['books_way']) ?? wayOf(row['source_table'], 'ended')) === 'ended';
+
+/** Whether the sale that made a card was cancelled as a whole: the row that says so, not taken back since. */
+function saleOver(rows: readonly Row[], scale: number): boolean {
+  return rows.some((row) => {
+    if (!closes(row) || endedHere(row)) return false;
+    const chain = rows.filter((one) => same(one['against_id'], row['id']));
+    return (toUnits(row['taken'], scale) ?? 0n) === 0n ? chain.length === 0 : sumOf([row, ...chain], scale) > 0n;
+  });
+}
+
+/** What stands written off as ended on each card, by the row that wrote it off; what this call takes back of it is taken off here. */
+type WrittenOff = Map<string, { id: Scalar; left: bigint }[]>;
+function writtenOffOn(input: PostingInput, card: unknown, scale: number, known: WrittenOff): { id: Scalar; left: bigint }[] {
+  const found = known.get(String(card));
+  if (found !== undefined) return found;
+  const rows = read(input, 'history').filter((row) => same(row['card_id'], card));
+  const all = rows.filter((row) => closes(row) && endedHere(row)).map((row) => ({ id: row['id'] ?? null, left: atLeastNone(sumOf(rows.filter((one) => same(one['id'], row['id']) || same(one['against_id'], row['id'])), scale)) }));
+  known.set(String(card), all);
+  return all;
+}
+
 /** What of a load its sale may still give back. */
-function leftOf(input: PostingInput, balances: Balances, load: Row, already: Left): Left {
+function leftOf(input: PostingInput, balances: Balances, load: Row, already: Left, off: WrittenOff): Left {
   const scale = balances.scale;
   const card = balances.card(load['card_id']);
   if (card === undefined) throw new Error('a sale names a card that was not read');
@@ -509,14 +550,40 @@ function leftOf(input: PostingInput, balances: Balances, load: Row, already: Lef
   // Value somebody else put on the card since is not this sale's to give back.
   const others = -sumOf(later.filter((row) => !payments.has(row)), scale);
   const held = atLeastNone(balances.of(load['card_id']));
+  // The sale that made the card, cancelled as a whole, took so much off already: that is no money that ended, nor any that stands there, nor another sale's.
+  const withSale = atLeastNone(sumOf([...closingsOf(rows, (row) => !endedHere(row))], scale));
+  const bySale = textOf(load['kind']) === 'issue' ? withSale : 0n;
   // As the card would stand had nobody closed it: its oldest money is spent first.
-  const own = atLeastNone(least(still, held + sumOf([...closings], scale) - atLeastNone(others)));
+  const own = atLeastNone(least(still, held + sumOf([...closings], scale) - withSale + bySale - atLeastNone(others)));
   // What stands on the card comes off it, whatever has become of the card since.
-  const live = least(own, held);
+  const live = least(atLeastNone(own - bySale), held);
   // What was written off when it was closed is off it already. It may go back only where not a cent was spent.
   const unspent = sumOf(later.filter((row) => payments.has(row)), scale) <= 0n;
-  return { live, gone: undone + (unspent ? own - live : 0n) };
+  const closed = unspent ? own - live : 0n;
+  const stands = writtenOffOn(input, load['card_id'], scale, off).reduce((total, one) => total + one.left, 0n);
+  return { live, gone: undone + closed, ended: atLeastNone(least(closed - bySale - already.ended, stands)) };
 }
+
+/**
+ * Money of a sale goes back that was written off when its card was closed.
+ * The books lost it then, as value that ended; they lose it now, as money
+ * given back. So the write-off is taken back for that much and the refund
+ * takes it off: two rows of one moment, and the card holds what it held.
+ */
+function offClosed(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, card: Scalar, amount: bigint, against: Scalar, off: WrittenOff): void {
+  for (const one of writtenOffOn(input, card, balances.scale, off)) {
+    const part = least(amount, one.left);
+    if (part <= 0n) continue;
+    amount -= part;
+    one.left -= part;
+    const value = balances.text(part);
+    answer.insert('card_ledger', line.line, { card_id: card, kind: WRITE_OFF, taken: balances.text(-part), value, balance_after: balances.text(balances.move(card, -part)), against_id: one.id, note: AFTER_CLOSED, ...booked(input, line, 'ended'), books_way: 'ended' });
+    answer.insert('card_ledger', line.line, { card_id: card, kind: 'recall', taken: value, value, balance_after: balances.text(balances.move(card, part)), against_id: against, note: AFTER_CLOSED, ...booked(input, line, null) });
+  }
+}
+/** What stands beside such rows in the card's history, and beside the ones that take them back. */
+const AFTER_CLOSED = 'Its sale was refunded after the card was closed.';
+const STAYS_CLOSED = 'The refund did not go through. The card stays closed.';
 
 /**
  * A part of a sale's card refunded: so much is taken off the card, in the
@@ -539,15 +606,15 @@ function leftOf(input: PostingInput, balances: Balances, load: Row, already: Lef
  * on it — a payment called off, a refund that failed — comes off it like off
  * any card, and it stays closed. What was written off when it was closed is
  * off it already: where not a cent of the sale's money was spent, that money
- * may go back too, as it may when the sale is cancelled, and nothing is
- * written; so may what the sale's own reverse took back. Where some was spent
- * it is refused, like any spent card.
+ * may go back too (`offClosed`). What the sale's own cancel or reverse took
+ * off may go back, and nothing is written. Where some was spent it is
+ * refused, like any spent card.
  */
-function recallPart(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, loads: readonly Row[], givenBack: GivenBack): void {
+function recallPart(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, loads: readonly Row[], givenBack: GivenBack, off: WrittenOff): void {
   const amount = toUnits(line.inputs['amount'], balances.scale);
   if (amount === null || amount <= 0n) return answer.refuse(line.line, 'not-allowed');
-  const before = (load: Row): Left => givenBack.get(String(load['id'])) ?? { live: 0n, gone: 0n };
-  const lefts = loads.map((load) => ({ load, ...leftOf(input, balances, load, before(load)) }));
+  const before = (load: Row): Left => givenBack.get(String(load['id'])) ?? NOTHING;
+  const lefts = loads.map((load) => ({ load, ...leftOf(input, balances, load, before(load), off) }));
   const most = lefts.reduce((total, one) => total + one.live + one.gone, 0n);
   if (amount > most) return answer.refuse(line.line, 'used-up', balances.text(most));
   let rest = amount;
@@ -561,24 +628,62 @@ function recallPart(input: PostingInput, answer: Answer, line: PostingLine, bala
     answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'recall', taken: balances.text(taken), value: balances.text(taken), balance_after: balances.text(after), against_id: load['id'] ?? null, ...booked(input, line, null) });
     if (after === 0n && textOf(load['kind']) === 'issue' && textOf(card['status']) === 'active') answer.update('gift_cards', line.line, card['id'] ?? null, { status: 'void', refunded_out: true, void_reason: textOf(line.inputs['reason']) ?? REFUND_REASON, ...(wasSent(card, input.today) ? { notify: 'cancelled' } : {}) });
   }
-  // The rest is money no card holds any more.
-  for (const { load, gone } of lefts) {
+  // The rest is money no card holds any more: first what its sale took off already, then what ended.
+  for (const { load, gone, ended } of lefts) {
     const taken = least(rest, gone);
     if (taken <= 0n) continue;
     rest -= taken;
-    givenBack.set(String(load['id']), { ...before(load), gone: before(load).gone + taken });
+    const back = atLeastNone(taken - (gone - ended));
+    if (back > 0n) offClosed(input, answer, line, balances, load['card_id'] ?? null, back, load['id'] ?? null, off);
+    // A row against the load says so itself from the next call on; in this one it is said here.
+    givenBack.set(String(load['id']), { ...before(load), gone: before(load).gone + taken, ended: before(load).ended + back });
   }
 }
 
 /**
  * A refund that did not go through: what it took off the card is put back,
  * once. What that makes of a card closed since is `cameBack`'s to say; a card
- * whose whole sale this very row had cancelled is one again.
+ * whose whole sale this very row had cancelled is one again; and once its
+ * whole sale is cancelled by another, nothing comes back to it.
  */
 export function unrecall(input: PostingInput, answer: Answer): void {
-  const mine = written(input, 'card_ledger');
-  reverseCardRows(input, answer, 'refund', mine);
-  cameBack(input, answer, new Set(mine.filter((row) => textOf(row['kind']) === 'void').map((row) => String(row['card_id']))));
+  // The last row first: what a refund took off a closed card comes back before the write-off is made whole again.
+  const mine = [...written(input, 'card_ledger')].sort((a, b) => Number(b['id']) - Number(a['id']) || 0);
+  const cards = read(input, 'card');
+  const balances = new Balances(cards, scaleFor(input, [], cards, mine.flatMap((row) => [row['value'], row['taken']])));
+  const before = read(input, 'history').filter((row) => !mine.some((one) => same(one['id'], row['id'])));
+  const over = new Set(cards.filter((card) => saleOver(before.filter((row) => same(row['card_id'], card['id'])), balances.scale)).map((card) => String(card['id'])));
+  const first = new Set(read(input, 'sold').filter((row) => textOf(row['kind']) === 'issue').map((row) => String(row['id'])));
+  const undo: Row[] = [];
+  let kept = false;
+  for (const row of mine) {
+    const taken = toUnits(row['taken'], balances.scale) ?? 0n;
+    // The write-off a refund set right goes the way of that refund's own row, the one before it here.
+    if (textOf(row['kind']) === WRITE_OFF && kept) continue;
+    kept = textOf(row['kind']) === 'recall' && taken > 0n && first.has(String(row['against_id'])) && over.has(String(row['card_id']));
+    if (kept) goesWithSale(input, answer, row, balances, taken);
+    else if (textOf(row['kind']) === 'recall' && taken === 0n) {
+      const { id, card_id } = row;
+      answer.insert('card_ledger', lineBy(input, row).line, { card_id: card_id ?? null, kind: 'refund', taken: balances.text(0n), value: balances.text(0n), balance_after: balances.text(balances.of(card_id)), against_id: id ?? null, ...booked(input, lineBy(input, row), null) });
+    } else undo.push(row);
+  }
+  reverseCardRows(input, answer, 'refund', undo);
+  cameBack(input, answer, new Set(undo.filter((row) => textOf(row['kind']) === 'void').map((row) => String(row['card_id']))));
+}
+
+/** The line of this call that wrote a row. */
+const lineBy = (input: PostingInput, row: Row): PostingLine => input.lines.find((one) => one.line === String(row['source_row'])) ?? (input.lines[0] as PostingLine);
+
+/**
+ * A refund that failed after its whole sale was cancelled: the money is owed
+ * to the buyer and is no card's any more. It leaves the refund and goes with
+ * the sale, like the rest did, and the card stays as it is.
+ */
+function goesWithSale(input: PostingInput, answer: Answer, row: Row, balances: Balances, amount: bigint): void {
+  const line = lineBy(input, row);
+  const both = { card_id: row['card_id'] ?? null, value: balances.text(amount), note: STAYS_CLOSED, ...booked(input, line, null) };
+  answer.insert('card_ledger', line.line, { ...both, kind: 'refund', taken: balances.text(-amount), balance_after: balances.text(balances.move(row['card_id'], -amount)), against_id: row['against_id'] ?? null });
+  answer.insert('card_ledger', line.line, { ...both, kind: WRITE_OFF, taken: balances.text(amount), balance_after: balances.text(balances.move(row['card_id'], amount)) });
 }
 
 /**
@@ -602,7 +707,8 @@ export function unrecall(input: PostingInput, answer: Answer): void {
  * sale put value on it. A line that loaded no card and a sale already taken
  * back have nothing to recall. A card cancelled or run out by its last day
  * without a cent of it spent is dead already, and the order's money may go
- * back: only what came to it since — a payment called off — is taken off it.
+ * back: what came to it since — a payment called off — is taken off it, and
+ * what was written off when it was closed is set right (`offClosed`).
  *
  * A card that ran out by its last day after being spent is refused like any
  * spent card: its order is not cancelled and refunded through the recall,
@@ -623,6 +729,7 @@ export function recall(input: PostingInput, answer: Answer): void {
   const scale = balances.scale;
   const cancelled = new Set<string>();
   const givenBack: GivenBack = new Map();
+  const off: WrittenOff = new Map();
   for (const line of input.lines) {
     const part = textOf(line.inputs['amount']) !== null;
     const sale = line.inputs['sale'] as { table?: unknown; row?: unknown } | null | undefined;
@@ -632,7 +739,7 @@ export function recall(input: PostingInput, answer: Answer): void {
       continue;
     }
     if (part) {
-      recallPart(input, answer, line, balances, loads, givenBack);
+      recallPart(input, answer, line, balances, loads, givenBack, off);
       continue;
     }
     // What the sale put on each card and still has there: each load, less what a reverse took back against it.
@@ -646,8 +753,11 @@ export function recall(input: PostingInput, answer: Answer): void {
       if (card === undefined) throw new Error('a sale names a card that was not read');
       if (cancelled.has(id)) continue;
       if (loaded <= 0n) {
-        // All of it was refunded, and now its sale is over too: what a failed refund puts back does not make it a card again.
-        if (yes(card['refunded_out'])) answer.update('gift_cards', line.line, card['id'] ?? null, { refunded_out: false });
+        // All of it was refunded, and now its sale is over too. A row of nothing says so: what a failed refund gives back later is no card's.
+        const all = history.filter((row) => same(row['card_id'], id));
+        if (given.some((row) => textOf(row['kind']) === 'recall' && same(row['card_id'], id)) && !saleOver(all, scale)) {
+          answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'recall', taken: balances.text(0n), value: balances.text(0n), balance_after: balances.text(balances.of(id)), ...booked(input, line, null) });
+        }
         continue;
       }
       const rows = history.filter((row) => same(row['card_id'], id));
@@ -663,14 +773,11 @@ export function recall(input: PostingInput, answer: Answer): void {
         continue;
       }
       if (dead) {
-        // Money of the sale that came to it after it was closed goes with the sale, load by load; the card stays as it is.
-        let rest = least(loaded, atLeastNone(balances.of(id)));
+        // The sale's money goes, load by load: what came to the card after it was closed, and what was written off then. The card stays as it is.
         for (const load of loads.filter((row) => same(row['card_id'], id))) {
-          const back = given.filter((one) => same(one['against_id'], load['id']));
-          const taken = least(rest, atLeastNone((toUnits(load['value'], scale) ?? 0n) - sumOf(back, scale)));
-          if (taken <= 0n) continue;
-          rest -= taken;
-          answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'recall', taken: balances.text(taken), value: balances.text(taken), balance_after: balances.text(balances.move(id, taken)), against_id: load['id'] ?? null, ...booked(input, line, null) });
+          const { live, ended } = leftOf(input, balances, load, NOTHING, off);
+          if (live > 0n) answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'recall', taken: balances.text(live), value: balances.text(live), balance_after: balances.text(balances.move(id, live)), ...booked(input, line, null) });
+          offClosed(input, answer, line, balances, card['id'] ?? null, ended, null, off);
         }
         cancelled.add(id);
         continue;
@@ -679,7 +786,11 @@ export function recall(input: PostingInput, answer: Answer): void {
       // Value put on by somebody else — a top-up, a correction by hand — goes with the card, and staff are told to look.
       const others = rows.some((row) => !isLoad(row['id']) && !isLoad(row['against_id']) && !payments.has(row));
       if (others || balance > loaded) answer.note(line.line, 'to-check');
-      answer.insert('card_ledger', line.line, { card_id: card['id'] ?? null, kind: 'void', taken: balances.text(balance), value: balances.text(balance), balance_after: balances.text(balances.move(id, balance)), ...booked(input, line, 'ended') });
+      const ends = { card_id: card['id'] ?? null, kind: 'void' };
+      answer.insert('card_ledger', line.line, { ...ends, taken: balances.text(loaded), value: balances.text(loaded), balance_after: balances.text(balances.move(id, loaded)), ...booked(input, line, 'ended') });
+      // What was not the sale's ends here, and is no part of what the sale's app gives back.
+      const more = balance - loaded;
+      if (more > 0n) answer.insert('card_ledger', line.line, { ...ends, taken: balances.text(more), value: balances.text(more), balance_after: balances.text(balances.move(id, more)), ...booked(input, line, 'ended'), books_way: 'ended' });
       answer.update('gift_cards', line.line, card['id'] ?? null, { status: 'void', void_reason: textOf(line.inputs['reason']) ?? RECALL_REASON, ...(wasSent(card, input.today) ? { notify: 'cancelled' } : {}) });
     }
   }

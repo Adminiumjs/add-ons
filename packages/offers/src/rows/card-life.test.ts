@@ -82,7 +82,7 @@ function cardWorld(): CardWorld<Row[], { sale: string; amount: number; rows: Row
     },
     cancelCard: () => close('void'),
     expire: () => close('expired'),
-    look: () => Promise.resolve({ status: String(card['status']), balance: cents(card['balance']), rows: -ledger.reduce((total, row) => total + cents(row['taken']), 0), notify: card['notify'] as string | null }),
+    look: () => Promise.resolve({ status: String(card['status']), balance: cents(card['balance']), rows: -ledger.reduce((total, row) => total + cents(row['taken']), 0), told: -ledger.reduce((total, row) => total + (row['books_way'] === 'app' ? 0 : cents(row['taken'])), 0), notify: card['notify'] as string | null }),
   };
 }
 

@@ -79,7 +79,8 @@ line carries what the card needs (`to_name`, `to_email`, `message`, `sender`,
   payments, not its balance, so a top-up since or a manager cancelling a spent
   card by hand hides nothing — or, still in use, holds less than the sale put
   on it: the order's money cannot then go back. A card cancelled or run out by
-  its last day with nothing spent passes and writes nothing. A card spent and
+  its last day with nothing spent passes and stays as it is; what was written
+  off then is set right (below). A card spent and
   then run out is refused like any spent card: staff refund by hand what they
   judge is owed. Otherwise what is on the card is written
   off, the card is cancelled with a reason (the host may map its own to
@@ -118,10 +119,17 @@ sum that goes back:
   the app or Adminium writes by itself. With `only`, a row with no such link
   takes nothing off any card; without `only`, it is refused.
 - A card cancelled or run out: what has come to it since comes off it like off
-  any card. What was written off when it was closed is gone already: with none
-  of the sale's money spent, the money may still go back and nothing is
-  written; with some spent, it is refused. A card past its last day that has
-  not been closed yet still gives back what is on it.
+  any card. What was written off when it was closed may still go back with none
+  of the sale's money spent, and is refused with some spent. Two rows say so,
+  of one moment: a part of the write-off taken back (`write_off`, `ended` in the
+  books) and the refund that takes it off (`app`). The card holds what it held
+  and stays closed, and the books, which lost that money when the card was
+  closed, do not lose it twice. The Look up page shows the two as one line. A
+  refund that fails undoes both. A card past its last day that has not been
+  closed yet still gives back what is on it.
+- Once the whole sale is cancelled, what was on the card is owed to the buyer:
+  its refunds pass and write nothing, and one that fails gives the card nothing
+  back.
 - An empty `amount` is a recall of the whole card, as above: a refund row
   always names its sum.
 - Offers keeps no currency beside a card: the sum is in the money the card is

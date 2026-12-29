@@ -47,7 +47,7 @@ import { refusal } from '../shared/refusal.ts';
 import { useRole, type Role } from '../shared/role.ts';
 import { CancelDialog, CreditDialog, MoneyDialog } from './Dialogs.tsx';
 import { read, todayOf, type Shown, type ShownCard, type ShownCode, type ShownVoucher } from './read.ts';
-import { announce, cardPill, ledgerKind, stateOfUse, toneOf, voucherPill, whyNot } from './words.ts';
+import { announce, cardPill, ledgerKind, ledgerNote, stateOfUse, toneOf, voucherPill, whyNot } from './words.ts';
 
 type Found = { typed: string; shown: Shown } | { typed: string; shown: null };
 type Open = null | { dialog: 'top-up' | 'adjust' | 'cancel'; card: ShownCard } | { dialog: 'credit'; address: string; card: ShownCard | null };
@@ -227,7 +227,7 @@ function CardResult({ t, typed, shown, role, locale, date, busy, act, onOpen }: 
     { key: 'kind', label: t('lookup.col.what', 'What'), render: (row) => ledgerKind(t, row['kind']) },
     { key: 'amount', label: t('lookup.col.amount', 'Amount'), align: 'end', render: (row) => <Amount value={row['amount']} locale={locale} /> },
     { key: 'balance_after', label: t('lookup.col.leftAfter', 'Left after'), align: 'end', render: (row) => <Amount value={row['balance_after']} locale={locale} /> },
-    { key: 'source_label', label: t('lookup.col.where', 'Where'), render: (row) => text(row['note']) ?? text(row['source_label']) ?? '' },
+    { key: 'source_label', label: t('lookup.col.where', 'Where'), render: (row) => ledgerNote(t, text(row['note'])) ?? text(row['source_label']) ?? '' },
   ];
   const active = shown.pill === 'active';
   const mayCancel = role.cancelCard && !credit && (shown.pill === 'active' || shown.pill === 'inactive');

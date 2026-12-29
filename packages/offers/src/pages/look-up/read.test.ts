@@ -10,6 +10,22 @@ const voucher = (kind: 'voucher' | 'pack', row: Record<string, string | number |
 const code = (row: Record<string, string | number | boolean | null>): ShownCode => read({ kind: 'code', table: 'codes', key: '3', row: { offer_id: 2, active: true, valid_until: null, max_uses: null, uses: 4, ...row } }, TODAY) as ShownCode;
 
 describe('what a look-up answer says', () => {
+  it('a sale refunded after its card was closed is one line, as is a refund of it that failed', () => {
+    const [at, later] = ['2026-09-20T10:00:00.000Z', '2026-09-21T10:00:00.000Z'];
+    const note = 'Its sale was refunded after the card was closed.';
+    const again = 'The refund did not go through. The card stays closed.';
+    const closed = { at: '2026-09-18T12:00:00.000Z', kind: 'void', amount: '-50.00', balance_after: '0.00', note: null };
+    const refund = [{ at, kind: 'recall', amount: '-20.00', balance_after: '0.00', note }, { at, kind: 'write_off', amount: '20.00', balance_after: '20.00', note }];
+    const failed = [{ at: later, kind: 'write_off', amount: '-20.00', balance_after: '0.00', note: again }, { at: later, kind: 'refund', amount: '20.00', balance_after: '20.00', note: again }];
+    const seen = (rows: Record<string, string | null>[]) => card({ status: 'void', balance: '0.00' }, { rows }).rows.map((row) => [row['kind'], row['amount'], row['balance_after'], row['note']]);
+    const lines = [['refund', '20.00', '0.00', again], ['recall', '-20.00', '0.00', note], ['void', '-50.00', '0.00', null]];
+    expect(seen([...failed, ...refund, closed])).toEqual(lines);
+    // The same whichever way round rows of one moment are answered.
+    expect(seen([...[...failed].reverse(), ...[...refund].reverse(), closed])).toEqual(lines);
+    // One without the other, as at the end of a long history, stays as it is.
+    expect(seen([closed, refund[1]!])).toEqual([['void', '-50.00', '0.00', null], ['write_off', '20.00', '20.00', note]]);
+  });
+
   it('every card state, voucher state and moved card reads as its words', () => {
     expect(card({})).toMatchObject({ kind: 'card', pill: 'active', usable: true, why: null, balance: '19.00', last4: 'Q4XP', moved: false });
     expect(card({ status: 'inactive', balance: '0.00' })).toMatchObject({ pill: 'inactive', usable: false, why: 'inactive' });

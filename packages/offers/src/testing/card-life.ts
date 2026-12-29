@@ -5,7 +5,9 @@
  * refunds that fail and refunds that go through after all, the sale or the
  * card cancelled, the card run out: any of it, in any order. After every step
  * the one rule is asked: money refunded, money spent and what stands on the
- * card are together never more than what was put on it.
+ * card are together never more than what was put on it. And the books, which
+ * hear of a sale, a payment and a refund from the app and of the rest from
+ * this add-on, always owe on the card what is left on it.
  *
  * The same lives are led twice: against the row rules alone, many thousand of
  * them (`rows/card-life.test.ts`), and in a running Adminium on each database
@@ -16,6 +18,8 @@ export interface CardNow {
   balance: number;
   /** What its history adds up to. */
   rows: number;
+  /** What of it this add-on tells the books itself: every row that is not an app's to book. */
+  told: number;
   /** The mails its holder was sent of its own accord, so far. */
   notify: string | null;
 }
@@ -59,6 +63,14 @@ const money = (cents: number): string => (cents / 100).toFixed(2);
 export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number) => number, steps: number): Promise<string[]> {
   const told: string[] = ['sold for 50.00'];
   const sales = { first: { paid: FIRST, back: 0 }, second: { paid: 0, back: 0 } };
+  /** What the app's own days say is owed for each sale: sold, less what went back of it. A sale cancelled as a whole owes nothing more. */
+  const owed = { first: FIRST, second: 0 };
+  /** What each refund took of that, so that much is owed again when it fails. */
+  const took = new Map<R, number>();
+  const booksBack = (ref: R, sale: 'first' | 'second', amount: number): void => {
+    took.set(ref, Math.min(amount, owed[sale]));
+    owed[sale] -= took.get(ref)!;
+  };
   let bonus = 0;
   let saleCancelled = false;
   /** Whether a person cancelled it or its last day passed: then it is never a card again. */
@@ -106,6 +118,7 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
         continue;
       }
       sale.back += amount;
+      booksBack(ref, name, amount);
       standing.push({ ref, sale: name, amount });
       told.push(`${money(amount)} of the ${name} sale refunded`);
     } else if (what <= 11) {
@@ -113,6 +126,8 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
       if (one === undefined) continue;
       await world.fail(one.ref);
       sales[one.sale].back -= one.amount;
+      // Once the sale is cancelled a refund that fails is money owed to the buyer, and no card's.
+      if (one.sale !== 'first' || !saleCancelled) owed[one.sale] += took.get(one.ref) ?? 0;
       failed.push(one);
       told.push(`the refund of ${money(one.amount)} failed`);
     } else if (what === 12) {
@@ -125,6 +140,7 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
       if (went) {
         failed.splice(at, 1);
         sales[one.sale].back += one.amount;
+        booksBack(one.ref, one.sale, one.amount);
         standing.push(one);
       }
     } else if (what === 13) {
@@ -132,6 +148,7 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
       if (roll(2) === 0) {
         if (sales.second.paid > 0 || !(await world.topUp(2500))) continue;
         sales.second.paid = 2500;
+        owed.second = 2500;
         told.push('topped up by a second sale of 25.00');
       } else if (await world.bonus(amount)) {
         bonus += amount;
@@ -140,7 +157,10 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
     } else if (what === 14) {
       if (saleCancelled || roll(2) === 0) continue;
       const went = await world.cancelSale();
-      if (went) saleCancelled = true;
+      if (went) {
+        saleCancelled = true;
+        owed.first = 0;
+      }
       told.push(`the first sale ${went ? 'cancelled' : 'could not be cancelled'}`);
       // All of its money goes back now: none of it stays on the card, whatever state it is in.
       if (went && (await world.look()).balance > sales.second.paid - sales.second.back + bonus) wrong('the sale is cancelled and its money still on the card');
@@ -158,6 +178,8 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
     const spent = payments.reduce((total, one) => total + one.amount, 0);
     const paid = sales.first.paid + sales.second.paid;
     if (back + spent + now.balance > paid + bonus) wrong(`refunded ${money(back)}, spent ${money(spent)}, on the card ${money(now.balance)}: more than the ${money(paid)} paid and ${money(bonus)} given`);
+    const books = owed.first + owed.second - spent + now.told;
+    if (books !== now.balance) wrong(`the books owe ${money(books)} on it`);
     if (closed !== null && (now.status !== closed || now.notify !== mailedAtClosing)) wrong('a closed card is a card again, or its holder was mailed');
     // Cancelled for being empty: never with money on it.
     if (closed === null && !saleCancelled && now.status === 'void' && now.balance > 0) wrong('money on a card nobody cancelled, and nobody can spend it');

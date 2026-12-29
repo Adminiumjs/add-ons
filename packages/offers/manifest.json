@@ -2894,7 +2894,8 @@
               "adjust",
               "void",
               "expire",
-              "recall"
+              "recall",
+              "write_off"
             ]
           },
           {
@@ -7013,7 +7014,8 @@
                       "adjust",
                       "expire",
                       "void",
-                      "recall"
+                      "recall",
+                      "write_off"
                     ],
                     "enumLabels": {
                       "issue": "Issued",
@@ -7023,7 +7025,8 @@
                       "adjust": "Adjusted",
                       "expire": "Expired",
                       "void": "Cancelled",
-                      "recall": "Sale refunded"
+                      "recall": "Sale refunded",
+                      "write_off": "Write-off"
                     }
                   },
                   {
