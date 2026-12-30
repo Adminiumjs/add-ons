@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { useAsk, useAskAll, useWatch } from '../ask.ts';
-import { useDoors, type EntryEvent, type EntryView } from '../doors.ts';
+import { useDoors, type EntryEvent, type EntryView, type RowRef } from '../doors.ts';
 import { Alert, Button, Input, RadioCard, RadioGroup, useNavigate } from '../kit.ts';
 import { recordPath, rowsIn, wishesOf, type Wish } from '../model.ts';
 import { Loading, NoView, Page, ReadOnly, usePath, useGo, type OpenView } from '../parts/gate.tsx';
@@ -11,7 +11,7 @@ import { Changed } from '../parts/changed.tsx';
 import { Sums } from '../parts/figures.tsx';
 import { Sides } from '../parts/sides.tsx';
 import { useTalk } from '../parts/talk.tsx';
-import { whatIs, whatText, whyNot } from '../parts/words-of.tsx';
+import { codeName, whatIs, whatText, whyNot } from '../parts/words-of.tsx';
 import type { WordKey } from '../words/index.ts';
 
 const YES: Readonly<Record<Wish, WordKey>> = { send: 'send', 'send-today': 'bookToday', without: 'withoutThese', 'real-sale': 'realSale', 'collective-contact': 'toCollective', 'put-back': 'putBack', same: 'itIsSame', 'look-again': 'lookAgain', 'leave-out': 'leaveOut', 'by-hand': 'didByHand', match: 'toMatching' };
@@ -27,6 +27,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
   const found = useAsk(`entry ${id}`, () => doors.entry(id));
   // It answers by itself: whoever waits here sees it arrive. A month's file takes it later, and nothing is to watch for.
   useWatch(!company.byFile && ['approved', 'looking', 'putting', 'unsure'].includes(found.data?.entry.state ?? ''), askAll, 5);
+  const lists = useAsk(company.open ? `lists ${company.id}` : null, () => doors.lists(company.id));
   const { busy, error, wish, clear } = useWish();
   const [asking, setAsking] = useState<'leave-out' | 'without' | 'send-today' | null>(null);
   const back = usePath(service)('documents');
@@ -35,7 +36,13 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
   const may = me.manage && company.open;
   const said = now?.ok === false && now.say !== null ? now : entry;
   const hand = said.code === 'no-match' && said.ref !== null && (service.file?.byHand({ line: said.ref }, talk.tag) ?? null) !== null;
-  const wishes = may ? wishesOf(found.data, hand) : [];
+  // The service did not take it, and what it said names a tax that these sales do not have.
+  const refused = entry.state === 'needs-you' && said.code === 'not-matched' && service.kind === 'service' ? said : null;
+  const taxed = refused?.part === 'tax' && refused.ref !== null && lists.data?.taxCodes.find((one) => one.id === refused.ref)?.rateBp === null && sides?.lines.some((one) => one.taxCode === refused.ref && one.tax === 0 && one.net !== 0) === true ? codeName(service, refused.ref, lists.data.taxCodes, talk) : null;
+  // The books do not have it any more, and these sales or this money still go to it: only another choice helps.
+  const listed = refused?.part === 'tax' ? lists.data?.taxCodes : refused?.part === 'account' ? lists.data?.accounts : undefined;
+  const gone = refused != null && refused.ref !== null && listed !== undefined && !listed.some((one) => one.id === refused.ref && one.active) && [...(sides?.lines ?? []), ...(sides?.money ?? [])].some((one) => (refused.part === 'account' ? one.account : 'taxCode' in one ? one.taxCode : null) === refused.ref);
+  const wishes = may ? wishesOf(found.data, hand).map((one): Wish => ((taxed !== null || gone) && one === 'send' ? 'match' : one)) : [];
   const problem = ['needs-you', 'closed-month'].includes(entry.state) || (entry.state === 'prepared' && now?.ok === false);
   const blamed = now?.ok === false ? now.rows : [];
   // Told as long as it is still to be decided. What came of it stands in its history.
@@ -57,7 +64,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
   const buttons = (of: readonly Wish[]): ReactNode => of.map((one, index) => (
     <Button key={one} variant={one === 'leave-out' ? 'ghost' : index === 0 ? 'primary' : 'secondary'} loading={busy === one} {...(one === 'send' ? { iconLeft: <Icon name="send" size={15} className="bc-flip" /> } : {})} onClick={() => press(one)}>{t(one === 'collective-contact' && entry.kind === 'credit' ? 'withoutName' : YES[one])}</Button>
   ));
-  const open = (row: (typeof blamed)[number]): ReactNode => {
+  const open = (row: RowRef & { label: string }): ReactNode => {
     const to = recordPath(me.tables, row);
     return to === null ? null : <Button key={`${row.tableName} ${row.rowKey}`} onClick={() => void navigate({ to })}>{t('openRecord', { n: row.label })}</Button>;
   };
@@ -87,7 +94,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
           <Card>
             <h2 className="bc-mid">{talk.say('notInBooks', { w: whatIs(entry, talk) })}</h2>
             <dl style={{ display: 'grid', gap: 12, fontSize: 14 }}>
-              <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatIsWrong')}</dt><dd>{now?.ok === false && now.say === null && now.why === 'later' ? t('appLater') : whyNot(service, said, talk.tag)}</dd></div>
+              <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatIsWrong')}</dt><dd>{now?.ok === false && now.say === null && now.why === 'later' ? t('appLater') : taxed !== null ? t('taxedAsNone', { n: entry.number, c: taxed }) : refused?.part === 'party' ? t('customerNotTaken', { s: service.name, n: entry.number }) : whyNot(service, said, talk.tag)}</dd></div>
               <div><dt className="bc-mut bc-small" style={{ fontWeight: 700 }}>{t('whatItDoes')}</dt><dd>{talk.say(entry.kind === 'takings' && changed === null ? 'wholeDayOut' : entry.kind === 'invoice' ? 'invoiceOut' : 'entryOut', { e: <Money minor={entry.total} currency={entry.currency} strong /> })}</dd></div>
             </dl>
             {may ? (
@@ -98,7 +105,7 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
                   {checkAgain}
                   {buttons(wishes.filter((one) => one === 'leave-out'))}
                 </div>
-                {now?.ok === true && entry.state === 'needs-you' && wishes.includes('send') ? <p className="bc-mut">{t('rightNow')}</p> : blamed.length > 0 ? <p className="bc-mut">{t('foundIt')}</p> : null}
+                {now?.ok === true && entry.state === 'needs-you' && refused?.part !== 'party' && wishes.includes('send') ? <p className="bc-mut">{t('rightNow')}</p> : blamed.length > 0 ? <p className="bc-mut">{t('foundIt')}</p> : null}
               </>
             ) : null}
           </Card>
@@ -133,6 +140,14 @@ export function EntryPage(view: OpenView & { id: string }): ReactNode {
           })} />
         </Card>
       )}
+      {(found.data.refundsOff ?? []).length === 0 ? null : (
+        <Card>
+          <Heading title={t('refundsOff', { n: found.data.refundsOff!.length })} text={t('refundsOffText')} />
+          <ul style={{ display: 'grid', gap: 10 }}>
+            {found.data.refundsOff!.map((one) => <li key={`${one.tableName} ${one.rowKey}`} className="bc-row bc-wrap" style={{ gap: 10 }}><span className="bc-grow">{one.say}</span>{open(one)}</li>)}
+          </ul>
+        </Card>
+      )}
       <Records rows={rowsIn(rows)} tables={me.tables} kind={entry.kind} currency={entry.currency} />
       <History view={found.data} service={service.name} />
       {asking === 'leave-out' ? <LeaveOut view={found.data} busy={busy === 'leave-out'} error={error} onClose={() => setAsking(null)} onYes={(reason) => void act('leave-out', () => doors.leaveOut(entry.id, reason))} /> : null}
@@ -165,7 +180,7 @@ function About({ view, service, byFile, seeing = false, onSeen, onOpen }: { view
   }
   if (entry.state === 'left-out') return <Alert tone="info" title={entry.reason === null ? t('markOut') : t('leftOutBy', { n: view.settledBy ?? t('somebody') })} body={<>{entry.reason === null ? null : <>{t('reasonIs', { r: entry.reason })} </>}{entry.say}</>} />;
   const again = entry.nextAt === null ? null : ` ${t('nextTry', { d: talk.dayAt(entry.nextAt), t: talk.timeAt(entry.nextAt) })}`;
-  if (entry.state === 'unsure') return <Alert role="status" tone="warn" title={t('notKnownYet')} body={<>{t('notKnownYetText', { s: service })}{again}</>} />;
+  if (entry.state === 'unsure') return <Alert role="status" tone="warn" title={t('notKnownYet')} body={<>{t('notKnownYetText', { s: service })}{again}{['credit', 'refund'].includes(entry.kind) ? <> {t('notSetOffYet', { s: service, n: entry.number })}</> : null}</>} />;
   const first = entry.waitsFor;
   if (first !== null && ['approved', 'looking', 'putting'].includes(entry.state)) return <Alert tone="info" title={talk.say('waitsFor', { w: whatIs({ ...first, day: entry.day }, talk) })} body={t(byFile ? 'waitsForFile' : 'waitsForText')} action={<Button onClick={() => onOpen(first.id)}>{t('openEntry')}</Button>} />;
   if (byFile && entry.state === 'approved') return <Alert tone="info" title={t('nextFile')} body={t('nextFilesText')} />;

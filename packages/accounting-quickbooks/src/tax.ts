@@ -5,6 +5,10 @@
  * States every line names a tax code, and each rate behind the codes gets the
  * amount we worked out. In the United States a line only says whether it is
  * taxed; the document names one code for all of them, and the whole tax.
+ *
+ * What is sold without tax has no code there that could be chosen: in the
+ * United States there is only that word on the line, and a company without tax
+ * has no codes at all. For both this add-on offers a choice of its own.
  */
 import { written } from './amounts.ts';
 import type { Client } from './client.ts';
@@ -22,6 +26,23 @@ export interface Code extends TaxCode {
   rates: readonly Rate[];
   /** Said by QuickBooks itself: nothing on it is taxed. */
   untaxed: boolean;
+}
+
+/** "Not taxed", as QuickBooks writes it on a line in the United States. Taxed lines may stand beside it. */
+const NOT_TAXED = 'NON';
+/** Elsewhere, where the company has no tax: the document says so, and its lines say nothing. */
+const NO_TAX = 'No tax';
+const own = (id: string, name: string): TaxCode => ({ id, name, rateBp: 0, active: true });
+
+/** What somebody can choose from for a line. Ours stays valid in the United States when tax is set up later. */
+export async function offered(client: Client, company: string, rules: Rules): Promise<Answer<{ taxCodes: TaxCode[] }>> {
+  const us = rules.country === 'US';
+  const ours = us ? [own(NOT_TAXED, 'No sales tax')] : rules.taxes ? [] : [own(NO_TAX, 'No tax')];
+  if (!rules.taxes) return { taxCodes: ours };
+  const said = await codesOf(client, company, us);
+  if (refused(said)) return said;
+  // A group of 0 % is one sales tax like any other there, and the document has room for one only.
+  return { taxCodes: [...ours, ...said.codes.filter((one) => !us || one.rateBp !== 0).map(({ id, name, rateBp, active }) => ({ id, name, rateBp, active }))] };
 }
 
 const percentOf = (row: Json, day: string | null): number | null => {
@@ -91,27 +112,35 @@ const tax = (ref?: string): Refused => refuse('NOT_MATCHED', { part: 'tax', ...(
 export async function taxOf(client: Client, company: string, rules: Rules, { day, decimals }: Pick<BooksDocument, 'day' | 'decimals'>, lines: readonly { net: number; tax: number; taxCode: string | null }[]): Promise<Answer<Taxed>> {
   const sum = lines.reduce((all, one) => all + one.tax, 0);
   const us = rules.country === 'US';
-  const none = lines.map(() => null);
   if (!rules.taxes) {
     // Tax is not set up there: it would leave the tax out.
     const some = lines.find((one) => one.tax !== 0);
     if (some !== undefined) return tax(some.taxCode ?? undefined);
-    return { lines: none, whole: us ? {} : { GlobalTaxCalculation: 'NotApplicable' } };
+    // A line that says nothing counts as taxed in the United States.
+    return { lines: lines.map(() => (us ? NOT_TAXED : null)), whole: us ? {} : { GlobalTaxCalculation: 'NotApplicable' } };
   }
   const said = await codesOf(client, company, us, day);
   if (refused(said)) return said;
   const codes = new Map(said.codes.filter((one) => one.active).map((one) => [one.id, one]));
-  const wrong = lines.find((one) => one.taxCode !== null && !codes.has(one.taxCode));
+  const wrong = lines.find((one) => one.taxCode !== null && !codes.has(one.taxCode) && !(us && one.taxCode === NOT_TAXED));
   if (wrong !== undefined) return tax(wrong.taxCode!);
+  // Its rate could not be compared when it was chosen: this was sold without tax, and would stand there as taxed.
+  const hidden = lines.find((one) => {
+    const code = one.taxCode === null || one.tax !== 0 ? undefined : codes.get(one.taxCode);
+    return code?.rateBp === null && Math.abs(one.net) * code.rates.reduce((all, rate) => all + rate.percent, 0) >= 100;
+  });
+  if (hidden !== undefined) return tax(hidden.taxCode!);
 
   if (us) {
-    if (lines.some((one) => one.taxCode === null && one.tax !== 0)) return tax();
-    const named = [...new Set(lines.flatMap((one) => one.taxCode ?? []))];
+    const untaxed = (code: string | null): boolean => code === null || code === NOT_TAXED || codes.get(code)?.rateBp === 0;
+    const odd = lines.find((one) => untaxed(one.taxCode) && one.tax !== 0);
+    if (odd !== undefined) return tax(odd.taxCode ?? undefined);
+    const named = [...new Set(lines.flatMap((one) => (one.taxCode === null || untaxed(one.taxCode) ? [] : [one.taxCode])))];
     // One document names one code there.
     if (named.length > 1) return tax(named[1]);
     const total = written(sum, decimals);
     if (total === null) return refuse('REFUSED');
-    return { lines: lines.map((one) => (one.taxCode === null ? 'NON' : 'TAX')), whole: named.length === 0 ? {} : { TxnTaxDetail: { TxnTaxCodeRef: { value: named[0] }, TotalTax: total } } };
+    return { lines: lines.map((one) => (untaxed(one.taxCode) ? NOT_TAXED : 'TAX')), whole: named.length === 0 ? {} : { TxnTaxDetail: { TxnTaxCodeRef: { value: named[0] }, TotalTax: total } } };
   }
 
   const outside = outsideOf(said.codes);

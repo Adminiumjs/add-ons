@@ -1,7 +1,7 @@
 /** What a document is called, and what a switch and a stop say. */
 import type { ReactNode } from 'react';
 
-import type { Company, Entry, Rule } from '../doors.ts';
+import type { BooksLists, Company, Entry, Rule } from '../doors.ts';
 import type { WordKey } from '../words/index.ts';
 import type { BooksService } from '../service.ts';
 import { Mono, Name } from './parts.tsx';
@@ -31,6 +31,12 @@ export function whyNot({ file }: Pick<BooksService, 'file'>, said: { code: strin
   const own = said.code === 'not-in-file' && said.part !== null ? file?.whyNot(said.part, said.ref, tag) : said.code === 'no-match' && said.ref !== null ? file?.byHand({ line: said.ref }, tag) : null;
   return own ?? said.say;
 }
+
+/** What a tax code is called: as the add-on says it, else as it is called in the books. */
+export const codeName = ({ file, ownCodes }: Pick<BooksService, 'file' | 'ownCodes'>, id: string, codes: BooksLists['taxCodes'] | undefined, talk: Pick<Talk, 't' | 'tag'>): string => {
+  const own = ownCodes?.[id];
+  return file?.taxName(id, talk.tag) ?? (own === undefined ? undefined : talk.t(own)) ?? codes?.find((one) => one.id === id)?.name ?? id;
+};
 
 const RULES: Readonly<Record<string, { icon: string; does: WordKey }>> = {
   invoices: { icon: 'file-text', does: 'ruleInvoicesDoes' },

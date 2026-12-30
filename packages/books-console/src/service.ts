@@ -30,6 +30,8 @@ export interface BooksGuide {
   paste: WordKey;
   /** What the service asks while somebody signs in. */
   choose?: WordKey;
+  /** What was not tried there yet. */
+  untried?: { title: WordKey; text: WordKey };
   /** What may go wrong there, and what to do then: this page is not told of it. */
   troubles?: readonly (readonly [what: WordKey, then: WordKey])[];
   /**
@@ -84,6 +86,8 @@ export interface BooksService {
   holding?: WordKey;
   /** What to look at in the service before anything is sent: said above the guide, and by the switches until one is on. */
   before?: { title: WordKey; text: WordKey };
+  /** Tax codes the add-on offers of its own, by their id: named in the reader's language. */
+  ownCodes?: Readonly<Record<string, WordKey>>;
   file?: FileBooks;
 }
 
@@ -97,7 +101,7 @@ export type BooksPage = 'start' | 'documents' | 'matching' | 'switches' | 'files
 export const CHOICES = [
   { key: 'accounting-xero', name: 'Xero', kind: 'service', who: 'xeroWho', what: 'xeroApp', time: 'about10', held: false },
   { key: 'accounting-datev', name: 'DATEV', kind: 'file', who: 'datevWho', what: 'datevNeeds', time: 'about5', held: false },
-  { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', who: 'quickbooksWho', what: 'quickbooksApp', time: 'aboutHour', held: true },
+  { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', who: 'quickbooksWho', what: 'quickbooksApp', time: 'aboutHour', held: false },
 ] as const satisfies readonly { key: string; name: string; kind: BooksKind; who: WordKey; what: WordKey; time: WordKey; held: boolean }[];
 
 /** Xero's own pages, as they were on 27 December 2026. */
@@ -139,6 +143,7 @@ export const QUICKBOOKS_GUIDE: BooksGuide = {
   ],
   paste: 'quickbooksPaste',
   choose: 'quickbooksChoose',
+  untried: { title: 'quickbooksOwnTax', text: 'quickbooksOwnTaxText' },
   troubles: [
     ['quickbooksErrorPage', 'quickbooksErrorPageText'],
     ['quickbooksNotListed', 'quickbooksNotListedText'],

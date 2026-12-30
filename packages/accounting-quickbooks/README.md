@@ -4,9 +4,10 @@ Sends what your apps sold to your own QuickBooks Online: each day's takings, you
 invoices, their payments, credit notes and money given back. Each once. Nothing goes
 until you turn it on.
 
-> **Not released yet, and unproven with the real service.** So far it was tried only
-> against a stand-in written from the pages Intuit publishes. It is in no release of these
-> add-ons, and comes out once QuickBooks itself has answered.
+It was proven at QuickBooks itself, with a British and an American practice company and
+made-up sales. The sales tax that QuickBooks works out by itself in the United States was not
+tried: companies made there after November 2017 have it. If it comes to another tax than the
+document, sending stops after that document and the owner is told.
 
 The guide: [English](docs/README.md)
 
@@ -33,8 +34,18 @@ The guide: [English](docs/README.md)
 QuickBooks wants a product or service on each line. So the add-on makes one for each
 account you choose, named like the account with "(Adminium …)" after it.
 
+A document in another currency goes in that currency, at the rate QuickBooks has for its
+day. That needs *Multicurrency* there; without it, or without a rate, the document waits.
+
+What is sold without tax goes without it: as untaxed lines in the United States, also
+beside taxed ones, and without any tax where the company has none set up.
+
 It creates and never changes or voids anything in QuickBooks. A customer who is there
-under the same name is used as they are.
+under the same name is used as they are; one who was made inactive or merged there stops
+no later invoice.
+
+A customer removed in Adminium keeps their name, e-mail, address and tax number in
+QuickBooks. The guide says what can be done there.
 
 ## What it may reach
 

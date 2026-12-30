@@ -24,8 +24,8 @@ export async function accountsFor(client: Client, company: string, ids: readonly
   return missing === undefined ? { accounts } : wrong(missing);
 }
 
-/** The service of each account. */
-export async function itemsFor(client: Client, company: string, ids: readonly string[]): Promise<Answer<{ items: Map<string, string> }>> {
+/** The service of each account. `key`: the document's own, as for its customer (`people.ts`). */
+export async function itemsFor(client: Client, company: string, ids: readonly string[], key: string): Promise<Answer<{ items: Map<string, string> }>> {
   const wanted = [...new Set(ids)];
   const items = new Map<string, string>();
   if (wanted.length === 0) return { items };
@@ -44,7 +44,7 @@ export async function itemsFor(client: Client, company: string, ids: readonly st
     const named = ` (Adminium ${account})`;
     const own = (textOf(accounts.accounts.get(account)?.['Name']) ?? 'Account').replace(/[:"\\]/g, ' ').replace(/ {2,}/g, ' ').trim();
     const body = { Name: `${own.slice(0, NAME_MAX - named.length)}${named}`, Sku: skuOf(account), Type: 'Service', IncomeAccountRef: { value: account } };
-    const made = await client.create(company, 'Item', body, await keyFrom('item', company, JSON.stringify(body)));
+    const made = await client.create(company, 'Item', body, await keyFrom('item', company, key, JSON.stringify(body)));
     if (turned(made)) return wrong(account);
     if (refused(made)) return made;
     if (!isId(made.row['Id'])) return refuse('UNAVAILABLE');

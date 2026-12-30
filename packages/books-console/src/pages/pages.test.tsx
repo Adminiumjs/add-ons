@@ -7,13 +7,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CHOICES, DocumentsPage, FilesPage, MatchingPage, QUICKBOOKS_GUIDE, StartPage, SwitchesPage, WORDS, XERO_GUIDE, type BooksPage, type BooksService } from '../index.ts';
-import { DoorsContext, type Doors, type Entry } from '../doors.ts';
+import { DoorsContext, type BooksLine, type BooksLists, type Doors, type Entry } from '../doors.ts';
 import { Sides } from '../parts/sides.tsx';
 import { sampleBooks, type Sample, type SampleOptions } from '../sample/books.ts';
 import { Refused, resetWorld, world } from '../testing/host.tsx';
 
 const XERO: BooksService = { key: 'accounting-xero', name: 'Xero', kind: 'service', guide: XERO_GUIDE, home: 'https://go.xero.com', before: { title: 'xeroLimit', text: 'xeroLimitText' } };
-const QUICKBOOKS: BooksService = { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', guide: QUICKBOOKS_GUIDE };
+const QUICKBOOKS: BooksService = { key: 'accounting-quickbooks', name: 'QuickBooks Online', kind: 'service', guide: QUICKBOOKS_GUIDE, ownCodes: { NON: 'noSalesTax', 'No tax': 'noTax' } };
 const DATEV: BooksService = { key: 'accounting-datev', name: 'DATEV', kind: 'file' };
 const PAGES = { start: StartPage, documents: DocumentsPage, matching: MatchingPage, switches: SwitchesPage, files: FilesPage } as const;
 const NOW = new Date(2027, 5, 16, 9, 30).getTime();
@@ -173,9 +173,9 @@ describe('connecting', () => {
     const sample = sampleBooks({ at: 'new', kind: 'file' });
     open('start', ['choose'], { at: 'new', kind: 'file' }, { state: async () => ({ ...(await sample.state()), addOns: [], server: { address: null, name: 'laptop' } }) });
     await screen.findByRole('region', { name: /DATEV/ });
-    expect(screen.getByRole('region', { name: 'Xero' })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'QuickBooks Online' })).toBeNull();
-    // Xero needs an address, and there is a second one to change to.
+    await screen.findByRole('region', { name: 'Xero' });
+    await screen.findByRole('region', { name: 'QuickBooks Online' });
+    // Both need an address, and this server has none.
     expect(text()).toContain('This server has no address on the internet');
     expect(text()).toContain('One at a time');
   });
@@ -309,6 +309,92 @@ describe('matching', () => {
     expect(within(screen.getByRole('region', { name: 'What you sold' })).getByText('€1,443.80')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'How it was paid' })).getByText('€911.60')).toBeTruthy();
     expect(sample.asked).toEqual([]);
+  });
+});
+
+describe('tax that is not on a sale', () => {
+  const CITY = { id: '7', name: 'New York City', rateBp: null, active: true };
+  const NONE = { id: 'NON', name: 'No sales tax', rateBp: 0, active: true };
+  const sale = (rateBp: number, taxCode: string | null): BooksLine => ({ line: `till:sales.${String(rateBp)}`, group: 'sales', taxed: true, rateBp, words: { key: 'sales', app: 'Point of Sale' }, account: taxCode === null ? null : '8400', taxCode });
+  /** The page of an add-on that has codes of its own, with these lines and codes. */
+  const show = (page: BooksPage, rest: string[], lines: BooksLine[], taxCodes: BooksLists['taxCodes'], over: Partial<Doors> = {}): Sample => {
+    const sample = sampleBooks();
+    world.key = QUICKBOOKS.key;
+    world.splat = [`${QUICKBOOKS.key}-${page}`, ...rest].join('/');
+    const Screen = PAGES[page];
+    render(<DoorsContext.Provider value={{ ...sample, lines: async () => ({ lines }), lists: async (id) => ({ ...(await sample.lists(id)), taxCodes }), ...over }}><Screen service={QUICKBOOKS} /></DoorsContext.Provider>);
+    return sample;
+  };
+  const tax = (rate: string) => screen.findByRole<HTMLSelectElement>('combobox', { name: `Tax code for Sales at ${rate} · Point of Sale` });
+  const choose = async (rate: string) => void fireEvent.change(await screen.findByRole('combobox', { name: `Account for Sales at ${rate} · Point of Sale` }), { target: { value: '8400' } });
+
+  it('is not offered for a sale without tax, and the one for that is taken by itself', async () => {
+    const sample = show('matching', [], [sale(0, null)], [NONE, CITY]);
+    await choose('0%');
+    await waitFor(() => expect(sample.asked).toEqual([{ what: 'match', with: [{ line: 'till:sales.0', account: '8400', taxCode: 'NON' }] }]));
+    expect([...(await tax('0%')).options].map((one) => one.text)).toEqual(['Choose a tax code', 'No sales tax']);
+  });
+  it('is never taken unasked where its rate is not known', async () => {
+    const sample = show('matching', [], [sale(888, null)], [NONE, CITY]);
+    await choose('8.88%');
+    fireEvent.change(await tax('8.88%'), { target: { value: '7' } });
+    await waitFor(() => expect(sample.asked).toEqual([{ what: 'match', with: [{ line: 'till:sales.888', account: '8400', taxCode: '7' }] }]));
+  });
+  it('where there is no other code, the page says so and keeps nothing', async () => {
+    const sample = show('matching', [], [sale(0, null)], [CITY]);
+    await choose('0%');
+    await screen.findByText(/^Your books have no tax code for 0%/);
+    expect(sample.asked).toEqual([]);
+  });
+  it('and was chosen before is asked for anew', async () => {
+    show('matching', [], [sale(888, '7'), sale(0, '7')], [NONE, CITY]);
+    await screen.findByText('1 of 2 matched');
+    expect([(await tax('8.88%')).value, (await tax('0%')).value]).toEqual(['7', '']);
+    expect(screen.getAllByText('Open')).toHaveLength(1);
+  });
+  it('the add-on’s own codes have their names in the reader’s language', async () => {
+    world.locale = 'de-DE';
+    show('matching', [], [sale(0, 'NON')], [NONE, CITY]);
+    await waitFor(() => expect(text()).toContain('Keine Umsatzsteuer'));
+    expect(text()).not.toContain('No sales tax');
+  });
+
+  const stuck = async (more: Partial<Entry>, sold: readonly (readonly [taxCode: string, tax: number])[] = [], state: Entry['state'] = 'needs-you', account = '8400'): Promise<Partial<Doors>> => {
+    const view = await sampleBooks().entry('refused');
+    return { entry: async () => ({ ...view, entry: { ...view.entry, state, say: 'The server’s own sentence.', ...more }, now: state === 'unsure' ? null : view.now, sides: { ...view.sides!, lines: sold.map(([taxCode, one], at) => ({ line: `invoices:sales.${String(at)}`, account, taxCode, net: 10_000, tax: one })) } }) };
+  };
+  it('the guide says what was not tried there', async () => {
+    const sample = sampleBooks({ at: 'new' });
+    show('start', ['guide'], [], [NONE], { ...sample });
+    await waitFor(() => expect(text()).toContain('If QuickBooks comes to another tax than your document, sending stops after that document and you are told.'));
+  });
+  it('an entry that waits for it says why, and leads to the choice', async () => {
+    show('documents', ['entry', 'refused'], [], [NONE, CITY], await stuck({ code: 'not-matched', part: 'tax', ref: '7' }, [['7', 888], ['7', 0]]));
+    await screen.findByText('INV-0141 has sales without tax, and under Matching they were given “New York City”, which is a tax. Choose another tax code for them there, and INV-0141 can go.');
+    expect(text()).not.toContain('It is right now');
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    press('Choose accounts');
+    expect(world.went).toEqual(['/add-ons/accounting-quickbooks/accounting-quickbooks-matching']);
+  });
+  it.each([['once they have another', '7', [['7', 888], ['NON', 0]]], ['where the code is no such one', '5', [['5', 0]]], ['once nothing goes to a code that is gone', 'No tax', [['NON', 0]]]] as const)('it says so no longer %s', async (_name, ref, sold) => {
+    show('documents', ['entry', 'refused'], [], [NONE, CITY, { id: '5', name: 'Tucson', rateBp: 910, active: true }], await stuck({ code: 'not-matched', part: 'tax', ref }, sold));
+    await screen.findByText('The server’s own sentence.');
+    expect(text()).toContain('It is right now. You can send it.');
+  });
+  it.each([['tax', 'No tax', [NONE, CITY]], ['tax', 'NON', [{ ...NONE, active: false }]], ['account', '8401', [NONE]]] as const)('an entry whose %s %s is not there any more leads to the choice, too', async (part, ref, codes) => {
+    show('documents', ['entry', 'refused'], [], codes, await stuck({ code: 'not-matched', part, ref }, [[part === 'tax' ? ref : 'NON', 0]], 'needs-you', part === 'account' ? ref : '8400'));
+    await screen.findByRole('button', { name: 'Choose accounts' });
+    expect([text().includes('The server’s own sentence.'), text().includes('It is right now'), screen.queryByRole('button', { name: 'Send' })]).toEqual([true, false, null]);
+  });
+  it('an entry whose customer was not taken says so', async () => {
+    show('documents', ['entry', 'refused'], [], [NONE], await stuck({ code: 'not-matched', part: 'party' }));
+    await screen.findByText(/^QuickBooks Online did not take the customer of INV-0141\./);
+    expect(text()).not.toContain('It is right now');
+  });
+  it.each([['credit', true], ['refund', true], ['invoice', false]])('while nobody knows, a %s says that it may only not be set off', async (kind, says) => {
+    show('documents', ['entry', 'refused'], [], [NONE], await stuck({ kind }, [], 'unsure'));
+    await screen.findByText('Nobody knows yet whether it arrived');
+    expect(text().includes('INV-0141 may be there already and only not be set off yet.')).toBe(says);
   });
 });
 
@@ -494,6 +580,18 @@ describe('documents', () => {
     open('documents', ['entry', 'sent-3'], { newer: true });
     await screen.findByText('One sale of this day has payments that were never entered');
     expect(text()).toContain('€59.50');
+  });
+  it('a refund whose parts do not come to what it handed out is told in the server’s words, and leads to it', async () => {
+    open('documents', ['entry', 'sent-3'], { newer: true });
+    await screen.findByText('One refund doesn’t come to what it says came back');
+    expect(text()).toContain('1058: the refund handed out €3.00 more than it says came back.');
+    press('Open 1058');
+    expect(world.went.at(-1)).toContain('1058');
+    cleanup();
+    // An older server does not say it.
+    open('documents', ['entry', 'sent-3']);
+    await screen.findByText('In your books');
+    expect(text()).not.toContain('came back');
   });
   it('a test payment can be a real sale', async () => {
     const sample = open('documents', ['compare']);

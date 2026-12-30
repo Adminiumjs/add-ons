@@ -77,6 +77,8 @@ export const AMERICAN: FakeCompany = {
   codes: [{ Id: 'TAX', Name: 'TAX', TaxGroup: false, Taxable: true }, { Id: 'NON', Name: 'NON', TaxGroup: false, Taxable: false }, { Id: 'CustomSalesTax', Name: 'CustomSalesTax', TaxGroup: true, Taxable: true }, code('3', 'Tucson', ['1', '2']), code('2', 'California', ['3'])],
   automatic: 'honours',
 };
+/** A city whose sales tax is finer than hundredths of a percent. */
+export const NEW_YORK: FakeCompany = { ...AMERICAN, rates: [rate('7', 'New York City', 8.875, 'ReadOnly')], codes: [...AMERICAN.codes.slice(0, 3), code('7', 'New York City', ['7'])] };
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json;charset=UTF-8', intuit_tid: '1-68a5-stand-in', ...headers } });
 export const fault = (status: number, code: string, Message: string, type = 'ValidationFault'): Response => json(status, { Fault: { Error: [{ Message, Detail: `${Message} : Maya Lind`, code, element: '' }], type }, time: '2026-12-27T10:00:00.000-08:00' });
@@ -129,7 +131,17 @@ export function createFakeQuickBooks(options: { companies?: FakeCompany[]; pair?
     const row = mine.row(entity, String(Id));
     if (row === undefined) return fault(400, '610', 'Object Not Found');
     if (row['SyncToken'] !== SyncToken) return fault(400, '5010', 'Stale Object Error');
-    const deletes = request.url.searchParams.get('operation') === 'delete';
+    const operation = request.url.searchParams.get('operation');
+    if (operation === 'update' && !request.url.searchParams.has('include')) {
+      try {
+        return json(200, { [entity]: mine.update(entity, row, JSON.parse(request.body) as Row), time: '2026-12-27T10:00:00.000-08:00' });
+      } catch (error) {
+        if (error instanceof Turned) return fault(400, error.code, error.message);
+        throw error;
+      }
+    }
+    const deletes = operation === 'delete';
+    if (deletes && entity in { Customer: 1 }) return fault(400, '500', 'Unsupported Operation');
     if (deletes) mine.remove(entity, String(Id));
     else mine.void(entity, String(Id));
     return json(200, { [entity]: deletes ? { Id, status: 'Deleted', domain: 'QBO' } : row, time: '2026-12-27T10:00:00.000-08:00' });

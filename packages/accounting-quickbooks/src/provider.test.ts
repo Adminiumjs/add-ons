@@ -46,12 +46,19 @@ describe('the accounts and codes', () => {
   });
   it('are whole groups of rates in the United States, without its two words for taxed and not', async () => {
     const said = await made(AMERICAN.realm).books.taxCodes({ company: AMERICAN.realm });
-    expect('taxCodes' in said && said.taxCodes.map((one) => [one.id, one.name, one.rateBp])).toEqual([['3', 'Tucson', 910], ['2', 'California', 800]]);
+    expect('taxCodes' in said && said.taxCodes.map((one) => [one.id, one.name, one.rateBp])).toEqual([['NON', 'No sales tax', 0], ['3', 'Tucson', 910], ['2', 'California', 800]]);
   });
-  it('are none where tax is not set up', async () => {
-    const { quickbooks, books } = made();
-    quickbooks.companies[0]!.taxes = false;
-    expect(await books.taxCodes({ company })).toEqual({ taxCodes: [] });
+  it('are one of our own where tax is not set up: no tax', async () => {
+    const [british, american] = [made(), made(AMERICAN.realm)];
+    for (const { quickbooks } of [british, american]) for (const one of quickbooks.companies) one.taxes = false;
+    expect(await british.books.taxCodes({ company })).toEqual({ taxCodes: [{ id: 'No tax', name: 'No tax', rateBp: 0, active: true }] });
+    expect(await american.books.taxCodes({ company: AMERICAN.realm })).toEqual({ taxCodes: [{ id: 'NON', name: 'No sales tax', rateBp: 0, active: true }] });
+  });
+  it('leave out a sales tax of 0 % in the United States: "no sales tax" is on the line there', async () => {
+    const { quickbooks, books } = made(AMERICAN.realm);
+    quickbooks.companies[1]!.rates.find((one) => one['Id'] === '3')!['RateValue'] = 0;
+    const said = await books.taxCodes({ company: AMERICAN.realm });
+    expect('taxCodes' in said && said.taxCodes.map((one) => one.id)).toEqual(['NON', '3']);
   });
   it('have no rate where it is finer than can be compared', async () => {
     const { quickbooks, books } = made();

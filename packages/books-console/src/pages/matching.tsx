@@ -5,7 +5,7 @@ import { useAsk, useAskAll } from '../ask.ts';
 import { useDoors, type BooksLine, type BooksLists } from '../doors.ts';
 import { ownWay } from '../format.ts';
 import { Alert, Button, Combobox, EmptyState, Input, SegmentedControl, Select } from '../kit.ts';
-import { codesFor, fits, GROUPS, isMatched } from '../model.ts';
+import { codeGone, codesFor, fits, GROUPS, isMatched } from '../model.ts';
 import { openLines, useAccounts } from '../parts/accounts.ts';
 import { LookingAgain } from '../parts/again.tsx';
 import type { AccountsHelp, BooksService } from '../service.ts';
@@ -13,6 +13,7 @@ import { Loading, NoView, OpenGate, Page, ReadOnly, usePath, useGo, useWhere, ty
 import { Chip, CopyButton, Heading, Icon, Card, Refusal, useWish } from '../parts/parts.tsx';
 import { Sides } from '../parts/sides.tsx';
 import { useTalk } from '../parts/talk.tsx';
+import { codeName } from '../parts/words-of.tsx';
 import type { WordKey } from '../words/index.ts';
 
 export function MatchingPage({ service }: { service: BooksService }): ReactNode {
@@ -40,7 +41,9 @@ function Matching(view: OpenView): ReactNode {
   if (lines.data === undefined) return lines.error === undefined ? <Loading title={t('matching')} /> : <NoView title={t('matching')} error={lines.error} again={lines.again} />;
   const all = lines.data.lines;
   const handOf = (line: BooksLine): string | null => service.file?.byHand(line, talk.tag) ?? null;
-  const open = openLines(service, all, talk.tag);
+  // A file's codes are the add-on's own, and all of them are there.
+  const gone = (line: BooksLine): boolean => service.kind === 'service' && lists.data !== undefined && codeGone(line, lists.data);
+  const open = [...openLines(service, all, talk.tag), ...all.filter((one) => isMatched(one) && gone(one))];
   const needed = all.filter((one) => handOf(one) === null).length;
   const usual = open.flatMap((line) => {
     const one = help.usual(line);
@@ -57,7 +60,7 @@ function Matching(view: OpenView): ReactNode {
     const found = lists.data?.accounts.find((one) => one.id === id);
     return id === null ? t('noAccountYet') : found === undefined ? id : [found.code, found.name].filter((one) => one !== null && one !== '').join(' ');
   };
-  const codeOf = (line: BooksLine): string => (line.taxed ? (line.taxCode === null ? t('noCodeYet') : (service.file?.taxName(line.taxCode, talk.tag) ?? lists.data?.taxCodes.find((one) => one.id === line.taxCode)?.name ?? line.taxCode)) : t('noTax'));
+  const codeOf = (line: BooksLine): string => (line.taxed ? (line.taxCode === null ? t('noCodeYet') : codeName(service, line.taxCode, lists.data?.taxCodes, talk)) : t('noTax'));
   const nameOf = (line: BooksLine): string => `${talk.line(line.line)}${line.words.app === null ? '' : ` · ${line.words.app}`}`;
   const forCopy = GROUPS.flatMap((group) => [`${t(GROUP_WORDS[group])}`, ...all.filter((one) => one.group === group).map((one) => `${nameOf(one)}\t${handOf(one) ?? `${accountOf(one.account)}\t${codeOf(one)}`}`), '']).join('\n');
   const cards = company.questions.find((one) => one.question === 'cards-tax');
@@ -94,7 +97,7 @@ function Matching(view: OpenView): ReactNode {
               <thead><tr><th scope="col" style={{ width: '30%' }}>{t('inAdminium')}</th><th scope="col">{t('accountIn', { s: service.name })}</th><th scope="col" style={{ width: service.kind === 'file' ? '34%' : '24%' }}>{t('tax')}</th><th scope="col" style={{ width: 96 }}><span className="bc-hidden">{t('state')}</span></th></tr></thead>
               <tbody>
                 {mine.map((line) => (
-                  <Line key={line.line} line={line} lists={lists.data} group={group} name={nameOf(line)} shown={accountOf(line.account)} code={codeOf(line)} typed={company.byFile} hand={handOf(line)} refuse={help.refuse} taxName={(id) => service.file?.taxName(id, talk.tag) ?? null} may={me.manage && lists.data !== undefined} busy={busy === line.line} error={failed === line.line ? error : undefined} keep={(account, taxCode) => keep(line, account, taxCode)} />
+                  <Line key={line.line} line={line} lists={lists.data} group={group} name={nameOf(line)} shown={accountOf(line.account)} code={codeOf(line)} typed={company.byFile} hand={handOf(line)} refuse={help.refuse} gone={gone(line)} taxName={(id) => (service.file === undefined && service.ownCodes?.[id] === undefined ? null : codeName(service, id, lists.data?.taxCodes, talk))} may={me.manage && lists.data !== undefined} busy={busy === line.line} error={failed === line.line ? error : undefined} keep={(account, taxCode) => keep(line, account, taxCode)} />
                 ))}
               </tbody>
             </table>
@@ -116,7 +119,7 @@ function Matching(view: OpenView): ReactNode {
   );
 }
 
-function Line({ line, lists, group, name, shown, code, typed, hand, refuse, taxName, may, busy, error, keep }: { line: BooksLine; lists: BooksLists | undefined; group: string; name: string; shown: string; code: string; typed: boolean; hand: string | null; refuse: AccountsHelp['refuse']; taxName: (id: string) => string | null; may: boolean; busy: boolean; error: unknown; keep: (account: string | null, taxCode: string | null) => void }): ReactNode {
+function Line({ line, lists, group, name, shown, code, typed, hand, gone, refuse, taxName, may, busy, error, keep }: { line: BooksLine; lists: BooksLists | undefined; group: string; name: string; shown: string; code: string; typed: boolean; hand: string | null; gone: boolean; refuse: AccountsHelp['refuse']; taxName: (id: string) => string | null; may: boolean; busy: boolean; error: unknown; keep: (account: string | null, taxCode: string | null) => void }): ReactNode {
   const talk = useTalk();
   const { t } = talk;
   /** Chosen, and not kept yet: a taxed line is kept once both are known. */
@@ -140,12 +143,14 @@ function Line({ line, lists, group, name, shown, code, typed, hand, refuse, taxN
     if (no !== null) return setDraft(null);
     if (!line.taxed) return keep(id, null);
     const mine = offered.filter((_, at) => why[at] === null);
-    const kept = mine.find((one) => one.id === line.taxCode) ?? (mine.length === 1 ? mine[0] : undefined);
+    // Taken unasked only where nothing is to be decided: it has the line's own rate, or the account leaves no other.
+    const only = mine.length === 1 && ((line.rateBp !== null && mine[0]!.rateBp === line.rateBp) || mine.length < offered.length) ? mine[0] : undefined;
+    const kept = mine.find((one) => one.id === line.taxCode) ?? only;
     if (kept === undefined) return setDraft(id);
     setDraft(null);
     keep(id, kept.id);
   };
-  const ok = isMatched(line) && draft === null && wrong === null;
+  const ok = isMatched(line) && !gone && draft === null && wrong === null;
   const by = lists?.accounts.filter((one) => fits(group, one.use)) ?? [];
   const other = lists?.accounts.filter((one) => !fits(group, one.use)) ?? [];
   const nameOf = (one: BooksLists['accounts'][number]): string => ownWay([one.code, one.name].filter((part) => part !== null).join(' '), talk.tag);
@@ -173,7 +178,7 @@ function Line({ line, lists, group, name, shown, code, typed, hand, refuse, taxN
         {!line.taxed ? <span className="bc-mut">{t('noTax')}</span> : !may ? <span>{code}</span> : (
           <Select
             aria-label={t('taxFor', { l: name })}
-            value={line.taxCode ?? ''}
+            value={gone ? '' : (line.taxCode ?? '')}
             disabled={busy || account === null || none}
             options={[{ value: '', label: t('chooseCode'), disabled: true }, ...codes.map((one) => ({ value: one.id, label: taxName(one.id) ?? ownWay(one.rateBp === null ? one.name : `${one.name} · ${talk.rate(one.rateBp)}`, talk.tag) }))]}
             onChange={(event) => {

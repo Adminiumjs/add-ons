@@ -56,7 +56,7 @@ export async function put(client: Client, { company, mark, repeatKey, document }
     // Ours, and the very same: an earlier answer was lost.
     const same = held.mark === mark && held.day === day && held.total === document.total && (held.tax === null || held.tax === document.tax);
     if (!same) return refuse('NUMBER_TAKEN');
-    return (await goOn(client, company, rules, row)) === null ? { saved: held } : refuse('UNAVAILABLE');
+    return (await goOn(client, company, rules, row, entityOf(document.on))) === null ? { saved: held } : refuse('UNAVAILABLE');
   }
 
   const key = await keyFrom(company, repeatKey);
@@ -71,7 +71,7 @@ export async function put(client: Client, { company, mark, repeatKey, document }
   async function form(rows: readonly Row[], note: string, customer: () => Promise<Answer<{ customer: string }>>, more: Json = {}): Promise<Answer<{ saved: Held }>> {
     const taxed = await taxOf(client, company, rules, document, rows);
     if (refused(taxed)) return taxed;
-    const items = await itemsFor(client, company, rows.map((one) => one.account));
+    const items = await itemsFor(client, company, rows.map((one) => one.account), key);
     if (refused(items)) return items;
     const Line = rows.map((one, at) => ({ DetailType: 'SalesItemLineDetail', Amount: written(one.net, decimals), Description: one.text.slice(0, 4000), SalesItemLineDetail: { ItemRef: { value: items.items.get(one.account)! }, ...(taxed.lines[at] ? { TaxCodeRef: { value: taxed.lines[at] } } : {}) } }));
     if (Line.some((one) => one.Amount === null)) return refuse('REFUSED');
@@ -84,12 +84,12 @@ export async function put(client: Client, { company, mark, repeatKey, document }
 
   switch (kind) {
     case 'invoice':
-      return form(document.lines, noteOf(mark, 'plain'), () => customerFor(client, company, rules, document.party, currency), { DueDate: document.due !== null && document.due > day ? document.due : day, ...quiet });
+      return form(document.lines, noteOf(mark, 'plain'), () => customerFor(client, company, rules, document.party, currency, key), { DueDate: document.due !== null && document.due > day ? document.due : day, ...quiet });
     case 'takings': {
       // A line that was sold may not begin like one that says how it was paid.
       const sold = document.lines.map((one) => (one.text.startsWith(RECEIVED.trim()) ? { ...one, text: `- ${one.text}` } : one));
       const money = document.money.map((one) => moneyRow(`${RECEIVED}${wayOf(one.line)}`, one.account, -one.amount));
-      return form([...sold, ...money], noteOf(mark, 'day'), () => customerFor(client, company, rules, null, currency));
+      return form([...sold, ...money], noteOf(mark, 'day'), () => customerFor(client, company, rules, null, currency, key));
     }
     case 'payment': {
       const on = entityOf(document.on);
@@ -114,7 +114,7 @@ export async function put(client: Client, { company, mark, repeatKey, document }
       const customer = target.row === null ? null : refOf(target.row, 'CustomerRef');
       if (document.on !== null && (target.row === null || customer === null || heldOf('Invoice', target.row, rules.home)?.state !== 'live')) return gone;
       const of = target.row === null ? '' : (textOf(target.row['DocNumber'], 64) ?? '');
-      const made = await form(document.lines, noteOf(mark, 'credit', of), () => (customer === null ? customerFor(client, company, rules, document.party, currency) : Promise.resolve({ customer })));
+      const made = await form(document.lines, noteOf(mark, 'credit', of), () => (customer === null ? customerFor(client, company, rules, document.party, currency, key) : Promise.resolve({ customer })));
       if (refused(made)) return made;
       // It is there and pays for nothing yet: the look that follows such an answer finds it, and goes on with it.
       if (on !== null && customer !== null && (await settle(client, company, { customer, of, invoice: { id: on.id }, head, decimals })) !== null) return refuse('UNAVAILABLE');

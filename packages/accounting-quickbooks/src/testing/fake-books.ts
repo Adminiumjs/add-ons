@@ -193,6 +193,32 @@ export class FakeBooks {
   remove(name: Form, id: string): void {
     this.lists[name].splice(this.lists[name].indexOf(this.row(name, id)!), 1);
   }
+  /** Somebody changes one there. A customer who owes something is not put away from outside, and one who is loses the name. */
+  update(list: Form | 'Customer', row: Row, body: Row): Row {
+    const { Id, SyncToken: _token, sparse, ...change } = body;
+    if (list === 'Customer') {
+      if (change['Active'] === false && this.lists.Invoice.some((one) => ref(one, 'CustomerRef') === Id && cents(one['Balance']) > 0)) turn('6220', 'Delete List Has Balance Error');
+      const name = change['DisplayName'];
+      if (name !== undefined && this.lists.Customer.some((one) => one !== row && one['DisplayName'] === name)) turn('6240', 'Duplicate Name Exists Error');
+      if (sparse !== true) for (const one of ['PrimaryEmailAddr', 'BillAddr', 'PrimaryTaxIdentifier']) if (change[one] === undefined) delete row[one];
+      if (change['Active'] === false) this.putAway(String(Id));
+    }
+    Object.assign(row, change);
+    this.touch(row);
+    return row;
+  }
+  /**
+   * Somebody makes a customer inactive: QuickBooks puts "(deleted)" behind the name, so the name is free again.
+   * With `renamed` false the name stays taken. `into`: merged into another, to whom the documents then belong.
+   */
+  putAway(id: string, renamed = true, into?: string): void {
+    const row = this.row('Customer', id)!;
+    Object.assign(row, { Active: false }, renamed ? { DisplayName: `${String(row['DisplayName'])} (deleted)` } : {});
+    this.touch(row);
+    if (into === undefined) return;
+    const other = this.row('Customer', into)!;
+    for (const list of ['Invoice', 'SalesReceipt', 'CreditMemo', 'Payment'] as const) for (const one of this.lists[list]) if (ref(one, 'CustomerRef') === id) one['CustomerRef'] = { value: into, name: other['DisplayName'] };
+  }
   /** Somebody typed an invoice in there. The screen lets a number be used twice. */
   typed(input: { number: string; day: string; total: number; note?: string }): Row {
     const customer = this.lists.Customer.find((one) => one['DisplayName'] === 'Somebody Typed In') ?? this.customer({ DisplayName: 'Somebody Typed In' });
