@@ -184,6 +184,9 @@ describe('sending a draft order by itself', () => {
       ],
       once: false,
     });
+    // Asked again as each order's turn comes: one unmarked a moment after 17:00 is not sent.
+    expect(rule.graph.nodes.map((node) => node.kind)).toEqual(['trigger', 'condition', 'action']);
+    expect(rule.graph.nodes[1]?.condition).toEqual({ left: { field: 'auto_send' }, op: 'is', right: 'true' });
     expect(rule.graph.nodes.at(-1)?.action).toEqual(SENDS);
   });
 

@@ -17782,6 +17782,27 @@
             }
           },
           {
+            "id": "still-auto",
+            "kind": "condition",
+            "title": {
+              "en-US": "Still marked to send by itself",
+              "de-DE": "Noch zum automatischen Senden markiert",
+              "fr-FR": "Toujours marqué pour envoi automatique",
+              "da-DK": "Stadig markeret til automatisk afsendelse",
+              "cs-CZ": "Stále označeno k automatickému odeslání",
+              "ar-EG": "ما زال معلَّمًا للإرسال التلقائي",
+              "zh-CN": "仍标记为自动发送",
+              "zh-TW": "仍標記為自動寄出"
+            },
+            "condition": {
+              "left": {
+                "field": "auto_send"
+              },
+              "op": "is",
+              "right": "true"
+            }
+          },
+          {
             "id": "send",
             "kind": "action",
             "title": {
