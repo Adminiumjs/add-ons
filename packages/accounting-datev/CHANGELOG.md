@@ -1,5 +1,7 @@
 # @adminium/add-on-accounting-datev
 
+## 1.0.67
+
 ## 1.0.66
 
 ### Patch Changes

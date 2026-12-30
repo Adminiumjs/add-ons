@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-accounting-datev",
-  "version": "1.0.66",
+  "version": "1.0.67",
   "type": "module",
   "description": "Files for DATEV — writes a month's invoices and payments, and the daily takings of the apps once their updates bring them, into files in DATEV's published format, for a tax adviser to read in. It asks nothing over the network.",
   "license": "MIT",
