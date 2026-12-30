@@ -461,6 +461,8 @@ describe.each(ENGINES)("the office's morning, on %s", (engine) => {
     // And the shop still corrects it.
     await b.world.set('counter_orders', Number(orders.get(stop!.reference)!['id']), { address_line1: 'Am Anger 1' });
     expect(await stopNow(id)).toMatchObject({ line1: 'Am Anger 1', postcode: before.postcode });
+    // A moment later: within the same second MySQL cannot tell the two apart.
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
     expect(await said(planner!.update('stops', id, { line1: before.line1 }))).not.toBe('done');
   });
 

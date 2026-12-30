@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ENGINES, ok, type Row } from './harness.ts';
 import { type Business, handedOver, heard, iso, NOW, open, put, round, T, van, yes } from './world.ts';
 
+const MINUTE = 60_000;
+
 describe.each(ENGINES)('an order and its stop, on %s', (engine) => {
   let b: Business;
   let number = 0;
@@ -75,6 +77,19 @@ describe.each(ENGINES)('an order and its stop, on %s', (engine) => {
     await b.as(b.ali).make('handovers', handedOver(stop!, NOW));
     await heard(b, made, 'the handover', (row) => row['delivery_state'] === 'delivered' && Number(row['delivery_stage']) === 4);
     await home(run);
+  });
+
+  it('takes two corrections in one breath, also late in a second: MySQL keeps whole seconds, and rounds them up', async () => {
+    const made = await order();
+    await pack(made);
+    for (let turn = 1; turn <= 6; turn += 1) {
+      await b.world.clock(NOW + turn * 10 * MINUTE + 520);
+      // The address, and at once something that leaves it as it is.
+      await b.world.set('counter_orders', made['id'], { address_line1: `Am Anger ${String(turn)}` });
+      await b.world.set('counter_orders', made['id'], { note: `Ring ${String(turn)} times` });
+      expect((await stopsOf(made)).map((stop) => [stop['line1'], stop['note']]), await b.world.why()).toEqual([[`Am Anger ${String(turn)}`, `Ring ${String(turn)} times`]]);
+    }
+    await b.world.clock(NOW);
   });
 
   it('is taken back while the van stands in the yard, and is a second stop when it is packed again', async () => {

@@ -125,7 +125,8 @@ export const stops: Doc = {
     // An order's address is the order's: the shop is asked, not the office. The mark moves each time the order gives it, and a save that changes the address without it is refused.
     int('given_mark', 'How often its order gave the address', empty),
     moment('given_at', 'Its order gave the address', stamped('now', { columns: ['given_mark'] })),
-    moment('address_at', 'Address written', stamped('now', { columns: ['line1', 'line2', 'postcode', 'town', 'country'] })),
+    // The mark is among them: MySQL keeps whole seconds and rounds them up, and an address said twice in one breath would seem written after its order gave it.
+    moment('address_at', 'Address written', stamped('now', { columns: ['line1', 'line2', 'postcode', 'town', 'country', 'given_mark'] })),
     worked('address_ok', 'Address as in its order', { if: [any({ isNull: 'address_at' }, all({ isNull: 'given_mark' }, { isNull: 'address_given' }), { gte: [{ hoursBetween: ['address_at', 'given_at'] }, 0] }), 1, 0] }, { rules: { personal: true, validation: { min: 1 } } }),
     // Both written up to 1.0.58 and by nobody since. They stand here so that what is in them goes with the person, and the second so that such a stop's address is still its order's.
     text('address_said', 'Whole address', 600, personal()),
