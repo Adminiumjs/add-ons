@@ -98,7 +98,7 @@
   "einvoice.newer": "Needs Adminium 0.4.29 or newer.",
   "einvoice.turnOn": "Turn on",
   "einvoice.turnOff": "Turn off",
-  "einvoice.stays": "Invoices you have already sent stay as they are.",
+  "einvoice.stays": "Invoices you have already sent stay as they are. From the first day on, the original of every invoice you send is fixed for good, also if you turn this off again. To have a look first, choose a later day and turn it off before then.",
   "einvoice.on": "On for invoices issued from {date}.",
   "setting.seller_street": "Street and number",
   "setting.seller_postcode": "Postcode",

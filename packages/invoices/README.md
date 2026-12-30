@@ -239,9 +239,10 @@ format ZUGFeRD 2 / Factur-X, profile EN 16931: a person reads it as before, an
 accounting tool reads the data. It is an archive file (PDF/A-3) with its fonts
 inside.
 
-- It begins the day after it is turned on. Adminium then keeps ONE original of
-  every invoice issued, the very file the customer got; a payment or a
-  cancellation shows on a copy.
+- It begins on the day it is turned on, or on a later day chosen there. Adminium
+  then keeps ONE original of every invoice issued, the very file the customer
+  got, for good, also where it is turned off again; a payment or a cancellation
+  shows on a copy.
 - Something missing that the law asks for holds the invoice back, and the
   reason is said in the reader's language. Nothing is guessed: not a postcode
   out of an address line, not a unit, not why no tax is charged.

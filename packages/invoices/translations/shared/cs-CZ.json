@@ -98,7 +98,7 @@
   "einvoice.newer": "Vyžaduje Adminium 0.4.29 nebo novější.",
   "einvoice.turnOn": "Zapnout",
   "einvoice.turnOff": "Vypnout",
-  "einvoice.stays": "Již odeslané faktury zůstanou, jak jsou.",
+  "einvoice.stays": "Již odeslané faktury zůstanou, jak jsou. Od prvního dne je originál každé odeslané faktury neměnný navždy, i když funkci zase vypnete. Chcete-li si ji nejdřív prohlédnout, zvolte pozdější den a do té doby ji vypněte.",
   "einvoice.on": "Zapnuto u faktur vystavených od {date}.",
   "setting.seller_street": "Ulice a číslo",
   "setting.seller_postcode": "PSČ",

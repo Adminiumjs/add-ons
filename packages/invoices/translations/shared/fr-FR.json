@@ -98,7 +98,7 @@
   "einvoice.newer": "Nécessite Adminium 0.4.29 ou une version plus récente.",
   "einvoice.turnOn": "Activer",
   "einvoice.turnOff": "Désactiver",
-  "einvoice.stays": "Les factures déjà envoyées restent telles quelles.",
+  "einvoice.stays": "Les factures déjà envoyées restent telles quelles. Dès le premier jour, l’original de chaque facture envoyée est définitif, même si vous désactivez ensuite. Pour regarder d’abord, choisissez un jour ultérieur et désactivez avant cette date.",
   "einvoice.on": "Activées pour les factures émises dès le {date}.",
   "setting.seller_street": "Rue et numéro",
   "setting.seller_postcode": "Code postal",

@@ -98,7 +98,7 @@
   "einvoice.newer": "需要 Adminium 0.4.29 或更新版本。",
   "einvoice.turnOn": "開啟",
   "einvoice.turnOff": "關閉",
-  "einvoice.stays": "已寄出的發票維持不變。",
+  "einvoice.stays": "已寄出的發票維持不變。從起始日起，您寄出的每張發票的原件永久固定，之後關閉也不會改變。如果只想先看看，請選擇較晚的日期，並在此之前關閉。",
   "einvoice.on": "已對 {date} 起開立的發票開啟。",
   "setting.seller_street": "街道和門牌號碼",
   "setting.seller_postcode": "郵遞區號",

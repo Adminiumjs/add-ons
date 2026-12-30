@@ -98,7 +98,7 @@
   "einvoice.newer": "Kræver Adminium 0.4.29 eller nyere.",
   "einvoice.turnOn": "Slå til",
   "einvoice.turnOff": "Slå fra",
-  "einvoice.stays": "Fakturaer, du allerede har sendt, bliver, som de er.",
+  "einvoice.stays": "Fakturaer, du allerede har sendt, bliver, som de er. Fra den første dag ligger originalen af hver faktura, du sender, fast for altid, også hvis du slår det fra igen. Vil du først se det an, så vælg en senere dag og slå det fra inden da.",
   "einvoice.on": "Slået til for fakturaer udstedt fra {date}.",
   "setting.seller_street": "Gade og nummer",
   "setting.seller_postcode": "Postnummer",

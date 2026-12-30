@@ -98,7 +98,7 @@
   "einvoice.newer": "Braucht Adminium 0.4.29 oder neuer.",
   "einvoice.turnOn": "Einschalten",
   "einvoice.turnOff": "Ausschalten",
-  "einvoice.stays": "Schon gesendete Rechnungen bleiben, wie sie sind.",
+  "einvoice.stays": "Schon gesendete Rechnungen bleiben, wie sie sind. Ab dem ersten Tag steht das Original jeder Rechnung, die Sie senden, für immer fest, auch wenn Sie es wieder ausschalten. Möchten Sie es sich erst ansehen, wählen Sie einen späteren Tag und schalten Sie es vorher wieder aus.",
   "einvoice.on": "Eingeschaltet für Rechnungen ab dem {date}.",
   "setting.seller_street": "Straße und Hausnummer",
   "setting.seller_postcode": "Postleitzahl",
