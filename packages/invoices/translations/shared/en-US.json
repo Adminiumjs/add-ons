@@ -95,7 +95,7 @@
   "einvoice.missing": "Still missing: {fields}",
   "einvoice.address": "The address lines of your letterhead do not hold this postcode and town. Both have to say the same.",
   "einvoice.germany": "E-invoices are for businesses in Germany (DE) for now.",
-  "einvoice.newer": "Needs a newer Adminium.",
+  "einvoice.newer": "Needs Adminium 0.4.29 or newer.",
   "einvoice.turnOn": "Turn on",
   "einvoice.turnOff": "Turn off",
   "einvoice.stays": "Invoices you have already sent stay as they are.",

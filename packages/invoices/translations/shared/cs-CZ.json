@@ -95,7 +95,7 @@
   "einvoice.missing": "Ještě chybí: {fields}",
   "einvoice.address": "Řádky adresy v hlavičce neobsahují toto PSČ a město. Obojí musí být stejné.",
   "einvoice.germany": "Elektronické faktury jsou zatím jen u firem v Německu (DE).",
-  "einvoice.newer": "Vyžaduje novější Adminium.",
+  "einvoice.newer": "Vyžaduje Adminium 0.4.29 nebo novější.",
   "einvoice.turnOn": "Zapnout",
   "einvoice.turnOff": "Vypnout",
   "einvoice.stays": "Již odeslané faktury zůstanou, jak jsou.",

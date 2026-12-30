@@ -95,7 +95,7 @@
   "einvoice.missing": "尚缺：{fields}",
   "einvoice.address": "信头的地址行中没有此邮编和城市。两处必须一致。",
   "einvoice.germany": "电子发票目前仅适用于德国（DE）企业。",
-  "einvoice.newer": "需要较新版本的 Adminium。",
+  "einvoice.newer": "需要 Adminium 0.4.29 或更高版本。",
   "einvoice.turnOn": "开启",
   "einvoice.turnOff": "关闭",
   "einvoice.stays": "已发送的发票保持不变。",

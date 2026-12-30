@@ -95,7 +95,7 @@
   "einvoice.missing": "Noch offen: {fields}",
   "einvoice.address": "Die Adresszeilen im Briefkopf enthalten diese Postleitzahl und diesen Ort nicht. Beides muss gleich lauten.",
   "einvoice.germany": "E-Rechnungen gibt es vorerst für Unternehmen in Deutschland (DE).",
-  "einvoice.newer": "Braucht ein neueres Adminium.",
+  "einvoice.newer": "Braucht Adminium 0.4.29 oder neuer.",
   "einvoice.turnOn": "Einschalten",
   "einvoice.turnOff": "Ausschalten",
   "einvoice.stays": "Schon gesendete Rechnungen bleiben, wie sie sind.",

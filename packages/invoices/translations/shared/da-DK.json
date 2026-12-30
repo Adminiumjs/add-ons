@@ -95,7 +95,7 @@
   "einvoice.missing": "Mangler stadig: {fields}",
   "einvoice.address": "Brevhovedets adresselinjer har ikke dette postnummer og denne by. Begge steder skal sige det samme.",
   "einvoice.germany": "E-fakturaer er indtil videre for virksomheder i Tyskland (DE).",
-  "einvoice.newer": "Kræver et nyere Adminium.",
+  "einvoice.newer": "Kræver Adminium 0.4.29 eller nyere.",
   "einvoice.turnOn": "Slå til",
   "einvoice.turnOff": "Slå fra",
   "einvoice.stays": "Fakturaer, du allerede har sendt, bliver, som de er.",

@@ -95,7 +95,7 @@
   "einvoice.missing": "Il manque encore : {fields}",
   "einvoice.address": "Les lignes d’adresse de l’en-tête ne contiennent pas ce code postal et cette ville. Les deux doivent être identiques.",
   "einvoice.germany": "Les factures électroniques sont réservées pour l’instant aux entreprises en Allemagne (DE).",
-  "einvoice.newer": "Nécessite un Adminium plus récent.",
+  "einvoice.newer": "Nécessite Adminium 0.4.29 ou une version plus récente.",
   "einvoice.turnOn": "Activer",
   "einvoice.turnOff": "Désactiver",
   "einvoice.stays": "Les factures déjà envoyées restent telles quelles.",

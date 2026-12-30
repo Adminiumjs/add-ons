@@ -7,7 +7,7 @@
  * three rising days. A value that fails is never saved.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SettingsPanelPayload } from '@adminium/add-on-host';
@@ -185,10 +185,16 @@ describe('e-invoices', () => {
     }
   });
 
-  it('need a host that keeps originals, and say so', () => {
-    mount(COMPLETE);
-    expect(screen.getByText(word('einvoice.newer'))).toBeTruthy();
-    expect(button('einvoice.turnOn').disabled).toBe(true);
+  it('need an Adminium that keeps originals: an older one shows them as not to be had, and says which', () => {
+    // As Adminium 0.4.22 to 0.4.28 open the panel: with other capabilities, or with none said.
+    for (const older of [{}, { capabilities: [], today: '2027-02-28' }, { capabilities: ['something-else'] }]) {
+      const patch = mount(COMPLETE, older);
+      expect(screen.getByText('Needs Adminium 0.4.29 or newer.')).toBeTruthy();
+      expect(button('einvoice.turnOn').disabled).toBe(true);
+      fireEvent.click(button('einvoice.turnOn'));
+      expect(patch).not.toHaveBeenCalled();
+      cleanup();
+    }
   });
 
   it('are for a business in Germany, whose letterhead says the same address', () => {
