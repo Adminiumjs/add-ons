@@ -28,12 +28,11 @@ function soldOn(row: Json, decimals: number, tax: number): { total: number; empt
   return { total: net + tax, empty };
 }
 
-/** `home`: the company's own currency, for an answer that names none. */
-export function heldOf(entity: Entity, row: Json, home: string | null): Held | null {
+/** `home`: the company's own currency, for an answer that names none. `kind`: what it was sent as, where that is known: its note may have been rewritten there. */
+export function heldOf(entity: Entity, row: Json, home: string | null, kind: DocumentKind = kindOf(entity, row)): Held | null {
   const [id, day, currency] = [row['Id'], dayOf(row['TxnDate']), refOf(row, 'CurrencyRef') ?? home];
   if (!isId(id) || day === null || currency === null || !/^[A-Z]{3}$/.test(currency)) return null;
   const decimals = decimalsOf(currency);
-  const kind = kindOf(entity, row);
   const said = saidBy(textOf(row['PrivateNote'], 4000));
   const total = amountOf(row, 'TotalAmt', decimals);
   // Where tax is not set up there is no word of it.

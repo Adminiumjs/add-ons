@@ -8,7 +8,7 @@ packages/host-kit/          the AddOnHost seam and its guards, for a host app to
 packages/shipping-kit/      the screens, copy and demo every carrier add-on shares (bundled, never published)
 packages/accounting-datev/  Files for DATEV: accounting-file@1, connects to nothing
 packages/accounting-quickbooks/ QuickBooks Online: accounting-provider@1, oauth2 with the business's own app; not released yet, unproven with the real service
-packages/accounting-xero/   Xero: accounting-provider@1, oauth2 with the business's own app; not released yet, unproven with the real service
+packages/accounting-xero/   Xero: accounting-provider@1, oauth2 with the business's own app
 packages/barcode-labels/    Barcode Labels: document-render@1, connects to nothing
 packages/calendar-google/   Google Calendar: calendar-provider@1, oauth2, one account per person
 packages/calendar-microsoft/ Outlook Calendar: calendar-provider@1, oauth2, one account per person

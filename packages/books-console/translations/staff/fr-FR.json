@@ -516,7 +516,7 @@
   "xeroErrorPageText": "« Invalid redirect_uri » : l’adresse là-bas n’est pas, à la lettre près, la seconde de l’étape 2. Toute autre erreur : le Client ID n’est pas le bon.",
   "xeroHolding": "Dans Xero : ajoutez un compte du type « Current Asset » et cochez « Enable payments to this account ». Relisez ensuite la liste ici.",
   "xeroLimit": "Regardez d’abord votre abonnement Xero",
-  "xeroLimitText": "Le plus petit n’approuve que 20 factures par mois. Chaque jour d’une application compte pour une.",
+  "xeroLimitText": "Le plus petit n’approuve que 20 factures par mois. Chaque jour d’une application compte pour une, tout comme l’argent rendu sans avoir.",
   "xeroNew": "Choisissez « New app », donnez-lui ce nom et répondez ainsi à ses questions :",
   "xeroNotListed": "Votre organisation n’est pas dans la liste de Xero",
   "xeroNotListedText": "Votre utilisateur y a besoin du rôle Standard, Adviser ou Administrator, et du droit de connecter des applications.",
@@ -636,5 +636,15 @@
   "notAllEnteredText": "Ces sommes ne sont pas dans cette écriture, comme vous l’avez choisi.",
   "lineCardsOther": "Cartes cadeaux corrigées ou clôturées",
   "takingsLater": "Les recettes quotidiennes n’y sont pas encore",
-  "takingsLaterText": "Elles suivront avec les mises à jour de vos applications, et leur autorisation apparaîtra ici. D’ici là, saisissez vos recettes dans votre comptabilité comme vous le faites maintenant."
+  "takingsLaterText": "Elles suivront avec les mises à jour de vos applications, et leur autorisation apparaîtra ici. D’ici là, saisissez vos recettes dans votre comptabilité comme vous le faites maintenant.",
+  "toCollective": "L’envoyer au contact collectif",
+  "withoutName": "L’envoyer sans le nom",
+  "outBefore": "Cette journée a déjà été laissée de côté",
+  "outBeforeText": "Ses montants ont changé depuis. Seule la différence figure ici.",
+  "whatChanged": "Ce qui a changé",
+  "figuresBefore": "Avant",
+  "figuresNow": "Maintenant",
+  "changeSent": "« {b} » n’ajoute à votre comptabilité que la différence, comme une écriture à part. C’est le bon choix si vous y avez saisi la journée vous-même avec les montants d’avant. La journée elle-même reste de côté.",
+  "changeOut": "« {b} » n’ajoute rien à votre comptabilité. C’est le bon choix si les montants actuels y figurent déjà, ou si la journée n’y a pas sa place.",
+  "changeOutText": "La différence n’ira alors pas dans votre comptabilité. Vous pouvez revenir en arrière à tout moment."
 }

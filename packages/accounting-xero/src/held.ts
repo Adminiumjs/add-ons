@@ -3,7 +3,7 @@
  * read for what it is.
  */
 import { decimalsOf, minorOf } from './amounts.ts';
-import type { Held } from './contract.ts';
+import type { DocumentKind, Held } from './contract.ts';
 import { RECEIVED, kindOfInvoice, paymentSaidBy, saidBy } from './reference.ts';
 import { dayOf, isGuid, isJson, rowsOf, textOf, type Json } from './wire.ts';
 
@@ -32,12 +32,12 @@ function soldOn(row: Json, decimals: number): { total: number; tax: number } | n
   return { total, tax };
 }
 
-export function heldInvoice(row: Json): Held | null {
+/** `kind`: what it was sent as, where that is known: its reference may have been rewritten there. */
+export function heldInvoice(row: Json, kind: DocumentKind = kindOfInvoice(textOf(row['Reference']))): Held | null {
   const [id, number, day, currency] = [row['InvoiceID'], textOf(row['InvoiceNumber'], NUMBER_MAX + 1), dayOf(row['Date']) ?? dayOf(row['DateString']), currencyOf(row)];
   if (!isGuid(id) || number === null || number.length > NUMBER_MAX || day === null || currency === null) return null;
   const decimals = decimalsOf(currency);
   const reference = textOf(row['Reference']);
-  const kind = kindOfInvoice(reference);
   const total = minorOf(row['Total'], decimals);
   const sums = kind === 'takings' ? soldOn(row, decimals) : total === null ? null : { total, tax: minorOf(row['TotalTax'], decimals) };
   if (sums === null) return null;

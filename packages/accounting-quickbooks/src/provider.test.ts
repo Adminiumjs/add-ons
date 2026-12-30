@@ -79,6 +79,7 @@ describe('a refusal', () => {
     ['somebody who is no administrator any more', () => fault(401, '120', 'AuthorizationFailure'), { accountingError: 'PERMISSION_MISSING' }],
     ['a company this sign-in does not open', () => Response.json({ fault: { error: [{ code: '3100' }] } }, { status: 403 }), { accountingError: 'PERMISSION_MISSING' }],
     ['a subscription that ended', () => fault(400, '6190', 'Invalid Company Status'), { accountingError: 'PERMISSION_MISSING' }],
+    ['a page of something in front of Intuit', () => new Response('<html>Forbidden</html>', { status: 403 }), { accountingError: 'REFUSED' }],
     ['a company that is locked for a while', () => fault(400, '140', 'Company locked'), { accountingError: 'UNAVAILABLE' }],
     ['a fault that came as a good answer', () => fault(200, '10000', 'An application error has occurred'), { accountingError: 'UNAVAILABLE' }],
     ['a question it does not take', () => fault(400, '4000', 'Error parsing query'), { accountingError: 'REFUSED' }],

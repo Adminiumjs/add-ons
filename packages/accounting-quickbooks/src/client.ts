@@ -10,6 +10,8 @@ import { API, SHAPE, isId, isJson, rowsOf, rulesOf, type Entity, type Json, type
 const PAGE = 1000;
 /** More than this is not read: an answer cut short would pass for a whole one. */
 const PAGES = 20;
+/** Intuit does not say how long an address may be, and others stop at 2,000 signs. This is the part that varies. */
+const ADDRESS_MAX = 1_500;
 
 /** What was refused, by Intuit's numbers. Nothing was made. */
 export interface Turned {
@@ -63,11 +65,23 @@ export function createClient({ http, signal, subject }: ProviderInput) {
     }
     return refuse('UNAVAILABLE');
   }
-  /** Some of them by their ids. Those that are not there are left out. */
-  async function some(company: string, list: List, ids: readonly string[], order?: string): Promise<Answer<{ rows: Json[] }>> {
-    const wanted = [...new Set(ids.filter(isId))];
-    return wanted.length === 0 ? { rows: [] } : all(company, list, `Id IN (${wanted.map((one) => `'${one}'`).join(', ')})`, order);
+  /** Those with one of these values, in as many questions as the address allows. `more`: what else is asked of each. */
+  async function among(company: string, list: List, field: string, values: readonly string[], more = '', order?: string): Promise<Answer<{ rows: Json[] }>> {
+    const terms = [...new Set(values)].flatMap((one) => quoted(one) ?? []);
+    const rows = new Map<unknown, Json>();
+    for (let from = 0; from < terms.length;) {
+      let to = from + 1;
+      while (to < terms.length && encodeURIComponent(terms.slice(from, to + 1).join(', ')).length <= ADDRESS_MAX) to += 1;
+      const said = await all(company, list, `${field} IN (${terms.slice(from, to).join(', ')})${more}`, order);
+      if (refused(said)) return said;
+      // Capitals and small letters are the same to it, so two questions may find the same one.
+      for (const row of said.rows) rows.set(row['Id'], row);
+      from = to;
+    }
+    return { rows: [...rows.values()] };
   }
+  /** Some of them by their ids. Those that are not there are left out. */
+  const some = (company: string, list: List, ids: readonly string[]): Promise<Answer<{ rows: Json[] }>> => among(company, list, 'Id', ids.filter(isId));
   /** Creates one. The key keeps a repeated call from making a second. */
   async function create(company: string, list: Entity | 'Customer' | 'Item', body: Json, key: string): Promise<Answer<{ row: Json }> | Turned> {
     const said = await call(company, list.toLowerCase(), { requestid: key }, { method: 'POST', body: JSON.stringify(body) });
@@ -84,7 +98,7 @@ export function createClient({ http, signal, subject }: ProviderInput) {
     const [row, preferences] = [said.body['CompanyInfo'], set.body['Preferences']];
     return isJson(row) && isJson(preferences) ? { company: row, rules: rulesOf(row, preferences) } : refuse('UNAVAILABLE');
   }
-  return { ask, all, some, create, about };
+  return { ask, all, among, some, create, about };
 }
 export type Client = ReturnType<typeof createClient>;
 

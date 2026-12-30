@@ -14,9 +14,10 @@ You find it in the menu under **Accounting**.
 
 1. Press **Choose your books** and pick yours. Only one can be open at a time.
 2. Xero and QuickBooks: press **Open the guide**. You make an app of your own
-   there and paste two texts here. Nobody has walked these steps with a real
-   account yet, and the page says so. If a page there looks different, follow
-   what it says. They also need an Adminium with an address on the internet.
+   there and paste two texts here. The steps at Xero have been tried with a real
+   account, those at QuickBooks not yet, and the page says so. If a page there
+   looks different, follow what it says. They also need an Adminium with an
+   address on the internet.
    DATEV needs neither; it asks for what your tax adviser tells you: two numbers
    and a few things about your accounts. The questions are there to copy.
 3. Check that the company is the right one and type its name, or its number.
@@ -91,6 +92,15 @@ Both have the same sum. Press **Send**, or **Leave it out**.
 
 Taken out or left out by mistake? Open it under **Documents**, **Left out**, and
 press **Put it back**.
+
+**A day you left out has changed.** From Adminium 0.4.25 on, the page says so and
+shows the total, the tax and each changed line before and now. The entry is only
+the difference.
+
+- You had entered the day in your books by hand, with the figures from before:
+  press **Send**. The difference goes there.
+- The figures of now are there already, or the day does not belong there: press
+  **Leave it out**.
 
 **No answer yet.** Your books did not say whether something arrived. It is looked
 for there by itself and never sent twice. You don't have to do anything.

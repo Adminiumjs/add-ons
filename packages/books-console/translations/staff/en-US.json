@@ -516,7 +516,7 @@
   "xeroErrorPageText": "“Invalid redirect_uri”: the address there is not letter by letter the second one of step 2. Any other error: the client ID is not the right one.",
   "xeroHolding": "In Xero: add an account of the type “Current Asset” and tick “Enable payments to this account”. Then press “Read again” here.",
   "xeroLimit": "Look at your Xero subscription first",
-  "xeroLimitText": "The smallest one approves only 20 invoices a month. Each day of an app counts as one.",
+  "xeroLimitText": "The smallest one approves only 20 invoices a month. Each day of an app counts as one, and so does money given back without a credit note.",
   "xeroNew": "Choose “New app”, give it this name, and answer its questions like this:",
   "xeroNotListed": "Your organisation is not in Xero’s list",
   "xeroNotListedText": "Your user there needs the role Standard, Adviser or Administrator, and the right to connect apps.",
@@ -636,5 +636,15 @@
   "notAllEnteredText": "These sums are not in this entry, as you chose.",
   "lineCardsOther": "Gift cards corrected or ended",
   "takingsLater": "Daily takings are not here yet",
-  "takingsLaterText": "They follow with the updates of your apps, and their switch then stands here. Until then, enter your takings in your books as you do now."
+  "takingsLaterText": "They follow with the updates of your apps, and their switch then stands here. Until then, enter your takings in your books as you do now.",
+  "toCollective": "Send it to the collective contact",
+  "withoutName": "Send it without their name",
+  "outBefore": "This day was left out before",
+  "outBeforeText": "Its figures have changed since. Only the difference stands here.",
+  "whatChanged": "What changed",
+  "figuresBefore": "Before",
+  "figuresNow": "Now",
+  "changeSent": "“{b}” brings only the difference into your books, as an entry of its own. That is right if you entered the day there yourself with the figures from before. The day itself stays left out.",
+  "changeOut": "“{b}” brings nothing into your books. That is right if the figures of now are there already, or if the day does not belong there.",
+  "changeOutText": "The difference will then not go to your books. You can put it back at any time."
 }

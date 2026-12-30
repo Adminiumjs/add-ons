@@ -1,8 +1,5 @@
 # Ihre Verkäufe in Xero
 
-> **Noch nicht veröffentlicht und mit dem echten Dienst nicht erprobt.** Diese Anleitung ist
-> vorab geschrieben: Installieren lässt sich das Add-on noch nicht.
-
 Sie führen Ihre Bücher in Xero. Hier geht von selbst dorthin, was Ihre Apps verkauft
 haben, jeder Beleg einmal. Sie finden alles im Menü unter **Buchhaltung**. Diese
 Anleitung gibt es auch [auf Englisch](../README.md).
@@ -59,20 +56,32 @@ die Zuordnung einmal von Ihrer Buchhaltung ansehen.
 ## Gut zu wissen
 
 - **Wie viele Rechnungen Sie freigeben dürfen.** Das kleinste Paket von Xero gibt nur
-  **20 Rechnungen im Monat** frei, und jeder Tag einer App zählt als eine. Sehen Sie nach,
-  bevor Sie einen Schalter umlegen. Was darüber liegt, wartet hier und sagt es.
+  **20 Rechnungen im Monat** frei. Jeder Tag einer App zählt als eine, ebenso eine Rechnung
+  *Money back* für zurückgegebenes Geld. Sehen Sie nach, bevor Sie einen Schalter umlegen.
+  Was Xero nicht nimmt, wartet hier auf Sie.
 - **Gutscheine, die auf der Seite „Angebote“ selbst verkauft werden**, haben einen eigenen
-  Schalter. Er braucht Adminium 0.4.23 und eine Version von „Angebote“, die ihn kennt.
+  Schalter. Er braucht eine Version von „Angebote“, die ihn kennt.
   Sehen Sie den Schalter nicht, tragen Sie sie von Hand ein. Gutscheine, die in einer App
   verkauft werden, gehen mit dieser App.
+- **Kunden.** Wer in Xero unter demselben Namen steht, wird genommen, außer dort steht eine
+  andere E-Mail-Adresse. Ändert sich die Adresse eines Kunden, entsteht also ein zweiter
+  Kontakt mit der neuen Adresse hinter dem Namen. In Xero können Sie beide zusammenführen;
+  neue Rechnungen gehen dann an den, den Sie behalten.
+- **Entfernen Sie einen Kunden in Adminium**, bleiben Name, E-Mail und Adresse in Xero.
+  Entfernen Sie sie dort selbst, soweit das Gesetz es erlaubt.
+- **Eine Gutschrift, die Xero nicht mit ihrer Rechnung verrechnen will**, steht dort als
+  Guthaben des Kunden. Sie können sie selbst verrechnen.
 - **Ein abgeschlossener Monat** bleibt abgeschlossen. Was hineingehört, wartet hier und
   fragt Sie nach dem Tag.
-- **Ein gesendeter Tag** lässt sich in Xero nicht stornieren, weil er null ergibt. Ändert
-  sich ein Verkauf dieses Tages, geht der Unterschied als zweiter Eintrag.
+- **Ein gesendeter Tag** wird von hier nie geändert. Ändert sich ein Verkauf dieses Tages,
+  geht der Unterschied als zweiter Eintrag. Bitte stornieren Sie in Xero keinen Tag: Seine
+  Nummer bleibt dort vergeben, der Tag lässt sich also nicht noch einmal senden.
 - **Erinnerungen.** Erinnert Xero Ihre Kunden von selbst, gilt das auch für Rechnungen
   von hier. Sehen Sie dort unter *Invoice reminders* nach.
 - **Nummern.** Xero nimmt nur einfache Buchstaben, Ziffern und Zeichen. Eine Rechnung mit
   `Ä` oder Anführungszeichen in der Nummer bleibt hier und sagt es.
+- **Text, der wie Programmcode aussieht**, etwa ein Kunde namens `<script>`, wird vor Xero
+  aufgehalten. Auch diese Rechnung bleibt hier.
 - **Mindestens alle 60 Tage** muss es mit Xero sprechen, sonst melden Sie sich neu an. Mit
   eingeschalteten Schaltern geschieht das von selbst.
 - **Zum Beenden** trennen Sie die Verbindung hier. Damit endet auch der Zugriff bei Xero.

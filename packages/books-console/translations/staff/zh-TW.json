@@ -516,7 +516,7 @@
   "xeroErrorPageText": "「Invalid redirect_uri」：那邊的地址與第 2 步中的第二個地址並非一字不差。其他錯誤：Client ID 不正確。",
   "xeroHolding": "在 Xero 中：新增一個類型為「Current Asset」的科目，並勾選「Enable payments to this account」。然後在這裡重新讀取清單。",
   "xeroLimit": "請先查看您的 Xero 訂閱",
-  "xeroLimitText": "最小的訂閱每月只能核准 20 張發票。每個應用程式的每一天算作一張。",
+  "xeroLimitText": "最小的訂閱每月只能核准 20 張發票。每個應用程式的每一天算作一張，沒有折讓單的退款也算一張。",
   "xeroNew": "選擇「New app」，填寫此名稱，並這樣回答問題：",
   "xeroNotListed": "您的組織不在 Xero 的清單中",
   "xeroNotListedText": "您在那邊的使用者需要 Standard、Adviser 或 Administrator 角色，以及連接應用程式的權限。",
@@ -636,5 +636,15 @@
   "notAllEnteredText": "依照您的選擇，這些金額不在這筆記錄中。",
   "lineCardsOther": "更正或終止的禮物卡",
   "takingsLater": "每日收入目前還不在這裡",
-  "takingsLaterText": "它會隨您的應用程式的更新加入，屆時開關會顯示在這裡。在此之前，請照現在的做法把收入記入帳簿。"
+  "takingsLaterText": "它會隨您的應用程式的更新加入，屆時開關會顯示在這裡。在此之前，請照現在的做法把收入記入帳簿。",
+  "toCollective": "傳送到彙總聯絡人",
+  "withoutName": "不帶姓名傳送",
+  "outBefore": "這一天之前已被排除",
+  "outBeforeText": "此後它的金額有變動。這裡只列出差額。",
+  "whatChanged": "變動內容",
+  "figuresBefore": "之前",
+  "figuresNow": "現在",
+  "changeSent": "「{b}」只把差額作為單獨的項目記入您的帳簿。如果您已自己按之前的金額在那邊記入這一天，就選它。這一天本身仍然保持排除。",
+  "changeOut": "「{b}」不會把任何內容記入您的帳簿。如果那邊已經是現在的金額，或者這一天不屬於這些帳簿，就選它。",
+  "changeOutText": "差額將不會記入您的帳簿。您可以隨時放回。"
 }

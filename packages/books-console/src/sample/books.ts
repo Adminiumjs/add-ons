@@ -20,7 +20,7 @@ export interface SampleOptions {
   /** The day it is. */
   today?: string;
   refuse?: Refuse;
-  /** With what a server from 0.4.23 on says as well: an add-on's own gift cards, and payments nobody enters. */
+  /** With what a server from 0.4.23 on says as well: an add-on's own gift cards, payments nobody enters, and (from 0.4.25) what changed of a day that was left out. */
   newer?: boolean;
 }
 
@@ -36,6 +36,7 @@ interface Held {
   settledBy: string | null;
   now: RightNow | null;
   sides: EntryView['sides'];
+  changed?: EntryView['changed'];
 }
 
 export interface Sample extends Doors {
@@ -109,6 +110,16 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
     { entry: INVOICES.out, approvedBy: null, settledBy: 'Lena Vogt', now: null, sides: bill(INVOICES.out) },
     { entry: { ...entry('opening', 'opening', 'BK-OPEN-7c1d', 1, 34000, null, 'left-out', { app: 'Point of Sale', say: 'This is what was still open on the evening before your first day. It is only for you to compare and is never sent.' }) }, approvedBy: null, settledBy: null, now: null, sides: null },
   ];
+  if (newer) {
+    const out = entry('day-out', 'takings', 'BK-270602-6b1e', 2, 33300, 1900, 'left-out', { reason: 'I enter it in my books by hand.' });
+    const difference = entry('difference', 'takings', 'BK-270602-d07a', 2, 0, 1400, 'prepared');
+    const [food, open, drinks] = [['till:sales.700', '8300', 't7', 20000, 1400], ['open', '1718', null, 21400, 0], ['till:sales.1900', '8400', 't19', 10000, 1900]] as const;
+    const were = sidesOf([drinks, open], [['cash', '1000', 33300]], 'written');
+    held.splice(3, 0,
+      { entry: out, approvedBy: null, settledBy: 'Lena Vogt', now: null, sides: were },
+      { entry: difference, approvedBy: null, settledBy: null, now: ready(difference), sides: sidesOf([food, ['open', '1718', null, -21400, 0]], []), changed: { entry: { id: out.id, number: out.number, reason: out.reason }, before: { net: 31400, tax: 1900, total: 33300, lines: were.lines, money: were.money }, after: { net: 30000, tax: 3300, total: 33300, lines: [drinks, food].map(([line, account, taxCode, net, t]) => ({ line, account, taxCode, net, tax: t })), money: were.money } } },
+    );
+  }
   const rules: Rule[] = [
     { rule: 'days:till', words: { key: 'days', app: 'Point of Sale' }, gear: 'first', sinceDay: day(1), waits: [], open: [] },
     { rule: 'days:shop', words: { key: 'days', app: 'Online Shop' }, gear: 'off', sinceDay: null, waits: [], open: ['one-rate:shop'] },
@@ -281,11 +292,11 @@ export function sampleBooks({ kind = 'service', at = 'open', me = {}, today = '2
       return copy({ entries: all.slice(from, from + 10), after: all.length > from + 10 ? String(from + 10) : null });
     },
     entry: async (id, asDay) => {
-      const { entry: one, approvedBy, settledBy, now, sides } = find(id);
+      const { entry: one, approvedBy, settledBy, now, sides, changed = null } = find(id);
       const rows: EntryView['rows'] = one.kind === 'takings' ? [1040, 1041, 1042].map((of) => ({ ...order(of, String(of)), aspect: 'sold', figures: { 'till:sales.1900': [4034, 766], 'm.card': 4800 } })) : [{ connectionId: CONNECTION, tableName: 'main.invoices', rowKey: one.number, aspect: 'invoice', label: one.number, figures: {} }];
       const events: EntryView['events'] = [{ what: 'written-down', at: one.updatedAt - 3_600_000, by: null }, ...(approvedBy === null ? [] : [{ what: 'approved', at: one.updatedAt - 1_800_000, by: approvedBy }]), ...(one.sentAt === null ? [] : [{ what: 'sent', at: one.sentAt, by: null }]), ...(one.drift === null ? [] : [{ what: 'changed', at: one.updatedAt, by: null }]), ...(one.driftSeen === null ? [] : [{ what: 'seen', at: one.driftSeen.at, by: one.driftSeen.by }]), ...(settledBy === null ? [] : [{ what: 'left-out', at: one.updatedAt, by: settledBy }])];
       const said: RightNow | null = asDay === undefined || now?.ok !== true ? now : { ...now, about: { ...now.about, day: asDay } };
-      return copy({ entry: one, approvedBy, settledBy, rows, sides, events, now: said, ...(newer ? { unentered: one.kind === 'takings' ? [{ ...order(1061, '1061'), currency: 'EUR', decimals: 2, total: 5950 }] : [] } : {}) });
+      return copy({ entry: one, approvedBy, settledBy, rows, sides, events, now: said, ...(newer ? { unentered: one.kind === 'takings' ? [{ ...order(1061, '1061'), currency: 'EUR', decimals: 2, total: 5950 }] : [], changed } : {}) });
     },
     async send(id, saw, asDay) {
       did('send', { id, asDay });

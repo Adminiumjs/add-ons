@@ -4,7 +4,7 @@
  * the first time it is needed and known again by its SKU, whatever its name
  * becomes. One that is there is never changed.
  */
-import { keyFrom, quoted, turned, type Client } from './client.ts';
+import { keyFrom, turned, type Client } from './client.ts';
 import type { Answer } from './contract.ts';
 import { refuse, refused } from './refusal.ts';
 import { accountOf, isId, refOf, textOf, type Json } from './wire.ts';
@@ -31,7 +31,7 @@ export async function itemsFor(client: Client, company: string, ids: readonly st
   if (wanted.length === 0) return { items };
   const accounts = await accountsFor(client, company, wanted);
   if (refused(accounts)) return accounts;
-  const there = await client.all(company, 'Item', `Sku IN (${wanted.map((one) => quoted(skuOf(one))).join(', ')}) AND Active IN (true, false)`, '');
+  const there = await client.among(company, 'Item', 'Sku', wanted.map(skuOf), ' AND Active IN (true, false)', '');
   if (refused(there)) return there;
   for (const account of wanted) {
     const row = there.rows.find((one) => textOf(one['Sku'], 100) === skuOf(account));

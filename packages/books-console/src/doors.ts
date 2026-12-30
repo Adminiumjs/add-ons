@@ -74,7 +74,7 @@ export interface Company {
   /** Whether somebody said that the adviser looked at the accounts as they are now. Null: nobody asks for that here. */
   agreed: { holds: boolean; by: string | null; at: number | null } | null;
   /** What was sold as gift cards on a page of its own and does not go, each with its whole sentence. Missing: this server does not know. */
-  cardsNotSent?: readonly { place: string; say: string }[];
+  cardsNotSent?: readonly { place: string; from: string; to: string; say: string }[];
 }
 export interface Compared extends Span {
   at: number;
@@ -170,6 +170,19 @@ export interface TwoSides {
   lines: readonly { line: string; account: string | null; taxCode: string | null; net: number; tax: number }[];
   money: readonly { line: string; account: string | null; amount: number }[];
 }
+/** What a day came to, with what of it is sales and what is money. */
+export interface ChangedSums extends TwoSides {
+  net: number;
+  tax: number;
+  total: number;
+}
+/** What changed of a day somebody left out: its figures before, and now. The entry itself is the difference. */
+export interface ChangedDay {
+  /** The day's entry that was left out, and why. */
+  entry: { id: string; number: string; reason: string | null };
+  before: ChangedSums;
+  after: ChangedSums;
+}
 export interface EntryEvent {
   what: string;
   at: number;
@@ -186,8 +199,12 @@ export interface EntryView {
   /** What happened with it, the oldest first. */
   events: readonly EntryEvent[];
   now: RightNow | null;
+  /** Its customer was removed, or it names none, and a person may send it all the same: to the contact all such share. Missing: no. */
+  collective?: true;
   /** Sales of this day of which not all money was ever entered, and how much of each is in no entry. Missing: this server does not say. */
   unentered?: readonly (RowRef & { label: string; currency: string; decimals: number; total: number })[];
+  /** It is what changed of a day that was left out. Null: it is not. Missing: this server does not say. */
+  changed?: ChangedDay | null;
 }
 export interface BooksLine {
   line: string;
@@ -341,7 +358,7 @@ export interface Doors {
   send(id: string, seen: string, asDay?: string): Promise<unknown>;
   leaveOut(id: string, reason: string): Promise<unknown>;
   without(id: string, rows: readonly RowRef[], reason: string): Promise<unknown>;
-  act(id: string, what: 'put-back' | 'real-sale' | 'same' | 'look-again'): Promise<unknown>;
+  act(id: string, what: 'put-back' | 'real-sale' | 'collective-contact' | 'same' | 'look-again'): Promise<unknown>;
   /** Seen, what somebody changed in the books, and left as it is there. */
   changeSeen(id: string, change: string): Promise<unknown>;
   /** Whether Offers, which sells gift cards on a page of its own, is among the add-ons this person is told of. */

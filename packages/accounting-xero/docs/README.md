@@ -1,8 +1,5 @@
 # Your sales in Xero
 
-> **Not released yet, and unproven with the real service.** This guide is written ahead: you
-> cannot install the add-on yet.
-
 You keep your books in Xero. This sends what your apps sold there, by itself, each
 document once. You find it in the menu under **Accounting**. This guide is also
 there [in German](de-DE/README.md).
@@ -58,19 +55,31 @@ to look at the matching once.
 ## Good to know
 
 - **How many invoices you may approve.** The smallest subscription of Xero approves
-  only **20 invoices a month**, and each day of an app counts as one. Look at yours
-  before you turn a switch on. What is over the limit waits here and says so.
+  only **20 invoices a month**. Each day of an app counts as one, and so does an invoice
+  *Money back*. Look at yours before you turn a switch on. What Xero does not take waits
+  here for you.
 - **Gift cards sold on the page of Offers itself** have a switch of their own. It needs
-  Adminium 0.4.23 and a version of Offers that knows it. If you don't see the switch,
-  enter them by hand. Cards sold in an app go with that app.
+  a version of Offers that knows it. If you don't see the switch, enter them by hand.
+  Cards sold in an app go with that app.
+- **Customers.** One who is in Xero under the same name is used, unless another e-mail
+  address stands there. So a customer whose address changes becomes a second contact with
+  the new address behind the name. In Xero you can merge the two; new invoices then go to
+  the one you kept.
+- **If you remove a customer in Adminium**, their name, e-mail and address stay in Xero.
+  Remove them there yourself, as far as the law lets you.
+- **A credit note Xero does not want set against its invoice** stands there as the
+  customer's credit. You can set it against the invoice yourself.
 - **A closed month** stays closed. What belongs in one waits here and asks you which
   day it should have.
-- **A day once sent** cannot be voided in Xero, because it comes to zero. If a sale
-  of that day changes, the difference goes as a second entry.
+- **A day once sent** is never changed from here. If a sale of that day changes, the
+  difference goes as a second entry. Please don't void a day in Xero: its number stays
+  used there, so the day cannot be sent a second time.
 - **Reminders.** If Xero reminds your customers by itself, it does so for invoices
   sent from here too. Look at *Invoice reminders* there.
 - **Numbers.** Xero takes only plain letters, digits and signs. An invoice whose
   number holds an `Ä` or a quote mark stays here and says so.
+- **Text that looks like computer code**, such as a customer called `<script>`, is stopped
+  before it reaches Xero. That invoice stays here too.
 - **Every 60 days at least** it has to talk to Xero, or you sign in again. With the
   switches on it does so by itself.
 - **To end it**, disconnect it here. That ends the access at Xero too. If Xero does not

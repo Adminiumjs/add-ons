@@ -22,6 +22,7 @@ import { byNumber, goesAsNumber } from './look.ts';
 import { customerFor } from './people.ts';
 import { RECEIVED, noteOf, saidBy, wayOf } from './reference.ts';
 import { meaningOf, refuse, refused } from './refusal.ts';
+import { goOn, settle } from './settle.ts';
 import { taxOf } from './tax.ts';
 import { accountOf, amountOf, entityOf, isId, refOf, rowsOf, textOf, type Entity, type Json, type Rules } from './wire.ts';
 
@@ -54,7 +55,8 @@ export async function put(client: Client, { company, mark, repeatKey, document }
     if (held.state === 'void') continue;
     // Ours, and the very same: an earlier answer was lost.
     const same = held.mark === mark && held.day === day && held.total === document.total && (held.tax === null || held.tax === document.tax);
-    return same ? { saved: held } : refuse('NUMBER_TAKEN');
+    if (!same) return refuse('NUMBER_TAKEN');
+    return (await goOn(client, company, rules, row)) === null ? { saved: held } : refuse('UNAVAILABLE');
   }
 
   const key = await keyFrom(company, repeatKey);
@@ -114,8 +116,8 @@ export async function put(client: Client, { company, mark, repeatKey, document }
       const of = target.row === null ? '' : (textOf(target.row['DocNumber'], 64) ?? '');
       const made = await form(document.lines, noteOf(mark, 'credit', of), () => (customer === null ? customerFor(client, company, rules, document.party, currency) : Promise.resolve({ customer })));
       if (refused(made)) return made;
-      // It is saved, whatever becomes of this: what is not set against anything stays the customer's credit.
-      if (on !== null && customer !== null) await settle(client, company, { customer, of, invoice: on.id, head, decimals, key });
+      // It is there and pays for nothing yet: the look that follows such an answer finds it, and goes on with it.
+      if (on !== null && customer !== null && (await settle(client, company, { customer, of, invoice: { id: on.id }, head, decimals })) !== null) return refuse('UNAVAILABLE');
       return made;
     }
     case 'refund': {
@@ -125,8 +127,7 @@ export async function put(client: Client, { company, mark, repeatKey, document }
       if (money === undefined || others.length > 0) return refuse('REFUSED');
       const made = await form([moneyRow(`Money back${from.of === '' ? '' : ` for ${from.of}`}`, money.account, document.total)], noteOf(mark, 'refund', from.of), () => Promise.resolve({ customer: from.customer }), { DueDate: day, ...quiet });
       if (refused(made)) return made;
-      await settle(client, company, { customer: from.customer, of: from.of, invoice: null, head, decimals, key });
-      return made;
+      return (await settle(client, company, { customer: from.customer, of: from.of, invoice: null, head, decimals })) === null ? made : refuse('UNAVAILABLE');
     }
   }
 }
@@ -163,34 +164,4 @@ async function belongs(client: Client, company: string, on: string | null): Prom
   const customer = target.row === null ? null : refOf(target.row, 'CustomerRef');
   if (target.row === null || customer === null || heldOf(at.entity, target.row, 'XXX')?.state === 'void') return gone;
   return { customer, of: at.entity === 'Invoice' ? (textOf(target.row['DocNumber'], 64) ?? '') : saidBy(textOf(target.row['PrivateNote'], 4000)).about };
-}
-
-/**
- * Sets the credit memos about one invoice against that invoice as far as it is
- * unpaid, and against the money that was given back for it: one payment of
- * nothing that names both sides. QuickBooks may have done so by itself, so what
- * is open is read anew. What cannot be set off stays open; no figure is wrong
- * by it.
- */
-async function settle(client: Client, company: string, about: { customer: string; of: string; invoice: string | null; head: Json; decimals: number; key: string }): Promise<void> {
-  const mine = `CustomerRef = ${quoted(about.customer)!}`;
-  const [credits, invoices] = [await client.all(company, 'CreditMemo', mine), await client.all(company, 'Invoice', mine)];
-  if (refused(credits) || refused(invoices)) return;
-  const left = (row: Json, name: string) => Math.max(0, amountOf(row, name, about.decimals) ?? 0);
-  const currency = refOf(about.head, 'CurrencyRef');
-  const same = (row: Json, sort: 'credit' | 'refund') => { const said = saidBy(textOf(row['PrivateNote'], 4000)); return said.sort === sort && said.about === about.of && (currency === null || refOf(row, 'CurrencyRef') === currency); };
-  const from = credits.rows.filter((row) => same(row, 'credit')).map((row) => ({ TxnType: 'CreditMemo', TxnId: String(row['Id']), open: left(row, row['RemainingCredit'] === undefined ? 'Balance' : 'RemainingCredit') }));
-  const to = invoices.rows.filter((row) => row['Id'] === about.invoice || same(row, 'refund')).sort((a, b) => Number(b['Id'] === about.invoice) - Number(a['Id'] === about.invoice)).map((row) => ({ TxnType: 'Invoice', TxnId: String(row['Id']), open: left(row, 'Balance') }));
-  const amount = Math.min(...[from, to].map((side) => side.reduce((sum, one) => sum + one.open, 0)));
-  if (amount <= 0) return;
-  const take = (side: typeof from): Json[] => {
-    let rest = amount;
-    return side.flatMap(({ open, ...link }) => {
-      const part = Math.min(rest, open);
-      rest -= part;
-      return part <= 0 ? [] : [{ Amount: written(part, about.decimals), LinkedTxn: [link] }];
-    });
-  };
-  const Line = [...take(to), ...take(from)];
-  await client.create(company, 'Payment', { ...about.head, CustomerRef: { value: about.customer }, TotalAmt: 0, PrivateNote: `Sets off credit${about.of === '' ? '' : ` for ${about.of}`}`, Line }, await keyFrom(about.key, 'settle', JSON.stringify(Line)));
 }

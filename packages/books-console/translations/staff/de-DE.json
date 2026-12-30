@@ -516,7 +516,7 @@
   "xeroErrorPageText": "„Invalid redirect_uri“: Die Adresse dort ist nicht Buchstabe für Buchstabe die zweite aus Schritt 2. Jeder andere Fehler: Die Client ID ist nicht die richtige.",
   "xeroHolding": "In Xero: Legen Sie ein Konto der Art „Current Asset“ an und setzen Sie den Haken bei „Enable payments to this account“. Lesen Sie die Liste dann hier neu.",
   "xeroLimit": "Sehen Sie zuerst nach Ihrem Abo bei Xero",
-  "xeroLimitText": "Das kleinste gibt nur 20 Rechnungen im Monat frei. Jeder Tag einer App zählt als eine.",
+  "xeroLimitText": "Das kleinste gibt nur 20 Rechnungen im Monat frei. Jeder Tag einer App zählt als eine, ebenso zurückgegebenes Geld ohne Gutschrift.",
   "xeroNew": "Wählen Sie „New app“, geben Sie ihr diesen Namen und beantworten Sie die Fragen so:",
   "xeroNotListed": "Ihre Organisation steht nicht in der Liste von Xero",
   "xeroNotListedText": "Ihr Benutzer dort braucht die Rolle Standard, Adviser oder Administrator und das Recht, Apps zu verbinden.",
@@ -636,5 +636,15 @@
   "notAllEnteredText": "Diese Beträge sind nicht in dieser Buchung, so wie Sie es gewählt haben.",
   "lineCardsOther": "Gutscheine berichtigt oder beendet",
   "takingsLater": "Tageseinnahmen sind noch nicht dabei",
-  "takingsLaterText": "Sie folgen mit den Updates Ihrer Apps, und ihre Freigabe steht dann hier. Tragen Sie Ihre Einnahmen bis dahin in Ihre Bücher ein wie bisher."
+  "takingsLaterText": "Sie folgen mit den Updates Ihrer Apps, und ihre Freigabe steht dann hier. Tragen Sie Ihre Einnahmen bis dahin in Ihre Bücher ein wie bisher.",
+  "toCollective": "An den Sammelkontakt senden",
+  "withoutName": "Ohne den Namen senden",
+  "outBefore": "Dieser Tag wurde schon einmal weggelassen",
+  "outBeforeText": "Seitdem haben sich seine Zahlen geändert. Hier steht nur der Unterschied.",
+  "whatChanged": "Was sich geändert hat",
+  "figuresBefore": "Vorher",
+  "figuresNow": "Jetzt",
+  "changeSent": "„{b}“ bringt nur den Unterschied in Ihre Bücher, als eigenen Beleg. Das ist richtig, wenn Sie den Tag dort selbst mit den Zahlen von vorher eingetragen haben. Der Tag selbst bleibt weggelassen.",
+  "changeOut": "„{b}“ bringt nichts in Ihre Bücher. Das ist richtig, wenn die jetzigen Zahlen schon dort stehen oder der Tag nicht dorthin gehört.",
+  "changeOutText": "Der Unterschied geht dann nicht in Ihre Bücher. Sie können das jederzeit zurücknehmen."
 }
