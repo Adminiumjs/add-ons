@@ -213,8 +213,13 @@ export function createStripeTerminal(context: PaymentProviderContext, options: S
       );
       if (isError(handed)) {
         // The reader refused it (busy, offline): nothing is on it, so the intent is cancelled at once.
-        if (handed.code === 'READER_BUSY' || handed.code === 'READER_OFFLINE') await request('POST', `/v1/payment_intents/${encodeURIComponent(pi)}/cancel`, {});
-        return handed;
+        if (handed.code !== 'READER_BUSY' && handed.code !== 'READER_OFFLINE') return handed;
+        const cancelled = await request('POST', `/v1/payment_intents/${encodeURIComponent(pi)}/cancel`, {});
+        if (!isError(cancelled)) return handed;
+        // Not cancelled: a reader that only answered too late may have the amount, or the card. What Stripe holds now is the answer.
+        const held = await read(`${pi}:${input.readerId}`);
+        if (isError(held)) return providerError('UNAVAILABLE', 'Stripe did not say whether the amount is on the reader.', true);
+        return held.status === 'cancelled' || (handed.code === 'READER_BUSY' && held.status !== 'succeeded') ? handed : held;
       }
       return read(`${pi}:${input.readerId}`);
     },
