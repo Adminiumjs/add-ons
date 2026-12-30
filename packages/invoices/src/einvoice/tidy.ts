@@ -28,7 +28,7 @@ export function tidied(text: string): string {
     // A space of another width; the two a page keeps lines together by stay.
     .replace(/[\v\f\u0085\u1680\u2000-\u200a\u205f\u3000]/g, ' ')
     // Control characters, a byte-order mark, a place to break, half a pair.
-    .replace(/[\0-\x08\x0e-\x1f\x7f-\x9f\u200b\u2060-\u2064\ufeff]|\p{Cs}/gu, '');
+    .replace(/(?![\t\n\r])\p{Cc}|[\u200b\u2060-\u2064\ufeff]|\p{Cs}/gu, '');
   return NEEDS_MARKS.test(composed) ? composed : composed.replace(/[\u00ad\u034f\u061c\u180e\ufe00-\ufe0f]|\p{Cf}/gu, '');
 }
 
