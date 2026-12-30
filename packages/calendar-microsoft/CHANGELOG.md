@@ -1,5 +1,7 @@
 # @adminium/add-on-calendar-microsoft
 
+## 1.0.66
+
 ## 1.0.65
 
 ## 1.0.64

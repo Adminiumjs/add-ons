@@ -1,5 +1,7 @@
 # @adminium/add-on-offers
 
+## 1.0.66
+
 ## 1.0.65
 
 ### Patch Changes

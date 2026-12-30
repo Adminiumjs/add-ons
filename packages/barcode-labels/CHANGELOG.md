@@ -1,5 +1,7 @@
 # @adminium/add-on-barcode-labels
 
+## 1.0.66
+
 ## 1.0.65
 
 ## 1.0.64

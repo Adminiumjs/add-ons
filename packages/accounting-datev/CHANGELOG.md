@@ -1,5 +1,19 @@
 # @adminium/add-on-accounting-datev
 
+## 1.0.66
+
+### Patch Changes
+
+- c776301: **Gift cards sold on the page of Offers can go into the files, and payments nobody entered no longer look like debts.** Both need Adminium 0.4.23, and an app or Offers that knows them. With an older one, everything stays as it was.
+
+  - **Offers has a switch of its own** under Switches. What is sold, topped up, corrected or ended there goes in as one entry a day.
+  - **Compare shows gift cards against your books**: what is left on the cards, what your books owe on them, and which app differs.
+  - **Some apps ask whether you enter every payment.** If you say no, a sale goes in only as far as its payments are entered. Compare lists the rest, and each entry says what is missing from it.
+  - A switch that waits for a question the pages do not know yet says so, and asks nothing wrong.
+
+- 9381e60: **A day you left out has changed since? The page now shows what it was and what it is.** Under "Look at it first" stand the total, the tax and each changed line before and now, and what "Send" and "Leave it out" do: "Send" brings only the difference into your books, "Leave it out" brings nothing. This needs Adminium 0.4.25. With an older one, everything stays as it was.
+- b361cbf: **A refund that handed out another sum than it says came back is told with its day.** The entry names the order, how much it differs and how it was booked, so that you can look whether the tax is right. This needs Adminium 0.4.29. With an older one, everything stays as it was.
+
 ## 1.0.65
 
 ## 1.0.64

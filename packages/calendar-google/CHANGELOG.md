@@ -1,5 +1,7 @@
 # @adminium/add-on-calendar-google
 
+## 1.0.66
+
 ## 1.0.65
 
 ## 1.0.64
