@@ -10,7 +10,9 @@ Good to know:
 - **Two settings in QuickBooks first:** *Custom transaction numbers* has to be on, and the warning for numbers used twice should be.
 - **It only adds.** Nothing in your books is changed, voided or deleted.
 - **Another currency** goes at the rate QuickBooks has for that day, if *Multicurrency* is on. Without a rate the document waits.
-- **In the United States** one document can have one sales tax only. An invoice with two different ones waits and says so.
+- **Sales without tax** have a choice of their own: "No sales tax" in the United States, "No tax" for a company that has none set up in QuickBooks.
+- **In the United States** one document can have one sales tax only; lines without tax may stand beside it. An invoice with two different ones waits and says so.
+- **A customer you remove in Adminium** stays in QuickBooks with their name and address. The guide says what you can do there.
 - **The daily takings of the apps** follow with their updates.
 
 It needs Adminium 0.4.24 or later.

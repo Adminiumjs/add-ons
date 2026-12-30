@@ -15,7 +15,7 @@ import type { Provider, ProviderInput } from './contract.ts';
 import { find, marked, read } from './look.ts';
 import { put } from './put.ts';
 import { refuse, refused } from './refusal.ts';
-import { codesOf } from './tax.ts';
+import { offered } from './tax.ts';
 import { QUICKBOOKS_KEY, accountOf, companyOf, isId, linkOf } from './wire.ts';
 
 export function createAccountingProvider(input: ProviderInput): Provider {
@@ -40,10 +40,7 @@ export function createAccountingProvider(input: ProviderInput): Provider {
 
     async taxCodes({ company }) {
       const about = await client.about(company);
-      if (refused(about)) return about;
-      if (!about.rules.taxes) return { taxCodes: [] };
-      const said = await codesOf(client, company, about.rules.country === 'US');
-      return refused(said) ? said : { taxCodes: said.codes.map(({ id, name, rateBp, active }) => ({ id, name, rateBp, active })) };
+      return refused(about) ? about : offered(client, company, about.rules);
     },
 
     async closedUntil({ company }) {

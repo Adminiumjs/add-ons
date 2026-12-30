@@ -89,11 +89,56 @@ describe('a credit note and what it pays off', () => {
     expect(await after('credit', 'C1')).toMatchObject({ found: [{ state: 'void' }] });
     expect(there.lists.Payment).toEqual([]);
   });
-  it('stays the customer\'s credit where QuickBooks refuses it, and stops nothing', async () => {
-    const { quickbooks, after, there } = await half();
-    quickbooks.failNext(makes('payment'), () => fault(400, '6000', 'Business Validation Error'));
-    expect(await after('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
+  it.each([
+    ['QuickBooks does not take it', () => fault(400, '6000', 'Business Validation Error')],
+    ['its day is closed there', () => fault(400, '6200', 'Account Period Closed')],
+    ['a page of something in front of Intuit answers', () => new Response('<html>Access denied</html>', { status: 403 })],
+  ])('is not said to be done while it is open beside its invoice: %s', async (_name, answer) => {
+    const { quickbooks, put, after, there } = made();
+    const on = await saved(put(doc('1', 24_000)));
+    quickbooks.failNext(makes('payment'), answer);
+    expect(await put(credit('C1', on.id, 24_000))).toEqual({ accountingError: 'UNAVAILABLE' });
+    quickbooks.failNext(makes('payment'), answer);
+    expect(await after('credit', 'C1')).toEqual({ accountingError: 'UNAVAILABLE' });
     expect(open(there)).toEqual({ owed: [240], credit: [240] });
+    expect(await after('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
+    expect(open(there)).toEqual(none);
+  });
+  it.each([['CreditMemo'], ['Invoice']])('is not said to be done where the look at every %s was not let through', async (list) => {
+    const { quickbooks, put, there } = made();
+    const on = await saved(put(doc('1', 24_000)));
+    quickbooks.failNext((one) => one.url.searchParams.get('query')?.includes(`FROM ${list} WHERE CustomerRef`) === true, () => new Response('<html>Access denied</html>', { status: 403 }));
+    expect(await put(credit('C1', on.id, 24_000))).toEqual({ accountingError: 'UNAVAILABLE' });
+    await saved(put(credit('C1', on.id, 24_000)));
+    expect(open(there)).toEqual(none);
+  });
+  it.each([['typed there by hand', true], ['ours, and somebody wrote its memo anew', false]])('is finished also on an invoice without our word: %s', async (_name, byHand) => {
+    const { quickbooks, put, after, there } = made();
+    await saved(put(doc(byHand ? '0' : '1', 24_000)));
+    const first = there.lists.Invoice[0]!;
+    if (byHand) Object.assign(there.typed({ number: '1', day: '2026-12-15', total: 24_000 }), { CustomerRef: first['CustomerRef'] });
+    else first['PrivateNote'] = 'checked by Sam';
+    const on = `Invoice-${String(there.lists.Invoice.at(-1)!['Id'])}`;
+    quickbooks.failNext(makes('payment'), busy);
+    expect(await put(credit('C1', on, 24_000))).toEqual({ accountingError: 'UNAVAILABLE' });
+    expect(await after('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
+    expect(open(there)).toEqual({ owed: byHand ? [240] : [], credit: [] });
+    expect(there.lists.Invoice.at(-1)).toMatchObject({ Balance: 0 });
+  });
+  it('waits for a person where two invoices without our word have that number, and goes on once they set it off', async () => {
+    const { quickbooks, put, after, there } = made();
+    const on = await saved(put(doc('1', 24_000)));
+    const other = there.typed({ number: '1', day: '2026-12-01', total: 24_000 });
+    other['CustomerRef'] = there.lists.Invoice[0]!['CustomerRef'];
+    there.lists.Invoice[0]!['PrivateNote'] = 'checked by Sam';
+    quickbooks.failNext(makes('payment'), busy);
+    await put(credit('C1', on.id, 24_000));
+    expect(await after('credit', 'C1')).toEqual({ accountingError: 'UNAVAILABLE' });
+    expect(there.lists.Payment).toEqual([]);
+    // The one it was sent for is known as long as it is sent.
+    await saved(put(credit('C1', on.id, 24_000)));
+    expect(there.lists.Invoice.map((one) => one['Balance'])).toEqual([0, 240]);
+    expect(await after('credit', 'C1')).toMatchObject({ found: [{ number: 'C1' }] });
   });
   it('pays off our invoice, and not one somebody typed under the same number', async () => {
     const { quickbooks, put, after, there } = made();

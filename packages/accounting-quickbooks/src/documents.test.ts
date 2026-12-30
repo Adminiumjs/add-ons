@@ -5,7 +5,7 @@ import type { Answer, BooksDocument, Held } from './contract.ts';
 import { createAccountingProvider } from './provider.ts';
 import { noteOf, saidBy, wayOf } from './reference.ts';
 import { shared } from './tax.ts';
-import { AMERICAN, BRITISH, createFakeQuickBooks, fault, type FakeCompany, type FakeRequest } from './testing/fake-quickbooks.ts';
+import { AMERICAN, BRITISH, NEW_YORK, createFakeQuickBooks, fault, type FakeCompany, type FakeRequest } from './testing/fake-quickbooks.ts';
 
 const company = BRITISH.realm;
 const made = (change: Partial<FakeCompany> = {}, of: FakeCompany = BRITISH) => {
@@ -88,6 +88,28 @@ describe('tax', () => {
     await saved(put(invoice('2', { ...line({ taxCode: null, tax: 0 }), tax: 0, total: 10_001 })));
     expect(sent('invoice')).toMatchObject([{ GlobalTaxCalculation: 'NotApplicable' }]);
   });
+  it('that nobody charges is said for the whole document, and the choice for it is refused once there is tax', async () => {
+    const { quickbooks, put, sent } = made({ taxes: false });
+    const none = { ...line({ taxCode: 'No tax', tax: 0 }), tax: 0, total: 10_001 };
+    await saved(put(invoice('1', none)));
+    await saved(put(day('D-1', { ...none, money: [{ line: 'cash', account: '91', amount: 10_001 }] })));
+    for (const list of ['invoice', 'salesreceipt']) {
+      expect(sent(list)).toMatchObject([{ GlobalTaxCalculation: 'NotApplicable' }]);
+      expect(sent(list)[0]).not.toHaveProperty('TxnTaxDetail');
+      expect(JSON.stringify(sent(list))).not.toContain('TaxCodeRef');
+    }
+    expect(await put(invoice('2', line({ taxCode: 'No tax' })))).toEqual({ accountingError: 'NOT_MATCHED', part: 'tax', ref: 'No tax' });
+    quickbooks.companies[0]!.taxes = true;
+    expect(await put(invoice('3', none))).toEqual({ accountingError: 'NOT_MATCHED', part: 'tax', ref: 'No tax' });
+  });
+  it('of a rate that could not be compared is never put on what was sold without tax', async () => {
+    const { quickbooks, put, there } = made();
+    quickbooks.companies[0]!.rates.find((one) => one['Id'] === '6')!['RateValue'] = 8.875;
+    expect(await put(invoice('1', { lines: [work, { ...work, taxCode: '4', net: 1_000, tax: 0 }], net: 11_001, total: 13_002 }))).toEqual({ accountingError: 'NOT_MATCHED', part: 'tax', ref: '4' });
+    expect(there.lists.Invoice).toEqual([]);
+    // Eleven pence have no penny of tax, and a line of nothing has none either.
+    await saved(put(invoice('2', { lines: [{ ...work, taxCode: '4', net: 10_000, tax: 888 }, { ...work, taxCode: '4', net: 11, tax: 0 }, { ...work, taxCode: '4', net: 0, tax: 0 }], net: 10_011, tax: 888, total: 10_899 })));
+  });
   it('is shared out to the cent', () => {
     expect([shared(100, [1, 1, 1]), shared(-5, [2, 1]), shared(7, [0, 0]), shared(0, [5]), shared(3, [])]).toEqual([[34, 33, 33], [-3, -2], [7, 0], [0], []]);
   });
@@ -102,6 +124,38 @@ describe('in the United States', () => {
     expect(sent('invoice')).toMatchObject([{ Line: [{ SalesItemLineDetail: { TaxCodeRef: { value: 'TAX' } } }, { SalesItemLineDetail: { TaxCodeRef: { value: 'NON' } } }], TxnTaxDetail: { TxnTaxCodeRef: { value: '2' }, TotalTax: 8.01 }, AllowOnlineCreditCardPayment: false, AllowOnlineACHPayment: false }]);
     expect(sent('invoice')[0]).not.toHaveProperty('GlobalTaxCalculation');
     expect(sent('customer')[0]).not.toHaveProperty('PrimaryTaxIdentifier');
+  });
+  it('what was sold without tax stands beside what was taxed, in an invoice as in a day', async () => {
+    const { put, sent } = us();
+    const lines = [{ ...work, taxCode: '2', tax: 801 }, { ...work, text: 'Bread', taxCode: 'NON', net: 5_000, tax: 0 }];
+    const sums = { lines, net: 15_001, tax: 801, total: 15_802 };
+    expect(await saved(put(dollars('1', sums)))).toMatchObject({ total: 15_802, tax: 801 });
+    expect(await saved(put(day('D-1', { ...sums, currency: 'USD', money: [{ line: 'cash', account: '91', amount: 15_802 }] })))).toMatchObject({ total: 15_802, tax: 801 });
+    for (const [list, words] of [['invoice', ['TAX', 'NON']], ['salesreceipt', ['TAX', 'NON', 'NON']]] as const) {
+      expect(sent(list)).toMatchObject([{ Line: words.map((value) => ({ SalesItemLineDetail: { TaxCodeRef: { value } } })), TxnTaxDetail: { TxnTaxCodeRef: { value: '2' }, TotalTax: 8.01 } }]);
+    }
+  });
+  it.each([['with sales tax', true], ['without', false]])('sales without tax alone name no sales tax, in a company %s', async (_name, taxes) => {
+    const { put, sent } = us({ taxes });
+    const none = { ...line({ taxCode: 'NON', tax: 0 }), tax: 0, total: 10_001 };
+    await saved(put(dollars('1', none)));
+    expect(sent('invoice')).toMatchObject([{ Line: [{ SalesItemLineDetail: { TaxCodeRef: { value: 'NON' } } }] }]);
+    for (const word of ['TxnTaxDetail', 'GlobalTaxCalculation']) expect(sent('invoice')[0]).not.toHaveProperty(word);
+    expect(await put(dollars('2', { lines: [{ ...work, taxCode: 'NON', tax: 801 }] }))).toEqual({ accountingError: 'NOT_MATCHED', part: 'tax', ref: 'NON' });
+  });
+  it('New York: what was sold without tax is not written as taxed, and waits where it was matched so', async () => {
+    const { put, sent, there } = made({}, NEW_YORK);
+    const both = (taxCode: string) => ({ lines: [{ ...work, taxCode: '7', net: 10_000, tax: 888 }, { ...work, taxCode, net: 100_000, tax: 0 }], net: 110_000, tax: 888, total: 110_888 });
+    expect(await put(dollars('1', both('7')))).toEqual({ accountingError: 'NOT_MATCHED', part: 'tax', ref: '7' });
+    expect(there.lists.Invoice).toEqual([]);
+    await saved(put(dollars('1', both('NON')), { repeatKey: 'matched anew' }));
+    expect(sent('invoice')).toMatchObject([{ Line: [{ SalesItemLineDetail: { TaxCodeRef: { value: 'TAX' } } }, { SalesItemLineDetail: { TaxCodeRef: { value: 'NON' } } }], TxnTaxDetail: { TxnTaxCodeRef: { value: '7' }, TotalTax: 8.88 } }]);
+  });
+  it('a sales tax of 0 % somebody made there counts as none', async () => {
+    const { quickbooks, put, sent } = us();
+    quickbooks.companies[0]!.rates.find((one) => one['Id'] === '1')!['RateValue'] = -2;
+    await saved(put(dollars('1', { lines: [{ ...work, taxCode: '2', tax: 801 }, { ...work, taxCode: '3', net: 5_000, tax: 0 }], net: 15_001, total: 15_802 })));
+    expect(sent('invoice')).toMatchObject([{ Line: [{ SalesItemLineDetail: { TaxCodeRef: { value: 'TAX' } } }, { SalesItemLineDetail: { TaxCodeRef: { value: 'NON' } } }], TxnTaxDetail: { TxnTaxCodeRef: { value: '2' } } }]);
   });
   it('two codes in one document are for a person to part', async () => {
     const { put, there } = us();
@@ -142,11 +196,43 @@ describe('a customer', () => {
     expect((await saved(put(invoice('2', { party: { ...maya, name: 'Tom', email: null } })))).party).toBe('Tom (customer)');
     expect(there.lists.Customer).toHaveLength(2);
   });
-  it('who was put away, or whose address QuickBooks does not take, is a person\'s to put right', async () => {
+  it.each([['keeps their name', false, 'Maya Lind (maya@lind.test)'], ['gives them another', true, 'Maya Lind']])('who was made inactive there stops no document, where QuickBooks %s', async (_name, renamed, called) => {
     const { put, there } = made();
     await saved(put(invoice('1')));
-    there.lists.Customer[0]!['Active'] = false;
-    expect(await put(invoice('2'))).toEqual({ accountingError: 'NOT_MATCHED', part: 'party' });
+    await saved(put(day('D-1')));
+    for (const one of [...there.lists.Customer]) there.putAway(String(one['Id']), renamed);
+    expect((await saved(put(invoice('2')))).party).toBe(called);
+    expect((await saved(put(invoice('3')))).party).toBe(called);
+    await saved(put(day('D-2')));
+    expect(there.lists.SalesReceipt[1]!['CustomerRef']).toMatchObject({ name: renamed ? 'Daily sales' : 'Daily sales (customer)' });
+    expect(there.lists.Customer).toHaveLength(4);
+    // And that one as well.
+    for (const one of [...there.lists.Customer]) if (one['Active'] === true) there.putAway(String(one['Id']), renamed);
+    expect((await saved(put(invoice('4')))).party).toBe(renamed ? 'Maya Lind' : 'Maya Lind (maya@lind.test) 2');
+  });
+  it('who was made one with another there: the next goes, and what belongs to the old invoice goes to the other', async () => {
+    const { put, there } = made();
+    const on = await saved(put(invoice('1')));
+    const other = there.customer({ DisplayName: 'M. Lind' });
+    there.putAway(String(there.lists.Customer[0]!['Id']), true, String(other['Id']));
+    await saved(put(invoice('C1', { kind: 'credit', on: on.id, due: null })));
+    expect([there.lists.Invoice[0], there.lists.CreditMemo[0]]).toMatchObject([{ Balance: 0 }, { Balance: 0, CustomerRef: { value: other['Id'] } }]);
+    expect((await saved(put(invoice('2')))).party).toBe('Maya Lind');
+  });
+  it('who is inactive and has the invoice a credit note is for has to be brought back by a person', async () => {
+    const { quickbooks, put, there } = made();
+    const on = await saved(put(invoice('1')));
+    there.putAway(String(there.lists.Customer[0]!['Id']));
+    const waits = { accountingError: 'NOT_MATCHED', part: 'party' };
+    expect(await put(invoice('C1', { kind: 'credit', on: on.id, due: null }))).toEqual(waits);
+    // As the real one says it.
+    quickbooks.failNext(makes('creditmemo'), () => fault(400, '610', 'Object Not Found'));
+    expect(await put(invoice('C2', { kind: 'credit', on: on.id, due: null }))).toEqual(waits);
+    expect(there.lists.CreditMemo).toEqual([]);
+  });
+  it('whose address QuickBooks does not take is a person\'s to put right', async () => {
+    const { put, there } = made();
+    await saved(put(invoice('1')));
     expect(await put(invoice('3', { party: { ...maya, name: 'Tom', email: 'tom at home' } }))).toEqual({ accountingError: 'NOT_MATCHED', part: 'party' });
     expect(there.lists.Invoice).toHaveLength(1);
   });
@@ -192,12 +278,20 @@ describe('credit and money back', () => {
     expect(there.lists.Invoice).toMatchObject([{ Balance: 0 }]);
     expect(sent('payment')).toMatchObject([{ TotalAmt: 0, PrivateNote: 'Sets off credit for 1', Line: [{ Amount: 120.02, LinkedTxn: [{ TxnType: 'Invoice' }] }, { Amount: 120.02, LinkedTxn: [{ TxnType: 'CreditMemo' }] }] }]);
   });
-  it('is saved even where QuickBooks does not want it set against the invoice', async () => {
-    const { quickbooks, put, there } = made();
+  it('is not called sent while QuickBooks does not want it set against the invoice, until somebody has done it there', async () => {
+    const { quickbooks, books, put, sent, there } = made();
     const on = await saved(put(invoice('1')));
-    quickbooks.failNext(makes('payment'), () => fault(400, '6000', 'Business Validation Error'));
-    expect(await saved(put(credit('C1', on.id)))).toMatchObject({ number: 'C1' });
+    const no = () => quickbooks.failNext(makes('payment'), () => fault(400, '6000', 'Business Validation Error'));
+    const look = () => books.find({ company, kind: 'credit', numbers: ['C1'], afterPut: true });
+    no();
+    expect(await put(credit('C1', on.id))).toEqual({ accountingError: 'UNAVAILABLE' });
+    no();
+    expect(await look()).toEqual({ accountingError: 'UNAVAILABLE' });
     expect(there.lists.CreditMemo).toMatchObject([{ Balance: 120.02 }]);
+    for (const list of ['Invoice', 'CreditMemo'] as const) there.lists[list][0]!['Balance'] = 0;
+    there.lists.CreditMemo[0]!['RemainingCredit'] = 0;
+    expect(await look()).toMatchObject({ found: [{ number: 'C1' }] });
+    expect([sent('creditmemo'), sent('payment')].map((all) => all.length)).toEqual([1, 2]);
   });
   it('money back for a paid invoice is set against its credit note', async () => {
     const { books, put, there } = made();

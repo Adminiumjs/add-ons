@@ -35,8 +35,15 @@ account you choose, named like the account with "(Adminium …)" after it.
 A document in another currency goes in that currency, at the rate QuickBooks has for its
 day. That needs *Multicurrency* there; without it, or without a rate, the document waits.
 
+What is sold without tax goes without it: as untaxed lines in the United States, also
+beside taxed ones, and without any tax where the company has none set up.
+
 It creates and never changes or voids anything in QuickBooks. A customer who is there
-under the same name is used as they are.
+under the same name is used as they are; one who was made inactive or merged there stops
+no later invoice.
+
+A customer removed in Adminium keeps their name, e-mail, address and tax number in
+QuickBooks. The guide says what can be done there.
 
 ## What it may reach
 

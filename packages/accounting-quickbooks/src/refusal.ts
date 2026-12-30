@@ -72,6 +72,8 @@ export function meaningOf(codes: readonly string[], kind: 'document' | 'moves mo
   if (has(codes, '6100', '6160', '6170', '6230', '6470', '2280')) return refuse('NOT_MATCHED', { part: 'tax' });
   if (has(codes, '6010', '6430', '6440')) return refuse('NOT_MATCHED', { part: 'account' });
   if (has(codes, '6250', '6310')) return refuse('NOT_MATCHED', { part: 'party' });
+  // "Something you're trying to use has been made inactive": the accounts and codes were looked at just before, so it is the customer.
+  if (kind === 'document' && has(codes, '610')) return refuse('NOT_MATCHED', { part: 'party' });
   if (kind === 'moves money' && has(codes, '610', '620', '2500')) return refuse('TARGET_MISSING');
   return refuse('REFUSED');
 }
