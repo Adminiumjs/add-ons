@@ -9,7 +9,7 @@ import { Heeds } from '../common/Heeds.tsx';
 import { Btn, Chip, Dot, Icon, Note, Num, Pick, Pop, Refused, RunChip, StopChip } from '../common/parts.tsx';
 import { ReleaseBox, tells } from '../common/Release.tsx';
 import { whyNot } from '../common/why-not.ts';
-import { inDoubt, inOrder, isOver, rides, type Round, type Shop, type Stop } from '../common/rows.ts';
+import { inDoubt, inOrder, isOver, minutesLate, rides, type Round, type Shop, type Stop } from '../common/rows.ts';
 import { nameOf, type Say } from '../common/say.ts';
 import { lineOf, outside } from '../common/way.ts';
 import { dayAt } from '../common/time.ts';
@@ -193,6 +193,7 @@ export function RoundColumn({ t, say, shop, round, name, rounds, stops, fresh, b
                   {tight ? null : <Dot />}
                   <span className={overnight(stop, say.zone) ? 'dvo-wraps' : 'dvo-nw'} style={tight ? { display: 'block' } : {}}>{stop.from === null || stop.to === null ? t('shared.office.noWindow', 'no window') : <Num>{say.span(stop.from, stop.to)}</Num>}</span>
                 </span>
+                {minutesLate(stop) > 0 ? <Chip tone="warn" icon="clock">{t('shared.office.comesLate', 'About {count} min late', { count: minutesLate(stop) })}</Chip> : null}
                 {stop.changedAt !== null && !isOver(stop) && !inDoubt(stop) && !stop.recalled ? <Chip tone="info" icon="pencil">{t('shared.office.changed', 'Changed {time}', { time: say.time(stop.changedAt) })}</Chip> : null}
               </span>
               {isOver(stop) || inDoubt(stop) || stop.recalled || stop.state === 'on_way' ? (

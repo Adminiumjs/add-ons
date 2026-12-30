@@ -23,3 +23,19 @@ export function momentOf(value: unknown): number | null {
   const zone = (at(9) * 60 + at(10)) * (found[8] === '-' ? -1 : 1);
   return ((days(at(1), at(2), at(3)) * 24 + at(4)) * 60 + at(5) - zone) * 60_000 + at(6) * 1000 + Math.floor(Number(`0.${found[7] ?? '0'}`) * 1000 + 1e-6);
 }
+
+const two = (value: number): string => String(value).padStart(2, '0');
+/** A moment in milliseconds as a row writes it, by UTC; by hand for the same reason. */
+export function writtenOf(moment: number): string {
+  const second = Math.floor(moment / 1000);
+  const whole = Math.floor(second / 86_400);
+  const z = whole + 719_468;
+  const era = Math.floor(z / 146_097);
+  const inEra = z - era * 146_097;
+  const year = Math.floor((inEra - Math.floor(inEra / 1460) + Math.floor(inEra / 36_524) - Math.floor(inEra / 146_096)) / 365);
+  const inYear = inEra - (365 * year + Math.floor(year / 4) - Math.floor(year / 100));
+  const from = Math.floor((5 * inYear + 2) / 153);
+  const month = from + (from < 10 ? 3 : -9);
+  const inDay = second - whole * 86_400;
+  return `${String(year + era * 400 + (month <= 2 ? 1 : 0)).padStart(4, '0')}-${two(month)}-${two(inYear - Math.floor((153 * from + 2) / 5) + 1)}T${two(Math.floor(inDay / 3600))}:${two(Math.floor(inDay / 60) % 60)}:${two(inDay % 60)}.${String(moment - second * 1000).padStart(3, '0')}Z`;
+}

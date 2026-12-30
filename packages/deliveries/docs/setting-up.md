@@ -37,6 +37,10 @@ would be there in the time the customer was promised. If there is none, it waits
 the list like every other. Off, everything waits in the list and you put the rounds
 together yourself. What you have moved stays where you put it.
 
+**How late may it be there?** starts at 15 minutes. An order that will be there after the
+promised time says so on its round, with the minutes. "Never late" leaves such an order
+in the list. **How long does one stop take** starts at 8 minutes, the way to it included.
+
 Under it, **Names and addresses**: some apps empty an order's address after a while. The
 stop of such an order then loses its name, address and phone number as well, 30 days
 after it ended. You can pick another number of days there.

@@ -190,6 +190,9 @@ export interface Settings {
   takeLater: boolean;
   /** An order that asks for it goes on the next round by itself; null on a version that does not know it. */
   nextRound: boolean | null;
+  /** How many minutes late such a round may be there, and what each stop before it takes; null on a version that does not know them. */
+  nextGrace: number | null;
+  roundMinutes: number | null;
   /** How many days an order's name and address stay, where its app lets them go early; null on a version that does not know it. */
   detailsDays: number | null;
   /** The time zone somebody looked at and found right; empty until then. */
@@ -216,6 +219,8 @@ export const settingsIn = (row: DataRow): Settings => ({
   amount: row['amount_shown'] === undefined || yes(row['amount_shown']),
   takeLater: row['take_later'] === undefined || yes(row['take_later']),
   nextRound: row['next_round'] === undefined ? null : yes(row['next_round']),
+  nextGrace: row['next_grace'] === undefined ? null : Number(row['next_grace'] ?? 15),
+  roundMinutes: row['round_minutes'] === undefined ? null : Number(row['round_minutes'] ?? 8),
   detailsDays: row['details_days'] === undefined ? null : Number(row['details_days'] ?? 30),
   clockSaid: text(row['clock_said']),
   ownPhones: row['own_phone_note'] === null || row['own_phone_note'] === undefined ? null : yes(row['own_phone_note']),

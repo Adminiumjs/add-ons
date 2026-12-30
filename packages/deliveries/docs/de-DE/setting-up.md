@@ -39,6 +39,11 @@ und zur zugesagten Zeit da wäre. Gibt es keine, wartet sie in der Liste wie jed
 aus, wartet alles in der Liste, und Sie stellen die Touren selbst zusammen. Was Sie verschoben
 haben, bleibt, wo Sie es hingelegt haben.
 
+**Wie viel später darf sie da sein?** steht am Anfang auf 15 Minuten. Eine Bestellung, die nach
+der zugesagten Zeit ankommt, sagt das auf ihrer Tour, mit den Minuten. „Nie zu spät“ lässt so
+eine Bestellung in der Liste. **Wie lange dauert ein Stopp** steht am Anfang auf 8 Minuten, der
+Weg dorthin eingerechnet.
+
 Darunter **Namen und Adressen**: Manche Apps löschen die Adresse einer Bestellung nach einer
 Weile. Der Stopp so einer Bestellung verliert dann auch Name, Adresse und Telefonnummer, 30
 Tage nach seinem Ende. Dort können Sie eine andere Zahl wählen.

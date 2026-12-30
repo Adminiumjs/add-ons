@@ -62,7 +62,7 @@ describe.each(ENGINES)('the next round, on %s', (engine) => {
       if (now['state'] === 'ready') await office.set('runs', run['id'], { state: 'planning' });
       for (const stop of on) if (stop['state'] === 'planned') {
         await office.set('stops', stop['id'], { state: 'waiting' });
-        await office.set('stops', stop['id'], { run_id: null, position: null });
+        await office.set('stops', stop['id'], { run_id: null, position: null, comes_at: null });
       }
       await office.set('runs', run['id'], { state: 'dropped' });
     }
@@ -98,8 +98,8 @@ describe.each(ENGINES)('the next round, on %s', (engine) => {
 
   it('waits in the list where no round is there in time, of today, with a van that has room', async () => {
     // Too late, by what is before it as well; tomorrow's; one with no van.
-    await yard({}, { starts_at: iso(NOW + 50 * MINUTE) });
-    expect((await packed()).stop).toMatchObject({ state: 'waiting', run_id: null });
+    await yard({}, { starts_at: iso(NOW + 61 * MINUTE) });
+    expect((await packed()).stop).toMatchObject({ state: 'waiting', run_id: null, comes_at: null });
     await done();
     await yard({}, { day: '2027-03-05', starts_at: iso(NOW + DAY), ends_at: iso(NOW + DAY + HOUR) });
     expect((await packed()).stop).toMatchObject({ state: 'waiting', run_id: null });
@@ -108,6 +108,25 @@ describe.each(ENGINES)('the next round, on %s', (engine) => {
     const full = await yard({ max_stops: 1 });
     expect((await packed()).stop).toMatchObject({ run_id: full['id'] });
     expect((await packed()).stop).toMatchObject({ state: 'waiting', run_id: null });
+    await done();
+  });
+
+  it('a little late is let pass, as much as the shop says, and the stop says when it is there; off its round it says nothing', async () => {
+    const office = b.as(b.planner);
+    const run = await yard({}, { starts_at: iso(NOW + 50 * MINUTE) });
+    // Five minutes after the hour it was promised for, then thirteen with the stop before it, then too much.
+    const [five, thirteen] = [await packed(), await packed()];
+    expect([five, thirteen].map(({ stop }) => [String(stop['run_id']), Date.parse(String(stop['window_to'])), Date.parse(String(stop['comes_at']))])).toEqual([5, 13].map((late) => [String(run['id']), NOW + HOUR, NOW + HOUR + late * MINUTE]));
+    expect((await packed()).stop).toMatchObject({ state: 'waiting', run_id: null });
+    await office.set('settings', 1, { round_minutes: 4 });
+    const third = await packed();
+    expect(Date.parse(String(third.stop['comes_at']))).toBe(NOW + HOUR + 13 * MINUTE);
+    await done();
+    expect((await stopOf(five.made))['comes_at']).toBeNull();
+    await office.set('settings', 1, { next_grace: 0 });
+    await yard({}, { starts_at: iso(NOW + 46 * MINUTE) });
+    expect((await packed()).stop).toMatchObject({ state: 'waiting', run_id: null });
+    await office.set('settings', 1, { next_grace: 15, round_minutes: 8 });
     await done();
   });
 

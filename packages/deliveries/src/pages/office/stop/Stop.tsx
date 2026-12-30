@@ -9,10 +9,10 @@ import * as acts from '../common/acts.ts';
 import { AnswerBox } from '../common/AnswerBox.tsx';
 import { loadStop, type OneStop } from '../common/load.ts';
 import { Look } from '../common/look.tsx';
-import { Btn, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Num, Over, Refused, StopChip, Text, useSize, Waiting } from '../common/parts.tsx';
+import { Btn, Chip, Dot, Done, Empty, Icon, IconBtn, isTouch, Note, Num, Over, Refused, StopChip, Text, useSize, Waiting } from '../common/parts.tsx';
 import { PinBox } from '../common/PinBox.tsx';
 import type { Ports } from '../common/ports.ts';
-import { inDoubt, inOrder, isOver, lackOf, numbersOf, rides, takesBack, type Shop, type Stop } from '../common/rows.ts';
+import { inDoubt, inOrder, isOver, lackOf, minutesLate, numbersOf, rides, takesBack, type Shop, type Stop } from '../common/rows.ts';
 import { driverName, firstName, lackedWords, nameOf, partWords, useAmounts, useSay, type Say } from '../common/say.ts';
 import { addDays, dayAt, momentIn, timeAt } from '../common/time.ts';
 import { refusalOf } from '../common/ports.ts';
@@ -254,7 +254,10 @@ export function StopScreen({ t, id }: { t: AddOnTranslate; id: string }): ReactN
               <dl className="dvo-facts">
                 {row(
                   t('stop.window', 'Window'),
-                  joined(t, day === null ? t('stop.window.noDay', 'no day yet') : say.day(day), window ?? (day === null ? '' : t('shared.office.noWindow', 'no window'))),
+                  <>
+                    {joined(t, day === null ? t('stop.window.noDay', 'no day yet') : say.day(day), window ?? (day === null ? '' : t('shared.office.noWindow', 'no window')))}
+                    {minutesLate(stop) > 0 ? <> <Chip tone="warn" icon="clock">{t('shared.office.comesLate', 'About {count} min late', { count: minutesLate(stop) })}</Chip></> : null}
+                  </>,
                   ended ? null : edit(t('stop.change', 'Change'), 'window'),
                 )}
                 {row(

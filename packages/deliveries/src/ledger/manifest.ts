@@ -157,7 +157,7 @@ export const ledgers: Doc[] = [
     id: 'yard',
     receipts: 'stop_receipts',
     refusal: 'value',
-    writes: { stops: { update: { by: ['id'], set: ['run_id', 'position', 'state', 'released_at', 'window_from', 'window_to', 'details_early'] } } },
+    writes: { stops: { update: { by: ['id'], set: ['run_id', 'position', 'state', 'released_at', 'window_from', 'window_to', 'comes_at', 'details_early'] } } },
     actions: {
       /**
        * The order's new stop goes on the next round of today that has room and is there in time (`next.ts`). Said in the

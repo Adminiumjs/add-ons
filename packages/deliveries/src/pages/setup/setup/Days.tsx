@@ -13,6 +13,10 @@ import { Week } from './Week.tsx';
 
 /** A week, two, a month, a quarter. */
 const DETAILS_DAYS = [7, 14, 30, 90];
+/** Minutes a round may be there late, and minutes a stop takes. */
+const GRACES = [0, 10, 15, 30];
+const STOP_MINUTES = [5, 8, 12, 15];
+const among = (choices: readonly number[], now: number): number[] => [...new Set([...choices, now])].sort((a, b) => a - b);
 
 export function Days(props: BodyProps & { law: Law }): ReactNode {
   const { t, say, now, ports, data, law, busy, trouble, clear, run, save, go, sayIt } = props;
@@ -127,6 +131,31 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
             checked={data.settings.nextRound}
             onSwitch={(on) => void save({ next_round: on }).then(saved)}
           />
+          {!data.settings.nextRound || data.settings.nextGrace === null ? null : (
+            <>
+              <p style={{ margin: '14px 0 6px', fontWeight: 600 }}>{t('setup.nextRound.grace', 'How late may it be there?')}</p>
+              <Cards
+                label={t('setup.nextRound.grace', 'How late may it be there?')}
+                name="grace"
+                value={String(data.settings.nextGrace)}
+                options={among(GRACES, data.settings.nextGrace).map((minutes) => ({ value: String(minutes), title: minutes === 0 ? t('setup.nextRound.never', 'Never late') : t('setup.nextRound.minutes', '{n, plural, one {# minute} other {# minutes}}', { n: minutes }) }))}
+                onPick={(value) => void save({ next_grace: Number(value) }).then(saved)}
+              />
+              <p className="dvv-mut">{t('setup.nextRound.grace.why', 'An order that will be there after the promised time says so on its round, with the minutes.')}</p>
+            </>
+          )}
+          {!data.settings.nextRound || data.settings.roundMinutes === null ? null : (
+            <>
+              <p style={{ margin: '14px 0 6px', fontWeight: 600 }}>{t('setup.nextRound.stop', 'How long does one stop take, with the way to it?')}</p>
+              <Cards
+                label={t('setup.nextRound.stop', 'How long does one stop take, with the way to it?')}
+                name="stop-minutes"
+                value={String(data.settings.roundMinutes)}
+                options={among(STOP_MINUTES, data.settings.roundMinutes).map((minutes) => ({ value: String(minutes), title: t('setup.nextRound.minutes', '{n, plural, one {# minute} other {# minutes}}', { n: minutes }) }))}
+                onPick={(value) => void save({ round_minutes: Number(value) }).then(saved)}
+              />
+            </>
+          )}
         </div>
       )}
       {data.settings.detailsDays === null ? null : (
@@ -136,7 +165,7 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
             label={t('setup.details.how', 'How long do they stay after the delivery?')}
             name="details"
             value={String(data.settings.detailsDays)}
-            options={[...new Set([...DETAILS_DAYS, data.settings.detailsDays])].sort((a, b) => a - b).map((days) => ({ value: String(days), title: t('setup.details.days', '{n, plural, one {# day} other {# days}}', { n: days }) }))}
+            options={among(DETAILS_DAYS, data.settings.detailsDays).map((days) => ({ value: String(days), title: t('setup.details.days', '{n, plural, one {# day} other {# days}}', { n: days }) }))}
             onPick={(value) => void save({ details_days: Number(value) }).then(saved)}
           />
           <p className="dvv-mut">{t('setup.details.why', 'Only of orders whose app lets an address go early, as a kitchen does. What was delivered, and when, stays. Every other stop is kept for 400 days, as before.')}</p>

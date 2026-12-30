@@ -160,6 +160,8 @@ export const stops: Doc = {
     // On a round.
     fk('run_id', 'Round', 'runs', { nullable: true, rules: { requiredWhen: { column: 'state', in: ['planned', 'on_way'] }, changes: [{ while: { column: 'held', in: [0] } }] } }),
     int('position', 'Place in the round', empty),
+    // When the van should be there, as worked out while an order put itself on the next round; the office reads from it how late that is. Gone with the round.
+    moment('comes_at', 'Expected there', empty),
     // Its round went on or ended without it: one that was missed there and has another day since, or one nobody answered for. Counted there still.
     fk('left_run_id', 'Round that brought it back', 'runs', empty),
     // Said afterwards to have been handed over there, it is no miss of that round.

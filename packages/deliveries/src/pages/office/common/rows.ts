@@ -69,6 +69,8 @@ export interface Stop {
   /** The round that went on or ended without it. */
   leftRunId: string | null;
   position: number | null;
+  /** When the van should be there, worked out as its order went on the next round by itself. */
+  comesAt: number | null;
   runState: RunState | null;
   runDay: string | null;
   releasedAt: number | null;
@@ -134,6 +136,7 @@ export const stopIn = (row: DataRow): Stop => ({
   runId: idOf(row['run_id']),
   leftRunId: idOf(row['left_run_id']),
   position: some(row['position']),
+  comesAt: momentOf(row['comes_at']),
   runState: idOf(row['run_state']) as RunState | null,
   runDay: dayOf(row['run_day']),
   releasedAt: momentOf(row['released_at']),
@@ -157,6 +160,10 @@ export const stopIn = (row: DataRow): Stop => ({
   placedBy: text(row['placed_name']),
   placedAt: momentOf(row['placed_at']),
 });
+
+/** How many minutes after its window an order that went on the next round by itself will be there; 0 where it is in time, over, or was put there by hand. */
+export const minutesLate = (stop: Stop): number =>
+  stop.comesAt === null || stop.to === null || stop.runId === null || !['planned', 'on_way'].includes(stop.state) ? 0 : Math.max(0, Math.ceil((stop.comesAt - stop.to) / 60_000));
 
 export interface Round {
   id: string;

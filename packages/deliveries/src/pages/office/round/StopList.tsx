@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, typ
 import type { AddOnTranslate } from '../../shared/host.ts';
 import { addressed, listed } from '../../shared/marks.ts';
 import { Chip, Icon, IconBtn, isTouch, Num, PickRow, Pop, StopChip } from '../common/parts.tsx';
-import type { Item, Round, Stop } from '../common/rows.ts';
+import { type Item, minutesLate, type Round, type Stop } from '../common/rows.ts';
 import { nameOf, type Say } from '../common/say.ts';
 import type { Line } from '../common/way.ts';
 import { stopPath } from '../common/where.ts';
@@ -186,6 +186,7 @@ export function StopList({ t, say, round, line, gone, items, busy, narrow, goods
               {t('round.windowEnds', 'The window ends at {time}', { time: say.time(stop.to!) })}
             </span>
           ) : null}
+          {!over && !late && minutesLate(stop) > 0 ? <Chip tone="warn" icon="clock">{t('shared.office.comesLate', 'About {count} min late', { count: minutesLate(stop) })}</Chip> : null}
           {!over && stop.place?.by === 'town' ? <Chip tone="warn" icon="map-pin">{t('shared.office.townOnly', 'Town only')}</Chip> : null}
           {!over && stop.changedAt !== null && !stop.recalled ? <Chip tone="info" icon="pencil">{t('shared.office.changed', 'Changed {time}', { time: say.time(stop.changedAt) })}</Chip> : null}
         </span>

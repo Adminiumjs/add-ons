@@ -387,6 +387,48 @@
             }
           },
           {
+            "ref": "next_grace",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes the next round may be there late",
+              "de-DE": "Minuten, die die nächste Tour später da sein darf",
+              "fr-FR": "Minutes de retard permises à la prochaine tournée",
+              "da-DK": "Minutter den næste rute må komme for sent",
+              "cs-CZ": "O kolik minut smí další trasa dorazit později",
+              "ar-EG": "كم دقيقة يمكن أن تتأخر الجولة التالية",
+              "zh-CN": "下一个车次最多可晚到的分钟数",
+              "zh-TW": "下一個車次最多可晚到的分鐘數"
+            },
+            "default": 15,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 120
+              }
+            }
+          },
+          {
+            "ref": "round_minutes",
+            "type": "int",
+            "label": {
+              "en-US": "Minutes each stop of a round takes",
+              "de-DE": "Minuten je Stopp einer Tour",
+              "fr-FR": "Minutes par arrêt d’une tournée",
+              "da-DK": "Minutter pr. stop på en rute",
+              "cs-CZ": "Minuty na jednu zastávku trasy",
+              "ar-EG": "الدقائق التي تستغرقها كل محطة في الجولة",
+              "zh-CN": "车次中每个停靠点所需的分钟数",
+              "zh-TW": "車次中每個停靠點所需的分鐘數"
+            },
+            "default": 8,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 60
+              }
+            }
+          },
+          {
             "ref": "details_days",
             "type": "int",
             "label": {
@@ -4120,6 +4162,21 @@
               "ar-EG": "الموضع في الجولة",
               "zh-CN": "车次中的顺序",
               "zh-TW": "車次中的順序"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "comes_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Expected there",
+              "de-DE": "Voraussichtlich da",
+              "fr-FR": "Arrivée prévue",
+              "da-DK": "Forventet fremme",
+              "cs-CZ": "Očekávaný příjezd",
+              "ar-EG": "الوصول المتوقع",
+              "zh-CN": "预计到达",
+              "zh-TW": "預計到達"
             },
             "nullable": true
           },
@@ -11684,6 +11741,7 @@
             "needs_look",
             "run_id",
             "position",
+            "comes_at",
             "released_at",
             "loaded_at",
             "left_news_at",
@@ -11730,6 +11788,7 @@
             "needs_look",
             "run_id",
             "position",
+            "comes_at",
             "released_at",
             "loaded_at",
             "left_news_at",
@@ -18484,6 +18543,7 @@
                 "released_at",
                 "window_from",
                 "window_to",
+                "comes_at",
                 "details_early"
               ]
             }

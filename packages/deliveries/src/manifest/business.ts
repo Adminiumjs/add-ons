@@ -25,6 +25,9 @@ export const settings: Doc = {
     bool('amount_shown', 'Show drivers the open amount', true),
     // Only for an app's order that asks for it. Off: it waits in the list, and the office puts it on.
     bool('next_round', 'Put an order that asks for it on the next round', true),
+    // How much later than promised such a round may be there, its stop saying so; 0: never. And what each stop before it takes, the way included.
+    int('next_grace', 'Minutes the next round may be there late', { default: 15, rules: { validation: { min: 0, max: 120 } } }),
+    int('round_minutes', 'Minutes each stop of a round takes', { default: 8, rules: { validation: { min: 1, max: 60 } } }),
     // Only for an app's order that asks for it, too: see `automations.ts`.
     int('details_days', 'Days an order’s name and address stay after its delivery', { default: 30, rules: { validation: { min: 1, max: 365 } } }),
     bool('take_later', 'Let orders through when a delivery cannot be made at once', true),
