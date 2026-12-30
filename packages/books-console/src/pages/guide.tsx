@@ -49,6 +49,7 @@ export function Guide({ service, state, me, guide }: View & { guide: BooksGuide 
   return (
     <Page title={t('accounting')} sub={title} back={back} width={760}>
       {guide.walked === null ? <Alert tone="info" title={t('notWalked', { s: service.name })} body={t('notWalkedText')} /> : null}
+      {guide.untried === undefined ? null : <Alert tone="info" title={t(guide.untried.title)} body={t(guide.untried.text)} />}
       {redirectUri === null ? <Alert tone="warn" title={t('noAddress')} body={t('noAddressText')} /> : null}
       {service.before === undefined ? null : <Alert tone="info" title={t(service.before.title)} body={t(service.before.text)} />}
       <ol style={{ display: 'grid', gap: 10 }}>

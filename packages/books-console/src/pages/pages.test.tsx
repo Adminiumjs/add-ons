@@ -358,10 +358,15 @@ describe('tax that is not on a sale', () => {
     expect(text()).not.toContain('No sales tax');
   });
 
-  const stuck = async (more: Partial<Entry>, sold: readonly (readonly [taxCode: string, tax: number])[] = [], state: Entry['state'] = 'needs-you'): Promise<Partial<Doors>> => {
+  const stuck = async (more: Partial<Entry>, sold: readonly (readonly [taxCode: string, tax: number])[] = [], state: Entry['state'] = 'needs-you', account = '8400'): Promise<Partial<Doors>> => {
     const view = await sampleBooks().entry('refused');
-    return { entry: async () => ({ ...view, entry: { ...view.entry, state, say: 'The server’s own sentence.', ...more }, now: state === 'unsure' ? null : view.now, sides: { ...view.sides!, lines: sold.map(([taxCode, one], at) => ({ line: `invoices:sales.${String(at)}`, account: '8400', taxCode, net: 10_000, tax: one })) } }) };
+    return { entry: async () => ({ ...view, entry: { ...view.entry, state, say: 'The server’s own sentence.', ...more }, now: state === 'unsure' ? null : view.now, sides: { ...view.sides!, lines: sold.map(([taxCode, one], at) => ({ line: `invoices:sales.${String(at)}`, account, taxCode, net: 10_000, tax: one })) } }) };
   };
+  it('the guide says what was not tried there', async () => {
+    const sample = sampleBooks({ at: 'new' });
+    show('start', ['guide'], [], [NONE], { ...sample });
+    await waitFor(() => expect(text()).toContain('If QuickBooks comes to another tax than your document, sending stops after that document and you are told.'));
+  });
   it('an entry that waits for it says why, and leads to the choice', async () => {
     show('documents', ['entry', 'refused'], [], [NONE, CITY], await stuck({ code: 'not-matched', part: 'tax', ref: '7' }, [['7', 888], ['7', 0]]));
     await screen.findByText('INV-0141 has sales without tax, and under Matching they were given “New York City”, which is a tax. Choose another tax code for them there, and INV-0141 can go.');
@@ -370,10 +375,15 @@ describe('tax that is not on a sale', () => {
     press('Choose accounts');
     expect(world.went).toEqual(['/add-ons/accounting-quickbooks/accounting-quickbooks-matching']);
   });
-  it.each([['once they have another', [['7', 888], ['NON', 0]]], ['where it is another code', [['5', 0]]]] as const)('it says so no longer %s', async (_name, sold) => {
-    show('documents', ['entry', 'refused'], [], [NONE, CITY], await stuck({ code: 'not-matched', part: 'tax', ref: _name.includes('another code') ? '5' : '7' }, sold));
+  it.each([['once they have another', '7', [['7', 888], ['NON', 0]]], ['where the code is no such one', '5', [['5', 0]]], ['once nothing goes to a code that is gone', 'No tax', [['NON', 0]]]] as const)('it says so no longer %s', async (_name, ref, sold) => {
+    show('documents', ['entry', 'refused'], [], [NONE, CITY, { id: '5', name: 'Tucson', rateBp: 910, active: true }], await stuck({ code: 'not-matched', part: 'tax', ref }, sold));
     await screen.findByText('The server’s own sentence.');
     expect(text()).toContain('It is right now. You can send it.');
+  });
+  it.each([['tax', 'No tax', [NONE, CITY]], ['tax', 'NON', [{ ...NONE, active: false }]], ['account', '8401', [NONE]]] as const)('an entry whose %s %s is not there any more leads to the choice, too', async (part, ref, codes) => {
+    show('documents', ['entry', 'refused'], [], codes, await stuck({ code: 'not-matched', part, ref }, [[part === 'tax' ? ref : 'NON', 0]], 'needs-you', part === 'account' ? ref : '8400'));
+    await screen.findByRole('button', { name: 'Choose accounts' });
+    expect([text().includes('The server’s own sentence.'), text().includes('It is right now'), screen.queryByRole('button', { name: 'Send' })]).toEqual([true, false, null]);
   });
   it('an entry whose customer was not taken says so', async () => {
     show('documents', ['entry', 'refused'], [], [NONE], await stuck({ code: 'not-matched', part: 'party' }));
@@ -569,6 +579,18 @@ describe('documents', () => {
     open('documents', ['entry', 'sent-3'], { newer: true });
     await screen.findByText('One sale of this day has payments that were never entered');
     expect(text()).toContain('€59.50');
+  });
+  it('a refund whose parts do not come to what it handed out is told in the server’s words, and leads to it', async () => {
+    open('documents', ['entry', 'sent-3'], { newer: true });
+    await screen.findByText('One refund doesn’t come to what it says came back');
+    expect(text()).toContain('1058: the refund handed out €3.00 more than it says came back.');
+    press('Open 1058');
+    expect(world.went.at(-1)).toContain('1058');
+    cleanup();
+    // An older server does not say it.
+    open('documents', ['entry', 'sent-3']);
+    await screen.findByText('In your books');
+    expect(text()).not.toContain('came back');
   });
   it('a test payment can be a real sale', async () => {
     const sample = open('documents', ['compare']);

@@ -30,6 +30,8 @@ export interface BooksGuide {
   paste: WordKey;
   /** What the service asks while somebody signs in. */
   choose?: WordKey;
+  /** What was not tried there yet. */
+  untried?: { title: WordKey; text: WordKey };
   /** What may go wrong there, and what to do then: this page is not told of it. */
   troubles?: readonly (readonly [what: WordKey, then: WordKey])[];
   /**
@@ -141,6 +143,7 @@ export const QUICKBOOKS_GUIDE: BooksGuide = {
   ],
   paste: 'quickbooksPaste',
   choose: 'quickbooksChoose',
+  untried: { title: 'quickbooksOwnTax', text: 'quickbooksOwnTaxText' },
   troubles: [
     ['quickbooksErrorPage', 'quickbooksErrorPageText'],
     ['quickbooksNotListed', 'quickbooksNotListedText'],

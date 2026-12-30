@@ -203,6 +203,8 @@ export interface EntryView {
   collective?: true;
   /** Sales of this day of which not all money was ever entered, and how much of each is in no entry. Missing: this server does not say. */
   unentered?: readonly (RowRef & { label: string; currency: string; decimals: number; total: number })[];
+  /** Refunds in it that handed out another sum than they say came back, and were booked all the same: `say` tells how. Missing: this server does not say. */
+  refundsOff?: readonly (RowRef & { label: string; currency: string; decimals: number; total: number; say: string })[];
   /** It is what changed of a day that was left out. Null: it is not. Missing: this server does not say. */
   changed?: ChangedDay | null;
 }
