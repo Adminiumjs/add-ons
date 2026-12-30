@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { BooksState, Company, Entry, EntryView, RightNow } from './doors.ts';
 import { sampleBooks } from './sample/books.ts';
-import { accountOf, codesFor, headlineOf, isMatched, lastDay, lineName, markOf, monthsSince, nextMonth, ownerOf, pagesOf, recordPath, rowsIn, shiftDays, sidesOf, spanOf, wishesOf } from './model.ts';
+import { accountOf, codeGone, codesFor, headlineOf, isMatched, lastDay, lineName, markOf, monthsSince, nextMonth, ownerOf, pagesOf, recordPath, rowsIn, shiftDays, sidesOf, spanOf, wishesOf } from './model.ts';
 
 const NONE = { waiting: 0, 'needs-you': 0, 'on-its-way': 0, sent: 0, changed: 0, 'left-out': 0 };
 const on = { rule: 'invoices', words: { key: 'invoices', app: null }, gear: 'self', sinceDay: null, waits: [], open: [] } as const;
@@ -72,6 +72,12 @@ describe('lines, figures and records', () => {
   ])('reads %s', (line, is) => expect(lineName(line)).toEqual(is));
   it('a taxed line needs its code as well', () => expect([isMatched({ account: 'a', taxed: true, taxCode: null }), isMatched({ account: 'a', taxed: false, taxCode: null })]).toEqual([false, true]));
   it('offers the codes of the line’s own rate', () => expect(codesFor({ rateBp: 700 }, { taxCodes: [{ id: 'a', name: '', rateBp: 700, active: true }, { id: 'b', name: '', rateBp: 1900, active: true }] }).map((one) => one.id)).toEqual(['a']));
+  it('a code whose rate is not known is offered for no sale without tax, nor for a line whose code has to say the rate', () => {
+    const lists = { taxCodes: [{ id: 'city', name: '', rateBp: null, active: true }, { id: 'none', name: '', rateBp: 0, active: true }] };
+    expect([888, 0, null].map((rateBp) => codesFor({ rateBp }, lists).map((one) => one.id))).toEqual([['city'], ['none'], ['none']]);
+    const line = (rateBp: number | null, taxCode: string | null, taxed = true) => codeGone({ rateBp, taxCode, taxed }, lists);
+    expect([line(0, 'city'), line(0, 'put away there'), line(888, 'city'), line(0, 'none'), line(0, null), line(null, null, false)]).toEqual([true, true, false, false, false, false]);
+  });
   it('keeps what was sold apart from how it was paid, and shows no rate as an amount', () => expect(sidesOf({ 'till:sales': [1, 2], 'm.cash': 3, 'r.1900': 19000 })).toEqual({ sales: [{ line: 'till:sales', net: 1, tax: 2 }], money: [{ line: 'm.cash', amount: 3 }] }));
   const row = { connectionId: 'c', tableName: 'main.orders', rowKey: 'a/b' };
   it('leads to a record only where there is a page of it', () => expect([recordPath([{ connectionId: 'c', table: 'main.orders', slug: 'orders' }], row), recordPath([], row)]).toEqual(['/p/orders/r/a%2Fb', null]));

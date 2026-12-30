@@ -84,6 +84,8 @@ export interface BooksService {
   holding?: WordKey;
   /** What to look at in the service before anything is sent: said above the guide, and by the switches until one is on. */
   before?: { title: WordKey; text: WordKey };
+  /** Tax codes the add-on offers of its own, by their id: named in the reader's language. */
+  ownCodes?: Readonly<Record<string, WordKey>>;
   file?: FileBooks;
 }
 

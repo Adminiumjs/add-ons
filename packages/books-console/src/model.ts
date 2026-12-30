@@ -78,8 +78,14 @@ const FITS: Readonly<Record<string, readonly string[]>> = { sales: ['sales', 'in
 /** Whether an account is of the kind a line of this group goes to. One of another kind is offered all the same, and says so. */
 export const fits = (group: string, use: string): boolean => FITS[group]?.includes(use) ?? true;
 
-/** The tax codes a line may have: of its own rate, where it is one rate's. */
-export const codesFor = (line: Pick<BooksLine, 'rateBp'>, lists: Pick<BooksLists, 'taxCodes'>): BooksLists['taxCodes'] => lists.taxCodes.filter((one) => (line.rateBp === null ? one.rateBp !== null : one.rateBp === null || one.rateBp === line.rateBp));
+/**
+ * The tax codes a line may have: of its own rate, where it is one rate's. A
+ * code whose rate is not known (New York's 8.875 % is finer than is compared
+ * here) is somebody's tax, so it is none for what is sold without any.
+ */
+export const codesFor = (line: Pick<BooksLine, 'rateBp'>, lists: Pick<BooksLists, 'taxCodes'>): BooksLists['taxCodes'] => lists.taxCodes.filter((one) => (line.rateBp === null ? one.rateBp !== null : one.rateBp === null ? line.rateBp !== 0 : one.rateBp === line.rateBp));
+/** A code that was chosen and is offered no longer: put away there, or never right for this line. It has to be chosen anew. */
+export const codeGone = (line: Pick<BooksLine, 'rateBp' | 'taxed' | 'taxCode'>, lists: Pick<BooksLists, 'taxCodes'>): boolean => line.taxed && line.taxCode !== null && !codesFor(line, lists).some((one) => one.id === line.taxCode);
 
 /** What a line is, from its name: `seller:sales.1900` is sales at 19 %, `online:stripe` is online payments through Stripe. */
 export function lineName(line: string): { key: string; rateBp: number | null; by: string | null } {

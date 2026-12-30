@@ -6,10 +6,12 @@ import { useDoors, type Company, type EntryView } from '../doors.ts';
 import type { BooksService } from '../service.ts';
 import { Card, Money, Mono } from './parts.tsx';
 import { useTalk } from './talk.tsx';
+import { codeName } from './words-of.tsx';
 
 /** `even`: both sides come to the total of the entry. Where that did not hold, no sum stands under how it was paid. */
 export function Sides({ view, company, service, even = true }: { view: Pick<EntryView, 'entry' | 'sides'>; company: Company; service: BooksService; even?: boolean }): ReactNode {
-  const { t, tag, line: nameOf } = useTalk();
+  const talk = useTalk();
+  const { t, tag, line: nameOf } = talk;
   const doors = useDoors();
   // Who may only read is not told the company's accounts: the account's own id then stands there.
   const lists = useAsk(company.open ? `lists ${company.id}` : null, () => doors.lists(company.id));
@@ -21,7 +23,7 @@ export function Sides({ view, company, service, even = true }: { view: Pick<Entr
     const found = lists.data?.accounts.find((one) => one.id === id);
     return found === undefined ? <Mono>{id}</Mono> : <>{found.code === null ? null : <><Mono>{found.code}</Mono> </>}{found.name}</>;
   };
-  const code = (id: string): string => service.file?.taxName(id, tag) ?? lists.data?.taxCodes.find((one) => one.id === id)?.name ?? id;
+  const code = (id: string): string => codeName(service, id, lists.data?.taxCodes, talk);
   const { currency } = entry;
   const { decimals } = sides;
   const row = (key: string, what: ReactNode, minor: number, to: ReactNode, tax: ReactNode): ReactNode => (
