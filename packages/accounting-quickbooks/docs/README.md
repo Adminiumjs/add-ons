@@ -106,6 +106,9 @@ Ask your accountant to look at the matching once.
   keep, and make them inactive. QuickBooks does not delete a customer. If you change the
   name there, their invoices show the new one, but keep the address they were made with.
   The law may want you to keep invoices as they were: ask before you change a name.
+- **Sales tax that QuickBooks works out by itself**, in the United States, was not tried with
+  this yet. Companies made there after November 2017 have it. If QuickBooks comes to another
+  tax than the one on your document, sending stops after that document and you are told.
 - **In the United States** one document can have one sales tax only; lines without tax may
   stand beside it. An invoice with two different ones stays here and says so.
 - **Tax on gift cards when they are sold** needs a rate in whole hundredths of a percent. With

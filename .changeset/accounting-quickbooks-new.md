@@ -12,6 +12,7 @@ Good to know:
 - **Another currency** goes at the rate QuickBooks has for that day, if *Multicurrency* is on. Without a rate the document waits.
 - **Sales without tax** have a choice of their own: "No sales tax" in the United States, "No tax" for a company that has none set up in QuickBooks.
 - **In the United States** one document can have one sales tax only; lines without tax may stand beside it. An invoice with two different ones waits and says so.
+- **Not tried yet:** the sales tax that QuickBooks works out by itself in the United States. Companies made there after November 2017 have it. If it comes to another tax than your document, sending stops after that document and you are told.
 - **A customer you remove in Adminium** stays in QuickBooks with their name and address. The guide says what you can do there.
 - **The daily takings of the apps** follow with their updates.
 

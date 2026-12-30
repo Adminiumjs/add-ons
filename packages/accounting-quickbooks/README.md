@@ -5,7 +5,9 @@ invoices, their payments, credit notes and money given back. Each once. Nothing 
 until you turn it on.
 
 It was proven at QuickBooks itself, with a British and an American practice company and
-made-up sales.
+made-up sales. The sales tax that QuickBooks works out by itself in the United States was not
+tried: companies made there after November 2017 have it. If it comes to another tax than the
+document, sending stops after that document and the owner is told.
 
 The guide: [English](docs/README.md)
 
