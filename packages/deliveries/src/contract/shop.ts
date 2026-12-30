@@ -56,6 +56,8 @@ export function shopBundle(version = '1.0.0', who?: People): Bundle {
           postings: [
             { id: 'van', needs: 'own-van', into: { addOn: 'deliveries', ledger: 'stops', action: 'stop' }, only: { column: 'by_van', eq: true }, post: { on: at }, reverse: { on: back }, map: { reference: 'number', language: 'language', currency: { value: 'EUR' } }, receipt: 'van_receipt', hears: { delivery_state: 'state', delivery_stage: 'stage', delivered_at: 'ended_at', delivery_note: 'outcome', window_from: 'window_from', window_to: 'window_to', delivery_day: 'run_day', again_on: 'again_on' } },
             { id: 'van-address', needs: 'own-van', into: { addOn: 'deliveries', ledger: 'stops', action: 'address' }, only: { column: 'by_van', eq: true }, post: { on: at }, reverse: { on: back }, onChange: 'repost', map: { name: 'ship_name', line1: 'address_line1', postcode: 'zip', town: 'city', country: 'ship_country', phone: 'phone', email: 'email', note: 'note', amount_open: 'open' } },
+            // Fires on its own column, in the save that packs the order: one that does not ask never reaches it, and neither does an older Deliveries.
+            { id: 'van-next', needs: 'own-van', into: { addOn: 'deliveries', ledger: 'yard', action: 'next' }, post: { on: { column: 'next_round', in: [true] } }, reverse: { on: back }, map: { day: 'ship_on', by: 'promised_at', minutes: 'way_minutes', forget: { value: true } } },
           ],
           states: { column: 'status', initial: 'paid', moves: { paid: ['packed', 'cancelled'], packed: ['paid', 'shipped', 'cancelled'], shipped: ['done'] }, lock: { when: ['shipped', 'done'], except: ['address_line1', ...heard] } },
           columns: [
@@ -64,6 +66,10 @@ export function shopBundle(version = '1.0.0', who?: People): Bundle {
             { ref: 'status', type: 'enum', enum: ['paid', 'packed', 'shipped', 'done', 'cancelled'], default: 'paid' },
             text('number', 40),
             { ref: 'by_van', type: 'bool', default: true },
+            { ref: 'next_round', type: 'bool', default: false },
+            { ref: 'ship_on', type: 'date', ...nullable },
+            { ref: 'promised_at', type: 'timestamptz', ...nullable },
+            { ref: 'way_minutes', type: 'int', ...nullable },
             text('ship_name', 300, { rules: { personal: true } }),
             text('address_line1', 300, { rules: { personal: true } }),
             text('zip', 20),

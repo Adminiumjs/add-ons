@@ -11,6 +11,7 @@
 import { ledgers, stopReceipts } from '../ledger/manifest.ts';
 import { emailTemplates, messages, outbox } from '../messages/table.ts';
 import { statusPages } from '../status/page.ts';
+import { automations } from './automations.ts';
 import type { Doc } from './build.ts';
 import { areas, closedDays, depots, drivers, failReasons, settings, vehicleFaults, vehicles, windows } from './business.ts';
 import { addresses, handovers, lateActs, proofs, removals, tries } from './doorstep.ts';
@@ -44,6 +45,7 @@ export function manifest(version: string): Doc {
     outbox,
     emailTemplates,
     statusPages,
+    automations,
     addOn: {
       attaches: [{ app: '*' }],
       connect: { kind: 'none' },

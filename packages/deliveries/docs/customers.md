@@ -86,6 +86,7 @@ Removing a customer in the shop does not clear it; the button at the stop does.
 |---|---|
 | Photos, signatures, mails | 90 days |
 | A stop, with name, address and who took it | 400 days |
+| Name, address and who took it, of an order whose app lets an address go early | 30 days after it ended, or as you set it under **Days and areas** |
 | A stop that was never delivered | it is called off after 60 days, then as above |
 | The address book: pin and note, no name | 2 years without a delivery |
 | A fault of a van, with who reported it | 400 days after it was fixed |

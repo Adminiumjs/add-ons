@@ -43,6 +43,16 @@ const ended = (inputs: PostingLine['inputs'], reads: PostingInput['reads']): Pos
 
 const HAND: Row = { id: 5, by_id: 'ali', by_office: false, said_at: '2027-03-04T09:10:00.000Z', received_at: '2027-03-04T09:10:02.000Z' };
 const doubted = (of: Row | null, act: Row = {}, handovers: Row[] = [HAND]): PostingInput => base('rounds', 'doubt', { source: { table: 'deliveries:late_acts', row: '9' }, lines: [line({ stop: 11 })], reads: { act: [{ id: 9, stop_ref: 11, why: 'mistake', by_id: 'ali', said_at: '2027-03-04T09:19:00.000Z', received_at: NOW, ...act }], stop: of === null ? [] : [of], handovers: of === null ? [] : handovers } });
+/** An order that asks for the next round: ready at 10:20 in Berlin, promised for 11:00, a quarter of an hour away. */
+const ASKS = { day: '2027-03-04', by: '2027-03-04T10:00:00.000Z', minutes: 15 };
+const yard = (more: Row = {}): Row => run('planning', { day: '2027-03-04', starts_at: '2027-03-04T09:30:00.000Z', ends_at: '2027-03-04T12:00:00.000Z', vehicle_id: 5, ...more });
+const its = (more: Row = {}): Row => stop({ id: 30, turn: 1, ...more });
+const other = (id: number, more: Row = {}): Row => stop({ id, source_row: String(id), state: 'planned', run_id: 3, position: id - 40, ...more });
+const VAN: Row = { id: 5, active: true, has_bar: 0, max_stops: null };
+const asks = (runs: Row[], riding: Row[] = [], more: { inputs?: PostingLine['inputs']; stops?: Row[]; vans?: Row[]; set?: Row } = {}): PostingInput =>
+  base('yard', 'next', { lines: [line({ ...ASKS, ...more.inputs })], reads: { set: [{ id: 1, next_round: true, ...more.set }], stops: more.stops ?? [its()], runs, vans: more.vans ?? [VAN], riding } });
+const put = (more: Row = {}): Case['expect'] => ({ rows: [changed({ run_id: 3, position: 1, state: 'planned', window_from: '2027-03-04T09:30:00.000Z', window_to: ASKS.by, ...more }, 'stops', 30)] });
+const WAITS: Case['expect'] = { rows: [] };
 const LINKED = changed({ stop_id: 11 }, 'late_acts', 9);
 const IN_DOUBT = changed({ state: 'in_doubt', ended_at: null, outcome: null, ended_how: null, left_note: null });
 
@@ -162,4 +172,28 @@ export const CASES: readonly Case[] = [
   },
   { name: 'not delivered: the reason, by its short name', input: ended({ reason: 2 }, { attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], handover: [{ id: 5, said_at: '2027-01-01T00:00:00.000Z', ahead: 0 }], reason: [{ id: 2, code: 'no_access', name: 'Could not get in' }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'no_access', ended_how: 'no_access' })] } },
   { name: 'not delivered: a reason the shop wrote itself', input: ended({ reason: 9 }, { attempt: [{ id: 5, said_at: '2027-03-04T09:12:00.000Z', ahead: 0 }], reason: [{ id: 9, code: null, name: 'Dog in the yard' }] }), expect: { rows: [changed({ ended_at: '2027-03-04T09:12:00.000Z', outcome: 'Dog in the yard', ended_how: 'other' })] } },
+
+  { name: 'an order that asks for the next round goes on it, with the time it was promised', input: asks([yard()]), expect: put() },
+  { name: 'on a round let out already its customer hears it at once', input: asks([yard({ state: 'ready' })]), expect: put({ released_at: NOW }) },
+  { name: 'a round that should have left goes now', input: asks([yard({ starts_at: '2027-03-04T09:00:00.000Z' })]), expect: put({ window_from: NOW }) },
+  { name: 'it is the last on the round: nobody else is reached later', input: asks([yard()], [other(41), other(44)], { inputs: { minutes: 10 } }), expect: put({ position: 5 }) },
+  { name: 'the round that leaves first is the next one', input: asks([yard({ id: 4, starts_at: '2027-03-04T09:40:00.000Z' }), yard()]), expect: put() },
+  { name: 'a round that would come too late is not taken: it waits in the list', input: asks([yard({ starts_at: '2027-03-04T09:50:00.000Z' })]), expect: WAITS },
+  { name: 'each stop before it takes its time as well', input: asks([yard()], [other(41), other(42)]), expect: WAITS },
+  { name: 'with no time promised only the round itself has to be back', input: asks([yard({ starts_at: '2027-03-04T11:00:00.000Z' })], [], { inputs: { by: null } }), expect: { rows: [changed({ run_id: 3, position: 1, state: 'planned' }, 'stops', 30)] } },
+  { name: 'a full van takes no more', input: asks([yard()], [other(41)], { vans: [{ ...VAN, max_stops: 1 }] }), expect: WAITS },
+  { name: 'a full van, and another round in time: that one', input: asks([yard({ id: 2, vehicle_id: 6 }), yard({ starts_at: '2027-03-04T09:35:00.000Z' })], [other(41, { run_id: 2 })], { vans: [VAN, { ...VAN, id: 6, max_stops: 1 }] }), expect: put({ window_from: '2027-03-04T09:35:00.000Z' }) },
+  { name: 'a stop called back gave its place back', input: asks([yard()], [other(41, { state: 'withdrawn' })], { vans: [{ ...VAN, max_stops: 1 }] }), expect: put({ position: 2 }) },
+  { name: 'a van that must not drive, one out of use, a round with none: not taken', input: asks([yard(), yard({ id: 4, vehicle_id: 6 }), yard({ id: 6, vehicle_id: null })], [], { vans: [{ ...VAN, has_bar: 1 }, { ...VAN, id: 6, active: 0 }] }), expect: WAITS },
+  { name: 'a round that left a moment ago takes no more', input: asks([yard({ state: 'out' })]), expect: WAITS },
+  { name: 'a round of another day is not the next one', input: asks([yard({ day: '2027-03-05' })]), expect: WAITS },
+  { name: 'an order for another day waits for the office', input: asks([yard({ day: '2027-03-05' })], [], { inputs: { day: '2027-03-05' } }), expect: WAITS },
+  { name: 'the shop plans by hand: every stop waits', input: asks([yard()], [], { set: { next_round: false } }), expect: WAITS },
+  { name: 'a stop that is on a round is left where it is', input: asks([yard()], [], { stops: [its({ state: 'planned', run_id: 9 })] }), expect: WAITS },
+  { name: 'made a second time, only the second stop goes', input: asks([yard()], [], { stops: [its({ id: 29, state: 'withdrawn' }), its({ turn: 2 })] }), expect: put() },
+  { name: 'a stop nobody could work out, or with no address: the office first', input: asks([yard()], [], { stops: [its({ needs_look: true })] }), expect: WAITS },
+  { name: 'no stop, nothing to put anywhere', input: asks([yard()], [], { stops: [] }), expect: WAITS },
+  { name: 'an order whose app lets an address go early: said of its stop, on a round', input: asks([yard()], [], { inputs: { forget: true } }), expect: put({ details_early: true }) },
+  { name: 'and of one that waits in the list, also where the shop plans by hand', input: asks([yard()], [], { inputs: { forget: true }, set: { next_round: false } }), expect: { rows: [changed({ details_early: true }, 'stops', 30)] } },
+  { name: 'called back: the round itself is not touched', input: { ...asks([yard()]), phase: 'reverse' }, expect: WAITS },
 ];

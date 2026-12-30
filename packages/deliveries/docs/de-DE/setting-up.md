@@ -32,6 +32,17 @@ Lesen Sie [Das zuerst vereinbaren](agree-first.md), bevor Sie jemanden zum Fahre
 **Tage und Gebiete** steht neben den Schritten und kann leer bleiben. Füllen Sie es aus, wenn
 Sie nur an manchen Tagen, in manche Orte oder in festen Zeitfenstern fahren.
 
+Dort steht auch **Die nächste Tour**, für einen Betrieb, dessen App danach fragt, etwa eine
+Küche: Essen, das jetzt fertig ist, soll nicht auf jemanden am Schreibtisch warten. So eine
+Bestellung kommt ans Ende der ersten Tour von heute, die noch nicht losgefahren ist, Platz hat
+und zur zugesagten Zeit da wäre. Gibt es keine, wartet sie in der Liste wie jede andere. Ist es
+aus, wartet alles in der Liste, und Sie stellen die Touren selbst zusammen. Was Sie verschoben
+haben, bleibt, wo Sie es hingelegt haben.
+
+Darunter **Namen und Adressen**: Manche Apps löschen die Adresse einer Bestellung nach einer
+Weile. Der Stopp so einer Bestellung verliert dann auch Name, Adresse und Telefonnummer, 30
+Tage nach seinem Ende. Dort können Sie eine andere Zahl wählen.
+
 Am Ende steht dort **Bereit für die erste Tour** oder was noch fehlt.
 
 ## Vier Dinge außerhalb der Einrichtung

@@ -188,6 +188,10 @@ export interface Settings {
   ahead: boolean;
   amount: boolean;
   takeLater: boolean;
+  /** An order that asks for it goes on the next round by itself; null on a version that does not know it. */
+  nextRound: boolean | null;
+  /** How many days an order's name and address stay, where its app lets them go early; null on a version that does not know it. */
+  detailsDays: number | null;
   /** The time zone somebody looked at and found right; empty until then. */
   clockSaid: string;
   /** Null until somebody answered. */
@@ -211,6 +215,8 @@ export const settingsIn = (row: DataRow): Settings => ({
   ahead: row['show_ahead'] === undefined || yes(row['show_ahead']),
   amount: row['amount_shown'] === undefined || yes(row['amount_shown']),
   takeLater: row['take_later'] === undefined || yes(row['take_later']),
+  nextRound: row['next_round'] === undefined ? null : yes(row['next_round']),
+  detailsDays: row['details_days'] === undefined ? null : Number(row['details_days'] ?? 30),
   clockSaid: text(row['clock_said']),
   ownPhones: row['own_phone_note'] === null || row['own_phone_note'] === undefined ? null : yes(row['own_phone_note']),
   done: yes(row['setup_done']),

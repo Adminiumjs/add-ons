@@ -65,6 +65,7 @@ export const stops: Doc = {
     initial: 'waiting',
     moves: {
       waiting: [
+        // The ledger's own as well: an order that asks for the next round (`src/ledger/next.ts`), and only while that round stands in the yard.
         { to: 'planned', roles: office, requires: { where: [{ column: 'run_id', isNull: false }, { column: 'run_state', in: [...inTheYard, 'out'] }] } },
         byLedger('withdrawn'),
         { to: 'cancelled', roles: office },
@@ -130,6 +131,8 @@ export const stops: Doc = {
     text('address_said', 'Whole address', 600, personal()),
     text('address_given', 'Whole address, as the order gave it', 600, personal()),
     bool('emptied', 'A person’s details were removed', false),
+    // Its app lets an address go early, and asked for the same here (`automations.ts`). The ledger's to say.
+    bool('details_early', 'Its details go early', false),
     // What.
     text('reference', 'Reference', 80),
     text('note', 'Note for the driver', 500, personal()),

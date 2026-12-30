@@ -63,7 +63,15 @@ describe('the manifest', () => {
   });
   it('says no word that is still waited for', () => {
     expect(new Set(PENDING.map((one) => one.id)).size).toBe(PENDING.length);
-    for (const word of ['"timestamp?"', '"offline"']) expect(JSON.stringify(manifest)).not.toContain(word);
+    expect(JSON.stringify(manifest)).not.toContain('"offline"');
+    // Adminium knows a moment as an input since the lowest version this runs on (0.4.17). An address still brings none: an app hands over the day.
+    const { address } = (manifest.addOn as unknown as { ledgers: { id: string; actions: Record<string, { inputs: Record<string, string> }> }[] }).ledgers[0]!.actions;
+    expect(Object.values(address!.inputs)).not.toContain('timestamp?');
+  });
+  it('puts a stop on a round after it made the stop: one save runs its ledgers by name', () => {
+    const { ledgers } = manifest.addOn as unknown as { ledgers: { id: string; actions: Record<string, unknown> }[] };
+    const [makes, rides] = ['stop', 'next'].map((action) => ledgers.find((one) => Object.keys(one.actions).includes(action))!.id);
+    expect(rides! > makes!).toBe(true);
   });
   it('brings one row of settings and seven reasons in eight languages', () => {
     expect(manifest.seeds.map((seed) => [seed.table, seed.rows.length])).toEqual([['settings', 1], ['fail_reasons', 7]]);
@@ -165,7 +173,7 @@ describe('who sees what', () => {
     // The line of a list a stop was made from is written with it, and never after.
     expect(creatable).toEqual([...writable!, 'import_key']);
     const decided = (column: Column): boolean => column.ref === 'id' || ['stamp', 'formula', 'copy', 'rollup'].some((rule) => column.rules?.[rule] !== undefined);
-    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'address_said', 'created_at', 'emptied', 'given_mark', 'import_key', 'receipt_id', 'settings_id', 'source_row', 'source_table', 'told_off', 'turn']);
+    expect(table('stops').columns.filter((column) => !decided(column) && !writable!.includes(column.ref)).map((column) => column.ref).sort()).toEqual(['address_given', 'address_said', 'created_at', 'details_early', 'emptied', 'given_mark', 'import_key', 'receipt_id', 'settings_id', 'source_row', 'source_table', 'told_off', 'turn']);
   });
   it('gives an app no address, whatever it asks for', () => {
     const grants = tables.filter((one) => (one as { appGrants?: unknown }).appGrants !== undefined) as (Table & { appGrants: { actions: string[]; readable: string[] } })[];

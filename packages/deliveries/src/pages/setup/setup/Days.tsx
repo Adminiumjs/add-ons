@@ -4,12 +4,15 @@ import { roundName } from '../../shared/names.ts';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { zoneHere } from '../../../import/time.ts';
-import { Btn, Check, Chip, Icon, IconBtn, Note, Over, Refused, Text, To } from '../../vans/common/parts.tsx';
+import { Btn, Cards, Check, Chip, Icon, IconBtn, Note, Over, Refused, Text, To, Toggle } from '../../vans/common/parts.tsx';
 import { roundPath } from '../../vans/common/where.ts';
 import { addClosed, addWindow, dropRow, moveDay, onDay, saveArea, type OnDay } from '../common/acts.ts';
 import { codesOf, EVERY_DAY, nextOpen, oddWindow, shutOn, type Area, type Law } from '../../../shared/days.ts';
 import type { BodyProps } from './props.ts';
 import { Week } from './Week.tsx';
+
+/** A week, two, a month, a quarter. */
+const DETAILS_DAYS = [7, 14, 30, 90];
 
 export function Days(props: BodyProps & { law: Law }): ReactNode {
   const { t, say, now, ports, data, law, busy, trouble, clear, run, save, go, sayIt } = props;
@@ -115,6 +118,30 @@ export function Days(props: BodyProps & { law: Law }): ReactNode {
           </Note>
         )}
       </div>
+      {data.settings.nextRound === null ? null : (
+        <div className="dvv-part">
+          <h3>{t('setup.nextRound', 'The next round')}</h3>
+          <Toggle
+            label={t('setup.nextRound.on', 'Put an order on the next round by itself')}
+            more={t('setup.nextRound.why', 'Only where its app asks for that, as a kitchen does. It goes on the first round today that has room and is there in the promised time. If none is, it waits in the list.')}
+            checked={data.settings.nextRound}
+            onSwitch={(on) => void save({ next_round: on }).then(saved)}
+          />
+        </div>
+      )}
+      {data.settings.detailsDays === null ? null : (
+        <div className="dvv-part">
+          <h3>{t('setup.details', 'Names and addresses')}</h3>
+          <Cards
+            label={t('setup.details.how', 'How long do they stay after the delivery?')}
+            name="details"
+            value={String(data.settings.detailsDays)}
+            options={[...new Set([...DETAILS_DAYS, data.settings.detailsDays])].sort((a, b) => a - b).map((days) => ({ value: String(days), title: t('setup.details.days', '{n, plural, one {# day} other {# days}}', { n: days }) }))}
+            onPick={(value) => void save({ details_days: Number(value) }).then(saved)}
+          />
+          <p className="dvv-mut">{t('setup.details.why', 'Only of orders whose app lets an address go early, as a kitchen does. What was delivered, and when, stays. Every other stop is kept for 400 days, as before.')}</p>
+        </div>
+      )}
       <div className="dvv-part">
         <h3>{t('setup.windows', 'Fixed time windows')}</h3>
         {law.windows.length === 0 ? (

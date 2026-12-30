@@ -30,6 +30,17 @@ Read [Agree this first](agree-first.md) before you invite a driver.
 **Days and areas** is beside the steps. It can stay empty. Fill it in when you
 only drive on some days, in some places or in fixed time windows.
 
+**The next round** stands there too, for a shop whose app asks for it, as a
+kitchen does: food that is ready now should not wait for somebody at a desk. Such
+an order goes last on the first round of today that has not left, has room and
+would be there in the time the customer was promised. If there is none, it waits in
+the list like every other. Off, everything waits in the list and you put the rounds
+together yourself. What you have moved stays where you put it.
+
+Under it, **Names and addresses**: some apps empty an order's address after a while. The
+stop of such an order then loses its name, address and phone number as well, 30 days
+after it ended. You can pick another number of days there.
+
 At the end the page says **Ready for the first round**, or what is still missing.
 
 ## Four things outside the set-up

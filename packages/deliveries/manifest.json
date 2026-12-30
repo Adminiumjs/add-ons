@@ -372,6 +372,42 @@
             }
           },
           {
+            "ref": "next_round",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Put an order that asks for it on the next round",
+              "de-DE": "Eine Bestellung, die es verlangt, auf die nächste Tour setzen",
+              "fr-FR": "Mettre sur la prochaine tournée une commande qui le demande",
+              "da-DK": "Sæt en ordre, der beder om det, på den næste rute",
+              "cs-CZ": "Zařadit objednávku, která o to žádá, na další trasu",
+              "ar-EG": "وضع الطلب الذي يطلب ذلك في الجولة التالية",
+              "zh-CN": "把提出要求的订单排进下一个车次",
+              "zh-TW": "把提出要求的訂單排進下一個車次"
+            }
+          },
+          {
+            "ref": "details_days",
+            "type": "int",
+            "label": {
+              "en-US": "Days an order’s name and address stay after its delivery",
+              "de-DE": "Tage, die Name und Adresse einer Bestellung nach der Lieferung bleiben",
+              "fr-FR": "Jours pendant lesquels le nom et l’adresse d’une commande restent après la livraison",
+              "da-DK": "Dage, en ordres navn og adresse bliver efter leveringen",
+              "cs-CZ": "Kolik dní po doručení zůstává jméno a adresa objednávky",
+              "ar-EG": "عدد الأيام التي يبقى فيها اسم الطلب وعنوانه بعد التوصيل",
+              "zh-CN": "订单的姓名和地址在送达后保留的天数",
+              "zh-TW": "訂單的姓名和地址在送達後保留的天數"
+            },
+            "default": 30,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 365
+              }
+            }
+          },
+          {
             "ref": "take_later",
             "type": "bool",
             "default": true,
@@ -3732,6 +3768,21 @@
               "ar-EG": "أُزيلت بيانات شخص",
               "zh-CN": "已删除一个人的资料",
               "zh-TW": "已刪除一個人的資料"
+            }
+          },
+          {
+            "ref": "details_early",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Its details go early",
+              "de-DE": "Seine Angaben gehen früher",
+              "fr-FR": "Ses données partent plus tôt",
+              "da-DK": "Dets oplysninger fjernes tidligt",
+              "cs-CZ": "Jeho údaje se odstraní dříve",
+              "ar-EG": "تُحذف بياناته مبكرًا",
+              "zh-CN": "其个人信息提前删除",
+              "zh-TW": "其個人資料提前刪除"
             }
           },
           {
@@ -17512,6 +17563,103 @@
       }
     }
   ],
+  "automations": [
+    {
+      "key": "details-go",
+      "name": {
+        "en-US": "Removes name and address of a finished delivery whose app asks for it",
+        "de-DE": "Entfernt Name und Adresse einer beendeten Lieferung, wenn ihre App es verlangt",
+        "fr-FR": "Retire le nom et l’adresse d’une livraison terminée si son application le demande",
+        "da-DK": "Fjerner navn og adresse fra en afsluttet levering, når dens app beder om det",
+        "cs-CZ": "Odstraní jméno a adresu dokončené dodávky, pokud o to její aplikace žádá",
+        "ar-EG": "يحذف الاسم والعنوان من توصيلة منتهية عندما يطلب تطبيقها ذلك",
+        "zh-CN": "在应用要求时，删除已完成配送的姓名和地址",
+        "zh-TW": "在應用程式要求時，刪除已完成配送的姓名和地址"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "daily",
+          "time": "03:40"
+        },
+        "forEach": {
+          "table": "stops",
+          "where": [
+            {
+              "left": {
+                "field": "details_early"
+              },
+              "op": "is",
+              "right": "true"
+            },
+            {
+              "left": {
+                "field": "emptied"
+              },
+              "op": "is",
+              "right": "false"
+            },
+            {
+              "left": {
+                "field": "closes_at"
+              },
+              "op": "more_than_ago",
+              "right": {
+                "amount": 30,
+                "unit": "days",
+                "setting": {
+                  "table": "settings",
+                  "column": "details_days"
+                }
+              }
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "Removes name and address of a finished delivery whose app asks for it",
+              "de-DE": "Entfernt Name und Adresse einer beendeten Lieferung, wenn ihre App es verlangt",
+              "fr-FR": "Retire le nom et l’adresse d’une livraison terminée si son application le demande",
+              "da-DK": "Fjerner navn og adresse fra en afsluttet levering, når dens app beder om det",
+              "cs-CZ": "Odstraní jméno a adresu dokončené dodávky, pokud o to její aplikace žádá",
+              "ar-EG": "يحذف الاسم والعنوان من توصيلة منتهية عندما يطلب تطبيقها ذلك",
+              "zh-CN": "在应用要求时，删除已完成配送的姓名和地址",
+              "zh-TW": "在應用程式要求時，刪除已完成配送的姓名和地址"
+            }
+          },
+          {
+            "id": "go",
+            "kind": "action",
+            "title": {
+              "en-US": "Removes name and address of a finished delivery whose app asks for it",
+              "de-DE": "Entfernt Name und Adresse einer beendeten Lieferung, wenn ihre App es verlangt",
+              "fr-FR": "Retire le nom et l’adresse d’une livraison terminée si son application le demande",
+              "da-DK": "Fjerner navn og adresse fra en afsluttet levering, når dens app beder om det",
+              "cs-CZ": "Odstraní jméno a adresu dokončené dodávky, pokud o to její aplikace žádá",
+              "ar-EG": "يحذف الاسم والعنوان من توصيلة منتهية عندما يطلب تطبيقها ذلك",
+              "zh-CN": "在应用要求时，删除已完成配送的姓名和地址",
+              "zh-TW": "在應用程式要求時，刪除已完成配送的姓名和地址"
+            },
+            "action": {
+              "kind": "record.create",
+              "table": "removals",
+              "values": {
+                "stop_id": "{{record.id}}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
   "addOn": {
     "attaches": [
       {
@@ -18315,6 +18463,132 @@
               "stops",
               "late_acts"
             ]
+          }
+        }
+      },
+      {
+        "id": "yard",
+        "receipts": "stop_receipts",
+        "refusal": "value",
+        "writes": {
+          "stops": {
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "run_id",
+                "position",
+                "state",
+                "released_at",
+                "window_from",
+                "window_to",
+                "details_early"
+              ]
+            }
+          }
+        },
+        "actions": {
+          "next": {
+            "inputs": {
+              "day": "date?",
+              "by": "timestamp?",
+              "minutes": "number?",
+              "forget": "bool?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "set",
+                "table": "settings",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "setting.id"
+                  }
+                ]
+              },
+              {
+                "as": "stops",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "source.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "source.row"
+                  }
+                ],
+                "limit": 100
+              },
+              {
+                "as": "runs",
+                "table": "runs",
+                "by": [
+                  {
+                    "column": "day",
+                    "from": "input.day"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "state",
+                    "in": [
+                      "planning",
+                      "ready"
+                    ]
+                  }
+                ],
+                "limit": 200
+              },
+              {
+                "as": "vans",
+                "table": "vehicles",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "runs.vehicle_id"
+                  }
+                ]
+              },
+              {
+                "as": "riding",
+                "table": "stops",
+                "by": [
+                  {
+                    "column": "run_id",
+                    "from": "runs.id"
+                  }
+                ],
+                "limit": 1000
+              }
+            ],
+            "locks": [
+              {
+                "read": "set",
+                "column": "id",
+                "table": "settings"
+              },
+              {
+                "read": "runs",
+                "column": "id",
+                "table": "runs"
+              }
+            ],
+            "writes": [
+              "stops"
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "set",
+                "column": "take_later"
+              }
+            }
           }
         }
       },

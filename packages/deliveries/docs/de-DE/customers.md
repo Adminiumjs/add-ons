@@ -85,6 +85,7 @@ im Shop, bleibt dieser Eintrag; der Knopf am Stopp löscht ihn.
 |---|---|
 | Fotos, Unterschriften, E-Mails | 90 Tagen |
 | Ein Stopp mit Name, Adresse und wer angenommen hat | 400 Tagen |
+| Name, Adresse und wer angenommen hat, bei einer Bestellung, deren App Adressen früher löscht | 30 Tagen nach ihrem Ende, oder wie unter **Tage und Gebiete** eingestellt |
 | Ein Stopp, der nie geliefert wurde | 60 Tagen wird er storniert, dann wie oben |
 | Das Adressbuch: Kartenpunkt und Notiz, kein Name | 2 Jahren ohne Lieferung |
 | Ein Mangel am Wagen und wer ihn gemeldet hat | 400 Tagen, gezählt ab dem Tag, an dem er behoben war |

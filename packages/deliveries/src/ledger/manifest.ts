@@ -2,12 +2,14 @@
  * The ledgers: what an app's order may do here, and what a round and the door
  * write onto a stop. The code that answers is `src/ledger/server.ts`.
  *
- * THREE LEDGERS, ONE PAPER TRAIL. `stops` is the apps' door: an order becomes a
+ * FOUR LEDGERS, ONE PAPER TRAIL. `stops` is the apps' door: an order becomes a
  * stop, its lines the things to deliver. `rounds` is the add-on's own: a round
  * let out or left, a hand-over or a try, each written onto its stops one by
  * one, because only a row that is itself written is heard by the mails and by
  * the order it came from. `details` empties what says who somebody is: apart,
- * because one ledger may write twenty columns of a table and no more.
+ * because one ledger may write twenty columns of a table and no more. `yard`
+ * puts a new stop on a round that still stands in the yard, where its order asks
+ * for that: apart, so that an app only names it where this version is there.
  */
 import { choice, empty, en, int, moment, pk, text, type Doc } from '../manifest/build.ts';
 import { HOLDS_PEOPLE } from '../shared/forget.ts';
@@ -148,6 +150,39 @@ export const ledgers: Doc[] = [
         ],
         locks: [{ read: 'stop', column: 'id', table: 'stops' }],
         writes: ['stops', 'late_acts'],
+      },
+    },
+  },
+  {
+    id: 'yard',
+    receipts: 'stop_receipts',
+    refusal: 'value',
+    writes: { stops: { update: { by: ['id'], set: ['run_id', 'position', 'state', 'released_at', 'window_from', 'window_to', 'details_early'] } } },
+    actions: {
+      /**
+       * The order's new stop goes on the next round of today that has room and is there in time (`next.ts`). Said in the
+       * save that says `stop`, by a rule that fires on a column of its own: a rule fired beside a version without this
+       * action would refuse the order's save. Given back where the stop is, never at the column's "no": a new order says
+       * that too. One save runs its ledgers by name, so this one's comes after `stops`:
+       * before it there is no stop yet. Nothing is refused: where no round fits, the stop waits in the list. Never said
+       * again: a stop the office has moved is the office's. `forget`: the app lets an address go early, so the stop does
+       * too, whether it goes on a round or not.
+       */
+      next: {
+        inputs: { day: 'date?', by: 'timestamp?', minutes: 'number?', forget: 'bool?' },
+        phases: ['post', 'reverse'],
+        reads: [
+          settings,
+          itsStops,
+          // By the day the order says, not the stop's: what is locked must be known before this very save has made the stop.
+          { as: 'runs', table: 'runs', by: [{ column: 'day', from: 'input.day' }], where: [{ column: 'state', in: ['planning', 'ready'] }], limit: 200 },
+          { as: 'vans', table: 'vehicles', by: [{ column: 'id', from: 'runs.vehicle_id' }] },
+          { as: 'riding', table: 'stops', by: [{ column: 'run_id', from: 'runs.id' }], limit: 1000 },
+        ],
+        // One order after another; and each round itself, so that one that is just leaving takes nothing more.
+        locks: [...oneAtATime, { read: 'runs', column: 'id', table: 'runs' }],
+        writes: ['stops'],
+        unavailable: later,
       },
     },
   },

@@ -23,6 +23,10 @@ export const settings: Doc = {
     bool('texts_on', 'Send texts too', false),
     bool('show_ahead', 'Show customers how many stops come before theirs', true),
     bool('amount_shown', 'Show drivers the open amount', true),
+    // Only for an app's order that asks for it. Off: it waits in the list, and the office puts it on.
+    bool('next_round', 'Put an order that asks for it on the next round', true),
+    // Only for an app's order that asks for it, too: see `automations.ts`.
+    int('details_days', 'Days an order’s name and address stay after its delivery', { default: 30, rules: { validation: { min: 1, max: 365 } } }),
     bool('take_later', 'Let orders through when a delivery cannot be made at once', true),
     // Asked once when the add-on is set up: work on a private phone needs an agreement.
     { ref: 'own_phone_note', type: 'bool', nullable: true, label: en('Drivers use their own phones') },
