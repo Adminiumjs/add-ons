@@ -19,7 +19,7 @@ import type { PostingInput, PostingLine } from '@adminium/add-on-contracts';
 
 import { least, toUnits } from '../units.ts';
 import { addDays, addMonths } from './dates.ts';
-import { actedBy, amountText, Answer, Balances, paidWith, read, reverseCardRows, same, scaleOf, textOf, wayOf, wholeOf, WRITE_OFF, written, yes, type Row, type Scalar } from './ledger.ts';
+import { actedBy, amountText, Answer, Balances, endedBy, paidWith, read, reverseCardRows, same, scaleOf, textOf, wayOf, wholeOf, WRITE_OFF, written, yes, type Row, type Scalar } from './ledger.ts';
 import { languageOf, plainName, plainWords } from './words.ts';
 
 /** The row that acted, and how what it did stands in the books: `own` is said of this add-on's own rows alone. */
@@ -136,6 +136,27 @@ export function refund(input: PostingInput, answer: Answer): void {
     answer.insert('card_ledger', line.line, { card_id: spent['card_id'] ?? null, kind: 'refund', taken: balances.text(-amount), value: balances.text(amount), balance_after: balances.text(after), against_id: spent['id'] ?? null, ...booked(input, line, null) });
   }
   cameBack(input, answer);
+}
+
+/**
+ * Value an app's row put on a card, taken off it again: a till's ticket or a
+ * top-up undone, money given back to a card that did not go through.
+ *
+ * Where the card was closed meanwhile, by hand or by its last day, that money
+ * is off it already, written off as ended. The books lost it then, and would
+ * lose it again with the app's own row. So the write-off is taken back for
+ * that much and the sale takes it off (`offClosed`): the card holds what it
+ * held, and stays closed. What was spent is nowhere to be found, as on a card
+ * still in use: staff are told to look.
+ */
+export function takenBack(input: PostingInput, answer: Answer, rows?: readonly Row[]): void {
+  const off: WrittenOff = new Map();
+  reverseCardRows(input, answer, 'adjust', rows, (row, balances, missing) => {
+    const all = writtenOffOn(input, row['card_id'], balances.scale, off, 'closings');
+    const part = least(missing, all.reduce((total, one) => total + one.left, 0n));
+    if (part > 0n) offClosed(input, answer, lineBy(input, row), balances, row['card_id'] ?? null, part, row['against_id'] ?? row['id'] ?? null, off, { kind: 'adjust', note: UNDONE_CLOSED });
+    return part;
+  });
 }
 
 /** A payment by card taken back: the card has its money again. */
@@ -379,8 +400,7 @@ const wasSent = (card: Row, today: string): boolean => {
 };
 
 /**
- * A sale undone: what it put on a till's card is taken back, as it always
- * was (`reverseCardRows`). A card the sale made itself is treated by what the
+ * A sale undone: what it put on a till's card is taken back (`takenBack`). A card the sale made itself is treated by what the
  * round reached:
  *
  *  - never paid — the card holds nothing and nobody has it: it is cancelled;
@@ -394,7 +414,7 @@ export function unissue(input: PostingInput, answer: Answer): void {
   const made = madeCards(input);
   const ids = new Set(made.map((card) => String(card['id'])));
   const rows = written(input, 'card_ledger');
-  reverseCardRows(input, answer, 'adjust', rows.filter((row) => !ids.has(String(row['card_id']))));
+  takenBack(input, answer, rows.filter((row) => !ids.has(String(row['card_id']))));
   for (const line of input.lines) {
     if (textOf(line.inputs['card']) !== null) continue;
     const card = madeFor(input, line, made);
@@ -526,10 +546,10 @@ function saleOver(rows: readonly Row[], scale: number): boolean {
 
 /** What stands written off as ended on each card, by the row that wrote it off; what this call takes back of it is taken off here. */
 type WrittenOff = Map<string, { id: Scalar; left: bigint }[]>;
-function writtenOffOn(input: PostingInput, card: unknown, scale: number, known: WrittenOff): { id: Scalar; left: bigint }[] {
+function writtenOffOn(input: PostingInput, card: unknown, scale: number, known: WrittenOff, from: 'history' | 'closings' = 'history'): { id: Scalar; left: bigint }[] {
   const found = known.get(String(card));
   if (found !== undefined) return found;
-  const rows = read(input, 'history').filter((row) => same(row['card_id'], card));
+  const rows = read(input, from).filter((row) => same(row['card_id'], card));
   const all = rows.filter((row) => closes(row) && endedHere(row)).map((row) => ({ id: row['id'] ?? null, left: atLeastNone(sumOf(rows.filter((one) => same(one['id'], row['id']) || same(one['against_id'], row['id'])), scale)) }));
   known.set(String(card), all);
   return all;
@@ -570,19 +590,20 @@ function leftOf(input: PostingInput, balances: Balances, load: Row, already: Lef
  * given back. So the write-off is taken back for that much and the refund
  * takes it off: two rows of one moment, and the card holds what it held.
  */
-function offClosed(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, card: Scalar, amount: bigint, against: Scalar, off: WrittenOff): void {
+function offClosed(input: PostingInput, answer: Answer, line: PostingLine, balances: Balances, card: Scalar, amount: bigint, against: Scalar, off: WrittenOff, as: { kind: string; note: string } = { kind: 'recall', note: AFTER_CLOSED }): void {
   for (const one of writtenOffOn(input, card, balances.scale, off)) {
     const part = least(amount, one.left);
     if (part <= 0n) continue;
     amount -= part;
     one.left -= part;
     const value = balances.text(part);
-    answer.insert('card_ledger', line.line, { card_id: card, kind: WRITE_OFF, taken: balances.text(-part), value, balance_after: balances.text(balances.move(card, -part)), against_id: one.id, note: AFTER_CLOSED, ...booked(input, line, 'ended'), books_way: 'ended' });
-    answer.insert('card_ledger', line.line, { card_id: card, kind: 'recall', taken: value, value, balance_after: balances.text(balances.move(card, part)), against_id: against, note: AFTER_CLOSED, ...booked(input, line, null) });
+    answer.insert('card_ledger', line.line, { card_id: card, kind: WRITE_OFF, taken: balances.text(-part), value, balance_after: balances.text(balances.move(card, -part)), against_id: one.id, note: as.note, ...booked(input, line, 'ended'), ...endedBy(card) });
+    answer.insert('card_ledger', line.line, { card_id: card, kind: as.kind, taken: value, value, balance_after: balances.text(balances.move(card, part)), against_id: against, note: as.note, ...booked(input, line, null) });
   }
 }
 /** What stands beside such rows in the card's history, and beside the ones that take them back. */
 const AFTER_CLOSED = 'Its sale was refunded after the card was closed.';
+export const UNDONE_CLOSED = 'Taken back after the card was closed.';
 const STAYS_CLOSED = 'The refund did not go through. The card stays closed.';
 
 /**
@@ -790,7 +811,7 @@ export function recall(input: PostingInput, answer: Answer): void {
       answer.insert('card_ledger', line.line, { ...ends, taken: balances.text(loaded), value: balances.text(loaded), balance_after: balances.text(balances.move(id, loaded)), ...booked(input, line, 'ended') });
       // What was not the sale's ends here, and is no part of what the sale's app gives back.
       const more = balance - loaded;
-      if (more > 0n) answer.insert('card_ledger', line.line, { ...ends, taken: balances.text(more), value: balances.text(more), balance_after: balances.text(balances.move(id, more)), ...booked(input, line, 'ended'), books_way: 'ended' });
+      if (more > 0n) answer.insert('card_ledger', line.line, { ...ends, taken: balances.text(more), value: balances.text(more), balance_after: balances.text(balances.move(id, more)), ...booked(input, line, 'ended'), ...endedBy(id) });
       answer.update('gift_cards', line.line, card['id'] ?? null, { status: 'void', void_reason: textOf(line.inputs['reason']) ?? RECALL_REASON, ...(wasSent(card, input.today) ? { notify: 'cancelled' } : {}) });
     }
   }

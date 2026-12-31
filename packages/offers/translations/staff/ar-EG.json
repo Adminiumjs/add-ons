@@ -330,6 +330,7 @@
   "lookup.note.afterClosed": "تم رد قيمة البيع بعد إغلاق البطاقة.",
   "lookup.note.cameBack": "عاد بعد إغلاق البطاقة.",
   "lookup.note.staysClosed": "لم يتم رد المبلغ. تبقى البطاقة مغلقة.",
+  "lookup.note.undoneClosed": "سُحب بعد إغلاق البطاقة.",
   "lookup.openBatch": "فتح الدفعة",
   "lookup.openDiscount": "فتح الخصم",
   "lookup.percent": "{n}%",

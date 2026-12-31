@@ -22,6 +22,9 @@ describe('what a look-up answer says', () => {
     expect(seen([...failed, ...refund, closed])).toEqual(lines);
     // The same whichever way round rows of one moment are answered.
     expect(seen([...[...failed].reverse(), ...[...refund].reverse(), closed])).toEqual(lines);
+    // So is what an app took back of a card that was closed.
+    const undone = 'Taken back after the card was closed.';
+    expect(seen([{ at, kind: 'adjust', amount: '-20.00', balance_after: '0.00', note: undone }, { at, kind: 'write_off', amount: '20.00', balance_after: '20.00', note: undone }, closed])).toEqual([['adjust', '-20.00', '0.00', undone], ['void', '-50.00', '0.00', null]]);
     // One without the other, as at the end of a long history, stays as it is.
     expect(seen([closed, refund[1]!])).toEqual([['void', '-50.00', '0.00', null], ['write_off', '20.00', '20.00', note]]);
   });

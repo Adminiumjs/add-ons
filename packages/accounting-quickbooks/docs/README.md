@@ -98,8 +98,8 @@ Ask your accountant to look at the matching once.
 ## Good to know
 
 - **Gift cards sold on the page of Offers itself** have a switch of their own. It needs
-  Adminium 0.4.23 and a version of Offers that knows it. If you don't see the switch,
-  enter them by hand. Cards sold in an app go with that app.
+  Adminium 0.4.24 and Offers 1.0.69 or later. If you don't see the switch, enter them by
+  hand. Cards sold in an app go with that app.
 - **A closed month** stays closed. With a closing date set in QuickBooks, what belongs
   before it waits here and asks you which day it should have.
 - **If you remove a customer in Adminium**, their name, e-mail address, address and tax

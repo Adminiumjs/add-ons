@@ -130,6 +130,12 @@ sum that goes back:
 - Once the whole sale is cancelled, what was on the card is owed to the buyer:
   its refunds pass and write nothing, and one that fails gives the card nothing
   back.
+- An app's own row undone after the card was closed goes the same way: a till's
+  ticket or a top-up (`issue`, reversed), or money given back to a card that is
+  taken again (`refund`, reversed). What was written off comes back for that much
+  and the app's row takes it off, both with the note "Taken back after the card
+  was closed.". It is never refused. What was spent is not there to be found, and
+  staff are told to check.
 - An empty `amount` is a recall of the whole card, as above: a refund row
   always names its sum.
 - Offers keeps no currency beside a card: the sum is in the money the card is
@@ -178,6 +184,14 @@ way, `corrected` where a person changed the balance, `ended` where a card was
 cancelled or ran out, `app` where an app's own row sold, spent or gave it back,
 and `brought` where the value came from another till. Rows written before Offers kept this have
 none: empty means unknown, and nobody guesses.
+
+**Offers tells the books itself what it does to cards** (`books.cards` in the
+manifest, from Adminium 0.4.24): what is sold or topped up on its own page,
+with how it was paid, and what is corrected or ended. A sale, a payment or a
+refund in an app is the app's to tell, so a card sold at the till is never
+booked twice. Such a row names the app (`source_table`); a write-off, and a row
+that sets one right, names the card, whoever asked for it. Each month Adminium
+holds what is left on all cards against what the books owe on them.
 
 ## Printed cards sold at a counter
 

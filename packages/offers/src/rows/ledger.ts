@@ -116,6 +116,13 @@ const OWN = 'offers:';
  * nobody can say, which is only so for rows older than this column.
  */
 export const wayOf = (source: unknown, own: string | null): string | null => (textOf(source)?.startsWith(OWN) === true ? own : 'app');
+/**
+ * Whose row it is when value is written off, or a write-off is set right:
+ * this add-on's, whoever asked for it. The books take a row that names an app
+ * for that app's, and would look for it in days that never had it. What was
+ * asked stands beside it, in the row that names the app.
+ */
+export const endedBy = (card: unknown): { source_table: string; source_row: string; books_way: string } => ({ source_table: `${OWN}gift_cards`, source_row: String(card), books_way: 'ended' });
 /** What was typed as the way of paying; whatever is not cash or a card is another way, and so is nothing at all. */
 export const paidWith = (typed: unknown): string => (typed === 'cash' || typed === 'card' ? typed : 'other');
 
@@ -179,14 +186,24 @@ export class Balances {
  * A refund taken back after its payment was undone takes nothing: in either
  * order — the refund first, or the payment first — the card ends with all the
  * payment took.
+ *
+ * `gone`: what of the money a card no longer holds was written off when the
+ * card was closed. It is told what is missing, writes what sets that right,
+ * and answers how much it was: nobody has to look for that much.
  */
-export function reverseCardRows(input: PostingInput, answer: Answer, kind: string, rows: readonly Row[] = written(input, 'card_ledger')): void {
+export function reverseCardRows(input: PostingInput, answer: Answer, kind: string, rows: readonly Row[] = written(input, 'card_ledger'), gone?: (row: Row, balances: Balances, missing: bigint) => bigint): void {
   const cards = read(input, 'card');
   const scale = scaleOf(...rows.flatMap((row) => [row['taken'], row['value']]), ...cards.map((card) => card['balance']));
   const balances = new Balances(cards, scale);
   const given = read(input, 'given');
   /** The payments a refund of this round went back from (the refund action reads them; a payment's own reverse reads none). */
   const spends = read(input, 'spend');
+  const named = (row: Row): string | null => (textOf(row['source_row']) !== null && input.lines.some((one) => one.line === String(row['source_row'])) ? String(row['source_row']) : null);
+  /** The line a row was written for: a write-off names its card, and is the line's whose row stands next to it. */
+  const lineOf = (row: Row): string => {
+    const near = named(row) === null ? rows.filter((one) => same(one['card_id'], row['card_id']) && named(one) !== null).sort((a, b) => Math.abs(Number(a['id']) - Number(row['id'])) - Math.abs(Number(b['id']) - Number(row['id'])) || Number(b['id']) - Number(a['id']))[0] : row;
+    return (near === undefined ? null : named(near)) ?? input.lines[0]?.line ?? '';
+  };
   for (const row of rows) {
     const wrote = toUnits(row['taken'], scale) ?? 0n;
     // Money given back from a payment that has been undone since: undoing the payment gave the card the rest of
@@ -199,13 +216,16 @@ export function reverseCardRows(input: PostingInput, answer: Answer, kind: strin
     // Only what is still out is undone: never past nothing, and never the other way.
     const taken = wrote > 0n ? (still < 0n ? 0n : still > wrote ? wrote : still) : wrote < 0n ? (still > 0n ? 0n : still < wrote ? wrote : still) : 0n;
     if (taken === 0n) continue;
-    const line = textOf(row['source_row']) !== null && input.lines.some((one) => one.line === String(row['source_row'])) ? String(row['source_row']) : (input.lines[0]?.line ?? '');
+    const line = lineOf(row);
     // Giving back what was taken is always possible; taking back what was given stops at what is there.
     const there = balances.card(row['card_id']) === undefined ? null : balances.of(row['card_id']);
     // A card brought in below nothing has nothing to take, and is never given money for it.
     const held = there !== null && there < 0n ? 0n : there;
     const back = taken < 0n && held !== null && -taken > held ? -held : taken;
-    if (back !== taken) answer.note(line, 'to-check');
+    const off = back === taken || gone === undefined ? 0n : gone(row, balances, back - taken);
+    if (back - off !== taken) answer.note(line, 'to-check');
+    // All of it had been written off, and is said by now.
+    if (back === 0n && off > 0n) continue;
     const value = back < 0n ? -back : back;
     answer.insert('card_ledger', line, {
       card_id: row['card_id'] ?? null,
@@ -219,6 +239,8 @@ export function reverseCardRows(input: PostingInput, answer: Answer, kind: strin
       source_row: textOf(row['source_row']) ?? input.source.row,
       source_label: textOf(row['source_label']),
       books_way: textOf(row['books_way']) ?? wayOf(textOf(row['source_table']) ?? input.source.table, null),
+      // One that an earlier release wrote in the name of the app too.
+      ...(textOf(row['books_way']) === 'ended' ? endedBy(row['card_id']) : {}),
       at: input.now,
     });
   }

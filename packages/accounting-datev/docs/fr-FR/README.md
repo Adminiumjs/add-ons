@@ -86,8 +86,8 @@ Saisissez-le à la main ou donnez-le à votre cabinet :
   *Autorisations*, vous dites si la taxe compte dès que l'argent arrive.
 - **Cartes cadeaux** : une carte vendue est de l'argent que vous devez. Elle devient une
   vente quand elle est utilisée. Ce qui est vendu, rechargé, corrigé ou clos sur la page
-  Offres elle-même a sa propre autorisation. Il faut Adminium 0.4.23 et une version d'Offres
-  qui la connaît. Si vous ne la voyez pas, ces cartes ne sont **pas dans les fichiers** :
+  Offres elle-même a sa propre autorisation. Il faut Adminium 0.4.24 et Offres 1.0.69
+  ou une version plus récente. Si vous ne la voyez pas, ces cartes ne sont **pas dans les fichiers** :
   donnez-les à votre cabinet à la main. Les cartes vendues dans une application viendront
   avec les recettes de cette application.
 - **Paiements jamais saisis** : certaines applications demandent si vous saisissez chaque

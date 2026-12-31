@@ -98,6 +98,8 @@ export function ledgerNote(t: AddOnTranslate, note: string | null): string | nul
       return t('lookup.note.cameBack', 'Came back after the card was closed.');
     case 'Its sale was refunded after the card was closed.':
       return t('lookup.note.afterClosed', 'Its sale was refunded after the card was closed.');
+    case 'Taken back after the card was closed.':
+      return t('lookup.note.undoneClosed', 'Taken back after the card was closed.');
     case 'The refund did not go through. The card stays closed.':
       return t('lookup.note.staysClosed', 'The refund did not go through. The card stays closed.');
     default:

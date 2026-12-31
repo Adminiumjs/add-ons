@@ -12,7 +12,7 @@ type Row = Record<string, Scalar>;
 const [LIVES, SEED] = [Number(process.env['CARD_LIVES'] ?? 4000), Number(process.env['CARD_SEED'] ?? 1)];
 const money = (cents: number): string => (cents / 100).toFixed(2);
 const cents = (text: unknown): number => Math.round(Number(text) * 100);
-const [SALES, PAID, BACK] = ['shop:gift_lines', 'shop:payments', 'shop:gift_refunds'];
+const [SALES, PAID, BACK, GIVEN] = ['shop:gift_lines', 'shop:payments', 'shop:gift_refunds', 'shop:refunds'];
 
 /** A card just sold for 50.00, and what Adminium does with the answers: writes the rows, reads them again for the next call. */
 function cardWorld(): CardWorld<Row[], { sale: string; amount: number; rows: Row[] }> {
@@ -49,6 +49,10 @@ function cardWorld(): CardWorld<Row[], { sale: string; amount: number; rows: Row
     return Promise.resolve();
   };
   load('first', 5000);
+  const of = (which: (row: Row) => boolean): number => ledger.filter(which).reduce((total, row) => total + cents(row['taken']), 0);
+  const closings = (): Row[] => ledger.filter((row) => ['void', 'expire', 'write_off'].includes(String(row['kind'])));
+  const from = new Map<Row[], { paid: Row[]; amount: number; key: string }>();
+  const backLine = (paid: Row[], amount: number, key: string) => line(key, { against_table: PAID, against_row: String(paid[0]!['source_row']), amount: money(amount) }, GIVEN);
   return {
     topUp: (amount) => Promise.resolve(load('second', amount)),
     bonus: (amount) => Promise.resolve(asked('card-action', 'post', [line(next('a'), { card: 31, action: 'top_up', amount: money(amount), reason: 'Sorry', paid_by: null }, 'offers:card_actions')], {}).mine.length > 0),
@@ -58,6 +62,23 @@ function cardWorld(): CardWorld<Row[], { sale: string; amount: number; rows: Row
     },
     callOff: (mine) => {
       asked('spend', 'reverse', [line(String(mine[0]!['source_row']), { card: 31 }, PAID)], { mine, given: against(mine) }, mine);
+      return Promise.resolve();
+    },
+    giveBack: (paid, amount) => {
+      const key = next('g');
+      const { mine } = asked('refund', 'post', [backLine(paid, amount, key)], { spend: paid, given: against(paid), closings: closings() });
+      if (mine.length === 0) throw new Error('money given back was refused');
+      from.set(mine, { paid, amount, key });
+      return Promise.resolve(mine);
+    },
+    takeAgain: (mine) => {
+      const { paid, amount, key } = from.get(mine)!;
+      asked('refund', 'reverse', [backLine(paid, amount, key)], { spend: paid, given: against(paid), closings: closings() }, mine);
+      return Promise.resolve();
+    },
+    undoTopUp: () => {
+      const mine = ledger.filter((row) => row['source_row'] === 'second' && row['kind'] === 'top_up');
+      asked('issue', 'reverse', [line('second', { card: 31, amount: '25.00' }, SALES)], { made: [], mine, given: against(mine), closings: closings() }, mine);
       return Promise.resolve();
     },
     refund: (sale, amount) => {
@@ -82,7 +103,7 @@ function cardWorld(): CardWorld<Row[], { sale: string; amount: number; rows: Row
     },
     cancelCard: () => close('void'),
     expire: () => close('expired'),
-    look: () => Promise.resolve({ status: String(card['status']), balance: cents(card['balance']), rows: -ledger.reduce((total, row) => total + cents(row['taken']), 0), told: -ledger.reduce((total, row) => total + (row['books_way'] === 'app' ? 0 : cents(row['taken'])), 0), notify: card['notify'] as string | null }),
+    look: () => Promise.resolve({ status: String(card['status']), balance: cents(card['balance']), rows: -ledger.reduce((total, row) => total + cents(row['taken']), 0), told: -of((row) => row['books_way'] !== 'app'), apps: -of((row) => row['books_way'] === 'app'), ended: of((row) => row['books_way'] === 'ended'), notify: card['notify'] as string | null }),
   };
 }
 
@@ -97,7 +118,9 @@ describe('a card, whatever becomes of it', () => {
       }
     }
     // Every turn a life can take was taken, or the rule was asked of less than it says.
-    for (const what of ['spent n', 'the payment of n called off', 'n of the first sale refunded', 'n of the second sale refunded', 'refund of n of the first sale refused, n left', 'the refund of n failed', 'the refund of n went through after all', 'the refund of n could not go through: the card no longer has it', 'topped up by a second sale of n', 'n given on top', 'the first sale cancelled', 'the first sale could not be cancelled', 'cancelled by hand', 'run out']) expect(met.get(what) ?? 0, what).toBeGreaterThan(LIVES / 200);
+    for (const what of ['spent n', 'the payment of n called off', 'n of the first sale refunded', 'n of the second sale refunded', 'refund of n of the first sale refused, n left', 'the refund of n failed', 'the refund of n went through after all', 'the refund of n could not go through: the card no longer has it', 'topped up by a second sale of n', 'n given on top', 'n of a payment given back to it', 'n given back taken again', 'the top-up undone', 'the first sale cancelled', 'the first sale could not be cancelled', 'cancelled by hand', 'run out']) expect(met.get(what) ?? 0, what).toBeGreaterThan(LIVES / 200);
+    // Twice in a row: topped up, then spent past what the first sale brought.
+    expect(met.get('the top-up undone, n of it was not there') ?? 0).toBeGreaterThan(LIVES / 1000);
   }, 600_000);
 
 });

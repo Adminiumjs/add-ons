@@ -330,6 +330,7 @@
   "lookup.note.afterClosed": "在卡關閉後，其銷售已退款。",
   "lookup.note.cameBack": "在卡關閉後退回。",
   "lookup.note.staysClosed": "退款未成功。此卡維持關閉。",
+  "lookup.note.undoneClosed": "在卡關閉後收回。",
   "lookup.openBatch": "開啟批次",
   "lookup.openDiscount": "開啟折扣",
   "lookup.percent": "{n}%",

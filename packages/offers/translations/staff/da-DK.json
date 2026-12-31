@@ -330,6 +330,7 @@
   "lookup.note.afterClosed": "Salget blev refunderet, efter kortet blev lukket.",
   "lookup.note.cameBack": "Kom tilbage, efter kortet blev lukket.",
   "lookup.note.staysClosed": "Refunderingen gik ikke igennem. Kortet forbliver lukket.",
+  "lookup.note.undoneClosed": "Taget tilbage, efter kortet blev lukket.",
   "lookup.openBatch": "Åbn serien",
   "lookup.openDiscount": "Åbn rabatten",
   "lookup.percent": "{n} %",

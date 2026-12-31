@@ -60,7 +60,7 @@ die Zuordnung einmal von Ihrer Buchhaltung ansehen.
   *Money back* für zurückgegebenes Geld. Sehen Sie nach, bevor Sie einen Schalter umlegen.
   Was Xero nicht nimmt, wartet hier auf Sie.
 - **Gutscheine, die auf der Seite „Angebote“ selbst verkauft werden**, haben einen eigenen
-  Schalter. Er braucht eine Version von „Angebote“, die ihn kennt.
+  Schalter. Er braucht Adminium 0.4.24 und „Angebote“ 1.0.69 oder neuer.
   Sehen Sie den Schalter nicht, tragen Sie sie von Hand ein. Gutscheine, die in einer App
   verkauft werden, gehen mit dieser App.
 - **Kunden.** Wer in Xero unter demselben Namen steht, wird genommen, außer dort steht eine

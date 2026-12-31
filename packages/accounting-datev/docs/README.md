@@ -84,9 +84,9 @@ Enter it by hand or give it to your adviser:
   sale. Under *Switches* you say whether the tax counts when the money arrives.
 - **Gift cards**: a sold one is money you owe. It becomes a sale when it is used.
   Cards sold, topped up, corrected or ended on the page of Offers itself have a switch of
-  their own. It needs Adminium 0.4.23 and a version of Offers that knows it. If you don't
-  see the switch, they are **not in the files**: give them to your adviser by hand. Cards
-  sold in an app come with the takings of that app.
+  their own. It needs Adminium 0.4.24 and Offers 1.0.69 or later. If you don't see the
+  switch, they are **not in the files**: give them to your adviser by hand. Cards sold in
+  an app come with the takings of that app.
 - **Payments nobody entered**: some apps ask whether you enter every payment. If you say
   no, a sale is in the files only as far as its payments are. *Compare* lists the rest.
 - **Tips**: have an account of their own, without tax. Ask which one: it depends on

@@ -26,11 +26,17 @@ const cardShop = (version: string, parts: boolean) =>
     payments.columns.push({ ref: 'state', type: 'enum', enum: ['kept', 'back'], default: 'kept' });
     const part = { into: into('recall'), only: { column: 'line_id', set: true }, map: { sale: 'line_id', amount: 'amount', reason: 'why' } };
     tables.push(
-      { ref: 'sales', columns: [pk, { ref: 'state', type: 'enum', enum: ['paying', 'paid', 'cancelled'], default: 'paying' }] },
+      // Undone is what a till does to a ticket: what it did is taken back, and nobody is asked whether it can be.
+      { ref: 'sales', columns: [pk, { ref: 'state', type: 'enum', enum: ['paying', 'paid', 'cancelled', 'undone'], default: 'paying' }] },
+      {
+        ref: 'card_backs',
+        postings: [{ id: 'card-back', into: into('refund'), post: { on: { create: true } }, reverse: { on: { column: 'state', in: ['failed'] } }, map: { amount: 'amount', against_table: { value: 'counter:payments' }, against_row: 'payment_id' } }],
+        columns: [pk, { ref: 'payment_id', type: 'fk', references: 'payments' }, money('amount'), { ref: 'state', type: 'enum', enum: ['sent', 'failed'], default: 'sent' }],
+      },
       {
         ref: 'gift_lines',
         postings: [
-          { id: 'card-make', into: into('issue'), via: 'sale_id', reserve: { on: { create: true } }, post: { on: { column: 'state', in: ['paid'] } }, reverse: { on: { column: 'state', in: ['cancelled'] } }, map: { card: 'card_id', amount: 'worth', to_name: 'to_name', to_email: 'to_email', language: 'language', send_on: 'send_on' } },
+          { id: 'card-make', into: into('issue'), via: 'sale_id', reserve: { on: { create: true } }, post: { on: { column: 'state', in: ['paid'] } }, reverse: { on: { column: 'state', in: ['cancelled', 'undone'] } }, map: { card: 'card_id', amount: 'worth', to_name: 'to_name', to_email: 'to_email', language: 'language', send_on: 'send_on' } },
           { id: 'card-recall', into: into('recall'), via: 'sale_id', post: { on: { column: 'state', in: ['cancelled'] } }, map: { sale: { row: true } } },
         ],
         columns: [pk, { ref: 'sale_id', type: 'fk', references: 'sales' }, money('worth'), text('to_name', 80), text('to_email', 200), text('language', 12), { ref: 'send_on', type: 'date', nullable: true }, { ref: 'card_id', type: 'int', nullable: true, rules: { addOnLink: { addOn: 'offers', table: 'gift_cards' } } }],
@@ -182,6 +188,61 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
     expect(await d.holds(one.card['id'])).toBe(10);
   });
 
+  /** A card made at the desk and sold on a till's ticket that names it. */
+  const onTicket = async (worth: string): Promise<{ ticket: Row; card: Row }> => {
+    const card = await w.make('offers_gift_cards', { kind: 'card' });
+    const ticket = await w.make('counter_sales', { state: 'paying' }, { gift_lines: [{ worth, card_id: card['id'] }] });
+    await w.set('counter_sales', ticket['id'], { state: 'paid' });
+    expect(await d.holds(card['id'])).toBe(Number(worth));
+    return { ticket, card };
+  };
+  const told = async (id: unknown, since: number): Promise<unknown[]> => (await d.history(id)).slice(since).map((row) => [row['kind'], Number(row['taken']), Number(row['balance_after']), row['books_way'], row['note']]);
+  const UNDONE = 'Taken back after the card was closed.';
+
+  it('a ticket undone takes off the card what it put there', async () => {
+    const { ticket, card } = await onTicket('50.00');
+    await w.set('counter_sales', ticket['id'], { state: 'undone' });
+    expect(await d.kinds(card['id'])).toEqual(['issue -50.00', 'adjust 50.00']);
+    expect(await d.holds(card['id'])).toBe(0);
+  });
+
+  it('…and after its card was cancelled by hand or ran out, out of what was written off with it: once, not twice', async () => {
+    for (const ended of [{ status: 'void', void_reason: 'Lost' }, { status: 'expired' }]) {
+      const { ticket, card } = await onTicket('50.00');
+      ok(await d.pays(card['id'], '15.00'));
+      const top = await w.make('counter_sales', { state: 'paying' }, { gift_lines: [{ worth: '20.00', card_id: card['id'] }] });
+      await w.set('counter_sales', top['id'], { state: 'paid' });
+      await w.set('offers_gift_cards', card['id'], ended);
+      expect(await d.holds(card['id'])).toBe(0);
+      await w.set('counter_sales', top['id'], { state: 'undone' });
+      expect(await told(card['id'], 4)).toEqual([
+        ['write_off', -20, 20, 'ended', UNDONE],
+        ['adjust', 20, 0, 'app', UNDONE],
+      ]);
+      // Of the fifty fifteen were spent: only thirty-five are there to be found.
+      await w.set('counter_sales', ticket['id'], { state: 'undone' });
+      expect(await told(card['id'], 6)).toEqual([
+        ['write_off', -35, 35, 'ended', UNDONE],
+        ['adjust', 35, 0, 'app', UNDONE],
+      ]);
+      expect(await d.card(card['id'])).toMatchObject({ status: ended.status });
+      expect(await d.holds(card['id'])).toBe(0);
+    }
+  });
+
+  it('money given back to a card that did not go through after the card was closed comes out of the write-off too', async () => {
+    const one = await d.sold();
+    const paid = ok(await d.pays(one.card['id'], '30.00')).data;
+    const given = await w.make('counter_card_backs', { payment_id: paid['id'], amount: '12.00' });
+    await w.set('offers_gift_cards', one.card['id'], { status: 'void', void_reason: 'Lost' });
+    await w.set('counter_card_backs', given['id'], { state: 'failed' });
+    expect(await told(one.card['id'], 4)).toEqual([
+      ['write_off', -12, 12, 'ended', UNDONE],
+      ['adjust', 12, 0, 'app', UNDONE],
+    ]);
+    expect(await d.holds(one.card['id'])).toBe(0);
+  });
+
   it('a refund row that names no line is of something else: it is saved and takes nothing off any card', async () => {
     const one = await d.sold();
     const rows = (await w.rows('offers_card_ledger')).length;
@@ -285,6 +346,9 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
           return refused(reply) ? null : reply.body.data;
         },
         callOff: async (paid) => void (await d.callOff(paid)),
+        giveBack: (paid, amount) => w.make('counter_card_backs', { payment_id: paid['id'], amount: sum(amount) }),
+        takeAgain: async (given) => void (await w.set('counter_card_backs', given['id'], { state: 'failed' })),
+        undoTopUp: async () => void (await w.set('counter_sales', second!['sale_id'], { state: 'undone' })),
         refund: async (sale, amount) => {
           const reply = await d.refund(sale === 'first' ? one.line : second!, sum(amount));
           return refused(reply) ? { left: cents(reply.details['left']) } : { ref: reply.body.data };
@@ -296,7 +360,8 @@ describe.skipIf(REPO === '').each(ENGINES)('a part of a card\'s sale refunded on
         expire: async () => void (await w.set('offers_gift_cards', id, { status: 'expired' })),
         look: async () => {
           const [now, rows] = [await d.card(id), await d.history(id)];
-          return { status: String(now['status']), balance: cents(now['balance']), rows: -rows.reduce((total, row) => total + cents(row['taken']), 0), told: -rows.reduce((total, row) => total + (row['books_way'] === 'app' ? 0 : cents(row['taken'])), 0), notify: now['notify'] as string | null };
+          const of = (which: (row: Row) => boolean): number => rows.filter(which).reduce((total, row) => total + cents(row['taken']), 0);
+          return { status: String(now['status']), balance: cents(now['balance']), rows: -of(() => true), told: -of((row) => row['books_way'] !== 'app'), apps: -of((row) => row['books_way'] === 'app'), ended: of((row) => row['books_way'] === 'ended'), notify: now['notify'] as string | null };
         },
       };
       await liveOn(world, roll, 6 + roll(9));

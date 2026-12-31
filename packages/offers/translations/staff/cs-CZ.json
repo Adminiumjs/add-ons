@@ -330,6 +330,7 @@
   "lookup.note.afterClosed": "Prodej byl vrácen po uzavření karty.",
   "lookup.note.cameBack": "Vrátilo se po uzavření karty.",
   "lookup.note.staysClosed": "Vrácení peněz neproběhlo. Karta zůstává uzavřená.",
+  "lookup.note.undoneClosed": "Odebráno zpět po uzavření karty.",
   "lookup.openBatch": "Otevřít sérii",
   "lookup.openDiscount": "Otevřít slevu",
   "lookup.percent": "{n} %",

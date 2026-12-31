@@ -80,7 +80,7 @@ eller giv det til din revisor:
   *Tilladelser* siger du, om momsen tæller, når pengene kommer.
 - **Gavekort**: et solgt gavekort er penge, du skylder. Det bliver til et salg, når det bruges.
   Det, der sælges, fyldes op, rettes eller afsluttes på selve siden Tilbud, har sin egen
-  kontakt. Den kræver Adminium 0.4.23 og en version af Tilbud, der kender den. Kan du ikke se
+  kontakt. Den kræver Adminium 0.4.24 og Tilbud 1.0.69 eller nyere. Kan du ikke se
   kontakten, er de gavekort **ikke i filerne**: Giv dem til din revisor i hånden. Gavekort
   solgt i en app kommer med den apps omsætning.
 - **Betalinger, der aldrig blev indtastet**: nogle apps spørger, om du indtaster hver

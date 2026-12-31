@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.17",
+    "minAdminiumVersion": "0.4.24",
     "requires": []
   },
   "capabilities": [],
@@ -5143,6 +5143,36 @@
         ]
       }
     ]
+  },
+  "books": {
+    "cards": {
+      "table": "card_ledger",
+      "amount": "amount",
+      "at": "at",
+      "source": "source_table",
+      "way": {
+        "column": "books_way",
+        "money": [
+          "cash",
+          "card",
+          "other"
+        ],
+        "other": [
+          "corrected",
+          "ended"
+        ],
+        "elsewhere": [
+          "app"
+        ],
+        "brought": [
+          "brought"
+        ]
+      },
+      "balances": {
+        "table": "gift_cards",
+        "amount": "balance"
+      }
+    }
   },
   "roles": [
     {
@@ -14080,6 +14110,26 @@
                     "from": "spend.id"
                   }
                 ]
+              },
+              {
+                "as": "closings",
+                "table": "card_ledger",
+                "by": [
+                  {
+                    "column": "card_id",
+                    "from": "card.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "kind",
+                    "in": [
+                      "void",
+                      "expire",
+                      "write_off"
+                    ]
+                  }
+                ]
               }
             ],
             "locks": [
@@ -14149,6 +14199,26 @@
                   {
                     "column": "against_id",
                     "from": "mine.id"
+                  }
+                ]
+              },
+              {
+                "as": "closings",
+                "table": "card_ledger",
+                "by": [
+                  {
+                    "column": "card_id",
+                    "from": "card.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "kind",
+                    "in": [
+                      "void",
+                      "expire",
+                      "write_off"
+                    ]
                   }
                 ]
               }

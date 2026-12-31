@@ -119,10 +119,19 @@ const recalled = (key = 'g1') => line(key, { sale: { table: GIFTS, row: key } },
 const part = (id: number, taken: string, row: string, left = '30.00'): Row => ({ id, card_id: 31, kind: 'recall', taken, value: taken, balance_after: left, against_id: 88, source_table: REFUNDS, source_row: row, books_way: 'app' });
 /** What a refund writes for money that was written off with its card: the write-off taken back, the refund, and the card holds what it held. */
 const offClosed = (amount: string, closing: number, load?: number) => [
-  insert('card_ledger', { kind: 'write_off', taken: `-${amount}`, value: amount, balance_after: amount, against_id: closing, books_way: 'ended', note: AFTER_CLOSED }),
+  insert('card_ledger', { kind: 'write_off', taken: `-${amount}`, value: amount, balance_after: amount, against_id: closing, ...ENDED_BY, books_way: 'ended', note: AFTER_CLOSED }),
   insert('card_ledger', { kind: 'recall', taken: amount, value: amount, balance_after: '0.00', ...(load === undefined ? {} : { against_id: load }), books_way: 'app', note: AFTER_CLOSED }),
 ];
 const AFTER_CLOSED = 'Its sale was refunded after the card was closed.';
+/** What is written off, or set right of it, is this add-on's own row: the books look for no app's days there. */
+const ENDED_BY = { source_table: 'offers:gift_cards', source_row: '31' };
+const UNDONE_CLOSED = 'Taken back after the card was closed.';
+/** What a refund to a card put back on it. */
+const GIVEN_BACK: Row = { id: 61, card_id: 5, kind: 'refund', taken: '-9.80', value: '9.80', balance_after: '29.80', against_id: 60, source_table: REFUNDS, source_row: '3' };
+/** A till's line that loaded a card it named, and its ticket undone. */
+const TILL_LOAD: Row = { ...LOADED, kind: 'top_up' };
+const undone = (mine: Row[], cardNow: Row, closings: Row[] = []): PostingInput =>
+  call({ action: 'issue', phase: 'reverse', lines: [line('g1', { card: 31, amount: '50.00' }, GIFTS)], reads: { card: [cardNow], made: [], mine, given: [], closings }, written: { card_ledger: mine } });
 const STAYS_CLOSED = 'The refund did not go through. The card stays closed.';
 /** A refund row that gives back so much of the sale `g1`, on its card as it stands, after these rows of it and these earlier refunds. */
 const refundLine = (amount: string) => line('r1', { sale: { table: GIFTS, row: 'g1' }, amount }, REFUNDS);
@@ -227,6 +236,23 @@ export const ROWS_CASES: readonly RowsCase[] = [
       written: { card_ledger: [{ id: 61, card_id: 5, kind: 'refund', taken: '-9.80', value: '9.80', balance_after: '29.80', against_id: 60, source_table: REFUNDS, source_row: '3' }] },
     }),
     expect: { rows: [insert('card_ledger', { card_id: 5, kind: 'adjust', taken: '9.80', value: '9.80', balance_after: '20.00', against_id: 60, source_table: REFUNDS, source_row: '3' })] },
+  },
+  {
+    name: 'P6 …and off a card closed since, out of what was written off with it: the card stays closed and holds nothing',
+    input: call({
+      action: 'refund',
+      phase: 'reverse',
+      source: { table: REFUNDS, row: '3' },
+      lines: [line('', { against_table: PAYMENTS, against_row: 'p9', amount: '9.80' })],
+      reads: { spend: [{ id: 60, card_id: 5, kind: 'spend', taken: '30.00', value: '30.00', source_table: PAYMENTS, source_row: 'p9' }], card: [card(5, 'R2MC', '0.00', { status: 'expired' })], given: [GIVEN_BACK], closings: [{ id: 62, card_id: 5, kind: 'expire', taken: '29.80', value: '29.80', against_id: null, source_table: 'offers:gift_cards', source_row: '5' }] },
+      written: { card_ledger: [GIVEN_BACK] },
+    }),
+    expect: {
+      rows: [
+        insert('card_ledger', { card_id: 5, kind: 'write_off', taken: '-9.80', value: '9.80', balance_after: '9.80', against_id: 62, books_way: 'ended', note: UNDONE_CLOSED }),
+        insert('card_ledger', { card_id: 5, kind: 'adjust', taken: '9.80', value: '9.80', balance_after: '0.00', against_id: 60, source_table: REFUNDS, source_row: '3', books_way: 'app', note: UNDONE_CLOSED }),
+      ],
+    },
   },
   {
     name: 'P6 …and takes nothing once the payment itself was undone: the card already has all of it back',
@@ -638,6 +664,38 @@ export const ROWS_CASES: readonly RowsCase[] = [
     expect: { rows: [] },
   },
   {
+    name: 'P24 a till\'s ticket undone takes off the card what it loaded',
+    input: undone([TILL_LOAD], card(31, 'M1RA', '50.00')),
+    expect: { rows: [insert('card_ledger', { card_id: 31, kind: 'adjust', taken: '50.00', balance_after: '0.00', against_id: 88, books_way: 'app' })] },
+  },
+  {
+    name: 'P24 …after its card was cancelled by hand: the write-off is taken back and the ticket takes the money, so it leaves the books once',
+    input: undone([TILL_LOAD], card(31, 'M1RA', '0.00', { status: 'void' }), [HAND]),
+    expect: {
+      rows: [
+        insert('card_ledger', { card_id: 31, kind: 'write_off', taken: '-50.00', value: '50.00', balance_after: '50.00', against_id: 99, ...ENDED_BY, books_way: 'ended', note: UNDONE_CLOSED }),
+        insert('card_ledger', { card_id: 31, kind: 'adjust', taken: '50.00', value: '50.00', balance_after: '0.00', against_id: 88, source_row: 'g1', books_way: 'app', note: UNDONE_CLOSED }),
+      ],
+    },
+  },
+  {
+    name: 'P24 …and of a card partly spent before it was cancelled only the rest: staff are told to look for what was spent',
+    input: undone([TILL_LOAD], card(31, 'M1RA', '0.00', { status: 'void' }), [after(99, 'void', '35.00', { source_table: 'offers:gift_cards', source_row: '31' })]),
+    expect: {
+      rows: [
+        insert('card_ledger', { kind: 'write_off', taken: '-35.00', balance_after: '35.00', against_id: 99, books_way: 'ended', note: UNDONE_CLOSED }),
+        insert('card_ledger', { kind: 'adjust', taken: '35.00', balance_after: '0.00', against_id: 88, books_way: 'app', note: UNDONE_CLOSED }),
+      ],
+    },
+    also: { notes: [{ line: 'g1', note: 'to-check' }] },
+  },
+  {
+    name: 'P24 …what an app itself closed is no write-off of ours, and is not looked for there',
+    input: undone([TILL_LOAD], card(31, 'M1RA', '0.00', { status: 'void' }), [after(99, 'void', '50.00', { source_table: GIFTS, source_row: 'g9', books_way: 'app' })]),
+    expect: { rows: [insert('card_ledger', { kind: 'adjust', taken: '0.00', balance_after: '0.00', against_id: 88, books_way: 'app' })] },
+    also: { notes: [{ line: 'g1', note: 'to-check' }] },
+  },
+  {
     name: 'P25 a paid order cancelled with its card unspent: the card is written off and cancelled, and its recipient told',
     input: call({ action: 'recall', lines: [recalled()], reads: { sold: [LOADED], card: [madeCard(31, { status: 'active', balance: '50.00', notify: 'card' })], given: [], history: [LOADED] } }),
     expect: {
@@ -859,7 +917,7 @@ export const ROWS_CASES: readonly RowsCase[] = [
     expect: {
       rows: [
         insert('card_ledger', { kind: 'refund', taken: '-20.00', balance_after: '20.00', against_id: 88, books_way: 'app', note: STAYS_CLOSED }),
-        insert('card_ledger', { kind: 'write_off', taken: '20.00', balance_after: '0.00', against_id: 99, books_way: 'ended', note: STAYS_CLOSED }),
+        insert('card_ledger', { kind: 'write_off', taken: '20.00', balance_after: '0.00', against_id: 99, ...ENDED_BY, books_way: 'ended', note: STAYS_CLOSED }),
       ],
     },
   },

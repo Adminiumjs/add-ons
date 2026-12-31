@@ -17,7 +17,6 @@ import { describe, expect, it } from 'vitest';
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES, OUTPUT } from '../vite.config.ts';
 import { BATCH_CARDS_MAX } from './rows/cards.ts';
-import { asReleased } from './testing/released.ts';
 
 interface Column {
   ref: string;
@@ -108,7 +107,7 @@ const balances = (table: Table): string[] => table.columns.flatMap((column) => (
 
 describe('the manifest', () => {
   it('validates, and names every built file', () => {
-    const result = validateManifest(asReleased(manifest));
+    const result = validateManifest(manifest);
     const issues = result.ok ? [] : result.issues.map((issue) => `${String(issue.path)}: ${issue.message}`);
     expect(issues).toEqual([]);
     // One file answers both questions: which rows a posting makes, and what an order's reductions come to.
@@ -132,8 +131,19 @@ describe('the manifest', () => {
   });
 
   it('asks for the server that runs a price rule, and for no app', () => {
-    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.17', requires: [] });
+    expect(manifest.compatibility).toEqual({ minAdminiumVersion: '0.4.24', requires: [] });
     expect(manifest.addOns.suggests.map((one) => one.key)).toEqual(['invoices']);
+  });
+
+  it('tells the books what it does to a card itself, and which of its rows an app tells them', () => {
+    const { table, amount, at, source, way, balances: left } = manifest.books.cards;
+    for (const column of [amount, at, source, way.column]) expect(columnOf(table, column), column).toBeDefined();
+    expect(columnOf(left.table, left.amount)).toBeDefined();
+    // Every way a row can have is said, once: one the books do not know would be a row they cannot place.
+    const said = [...way.money, ...way.other, ...way.elsewhere, ...way.brought];
+    expect([...said].sort()).toEqual([...(columnOf(table, way.column) as unknown as { enum: string[] }).enum].sort());
+    expect(new Set(said).size).toBe(said.length);
+    expect(way.money).toEqual(['cash', 'card', 'other']);
   });
 });
 
@@ -466,6 +476,8 @@ describe('the ledger', () => {
     );
     const card = 'card: gift_cards by id ← input.card';
     const cardLock = 'card.id of gift_cards';
+    // What was written off when a card was closed: an app's row undone after that finds its money there.
+    const CLOSINGS = 'closings: card_ledger by card_id ← card.id where kind in void,expire,write_off';
     expect(told).toEqual({
       redeem: {
         inputs: 'reason link?, label text?, called_off bool?',
@@ -488,7 +500,7 @@ describe('the ledger', () => {
       refund: {
         inputs: 'against_table text, against_row text, amount decimal?, label text?',
         phases: 'post, reverse',
-        reads: ['spend: card_ledger by source_table ← input.against_table, source_row ← input.against_row where kind = spend', 'card: gift_cards by id ← spend.card_id', 'given: card_ledger by against_id ← spend.id'],
+        reads: ['spend: card_ledger by source_table ← input.against_table, source_row ← input.against_row where kind = spend', 'card: gift_cards by id ← spend.card_id', 'given: card_ledger by against_id ← spend.id', CLOSINGS],
         locks: cardLock,
         writes: 'card_ledger, gift_cards',
       },
@@ -496,7 +508,7 @@ describe('the ledger', () => {
       issue: {
         inputs: 'card link?, amount decimal?, label text?, to_name text?, to_email text?, message text?, sender text?, language text?, send_on date?',
         phases: 'reserve, post, reverse',
-        reads: [card, 'made: gift_cards by receipt_id ← receipt.id', 'mine: card_ledger by receipt_id ← receipt.id', 'given: card_ledger by against_id ← mine.id'],
+        reads: [card, 'made: gift_cards by receipt_id ← receipt.id', 'mine: card_ledger by receipt_id ← receipt.id', 'given: card_ledger by against_id ← mine.id', CLOSINGS],
         locks: `${cardLock}, made.id of gift_cards`,
         writes: 'card_ledger, gift_cards',
       },
@@ -647,7 +659,7 @@ describe('the ledger', () => {
   it('a refund names the payment it gives back to, never the order', () => {
     const refund = value.actions['refund']!;
     expect(refund.inputs).toMatchObject({ against_table: 'text', against_row: 'text' });
-    expect(refund.reads.map((read) => `${read.as}: ${read.table}`)).toEqual(['spend: card_ledger', 'card: gift_cards', 'given: card_ledger']);
+    expect(refund.reads.map((read) => `${read.as}: ${read.table}`)).toEqual(['spend: card_ledger', 'card: gift_cards', 'given: card_ledger', 'closings: card_ledger']);
   });
 
   it('the add-on\'s own tables post what a person does by hand', () => {

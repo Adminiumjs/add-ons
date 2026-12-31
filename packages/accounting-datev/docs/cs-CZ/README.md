@@ -81,7 +81,7 @@ dejte poradci:
   jestli se daň počítá už s příchodem peněz.
 - **Dárkové poukazy**: prodaný poukaz jsou peníze, které dlužíte. Prodejem se stane, až když
   se použije. Co se prodá, dobije, opraví nebo ukončí na samotné stránce Nabídky, má vlastní
-  přepínač. Potřebuje Adminium 0.4.23 a verzi Nabídek, která ho zná. Pokud přepínač nevidíte,
+  přepínač. Potřebuje Adminium 0.4.24 a Nabídky 1.0.69 nebo novější. Pokud přepínač nevidíte,
   tyto poukazy **v souborech nejsou**: dejte je poradci ručně. Poukazy prodané v aplikaci
   přijdou s tržbami této aplikace.
 - **Nikdy nezadané platby**: některé aplikace se ptají, jestli zadáváte každou platbu. Když

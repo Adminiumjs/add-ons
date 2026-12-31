@@ -330,6 +330,7 @@
   "lookup.note.afterClosed": "Its sale was refunded after the card was closed.",
   "lookup.note.cameBack": "Came back after the card was closed.",
   "lookup.note.staysClosed": "The refund did not go through. The card stays closed.",
+  "lookup.note.undoneClosed": "Taken back after the card was closed.",
   "lookup.openBatch": "Open the batch",
   "lookup.openDiscount": "Open the discount",
   "lookup.percent": "{n}%",

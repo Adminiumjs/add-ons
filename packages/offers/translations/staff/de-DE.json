@@ -330,6 +330,7 @@
   "lookup.note.afterClosed": "Der Verkauf wurde erstattet, als die Karte schon geschlossen war.",
   "lookup.note.cameBack": "Kam zurück, als die Karte schon geschlossen war.",
   "lookup.note.staysClosed": "Die Erstattung kam nicht zustande. Die Karte bleibt geschlossen.",
+  "lookup.note.undoneClosed": "Wurde zurückgenommen, als die Karte schon geschlossen war.",
   "lookup.openBatch": "Serie öffnen",
   "lookup.openDiscount": "Rabatt öffnen",
   "lookup.percent": "{n} %",
