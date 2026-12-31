@@ -82,8 +82,11 @@ const days: Doc = {
         { as: 'mine', table: 'away', by: [{ column: 'receipt_id', from: 'receipt.id' }] },
         // Where somebody was linked afterwards and works at two places, the row at the second one has no receipt.
         { as: 'linked', table: 'away', by: [{ column: 'person_table', from: 'input.employee.table' }, { column: 'person_row', from: 'input.employee.row' }] },
+        { as: 'kept', table: 'settings', by: [{ column: 'only', from: 'setting.only' }] },
       ],
       locks: [{ read: 'people', column: 'id', table: 'people' }],
+      // Nobody is kept from being ill, or from having leave approved, because the rota is switched off or cannot answer: the days arrive when it can.
+      unavailable: { allow: { read: 'kept', column: 'away_kept' } },
     },
     // Asked before a shift is given: only ever tried, never saved, and answered with yes or nothing.
     busy: {

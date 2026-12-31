@@ -13,6 +13,8 @@ const settings: Doc = {
     pk,
     // The same in every row there could be, and once: so there is one row, and a link can be matched to it.
     int('only', 'The only row', { default: 1, unique: true, hidden: true }),
+    // Whether leave may be saved elsewhere while this add-on cannot answer: it always may, and arrives later. Never switched off by a person.
+    bool('away_kept', 'Absences are always kept', true, { hidden: true }),
     ofSample(),
     text('business_name', 'Name of the business', 80, empty),
     one('preset', 'Numbers taken from', { de: 'Germany', uk: 'United Kingdom', own: 'Our own' }, empty),

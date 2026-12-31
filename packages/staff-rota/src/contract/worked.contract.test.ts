@@ -160,5 +160,8 @@ describe.each(ENGINES)('hours as they were worked: %s', (engine) => {
     expect((await world.change('away', id as never, { state: 'withdrawn' }, crew.lena)).status).toBeGreaterThanOrEqual(400);
     expect((await world.change('away', id as never, { state: 'withdrawn' }, crew.pia)).status).toBe(200);
     expect((await world.row('away', id as never))['state']).toBe('withdrawn');
+    // Taken back, it is gone for whoever plans and leads: written and taken back day by day, it would say more than the days.
+    for (const caller of [crew.pia, crew.lena, crew.mia]) expect(await seen(caller)).toEqual([]);
+    for (const caller of [crew.pia, crew.lena]) for (const row of (await caller.send<{ data: Row[] }>('GET', `${world.at('away')}?limit=200`)).body.data) expect(row).not.toHaveProperty('created_at');
   });
 });

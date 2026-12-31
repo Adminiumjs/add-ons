@@ -2,4 +2,4 @@
 "@adminium/add-on-staff-rota": patch
 ---
 
-**Staff rota works with People and Point of Sale.** People can tell it that somebody is away, and when, but never why; Point of Sale can use its clock instead of its own and shows who is in and since when. Who plans or leads a place no longer reads when an absence was written or which ones were taken back: written again and again, they said more than the days. Somebody who works at two places and was linked afterwards is no longer shown as away at the second place once their leave is taken back.
+**Staff rota works with People and Point of Sale.** People can tell it that somebody is away, and when, but never why; Point of Sale can use its clock instead of its own and shows who is in and since when. Who plans or leads a place no longer reads when an absence was written or which ones were taken back: written again and again, they said more than the days. While it is switched off or cannot answer, leave and sick reports are saved all the same, and the days arrive later. Somebody who works at two places and was linked afterwards is no longer shown as away at the second place once their leave is taken back.

@@ -91,6 +91,8 @@ whoever makes the week: that somebody is away from today, and that the last day 
   of a name. Say who it is once, and the rest comes by itself.
 - Leave that was approved before you connected the two isn't brought over. Add those days
   by hand.
+- If you switch the rota off for a while, leave goes on in People, and the days arrive here
+  once it is on again. Only days the rota already has can't be changed until then.
 
 **Point of Sale** can leave its own time clock and use this one. A manager switches at the
 till, under *Staff & time clock*. The till then shows who is in and since when, and

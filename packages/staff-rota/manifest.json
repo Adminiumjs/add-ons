@@ -61,6 +61,22 @@
             "hidden": true
           },
           {
+            "ref": "away_kept",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Absences are always kept",
+              "de-DE": "Abwesenheiten werden immer behalten",
+              "fr-FR": "Les absences sont toujours gardées",
+              "da-DK": "Fravær gemmes altid",
+              "cs-CZ": "Nepřítomnosti se vždy uchovají",
+              "ar-EG": "فترات الغياب محفوظة دائمًا",
+              "zh-CN": "不在记录始终保留",
+              "zh-TW": "不在紀錄一律保留"
+            },
+            "hidden": true
+          },
+          {
             "ref": "sample",
             "type": "enum",
             "enum": [
@@ -20339,6 +20355,16 @@
                     "from": "input.employee.row"
                   }
                 ]
+              },
+              {
+                "as": "kept",
+                "table": "settings",
+                "by": [
+                  {
+                    "column": "only",
+                    "from": "setting.only"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -20347,7 +20373,13 @@
                 "column": "id",
                 "table": "people"
               }
-            ]
+            ],
+            "unavailable": {
+              "allow": {
+                "read": "kept",
+                "column": "away_kept"
+              }
+            }
           },
           "busy": {
             "inputs": {
