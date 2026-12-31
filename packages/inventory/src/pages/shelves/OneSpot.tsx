@@ -179,8 +179,8 @@ export function OneSpot({ t, spotId }: { t: AddOnTranslate; spotId: string }): R
         <div className="inb-figures">
           <div className="inb-figure">
             <div className="inb-name">{pallet ? t('shelves.col.standsOn', 'Stands on') : t('shelves.col.area', 'Area')}</div>
-            <div className="inb-big" dir="auto">
-              {pallet ? shelfId === '' ? t('shelves.noShelf', 'No shelf') : <Link to={`${SHELVES}/${shelfId}`}>{text(shelf.rows[0]?.['code'])}</Link> : area === '' ? '\u2013' : area}
+            <div className="inb-big">
+              {pallet ? shelfId === '' ? t('shelves.noShelf', 'No shelf') : <Link to={`${SHELVES}/${shelfId}`}>{text(shelf.rows[0]?.['code'])}</Link> : area === '' ? '\u2013' : <bdi>{area}</bdi>}
             </div>
           </div>
           <div className="inb-figure">

@@ -374,19 +374,21 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
         <Stack gap="xs">
           <span className="font-semibold text-fg">{text(line['item_name'])}</span>
           <span className="text-body-sm text-fg-muted">{batchWords(line)}</span>
+          {shelved && text(line['sku']) !== '' ? <span className="text-body-sm text-fg-muted"><bdi>{text(line['sku'])}</bdi></span> : null}
         </Stack>
       ),
     },
     ...(shelved ? [{ key: 'spot', label: t('counts.col.shelf', 'Shelf'), cell: (line: DataRow) => (text(line['spot_id']) === '' ? <span className="text-fg-muted">{t('counts.notAway', 'Not put away')}</span> : <span dir="ltr" className="font-semibold text-fg">{text(line['spot_code'])}</span>) }] : []),
-    {
+    // Six columns are the most a line holds: beside a shelf, the SKU stands under the item's name.
+    ...(shelved ? [] : [{
       key: 'sku',
       label: t('counts.col.sku', 'SKU'),
-      cell: (line) => (
+      cell: (line: DataRow) => (
         <span dir="ltr">
           <Figure>{text(line['sku']) === '' ? '—' : text(line['sku'])}</Figure>
         </span>
       ),
-    },
+    }]),
     {
       key: 'expected',
       label: t('counts.col.expected', 'Expected'),

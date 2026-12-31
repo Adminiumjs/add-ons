@@ -1215,9 +1215,25 @@
                             ]
                           },
                           {
-                            "gt": [
-                              "places_held",
-                              0
+                            "or": [
+                              {
+                                "gt": [
+                                  "places_held",
+                                  0
+                                ]
+                              },
+                              {
+                                "gt": [
+                                  "on_hand",
+                                  0
+                                ]
+                              },
+                              {
+                                "lt": [
+                                  "on_hand",
+                                  0
+                                ]
+                              }
                             ]
                           }
                         ]
@@ -1237,9 +1253,25 @@
                             ]
                           },
                           {
-                            "gt": [
-                              "places_held",
-                              0
+                            "or": [
+                              {
+                                "gt": [
+                                  "places_held",
+                                  0
+                                ]
+                              },
+                              {
+                                "gt": [
+                                  "on_hand",
+                                  0
+                                ]
+                              },
+                              {
+                                "lt": [
+                                  "on_hand",
+                                  0
+                                ]
+                              }
                             ]
                           }
                         ]
@@ -4081,9 +4113,16 @@
                         ]
                       },
                       {
-                        "neq": [
-                          "source",
-                          "theirs"
+                        "or": [
+                          {
+                            "isNull": "source"
+                          },
+                          {
+                            "neq": [
+                              "source",
+                              "theirs"
+                            ]
+                          }
                         ]
                       }
                     ]
@@ -10933,9 +10972,16 @@
                         "isNull": "supplier_cost"
                       },
                       {
-                        "neq": [
-                          "item_source",
-                          "theirs"
+                        "or": [
+                          {
+                            "isNull": "item_source"
+                          },
+                          {
+                            "neq": [
+                              "item_source",
+                              "theirs"
+                            ]
+                          }
                         ]
                       }
                     ]
