@@ -17,6 +17,7 @@
 import type { PostingLine } from '@adminium/add-on-contracts';
 
 import { type Book, inputKey, type Level, NO_SPOT, type Point, type Row, same, type Spot, textOf, yes } from './book.ts';
+import { noWorth } from './cost.ts';
 import { pick } from './batches.ts';
 import { max, min, QTY, read, shown } from './decimal.ts';
 
@@ -99,6 +100,7 @@ export function transfer(book: Book, line: PostingLine): void {
     if (quantity > there) return refuse('out-of-stock', there);
   }
   movePair(book, line.line, out, into, quantity, { batch, fromSpot, toSpot: reaches });
+  noWorth(book, line.line, item);
 }
 
 /** Whether something of a level is set aside by its batch. */

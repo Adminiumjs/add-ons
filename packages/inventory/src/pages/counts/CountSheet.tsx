@@ -105,7 +105,8 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
     () => [{ column: 'count_id', op: 'eq', value: countId }, ...(onlyDiffer ? [{ column: 'differs', op: 'eq' as const, value: 1 }] : []), ...(onlyOpen ? [{ column: 'is_counted', op: 'eq' as const, value: 0 }] : []), ...(only?.itemId === undefined ? [] : [{ column: 'item_id', op: 'eq' as const, value: only.itemId }]), ...(only?.spotId === undefined ? [] : [{ column: 'spot_id', op: 'eq' as const, value: only.spotId }])],
     [countId, onlyDiffer, onlyOpen, only],
   );
-  const lines = useRecords('count_lines', { filter, sort: [...(shelved ? [{ column: 'spot_walk', direction: 'asc' as const }, { column: 'spot_code', direction: 'asc' as const }] : []), { column: 'item_name', direction: 'asc' }, { column: 'id', direction: 'asc' }], page, pageSize: PAGE_SIZE, columns: seesValue ? [...LINE, 'value'] : LINE, enabled: mayOpen });
+  // Three columns at most: Adminium refuses a list ordered by more, and orders by the key after them by itself.
+  const lines = useRecords('count_lines', { filter, sort: [...(shelved ? [{ column: 'spot_walk', direction: 'asc' as const }, { column: 'spot_code', direction: 'asc' as const }] : []), { column: 'item_name', direction: 'asc' }], page, pageSize: PAGE_SIZE, columns: seesValue ? [...LINE, 'value'] : LINE, enabled: mayOpen });
   // What the books hold now, for the lines on this page: a balance is read where it lives, never copied onto a line.
   const levelIds = lines.rows.map((line) => text(line['level_id']));
   const levels = useRecords('levels', { filter: [{ column: 'id', op: 'in', value: levelIds }], pageSize: PAGE_SIZE, columns: ['id', 'qty'], enabled: mayOpen && levelIds.length > 0 && access.canRead('levels') });
@@ -546,6 +547,19 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
               </Stack>
             )}
           </Stack>
+          {lines.error === null ? null : (
+            <Alert
+              tone="danger"
+              role="alert"
+              title={t('shared.failed.title', 'This could not be loaded')}
+              body={refusal(t, lines.error).message}
+              action={
+                <Button variant="secondary" size="sm" onClick={lines.refetch}>
+                  {t('shared.retry', 'Retry')}
+                </Button>
+              }
+            />
+          )}
           <LinesTable
             label={t('counts.lines', 'Lines')}
             columns={columns}

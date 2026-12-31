@@ -19,8 +19,12 @@ export const CSS = `
 .inb-bar{display:flex;gap:3px;height:12px;margin-top:16px}
 .inb-part{min-width:4px;border-radius:4px}
 .inb-side{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.inb-ways{display:flex;flex-wrap:wrap;gap:8px}
+.inb-ways:empty{display:none}
+.inb-start{width:100%;max-width:360px}
 .inb-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 20px;align-items:start}
 .inb-box{border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:14px 16px;font-size:13px}
+.inb-box .inb-apart{margin-bottom:10px}
 .inb-box h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--fg)}
 .inb-touch{display:flex;gap:11px;align-items:flex-start;padding:7px 0;line-height:1.45}
 .inb-touch svg{flex:none;width:17px;height:17px;margin-top:1px}
@@ -69,6 +73,7 @@ export const CSS = `
 .inb-line:last-child{border-bottom:0}
 .inb-line b{display:block;font-weight:700}
 @media (max-width:1199px){.inb-side{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:640px){.inb-beside{padding-top:21px}}
 @media (max-width:639px){.inb-two{grid-template-columns:minmax(0,1fr)}}
 `;
 

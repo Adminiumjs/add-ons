@@ -122,6 +122,7 @@ export function Posted({ t, receipt, order, lines, costs, totals, note, onChange
 
   // An order that was never numbered is named by its supplier.
   const number = text(order?.['number']) || text(order?.['supplier_name']);
+  const theirs = confirm !== null && confirm !== 'undo' && confirm.owner !== null;
   const heading = status === 'reversed' ? t('receive.reversed.title', 'Receipt undone') : status === 'reversing' ? t('receive.reversing.title', 'This receipt is partly undone') : t('receive.posted.title', 'Receipt posted');
   return (
     <PageFrame t={t} title={t('receive.title', 'Receive stock')} backTo={PAGE} testId="inventory-receive-posted">
@@ -164,10 +165,10 @@ export function Posted({ t, receipt, order, lines, costs, totals, note, onChange
                   <Figure>
                     {plain(line.saved?.['qty'])} {line.unit}
                   </Figure>
-                  {costs ? <Figure>{cash(line.saved?.['amount'])}</Figure> : null}
+                  {costs && line.owner === null ? <Figure>{cash(line.saved?.['amount'])}</Figure> : null}
                   {maySendBack && status === 'posted' && line.status === 'posted' ? (
                     <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirm(line)}>
-                      {t('receive.sendBack', 'Send back to supplier')}
+                      {line.owner === null ? t('receive.sendBack', 'Send back to supplier') : t('receive.giveBack', 'Give back to its owner')}
                     </Button>
                   ) : null}
                 </Stack>
@@ -195,18 +196,20 @@ export function Posted({ t, receipt, order, lines, costs, totals, note, onChange
         </Stack>
       </Card>
       <Dialog open={confirm !== null} onOpenChange={(open) => (open ? undefined : setConfirm(null))} size="sm">
-        <DialogHeader tone="danger" title={confirm === 'undo' ? t('receive.undo.title', 'Undo this receipt?') : t('receive.sendBack.title', 'Send this line back to its supplier?')} closeLabel={t('shared.close', 'Close')} />
+        <DialogHeader tone="danger" title={confirm === 'undo' ? t('receive.undo.title', 'Undo this receipt?') : theirs ? t('receive.giveBack.title', 'Give this line back to its owner?') : t('receive.sendBack.title', 'Send this line back to its supplier?')} closeLabel={t('shared.close', 'Close')} />
         <DialogBody>
           {confirm === 'undo'
             ? t('receive.undo.body', 'Every line is taken out of stock again, one by one. A line whose stock has already been used cannot be undone, and is named.')
-            : t('receive.sendBack.body', 'The whole line leaves stock at its cost and counts as on order again. To write off part of a line, use "Use stock" on the item instead.')}
+            : theirs
+              ? t('receive.giveBack.body', 'The whole line leaves stock.')
+              : t('receive.sendBack.body', 'The whole line leaves stock at its cost and counts as on order again. To write off part of a line, use "Use stock" on the item instead.')}
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" autoFocus onClick={() => setConfirm(null)}>
             {t('shared.cancel', 'Cancel')}
           </Button>
           <Button variant="destructive" onClick={() => (confirm === 'undo' ? void undo() : confirm !== null ? void sendBack(confirm) : undefined)}>
-            {confirm === 'undo' ? t('receive.undo', 'Undo this receipt') : t('receive.sendBack', 'Send back to supplier')}
+            {confirm === 'undo' ? t('receive.undo', 'Undo this receipt') : theirs ? t('receive.giveBack', 'Give back to its owner') : t('receive.sendBack', 'Send back to supplier')}
           </Button>
         </DialogFooter>
       </Dialog>

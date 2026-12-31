@@ -236,6 +236,10 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
     } catch (caught) {
       const error = asDataError(caught);
       const left = text(error.details?.['left']);
+      // Somebody may have carried the pallet off meanwhile: another shelf would not help then.
+      const refused = error.code === 'POSTING_REFUSED' && error.details?.['reason'] === 'not-allowed' && what.kind === 'pallet';
+      const stands = refused ? await read.get('spots', text(what.spot['id'])).catch(() => null) : null;
+      const changed = refused && (elsewhere || stands === null || text(stands['state']) !== 'in_use' || text(stands['place_id']) !== home);
       setProblem(
         error.code !== 'POSTING_REFUSED'
           ? refusal(t, error).message
@@ -244,7 +248,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
               ? t('stow.err.aside', 'Something on it is set aside for somebody and stays in this place')
               : t('stow.err.more', 'Only {n} {unit} can be moved from there. If there are more, count that shelf.', { n: n(milli(left)), unit })
             : error.details?.['reason'] === 'not-allowed'
-              ? what.kind === 'pallet' && elsewhere
+              ? changed
                 ? t('stow.err.changed', 'Something on this pallet has changed, or it stands somewhere else by now. Choose it again.')
                 : t('stow.err.wrong', 'This cannot be moved there. Scan the shelf again.')
               : refusal(t, error).message,

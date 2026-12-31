@@ -363,7 +363,7 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
   const [shelvedFrom, shelvedTo] = [hasShelves(places.rows, fromId), hasShelves(places.rows, toId)];
   const ended = status === 'done' || status === 'reversing' || status === 'reversed';
   return (
-    <PageFrame t={t} title={t('transfer.title', 'Transfer stock')} subtitle={text(saved?.['number'])} backTo={LIST} status={said} testId="inventory-transfer" actions={<FloorButtons t={t} />}>
+    <PageFrame t={t} title={t('transfer.title', 'Transfer stock')} subtitle={text(saved?.['number'])} backTo={LIST} status={said} testId="inventory-transfer" ways={<FloorButtons t={t} />}>
       <Look />
       {status === 'posting' ? <Alert tone="warn" title={t('transfer.posting', 'This transfer is partly done. Go on when you are ready.')} /> : null}
       {status === 'reversing' ? <Alert tone="warn" title={t('transfer.reversing', 'This transfer is partly undone. Go on when you are ready.')} /> : null}

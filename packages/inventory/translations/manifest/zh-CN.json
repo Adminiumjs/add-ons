@@ -505,5 +505,7 @@
   "Shelves": "货架",
   "Put away and move": "上架与移动",
   "Find a number": "查找编号",
-  "Before it came": "到货之前"
+  "Before it came": "到货之前",
+  "Undo mark, came in": "撤销标记，入库",
+  "Undo mark, left": "撤销标记，离开"
 }

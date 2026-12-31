@@ -603,7 +603,7 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
   const Trash = lucideByName('trash-2');
 
   return (
-    <PageFrame t={t} title={t('receive.title', 'Receive stock')} status={said} testId="inventory-receive" actions={<FloorButtons t={t} />}>
+    <PageFrame t={t} title={t('receive.title', 'Receive stock')} status={said} testId="inventory-receive" ways={<FloorButtons t={t} />}>
       <Look />
       {status === 'posting' ? <Alert tone="warn" title={t('receive.posting.title', 'This receipt is partly in')} body={t('receive.posting.body', '{done} of {all} lines are in. Go on when you are ready; a line that is not in yet can still be corrected.', { done: Number(receipt?.['unreversed'] ?? 0), all: Number(receipt?.['lines'] ?? 0) })} /> : null}
       <Card title={t('receive.delivery', 'Delivery')}>

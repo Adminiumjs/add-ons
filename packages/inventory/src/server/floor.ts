@@ -140,7 +140,16 @@ const spelt = (number: string): boolean => number === number.toUpperCase().repla
 /** What a number can have been before it last came (`was_state`): anything but here. */
 const BEFORE = ['gone', 'never_in', 'undone'];
 const stateOf = (value: unknown): string => String((typeof value === 'object' && value !== null ? (value as Row)['state'] : value) ?? '');
-const alike = (a: unknown, b: unknown): boolean => String(a ?? '') === String(b ?? '');
+/**
+ * Which row a piece came or left by, for the undo alone. The paper is named to
+ * the stockroom only where an app says so; which row it was has to be known
+ * all the same, or undoing one row would undo what another one did. No role
+ * may read it.
+ */
+const markOf = (book: Book): string => `${book.input.source.table}#${book.input.source.row}`.slice(0, 200);
+/** The rows a piece came by, the last one first: one undone from the middle takes nothing back, and the ones before it are not forgotten. */
+const cameBy = (row: Row | undefined): string[] => String(row?.['in_mark'] ?? '').split('|').filter((one) => one !== '');
+const marks = (all: readonly string[]): Value => (all.length === 0 ? null : all.slice(0, 5).join('|').slice(0, 1000));
 const NO_PAPER = { by_app: null, source_table: null, source_row: null };
 
 /** The columns that say by which paper a piece came, or left. */
@@ -161,7 +170,7 @@ export function numberIn(book: Book): void {
       continue;
     }
     const known = serial(book, line);
-    const came = { state: 'here', came_at: book.input.now, ...paperAs('in', book.paper(line.line)) };
+    const came = { state: 'here', came_at: book.input.now, in_mark: marks([markOf(book), ...cameBy(known)]), ...paperAs('in', book.paper(line.line)) };
     const batch = inputText(line, 'batch_code');
     if (known === undefined) {
       book.insert(line.line, 'serials', { item_id: item['id'] ?? null, number, batch_code: batch, ...came });
@@ -184,7 +193,7 @@ export function numberOut(book: Book): void {
       continue;
     }
     const known = serial(book, line);
-    const left = { left_at: book.input.now, ...paperAs('out', book.paper(line.line)) };
+    const left = { left_at: book.input.now, out_mark: markOf(book), ...paperAs('out', book.paper(line.line)) };
     if (known !== undefined && known['state'] === 'here') {
       book.update(line.line, 'serials', known['id'] as never, { state: 'gone', ...left });
       continue;
@@ -201,26 +210,30 @@ export function numberOut(book: Book): void {
   }
 }
 
-/** Booked in by mistake: the number is what it was before, or was never here. */
+/** Booked in by mistake: the number is what it was before, or was never here. One that left and came again since is here by another row, and stays. */
 export function numberInReverse(book: Book): void {
   for (const line of book.input.lines) {
     const known = serial(book, line);
-    if (known !== undefined && known['state'] === 'here') book.update(line.line, 'serials', known['id'] as never, BEFORE.includes(stateOf(known['was_state'])) ? { state: known['was_state'] ?? null, was_state: null } : { state: 'undone', left_at: null });
+    const by = cameBy(known);
+    const mine = by.indexOf(markOf(book));
+    if (known === undefined || known['state'] !== 'here' || mine < 0) continue;
+    const rest = { in_mark: marks(by.filter((_, i) => i !== mine)) };
+    if (mine > 0) book.update(line.line, 'serials', known['id'] as never, rest);
+    else book.update(line.line, 'serials', known['id'] as never, BEFORE.includes(stateOf(known['was_state'])) ? { ...rest, state: known['was_state'] ?? null, was_state: null } : { ...rest, state: 'undone', left_at: null });
   }
 }
 
 /**
  * Given back: the piece is here again; one nobody had booked in is no piece
  * of ours. A row that named a piece already gone wrote nothing on it, and
- * takes nothing back: the paper it left by says whose leaving is undone.
+ * takes nothing back: the row it left by says whose leaving is undone.
  */
 export function numberOutReverse(book: Book): void {
   for (const line of book.input.lines) {
     const known = serial(book, line);
     if (known === undefined || !['gone', 'never_in'].includes(String(known['state']))) continue;
-    const paper = book.paper(line.line);
-    if (!alike(known['out_app'], paper.by_app) || (paper.source_row !== null && known['out_row'] !== null && !(alike(known['out_table'], paper.source_table) && alike(known['out_row'], paper.source_row)))) continue;
-    book.update(line.line, 'serials', known['id'] as never, { state: known['state'] === 'gone' ? 'here' : 'undone', left_at: null, ...paperAs('out', NO_PAPER) });
+    if (known['out_mark'] !== markOf(book)) continue;
+    book.update(line.line, 'serials', known['id'] as never, { state: known['state'] === 'gone' ? 'here' : 'undone', left_at: null, out_mark: null, ...paperAs('out', NO_PAPER) });
   }
 }
 

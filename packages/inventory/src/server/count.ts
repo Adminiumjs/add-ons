@@ -14,11 +14,14 @@
  * there by the time it is posted, put away in between, is not booked again.
  */
 
-import { type Book, inputKey, inputText, isTheirs, NO_SPOT, type Row, same, textOf, yes } from './book.ts';
+import { type Book, inputKey, inputText, isTheirs, NO_SPOT, type Point, type Row, same, textOf, yes } from './book.ts';
 import { noWorth } from './cost.ts';
 import { COST, max, QTY, read, readOr0, text } from './decimal.ts';
 import { pointOf } from './place.ts';
-import { reverse } from './use.ts';
+import { reverse, stands } from './use.ts';
+
+/** What a piece counted is worth: goods of somebody else nothing, whatever they cost while they were bought. */
+const costOf = (item: Row): bigint => (isTheirs(item) ? 0n : readOr0(item['cost_avg'], COST));
 
 const one = (book: Book, name: string, id: unknown): Row | undefined => book.read(name).find((row) => same(row['id'], id));
 
@@ -42,7 +45,7 @@ export function countMark(book: Book): void {
       counted: text(typed, QTY),
       qty_when_counted: text(readOr0(level['qty'], QTY), QTY),
       counted_at: book.input.now,
-      unit_cost: text(readOr0(book.item(counted['item_id'])['cost_avg'], COST), COST),
+      unit_cost: text(costOf(book.item(counted['item_id'])), COST),
     });
   }
 }
@@ -65,8 +68,16 @@ export function count(book: Book): void {
     check = true;
   }
   if (difference !== 0n) {
-    const cost = read(counted['unit_cost'], COST) ?? readOr0(book.item(counted['item_id'])['cost_avg'], COST);
-    book.moveAt(at, counted['level_id'] ?? null, 'adjusted', difference, cost, { reason: sheet?.['reason_id'] ?? null });
+    const item = book.item(counted['item_id']);
+    const cost = isTheirs(item) ? 0n : (read(counted['unit_cost'], COST) ?? costOf(item));
+    const reason = sheet?.['reason_id'] ?? null;
+    const there: Point = { key: `p${String(point['id'])}`, ref: point['id'] as never, row: point, item, place: String(point['place_id']), placeKey: point['place_id'] ?? null };
+    const lay = book.levelsOf(there).find((one) => same(one.row?.['id'], level['id']));
+    if (difference > 0n && lay !== undefined && !stands(book, lay)) {
+      // Its shelf is gone since it was counted, or the pallet was carried away: what there is more is in the place, and not put away.
+      book.move(at, book.level(at, there, level['batch_id'] as never, lay.unassigned, book.stopped(lay)), 'adjusted', difference, { cost, reason });
+      check = true;
+    } else book.moveAt(at, counted['level_id'] ?? null, 'adjusted', difference, cost, { reason });
     if (difference > 0n) noWorth(book, at, book.item(counted['item_id']));
   }
   book.update(at, 'stock_points', point['id'] as never, { needs_count: check, last_counted_at: book.input.now });
@@ -117,7 +128,7 @@ export function countItem(book: Book): void {
     if (difference !== 0n) {
       const ref = named ?? (code === null ? null : book.codedBatch(line.line, item, code, { expires: inputText(line, 'expires')?.slice(0, 10) ?? null, received: book.input.today }).ref);
       const level = ref === null ? book.unassignedLevel(line.line, point, shelf) : book.level(line.line, point, ref as never, false, undefined, shelf);
-      book.move(line.line, level, 'adjusted', difference, { cost: isTheirs(item) ? 0n : readOr0(item['cost_avg'], COST), reason: line.inputs['reason'] as never });
+      book.move(line.line, level, 'adjusted', difference, { cost: costOf(item), reason: line.inputs['reason'] as never });
       if (difference > 0n) noWorth(book, line.line, item);
     }
     if (point.row !== null) book.update(line.line, 'stock_points', point.row['id'] as never, check ? { needs_count: true, last_counted_at: book.input.now } : { last_counted_at: book.input.now });

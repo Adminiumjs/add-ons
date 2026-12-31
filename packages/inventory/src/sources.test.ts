@@ -34,6 +34,16 @@ const SHIPPED = ALL.filter((file) => !file.includes('.test.') && !file.includes(
 /** The files whose code is compiled into the file that decides. */
 const SERVER = SHIPPED.filter((file) => relative(SRC, file).startsWith('server/'));
 
+describe('the pages ask for lists as Adminium answers them', () => {
+  it('order a list by three columns at most: more is refused, and the page would look empty', () => {
+    const SORT = /\[(?:\s*(?:\.\.\.\([^[]*)?\[?\s*\{ column: '[a-z_]+', direction: '(?:asc|desc)'(?: as const)? \}\]?(?: : \[\]\))?,?)+\s*\]/g;
+    const asked = SHIPPED.flatMap((file) => [...read(file).matchAll(SORT)].map((hit) => ({ file: relative(SRC, file), columns: hit[0].split('column:').length - 1 })));
+    expect(asked.length).toBeGreaterThan(20);
+    expect(asked.filter((one) => one.columns > 2).length).toBeGreaterThan(0);
+    expect(asked.filter((one) => one.columns > 3)).toEqual([]);
+  });
+});
+
 describe('the sources carry nothing that may not ship', () => {
   it('finds the sources it is about to read', () => {
     // A walk that finds nothing asserts nothing, loudly green.

@@ -125,9 +125,9 @@ export function CountsList({ t, startOpen, startPlace = '', startShelf = '' }: {
       error={counts.error}
       onRetry={counts.refetch}
       testId="inventory-counts"
+      ways={<FloorButtons t={t} on={mayOpen} />}
       actions={
         <>
-          <FloorButtons t={t} on={mayOpen} />
           {mayStart ? (
             <Button variant="primary" onClick={() => setStarting(true)}>
               {t('counts.start', 'Start a count')}

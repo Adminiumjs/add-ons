@@ -199,7 +199,7 @@ export interface Undone {
 }
 
 /** Whether goods can still be put on the shelf (or the pallet) a level lies on: in use, and in the place they left. */
-function stands(book: Book, level: Level): boolean {
+export function stands(book: Book, level: Level): boolean {
   if (level.spot === NO_SPOT) return true;
   const spot = book.readBy('spots', 'id', level.spot)[0];
   return spot !== undefined && String(spot['state'] ?? 'in_use') === 'in_use' && same(spot['place_id'], level.point.place);
@@ -282,6 +282,8 @@ export function reverseMoves(book: Book): Map<string, Undone> {
 export function reverse(book: Book): void {
   const at = book.first();
   reverseMoves(book);
+  // What comes back may belong to somebody else since it left.
+  if (book.written('movements').some((row) => (read(row['qty'], QTY) ?? 0n) < 0n)) for (const item of book.read('items')) noWorth(book, at, item);
   for (const row of book.written('reservations')) {
     if (row['state'] === 'held') book.update(at, 'reservations', row['id'] as never, { state: 'released' });
   }

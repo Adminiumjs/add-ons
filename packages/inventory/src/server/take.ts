@@ -22,6 +22,7 @@ import type { PostingLine } from '@adminium/add-on-contracts';
 
 import { type Book, inputKey, inputText, type Level, type Point, type Row, same, textOf, yes } from './book.ts';
 import { type Hold, holdsOf, keep, MISSING, OPEN, serve } from './aside.ts';
+import { noWorth } from './cost.ts';
 import { max, min, QTY, readOr0 } from './decimal.ts';
 import { quantityOf } from './expand.ts';
 import { pointOf } from './place.ts';
@@ -97,6 +98,7 @@ export function takeFor(book: Book): void {
 export function takeReverse(book: Book): void {
   // Back on the shelf before anybody is asked, and anybody's to have.
   for (const { point, change } of reverseMoves(book).values()) book.promise(point, -change);
+  for (const item of book.read('items')) noWorth(book, book.first(), item);
   const holds = holdsOf(book, 'hold', 'hold_before');
   for (const line of book.input.lines) giveBackTo(book, line, holds);
   keep(book, book.first(), holds);

@@ -64,7 +64,7 @@ export function Batches({ t, start }: { t: AddOnTranslate; start: Cut }): ReactN
     { key: 'held_back', label: t('batch.col.state', 'State'), render: (row) => <StateTag t={t} state={stateOf(row)} /> },
   ];
   return (
-    <PageFrame t={t} title={t('batch.list.title', 'Batches')} error={levels.error} onRetry={levels.refetch} testId="inventory-batches" actions={<><FloorButtons t={t} />{access.canCreate('makings') ? <Button variant="secondary" onClick={() => void navigate({ to: TO_MAKE })}>{t('batch.list.toMake', 'To make')}</Button> : null}</>}>
+    <PageFrame t={t} title={t('batch.list.title', 'Batches')} error={levels.error} onRetry={levels.refetch} testId="inventory-batches" ways={<FloorButtons t={t} />} actions={access.canCreate('makings') ? <Button variant="secondary" onClick={() => void navigate({ to: TO_MAKE })}>{t('batch.list.toMake', 'To make')}</Button> : null}>
       <Look />
       <Stack direction="row" gap="md" align="end" justify="between" wrap>
         <div className="inb-scroll">

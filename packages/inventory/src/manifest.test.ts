@@ -414,6 +414,10 @@ describe.skipIf(roles.length < 3)('the roles', () => {
     }
   });
 
+  it('keep from every one of them which row a numbered piece came or left by, unless the app named it', () => {
+    for (const role of roles) expect(role.limits?.['serials']?.readable, role.key).toEqual(tableOf('serials').columns.filter((one) => one.role !== 'pk' && !one.ref.endsWith('_mark')).map((one) => one.ref));
+  });
+
   it('let no person write what only a posting writes', () => {
     for (const role of roles) {
       for (const table of ['levels', 'movements', 'on_order_moves', 'serials']) {

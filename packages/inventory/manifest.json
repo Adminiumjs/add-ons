@@ -11552,14 +11552,14 @@
                     "zh-TW": "在庫"
                   },
                   "gone": {
-                    "en-US": "Gone",
-                    "de-DE": "Stillgelegt",
-                    "fr-FR": "Retirée",
-                    "da-DK": "Ude af brug",
-                    "cs-CZ": "Vyřazeno",
-                    "ar-EG": "لم يعد مستخدمًا",
-                    "zh-CN": "已停用",
-                    "zh-TW": "已停用"
+                    "en-US": "Left",
+                    "de-DE": "Ausgegangen",
+                    "fr-FR": "Sorti",
+                    "da-DK": "Forlod lageret",
+                    "cs-CZ": "Odešlo",
+                    "ar-EG": "خرجت",
+                    "zh-CN": "离开",
+                    "zh-TW": "離開"
                   },
                   "never_in": {
                     "en-US": "Gone, never booked in",
@@ -11608,14 +11608,14 @@
               "enumLabels": {
                 "labels": {
                   "gone": {
-                    "en-US": "Gone",
-                    "de-DE": "Stillgelegt",
-                    "fr-FR": "Retirée",
-                    "da-DK": "Ude af brug",
-                    "cs-CZ": "Vyřazeno",
-                    "ar-EG": "لم يعد مستخدمًا",
-                    "zh-CN": "已停用",
-                    "zh-TW": "已停用"
+                    "en-US": "Left",
+                    "de-DE": "Ausgegangen",
+                    "fr-FR": "Sorti",
+                    "da-DK": "Forlod lageret",
+                    "cs-CZ": "Odešlo",
+                    "ar-EG": "خرجت",
+                    "zh-CN": "离开",
+                    "zh-TW": "離開"
                   },
                   "never_in": {
                     "en-US": "Gone, never booked in",
@@ -11787,6 +11787,38 @@
               "ar-EG": "أُنشئ بواسطة",
               "zh-CN": "来源单据",
               "zh-TW": "建立自"
+            }
+          },
+          {
+            "ref": "in_mark",
+            "type": "text",
+            "maxLength": 1000,
+            "nullable": true,
+            "label": {
+              "en-US": "Undo mark, came in",
+              "de-DE": "Rücknahmezeichen, Eingang",
+              "fr-FR": "Repère d’annulation, entrée",
+              "da-DK": "Fortrydelsesmærke, ind",
+              "cs-CZ": "Značka vrácení, příchod",
+              "ar-EG": "علامة التراجع، الدخول",
+              "zh-CN": "撤销标记，入库",
+              "zh-TW": "復原標記，入庫"
+            }
+          },
+          {
+            "ref": "out_mark",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "label": {
+              "en-US": "Undo mark, left",
+              "de-DE": "Rücknahmezeichen, Ausgang",
+              "fr-FR": "Repère d’annulation, sortie",
+              "da-DK": "Fortrydelsesmærke, ud",
+              "cs-CZ": "Značka vrácení, odchod",
+              "ar-EG": "علامة التراجع، الخروج",
+              "zh-CN": "撤销标记，离开",
+              "zh-TW": "復原標記，離開"
             }
           }
         ],
@@ -16837,6 +16869,25 @@
             "to_spot_id",
             "gone"
           ]
+        },
+        "serials": {
+          "readable": [
+            "item_id",
+            "item_name",
+            "number",
+            "batch_code",
+            "state",
+            "was_state",
+            "came_at",
+            "left_at",
+            "in_app",
+            "in_table",
+            "in_row",
+            "out_app",
+            "out_table",
+            "out_row",
+            "receipt_id"
+          ]
         }
       }
     },
@@ -17401,6 +17452,25 @@
             "aside_qty",
             "receipt_id"
           ]
+        },
+        "serials": {
+          "readable": [
+            "item_id",
+            "item_name",
+            "number",
+            "batch_code",
+            "state",
+            "was_state",
+            "came_at",
+            "left_at",
+            "in_app",
+            "in_table",
+            "in_row",
+            "out_app",
+            "out_table",
+            "out_row",
+            "receipt_id"
+          ]
         }
       }
     },
@@ -17494,6 +17564,25 @@
             "for_receipt_id",
             "at",
             "aside_qty",
+            "receipt_id"
+          ]
+        },
+        "serials": {
+          "readable": [
+            "item_id",
+            "item_name",
+            "number",
+            "batch_code",
+            "state",
+            "was_state",
+            "came_at",
+            "left_at",
+            "in_app",
+            "in_table",
+            "in_row",
+            "out_app",
+            "out_table",
+            "out_row",
             "receipt_id"
           ]
         }
@@ -24636,6 +24725,11 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "writes": [
@@ -25046,6 +25140,11 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "holds": true,
@@ -25549,6 +25648,11 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "holds": true,
@@ -25821,7 +25925,8 @@
               "movements",
               "levels",
               "stock_points",
-              "batches"
+              "batches",
+              "items"
             ]
           },
           "adopt": {
@@ -26598,11 +26703,17 @@
                 "by": [
                   {
                     "column": "stock_point_id",
-                    "from": "moved.stock_point_id"
+                    "from": [
+                      "moved.stock_point_id",
+                      "line.stock_point_id"
+                    ]
                   },
                   {
                     "column": "batch_id",
-                    "from": "moved.batch_id"
+                    "from": [
+                      "moved.batch_id",
+                      "level.batch_id"
+                    ]
                   }
                 ],
                 "limit": 3000,
@@ -26628,7 +26739,10 @@
                 "by": [
                   {
                     "column": "id",
-                    "from": "moved.spot_id"
+                    "from": [
+                      "moved.spot_id",
+                      "level.spot_id"
+                    ]
                   }
                 ]
               }
@@ -26643,6 +26757,11 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "writes": [
@@ -27392,6 +27511,22 @@
                 ]
               },
               {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
                 "as": "levels",
                 "table": "levels",
                 "by": [
@@ -27403,7 +27538,8 @@
                     "column": "batch_id",
                     "from": [
                       "input.batch",
-                      "batches.id"
+                      "batches.id",
+                      "moved.batch_id"
                     ]
                   }
                 ],
@@ -27496,52 +27632,6 @@
                 "limit": 200
               },
               {
-                "as": "moved",
-                "table": "movements",
-                "by": [
-                  {
-                    "column": "receipt_id",
-                    "from": "receipt.id"
-                  }
-                ],
-                "limit": 3000,
-                "columns": [
-                  "stock_point_id",
-                  "batch_id",
-                  "spot_id"
-                ]
-              },
-              {
-                "as": "beside",
-                "table": "levels",
-                "by": [
-                  {
-                    "column": "stock_point_id",
-                    "from": "moved.stock_point_id"
-                  },
-                  {
-                    "column": "batch_id",
-                    "from": "moved.batch_id"
-                  }
-                ],
-                "limit": 3000,
-                "columns": [
-                  "stock_point_id",
-                  "batch_id",
-                  "item_id",
-                  "place_id",
-                  "unassigned",
-                  "batch_code",
-                  "expires_on",
-                  "qty",
-                  "set_aside",
-                  "held_back",
-                  "spot_key",
-                  "spot_first",
-                  "spot_walk"
-                ]
-              },
-              {
                 "as": "spots",
                 "table": "spots",
                 "by": [
@@ -27551,6 +27641,16 @@
                       "input.spot",
                       "moved.spot_id"
                     ]
+                  }
+                ]
+              },
+              {
+                "as": "reasons",
+                "table": "reasons",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.reason"
                   }
                 ]
               }
@@ -27979,6 +28079,16 @@
                     ]
                   }
                 ]
+              },
+              {
+                "as": "reasons",
+                "table": "reasons",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.reason"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -28050,7 +28160,9 @@
               "in_row",
               "out_app",
               "out_table",
-              "out_row"
+              "out_row",
+              "in_mark",
+              "out_mark"
             ],
             "update": {
               "by": [
@@ -28067,7 +28179,9 @@
                 "in_row",
                 "out_app",
                 "out_table",
-                "out_row"
+                "out_row",
+                "in_mark",
+                "out_mark"
               ]
             }
           },

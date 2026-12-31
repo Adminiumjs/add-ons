@@ -63,7 +63,7 @@ const undo = (action: string, item: Row, movements: Row[], reads: Record<string,
 const undone = (at: number | { '@row': string }, kind: string, qty: string) => movement('L1', at, kind, qty, '3.1000', { reverses_id: 1 });
 const PIECE: Row = { id: 900, item_id: 70, number: 'SN1', batch_code: null, state: 'here' };
 const number = (action: string, inputs: Record<string, unknown>, known: Row[], more = {}) => floor(action, { item: 70, number: 'SN1', ...inputs }, { items: [SCREW], known }, more);
-const LEFT = { left_at: '2026-10-01T09:00:00.000Z', out_app: 'shop', out_table: null, out_row: null };
+const LEFT = { out_mark: 'shop:things#1', left_at: '2026-10-01T09:00:00.000Z', out_app: 'shop', out_table: null, out_row: null };
 const CLIENT = { table: 'shop:clients', row: '5' };
 
 export const SHELF_CASES: Case[] = [
@@ -293,13 +293,13 @@ export const SHELF_CASES: Case[] = [
   {
     name: 'F23 · a piece comes in by its number; an app names its paper only where it says so',
     input: number('number-in', { batch_code: 'B7' }, []),
-    expect: { rows: [{ op: 'insert', table: 'serials', line: 'L1', values: { item_id: 70, number: 'SN1', batch_code: 'B7', state: 'here', came_at: '2026-10-01T09:00:00.000Z', in_app: 'shop', in_table: null, in_row: null } }] as Rows },
+    expect: { rows: [{ op: 'insert', table: 'serials', line: 'L1', values: { item_id: 70, number: 'SN1', batch_code: 'B7', state: 'here', came_at: '2026-10-01T09:00:00.000Z', in_mark: 'shop:things#1', in_app: 'shop', in_table: null, in_row: null } }] as Rows },
   },
   { name: 'F24 · it is here already: refused', input: number('number-in', {}, [PIECE]), expect: refused('number-known', { item: 'SN1' }) },
   {
     name: 'F25 · it was gone and comes back: the same piece',
     input: number('number-in', { paper: true }, [{ ...PIECE, state: 'gone' }]),
-    expect: { rows: [change('serials', 900, { state: 'here', came_at: '2026-10-01T09:00:00.000Z', in_app: 'shop', in_table: 'shop:things', in_row: '1', was_state: 'gone' })] },
+    expect: { rows: [change('serials', 900, { state: 'here', came_at: '2026-10-01T09:00:00.000Z', in_mark: 'shop:things#1', in_app: 'shop', in_table: 'shop:things', in_row: '1', was_state: 'gone' })] },
   },
   { name: 'F26 · it leaves', input: number('number-out', {}, [PIECE]), expect: { rows: [change('serials', 900, { state: 'gone', ...LEFT })] } },
   {
@@ -316,17 +316,32 @@ export const SHELF_CASES: Case[] = [
   },
   {
     name: 'F51 · its coming back undone: gone, as it was, and when it left stays said',
-    input: number('number-in', {}, [{ ...PIECE, was_state: 'gone' }], { phase: 'reverse' }),
-    expect: { rows: [change('serials', 900, { state: 'gone', was_state: null })] },
+    input: number('number-in', {}, [{ ...PIECE, was_state: 'gone', in_mark: 'shop:things#1|shop:things#8' }], { phase: 'reverse' }),
+    expect: { rows: [change('serials', 900, { in_mark: 'shop:things#8', state: 'gone', was_state: null })] },
   },
   {
     name: 'F52 · gone already, and named again: told, and the first leaving stands',
-    input: number('number-out', {}, [{ ...PIECE, state: 'gone', out_app: 'shop', out_table: 'shop:things', out_row: '9' }]),
+    input: number('number-out', {}, [{ ...PIECE, state: 'gone', out_app: 'shop', out_table: 'shop:things', out_row: '9', out_mark: 'shop:things#9' }]),
     expect: { rows: [], notes: [{ line: 'L1', note: 'number-unknown', item: 'SN1' }] as never },
   },
   {
+    name: 'F59 · nor where the app does not name its paper: which row it left by is known all the same',
+    input: number('number-out', {}, [{ ...PIECE, state: 'gone', out_app: 'shop', out_mark: 'shop:things#9' }], { phase: 'reverse' }),
+    expect: { rows: [] },
+  },
+  {
+    name: 'F60 · the row it left by undone: it is here again',
+    input: number('number-out', {}, [{ ...PIECE, state: 'gone', out_app: 'shop', out_mark: 'shop:things#1' }], { phase: 'reverse' }),
+    expect: { rows: [change('serials', 900, { state: 'here', left_at: null, out_mark: null, out_app: null, out_table: null, out_row: null })] },
+  },
+  {
+    name: 'F61 · an old delivery undone after the piece left and came back with another: it stays here',
+    input: number('number-in', {}, [{ ...PIECE, was_state: 'gone', in_mark: 'shop:things#8|shop:things#1' }], { phase: 'reverse' }),
+    expect: { rows: [change('serials', 900, { in_mark: 'shop:things#8' })] },
+  },
+  {
     name: 'F53 · and that second paper undone brings nothing back',
-    input: number('number-out', { paper: true }, [{ ...PIECE, state: 'gone', out_app: 'shop', out_table: 'shop:things', out_row: '9' }], { phase: 'reverse' }),
+    input: number('number-out', { paper: true }, [{ ...PIECE, state: 'gone', out_app: 'shop', out_table: 'shop:things', out_row: '9', out_mark: 'shop:things#9' }], { phase: 'reverse' }),
     expect: { rows: [] },
   },
 

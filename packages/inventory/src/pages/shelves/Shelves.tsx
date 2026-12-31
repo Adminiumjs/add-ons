@@ -88,11 +88,12 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
   if (kept.length === 0) {
     return (
       <PageFrame t={t} title={title} testId="inventory-shelves">
+        <Look />
         <Card>
           <EmptyState title={t('shelves.none.title', 'No place is kept by shelves yet')} body={t('shelves.none.body', 'With shelves, Inventory knows where in a place each thing lies: on a shelf, on a pallet, or not put away yet. What is in stock now stays as it is and counts as not put away.')} />
           {mayStart ? (
             <Stack gap="md" align="center">
-              <Select label={t('shelves.none.which', 'Which place has shelves?')} value={toStart} disabled={busy} onChange={(event) => setToStart(event.target.value)} options={[{ value: '', label: t('shelves.choosePlace', 'Choose a place') }, ...places.rows.map((row) => ({ value: text(row['id']), label: text(row['name']) }))]} />
+              <div className="inb-start"><Select label={t('shelves.none.which', 'Which place has shelves?')} value={toStart} disabled={busy} onChange={(event) => setToStart(event.target.value)} options={[{ value: '', label: t('shelves.choosePlace', 'Choose a place') }, ...places.rows.map((row) => ({ value: text(row['id']), label: text(row['name']) }))]} /></div>
               {problem === null ? null : <Alert tone="danger" role="alert" title={problem} />}
               <Button loading={busy} disabled={busy || toStart === ''} onClick={() => void start()}>
                 {t('shelves.none.go', 'Keep it by shelves')}
@@ -148,7 +149,8 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
       error={spots.error ?? on.error ?? standing.error}
       onRetry={() => (spots.refetch(), on.refetch(), standing.refetch())}
       testId="inventory-shelves"
-      actions={
+      actions={addButton}
+      ways={
         <>
           <Button variant="secondary" onClick={() => setDialog('print')}>
             {t('shelves.print', 'Print labels')}
@@ -158,7 +160,6 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
               {t('shelves.putAway', 'Put away and move')}
             </Button>
           ) : null}
-          {addButton}
         </>
       }
     >
@@ -174,7 +175,7 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
             }}
             options={kept.map((row) => ({ value: text(row['id']), label: text(row['name']) }))}
           />
-          <FindOrScan t={t} table="spots" name="code" codes={['code']} columns={SPOT_COLUMNS} where={inPlace(place)} onFound={open} hint={t('shelves.scan.hint', 'Scan the label of a shelf or a pallet to see what lies there.')} missing={(typed) => t('floor.spot.unknown', 'No shelf here has the code {code}', { code: typed })} />
+          <div className="inb-beside"><FindOrScan t={t} table="spots" name="code" codes={['code']} columns={SPOT_COLUMNS} where={inPlace(place)} onFound={open} hint={t('shelves.scan.hint', 'Scan the label of a shelf or a pallet to see what lies there.')} missing={(typed) => t('floor.spot.unknown', 'No shelf here has the code {code}', { code: typed })} /></div>
         </div>
       </Card>
       {looseItems === 0 ? null : (
@@ -204,20 +205,22 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
           { value: 'pallet', label: t('shelves.pallets', 'Pallets and boxes') },
         ]}
       />
-      <DataTable
-        columns={columns}
-        rows={spots.rows}
-        loading={spots.loading}
-        cardsBelow={640}
-        onRowClick={open}
-        empty={
-          show === 'fixed' ? (
-            <EmptyState title={t('shelves.list.title', 'No shelves here yet')} body={mayAdd ? t('shelves.list.body', 'Add them a row at a time, print their labels, and stick them on.') : t('shelves.list.ask', 'A stock manager sets them up.')} {...(addButton === null ? {} : { actions: addButton })} />
-          ) : (
-            <EmptyState title={t('shelves.pallets.title', 'No pallets here')} body={t('shelves.pallets.body', 'A pallet or a box has a number of its own. What lies on it moves with it.')} {...(addButton === null ? {} : { actions: addButton })} />
-          )
-        }
-      />
+      <Card padded={false}>
+        <DataTable
+          columns={columns}
+          rows={spots.rows}
+          loading={spots.loading}
+          cardsBelow={640}
+          onRowClick={open}
+          empty={
+            show === 'fixed' ? (
+              <EmptyState title={t('shelves.list.title', 'No shelves here yet')} body={mayAdd ? t('shelves.list.body', 'Add them a row at a time, print their labels, and stick them on.') : t('shelves.list.ask', 'A stock manager sets them up.')} {...(addButton === null ? {} : { actions: addButton })} />
+            ) : (
+              <EmptyState title={t('shelves.pallets.title', 'No pallets here')} body={t('shelves.pallets.body', 'A pallet or a box has a number of its own. What lies on it moves with it.')} {...(addButton === null ? {} : { actions: addButton })} />
+            )
+          }
+        />
+      </Card>
       {page > 1 || spots.hasMore ? <Pagination page={page} pageCount={spots.hasMore ? page + 1 : page} onPageChange={setPage} label={t('shelves.pages', 'Pages of shelves')} previousLabel={t('shared.previous', 'Previous')} nextLabel={t('shared.next', 'Next')} pageLabel={(n) => t('shared.pageN', 'Page {n}', { n })} /> : null}
       {dialog === 'add' ? <AddShelves t={t} read={read} placeId={place} placeName={placeName} onClose={() => setDialog(null)} /> : null}
       {dialog === 'pallet' ? <NewPallet t={t} placeId={place} onClose={() => setDialog(null)} onMade={(made) => void navigate({ to: `${SHELVES}/${made.id}` })} /> : null}

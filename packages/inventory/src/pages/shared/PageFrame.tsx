@@ -7,6 +7,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 
 import { Alert, Button, EmptyState, PageActions, PageSurface, Skeleton, Stack, type AddOnTranslate, type DataError } from './host.ts';
+import { usePhone } from './look.tsx';
 import { refusal } from './refusal.ts';
 
 export interface PageFrameProps {
@@ -18,6 +19,8 @@ export interface PageFrameProps {
   beside?: ReactNode;
   /** Buttons for the dashboard's top bar. */
   actions?: ReactNode;
+  /** Buttons to other pages, and what is seldom pressed: in the top bar as well, but on a phone at the head of the page, or the title would have no room. */
+  ways?: ReactNode;
   loading?: boolean;
   /** The reader may not open this at all. */
   refused?: boolean;
@@ -31,7 +34,8 @@ export interface PageFrameProps {
   children?: ReactNode;
 }
 
-export function PageFrame({ t, title, subtitle, backTo, beside, actions, loading, refused, error, onRetry, status, width = 'page', testId, children }: PageFrameProps): ReactNode {
+export function PageFrame({ t, title, subtitle, backTo, beside, actions, ways, loading, refused, error, onRetry, status, width = 'page', testId, children }: PageFrameProps): ReactNode {
+  const phone = usePhone();
   let body: ReactNode = children;
   if (refused === true) {
     body = <EmptyState title={t('shared.refused.title', 'You do not have permission to open this')} body={t('shared.refused.body', 'Ask a stock manager if you need it.')} />;
@@ -60,9 +64,13 @@ export function PageFrame({ t, title, subtitle, backTo, beside, actions, loading
   return (
     <PageSurface width={width} {...(testId === undefined ? {} : { testId })} className="leading-[normal]">
       <PageActions title={title} documentTitle={title} {...(subtitle === undefined ? {} : { subtitle })} {...(backTo === undefined ? {} : { backTo })} {...(beside === undefined ? {} : { titleAdornment: beside })}>
+        {phone ? null : ways}
         {actions}
       </PageActions>
-      <Stack gap="lg">{body}</Stack>
+      <Stack gap="lg">
+        {phone && ways !== undefined && refused !== true ? <div className="inb-ways">{ways}</div> : null}
+        {body}
+      </Stack>
       <div role="status" aria-live="polite" className="sr-only" data-part="inventory-status">
         {status ?? ''}
       </div>

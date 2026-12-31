@@ -35,7 +35,10 @@ export function averageBefore(held: bigint, average: bigint, qty: bigint, cost: 
 
 /** Goods of somebody else are worth nothing here, whatever the item cost while it was bought: said the first time some of them come in. */
 export function noWorth(book: Book, line: string, item: Row): void {
-  if (isTheirs(item)) setAverage(book, line, item, 0n);
+  if (!isTheirs(item)) return;
+  setAverage(book, line, item, 0n);
+  // A place the call before did not read may hold the old cost still, though the item itself has none any more.
+  if (readOr0(item['cost_avg'], COST) === 0n) for (const point of book.read('points')) if (same(point['item_id'], item['id']) && readOr0(point['cost_avg'], COST) !== 0n) book.update(line, 'stock_points', point['id'] as never, { cost_avg: text(0n, COST) });
 }
 
 /** Writes a new average on the item and on each of its stock points, when it moved. */

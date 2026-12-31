@@ -505,5 +505,7 @@
   "Shelves": "الأرفف",
   "Put away and move": "التخزين والنقل",
   "Find a number": "البحث عن رقم",
-  "Before it came": "قبل وصوله"
+  "Before it came": "قبل وصوله",
+  "Undo mark, came in": "علامة التراجع، الدخول",
+  "Undo mark, left": "علامة التراجع، الخروج"
 }

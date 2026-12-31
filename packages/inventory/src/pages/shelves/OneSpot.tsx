@@ -145,7 +145,7 @@ export function OneSpot({ t, spotId }: { t: AddOnTranslate; spotId: string }): R
       error={here.error ?? pallets.error ?? onPallets.error}
       onRetry={() => (here.refetch(), pallets.refetch(), onPallets.refetch())}
       testId="inventory-shelf"
-      actions={
+      ways={
         <>
           <Button variant="secondary" onClick={() => setDialog('print')}>
             {t('shelves.one.print', 'Print label')}
