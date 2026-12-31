@@ -90,6 +90,39 @@ const OF_AN_EINVOICE = { others: [{ kind: 'invoice', format: 'zugferd', profile:
 
 const vat3 = (note: string, lines: Fields[], figures: Fields): DocumentSubject => subject({ taxRate: null, taxNote: note === '' ? null : note, ...figures }, { items: lines });
 
+/** Two rates, each worked out once from all its lines: by line it would come to 18.99 and 0.75. */
+export const BY_RATE: { lines: Fields[]; figures: Fields } = {
+  lines: [
+    ...Array.from({ length: 3 }, (_, at) => ({ desc: `Gestaltung, Teil ${String(at + 1)}`, qty: 1, rate: 3333, amount: 3333, taxRate: 1900, tax: 633 })),
+    ...Array.from({ length: 3 }, (_, at) => ({ desc: `Heft ${String(at + 1)}`, qty: 1, rate: 350, amount: 350, taxRate: 700, tax: 25 })),
+  ],
+  figures: { taxBy: 'rate', subtotal: 11_049, tax: 1974, total: 13_023 },
+};
+
+/** An invoice of 226.00 in two rates, and the notes on it. */
+export const TWO_RATES: { lines: Fields[]; figures: Fields } = {
+  lines: [
+    { desc: 'Gestaltung', qty: 1, rate: 10_000, amount: 10_000, taxRate: 1900, tax: 1900 },
+    { desc: 'Buch', qty: 1, rate: 10_000, amount: 10_000, taxRate: 700, tax: 700 },
+  ],
+  figures: { taxBy: 'rate', subtotal: 20_000, tax: 2600, total: 22_600 },
+};
+export const NOTES: Fields[] = [
+  { number: 'CN-0001', issuedOn: '2027-01-14', amount: 5000 },
+  { number: 'CN-0002', issuedOn: '2027-01-15', amount: 3570, taxRate: 1900 },
+  { number: 'CN-0003', issuedOn: '2027-01-20', amount: 14_030 },
+];
+
+/** A credit note on a part of an invoice, as `invoice@4` maps one: a row of its own, all else read from its invoice. */
+export function partCredit(at: number, notes: Fields[] = NOTES, of: { lines: Fields[]; figures: Fields } = TWO_RATES, fields: Fields = {}, over: Partial<DocumentSubject> = {}): DocumentSubject {
+  const note = notes[at]!;
+  return subject(
+    { ...CANCELS, taxRate: null, ...of.figures, issuedAt: note['issuedOn'], amount: note['amount'], reason: 'Eine Stunde weniger', ...fields },
+    { items: of.lines, credits: notes },
+    { number: String(note['number']), now: { iso: `${String(note['issuedOn'])}T09:15:00.000Z`, timezone: 'Europe/Berlin' }, ...over },
+  );
+}
+
 /** Every one is complete: it becomes an e-invoice, and the checkers have to pass it. */
 export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   usual: ask(subject()),
@@ -148,5 +181,17 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   ),
   cancellation: ask(cancelled(), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'cancellation-reverse-charge': ask(cancelled({ customerCountry: 'AT', customerVatId: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien', taxNote: 'reverse-charge', taxRate: 0, tax: 0, total: 109_900 }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'tax-by-rate': ask(vat3('', BY_RATE.lines, BY_RATE.figures)),
+  'price-of-four-places': ask(
+    vat3('', [{ desc: 'Diesel', qty: 1000, unit: 'l', rate: 153, price: '1.5290', amount: 152_900, taxRate: 1900, tax: 29_051 }], { taxBy: 'rate', subtotal: 152_900, tax: 29_051, total: 181_951 }),
+  ),
+  'buyer-reference': ask(subject({ buyerReference: '04011000-1234512345-35', poNumber: '4500012345' })),
+  'credit-of-a-part': ask(partCredit(0), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'credit-of-one-rate': ask(partCredit(1), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'credit-of-the-rest': ask(partCredit(2), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'credit-reverse-charge': ask(
+    partCredit(0, [{ number: 'CN-0001', issuedOn: '2027-01-14', amount: 5000 }], { lines: [{ desc: 'Gestaltung', qty: 1, rate: 109_900, amount: 109_900, taxRate: 1900, tax: 20_881 }], figures: { taxBy: 'rate', taxNote: 'reverse-charge', subtotal: 109_900, tax: 0, total: 109_900 } }, { customerCountry: 'AT', customerVatId: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien' }),
+    { kind: 'credit-note', original: OF_AN_EINVOICE },
+  ),
   'pays-tax-on-a-cent': ask(subject({ subtotal: 30_001, tax: 5700, total: 35_701 }, { items: [{ desc: 'Gestaltung', qty: 1, rate: 30_001, amount: 30_001 }] })),
 };

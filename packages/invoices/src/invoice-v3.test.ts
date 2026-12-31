@@ -35,9 +35,9 @@ describe('invoice@2 is left as it shipped', () => {
     expect(books).toBeDefined();
     expect(createHash('sha256').update(JSON.stringify(shipped)).digest('hex')).toBe('0392933a52ca0bfddd88fbf20517dd6d88ae5fc8a372efd3ff8945ca737f2c37');
   });
-  it('sits right after it, and @3 is the newest invoice shape', () => {
+  it('sits right after it, and @4 is the newest invoice shape', () => {
     const versions = SHAPES.filter((entry) => entry.name === 'invoice').map((entry) => entry.version);
-    expect(versions).toEqual([1, 2, 3]);
+    expect(versions).toEqual([1, 2, 3, 4]);
   });
 });
 

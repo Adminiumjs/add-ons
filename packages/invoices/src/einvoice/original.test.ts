@@ -42,6 +42,7 @@ describe('which rows have an original', () => {
     expect(provider.originals!().map(({ kind, when }) => ({ kind, when }))).toEqual([
       { kind: 'invoice', when: 'issued' },
       { kind: 'credit-note', when: 'void' },
+      { kind: 'credit-note', when: 'credited' },
     ]);
   });
 

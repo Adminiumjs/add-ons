@@ -64,8 +64,9 @@ group('the add-on manifest', () => {
     expect(issuesOf(validateManifest(broken)).join('\n')).toContain('prefix_invoice');
   });
 
-  it('declares invoice@1 with three parts and quote@1 with two, and invoice@2 and @3 beside them', () => {
-    expect(SHAPES.map((entry) => `${entry.name}@${String(entry.version)}`)).toEqual(['invoice@1', 'quote@1', 'invoice@2', 'invoice@3']);
+  it('declares invoice@1 with three parts and quote@1 with two, and invoice@2, @3 and @4 beside them', () => {
+    expect(SHAPES.map((entry) => `${entry.name}@${String(entry.version)}`)).toEqual(['invoice@1', 'quote@1', 'invoice@2', 'invoice@3', 'invoice@4']);
+    expect(Object.keys(shape('invoice', 4).parts)).toEqual(['document', 'lines', 'payments', 'credits']);
     expect(Object.keys(shape('invoice', 3).parts)).toEqual(['document', 'lines', 'payments', 'credits']);
     expect(Object.keys(shape('invoice', 2).parts)).toEqual(['document', 'lines', 'payments']);
     expect(Object.keys(shape('invoice').parts)).toEqual(['document', 'lines', 'payments']);
@@ -314,6 +315,11 @@ group('invoice@2, for payments taken online', () => {
   it('validates as an app whose invoices are built on invoice@3, credit notes and all', () => {
     expect(shapeConformanceIssues(sampleApp(3) as never, shapesByKey())).toEqual([]);
     expect(issuesOf(validateManifest(sampleApp(3)))).toEqual([]);
+  });
+
+  it('validates as an app whose invoices are built on invoice@4', () => {
+    expect(shapeConformanceIssues(sampleApp(4) as never, shapesByKey())).toEqual([]);
+    expect(issuesOf(validateManifest(sampleApp(4)))).toEqual([]);
   });
 
   it('refuses an app on invoice@2 that leaves the payment reference out', () => {

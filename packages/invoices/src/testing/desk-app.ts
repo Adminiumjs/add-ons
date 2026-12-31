@@ -59,6 +59,10 @@ function spelledStates(shapeName: string, states: Json): Json {
 export const L = ['en-US', 'de-DE', 'fr-FR', 'cs-CZ', 'da-DK', 'zh-CN', 'zh-TW', 'ar-EG'];
 const name = (text: string) => Object.fromEntries(L.map((l) => [l, text]));
 
+// A credit note names whom its invoice is for: the app keeps the invoice's client on it, copied, never typed.
+const CLIENT_OF_THE_INVOICE: Column = { ref: 'client_id', type: 'fk', references: 'clients', nullable: true, rules: { copy: { via: 'document_id', from: 'client_id', mode: 'always' } } };
+const TO_THE_CLIENT = { customerName: { via: 'client_id', column: 'company' } };
+
 /** An app — a small studio desk — built on both shapes (its invoices on `invoice@<version>`). */
 export function sampleApp(version = 1): Json {
   const invoice = shape('invoice', version);
@@ -84,7 +88,8 @@ export function sampleApp(version = 1): Json {
     license: 'MIT',
     description: { key: 'desk.description', fallback: 'A small desk' },
     categories: ['crm'],
-    compatibility: { minAdminiumVersion: '0.3.1' },
+    // The first Adminium that reads every word of the shape.
+    compatibility: { minAdminiumVersion: version > 3 ? '0.4.33' : '0.3.1' },
     pages: [{ ref: 'overview', template: 'page-dashboard', title: { key: 'desk.overview', fallback: 'Overview' }, nav: { group: 'desk', icon: 'home', order: 1 } }],
     frontends: [{ side: 'staff', kind: 'spa' }],
     requiredSchema: {
@@ -135,7 +140,7 @@ export function sampleApp(version = 1): Json {
         // invoice@3: the credit notes beside the invoices.
         ...(invoice.parts['credits'] === undefined
           ? []
-          : [{ ref: 'credit_notes', builtOn, part: 'credits', columns: spelledOut('invoice', invoice.parts['credits']), states: spelledStates('invoice', invoice.parts['credits'].states!) }]),
+          : [{ ref: 'credit_notes', builtOn, part: 'credits', columns: [...spelledOut('invoice', invoice.parts['credits']), ...(version > 3 ? [CLIENT_OF_THE_INVOICE] : [])], states: spelledStates('invoice', invoice.parts['credits'].states!) }]),
         {
           ref: 'quotes',
           builtOn: 'invoices/quote@1',
@@ -167,10 +172,19 @@ export function sampleApp(version = 1): Json {
       recipient: { via: 'client_id', table: 'clients', email: 'email' },
       kinds: Object.fromEntries(kinds.map((kind) => [kind, `desk-${kind}`])),
       producers,
+      ...(version > 3 ? { classes: Object.fromEntries(kinds.map((kind) => [kind, 'service'])) } : {}),
     },
     emailTemplates: invoice.outbox!.templates!.map(({ kind, ...template }) => ({ key: `desk-${kind}`, ...template })),
     addOns: { requires: [{ key: 'invoices', range: '>=1.1.0', reason: name('Invoices are made by this add-on.') }] },
+    ...(version > 3 ? { people: [{ table: 'clients', kind: 'people', email: 'email', name: 'company' }] } : {}),
     documents: [
+      // From invoice@4 on the app says whom its invoices are issued to, and what each paper calls them.
+      ...(version > 3
+        ? [
+            { kind: 'invoice', addOn: 'invoices', table: 'invoices', name: name('Invoice'), issuedTo: { column: 'client_id' }, mapping: TO_THE_CLIENT },
+            { kind: 'credit-note', addOn: 'invoices', table: 'credit_notes', name: name('Credit note'), mapping: TO_THE_CLIENT },
+          ]
+        : []),
       {
         kind: 'statement',
         addOn: 'invoices',

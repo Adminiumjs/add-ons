@@ -81,7 +81,7 @@ describe('the manifest', () => {
       parts: shape.parts as unknown as Record<string, { columns: { ref: string; enum?: string[] }[] }>,
     }));
     // A quote is no sale.
-    expect(told.filter((one) => one.books !== undefined).map((one) => one.shape)).toEqual(['invoice@1', 'invoice@2', 'invoice@3']);
+    expect(told.filter((one) => one.books !== undefined).map((one) => one.shape)).toEqual(['invoice@1', 'invoice@2', 'invoice@3', 'invoice@4']);
     for (const { shape, books, parts } of told) {
       if (books === undefined) continue;
       const has = (part: string, column: unknown) => expect(parts[part]!.columns.map((one) => one.ref), `${shape} ${part}`).toContain(column);
@@ -91,7 +91,7 @@ describe('the manifest', () => {
         has('document', mark.column);
         expect(parts['document']!.columns.find((one) => one.ref === mark.column)!.enum).toEqual(expect.arrayContaining(mark.in));
       }
-      if (lines !== undefined) for (const [word, column] of Object.entries(lines)) if (word !== 'part') has(lines['part']!, column);
+      if (lines !== undefined) for (const [word, column] of Object.entries(lines)) if (word !== 'part') has(word === 'taxBy' ? 'document' : lines['part']!, column);
       for (const [word, column] of Object.entries(books.payments)) if (word !== 'part') for (const one of [column].flat()) has('payments', one);
       for (const [word, column] of Object.entries(books.credits ?? {})) if (word !== 'part') has('credits', column);
       // What was given back of a payment is told wherever the shape keeps it, and a credit note where there are any.
