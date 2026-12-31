@@ -62,7 +62,9 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
   Either way it prints a line for each rate with the tax in it, the same the
   books are told, and can be an e-invoice with an original of its own. Give the
   credit notes the customer's name too: a credit note that names nobody is not
-  drawn. An app moves from `@3` to `@4` in its own update: every new column may
+  drawn. An app with credit notes in a table of its own that works out itself
+  what one takes back maps `net1`, `tax1` and `taxRate1` (and `2`, `3`): printed
+  as they are, and held back where they don't come to its `amount`. An app moves from `@3` to `@4` in its own update: every new column may
   stay empty, and nothing already issued changes. `@3` does not change;
 - `invoices/quote@1` — a document (sent, accepted, declined, withdrawn) and its
   lines.

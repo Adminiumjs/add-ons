@@ -15,7 +15,7 @@ import { describe as outlineOf } from './kinds.ts';
 import provider from './server.ts';
 import { partsOf, takenBack, taxesByRate, type CreditTaken } from './tax-parts.ts';
 import type { StoredLine } from './subject.ts';
-import { ask, BY_RATE, COMPLETE, NOTES, partCredit, subject, TWO_RATES } from './testing/einvoice-samples.ts';
+import { ask, BY_RATE, COMPLETE, NOTES, ownCredit, partCredit, subject, THREE_SORTS, TWO_RATES } from './testing/einvoice-samples.ts';
 
 type Json = Record<string, unknown>;
 type Column = Json & { ref: string; rules?: Json };
@@ -210,6 +210,55 @@ describe('a credit note on a part of an invoice', () => {
     const text = await page(ask(partCredit(0, notes), { kind: 'credit-note', original: undefined } as never));
     // After 50.00 of the 19 % by CN-9, 69.00 of that rate and 107.00 of the other are left.
     expect(text).toContain('USt. 19 % auf 16,47 € 3,13 €');
+  });
+});
+
+describe('a credit note whose app says itself what it takes back', () => {
+  const as = { kind: 'credit-note', original: { others: [{ kind: 'invoice', format: 'zugferd', profile: 'en16931', number: 'INV-0042' }] } };
+  const why = async (one: ReturnType<typeof ownCredit>) => (await provider.check(ask(one, as))).map((reason) => reason.code);
+  const FIGURES = { net1: 6000, tax1: 1140, taxRate1: 1900, net2: 2000, tax2: 140, taxRate2: 700 };
+
+  it('prints and sends the figures as they are, whatever the invoice’s own division would be', async () => {
+    const text = await page(ask(ownCredit(FIGURES, 9280), { ...as, original: undefined } as never));
+    expect(text).toContain('USt. 19 % auf 60,00 € 11,40 €');
+    expect(text).toContain('USt. 7 % auf 20,00 € 1,40 €');
+    expect(text).toContain('92,80 €');
+    // A coin of the app's own rounding stays where the app put it.
+    const coin = await page(ask(ownCredit({ net1: 3333, tax1: 634, taxRate1: 1900 }, 3967), { ...as, original: undefined } as never));
+    expect(coin).toContain('USt. 19 % auf 33,33 € 6,34 €');
+    expect(await why(ownCredit(FIGURES, 9280))).toEqual([]);
+    const [xml] = await files({ ...ask(ownCredit(FIGURES, 9280), as), formats: ['xml'] as never });
+    const said = new TextDecoder().decode(xml!.bytes);
+    for (const figure of ['11.40', '1.40', '60.00', '20.00', '92.80']) expect(said).toContain(figure);
+  });
+
+  it('a part of nothing is none, and one without a rate is of what the invoice charged without tax', async () => {
+    const one = { net1: 6000, tax1: 1140, taxRate1: 1900, net2: 0, tax2: 0, taxRate2: 700, net3: 1000, tax3: 0, taxRate3: null };
+    expect(await why(ownCredit(one, 8140, THREE_SORTS))).toEqual([]);
+    const text = await page(ask(ownCredit(one, 8140, THREE_SORTS), { ...as, original: undefined } as never));
+    expect(text).toContain('§ 4 Nr. 21 UStG');
+    expect(text).not.toContain('USt. 7 %');
+    // Nothing on the invoice says why there would be no tax.
+    expect(await why(ownCredit({ ...one, net1: 60_000, tax1: 11_400 }, 72_400))).toEqual(['tax-reason']);
+  });
+
+  it('is held back where the figures do not come to the note, or a tax not to its rate', async () => {
+    expect(await why(ownCredit(FIGURES, 9281))).toEqual(['total']);
+    expect(await why(ownCredit({ ...FIGURES, tax1: 700, tax2: 580 }, 9280))).toEqual(['tax']);
+    expect(await why(ownCredit({ net1: 6000, tax1: 1140, taxRate1: null }, 7140))).toContain('tax');
+    // Beside an ordinary PDF too: no form makes up for a wrong sum.
+    const drawn = await provider.render(ask(ownCredit(FIGURES, 9281), { ...as, original: { others: [{ kind: 'invoice', format: 'pdf', profile: null, number: 'INV-0042' }] } }));
+    expect(drawn).toMatchObject({ code: 'HELD', reasons: [{ code: 'total' }] });
+  });
+
+  it('that leaves them all empty is divided as the invoice is, if it knows the other notes', async () => {
+    const empty = { net1: null, tax1: null, taxRate1: null };
+    const [mapped, plain] = await Promise.all([partCredit(0, NOTES, TWO_RATES, empty), partCredit(0)].map((one) => page(ask(one, { ...as, original: undefined } as never))));
+    expect(mapped).toBe(plain);
+    // Without them it says its amount, and no rate it can't know.
+    const alone = await page(ask(ownCredit(empty, 9280), { ...as, original: undefined } as never));
+    expect(alone).toContain('92,80 €');
+    expect(alone).not.toContain('USt. 19 %');
   });
 });
 

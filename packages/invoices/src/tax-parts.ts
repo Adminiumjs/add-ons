@@ -116,6 +116,18 @@ function between(parts: readonly TaxPart[], whole: number, from: number, to: num
 const plus = (parts: readonly TaxPart[], others: readonly TaxPart[], sign: 1 | -1): TaxPart[] =>
   parts.map((one, n) => ({ line: one.line, net: one.net + sign * others[n]!.net, tax: one.tax + sign * others[n]!.tax }));
 
+/**
+ * What a credit note takes back by the app's own figures, each part in minor
+ * units with its rate in basis points: taken as they are. Whether they come to
+ * the note and each tax to its rate is held against them where the data is
+ * made. A part of nothing is none, and one without a tax and a rate is of what
+ * the invoice charged without tax. Null: the app says none.
+ */
+export function ownParts(said: readonly { net: number; tax: number; rate: number | null }[]): TaxPart[] | null {
+  const parts = said.filter((one) => one.net !== 0 || one.tax !== 0).map(({ net, tax, rate }) => ({ line: tax === 0 && (rate ?? 0) === 0 ? 'exempt' : `sales.${String(rate ?? 0)}`, net, tax }));
+  return parts.length === 0 ? null : parts;
+}
+
 /** In the order they count: by their day, then by their number. */
 export const inOrder = (notes: readonly CreditTaken[]): CreditTaken[] =>
   [...notes].sort((a, b) => (a.day === b.day ? a.number.localeCompare(b.number, 'en', { numeric: true }) : a.day < b.day ? -1 : 1));

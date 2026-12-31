@@ -87,6 +87,8 @@ export function lawAsks(bound: BoundDocument, settings: InvoiceSettings): boolea
 }
 
 export function verdictOf(kind: string, bound: BoundDocument, settings: InvoiceSettings, reasons: readonly DocumentReason[], others: readonly DocumentOriginalRef[]): Exclude<Verdict, 'none'> {
+  // Figures an app says itself come to the amount of its note, on every original: no form makes up for a sum that is wrong.
+  if (bound.facts.ownFigures && reasons.some((reason) => reason.code === 'total' || reason.code === 'tax')) return 'held';
   if (kind === 'credit-note' && !others.some((other) => other.kind === 'invoice' && other.format === 'zugferd')) return 'pdf';
   if (reasons.length === 0) return 'zugferd';
   return lawAsks(bound, settings) ? 'held' : 'pdf';

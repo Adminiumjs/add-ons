@@ -123,6 +123,19 @@ export function partCredit(at: number, notes: Fields[] = NOTES, of: { lines: Fie
   );
 }
 
+/** The same invoice with a third line that is without tax. */
+export const THREE_SORTS: { lines: Fields[]; figures: Fields } = {
+  lines: [...TWO_RATES.lines, { desc: 'Unterricht', qty: 1, rate: 4000, amount: 4000, taxRate: null, exemptReason: '§ 4 Nr. 21 UStG', tax: 0 }],
+  figures: { taxBy: 'rate', subtotal: 24_000, tax: 2600, total: 26_600 },
+};
+
+/** A credit note of an app that says itself what it takes back at each rate, and knows no other notes. */
+export function ownCredit(figures: Fields, amount: number, of: { lines: Fields[]; figures: Fields } = TWO_RATES): DocumentSubject {
+  const one = partCredit(0, [{ number: 'CN-0001', issuedOn: '2027-01-14', amount }], of, figures);
+  const { credits: _, ...collections } = one.collections;
+  return { ...one, collections };
+}
+
 /** Every one is complete: it becomes an e-invoice, and the checkers have to pass it. */
 export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   usual: ask(subject()),
@@ -189,6 +202,9 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   'credit-of-a-part': ask(partCredit(0), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'credit-of-one-rate': ask(partCredit(1), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'credit-of-the-rest': ask(partCredit(2), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  // The app says itself what it takes back, two rates and a part without tax: 60.00 + 11.40, 20.00 + 1.40, 10.00.
+  'credit-by-own-figures': ask(ownCredit({ net1: 6000, tax1: 1140, taxRate1: 1900, net2: 2000, tax2: 140, taxRate2: 700 }, 9280), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'credit-by-own-figures-untaxed': ask(ownCredit({ net1: 6000, tax1: 1140, taxRate1: 1900, net2: 0, tax2: 0, taxRate2: 700, net3: 1000, tax3: 0, taxRate3: null }, 8140, THREE_SORTS), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'credit-reverse-charge': ask(
     partCredit(0, [{ number: 'CN-0001', issuedOn: '2027-01-14', amount: 5000 }], { lines: [{ desc: 'Gestaltung', qty: 1, rate: 109_900, amount: 109_900, taxRate: 1900, tax: 20_881 }], figures: { taxBy: 'rate', taxNote: 'reverse-charge', subtotal: 109_900, tax: 0, total: 109_900 } }, { customerCountry: 'AT', customerVatId: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien' }),
     { kind: 'credit-note', original: OF_AN_EINVOICE },

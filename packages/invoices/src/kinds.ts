@@ -68,7 +68,7 @@ import {
   TAX_NOTE,
   TAX_NOTE_TEXT,
 } from './kinds-vat.ts';
-import { BUYER_REFERENCE, CREDITS_BY_RATE, LINE_PRICE, TAX_BY } from './kinds-by-rate.ts';
+import { BUYER_REFERENCE, CREDITS_BY_RATE, LINE_PRICE, OWN_FIGURES, TAX_BY } from './kinds-by-rate.ts';
 import { EINVOICE_CUSTOMER, LINE_UNIT, REFERENCE_DATE } from './kinds-einvoice.ts';
 
 /*
@@ -3017,6 +3017,8 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       // A note on a part of an invoice: that invoice's lines (`items`) and total, and every note on it, this one too.
       TAX_BY,
       CREDITS_BY_RATE,
+      // Or what it takes back at each rate, as the app worked it out.
+      ...OWN_FIGURES,
     ],
   },
   quote: {
