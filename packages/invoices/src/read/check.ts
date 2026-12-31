@@ -34,10 +34,10 @@ export interface Finding {
 }
 
 /** The kinds of document that ask for money or give it back; others (an order, a quote) are none of them. */
-export const TYPES: Readonly<Record<string, 'invoice' | 'credit' | 'corrected' | 'part' | 'deposit' | 'self'>> = {
+export const TYPES: ReadonlyMap<string, 'invoice' | 'credit' | 'corrected' | 'part' | 'deposit' | 'self'> = new Map(Object.entries({
   '380': 'invoice', '381': 'credit', '384': 'corrected', '326': 'part', '386': 'deposit', '389': 'self', '261': 'self',
   '875': 'part', '876': 'part', '877': 'invoice', '396': 'credit', '383': 'invoice', '388': 'invoice', '390': 'invoice', '393': 'invoice', '751': 'invoice', '80': 'invoice', '82': 'invoice', '84': 'invoice', '81': 'credit', '83': 'credit', '325': 'invoice', '395': 'invoice', '575': 'invoice', '623': 'invoice', '780': 'invoice',
-};
+} as const));
 
 export type Profile = 'xrechnung' | 'peppol' | 'en16931' | 'extended' | 'basic' | 'basic-wl' | 'minimum' | 'other';
 
@@ -72,6 +72,9 @@ const over = (a: string, b: string): string => {
 const unplaced = (one: ReadParty): Tone => (one.postcode === '' || one.city === '' ? 'wrong' : 'look');
 const placed = (one: ReadParty): boolean => one.street.length > 0 && one.postcode !== '' && one.city !== '';
 
+/** A figure worked out to twelve places, without the zeros nobody wrote; two places stay. */
+const plainly = (value: string): string => value.replace(/(\.\d\d\d*?)0+$/, '$1');
+
 /** What the line's quantity, price and changes come to. */
 function lineSum(line: ReadLine): string {
   const gross = line.per === '' || isZero(line.per) ? times(line.quantity, line.price) : over(times(line.quantity, line.price), line.per);
@@ -81,7 +84,7 @@ function lineSum(line: ReadLine): string {
 export function check(invoice: ReadInvoice): readonly Finding[] {
   const out: Finding[] = [];
   const say = (holds: boolean, code: FindingCode, tone: Tone, values: Finding['values'] = {}): void => {
-    if (!holds) out.push({ code, tone, values });
+    if (!holds) out.push({ code, tone, values: values['should'] === undefined ? values : { ...values, should: plainly(values['should']) } });
   };
   const { seller, buyer, totals, lines, taxes } = invoice;
   const profile = profileOf(invoice.guideline);
@@ -94,7 +97,7 @@ export function check(invoice: ReadInvoice): readonly Finding[] {
 
   // ── is it one, and whose ──────────────────────────────────────────────────
   say(!short, 'short-profile', 'wrong');
-  say(TYPES[invoice.type] !== undefined, 'type', 'look', { value: invoice.type });
+  say(TYPES.has(invoice.type), 'type', 'look', { value: invoice.type });
   say(invoice.number !== '', 'no-number', 'wrong');
   say(invoice.issued !== '', 'no-issued', 'wrong');
   say(isCurrencyCode(invoice.currency), 'no-currency', 'wrong');

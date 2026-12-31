@@ -206,7 +206,7 @@ export class Taker {
     let at = from;
     for (const name of path) {
       const found = this.all(at, name);
-      if (found.length > 1) this.doubt('twice', name);
+      if (found.length > 1) this.doubt('twice', name, found[1]!.text.replace(UNSEEN, '').replace(JOINERS, '').replace(/\s+/g, ' ').trim());
       at = found[0] ?? null;
     }
     return at;

@@ -3,6 +3,8 @@ import { build, type Plugin, type PluginOption } from "vite";
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+import { wordSections } from '../../scripts/words/vite-plugin.mjs';
+
 /** The host-runtime shims this add-on's React imports are aliased to, so a host loading it supplies its own React. */
 const HOST_RUNTIME_REACT = fileURLToPath(
   new URL("../host/src/runtime/react.ts", import.meta.url),
@@ -58,6 +60,10 @@ export const OUTPUT = {
   client: 'dist/client.js',
   /** Built from `src/server.ts` — the `document-render@1` provider. */
   server: 'dist/server.js',
+  /** Built from `src/page/index.tsx`: the dashboard page "Invoices". */
+  page: 'dist/page.js',
+  /** Built from `src/read-page/index.tsx`: the dashboard page "Read an e-invoice". */
+  read: 'dist/read.js',
 } as const;
 
 /**
@@ -119,7 +125,27 @@ function serverHalf(): Plugin {
 
 
 /**
- * THE DASHBOARD PAGE — a third half, and the only one that runs inside
+ * "Read an e-invoice" is a page and a file of its own, and its words come with
+ * it. The page "Invoices" takes the staff's words whole, language by language,
+ * so the reader's are left out of its build: nobody could see them there.
+ */
+function withoutTheReadersWords(): Plugin {
+  return {
+    name: 'add-on-invoices:without-the-readers-words',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/\/translations\/staff\/[^/]+\.json$/.test(id)) return null;
+      const words = JSON.parse(code) as Record<string, string>;
+      return { code: JSON.stringify(Object.fromEntries(Object.entries(words).filter(([key]) => !key.startsWith('read.')))), map: null };
+    },
+  };
+}
+
+/** The same sections for the test run, which reads this config and no inner build. */
+const testWords = (): Plugin => ({ ...wordSections(), apply: 'serve' });
+
+/**
+ * THE DASHBOARD PAGES — a third half, and the only one that runs inside
  * Adminium's own shell rather than an app's.
  *
  * It is built apart from `client.js` because what it may not inline is a
@@ -135,7 +161,7 @@ function serverHalf(): Plugin {
  * inlines the shim and it reads the host global at the wrong time; external
  * without alias leaves a bare `react` import no browser can resolve.
  */
-function dashboardPage(): Plugin {
+function dashboardPage(name: 'page' | 'read', entry: string): Plugin {
   /*
    * The shim's FILE, not its package specifier — and this is the whole
    * difference between a page that loads and one that 404s.
@@ -156,13 +182,13 @@ function dashboardPage(): Plugin {
       new URL(`../../node_modules/@adminium/add-on-contracts/dist/runtime/${name}.js`, import.meta.url),
     );
   return {
-    name: "add-on-invoices:dashboard-page",
+    name: `add-on-invoices:dashboard-${name}`,
     apply: "build",
     async closeBundle() {
       await build({
         configFile: false,
         logLevel: "warn",
-        plugins: [react()],
+        plugins: [react(), name === 'read' ? wordSections() : withoutTheReadersWords()],
         resolve: {
           alias: [
             { find: /^react\/jsx-dev-runtime$/, replacement: shim("jsx-runtime") },
@@ -178,9 +204,9 @@ function dashboardPage(): Plugin {
         build: {
           emptyOutDir: false,
           lib: {
-            entry: "src/page/index.tsx",
+            entry,
             formats: ["es"],
-            fileName: () => "page.js",
+            fileName: () => `${name}.js`,
           },
           rollupOptions: {
             // NOTHING is external: see the note on `shim` above. What the host
@@ -253,7 +279,7 @@ function hostRuntimeAlias(): PluginOption {
  * rather than quietly re-opening the hole.
  */
 export default defineConfig({
-  plugins: [hostRuntimeAlias(), react(), serverHalf(), dashboardPage()],
+  plugins: [hostRuntimeAlias(), react(), serverHalf(), dashboardPage('page', 'src/page/index.tsx'), dashboardPage('read', 'src/read-page/index.tsx'), testWords()],
   build: {
     lib: {
       entry: 'src/index.ts',

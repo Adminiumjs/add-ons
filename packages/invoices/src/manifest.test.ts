@@ -66,9 +66,9 @@ describe('the manifest', () => {
     expect(filled).toEqual(declared);
   });
 
-  it('has its page under its own key, where `routes.ts` sends the browser', () => {
+  it('has its pages under its own key, where `routes.ts` sends the browser', () => {
     // From its floor on Adminium opens a page by a permission that names its ref alone, so a ref begins with the add-on's key.
-    expect(manifest.addOn.pages.map((page) => page.ref)).toEqual(['invoices']);
+    expect(manifest.addOn.pages.map((page) => page.ref)).toEqual(['invoices', 'invoices-read']);
     expect(managerPath()).toBe(`/add-ons/${manifest.key}/${manifest.addOn.pages[0]!.ref}`);
     expect(documentPath('inv_1')).toBe('/add-ons/invoices/invoices/inv_1');
   });
@@ -218,7 +218,8 @@ describe('the manifest’s entry points are the files the build writes', () => {
      * is what a browser loads for the two fills; the server is what Adminium
      * imports in the `document.render` job, which never runs in a page.
      */
-    expect(Object.keys(OUTPUT).sort()).toEqual(['client', 'server']);
+    expect(Object.keys(OUTPUT).sort()).toEqual(['client', 'page', 'read', 'server']);
+    expect(manifest.addOn.pages.map((page) => page.client)).toEqual([OUTPUT.page, OUTPUT.read]);
 
     const slotEntries = manifest.addOn.slots.map((slot) => slot.client);
     expect(new Set(slotEntries)).toEqual(new Set([OUTPUT.client]));

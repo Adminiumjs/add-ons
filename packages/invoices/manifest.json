@@ -61,6 +61,29 @@
           "order": 20
         },
         "detail": true
+      },
+      {
+        "ref": "invoices-read",
+        "title": {
+          "key": "addon.invoices.page.read",
+          "fallback": "Read an e-invoice"
+        },
+        "titles": {
+          "en-US": "Read an e-invoice",
+          "de-DE": "E-Rechnung lesen",
+          "fr-FR": "Lire une facture électronique",
+          "da-DK": "Læs en e-faktura",
+          "cs-CZ": "Přečíst e-fakturu",
+          "ar-EG": "قراءة فاتورة إلكترونية",
+          "zh-CN": "读取电子发票",
+          "zh-TW": "讀取電子發票"
+        },
+        "icon": "file-search",
+        "client": "dist/read.js",
+        "nav": {
+          "group": "library",
+          "order": 21
+        }
       }
     ],
     "shapes": [

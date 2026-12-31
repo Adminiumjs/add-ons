@@ -15,13 +15,17 @@
  * differently, and then two people read two invoices.
  *
  * It goes through the text once, from left to right, without calling itself,
- * and counts: levels, elements, attributes.
+ * and counts: levels, elements, attributes, remarks.
  */
 import { Refused } from './refused.ts';
 
 const DEPTH_MOST = 40;
 const ELEMENTS_MOST = 300_000;
 const ATTRIBUTES_MOST = 40;
+/** Remarks and unparsed stretches; an invoice has a handful. */
+const REMARKS_MOST = 100_000;
+/** Characters given by name or number, `&amp;` or `&#228;`. */
+const GIVEN_MOST = 1_000_000;
 
 export interface XmlElement {
   /** The address its prefix stands for, or `''`. */
@@ -47,27 +51,39 @@ interface Open {
 const NAME = /[A-Za-z_\u00c0-\u02ff\u0370-\u1fff\u3001-\ud7ff][-\w.\u00b7-\u02ff\u0370-\u1fff\u3001-\ud7ff]*(?::[A-Za-z_\u00c0-\u02ff\u0370-\u1fff\u3001-\ud7ff][-\w.\u00b7-\u02ff\u0370-\u1fff\u3001-\ud7ff]*)?/y;
 const SPACE = /[ \t\r\n]*/y;
 const VALUE = /"[^"<]*"|'[^'<]*'/y;
-/** Characters XML 1.0 has no way to hold, and halves of a pair. */
-// eslint-disable-next-line no-control-regex
-const UNHELD = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|\p{Cs}/u;
+/** What is no character of XML 1.0, by the list in its own text; halves of a pair among them. */
+const UNHELD = /[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u;
 
-const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+/** Tables a file's own words are looked up in are maps throughout: an object would answer to `constructor`. */
+const ENTITIES: ReadonlyMap<string, string> = new Map(Object.entries({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }));
 
 /** Text as it was meant: the five entities, and characters given by number. */
-function meant(raw: string): string {
-  if (!raw.includes('&')) return raw;
-  return raw.replace(/&([^;&]{0,12});?/g, (whole: string, name: string) => {
-    if (!whole.endsWith(';')) throw new Refused('broken');
-    const known = ENTITIES[name];
-    if (known !== undefined) return known;
-    const number = /^#(?:x([0-9A-Fa-f]{1,6})|(\d{1,7}))$/.exec(name);
-    if (number === null) throw new Refused('broken');
-    const code = number[1] === undefined ? Number(number[2]) : Number.parseInt(number[1], 16);
-    if (code > 0x10ffff) throw new Refused('broken');
-    const character = String.fromCodePoint(code);
-    if (UNHELD.test(character)) throw new Refused('broken');
-    return character;
-  });
+function meant(raw: string, count: () => void): string {
+  let from = raw.indexOf('&');
+  if (from < 0) return raw;
+  // One at a time: a `replace` would look for all of them before the first is counted.
+  const out = [raw.slice(0, from)];
+  while (from >= 0) {
+    count();
+    const name = /^&([^;&]{1,12});/.exec(raw.slice(from, from + 14))?.[1];
+    if (name === undefined) throw new Refused('broken');
+    out.push(ENTITIES.get(name) ?? numbered(name));
+    const after = from + name.length + 2;
+    from = raw.indexOf('&', after);
+    out.push(raw.slice(after, from < 0 ? raw.length : from));
+  }
+  return out.join('');
+}
+
+/** A character given by its number, `#228` or `#xE4`. */
+function numbered(name: string): string {
+  const number = /^#(?:x([0-9A-Fa-f]{1,6})|(\d{1,7}))$/.exec(name);
+  if (number === null) throw new Refused('broken');
+  const code = number[1] === undefined ? Number(number[2]) : Number.parseInt(number[1], 16);
+  if (code > 0x10ffff) throw new Refused('broken');
+  const character = String.fromCodePoint(code);
+  if (UNHELD.test(character)) throw new Refused('broken');
+  return character;
 }
 
 const XML_SPACE = 'http://www.w3.org/XML/1998/namespace';
@@ -77,6 +93,12 @@ export function readXml(text: string): XmlElement {
   const open: Open[] = [];
   let root: XmlElement | null = null;
   let elements = 0;
+  let remarks = 0;
+  let given = 0;
+  const count = (): void => {
+    given += 1;
+    if (given > GIVEN_MOST) throw new Refused('heavy');
+  };
   let at = 0;
 
   const match = (pattern: RegExp): string | null => {
@@ -123,12 +145,13 @@ export function readXml(text: string): XmlElement {
   while (at < text.length) {
     const next = text.indexOf('<', at);
     if (next < 0) {
-      say(meant(text.slice(at)));
+      say(meant(text.slice(at), count));
       break;
     }
-    if (next > at) say(meant(text.slice(at, next)));
+    if (next > at) say(meant(text.slice(at, next), count));
     at = next + 1;
     const mark = text[at];
+    if ((mark === '?' || mark === '!') && (remarks += 1) > REMARKS_MOST) throw new Refused('heavy');
 
     if (mark === '?') {
       at += 1;
@@ -156,7 +179,7 @@ export function readXml(text: string): XmlElement {
       elements += 1;
       if (elements > ELEMENTS_MOST || open.length >= DEPTH_MOST) throw new Refused('heavy');
       const written = name();
-      const given = new Map<string, string>();
+      const attributes = new Map<string, string>();
       let spaces: Map<string, string> | null = null;
       for (;;) {
         const gap = match(SPACE)!;
@@ -168,10 +191,10 @@ export function readXml(text: string): XmlElement {
         at += 1;
         match(SPACE);
         const quoted = match(VALUE);
-        if (quoted === null || given.has(attribute)) throw new Refused('broken');
-        if (given.size >= ATTRIBUTES_MOST) throw new Refused('heavy');
-        const value = meant(quoted.slice(1, -1));
-        given.set(attribute, value);
+        if (quoted === null || attributes.has(attribute)) throw new Refused('broken');
+        if (attributes.size >= ATTRIBUTES_MOST) throw new Refused('heavy');
+        const value = meant(quoted.slice(1, -1), count);
+        attributes.set(attribute, value);
         if (attribute === 'xmlns') (spaces ??= new Map()).set('', value);
         else if (attribute.startsWith('xmlns:')) (spaces ??= new Map()).set(attribute.slice(6), value);
       }
@@ -179,7 +202,7 @@ export function readXml(text: string): XmlElement {
       const element: XmlElement = {
         space: spaceOf(colon < 0 ? '' : written.slice(0, colon), spaces),
         name: colon < 0 ? written : written.slice(colon + 1),
-        attributes: given,
+        attributes,
         inside: [],
         text: '',
         read: false,
@@ -200,7 +223,7 @@ export function readXml(text: string): XmlElement {
 }
 
 /** What an XML file may name as its encoding here, and what that is called by the reader of bytes. */
-const ENCODINGS: Readonly<Record<string, string>> = {
+const ENCODINGS: ReadonlyMap<string, string> = new Map(Object.entries({
   'utf-8': 'utf-8',
   utf8: 'utf-8',
   'us-ascii': 'utf-8',
@@ -209,7 +232,7 @@ const ENCODINGS: Readonly<Record<string, string>> = {
   'iso-8859-1': 'windows-1252',
   'iso-8859-15': 'iso-8859-15',
   'windows-1252': 'windows-1252',
-};
+}));
 
 /** The text of an XML file, by its first bytes and by what it says of itself. Bytes that are not in that encoding are refused, not replaced. */
 export function xmlText(bytes: Uint8Array): string {
@@ -221,7 +244,7 @@ export function xmlText(bytes: Uint8Array): string {
   else {
     const head = String.fromCharCode(...bytes.subarray(0, 200));
     const said = /^\s*<\?xml[^>]*?\sencoding\s*=\s*["']([\w.-]{1,40})["']/.exec(head)?.[1]?.toLowerCase() ?? 'utf-8';
-    const known = ENCODINGS[said];
+    const known = ENCODINGS.get(said);
     // UTF-16 without a mark and without a zero in its first letter is not UTF-16.
     if (known === undefined || known === 'utf-16') throw new Refused('letters');
     encoding = known;

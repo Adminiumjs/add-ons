@@ -28,6 +28,7 @@ describe('what an XML file may hold', () => {
     ['one that unfolds', '<!DOCTYPE a [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;">]><a>&b;</a>', 'doctype'],
     ['one in small letters', '<!doctype a><a/>', 'doctype'],
     ['an entity of its own', '<a>&x;</a>', 'broken'],
+    ['a word every object knows', '<a>&constructor;</a>', 'broken'],
     ['a bare sign', '<a>1 & 2</a>', 'broken'],
     ['a character that is none', '<a>&#0;</a>', 'broken'],
     ['a number beyond all characters', '<a>&#x110000;</a>', 'broken'],
@@ -45,6 +46,8 @@ describe('what an XML file may hold', () => {
     ['nothing', '', 'broken'],
     ['41 levels', '<a>'.repeat(41) + '</a>'.repeat(41), 'heavy'],
     ['too many attributes', `<a ${Array.from({ length: 41 }, (_, at) => `k${String(at)}="1"`).join(' ')}/>`, 'heavy'],
+    ['too many remarks', `<a>${'<!---->'.repeat(100_001)}</a>`, 'heavy'],
+    ['too many characters given by name', `<a>${'&amp;'.repeat(1_000_001)}</a>`, 'heavy'],
     ['too many elements', `<a>${'<b/>'.repeat(300_000)}</a>`, 'heavy'],
   ] as const)('refuses %s', (_, text, why) => {
     expect(refusal(() => readXml(text))).toBe(why);

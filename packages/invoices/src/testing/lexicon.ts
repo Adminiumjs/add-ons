@@ -104,6 +104,8 @@ export const ALLOWED_TOKENS: readonly string[] = [
    * monetization copy.
    */
   '__client_internals_do_not_use_or_warn_users_they_cannot_upgrade',
+  /** The same of `react-dom`, which the page "Read an e-invoice" prints with. */
+  '__dom_internals_do_not_use_or_warn_users_they_cannot_upgrade',
   /**
    * `nonprofit` — ENGLISH, and a KEY NAME rather than copy.
    *
@@ -153,11 +155,12 @@ export const ALLOWED_TOKENS: readonly string[] = [
    */
   'approved',
   /**
-   * `BillingSpecifiedPeriod` and `ModDate` — two names out of standards. The
-   * first is an element of the e-invoice's XML (UN/CEFACT CII), the second the
-   * key a PDF keeps an attachment's date under, written `/ModDate`. A reader
-   * compares both letter by letter; neither is copy.
+   * `BillingSpecifiedPeriod`, `BillingReference` and `ModDate` — names out of
+   * standards. The first two are elements of an e-invoice's XML (UN/CEFACT CII
+   * and UBL), the third the key a PDF keeps an attachment's date under, written
+   * `/ModDate`. A reader compares them letter by letter; none is copy.
    */
+  'billingreference',
   'billingspecifiedperiod',
   'moddate',
 ];

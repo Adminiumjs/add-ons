@@ -26,6 +26,7 @@ import { bannedHitsIn } from './testing/lexicon.ts';
 const DECLARED_ENTRY_POINTS = [
   ...manifest.addOn.slots.map((slot) => slot.client),
   ...manifest.addOn.provides.map((entry) => entry.server),
+  ...manifest.addOn.pages.map((page) => page.client),
 ];
 
 function built(): string[] {
@@ -56,12 +57,12 @@ describe('the build writes what the manifest promises', () => {
     // above, and would be caught only here. A language chunk is such a file:
     // the host serves only what the manifest names, so it would answer 404
     // and the page would stay English for every reader.
-    expect(built().map(asRelative).sort()).toEqual(['client.js', 'page.js', 'server.js']);
+    expect(built().map(asRelative).sort()).toEqual(['client.js', 'page.js', 'read.js', 'server.js']);
   });
 
-  it('carries every language inside the page', () => {
-    const page = readFileSync(join(DIST, 'page.js'), 'utf8');
-    expect(page, 'page.js imports a sibling the host would not serve').not.toMatch(/import\(\s*["']\.\//);
+  it.each(['page.js', 'read.js'])('carries every language inside %s', (name) => {
+    const page = readFileSync(join(DIST, name), 'utf8');
+    expect(page, `${name} imports a sibling the host would not serve`).not.toMatch(/import\(\s*["']\.\//);
   });
 
   it('emits no sourcemap, and no reference to one', () => {
@@ -163,5 +164,25 @@ describe('the server half is a server half', () => {
       const bytes = readFileSync(file, 'utf8');
       expect(bytes, name).not.toMatch(/^import .* from ["']\.\//m);
     }
+  });
+});
+
+describe('the page a stranger’s file is opened on', () => {
+  const code = (): string => readFileSync(join(DIST, 'read.js'), 'utf8');
+
+  it('can send nothing and keep nothing', () => {
+    expect(code()).not.toMatch(/\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeer|importScripts|new Worker|\bimport\s*\(/);
+    expect(code()).not.toMatch(/localStorage|sessionStorage|indexedDB|\bcaches\b|document\.cookie/);
+    // One address, which is the name of a language and never opened.
+    expect([...new Set(code().match(/https?:\/\/[^"'`\s\\]+/g))]).toEqual(['http://www.w3.org/XML/1998/namespace']);
+  });
+
+  it('has no way to make a page or a program out of a text', () => {
+    expect(code()).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\b|new Function|DOMParser/);
+  });
+
+  it('brings its words in every language, and the other page does not carry them', () => {
+    for (const word of ['Read an e-invoice', 'E-Rechnung lesen', 'Lire une facture électronique', '读取电子发票']) expect(code()).toContain(word);
+    expect(readFileSync(join(DIST, 'page.js'), 'utf8')).not.toContain('read.verdict');
   });
 });
