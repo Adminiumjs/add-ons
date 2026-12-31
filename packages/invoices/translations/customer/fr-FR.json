@@ -97,6 +97,7 @@
   "render.notes": "Notes",
   "render.payment": "Modalités de règlement",
   "render.noPdf": "Pour cette langue, utilisez Imprimer puis Enregistrer en PDF.",
+  "render.lettersReplaced": "Ce PDF n’a pas de lettre pour certains caractères ; ils sont transcrits ici ou remplacés par « ? ». Les données de facture jointes les contiennent tels qu’ils ont été saisis.",
   "render.kindSignedCopy": "Copie signée",
   "render.signedFor": "Pour",
   "render.work": "Travaux",

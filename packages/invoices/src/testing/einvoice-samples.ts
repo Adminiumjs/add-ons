@@ -193,5 +193,17 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
     partCredit(0, [{ number: 'CN-0001', issuedOn: '2027-01-14', amount: 5000 }], { lines: [{ desc: 'Gestaltung', qty: 1, rate: 109_900, amount: 109_900, taxRate: 1900, tax: 20_881 }], figures: { taxBy: 'rate', taxNote: 'reverse-charge', subtotal: 109_900, tax: 0, total: 109_900 } }, { customerCountry: 'AT', customerVatId: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien' }),
     { kind: 'credit-note', original: OF_AN_EINVOICE },
   ),
+  'credit-of-an-exempt-line': ask(
+    partCredit(0, [{ number: 'CN-0001', issuedOn: '2027-01-14', amount: 5000 }], { lines: [{ desc: 'Unterricht', qty: 1, rate: 109_900, amount: 109_900, taxRate: null, exemptReason: '§ 4 Nr. 21 UStG', tax: 0 }], figures: { taxBy: 'rate', subtotal: 109_900, tax: 0, total: 109_900 } }),
+    { kind: 'credit-note', original: OF_AN_EINVOICE },
+  ),
+  'reverse-charge-and-an-exempt-line': ask(
+    vat3('reverse-charge', [{ desc: 'Gestaltung', qty: 1, rate: 60_000, amount: 60_000, taxRate: 1900, tax: 0 }, { desc: 'Unterricht', qty: 1, rate: 49_900, amount: 49_900, taxRate: null, exemptReason: '§ 4 Nr. 21 UStG', tax: 0 }], { taxBy: 'rate', subtotal: 109_900, tax: 0, total: 109_900, customerCountry: 'AT', customerTaxNumber: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien' }),
+  ),
+  // Letters the PDF has none for: spelt on the page, kept in the data.
+  greek: ask(subject({ customerName: 'Καφέ Ουρανός ΑΕ', customerContact: 'Γιώργος Παπαδόπουλος', customerLines: ['Οδός Ερμού 12'] })),
+  cyrillic: ask(subject({ customerName: 'Щедрий Борщ ЮГ GmbH', customerCity: 'Львів' }, {}, { locale: 'en-US' })),
+  chinese: ask(subject({ customerName: '上海贸易有限公司', title: 'Montage ✓ → Köln 🦁' })),
+  'credit-with-any-letter': ask(partCredit(0, NOTES, TWO_RATES, { reason: '✓ ж → 退款 👩‍🔧 zurück' }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'pays-tax-on-a-cent': ask(subject({ subtotal: 30_001, tax: 5700, total: 35_701 }, { items: [{ desc: 'Gestaltung', qty: 1, rate: 30_001, amount: 30_001 }] })),
 };

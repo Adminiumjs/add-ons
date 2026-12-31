@@ -250,6 +250,12 @@ export interface RenderInput {
      * in, `YYYY-MM-DD`.
      */
     missing?: { notBefore: string };
+    /**
+     * Only to `check`: the save that asks is the one that issues the row
+     * (`DocumentOriginalKind.askFirst`). It looks issued already, and is not:
+     * whatever is wrong can still be put right on it.
+     */
+    first?: true;
   };
   /** Present: the row HAS an original, and somebody asked for the document as it stands today. Never together with `original`. */
   copy?: true;
@@ -275,6 +281,10 @@ export interface DocumentOriginalKind {
    * stands in one group at most.
    */
   readonly together?: { readonly slots?: readonly (readonly string[])[]; readonly settings?: readonly (readonly string[])[] };
+  /** Where a person issues the row, the host asks `check` first and refuses the save with the reasons: no number is used for a paper that cannot be made. */
+  readonly askFirst?: true;
+  /** The slots whose column may still be filled in on the locked row where it is empty, while the original is held back. */
+  readonly fill?: readonly string[];
 }
 
 export interface RenderedDocument {

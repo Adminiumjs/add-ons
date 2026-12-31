@@ -97,6 +97,7 @@
   "render.notes": "备注",
   "render.payment": "结算办法",
   "render.noPdf": "此语言请使用“打印”并选择“另存为 PDF”。",
+  "render.lettersReplaced": "此 PDF 无法显示部分字符，已改用拉丁字母或“?”代替。所附发票数据保留原始录入内容。",
   "render.kindSignedCopy": "签字副本",
   "render.signedFor": "客户",
   "render.work": "工作内容",

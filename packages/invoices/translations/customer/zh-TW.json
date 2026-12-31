@@ -97,6 +97,7 @@
   "render.notes": "備註",
   "render.payment": "結算辦法",
   "render.noPdf": "此語言請使用「列印」並選擇「另存為 PDF」。",
+  "render.lettersReplaced": "此 PDF 無法顯示部分字元，已改用拉丁字母或「?」代替。所附發票資料保留原始輸入內容。",
   "render.kindSignedCopy": "簽字副本",
   "render.signedFor": "客戶",
   "render.work": "工作內容",

@@ -50,9 +50,9 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
 - `invoices/invoice@4` — `@3`, with what an e-invoice asks for (Adminium 0.4.33).
   Whom an invoice is for stands on the invoice itself, in parts:
   `buyer_street`, `buyer_postcode`, `buyer_city`, `buyer_country` (a code of two
-  letters) and `buyer_private`, with the VAT ID in `buyer_tax_id`. Write them in
-  the save that sends the invoice; they are locked with it. The name is the
-  app's to map. `buyer_reference` (a Leitweg-ID, for an authority in Germany),
+  letters) and `buyer_private`, with the VAT ID in `buyer_tax_id`. Write them on
+  the draft, then let staff check it, then send it: sending locks them. The name
+  is the app's to map. `buyer_reference` (a Leitweg-ID, for an authority in Germany),
   `order_number`, `service_from` and `service_to` are the invoice's; a line has
   its own `unit` and `service_on`, and a price of up to four places. The tax is
   worked out once for each rate, from all its lines together: Adminium writes
@@ -260,15 +260,79 @@ inside.
   then keeps ONE original of every invoice issued, the very file the customer
   got, for good, also where it is turned off again; a payment or a cancellation
   shows on a copy.
-- Something missing that the law asks for holds the invoice back, and the
-  reason is said in the reader's language. Nothing is guessed: not a postcode
-  out of an address line, not a unit, not why no tax is charged.
+- Something missing that the law asks for stops the invoice before it is sent:
+  Adminium refuses, says what is missing in the reader's language, and uses no
+  number (from 0.4.33). Nothing is guessed: not a postcode out of an address
+  line, not a unit, not why no tax is charged, not a VAT ID with a digit too few.
+- An invoice that a payment or a rule sends cannot wait for anybody. It is sent,
+  its e-invoice is held back, and what is still empty on it (the customer's
+  details, the days of the work, the day it is due) can be filled in until the
+  e-invoice is made. Something wrong on it stays; void it and write a new one.
+- The PDF has Latin letters only. A name in Cyrillic or Greek is written in Latin
+  letters there, an arrow becomes `->`, and for anything else, Chinese or a
+  picture, there is a `?`; a line on the page says so. The data inside keeps
+  every letter as it was entered, and so does the web page.
 - The app has to be ready for it: it says so by mapping the customer's country.
 - An app built on `invoices/invoice@4` has all of it: it writes the buyer's
-  details as it sends an invoice, and nothing else has to be mapped but the name.
+  details on the draft, asks for the check, and then sends the invoice. Nothing
+  else has to be mapped but the name.
   A credit note on a part of an invoice then has an original too, with a number
   of its own and the invoice it corrects.
+- What cancels a whole invoice is drawn from the invoice's own row, so it is an
+  entry of the app's own (below). One that is mapped by half would be a credit
+  note over 0.00 under the invoice's number: it is refused, with what to map.
+- An XRechnung, the plain XML file that authorities ask for, is not written yet.
 - `scripts/check-einvoices.sh` holds the samples against the official checkers.
+
+The cancellation of an `invoices/invoice@4`, whole. `invoices` and
+`invoice_lines` are the app's tables, `client_name` the column its name is in:
+
+```json
+{
+  "kind": "credit-note",
+  "addOn": "invoices",
+  "table": "invoices",
+  "name": "Cancellation",
+  "where": { "column": "status", "in": ["void"] },
+  "mapping": {
+    "references": { "column": "number" },
+    "referenceDate": { "column": "issued_on" },
+    "issuedAt": { "column": "voided_at" },
+    "customerName": { "column": "client_name" },
+    "customerLines": { "column": "buyer_street" },
+    "customerPostcode": { "column": "buyer_postcode" },
+    "customerCity": { "column": "buyer_city" },
+    "customerCountry": { "column": "buyer_country" },
+    "customerPrivate": { "column": "buyer_private" },
+    "customerTaxNumber": { "column": "buyer_tax_id" },
+    "buyerReference": { "column": "buyer_reference" },
+    "serviceFrom": { "column": "service_from" },
+    "serviceTo": { "column": "service_to" },
+    "currency": { "column": "currency" },
+    "taxName": { "column": "tax_name" },
+    "taxRate": { "column": "tax_rate" },
+    "taxNote": { "column": "tax_note" },
+    "taxNoteText": { "column": "tax_note_text" },
+    "taxBy": { "column": "tax_by" },
+    "subtotal": { "column": "subtotal" },
+    "tax": { "column": "tax" },
+    "total": { "column": "total" },
+    "items": {
+      "collection": {
+        "table": "invoice_lines",
+        "via": "invoice_id",
+        "orderBy": "position",
+        "columns": {
+          "desc": "description", "qty": "qty", "unit": "unit", "date": "service_on",
+          "rate": "rate", "price": "rate", "discount": "discount", "discountKind": "discount_kind",
+          "share": "share_pct", "amount": "amount",
+          "taxRate": "tax_rate", "tax": "tax", "exemptReason": "exempt_reason"
+        }
+      }
+    }
+  }
+}
+```
 
 ## Reading an e-invoice you were sent
 

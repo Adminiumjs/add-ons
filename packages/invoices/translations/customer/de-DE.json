@@ -97,6 +97,7 @@
   "render.notes": "Hinweise",
   "render.payment": "Zahlungsweg",
   "render.noPdf": "Für diese Sprache: Drucken wählen und als PDF sichern.",
+  "render.lettersReplaced": "Für einige Zeichen hat dieses PDF keinen Buchstaben; hier sind sie umschrieben oder stehen als „?“. In den angehängten Rechnungsdaten stehen sie, wie sie eingegeben wurden.",
   "render.kindSignedCopy": "Unterschriebene Kopie",
   "render.signedFor": "Für",
   "render.work": "Arbeit",

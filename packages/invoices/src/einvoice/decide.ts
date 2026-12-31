@@ -44,11 +44,15 @@ const TOGETHER = {
   ],
 } as const;
 
+/** What may be empty on an invoice that a payment or a rule issued, and filled in while it is held back. Nothing that moves a figure. */
+const FILL = ['customerName', 'customerLines', 'customerPostcode', 'customerCity', 'customerCountry', 'customerVatId', 'customerTaxNumber', 'serviceFrom', 'serviceTo', 'dueAt', 'buyerReference', 'poNumber'] as const;
+
 export const ORIGINAL_KINDS: readonly DocumentOriginalKind[] = [
-  { kind: 'invoice', when: 'issued', together: TOGETHER },
+  { kind: 'invoice', when: 'issued', together: TOGETHER, askFirst: true, fill: FILL },
+  // Not asked first: cancelling an invoice is the way out of everything else, and stays open.
   { kind: 'credit-note', when: 'void', together: TOGETHER },
   // On a part of an invoice: a row of its own, with a number of its own.
-  { kind: 'credit-note', when: 'credited', together: TOGETHER },
+  { kind: 'credit-note', when: 'credited', together: TOGETHER, askFirst: true },
 ];
 
 export type Verdict = 'none' | 'zugferd' | 'pdf' | 'held';
@@ -73,7 +77,8 @@ export function hasOriginal(input: Pick<RenderInput, 'kind' | 'original'>, bound
  */
 export function lawAsks(bound: BoundDocument, settings: InvoiceSettings): boolean {
   const { facts } = bound;
-  if (settings.smallBusiness || facts.customer.privatePerson) return false;
+  // Whoever is a small business by now was none when the invoice went out: what takes it back takes its form.
+  if ((settings.smallBusiness && !facts.cancels && !facts.corrects) || facts.customer.privatePerson) return false;
   if (facts.customer.country !== '' && facts.customer.country !== 'DE') return false;
   // A supply exempt from tax altogether needs no e-invoice; one the customer owes the tax of does.
   if (facts.taxNote === 'exempt') return false;

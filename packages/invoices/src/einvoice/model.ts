@@ -27,7 +27,7 @@ import type { SellerSettings } from '../settings.ts';
 import { differenceText, isPositive, isZero, productText, ratioOf, roundedText, sumText } from '../shape-money.ts';
 import type { BoundDocument, StoredLine } from '../subject.ts';
 import { taxesByRate } from '../tax-parts.ts';
-import { compactVatId, isCountry, isEu, isIban, isVatId, namesAnIban } from './codes.ts';
+import { compactVatId, isCountry, isEu, isIban, isVatId, meansVatId, namesAnIban } from './codes.ts';
 import { reasonOf, type ReasonCode } from './reasons.ts';
 import { NO_UNIT, unitCode } from './units.ts';
 
@@ -188,7 +188,9 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   if (country !== '') need(isCountry(country), 'customer-country-form');
   const givenVat = compactVatId(facts.customer.vatId);
   if (givenVat !== '') need(isVatId(givenVat), 'customer-vat-form');
+  // One column may hold either number. What begins as a VAT ID is meant as one; on an invoice taken back it stays as it went out.
   const printedVat = compactVatId(facts.customerTaxNumber);
+  if (givenVat === '' && !credits && meansVatId(printedVat)) need(isVatId(printedVat), 'customer-vat-form');
   const buyerVat = givenVat !== '' ? givenVat : isVatId(printedVat) ? printedVat : '';
 
   // ── the document ──────────────────────────────────────────────────────────
@@ -226,7 +228,8 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   const small = saysSmallBusiness(kind, facts);
   const solar = facts.taxNote === SOLAR_RATE;
   // A small business is exempt, so it has no rate either, not even one of nothing.
-  if (facts.smallBusiness && (solar || !isZero(tax))) codes.add('tax-small');
+  // What takes back tax that was charged before the business became one is right.
+  if (facts.smallBusiness && !credits && (solar || !isZero(tax))) codes.add('tax-small');
   const whole: TaxCategory | null = facts.taxNote === 'reverse-charge' ? 'AE' : solar ? 'Z' : facts.taxNote === 'exempt' || small ? 'E' : null;
   // A rate of nothing has no reason in the data (the standard forbids one); the note says which rule it is.
   const wholeReason = whole === 'AE' ? REVERSE_CHARGE : solar ? '' : small ? words.smallBusinessMention : [words.exemptMention, facts.taxNoteText].filter((line) => line !== '').join(' ');
@@ -246,9 +249,12 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
 
   const strangeUnits = new Set<string>();
   const groups = new Map<string, { category: TaxCategory; rate: string; points: number; net: string[]; tax: string[]; reasons: string[] }>();
+  // The invoice's own rate is for lines of which none has one: the page prints it for no other, and neither does the data.
+  const perLine = rows.some((line) => line.taxRate !== null || line.exemptReason !== '');
+  const forAll = perLine && !credits ? null : facts.taxRate;
   const lines = rows.map((line): DataLine => {
     const exempt = line.exemptReason !== '';
-    const points = line.taxRate ?? facts.taxRate ?? 0;
+    const points = line.taxRate ?? forAll ?? 0;
     const category: TaxCategory = whole ?? (exempt ? 'E' : 'S');
     const rate = category === 'S' ? percentOf(points) : '0';
     if (category === 'S') need(points > 0, 'tax-reason');
@@ -273,9 +279,8 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     need(isZero(differenceText(sumText([subtotal, tax], scale), total, scale)), 'total');
   }
   // Lines that keep a tax of their own are summed; one rate for the whole invoice has the stored tax.
-  const perLine = rows.some((line) => line.taxRate !== null || line.exemptReason !== '');
   // Worked out once for each rate, it is that figure (`invoice@4`).
-  const once = facts.taxByRate && whole === null ? taxesByRate(rows, tax, scale) : null;
+  const once = facts.taxByRate && perLine && whole === null ? taxesByRate(rows, tax, scale) : null;
   const taxes = [...groups.values()].map((group): DataTax => {
     const base = sumText(group.net, scale);
     const charged = group.category !== 'S' ? sumText([], scale) : once !== null ? (once.get(group.points) ?? sumText([], scale)) : perLine ? sumText(group.tax, scale) : tax;

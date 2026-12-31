@@ -12,17 +12,18 @@
  */
 import type { DocumentError, DocumentReason, RenderInput, RenderedDocument } from '@adminium/add-on-host/contracts';
 
-import { renderSync, undrawnIn } from '../draw.ts';
+import { renderSync, undrawnIn, type DrawOptions } from '../draw.ts';
 import { sealFor } from '../pdf/archive.ts';
+import { undrawnCharacters } from '../pdf/helvetica.ts';
 import { formatsFor } from '../render/format.ts';
 import { wordsFor } from '../render/words.ts';
 import { settingsFrom } from '../settings.ts';
 import { documentFrom, type BoundDocument } from '../subject.ts';
 import { writeCii } from './cii.ts';
 import { hasOriginal, lawAsks, verdictOf } from './decide.ts';
-import { lettersIn } from './letters.ts';
 import { invoiceData, type InvoiceData } from './model.ts';
 import { canBeFilled, MOST, reasonOf, sayAll } from './reasons.ts';
+import { speltPage } from './spell.ts';
 import { tidy } from './tidy.ts';
 
 /** The invoice as it was issued, whatever has happened to it since. */
@@ -37,6 +38,7 @@ export function asIssued(bound: BoundDocument): BoundDocument {
 interface Look {
   readonly bound: (bound: BoundDocument) => BoundDocument;
   readonly draft: boolean;
+  readonly spell?: DrawOptions['spell'];
 }
 const ISSUED: Look = { bound: asIssued, draft: false };
 const draftOf = (day: string): Look => ({ draft: true, bound: (bound) => asIssued({ ...bound, body: { ...bound.body, issued: bound.body.issued > day ? bound.body.issued : day } }) });
@@ -62,7 +64,7 @@ function dataOf(input: RenderInput, bound: BoundDocument, draft: boolean): Retur
  */
 function closing(input: RenderInput, bound: BoundDocument, look: Look, all: readonly DocumentReason[]): readonly DocumentReason[] {
   // What cancels it can still be put right: nobody has it, and there is no voiding it.
-  if (look.draft || input.kind !== 'invoice') return [];
+  if (look.draft || input.original?.first === true || input.kind !== 'invoice') return [];
   const letterhead = bound.body.from.length > 0 ? bound.body.from : bound.facts.letterhead.lines;
   const stays = all.some((one) => !canBeFilled(one, input.original?.parted ?? []) && !(one.code === 'seller-address' && letterhead.join('').trim() === ''));
   return stays ? [reasonOf('issued-wrong')] : [];
@@ -77,6 +79,8 @@ const held = (all: readonly DocumentReason[], last: readonly DocumentReason[] = 
 const isError = (outcome: ReturnType<typeof renderSync>): outcome is DocumentError => !Array.isArray(outcome);
 const hasPdf = (files: readonly RenderedDocument[]): boolean => files.some((file) => file.format === 'pdf');
 const inGerman = (input: RenderInput): RenderInput => ({ ...input, subject: { ...input.subject, locale: 'de-DE' } });
+/** Whether the PDF has the letters of the page's own words. */
+const canSay = (locale: string): boolean => undrawnCharacters(Object.values(wordsFor(locale)).join('\n')).length === 0;
 
 /** The answer to "this row has no original yet": the original, a refusal with its reasons, or nothing at all for a row that is not one. */
 export function renderOriginal(input: RenderInput): readonly RenderedDocument[] | DocumentError {
@@ -92,20 +96,21 @@ function make(input: RenderInput, look: Look): readonly RenderedDocument[] | Doc
 
   const { reasons } = dataOf(input, bound, look.draft);
   const verdict = verdictOf(input.kind, bound, settings, reasons, original?.others ?? []);
-  // Where the law asks for the PDF, every letter has to be in it: in German at the least, which every business in Germany reads.
-  const asked = verdict === 'held' || (verdict === 'zugferd' && lawAsks(bound, settings));
-  const letters = asked ? lettersIn(undrawnIn(inGerman(plain), look), bound) : [];
-  if (verdict === 'held' || letters.length > 0) {
-    const all = [...reasons, ...letters];
-    return held(all, closing(input, bound, look, all));
-  }
+  if (verdict === 'held') return held(reasons, closing(input, bound, look, reasons));
 
   const formats = input.formats.includes('pdf') ? input.formats : [...input.formats, 'pdf' as const];
-  const draw = (one: RenderInput) => (verdict === 'zugferd' ? drawEInvoice(one, look) : renderSync(one, look));
-  let drawn = draw({ ...plain, formats });
-  // The page's language, or a name on it, has letters the PDF cannot draw: German where the law asks, else the print page.
-  if (asked && (isError(drawn) ? drawn.code === 'LATIN_ONLY' : !hasPdf(drawn))) drawn = draw(inGerman({ ...plain, formats: ['html', 'pdf'] }));
-  else if (isError(drawn) && drawn.code === 'LATIN_ONLY') drawn = draw({ ...plain, formats: ['html', 'pdf'] });
+  const draw = (one: RenderInput, how: Look = look) => (verdict === 'zugferd' ? drawEInvoice(one, how) : renderSync(one, how));
+  let drawn: ReturnType<typeof renderSync>;
+  // The page's language, or a name on it, has letters the PDF cannot draw. Where the law asks for the PDF it is made all the
+  // same: in German, which every business in Germany reads, where the language itself is the trouble, and spelt with the
+  // letters there are. Elsewhere the print page has them all.
+  // What takes an e-invoice back is one, however small it is.
+  if (verdict === 'zugferd' && (input.kind !== 'invoice' || lawAsks(bound, settings)) && undrawnIn(plain, look).length > 0) {
+    drawn = draw({ ...(canSay(plain.subject.locale) ? plain : inGerman(plain)), formats: ['html', 'pdf'] }, { ...look, spell: (page, words) => speltPage(page, words.lettersReplaced) });
+  } else {
+    drawn = draw({ ...plain, formats });
+    if (isError(drawn) && drawn.code === 'LATIN_ONLY') drawn = draw({ ...plain, formats: ['html', 'pdf'] });
+  }
   if (isError(drawn)) return drawn;
   if (!hasPdf(drawn)) return drawn.map((file) => ({ ...file, original: { format: file.format } }));
   const mark = verdict === 'zugferd' ? { format: 'zugferd', profile: 'en16931' } : { format: 'pdf' };

@@ -7,13 +7,17 @@
  * the checkers cannot know: that the data says what the page says, and that
  * nothing is sent where something is missing.
  */
+import { readFileSync } from 'node:fs';
+
 import type { DocumentError, DocumentSubject, RenderInput, RenderedDocument } from '@adminium/add-on-host/contracts';
 import { isDocumentError } from '@adminium/add-on-host/contracts';
 import { describe, expect, it } from 'vitest';
 
+import manifest from '../../manifest.json' with { type: 'json' };
 import provider, { renderSync } from '../server.ts';
 import { ask, COMPLETE, COUNTED, subject } from '../testing/einvoice-samples.ts';
 import { DEFAULT_SETTING_VALUES } from '../settings.ts';
+import { wordsFor } from '../render/words.ts';
 import { REASON_CODES, reasonOf } from './reasons.ts';
 
 const text = (file: RenderedDocument | undefined): string => new TextDecoder('latin1').decode(file!.bytes);
@@ -44,6 +48,17 @@ describe('which rows have an original', () => {
       { kind: 'credit-note', when: 'void' },
       { kind: 'credit-note', when: 'credited' },
     ]);
+  });
+
+  it('asks before a number is given, but for what cancels an invoice: that is the way out', () => {
+    expect(provider.originals!().map(({ kind, when, askFirst }) => [kind, when, askFirst])).toEqual([['invoice', 'issued', true], ['credit-note', 'void', undefined], ['credit-note', 'credited', true]]);
+    const [invoice] = provider.originals!();
+    const known = new Set(provider.describe('invoice').slots.map((slot) => slot.id));
+    expect(invoice!.fill!.filter((name) => !known.has(name))).toEqual([]);
+    // Nothing that a figure follows from.
+    for (const name of ['taxNote', 'taxRate', 'taxBy', 'currency', 'total', 'customerPrivate']) expect(invoice!.fill).not.toContain(name);
+    // Every detail of the customer that can be asked for.
+    expect(invoice!.fill).toEqual(expect.arrayContaining([...invoice!.together!.slots!.flat(), 'serviceFrom', 'dueAt']));
   });
 
   it('says which of their values are one whole, by names there are, each address with the name it belongs to', () => {
@@ -107,6 +122,25 @@ describe('a complete invoice', () => {
 });
 
 describe('the data inside', () => {
+  it('says what the customer routes the invoice by, and their order', async () => {
+    const xml = await xmlOf(COMPLETE['buyer-reference']!);
+    expect(xml).toContain('<ram:BuyerReference>04011000-1234512345-35</ram:BuyerReference>');
+    expect(xml).toMatch(/<ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>4500012345</);
+    // Neither is made up where nobody entered one.
+    expect(await xmlOf(COMPLETE.usual!)).not.toMatch(/BuyerReference|BuyerOrderReferenced/);
+  });
+  it('says the one rate a credit note names, and its tax alone', async () => {
+    const xml = await xmlOf(COMPLETE['credit-of-one-rate']!);
+    expect([...xml.matchAll(/<ram:RateApplicablePercent>([\d.]+)</g)].map(([, rate]) => rate)).toEqual(['19', '19']);
+    for (const part of ['<ram:CalculatedAmount>5.70</ram:CalculatedAmount>', '<ram:BasisAmount>30.00</ram:BasisAmount>', '<ram:GrandTotalAmount>35.70</ram:GrandTotalAmount>']) expect(xml).toContain(part);
+  });
+  it('says why no tax was charged on a credit note as on its invoice', async () => {
+    const xml = await xmlOf(COMPLETE['credit-of-an-exempt-line']!);
+    expect(xml).toMatch(/<ram:ExemptionReason>§ 4 Nr\. 21 UStG<\/ram:ExemptionReason>/);
+    expect(xml).toContain('<ram:CategoryCode>E</ram:CategoryCode>');
+    expect(await xmlOf(COMPLETE['credit-reverse-charge']!)).toContain('<ram:ExemptionReason>Steuerschuldnerschaft des Leistungsempfängers</ram:ExemptionReason>');
+  });
+
   it('says what the page says', async () => {
     const xml = await xmlOf(COMPLETE.usual!);
     for (const part of [
@@ -295,6 +329,39 @@ describe('what cancels an invoice', () => {
   });
 });
 
+describe('a cancellation mapped by half', () => {
+  const half = (gone: string[], more: Record<string, unknown> = {}) => {
+    const one = COMPLETE.cancellation!.subject;
+    const fields = Object.fromEntries(Object.entries({ ...one.fields, ...more }).filter(([name]) => !gone.includes(name)));
+    return { ...COMPLETE.cancellation!, original: undefined, subject: { ...one, fields, collections: gone.includes('items') ? {} : one.collections } } as unknown as RenderInput;
+  };
+  const FIGURES = ['subtotal', 'tax', 'total', 'items'];
+  it('is refused where it would be a credit note over nothing under the invoice’s number, and says what to map', async () => {
+    expect(await provider.render(half(['referenceDate', ...FIGURES]))).toEqual({ code: 'MISSING_SLOT', detail: "a cancellation says what it takes back, and this one comes to nothing under the invoice's own number: map 'referenceDate', 'total', 'items'" });
+    expect(await provider.render(half(['referenceDate', 'customerCountry', ...FIGURES], { total: 0 }))).toMatchObject({ code: 'MISSING_SLOT' });
+  });
+  it('is drawn as it always was where it has an amount, or a number of its own', async () => {
+    expect(isDocumentError(await provider.render(half(['referenceDate'])))).toBe(false);
+    expect(isDocumentError(await provider.render(half(['referenceDate', ...FIGURES], { references: 'INV-0041' })))).toBe(false);
+  });
+  it('is whole in the README, by the names of the shape’s columns', () => {
+    const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
+    const entry = JSON.parse(/```json\n(\{\n {2}"kind": "credit-note"[\s\S]*?)```/.exec(readme)![1]!) as { mapping: Record<string, { column?: string; collection?: { columns: Record<string, string> } }> };
+    const shape = (manifest.addOn.shapes as unknown as { version: number; name: string; parts: Record<string, { columns: { ref: string }[] }>; documentProfiles: { kind: string; mapping: Record<string, unknown> }[] }[]).find((one) => one.name === 'invoice' && one.version === 4)!;
+    const refs = (part: string) => shape.parts[part]!.columns.map((column) => column.ref);
+    const { items, customerName, ...fields } = entry.mapping;
+    expect(customerName).toBeDefined();
+    expect(Object.values(fields).map((one) => one.column!).filter((ref) => !refs('document').includes(ref))).toEqual([]);
+    expect(Object.values(items!.collection!.columns).filter((ref) => !refs('lines').includes(ref))).toEqual([]);
+    // All the invoice maps, but for what is of the invoice alone.
+    const invoice = Object.keys(shape.documentProfiles.find((one) => one.kind === 'invoice')!.mapping);
+    const alone = ['number', 'poNumber', 'dueAt', 'terms', 'paid', 'balance', 'status', 'voidedOn', 'payments', 'refunded', 'credited', 'credits'];
+    expect(invoice.filter((slot) => !alone.includes(slot) && !(slot in entry.mapping))).toEqual([]);
+    const known = new Set(provider.describe('credit-note').slots.map((slot) => slot.id));
+    expect(Object.keys(entry.mapping).filter((slot) => !known.has(slot))).toEqual([]);
+  });
+});
+
 describe('the number of a cancellation', () => {
   const numberOf = async (one: DocumentSubject, settings = {}) => /VOID-[\w-]+|ST-[\w-]+/.exec(new TextDecoder().decode((await draw(ask(one, { kind: 'credit-note' }, settings))).find((file) => file.format === 'html')!.bytes))?.[0];
   it('is a count of its own where the invoices have no number', async () => {
@@ -338,10 +405,20 @@ describe('languages the PDF has no letters for', () => {
     const files = await draw(ask(subject({ customerPrivate: true }, {}, { locale: 'ar-EG' })));
     expect(files.map((file) => [file.format, file.original])).toEqual([['html', { format: 'html' }]]);
   });
-  it('is held back, naming the letters, when a name itself cannot be drawn', async () => {
-    const outcome = await provider.render(ask(subject({ customerName: '上海 GmbH' })));
-    expect(codesOf(outcome)).toEqual(['letters-customer', 'issued-wrong']);
-    expect(isDocumentError(outcome) && outcome.detail).toContain('“上海 GmbH” (上 海)');
+  it('is drawn all the same when a name itself cannot be, and the page says so, not the web page', async () => {
+    const input = ask(subject({ customerName: '上海 GmbH' }));
+    expect(await provider.check!(input)).toEqual([]);
+    const files = await draw(input);
+    expect(pdfOf(files)!.original!.format).toBe('zugferd');
+    expect(await xmlOf(input)).toContain('<ram:Name>上海 GmbH</ram:Name>');
+    const html = new TextDecoder().decode(files.find((file) => file.format === 'html')!.bytes);
+    expect(html).toContain('上海 GmbH');
+    expect(html).not.toContain(wordsFor('de-DE').lettersReplaced);
+  });
+  it('stays in its own language where only a name is the trouble', async () => {
+    const html = async (locale: string) => new TextDecoder().decode((await draw(ask(subject({ customerName: 'Кафе' }, {}, { locale })))).find((file) => file.format === 'html')!.bytes);
+    expect(await html('fr-FR')).toContain(wordsFor('fr-FR').invoiceTo);
+    expect(await html('zh-CN')).toContain(wordsFor('de-DE').invoiceTo);
   });
 });
 
@@ -413,6 +490,73 @@ describe('an invoice whose original is gone', () => {
   });
 });
 
+describe('asked by the very save that issues it', () => {
+  it('says what is wrong, and nothing of a void: it can still be put right on the invoice', async () => {
+    const bad = ask(subject({ customerVatId: 'DE12', customerPostcode: null }));
+    expect((await provider.check!({ ...bad, original: { others: [], first: true } })).map((reason) => reason.code)).toEqual(['customer-postcode', 'customer-vat-form']);
+    expect((await provider.check!(bad)).map((reason) => reason.code)).toEqual(['customer-postcode', 'customer-vat-form', 'issued-wrong']);
+  });
+});
+
+describe('a number that may be a VAT ID or a tax number', () => {
+  const page = async (input: RenderInput) => new TextDecoder().decode((await draw(input)).find((file) => file.format === 'html')!.bytes);
+  const of = (customerTaxNumber: string, more: Record<string, unknown> = {}) => ask(subject({ customerTaxNumber, taxBy: 'rate', ...more }));
+  it('is a VAT ID, on the page as in the data, where it reads as one', async () => {
+    expect(await page(of('DE 123 456 788'))).toContain('USt-IdNr. DE 123 456 788');
+    expect(await xmlOf(of('DE 123 456 788'))).toMatch(/<ram:BuyerTradeParty>.*<ram:ID schemeID="VA">DE123456788<\/ram:ID>.*<\/ram:BuyerTradeParty>/);
+  });
+  it('is asked about where it was meant as one and is mistyped', async () => {
+    for (const mistyped of ['DE12345678', 'ATU1234567', 'AT12']) expect(await heldFor(of(mistyped)), mistyped).toEqual(['customer-vat-form']);
+  });
+  it('is a tax number where it is one, and stays what it was on an invoice from before', async () => {
+    expect(await page(of('48/123/45678'))).toContain('Steuernummer 48/123/45678');
+    expect(await page(of('DE 123 456 788', { taxBy: null }))).toContain('Steuernummer DE 123 456 788');
+    expect(await page(of('US 12-3456789'))).toContain('Steuernummer US 12-3456789');
+  });
+  it('holds no cancellation of an invoice that went out with it', async () => {
+    const { cancellation } = COMPLETE;
+    const fields = { ...cancellation!.subject.fields, customerTaxNumber: 'DE12345678' };
+    expect(pdfOf(await draw({ ...cancellation!, subject: { ...cancellation!.subject, fields } }))!.original!.format).toBe('zugferd');
+  });
+});
+
+describe('a line without a rate of its own', () => {
+  const lines = (own: number | null) => [{ desc: 'Gestaltung', qty: 1, rate: 60_000, amount: 60_000, taxRate: own, tax: own === null ? null : 11_400 }, { desc: 'Porto', qty: 1, rate: 49_900, amount: 49_900 }];
+  it('has the invoice’s where no line has one', async () => {
+    expect(await xmlOf(ask(subject({}, { items: lines(null) })))).toContain('<ram:RateApplicablePercent>19</ram:RateApplicablePercent>');
+  });
+  it('is asked about where another line has one: the page shows none for it', async () => {
+    expect(await heldFor(ask(subject({ tax: 11_400, total: 121_300 }, { items: lines(1900) })))).toContain('tax-reason');
+  });
+});
+
+describe('what the customer owes the tax of', () => {
+  it('has that one reason, not a line’s own beside it', async () => {
+    const input = COMPLETE['reverse-charge-and-an-exempt-line']!;
+    const html = new TextDecoder().decode((await draw(input)).find((file) => file.format === 'html')!.bytes);
+    expect(html).not.toContain('§ 4 Nr. 21');
+    expect(await xmlOf(input)).not.toContain('§ 4 Nr. 21');
+  });
+});
+
+describe('a business that became a small one since', () => {
+  it('takes back an e-invoice of before with an e-invoice, tax and all', async () => {
+    for (const name of ['cancellation', 'credit-of-a-part']) {
+      const input = { ...COMPLETE[name]!, settings: { ...COMPLETE[name]!.settings, small_business: true } };
+      expect(pdfOf(await draw(input))!.original, name).toEqual({ format: 'zugferd', profile: 'en16931' });
+      expect(await xmlOf(input), name).toContain('<ram:RateApplicablePercent>19</ram:RateApplicablePercent>');
+    }
+  });
+});
+
+describe('a currency', () => {
+  it('of three decimals has no e-invoice, on an invoice and on what takes one back', async () => {
+    expect(await heldFor(ask(subject({ currency: 'KWD', subtotal: 1_099_000, tax: 208_810, total: 1_307_810 }, { items: [{ desc: 'Gestaltung', qty: 1, rate: 1_099_000, amount: 1_099_000 }] })))).toEqual(['currency']);
+    const { cancellation } = COMPLETE;
+    expect(await heldFor({ ...cancellation!, subject: { ...cancellation!.subject, fields: { ...cancellation!.subject.fields, currency: 'KWD' } } })).toContain('currency');
+  });
+});
+
 describe('an invoice that went out and is held back', () => {
   const codes = async (input: RenderInput) => {
     const outcome = await provider.render(input);
@@ -423,7 +567,7 @@ describe('an invoice that went out and is held back', () => {
   };
   it('says so where something is there and wrong: it can only be voided and written anew', async () => {
     expect(await codes(ask(subject({ customerVatId: 'DE12' })))).toEqual(['customer-vat-form', 'issued-wrong']);
-    expect(await codes(ask(subject({ customerName: 'STRAẞE GmbH' })))).toEqual(['letters-customer', 'issued-wrong']);
+    expect(await codes(ask(subject({ customerName: 'STRAẞE GmbH' })))).toEqual([]);
     expect(await codes(ask(subject({ customerCity: null }), {}, { iban: 'DE12' }))).toContain('issued-wrong');
   });
   it('does not where something was empty: that can still be filled in', async () => {
@@ -480,23 +624,11 @@ describe('text that was pasted', () => {
     expect(page(files)).toContain('می\u200cخواهم');
   });
 
-  it('names the line and the character, on a draft as on the invoice', async () => {
-    const input = line('Montage → Hamburg');
-    const reasons = await onDraft(input);
-    expect(reasons.map((reason) => [reason.code, reason.about])).toEqual([['letters-lines', 'invoice']]);
-    for (const text of Object.values(reasons[0]!.text)) expect(text).toContain('2: “Montage → Hamburg” (→)');
-    expect((await provider.render(input) as DocumentError).reasons).toEqual([...reasons, reasonOf('issued-wrong')]);
-  });
-
-  it('says whose details, or which settings, when it is not a line', async () => {
-    expect((await onDraft(ask(subject({ customerCity: 'Köln ✓' })))).map((reason) => [reason.code, reason.about])).toEqual([['letters-customer', 'customer']]);
-    expect((await onDraft(ask(subject(), {}, { footer: 'Danke ♥' }))).map((reason) => [reason.code, reason.about])).toEqual([['letters-settings', 'settings']]);
-    expect((await onDraft(ask(subject({ title: 'Teil ①' })))).map((reason) => [reason.code, reason.about])).toEqual([['letters', 'invoice']]);
-  });
-
-  it('gives a character without a look of its own by its number', async () => {
-    const [reason] = await provider.check!(line('Rabatt\u0336 alt'));
-    expect(reason!.text['de-DE']).toContain('2: “RabattU+0336 alt” (U+0336)');
+  it('is no reason to hold anything back, whatever letter it has and wherever it stands', async () => {
+    for (const input of [line('Montage → Hamburg'), line('Rabatt\u0336 alt'), ask(subject({ customerCity: 'Köln ✓' })), ask(subject(), {}, { footer: 'Danke ♥' }), ask(subject({ title: 'Teil ①' }))]) {
+      expect(await onDraft(input)).toEqual([]);
+      expect(pdfOf(await draw(input))!.original!.format).toBe('zugferd');
+    }
   });
 
   it('stays within what the host reads, however much is wrong', async () => {
@@ -550,7 +682,7 @@ describe('whatever the check passes can be drawn', () => {
       } else if (after.length > 0) passed += 1;
     }
     expect(passed).toBeGreaterThan(400);
-    expect(stopped).toBeGreaterThan(400);
+    expect(stopped).toBeGreaterThan(150);
   }, 120_000);
 });
 

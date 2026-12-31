@@ -5,10 +5,10 @@ import { compactVatId, isIban, isVatId, namesAnIban } from './codes.ts';
 import { NO_UNIT, UNITS, unitCode } from './units.ts';
 
 describe('a VAT ID', () => {
-  it.each(['DE123456788', 'FR40303265045', 'ATU12345678', 'EL123456789', 'XI123456789', 'NL123456789B01'])('takes %s', (value) => {
+  it.each(['DE123456788', 'FR40303265045', 'ATU12345678', 'EL123456789', 'XI123456789', 'NL123456789B01', 'ESB12345678', 'ESX1234567L', 'IE1234567FA', 'PL1234567890', 'BE0123456789', 'CY12345678L', 'XIGD123'])('takes %s', (value) => {
     expect(isVatId(value)).toBe(true);
   });
-  it.each(['', '48/123/45678', 'DE12345678', 'DE1234567890', 'US123456789', 'GR123456789', 'DEABCDEFGHI', 'ATU'])('does not take "%s"', (value) => {
+  it.each(['', '48/123/45678', 'DE12345678', 'DE1234567890', 'US123456789', 'GR123456789', 'DEABCDEFGHI', 'ATU', 'AT12', 'ATU1234567', 'FR4030326504', 'PL12345'])('does not take "%s"', (value) => {
     expect(isVatId(value)).toBe(false);
   });
   it('is read without the spaces and points people write in one', () => {

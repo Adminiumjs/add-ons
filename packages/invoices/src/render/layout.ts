@@ -490,7 +490,7 @@ function partiesBlock(input: LayoutInput, kindWord: string, isVoid: boolean, voi
         : [
           facts.customerContact,
           ...addressOf(body, facts, input.locale),
-          facts.customerTaxNumber === '' ? '' : fill(words.taxNumber, { number: facts.customerTaxNumber }),
+          facts.customerTaxNumber === '' ? '' : fill(facts.customerTaxIsVat ? words.vatId : words.taxNumber, { number: facts.customerTaxNumber }),
           facts.customer.vatId === '' || sameNumber(facts.customer.vatId, facts.customerTaxNumber) ? '' : fill(words.vatId, { number: facts.customer.vatId }),
           extras.customerEmail,
         ]
@@ -922,9 +922,10 @@ function storedLineRow(line: StoredLine, input: LayoutInput): { cells: string[];
   }
   // invoice@3: what the line is taxed at, or why it is not.
   const taxed =
-    line.exemptReason !== ''
+    // Where the customer owes the tax, that is the one reason for the whole invoice; a line's own would say another.
+    line.exemptReason !== '' && !(facts.byRate && facts.taxNote === 'reverse-charge')
       ? `${words.exempt}: ${line.exemptReason}`
-      : facts.taxNote === 'reverse-charge' && line.taxRate !== null
+      : facts.taxNote === 'reverse-charge' && (line.taxRate !== null || line.exemptReason !== '')
         ? words.reverseCharge
         : facts.taxNote === 'exempt' && line.taxRate !== null
           ? words.exempt

@@ -118,6 +118,8 @@ export interface DrawOptions {
   readonly bound?: (bound: BoundDocument) => BoundDocument;
   /** What the PDF is written with, instead of the plain writer. */
   readonly seal?: Seal;
+  /** The page as the PDF can write it, where its fonts lack a letter; the HTML is drawn as it is. */
+  readonly spell?: (page: Document, words: ReturnType<typeof wordsFor>) => Document;
 }
 
 /** What the subject says, laid out as the page both formats draw. */
@@ -171,6 +173,7 @@ export function renderSync(input: RenderInput, options: DrawOptions = {}): reado
   if (refusal !== null) return refusal;
 
   const { document, body, facts, words } = laidOut(input, options);
+  const written = options.spell === undefined ? document : options.spell(document, words);
   // A statement is in no series: it is named by the day it runs to. A signed
   // copy is in none either, and is named by the work — never by a code.
   const fileNumber =
@@ -185,7 +188,7 @@ export function renderSync(input: RenderInput, options: DrawOptions = {}): reado
   const warnings: string[] = [];
 
   if (formats.includes('pdf')) {
-    const dropped = undrawnCharacters(drawnText(document));
+    const dropped = undrawnCharacters(drawnText(written));
     if (dropped.length > 0) {
       /*
        * Asked for the PDF ALONE, the answer is the typed refusal, naming the
@@ -229,7 +232,7 @@ export function renderSync(input: RenderInput, options: DrawOptions = {}): reado
             format: 'pdf',
             filename: filenameFor(input.kind, named, 'pdf'),
             mediaType: 'application/pdf',
-            bytes: renderPdf(document, input.paper, options.seal),
+            bytes: renderPdf(written, input.paper, options.seal),
             locale: input.subject.locale,
             // The comp's five image slots are `data:` URIs. HTML carries one
             // directly; a PDF would need an XObject, a decoder for whatever

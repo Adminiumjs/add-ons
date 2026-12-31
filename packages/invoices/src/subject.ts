@@ -42,7 +42,7 @@
 
 import type { DocumentError, DocumentSubject, OutlineSlot } from '@adminium/add-on-host/contracts';
 
-import { namesAnIban } from './einvoice/codes.ts';
+import { compactVatId, isVatId, namesAnIban } from './einvoice/codes.ts';
 import { describe, isPurchaseOrder, PACKING_SLIP, SIGNED_COPY_CHECKS } from './kinds.ts';
 import type { InvoiceBody, LineItem } from './document.ts';
 import { emptyBody, normalizeInvoiceBody } from './document.ts';
@@ -533,6 +533,10 @@ export interface SubjectFacts {
   readonly title: string;
   readonly customerContact: string;
   readonly customerTaxNumber: string;
+  /** Whether that number is a VAT ID and is printed as one (`invoice@4`; every document before it says "tax number"). */
+  readonly customerTaxIsVat: boolean;
+  /** Whether the tax is worked out once for each rate, by the invoice's own word: an `invoice@4` of its own or one a note corrects. */
+  readonly byRate: boolean;
   readonly taxName: string;
   /** Basis points, or `null`. */
   readonly taxRate: number | null;
@@ -826,7 +830,7 @@ export function documentFrom(
   // says nothing about it: Adminium fills that slot for every document.
   // One that maps an amount of its own and the other notes on the invoice takes back a part.
   const isPart = isPartCredit(kind, subject);
-  const cancels = kind === 'credit-note' && !isPart && subject.fields.customerCountry !== undefined && subject.fields.referenceDate !== undefined;
+  const cancels = isCancellation(kind, subject);
   if (slip) {
     if (has('orderNumber')) next.number = textOf(subject.fields.orderNumber);
   } else {
@@ -921,6 +925,8 @@ export function documentFrom(
     title: textOf(field('title')),
     customerContact: textOf(field('customerContact')),
     customerTaxNumber: textOf(field('customerTaxNumber')),
+    customerTaxIsVat: taxByRate && isVatId(compactVatId(textOf(field('customerTaxNumber')))),
+    byRate: taxByRate,
     taxName: textOf(field('taxName')),
     taxRate: has('taxRate') ? numberOf(field('taxRate')) : null,
     terms: textOf(field('terms')),
@@ -1041,6 +1047,24 @@ export function documentFrom(
 /** Whether this credit note takes back a part of an invoice whose lines and notes it reads (`invoice@4`). */
 const isPartCredit = (kind: string, subject: DocumentSubject): boolean => kind === 'credit-note' && subject.fields.amount !== undefined && subject.collections.credits !== undefined;
 
+/** Whether it takes a whole invoice back, drawn from the invoice's own row: it maps the customer's country and the day of the invoice. */
+const isCancellation = (kind: string, subject: DocumentSubject): boolean => kind === 'credit-note' && !isPartCredit(kind, subject) && subject.fields.customerCountry !== undefined && subject.fields.referenceDate !== undefined;
+
+/**
+ * Whether it is a credit note over nothing with the very number of the invoice
+ * it corrects: what comes of a cancellation mapped by half. Nobody could tell
+ * the two papers apart, and nothing on this one says what it takes back.
+ */
+function isInvoiceOverNothing(kind: string, subject: DocumentSubject): boolean {
+  if (kind !== 'credit-note' || isCancellation(kind, subject)) return false;
+  const { fields, collections } = subject;
+  const number = (subject.number !== null && subject.number !== '' ? subject.number : textOf(fields.number)).trim();
+  if (number === '' || number !== textOf(fields.references).trim()) return false;
+  const own = isPartCredit(kind, subject) ? fields.amount : (fields.total ?? fields.amount);
+  if (typeof own === 'number') return own === 0;
+  return (collections.items ?? []).every((row) => !row.amount && !row.rate);
+}
+
 /** The refusal, or `null` when the subject can be drawn. */
 export function refuseSubject(
   kind: string,
@@ -1056,6 +1080,13 @@ export function refuseSubject(
       // the whole list, and coming back three times for three columns is the
       // experience a first-only refusal gives.
       detail: missing.map((id) => `'${id}' has no value`).join('; '),
+    };
+  }
+  if (isInvoiceOverNothing(kind, subject)) {
+    const lacks = ['customerCountry', 'referenceDate', 'total', 'items'].filter((id) => subject.fields[id] === undefined && subject.collections[id] === undefined);
+    return {
+      code: 'MISSING_SLOT',
+      detail: `a cancellation says what it takes back, and this one comes to nothing under the invoice's own number: map ${lacks.map((id) => `'${id}'`).join(', ')}`,
     };
   }
   return null;

@@ -97,6 +97,7 @@
   "render.notes": "Notes",
   "render.payment": "How to settle",
   "render.noPdf": "For this language, use Print and choose Save as PDF.",
+  "render.lettersReplaced": "This PDF has no letter for some characters; here they are written in Latin letters or shown as “?”. The attached invoice data has them as they were entered.",
   "render.kindSignedCopy": "Signed copy",
   "render.signedFor": "For",
   "render.work": "Work",

@@ -181,6 +181,8 @@ export interface LayoutWords {
   readonly notes: string;
   readonly payment: string;
   readonly noPdf: string;
+  /** Under an original whose PDF lacks some of its letters. */
+  readonly lettersReplaced: string;
   /** A signed copy: its name, and the heading over whom it is for. */
   readonly kindSignedCopy: string;
   readonly signedFor: string;

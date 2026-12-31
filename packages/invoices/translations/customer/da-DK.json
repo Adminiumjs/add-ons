@@ -97,6 +97,7 @@
   "render.notes": "Noter",
   "render.payment": "Sådan betales der",
   "render.noPdf": "Her: vælg Udskriv, og gem som PDF.",
+  "render.lettersReplaced": "Denne PDF har ikke bogstaver til alle tegn; her er de omskrevet eller vist som “?”. De vedhæftede fakturadata har dem, som de blev indtastet.",
   "render.kindSignedCopy": "Underskrevet kopi",
   "render.signedFor": "Til",
   "render.work": "Arbejde",

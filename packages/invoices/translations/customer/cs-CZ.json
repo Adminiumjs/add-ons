@@ -97,6 +97,7 @@
   "render.notes": "Poznámky",
   "render.payment": "Jak uhradit",
   "render.noPdf": "U tohoto jazyka zvolte Tisk a uložte jako PDF.",
+  "render.lettersReplaced": "Některé znaky toto PDF neumí zobrazit; zde jsou přepsány nebo nahrazeny znakem „?“. Přiložená data faktury je obsahují tak, jak byly zadány.",
   "render.kindSignedCopy": "Podepsaná kopie",
   "render.signedFor": "Komu",
   "render.work": "Práce",

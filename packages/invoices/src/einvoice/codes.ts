@@ -15,14 +15,47 @@ export const isCountry = (value: string): boolean => /^[A-Z]{2}$/.test(value);
 /** A VAT ID without the spaces, points and dashes people write in one. */
 export const compactVatId = (value: string): string => value.replace(/[\s.\-/]+/g, '').toUpperCase();
 
-/** Greece writes EL before its VAT IDs and GR in its addresses; Northern Ireland writes XI. */
-const VAT_PREFIXES: ReadonlySet<string> = new Set([...[...EU].map((code) => (code === 'GR' ? 'EL' : code)), 'XI']);
+/**
+ * Greece writes EL before its VAT IDs and GR in its addresses; Northern Ireland writes XI.
+ *
+ * What follows the two letters, as the EU describes it for each country (its VIES service, "VAT identification number structure").
+ */
+const VAT_FORMS: Readonly<Record<string, RegExp>> = {
+  AT: /^U\d{8}$/,
+  BE: /^[01]\d{9}$/,
+  BG: /^\d{9,10}$/,
+  CY: /^\d{8}[A-Z]$/,
+  CZ: /^\d{8,10}$/,
+  DE: /^\d{9}$/,
+  DK: /^\d{8}$/,
+  EE: /^\d{9}$/,
+  EL: /^\d{9}$/,
+  ES: /^(?:[A-Z]\d{7}[0-9A-Z]|\d{8}[A-Z])$/,
+  FI: /^\d{8}$/,
+  FR: /^[0-9A-Z]{2}\d{9}$/,
+  HR: /^\d{11}$/,
+  HU: /^\d{8}$/,
+  IE: /^(?:\d[0-9A-Z+*]\d{5}[A-Z]|\d{7}[A-Z]{1,2})$/,
+  IT: /^\d{11}$/,
+  LT: /^(?:\d{9}|\d{12})$/,
+  LU: /^\d{8}$/,
+  LV: /^\d{11}$/,
+  MT: /^\d{8}$/,
+  NL: /^[0-9A-Z+*]{12}$/,
+  PL: /^\d{10}$/,
+  PT: /^\d{9}$/,
+  RO: /^\d{2,10}$/,
+  SE: /^\d{12}$/,
+  SI: /^\d{8}$/,
+  SK: /^\d{10}$/,
+  XI: /^(?:\d{9}|\d{12}|(?:GD|HA)\d{3})$/,
+};
 
-/** Whether a compact value reads as a VAT ID: a country of the EU, then two to twelve letters and digits, one digit at least. */
-export function isVatId(value: string): boolean {
-  if (value.startsWith('DE')) return /^DE\d{9}$/.test(value);
-  return VAT_PREFIXES.has(value.slice(0, 2)) && /^[A-Z]{2}[0-9A-Z+*]{2,12}$/.test(value) && /\d/.test(value);
-}
+/** Whether a compact value reads as a VAT ID: a country of the EU, then what that country puts after its two letters. */
+export const isVatId = (value: string): boolean => VAT_FORMS[value.slice(0, 2)]?.test(value.slice(2)) ?? false;
+
+/** Whether a compact value was meant as one, right or mistyped: the letters of a country of the EU, and a digit somewhere. */
+export const meansVatId = (value: string): boolean => VAT_FORMS[value.slice(0, 2)] !== undefined && /\d/.test(value);
 
 /** Whether the two digits after the country fit the rest (ISO 13616, modulo 97). */
 function fits(value: string): boolean {
