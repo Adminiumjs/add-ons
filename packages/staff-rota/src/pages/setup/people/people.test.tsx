@@ -246,13 +246,20 @@ describe('one person', () => {
     for (const [index, member] of [1, 2].entries()) expect(rowsOf('away')[index]).toMatchObject({ member_id: member, first_day: '2027-05-10', last_day: '2027-05-14', from_time: '14:00', to_time: '12:00' });
     // No word about why, and no room for one.
     expect(Object.keys(rowsOf('away')[0]!).filter((name) => !['id', 'member_id', 'first_day', 'last_day', 'from_time', 'to_time', 'created_at'].includes(name))).toEqual([]);
-    // One line for both places, and one press takes both back. What another app wrote is not taken back here.
+    // One line for both places, and one press takes both back.
     seed('away', [1, 2].map((id) => ({ id, member_id: id, first_day: '2027-05-10', last_day: '2027-05-10', first_part: 'full', last_part: 'full', from_time: '09:00', to_time: '11:00', state: 'active', by_hand: true })).concat([{ id: 3, member_id: 1, first_day: '2027-06-01', last_day: '2027-06-04', first_part: 'full', last_part: 'full', from_time: '', to_time: '', state: 'active', by_hand: false }]));
     await open('/1');
     await screen.findByText(/May 10, 2027.*Away 09:00–11:00/);
     await screen.findByText(/from another app/);
-    fireEvent.click(screen.getByRole('button', { name: /^Take back: / }));
+    await press(/^Take back: May 10/);
     await waitFor(() => expect(rowsOf('away').map((row) => row['state'])).toEqual(['withdrawn', 'withdrawn', 'active']));
+    // What another app wrote is asked for once more: that app hears nothing of it.
+    await press(/^Take back: June 1/);
+    await screen.findByText(/The other app keeps these days/);
+    expect(rowsOf('away')[2]!['state']).toBe('active');
+    await press('Take back here only');
+    await waitFor(() => expect(rowsOf('away')[2]!['state']).toBe('withdrawn'));
+    await screen.findByText('No days are written down.');
   });
 
   it('a whole date is kept at once, and not only when the field is left', async () => {

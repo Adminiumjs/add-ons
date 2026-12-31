@@ -94,7 +94,9 @@ Daten selbst liest, kann daran sehen, dass Tage neu geschrieben wurden.)
 - Schalten Sie den Dienstplan eine Zeit lang aus, geht in People alles weiter, und die Tage kommen
   hier an, sobald er wieder an ist. Nur Tage, die er schon hat, lassen sich bis dahin nicht ändern.
 - Urlaub, der zurückgenommen wird, während die beiden gar nicht verbunden sind, bleibt hier stehen.
-  Wer Adminium verwaltet, kann ihn herausnehmen.
+  Nehmen Sie ihn selbst heraus: unter *Mitarbeitende* im Dienstplan die Person öffnen und bei
+  *Abwesend* neben den Tagen auf *Zurücknehmen* tippen. Die andere App erfährt davon nichts. Ändert
+  sich der Urlaub dort, stehen die Tage wieder hier.
 
 **Point of Sale** kann seine eigene Zeiterfassung aufgeben und diese nutzen. Eine Führungskraft stellt
 das an der Kasse unter *Personal & Stempeluhr* um. Die Kasse zeigt dann, wer da ist und seit wann, und

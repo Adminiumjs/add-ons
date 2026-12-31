@@ -1,4 +1,8 @@
-/** The days somebody is away, as planners write them down: from when to when, and never why. */
+/**
+ * The days somebody is away, as planners write them down: from when to when,
+ * and never why. Days another app wrote can be taken back as well, asked once
+ * more: that app may be gone, and it hears nothing of it.
+ */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { useLocaleTag, type AddOnTranslate } from '../../shared/host.ts';
@@ -20,6 +24,7 @@ export function AwayCard({ t, read, person }: { t: AddOnTranslate; read: CrewRea
   const [open, setOpen] = useState(false);
   const [bad, setBad] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  const [asked, setAsked] = useState<string | null>(null);
   const ids = person.at.map((one) => one.id).join(' ');
   const load = useCallback(async (): Promise<void> => {
     if (ids === '') return setRows([]);
@@ -31,7 +36,10 @@ export function AwayCard({ t, read, person }: { t: AddOnTranslate; read: CrewRea
   const act = (what: () => Promise<unknown>): void =>
     void read.run(what).then(async (refused) => {
       setBad(refused);
-      if (refused === null) setOpen(false);
+      if (refused === null) {
+        setOpen(false);
+        setAsked(null);
+      }
       await load().catch(() => undefined);
     });
   const at = here(person).map((one) => one.id);
@@ -46,19 +54,29 @@ export function AwayCard({ t, read, person }: { t: AddOnTranslate; read: CrewRea
       <h3 className="srh-h2">{t('setup.away.title', 'Away')}</h3>
       {rows === null ? null : rows.length === 0 ? <p className="srh-mut">{t('setup.away.none', 'No days are written down.')}</p> : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {shown.map((one) => (
-            <li key={one.ids.join(' ')} className="srh-row" style={{ minHeight: 40 }}>
-              <span className={`srh-grow${one.last < today ? ' srh-mut' : ''}`}>
-                {days(one)}
-                {one.byHand ? null : <span className="srh-mut">{comma(t)}{t('setup.away.other', 'from another app')}</span>}
-              </span>
-              {one.byHand ? (
-                <button type="button" className="srw-link" disabled={read.busy} aria-label={t('setup.away.backOf', 'Take back: {days}', { days: days(one) })} onClick={() => act(() => takeAwayBack(ports, one.ids))}>
+          {shown.map((one) => {
+            const at = one.ids.join(' ');
+            const back = (): void => act(() => takeAwayBack(ports, one.ids));
+            return (
+              <li key={at} className="srh-row" style={{ minHeight: 40, flexWrap: 'wrap' }}>
+                <span className={`srh-grow${one.last < today ? ' srh-mut' : ''}`}>
+                  {days(one)}
+                  {one.byHand ? null : <span className="srh-mut">{comma(t)}{t('setup.away.other', 'from another app')}</span>}
+                </span>
+                <button type="button" className="srw-link" disabled={read.busy} aria-expanded={one.byHand ? undefined : asked === at} aria-label={t('setup.away.backOf', 'Take back: {days}', { days: days(one) })} onClick={one.byHand ? back : () => setAsked(asked === at ? null : at)}>
                   {t('setup.away.back', 'Take back')}
                 </button>
-              ) : null}
-            </li>
-          ))}
+                {asked === at ? (
+                  <div data-part="away-sure" style={{ flexBasis: '100%', display: 'grid', justifyItems: 'start', gap: 8, paddingBlockEnd: 8 }}>
+                    <small className="srh-mut">{t('setup.away.sure', 'The other app keeps these days and is not told. If they change there, they show here again.')}</small>
+                    <Btn disabled={read.busy} onClick={back}>
+                      {t('setup.away.yes', 'Take back here only')}
+                    </Btn>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       )}
       {rows !== null && rows.length > shown.length ? (

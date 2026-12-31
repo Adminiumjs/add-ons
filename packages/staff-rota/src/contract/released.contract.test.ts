@@ -7,7 +7,8 @@
  * and leave the settings as they were.
  *
  * `STAFF_ROTA_RELEASED` names the package's folder in a built checkout of
- * that version; without it there is nothing to update from.
+ * that version; without it there is nothing to update from, and with
+ * `ADMINIUM_REQUIRE_CONTRACT=1` that is a failure and no skip.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +22,8 @@ import { packAddOn } from './pack.ts';
 const RELEASED = process.env['STAFF_ROTA_RELEASED'] ?? '';
 const VERSION = '1.0.68';
 const here = RELEASED !== '' && existsSync(join(RELEASED, 'manifest.json')) && (JSON.parse(readFileSync(join(RELEASED, 'manifest.json'), 'utf8')) as { version: string }).version === VERSION;
+
+if (!here && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the update from ${VERSION} must run here, and cannot: STAFF_ROTA_RELEASED does not name the package of a built ${VERSION}`);
 
 describe.skipIf(!here).each(ENGINES)('from the released 1.0.68: %s', (engine) => {
   let world: World;
@@ -48,7 +51,7 @@ describe.skipIf(!here).each(ENGINES)('from the released 1.0.68: %s', (engine) =>
     }
   });
 
-  it('after the update neither does, every row is as it was, and leave is not held up by a rota that is switched off', async () => {
+  it('after the update neither does, every row is as it was, and the settings say that leave may wait for a rota that is switched off', async () => {
     const before = await all();
     await world.update(packAddOn(PACKAGE, '1.0.69'));
     const after = await all();
