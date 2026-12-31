@@ -131,6 +131,20 @@ describe('the data inside', () => {
     // Neither is made up where nobody entered one.
     expect(await xmlOf(COMPLETE.usual!)).not.toMatch(/BuyerReference|BuyerOrderReferenced/);
   });
+
+  it('says the price a line comes from where the app keeps it rounded to four places, and refuses any other one', async () => {
+    const xml = await xmlOf(COMPLETE['price-rounded-to-four-places']!);
+    expect(xml).toContain('<ram:ChargeAmount>0.352938</ram:ChargeAmount>');
+    expect(xml).toContain('<ram:LineTotalAmount>458.82</ram:LineTotalAmount>');
+    // As it is wherever it comes to the line's amount.
+    expect(await xmlOf(COMPLETE['price-of-four-places']!)).toContain('<ram:ChargeAmount>1.529</ram:ChargeAmount>');
+    const wrong = (price: string) => ask(subject({ taxRate: null, subtotal: 45_882, tax: 8718, total: 54_600 }, { items: [{ desc: 'Silikonöl', qty: 1300, unit: 'ml', rate: 35, price, amount: 45_882, taxRate: 1900, tax: 8718 }] }));
+    for (const price of ['0.3528', '0.3530', '0.4200']) expect(await heldFor(wrong(price)), price).toEqual(['line-sum']);
+    // A price whose last places are zeros is one of four places too: 1300 at 0.35002 is 455.03, and 0.3500 is what is kept.
+    const even = ask(subject({ taxRate: null, subtotal: 45_503, tax: 8646, total: 54_149 }, { items: [{ desc: 'Silikonöl', qty: 1300, unit: 'ml', rate: 35, price: '0.3500', amount: 45_503, taxRate: 1900, tax: 8646 }] }));
+    expect(await xmlOf(even)).toContain('<ram:ChargeAmount>0.350023</ram:ChargeAmount>');
+  });
+
   it('says the one rate a credit note names, and its tax alone', async () => {
     const xml = await xmlOf(COMPLETE['credit-of-one-rate']!);
     expect([...xml.matchAll(/<ram:RateApplicablePercent>([\d.]+)</g)].map(([, rate]) => rate)).toEqual(['19', '19']);

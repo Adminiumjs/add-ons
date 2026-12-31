@@ -353,9 +353,29 @@ function lineFigures(line: StoredLine, scale: number, need: (holds: boolean, cod
   const gross = productText(line.qty, line.rate, scale);
   const off = differenceText(gross, amount, scale);
   if (isZero(off)) return signed(line.qty, line.rate, null, amount);
+  const finer = finerPrice(line, amount, scale);
+  if (finer !== null) return signed(line.qty, finer, null, amount);
   // Less than the quantity times the rate only where the line says what was taken off.
   need(line.discount !== null && line.discount !== 0 && isPositive(off), 'line-sum');
   return signed(line.qty, line.rate, off, amount);
+}
+
+/** The places an exact price is kept to (`price` of a line). */
+const PRICE_PLACES = 4;
+
+/**
+ * A price kept to four places is itself rounded: 1300 at 0.3529 is five cents
+ * less than the line's 458.82. The amount is what was charged, so the data
+ * takes the price it comes from, to six places. Only where the two are one
+ * price, the stored one rounded; `null` for any other difference, and for a
+ * line that says something was taken off.
+ */
+function finerPrice({ qty, rate, discount }: StoredLine, amount: string, scale: number): string | null {
+  const [count, sum] = [ratioOf(qty), ratioOf(amount)];
+  if ((discount !== null && discount !== 0) || count === null || count.n === 0n || sum === null) return null;
+  const each = { n: sum.n * count.d, d: sum.d * count.n };
+  const finer = roundedText(each, 6);
+  return isZero(differenceText(roundedText(each, PRICE_PLACES), rate, PRICE_PLACES)) && productText(qty, finer, scale) === amount ? finer : null;
 }
 
 function signed(quantity: string, price: string, off: string | null, amount: string): Pick<DataLine, 'quantity' | 'price' | 'off' | 'amount'> {

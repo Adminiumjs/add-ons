@@ -198,6 +198,10 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   'price-of-four-places': ask(
     vat3('', [{ desc: 'Diesel', qty: 1000, unit: 'l', rate: 153, price: '1.5290', amount: 152_900, taxRate: 1900, tax: 29_051 }], { taxBy: 'rate', subtotal: 152_900, tax: 29_051, total: 181_951 }),
   ),
+  // Priced with tax, 1300 at 0.42: the price without it is kept to four places, and 1300 at that is five cents short.
+  'price-rounded-to-four-places': ask(
+    vat3('', [{ desc: 'Silikonöl', qty: 1300, unit: 'ml', rate: 35, price: '0.3529', amount: 45_882, taxRate: 1900, tax: 8718 }], { subtotal: 45_882, tax: 8718, total: 54_600 }),
+  ),
   'buyer-reference': ask(subject({ buyerReference: '04011000-1234512345-35', poNumber: '4500012345' })),
   'credit-of-a-part': ask(partCredit(0), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'credit-of-one-rate': ask(partCredit(1), { kind: 'credit-note', original: OF_AN_EINVOICE }),
