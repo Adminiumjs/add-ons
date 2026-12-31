@@ -58,16 +58,18 @@ export function AwayCard({ t, read, person }: { t: AddOnTranslate; read: CrewRea
             const at = one.ids.join(' ');
             const back = (): void => act(() => takeAwayBack(ports, one.ids));
             return (
-              <li key={at} className="srh-row" style={{ minHeight: 40, flexWrap: 'wrap' }}>
-                <span className={`srh-grow${one.last < today ? ' srh-mut' : ''}`}>
-                  {days(one)}
-                  {one.byHand ? null : <span className="srh-mut">{comma(t)}{t('setup.away.other', 'from another app')}</span>}
-                </span>
-                <button type="button" className="srw-link" disabled={read.busy} aria-expanded={one.byHand ? undefined : asked === at} aria-label={t('setup.away.backOf', 'Take back: {days}', { days: days(one) })} onClick={one.byHand ? back : () => setAsked(asked === at ? null : at)}>
-                  {t('setup.away.back', 'Take back')}
-                </button>
+              <li key={at}>
+                <div className="srh-row" style={{ minHeight: 40, flexWrap: 'nowrap' }}>
+                  <span className={`srh-grow${one.last < today ? ' srh-mut' : ''}`}>
+                    {days(one)}
+                    {one.byHand ? null : <span className="srh-mut">{comma(t)}{t('setup.away.other', 'from another app')}</span>}
+                  </span>
+                  <button type="button" className="srw-link" style={{ flexShrink: 0, whiteSpace: 'nowrap' }} disabled={read.busy} aria-expanded={one.byHand ? undefined : asked === at} aria-label={t('setup.away.backOf', 'Take back: {days}', { days: days(one) })} onClick={one.byHand ? back : () => setAsked(asked === at ? null : at)}>
+                    {t('setup.away.back', 'Take back')}
+                  </button>
+                </div>
                 {asked === at ? (
-                  <div data-part="away-sure" style={{ flexBasis: '100%', display: 'grid', justifyItems: 'start', gap: 8, paddingBlockEnd: 8 }}>
+                  <div data-part="away-sure" style={{ display: 'grid', justifyItems: 'start', gap: 8, paddingBlockEnd: 8 }}>
                     <small className="srh-mut">{t('setup.away.sure', 'The other app keeps these days and is not told. If they change there, they show here again.')}</small>
                     <Btn disabled={read.busy} onClick={back}>
                       {t('setup.away.yes', 'Take back here only')}
