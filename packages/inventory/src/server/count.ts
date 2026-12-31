@@ -29,6 +29,9 @@ const costOf = (item: Row): bigint => (isTheirs(item) ? 0n : readOr0(item['cost_
 
 const one = (book: Book, name: string, id: unknown): Row | undefined => book.read(name).find((row) => same(row['id'], id));
 
+/** The states of a sheet whose open lines may still be posted. */
+const UNDER_WAY = ['open', 'posting'];
+
 /** A count typed (or un-typed) on a line that is still open. */
 export function countMark(book: Book): void {
   for (const line of book.input.lines) {
@@ -54,12 +57,22 @@ export function countMark(book: Book): void {
   }
 }
 
-/** What was booked onto a level by a count (or taken off again): the books would have said it already when the other open sheets were counted. */
+/**
+ * What was booked onto a level by a count (or taken off again): the books
+ * would have said it already when the other sheets were counted. Only a sheet
+ * still under way is told: a cancelled one keeps its lines as they were, and
+ * takes no change. In the order of their keys, so two sheets posted at the
+ * same moment write each other's lines the same way round.
+ */
 function told(book: Book, line: string, own: Row, qty: bigint): void {
   if (qty === 0n) return;
-  for (const other of book.read('others')) {
+  const others = book
+    .read('others')
+    .filter((other) => !same(other['id'], own['id']) && UNDER_WAY.includes(String(one(book, 'sheet', other['count_id'])?.['status'])))
+    .sort((a, b) => Number(a['id']) - Number(b['id']));
+  for (const other of others) {
     const said = read(other['qty_when_counted'], QTY);
-    if (said !== null && !same(other['id'], own['id'])) book.update(line, 'count_lines', other['id'] as never, { qty_when_counted: text(said + qty, QTY) });
+    if (said !== null) book.update(line, 'count_lines', other['id'] as never, { qty_when_counted: text(said + qty, QTY) });
   }
 }
 
@@ -93,6 +106,7 @@ export function count(book: Book): void {
     } else if (difference > 0n && lay !== undefined && !stands(book, lay)) {
       // Its shelf is gone since it was counted: what there is more is in the place, and not put away.
       book.move(at, book.level(at, there, level['batch_id'] as never, lay.unassigned, book.stopped(lay)), 'adjusted', difference, { cost, reason });
+      told(book, at, counted, difference);
       check = true;
     } else {
       book.moveAt(at, counted['level_id'] ?? null, 'adjusted', difference, cost, { reason });
@@ -109,7 +123,7 @@ export function countReverse(book: Book): void {
   reverse(book);
   const counted = one(book, 'line', book.input.source.row);
   const point = counted === undefined ? undefined : one(book, 'points', counted['stock_point_id']);
-  if (counted !== undefined) for (const row of book.written('movements')) if (same(row['level_id'], counted['level_id'])) told(book, book.first(), counted, -readOr0(row['qty'], QTY));
+  if (counted !== undefined) for (const row of book.written('movements')) told(book, book.first(), counted, -readOr0(row['qty'], QTY));
   if (point !== undefined) book.update(book.first(), 'stock_points', point['id'] as never, { needs_count: true });
 }
 

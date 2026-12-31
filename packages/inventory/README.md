@@ -139,6 +139,9 @@ stays as it is and counts as not put away; every other place, and every app, goe
 - A shelf or a pallet is taken out of use only when nothing lies on it, and can be used again later.
 - **Put away and move** is made for a phone or a hand scanner: scan the thing, scan the shelf, press Enter.
 - **A count** can be of one shelf, one area or one batch. What lies on a shelf and is on no list is written down beside it.
+- Don't move goods while a count is open: what goes from a shelf already counted to one that is not is counted twice.
+- Two counts may be open for the same shelf: the second books only what it says beyond the first. A count your app hands in with
+  `count-item` is not told to an open sheet: post or cancel the sheet first, or the same difference is booked twice.
 - A delivery's line may name its shelf. A transfer names the shelf it leaves and the one it reaches.
 - A shelf never holds less than nothing. Only goods that are not put away can go below zero, for an item that may.
 - What is undone finds its goods where they lie by then. A delivery, a transfer or a count is taken back from the shelves

@@ -420,6 +420,7 @@
   "counts.status.posting": "Wird gebucht",
   "counts.status.reversed": "Storniert",
   "counts.status.reversing": "Wird storniert",
+  "counts.stay": "Verschieben Sie keine Ware, solange eine Zählung offen ist.",
   "counts.stopped": "{done} von {all} Zeilen sind gebucht. Machen Sie weiter, wenn Sie so weit sind.",
   "counts.title": "Zählungen",
   "counts.toCheck.body": "Diese wurden angepasst und bleiben zum Prüfen markiert: {items}",

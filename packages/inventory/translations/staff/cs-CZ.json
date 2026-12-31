@@ -420,6 +420,7 @@
   "counts.status.posting": "Účtuje se",
   "counts.status.reversed": "Stornováno",
   "counts.status.reversing": "Stornuje se",
+  "counts.stay": "Dokud je inventura otevřená, zboží nepřesouvejte.",
   "counts.stopped": "Zaúčtováno {done} z {all} řádků. Pokračujte, až budete připraveni.",
   "counts.title": "Inventury",
   "counts.toCheck.body": "Tyto položky byly upraveny a zůstávají označené ke kontrole: {items}",

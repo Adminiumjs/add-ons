@@ -468,6 +468,7 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
           {all > 0 ? null : <Alert tone="info" title={t('counts.bare.title', 'The books hold nothing here')} body={found > 0 ? t('counts.bare.found', 'What you found goes into the books when the count is posted.') : t('counts.bare.body', 'Write down what lies here. If nothing does, the books are right: cancel this count.')} />}
           <ProgressBar value={countedLines} max={Math.max(all, 1)} label={t('counts.progress', '{done} of {all} lines counted', { done: countedLines, all })} />
           <span className="text-body-sm text-fg-muted">{t('counts.progress', '{done} of {all} lines counted', { done: countedLines, all })}</span>
+          {status === 'open' ? <span className="text-body-sm text-fg-muted">{t('counts.stay', 'Don’t move goods while a count is open.')}</span> : null}
           {status === 'open' ? (
             <FindOrScan
               t={t}

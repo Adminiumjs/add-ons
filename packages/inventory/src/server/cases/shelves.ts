@@ -70,12 +70,12 @@ const steps = (...all: string[]): string => JSON.stringify({ steps: all.map((one
 const CLIENT = { table: 'shop:clients', row: '5' };
 
 /** A line of a count of screws posted, with the other sheets open for its level. */
-const sheetPosted = (line: Row, holds: string, others: Row[], of: Row) =>
+const sheetPosted = (line: Row, holds: string, others: Row[], of: Row, sheets: Row[] = [{ id: 71, status: 'open' }, { id: 72, status: 'cancelled' }]) =>
   call({
     action: 'count',
     source: { table: 'inventory:count_lines', row: '701' },
     lines: [lineFor('L1', {})],
-    reads: { ...STOCK, line: [{ id: 701, count_id: 70, level_id: 70001, stock_point_id: 7000, item_id: 70, status: 'posted', counted_at: AT, unit_cost: '3.1000', ...line }], sheet: [{ id: 70, reason_id: null, status: 'posting' }], level: [on(of, level(70001, screws(holds), LOOSE, holds))], beside: [on(of, level(70001, screws(holds), LOOSE, holds))], items: [SCREW], points: [screws(holds)], spots: [of], others },
+    reads: { ...STOCK, line: [{ id: 701, count_id: 70, level_id: 70001, stock_point_id: 7000, item_id: 70, status: 'posted', counted_at: AT, unit_cost: '3.1000', ...line }], sheet: [{ id: 70, reason_id: null, status: 'posting' }, ...sheets], level: [on(of, level(70001, screws(holds), LOOSE, holds))], beside: [on(of, level(70001, screws(holds), LOOSE, holds))], items: [SCREW], points: [screws(holds)], spots: [of], others },
   });
 
 export const SHELF_CASES: Case[] = [
@@ -364,12 +364,30 @@ export const SHELF_CASES: Case[] = [
   },
   {
     name: 'F63 · two sheets open for one shelf: what the first books, the books would have said when the second was counted',
-    input: sheetPosted({ counted: '12.000', qty_when_counted: '10.000' }, '10.000', [{ id: 702, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '10.000' }, { id: 703, level_id: 70001, status: 'open', counted: null, qty_when_counted: null }], A1),
+    input: sheetPosted({ counted: '12.000', qty_when_counted: '10.000' }, '10.000', [{ id: 702, count_id: 71, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '10.000' }, { id: 703, count_id: 71, level_id: 70001, status: 'open', counted: null, qty_when_counted: null }], A1),
     expect: { rows: [movement('L1', 70001, 'adjusted', '2.000', '3.1000'), change('count_lines', 702, { qty_when_counted: '12.000' }), change('stock_points', 7000, { needs_count: false, last_counted_at: AT })] },
   },
   {
+    name: 'F66 · a cancelled sheet is not told, nor in what order they were read: its lines take no change',
+    input: sheetPosted({ counted: '12.000', qty_when_counted: '10.000' }, '10.000', [{ id: 705, count_id: 71, level_id: 70001, status: 'open', counted: '9.000', qty_when_counted: '10.000' }, { id: 704, count_id: 72, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '10.000' }, { id: 702, count_id: 71, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '10.000' }], A1),
+    expect: { rows: [movement('L1', 70001, 'adjusted', '2.000', '3.1000'), change('count_lines', 702, { qty_when_counted: '12.000' }), change('count_lines', 705, { qty_when_counted: '12.000' }), change('stock_points', 7000, { needs_count: false, last_counted_at: AT })] },
+  },
+  {
+    name: 'F67 · the shelf taken out of use since: booked in the place, not put away, and the second sheet is told as well',
+    input: sheetPosted({ counted: '12.000', qty_when_counted: '10.000' }, '0.000', [{ id: 702, count_id: 71, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '10.000' }], { ...A1, state: 'gone' }),
+    expect: {
+      rows: [
+        { op: 'insert', table: 'levels', label: 'l:p7000:700', line: 'L1', values: { stock_point_id: 7000, batch_id: 700 } } as Rows[number],
+        movement('L1', { '@row': 'l:p7000:700' }, 'adjusted', '2.000', '3.1000'),
+        change('count_lines', 702, { qty_when_counted: '12.000' }),
+        change('stock_points', 7000, { needs_count: true, last_counted_at: AT }),
+      ],
+      notes: [{ line: 'L1', note: 'to-check' }] as never,
+    },
+  },
+  {
     name: 'F64 · the first undone: the second is told that too',
-    input: { ...sheetPosted({ counted: '12.000', qty_when_counted: '10.000', status: 'reversed' }, '12.000', [{ id: 702, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '12.000' }], A1), phase: 'reverse', written: { movements: [wrote(70001, 'adjusted', '2.000', 801)] } },
+    input: { ...sheetPosted({ counted: '12.000', qty_when_counted: '10.000', status: 'reversed' }, '12.000', [{ id: 702, count_id: 71, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '12.000' }], A1), phase: 'reverse', written: { movements: [wrote(70001, 'adjusted', '2.000', 801)] } },
     expect: { rows: [undone(70001, 'adjusted', '-2.000'), change('count_lines', 702, { qty_when_counted: '10.000' }), change('stock_points', 7000, { needs_count: true })] },
   },
 

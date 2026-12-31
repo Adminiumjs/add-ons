@@ -420,6 +420,7 @@
   "counts.status.posting": "Bogfører",
   "counts.status.reversed": "Tilbageført",
   "counts.status.reversing": "Tilbagefører",
+  "counts.stay": "Flyt ikke varer, mens en optælling er åben.",
   "counts.stopped": "{done} af {all} linjer er bogført. Fortsæt, når du er klar.",
   "counts.title": "Optællinger",
   "counts.toCheck.body": "Disse blev justeret og er stadig markeret til tjek: {items}",

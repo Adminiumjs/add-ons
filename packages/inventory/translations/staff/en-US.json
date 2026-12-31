@@ -420,6 +420,7 @@
   "counts.status.posting": "Posting",
   "counts.status.reversed": "Reversed",
   "counts.status.reversing": "Reversing",
+  "counts.stay": "Don’t move goods while a count is open.",
   "counts.stopped": "{done} of {all} lines are posted. Go on when you are ready.",
   "counts.title": "Counts",
   "counts.toCheck.body": "These were adjusted and stay marked to check: {items}",

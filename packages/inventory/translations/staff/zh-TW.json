@@ -420,6 +420,7 @@
   "counts.status.posting": "過帳中",
   "counts.status.reversed": "已沖銷",
   "counts.status.reversing": "沖銷中",
+  "counts.stay": "盤點未結束時，請不要移動貨物。",
   "counts.stopped": "{all} 行中已過帳 {done} 行。準備好後請繼續。",
   "counts.title": "盤點",
   "counts.toCheck.body": "這些品項已調整，並維持標記為待檢查：{items}",

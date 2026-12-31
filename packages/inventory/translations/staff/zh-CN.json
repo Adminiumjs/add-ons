@@ -420,6 +420,7 @@
   "counts.status.posting": "过账中",
   "counts.status.reversed": "已冲销",
   "counts.status.reversing": "冲销中",
+  "counts.stay": "盘点未结束时，请不要移动货物。",
   "counts.stopped": "{done} / {all} 行已过账。准备好后请继续。",
   "counts.title": "盘点",
   "counts.toCheck.body": "这些物品已调整，并仍标记为待核对：{items}",

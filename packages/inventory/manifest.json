@@ -26610,12 +26610,31 @@
                 ]
               },
               {
+                "as": "others",
+                "table": "count_lines",
+                "by": [
+                  {
+                    "column": "level_id",
+                    "from": "line.level_id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "status",
+                    "eq": "open"
+                  }
+                ]
+              },
+              {
                 "as": "sheet",
                 "table": "counts",
                 "by": [
                   {
                     "column": "id",
-                    "from": "line.count_id"
+                    "from": [
+                      "line.count_id",
+                      "others.count_id"
+                    ]
                   }
                 ]
               },
@@ -26711,22 +26730,6 @@
                       "moved.spot_id",
                       "level.spot_id"
                     ]
-                  }
-                ]
-              },
-              {
-                "as": "others",
-                "table": "count_lines",
-                "by": [
-                  {
-                    "column": "level_id",
-                    "from": "line.level_id"
-                  }
-                ],
-                "where": [
-                  {
-                    "column": "status",
-                    "eq": "open"
                   }
                 ]
               }

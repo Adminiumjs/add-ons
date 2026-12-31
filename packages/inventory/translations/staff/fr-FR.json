@@ -420,6 +420,7 @@
   "counts.status.posting": "Validation en cours",
   "counts.status.reversed": "Annulé",
   "counts.status.reversing": "Annulation en cours",
+  "counts.stay": "Ne déplacez pas de marchandise tant qu’un inventaire est ouvert.",
   "counts.stopped": "{done} lignes sur {all} sont validées. Continuez quand vous êtes prêt.",
   "counts.title": "Inventaires",
   "counts.toCheck.body": "Ces articles ont été ajustés et restent à vérifier : {items}",

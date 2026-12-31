@@ -420,6 +420,7 @@
   "counts.status.posting": "جارٍ الترحيل",
   "counts.status.reversed": "معكوس",
   "counts.status.reversing": "جارٍ العكس",
+  "counts.stay": "لا تنقل البضاعة ما دام الجرد مفتوحًا.",
   "counts.stopped": "تم ترحيل {done} من {all} من السطور. تابع عندما تكون جاهزًا.",
   "counts.title": "الجرد",
   "counts.toCheck.body": "عُدِّلت هذه الأصناف وتبقى معلَّمة للمراجعة: {items}",
