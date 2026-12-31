@@ -285,6 +285,7 @@ export function readCii(root: XmlElement): ReadInvoice {
       rounding: take.figure(sums, 'RoundingAmount'),
       due: take.figure(sums, 'DuePayableAmount'),
     },
+    collected: take.all(settlement, 'SpecifiedFinancialAdjustment').map((one) => ({ reason: take.text(one, 'Reason') || take.id(one, 'ReasonCode'), amount: take.figure(one, 'ActualAmount') })),
     taxElsewhere,
     papers,
   };

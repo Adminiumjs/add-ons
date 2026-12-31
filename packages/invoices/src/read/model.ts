@@ -177,6 +177,8 @@ export interface ReadInvoice {
     readonly rounding: string;
     readonly due: string;
   };
+  /** What is collected here for somebody else, a fee or a deposit: it is in no sum but the amount to pay (profile EXTENDED). */
+  readonly collected: readonly { readonly reason: string; readonly amount: string }[];
   /** The tax once more in the currency of the seller's tax office. */
   readonly taxElsewhere: { readonly currency: string; readonly amount: string } | null;
   readonly papers: readonly ReadPaper[];

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { answerWithin } from '../testing/within.ts';
 import { Refused, type Refusal } from './refused.ts';
 import { readXml, xmlText } from './xml.ts';
 
@@ -53,13 +54,11 @@ describe('what an XML file may hold', () => {
     expect(refusal(() => readXml(text))).toBe(why);
   });
 
-  it('is through with thirty megabytes of any kind soon', () => {
+  it('is through with thirty megabytes of any kind soon', async () => {
     for (const text of [`<a>${'&amp;'.repeat(6_000_000)}</a>`, `<a>${'&'.repeat(30_000_000)}</a>`, `<a>${'<!---->'.repeat(4_000_000)}</a>`, `<${'a'.repeat(30_000_000)}`, `<a ${' '.repeat(30_000_000)}`, '<'.repeat(30_000_000), `<a>${']]'.repeat(15_000_000)}</a>`]) {
-      const from = performance.now();
-      refusal(() => readXml(text));
-      expect(performance.now() - from).toBeLessThan(6000);
+      expect(await answerWithin(new TextEncoder().encode(text))).toHaveProperty('why');
     }
-  });
+  }, 60_000);
 });
 
 describe('the letters of a file', () => {

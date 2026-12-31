@@ -241,6 +241,8 @@ export function findingText({ code, values }: Finding, figures: Figures): string
       return t('read.find.noSellerAddress', 'The address of the business that wrote it is not complete.');
     case 'no-seller-tax':
       return t('read.find.noSellerTax', 'There is neither a VAT ID nor a tax number of the business that is paid.');
+    case 'no-seller-id':
+      return t('read.find.noSellerId', 'The business that is paid gives only its tax number. The official check also wants a VAT ID, a register number or a supplier number, and refuses the file without one.');
     case 'no-buyer':
       return t('read.find.noBuyer', 'Your name is missing.');
     case 'no-buyer-address':
@@ -290,9 +292,9 @@ export function findingText({ code, values }: Finding, figures: Figures): string
     case 'iban-letter':
       return t('read.find.ibanLetter', 'The account number {value} holds a letter that is none of ours and only looks like one. Do not pay before you have asked the sender on a number you know.', { value });
     case 'both-vat':
-      return t('read.find.bothVat', 'The customer is to pay the tax. For that both businesses must be named with a VAT ID or another official number, and one is missing.');
+      return t('read.find.bothVat', 'The customer is to pay the tax. For that both businesses must be named with a VAT ID or another official number, and that is not so here.');
     case 'eu-vat':
-      return t('read.find.euVat', 'It is a delivery inside the EU without tax. For that both VAT IDs must be there, and one is missing.');
+      return t('read.find.euVat', 'It is a delivery inside the EU without tax. For that both VAT IDs must be there, and that is not so here.');
     case 'currency-mix':
       return t('read.find.currencyMix', 'Some amounts are in another currency than the invoice: {value}.', { value });
     case 'due-before':

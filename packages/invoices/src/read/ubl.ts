@@ -272,6 +272,7 @@ export function readUbl(root: XmlElement): ReadInvoice {
       rounding: take.figure(sums, 'PayableRoundingAmount'),
       due: take.figure(sums, 'PayableAmount'),
     },
+    collected: [],
     taxElsewhere,
     papers,
   };

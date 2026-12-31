@@ -14,6 +14,9 @@ import { dueName, findingText, refusalText } from './names.ts';
 import { paperFile } from './papers.ts';
 import { READ_FOR, readApart } from './reading.ts';
 
+// The page asks a worker wherever one runs. Here none does, unless a test brings one.
+vi.mock('virtual:reader-code', () => ({ default: 'code' }));
+
 /** What is said, without the marks that keep each part running its own way, and with plain spaces. */
 const plainText = (one: Element | null): string => (one?.textContent ?? '').replace(/[\u2068\u2069]/g, '').replaceAll('\u00a0', ' ');
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -98,6 +101,20 @@ describe('an invoice on the page', () => {
   it('shows the reductions in all where the file says something else than its lines', async () => {
     const paper = await opened('rechnung.xml', RICH_UBL.replace('<cbc:AllowanceTotalAmount currencyID="EUR">50.00', '<cbc:AllowanceTotalAmount currencyID="EUR">500.00'));
     expect(paper.querySelector('.rei-sums')?.textContent).toContain('Reductions in all€500.00');
+  });
+
+  it('shows what is paid already, and what is collected for others, on the way to the amount to pay', async () => {
+    const paper = await opened('a.xml', RICH_UBL);
+    expect(plainText(paper.querySelector('.rei-sums'))).toContain('Total€1,413.42Already paid€300.00To pay€1,113.42');
+    const fee = '</SpecifiedTradeSettlementHeaderMonetarySummation><SpecifiedFinancialAdjustment><Reason>Pfand</Reason><ActualAmount>3.10</ActualAmount></SpecifiedFinancialAdjustment>';
+    choose('b.xml', RICH_CII.replace('</SpecifiedTradeSettlementHeaderMonetarySummation>', fee).replace('>731.90<', '>735.00<'));
+    await waitFor(() => expect(plainText(screen.getByTestId('read-paper'))).toContain('Collected for others: Pfand€3.10Rounding€0.05To pay€735.00'));
+  });
+
+  it('says how many more invoices it belongs to than are shown', async () => {
+    const before = Array.from({ length: 103 }, (_, at) => `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>V-${String(at)}</cbc:ID></cac:InvoiceDocumentReference></cac:BillingReference>`).join('');
+    const paper = await opened('a.xml', RICH_UBL.replace(/<cac:BillingReference>[\s\S]*?<\/cac:BillingReference>/g, '').replace('<cac:AccountingSupplierParty>', `${before}<cac:AccountingSupplierParty>`));
+    expect(plainText(paper.querySelector('.rei-top'))).toContain('3 more are in the file and not shown here.');
   });
 
   it('shows what to write on the transfer even where no account is named', async () => {
@@ -324,6 +341,48 @@ describe('the reading beside the page', () => {
     setUp();
     readApart(bytes(RICH_UBL), 'code').end();
     expect(Fake.all[0]!.ended).toBe(true);
+  });
+
+  it('is ended by the page for a second file, whose answer alone counts', async () => {
+    setUp();
+    render(<ReadPage />);
+    const asked = async (count: number): Promise<Fake> => {
+      await waitFor(() => expect(Fake.all[count - 1]?.given).toHaveLength(1));
+      return Fake.all[count - 1]!;
+    };
+    choose('first.xml', RICH_UBL);
+    const first = await asked(1);
+    choose('second.xml', CREDIT_UBL);
+    const second = await asked(2);
+    expect([first.ended, second.ended]).toEqual([true, false]);
+    await act(async () => second.onmessage!({ data: answer(second.given[0]!) }));
+    expect(plainText(screen.getByTestId('read-paper'))).toContain('Credit note');
+    // The first one was on its way when it was ended.
+    await act(async () => first.onmessage!({ data: answer(first.given[0]!) }));
+    expect(plainText(screen.getByTestId('read-paper'))).toContain('Credit note');
+    expect(second.ended).toBe(true);
+  });
+
+  it('is ended when somebody leaves the page', async () => {
+    setUp();
+    const { unmount } = render(<ReadPage />);
+    choose('first.xml', RICH_UBL);
+    await waitFor(() => expect(Fake.all[0]?.given).toHaveLength(1));
+    unmount();
+    expect(Fake.all[0]!.ended).toBe(true);
+  });
+
+  it('says nothing of a file whose bytes come after those of the next', async () => {
+    setUp();
+    render(<ReadPage />);
+    let late = (_: ArrayBuffer): void => undefined;
+    const slow = new File(['x'], 'slow.xml');
+    slow.arrayBuffer = () => new Promise((resolve) => (late = resolve));
+    fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [slow] } });
+    choose('second.xml', CREDIT_UBL);
+    await waitFor(() => expect(Fake.all[0]?.given).toHaveLength(1));
+    await act(async () => late(bytes(RICH_UBL).buffer as ArrayBuffer));
+    expect(Fake.all).toHaveLength(1);
   });
 
   it('is refused when the file was too much for it, and done by the page only where no worker runs', async () => {

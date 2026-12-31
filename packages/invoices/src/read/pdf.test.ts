@@ -2,21 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { deflate, unpack } from '../pdf/zlib.ts';
 import { joined, pdfWith } from '../testing/pdf-with-files.ts';
+import { answerWithin } from '../testing/within.ts';
 import { filesInPdf } from './pdf.ts';
-import { Budget, Refused, type Refusal } from './refused.ts';
+import { Budget, Refused } from './refused.ts';
 
 const read = (bytes: Uint8Array) => {
   const { files, repaired } = filesInPdf(bytes, new Budget(60_000_000));
   return { files: files.map(({ name, data }) => [name, data === null ? null : new TextDecoder().decode(data)]), repaired };
-};
-const refusal = (bytes: Uint8Array): Refusal | 'read' => {
-  try {
-    read(bytes);
-    return 'read';
-  } catch (error) {
-    if (error instanceof Refused) return error.why;
-    throw error;
-  }
 };
 const FILES = [{ name: 'factur-x.xml', text: '<a>ä</a>' }, { name: 'stunden.csv', text: 'a;b' }];
 const HELD = [['factur-x.xml', '<a>ä</a>'], ['stunden.csv', 'a;b']];
@@ -82,13 +74,6 @@ describe('files attached to a PDF', () => {
   });
 });
 
-/** Read or refused, and how long that took. A page that waits ten seconds has already been given up on. */
-const SOON = 8000;
-const timed = (bytes: Uint8Array): readonly [Refusal | 'read', boolean] => {
-  const from = performance.now();
-  return [refusal(bytes), performance.now() - from < SOON];
-};
-
 describe('the two names one attached file has', () => {
   const pdf = (spec: string, ...streams: readonly string[]): Uint8Array =>
     joined(`%PDF-1.7\n1 0 obj\n<</Type/Catalog/AF[<<${spec}>>]>>\nendobj\n`, ...streams.map((stream, at) => `${String(at + 2)} 0 obj\n<</Length ${String(stream.length)}>>stream\n${stream}\nendstream\nendobj\n`), 'trailer<</Root 1 0 R>>');
@@ -115,10 +100,9 @@ describe('a PDF made to do harm', () => {
     ['lists that are never closed', '1 0 obj['.repeat(400_000)],
     ['streams without end', Array.from({ length: 300_000 }, (_, at) => `${String(at)} 0 obj<<>>stream `).join('')],
     ['one list hung on any number of branches', `1 0 obj<</Type/Catalog/Names<</EmbeddedFiles<</Kids[${'2 0 R '.repeat(1900)}]>>>>>>endobj 2 0 obj<</Names 3 0 R/Kids 4 0 R>>endobj 3 0 obj[${'0 '.repeat(400_000)}]endobj 4 0 obj[${'5 0 R '.repeat(1900)}]endobj trailer<</Root 1 0 R>>`],
-  ])('is done with in time: %s', (_, body) => {
-    const [, soon] = timed(joined('%PDF-1.7\n', body));
-    expect(soon).toBe(true);
-  });
+  ])('is done with in time: %s', async (_, body) => {
+    expect(await answerWithin(joined('%PDF-1.7\n', body))).toHaveProperty('why');
+  }, 20_000);
 
   it('is stopped by what it was given to spend, not by the clock', () => {
     const bytes = joined('%PDF-1.7\n', '1 0 obj('.repeat(20_000));
@@ -134,28 +118,26 @@ describe('a PDF made to do harm', () => {
     ['tables that name each other', joined('%PDF-1.7\nxref\n0 0\ntrailer\n<</Prev 9>>\nstartxref\n9\n%%EOF'), 'broken'],
     ['brackets without end', joined('%PDF-1.7\n1 0 obj\n', '['.repeat(100_000), '\nstartxref\n9\n%%EOF'), 'heavy'],
     ['a catalogue that is itself', joined('%PDF-1.7\n1 0 obj\n1 0 R\nendobj\ntrailer\n<</Root 1 0 R>>\nstartxref\n0\n%%EOF'), 'broken'],
-  ] as const)('is refused: %s', (_, bytes, why) => {
-    expect(refusal(bytes)).toBe(why);
-  });
+  ] as const)('is refused: %s', async (_, bytes, why) => {
+    expect(await answerWithin(bytes)).toEqual({ why });
+  }, 20_000);
 
-  it('a small file that unpacks to gigabytes stops at the limit', () => {
+  it('a small file that unpacks to gigabytes stops at the limit', async () => {
     // A hundred megabytes of nothing, packed twice.
     const nothing = deflate(new Uint8Array(100 * 1024 * 1024));
-    const from = performance.now();
-    expect(refusal(pdfWith({ files: [{ name: 'factur-x.xml', text: nothing }], packed: true }))).toBe('read');
+    expect(await answerWithin(pdfWith({ files: [{ name: 'factur-x.xml', text: nothing }], packed: true }))).toEqual({ why: 'letters' });
     const bomb = joined(text(pdfWith({ files: [{ name: 'factur-x.xml', text: '@@@' }], packed: false })).split('@@@')[0]!.replace('/Subtype', '/Filter/FlateDecode/Subtype'), nothing, '\nendstream\nendobj\n');
-    expect(refusal(bomb)).toBe('heavy');
-    expect(performance.now() - from).toBeLessThan(10_000);
-  });
+    expect(await answerWithin(bomb)).toEqual({ why: 'heavy' });
+  }, 30_000);
 
-  it('a list of files that leads back to itself, or never ends, ends', () => {
+  it('a list of files that leads back to itself, or never ends, ends', async () => {
     const around = text(pdfWith({ files: FILES })).replace('<</Kids[6 0 R]>>', '<</Kids[5 0 R]>>');
     expect(read(joined(around.replace('/AF[10 0 R 12 0 R]', '/AF[ 1 0 R 5 0 R ]'))).files).toEqual([]);
     const many = pdfWith({ files: Array.from({ length: 60 }, (_, at) => ({ name: `${String(at)}.xml`, text: '' })) });
-    expect(refusal(many)).toBe('heavy');
+    expect(await answerWithin(many)).toEqual({ why: 'heavy' });
   });
 
-  it('a stream of code tables and nothing else is stopped by its work', () => {
+  it('a stream of code tables and nothing else is stopped by its work', async () => {
     /*
      * One block after the other, each with a table of 2^15 places for its
      * letters and not one letter: the bits are written by hand.
@@ -188,8 +170,6 @@ describe('a PDF made to do harm', () => {
     const bomb = joined(whole[0]!.replace('/Subtype', '/Filter/FlateDecode/Subtype'), packed, '\nendstream\nendobj\n');
     // Ten blocks are read as they should be: each makes its two tables and says nothing.
     expect(unpack(packed, 1000, 10 * 70_000)).toMatchObject({ data: null, length: 0, stopped: true });
-    const from = performance.now();
-    expect(refusal(bomb)).toBe('heavy');
-    expect(performance.now() - from).toBeLessThan(5000);
-  });
+    expect(await answerWithin(bomb, 5000)).toEqual({ why: 'heavy' });
+  }, 20_000);
 });

@@ -222,15 +222,18 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
             <bdi>{invoice.number === '' ? '–' : invoice.number}</bdi>
           </div>
         </div>
-        <Rows
-          rows={[
-            [t('read.issued', 'Date'), figures.day(invoice.issued)],
-            [t('read.due', 'Due'), figures.day(invoice.due)],
-            [t('read.service', 'Period'), span(invoice.from, invoice.to, figures)],
-            [t('read.delivered', 'Delivered or done'), figures.day(invoice.delivered)],
-            ...invoice.before.slice(0, MOST).map((one): Row => [t('read.before', 'Belongs to invoice'), one.issued === '' ? one.number : <span>{t('read.before.of', '{number} of {day}', { number: apart(one.number), day: figures.day(one.issued) })}</span>]),
-          ]}
-        />
+        <div>
+          <Rows
+            rows={[
+              [t('read.issued', 'Date'), figures.day(invoice.issued)],
+              [t('read.due', 'Due'), figures.day(invoice.due)],
+              [t('read.service', 'Period'), span(invoice.from, invoice.to, figures)],
+              [t('read.delivered', 'Delivered or done'), figures.day(invoice.delivered)],
+              ...invoice.before.slice(0, MOST).map((one): Row => [t('read.before', 'Belongs to invoice'), one.issued === '' ? one.number : <span>{t('read.before.of', '{number} of {day}', { number: apart(one.number), day: figures.day(one.issued) })}</span>]),
+            ]}
+          />
+          <More all={invoice.before.length} shown={MOST} />
+        </div>
       </header>
 
       <div className="rei-people">
@@ -333,6 +336,17 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
         )}
         {sum(t('read.sum.gross', 'Total'), totals.gross)}
         {sum(t('read.sum.paid', 'Already paid'), /[1-9]/.test(totals.paid) ? totals.paid : '')}
+        <Some of={invoice.collected}>
+          {(one, at) => (
+            <div key={at}>
+              <span>
+                {t('read.sum.collected', 'Collected for others')}
+                {one.reason === '' ? null : <>: <bdi>{one.reason}</bdi></>}
+              </span>
+              <span className="rei-num">{figures.money(one.amount)}</span>
+            </div>
+          )}
+        </Some>
         {sum(t('read.sum.rounding', 'Rounding'), /[1-9]/.test(totals.rounding) ? totals.rounding : '')}
         {sum(dueName(invoice.type), totals.due, true)}
       </div>

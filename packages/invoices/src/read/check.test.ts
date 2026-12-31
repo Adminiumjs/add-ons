@@ -19,8 +19,8 @@ const said = (xml: string): readonly (readonly [string, Finding['values']])[] =>
   findings(xml)
     .filter((one) => one.code !== 'account')
     .map((one) => {
-      // These two may be right; everything else said here is wrong, and so is the verdict.
-      expect(one.tone, one.code).toBe(['line-unit', 'own-account'].includes(one.code) ? 'look' : 'wrong');
+      // These may be right; everything else said here is wrong, and so is the verdict.
+      expect(one.tone, one.code).toBe(['line-unit', 'own-account', 'no-seller-id'].includes(one.code) ? 'look' : 'wrong');
       return [one.code, one.values];
     });
 
@@ -163,16 +163,67 @@ describe('the short check', () => {
     expect(said(sent)).toEqual([]);
   });
 
+  it('lets an address abroad be written as it is there', () => {
+    const [post, country]: readonly Pair[] = [['<cbc:PostalZone>04109</cbc:PostalZone>', ''], ['<cbc:PostalZone>04109</cbc:PostalZone><cac:AddressLine><cbc:Line>Tor B</cbc:Line></cac:AddressLine><cac:Country><cbc:IdentificationCode>DE<', '<cac:AddressLine><cbc:Line>Tor B</cbc:Line></cac:AddressLine><cac:Country><cbc:IdentificationCode>HK<']];
+    const tone = (xml: string): readonly string[] => findings(xml).filter((one) => one.code === 'no-seller-address').map((one) => one.tone);
+    expect(tone(changed(post!))).toEqual(['wrong']);
+    expect(tone(changed(country!))).toEqual(['look']);
+    expect(tone(changed([country![0], country![1].replace('>HK<', '>IE<')]))).toEqual(['look']);
+    // One without a country is one nobody can deliver to.
+    expect(tone(changed([country![0], country![1].replace('>HK<', '><')]))).toEqual(['wrong']);
+  });
+
+  it('gives the profile EXTENDED a cent for every line, reduction and charge, and no other', () => {
+    // Two lines, two changes. The sums that follow are each worked out from the one in the file.
+    const extended: Pair = [/urn:cen\.eu:en16931:2017[^<]*/, 'urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended'];
+    const codes = (...pairs: readonly Pair[]): readonly string[] => said(changed(...pairs)).map(([code]) => code);
+    const [two, three]: readonly Pair[] = [['>1250.50<', '>1250.52<'], ['>1250.50<', '>1250.53<']];
+    expect(codes(two!)).toEqual(['sum-lines', 'sum-net']);
+    expect(codes(extended, two!)).toEqual([]);
+    expect(codes(extended, three!)).toEqual(['sum-lines']);
+    expect(codes(extended, ['>1250.50<', '>1250.55<'])).toEqual(['sum-lines', 'sum-net']);
+    // One reduction, one charge: a cent each.
+    const less = (value: string): Pair => ['<cbc:AllowanceTotalAmount currencyID="EUR">50.00', `<cbc:AllowanceTotalAmount currencyID="EUR">${value}`];
+    expect([codes(less('50.01')), codes(extended, less('50.01')), codes(extended, less('50.02'))]).toEqual([['sum-less'], [], ['sum-less']]);
+    const more = (value: string): Pair => ['<cbc:ChargeTotalAmount currencyID="EUR">12.50', `<cbc:ChargeTotalAmount currencyID="EUR">${value}`];
+    expect([codes(more('12.51')), codes(extended, more('12.51')), codes(extended, more('12.52'))]).toEqual([['sum-more'], [], ['sum-more']]);
+    const gross = (value: string, due: string): readonly Pair[] => [['>1413.42<', `>${value}<`], ['>1113.42<', `>${due}<`]];
+    expect([codes(...gross('1413.46', '1113.46')), codes(extended, ...gross('1413.46', '1113.46')), codes(extended, ...gross('1413.47', '1113.47'))]).toEqual([['sum-gross'], [], ['sum-gross']]);
+    // What is left to pay is exact for all.
+    expect(codes(extended, ['>1113.42<', '>1113.43<'])).toEqual(['sum-due']);
+  });
+
+  it('counts what is collected for somebody else into the amount to pay, and into nothing else', () => {
+    const fee = '<SpecifiedFinancialAdjustment><ReasonCode>ZZZ</ReasonCode><Reason>Pfand</Reason><ActualAmount>3.10</ActualAmount></SpecifiedFinancialAdjustment>';
+    const settled: Pair = ['</SpecifiedTradeSettlementHeaderMonetarySummation>', `</SpecifiedTradeSettlementHeaderMonetarySummation>${fee}`];
+    expect(said(made(RICH_CII, settled, ['>731.90<', '>735.00<']))).toEqual([]);
+    expect(said(made(RICH_CII, settled))).toEqual([['sum-due', { is: '731.90', should: '735.00' }]]);
+  });
+
+  it('lets the rates of the Canaries, Ceuta and Melilla be zero, and no other', () => {
+    const at = (category: string, rate = '<cbc:Percent>0</cbc:Percent>'): string =>
+      changed([AE, `<cbc:ID>${category}</cbc:ID>${rate}`], ['>17.54<', '>0.00<'], ['>200.42<', '>182.88<'], ['>1413.42<', '>1395.88<'], ['>1113.42<', '>1095.88<']);
+    expect([said(at('L')), said(at('M'))]).toEqual([[], []]);
+    expect(said(at('S'))).toEqual([['no-rate', {}]]);
+    expect(said(at('L', '')).map(([code]) => code)).toEqual(['no-rate']);
+  });
+
   it('asks for the numbers each kind without tax needs, and for no others', () => {
     const buyerVat: Pair = [/<a:PartyTaxScheme><b:CompanyID>DE345678912.*?<\/a:PartyTaxScheme>/, ''];
     const eu: readonly Pair[] = [['<b:ID>AE</b:ID>', '<b:ID>K</b:ID>'], ['VATEX-EU-AE', 'VATEX-EU-IC']];
     // Reverse charge: a tax number and a number in a register will do (BR-AE-02).
     const numbers = made(CREDIT_UBL, ['<b:CompanyID>ATU12345678</b:CompanyID><a:TaxScheme><b:ID>VAT</b:ID>', '<b:CompanyID>12/345</b:CompanyID><a:TaxScheme><b:ID>FC</b:ID>'], buyerVat, ['Studio Ring</b:RegistrationName>', 'Studio Ring</b:RegistrationName><b:CompanyID>HRB 1</b:CompanyID>']);
-    expect(said(numbers)).toEqual([]);
+    // The tax number is no name for a program (BR-CO-26); a number in a register is one, or the customer's for its supplier.
+    expect(said(numbers)).toEqual([['no-seller-id', {}]]);
+    const known = (id: string): string => made(numbers, ['<a:AccountingSupplierParty><a:Party>', `<a:AccountingSupplierParty><a:Party><a:PartyIdentification><b:ID>${id}</b:ID></a:PartyIdentification>`]);
+    expect([said(known('L-77')), said(known('KD12345678'))]).toEqual([[], []]);
+    expect(said(made(numbers, ['Donau Papier KG</b:RegistrationName>', 'Donau Papier KG</b:RegistrationName><b:CompanyID>FN 1</b:CompanyID>']))).toEqual([]);
+    // The number it takes direct debits with is none.
+    expect(said(known('DE98ZZZ09999999999'))).toEqual([['no-seller-id', {}]]);
     expect(said(made(CREDIT_UBL, buyerVat))).toEqual([['both-vat', {}]]);
     // Inside the EU nothing but both VAT IDs does (BR-IC-02).
     expect(said(made(CREDIT_UBL, ...eu))).toEqual([]);
-    expect(said(made(numbers, ...eu)).map(([code]) => code)).toEqual(['eu-vat']);
+    expect(said(made(numbers, ...eu)).map(([code]) => code)).toEqual(['eu-vat', 'no-seller-id']);
   });
 
   it('is not taken in by a letter that only looks like one of an account number', () => {

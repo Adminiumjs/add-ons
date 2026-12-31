@@ -4,6 +4,7 @@ import { COMPLETE } from '../testing/einvoice-samples.ts';
 import provider from '../server.ts';
 import { CREDIT_UBL, FOREIGN, RICH_CII, RICH_UBL } from '../testing/foreign-invoices.ts';
 import { joined, pdfWith } from '../testing/pdf-with-files.ts';
+import { answerWithin } from '../testing/within.ts';
 import { answer } from './answer.ts';
 import { check } from './check.ts';
 import type { ReadInvoice } from './model.ts';
@@ -95,12 +96,9 @@ describe('an invoice made to do harm', () => {
     ['days to pay by', RICH_UBL.replace('<cac:PaymentMeans>', `${many(60_000, (at) => `<cac:PaymentMeans><cbc:PaymentDueDate>x${String(at)}</cbc:PaymentDueDate></cac:PaymentMeans>`)}<cac:PaymentMeans>`)],
     ['orders', RICH_CII.replace('<SpecifiedProcuringProject>', `${many(98_000, (at) => `<AdditionalReferencedDocument><IssuerAssignedID>O${String(at)}</IssuerAssignedID><TypeCode>130</TypeCode></AdditionalReferencedDocument>`)}<SpecifiedProcuringProject>`)],
     ['lines, each at a rate of its own', RICH_UBL.replace('<cac:InvoiceLine>', `${many(40_000, (at) => `<cac:InvoiceLine><cbc:ID>${String(at)}</cbc:ID><cbc:LineExtensionAmount currencyID="EUR">1.${String(at)}</cbc:LineExtensionAmount><cac:Item><cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>${String(at + 1)}</cbc:Percent></cac:ClassifiedTaxCategory></cac:Item></cac:InvoiceLine>`)}<cac:InvoiceLine>`)],
-  ])('any number of %s is read and checked in time', (_name, xml) => {
-    const bytes = new TextEncoder().encode(xml);
-    const from = performance.now();
-    expect(answer(bytes)).toHaveProperty('opened');
-    expect(performance.now() - from).toBeLessThan(8000);
-  });
+  ])('any number of %s is read and checked in time', async (_name, xml) => {
+    expect(await answerWithin(new TextEncoder().encode(xml))).toHaveProperty('opened');
+  }, 20_000);
 });
 
 describe('a PDF with more than one', () => {

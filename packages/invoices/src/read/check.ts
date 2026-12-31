@@ -9,13 +9,15 @@
  * Sums are held exactly, as the standard holds them, with its exceptions: the
  * tax of a rate, and the amount it is worked out from, may be off by less than
  * one whole unit (they may be sums of what was rounded line by line), and a
- * line by its rounding. Where no tax is charged there is nothing to round.
+ * line by its rounding. Where no tax is charged there is nothing to round. An
+ * invoice of the profile EXTENDED may be off by a cent for every line,
+ * reduction and extra charge in a sum (BR-FXEXT-CO-10 to 15, S-08).
  *
  * A sum that cannot be worked out, because a part of it is missing, is said as
  * loudly as one that is wrong: an invoice without its total would otherwise
  * look better than one with a wrong one.
  */
-import { compactVatId, isEu, isIban, isVatId } from '../einvoice/codes.ts';
+import { compactVatId, isCreditorId, isEu, isIban, isVatId } from '../einvoice/codes.ts';
 import { currencyDigits, isCurrencyCode } from '../render/format.ts';
 import { differenceText, isPositive, isZero, ratioOf, roundedText } from '../shape-money.ts';
 import { isDay, type ReadInvoice, type ReadLine, type ReadParty } from './model.ts';
@@ -25,7 +27,7 @@ export type Tone = 'wrong' | 'look';
 
 export type FindingCode =
   | 'no-number' | 'no-issued' | 'no-currency' | 'no-lines' | 'no-total'
-  | 'no-seller' | 'no-seller-address' | 'no-seller-tax' | 'no-buyer' | 'no-buyer-address'
+  | 'no-seller' | 'no-seller-address' | 'no-seller-tax' | 'no-seller-id' | 'no-buyer' | 'no-buyer-address'
   | 'no-service' | 'no-line-text' | 'no-reason'
   | 'no-sums' | 'line-gap' | 'line-unit' | 'no-rate' | 'tax-on-none'
   | 'sum-line' | 'sum-lines' | 'sum-less' | 'sum-more' | 'sum-net' | 'sum-bases' | 'sum-group' | 'sum-tax' | 'sum-taxes' | 'sum-gross' | 'sum-due'
@@ -104,8 +106,14 @@ const over = (a: string, b: string): string => {
   return roundedText({ n: x.n * y.d, d: x.d * y.n }, 12);
 };
 
-/** `wrong` without a town or a postcode; without a street it may be a post box, or a large customer's own postcode. */
-const unplaced = (one: ReadParty): Tone => (one.postcode === '' || one.city === '' ? 'wrong' : 'look');
+/**
+ * `wrong` without a town or a postcode; without a street it may be a post box, or a large customer's own postcode.
+ * Outside the EU a country may have no postcodes, or be one town: there it wants a look and no more. Ireland's are new.
+ */
+const unplaced = (one: ReadParty): Tone => {
+  const anywhere = one.country !== '' && !isEu(one.country);
+  return !anywhere && ((one.postcode === '' && one.country !== 'IE') || one.city === '') ? 'wrong' : 'look';
+};
 const placed = (one: ReadParty): boolean => one.street.length > 0 && one.postcode !== '' && one.city !== '';
 
 /** A figure worked out to twelve places, without the zeros nobody wrote; two places stay. */
@@ -118,7 +126,7 @@ function lineSum(line: ReadLine): string {
 }
 
 /** By kind of tax, and by rate where there is one: what the lines come to, and what the tax breakdown says. */
-function groups({ changes, taxes }: ReadInvoice, lines: readonly ReadLine[]): { readonly category: string; readonly rate: string; readonly should: string; readonly is: string }[] {
+function groups({ changes, taxes }: ReadInvoice, lines: readonly ReadLine[]): { readonly category: string; readonly rate: string; readonly should: string; readonly is: string; readonly of: number }[] {
   const all = new Map<string, { readonly category: string; readonly rate: string; readonly should: string[]; readonly is: string[] }>();
   const at = ({ category, rate }: { readonly category: string; readonly rate: string }): { readonly should: string[]; readonly is: string[] } => {
     const its = FREE.has(category) ? '0' : roundedText(ratioOf(rate) ?? { n: 0n, d: 1n }, 12);
@@ -132,7 +140,7 @@ function groups({ changes, taxes }: ReadInvoice, lines: readonly ReadLine[]): { 
   for (const line of lines) at(line).should.push(line.amount);
   for (const one of changes) at(one).should.push(one.added ? one.amount : differenceText('0', one.amount, 12));
   for (const one of taxes) at(one).is.push(one.net);
-  return [...all.values()].map((one) => ({ category: one.category, rate: one.rate, should: sum(one.should), is: sum(one.is) }));
+  return [...all.values()].map((one) => ({ category: one.category, rate: one.rate, should: sum(one.should), is: sum(one.is), of: one.should.length }));
 }
 
 export function check(invoice: ReadInvoice): readonly Finding[] {
@@ -151,6 +159,8 @@ export function check(invoice: ReadInvoice): readonly Finding[] {
   /** Two of the last decimal: what rounding the price, and then the line, can come to. */
   const cents = roundedText({ n: 21n, d: 10n ** BigInt(digits + 1) }, digits + 1);
   const least = roundedText({ n: 1n, d: 10n ** BigInt(digits) }, digits);
+  /** What a sum of so many amounts may be off by: less than this. */
+  const room = (amounts: number): string => (profile === 'extended' ? sum([least, roundedText({ n: BigInt(amounts), d: 100n }, 2)]) : least);
 
   // ── is it one, and whose ──────────────────────────────────────────────────
   say(!short, 'short-profile', 'wrong');
@@ -161,6 +171,9 @@ export function check(invoice: ReadInvoice): readonly Finding[] {
   say(writer.name !== '', 'no-seller', 'wrong');
   say(placed(writer), 'no-seller-address', unplaced(writer));
   say(seller.vatId !== '' || seller.taxNumber !== '' || (invoice.agent !== null && invoice.agent.vatId !== ''), 'no-seller-tax', seller.country === '' || isEu(seller.country) ? 'wrong' : 'look');
+  // BR-CO-26: a tax number alone does not say to a program who it was. The official check refuses that, the law does not.
+  // The number it takes direct debits with may stand among the seller's own, and is none.
+  say(seller.taxNumber === '' || seller.vatId !== '' || seller.legalId !== '' || seller.ids.some((id) => !isCreditorId(id)), 'no-seller-id', 'look');
   say(reader.name !== '', 'no-buyer', 'wrong');
   say(placed(reader), 'no-buyer-address', unplaced(reader));
   const served = invoice.delivered !== '' || invoice.from !== '' || invoice.to !== '' || (lines.length > 0 && lines.every((line) => line.apart || line.from !== '' || line.to !== ''));
@@ -182,33 +195,35 @@ export function check(invoice: ReadInvoice): readonly Finding[] {
   say(units.size === 0, 'line-unit', 'look', named([...units]));
   const off = counted.filter((line) => !gaps.has(line) && !units.has(line) && !within(lineSum(line), line.amount, cents));
   say(off.length === 0, 'sum-line', 'wrong', named(off));
-  const same = (a: string, b: string): boolean => within(a, b, least);
+  const same = (a: string, b: string, amounts = 0): boolean => within(a, b, room(amounts));
+  const every = lines.length + changes.length;
 
   const lineTotal = sum(counted.map((line) => line.amount));
-  if (counted.length > 0 && totals.lines !== '') say(same(lineTotal, totals.lines), 'sum-lines', 'wrong', { is: totals.lines, should: lineTotal });
+  if (counted.length > 0 && totals.lines !== '') say(same(lineTotal, totals.lines, lines.length), 'sum-lines', 'wrong', { is: totals.lines, should: lineTotal });
   lack(totals.lines !== '' || short, 'lines');
   const less = sum(changes.filter((one) => !one.added).map((one) => one.amount));
   const more = sum(changes.filter((one) => one.added).map((one) => one.amount));
   lack(changes.every((one) => one.amount !== ''), 'changes');
   // BR-CO-11 and 12: each kind has a sum of its own, and may leave it out only where there is none of that kind.
-  if (totals.less !== '') say(same(less, totals.less), 'sum-less', 'wrong', { is: totals.less, should: less });
+  if (totals.less !== '') say(same(less, totals.less, changes.filter((one) => !one.added).length), 'sum-less', 'wrong', { is: totals.less, should: less });
   else lack(isZero(less), 'less');
-  if (totals.more !== '') say(same(more, totals.more), 'sum-more', 'wrong', { is: totals.more, should: more });
+  if (totals.more !== '') say(same(more, totals.more, changes.filter((one) => one.added).length), 'sum-more', 'wrong', { is: totals.more, should: more });
   else lack(isZero(more), 'more');
   if (totals.lines !== '' && totals.net !== '') {
     const net = sum([differenceText(totals.lines, less, 12), more]);
-    say(same(net, totals.net), 'sum-net', 'wrong', { is: totals.net, should: net });
+    say(same(net, totals.net, every), 'sum-net', 'wrong', { is: totals.net, should: net });
   }
   lack(totals.net !== '', 'net');
 
   lack(profile === 'minimum' || (taxes.length > 0 && taxes.every((one) => one.category !== '' && one.net !== '' && one.tax !== '')), 'taxes');
   if (taxes.length > 0 && totals.net !== '') {
     const bases = sum(taxes.map((one) => one.net));
-    say(same(bases, totals.net), 'sum-bases', 'wrong', { is: totals.net, should: bases });
+    say(same(bases, totals.net, every), 'sum-bases', 'wrong', { is: totals.net, should: bases });
   }
-  // The normal rate is one above zero (BR-S-05); the kinds without tax have none, and none is charged (BR-AE-09 and its like).
+  // The normal rate is one above zero (BR-S-05), those of the Canaries, Ceuta and Melilla may be zero (BR-IG-05, BR-IP-05);
+  // the kinds without tax have none, and none is charged (BR-AE-09 and its like).
   const rated = [...taxes, ...counted, ...changes].filter((one) => one.category !== '' && !FREE.has(one.category));
-  const unrated = rated.some((one) => one.rate === '' || isZero(one.rate));
+  const unrated = rated.some((one) => one.rate === '' || (isZero(one.rate) && one.category !== 'L' && one.category !== 'M'));
   say(!unrated, 'no-rate', 'wrong');
   for (const one of taxes) {
     if (FREE.has(one.category)) {
@@ -223,7 +238,8 @@ export function check(invoice: ReadInvoice): readonly Finding[] {
   if (counted.length > 0) {
     const kinds = [...counted, ...changes].every((one) => one.category !== '');
     lack(kinds, 'kinds');
-    if (kinds && !unrated && taxes.length > 0) for (const one of groups(invoice, counted)) say(within(one.should, one.is, '1'), 'sum-group', 'wrong', { ...one });
+    if (kinds && !unrated && taxes.length > 0)
+      for (const { of, ...one } of groups(invoice, counted)) say(within(one.should, one.is, profile === 'extended' && of >= 100 ? room(of) : '1'), 'sum-group', 'wrong', one);
   }
   const taxSum = sum(taxes.map((one) => one.tax));
   if (totals.tax !== '') {
@@ -232,12 +248,12 @@ export function check(invoice: ReadInvoice): readonly Finding[] {
 
   if (totals.net !== '' && totals.gross !== '') {
     const gross = sum([totals.net, totals.tax === '' ? taxSum : totals.tax]);
-    say(same(gross, totals.gross), 'sum-gross', 'wrong', { is: totals.gross, should: gross });
+    say(same(gross, totals.gross, every), 'sum-gross', 'wrong', { is: totals.gross, should: gross });
   }
   lack(totals.gross !== '', 'gross');
   say(totals.due !== '', 'no-total', 'wrong');
   if (totals.gross !== '' && totals.due !== '') {
-    const due = sum([differenceText(totals.gross, totals.paid, 12), totals.rounding]);
+    const due = sum([differenceText(totals.gross, totals.paid, 12), totals.rounding, ...invoice.collected.map((one) => one.amount)]);
     say(same(due, totals.due), 'sum-due', 'wrong', { is: totals.due, should: due });
   }
   say(missing.length === 0, 'no-sums', 'wrong', { missing: missing.join(' ') });
