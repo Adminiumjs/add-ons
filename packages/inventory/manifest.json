@@ -18868,10 +18868,10 @@
                   "control": "segmented",
                   "help": {
                     "en-US": "Made here: when it runs low you are told to make it, and no order goes to a supplier. Somebody else’s: it lies here, counts for nothing in the value of your stock and is never sold, made or ordered.",
-                    "de-DE": "Hier hergestellt: Wird es knapp, werden Sie ans Herstellen erinnert, und es geht keine Bestellung an einen Lieferanten. Gehört jemand anderem: Es liegt hier, zählt nicht zum Wert Ihres Bestands und wird nie verkauft, hergestellt oder bestellt.",
-                    "fr-FR": "Fabriqué ici : quand il en reste peu, on vous dit d’en fabriquer, et aucune commande ne part chez un fournisseur. À quelqu’un d’autre : l’article est entreposé ici, ne compte pas dans la valeur de votre stock et n’est jamais vendu, fabriqué ni commandé.",
-                    "da-DK": "Laves her: når der er ved at være udsolgt, får du besked om at lave flere, og der sendes ingen bestilling til en leverandør. Tilhører en anden: varen ligger her, tæller ikke med i værdien af dit lager og bliver aldrig solgt, lavet eller bestilt.",
-                    "cs-CZ": "Vyrábí se tady: když dochází, dostanete upozornění, že je třeba vyrobit další, a dodavateli se nic neobjednává. Patří někomu jinému: leží tady, nepočítá se do hodnoty vašich zásob a nikdy se neprodává, nevyrábí ani neobjednává.",
+                    "de-DE": "Hier hergestellt: Wird es knapp, erinnern wir Sie ans Herstellen, bestellt wird nichts. Gehört jemand anderem: Es liegt nur hier, ohne Wert in Ihrem Bestand, und wird nie verkauft oder bestellt.",
+                    "fr-FR": "Fabriqué ici : s’il en reste peu, on vous dit d’en fabriquer, sans commande. À quelqu’un d’autre : il est entreposé ici, sans valeur dans votre stock, et n’est jamais vendu, fabriqué ni commandé.",
+                    "da-DK": "Laves her: når der er få tilbage, får du besked om at lave flere, og intet bestilles. Tilhører en anden: varen ligger her uden værdi i dit lager og bliver aldrig solgt, lavet eller bestilt.",
+                    "cs-CZ": "Vyrábí se tady: když dochází, upozorníme vás a dodavateli se nic neobjedná. Patří někomu jinému: jen tu leží, v zásobách nemá hodnotu a nikdy se neprodává, nevyrábí ani neobjednává.",
                     "ar-EG": "يُصنع هنا: عندما يقلّ يُطلب منك صنعه، ولا يُرسل طلب إلى مورّد. يخص جهة أخرى: يوجد هنا، ولا يُحسب ضمن قيمة مخزونك، ولا يُباع ولا يُصنع ولا يُطلب أبدًا.",
                     "zh-CN": "在此制作：库存不足时会提醒您制作，不会向供应商下单。属于他人：存放在此，不计入您的库存价值，也不会被出售、制作或订购。",
                     "zh-TW": "在此製作：庫存不足時會提醒您製作，不會向供應商下單。屬於他人：存放在此，不計入您的庫存價值，也不會被出售、製作或訂購。"
@@ -22330,14 +22330,14 @@
         "zh-TW": "同一品項批次過多：通知庫存管理員"
       },
       "description": {
-        "en-US": "Tells the stock manager when an item reaches 800 batches with stock, counted in each place, and again only after it fell below. One sale can take from 1,000 batches, all its items together; beyond that it is refused.",
-        "de-DE": "Informiert die Lagerleitung, wenn ein Artikel 800 Chargen mit Bestand erreicht, je Lagerort gezählt, und erst wieder, nachdem er darunter lag. Ein Verkauf kann aus 1.000 Chargen nehmen, alle seine Artikel zusammen; darüber wird er abgelehnt.",
-        "fr-FR": "Prévient le responsable du stock quand un article atteint 800 lots en stock, comptés par emplacement, puis seulement après être repassé en dessous. Une vente peut puiser dans 1 000 lots, tous ses articles ensemble ; au-delà, elle est refusée.",
-        "da-DK": "Giver lageransvarlig besked, når en vare når 800 batches på lager, talt pr. sted, og først igen, når den har været under. Et salg kan tage fra 1.000 batches, alle dets varer tilsammen; derover bliver det afvist.",
-        "cs-CZ": "Upozorní správce skladu, když položka dosáhne 800 šarží se zásobou, počítáno na každém místě, a znovu až poté, co klesla níž. Jeden prodej může brát z 1 000 šarží, za všechny své položky dohromady; nad to je odmítnut.",
-        "ar-EG": "يُبلغ مسؤول المخزون عندما يصل صنف إلى 800 تشغيلة فيها مخزون، محسوبة لكل مكان، ثم لا يبلغه ثانية إلا بعد أن ينخفض عنها. يمكن لعملية بيع واحدة أن تأخذ من 1,000 تشغيلة لكل أصنافها معًا؛ وما زاد يُرفض.",
-        "zh-CN": "当物品达到 800 个有库存的批次（按每个存放地点计）时通知库存管理员，降到以下后再次达到才会再通知。一次销售最多可从 1,000 个批次中取货（所有物品合计），超过则会被拒绝。",
-        "zh-TW": "當品項達到 800 個有庫存的批次（按每個存放地點計）時通知庫存管理員，降到以下後再次達到才會再通知。一次銷售最多可從 1,000 個批次中取貨（所有品項合計），超過則會被拒絕。"
+        "en-US": "Tells the stock manager when an item reaches 800 batches with stock, counted in each place, and again only after it fell below. One sale can take from 3,000 batches, all its items together and a batch on two shelves counted twice; beyond that it is refused.",
+        "de-DE": "Informiert die Lagerleitung, wenn ein Artikel 800 Chargen mit Bestand erreicht, je Lagerort gezählt, und erst wieder, nachdem er darunter lag. Ein Verkauf kann aus 3.000 Chargen nehmen, alle seine Artikel zusammen, eine Charge auf zwei Regalplätzen doppelt gezählt; darüber wird er abgelehnt.",
+        "fr-FR": "Prévient le responsable du stock quand un article atteint 800 lots en stock, comptés par emplacement, puis seulement après être repassé en dessous. Une vente peut puiser dans 3 000 lots, tous ses articles ensemble, un lot sur deux étagères comptant double ; au-delà, elle est refusée.",
+        "da-DK": "Giver lageransvarlig besked, når en vare når 800 batches på lager, talt pr. sted, og først igen, når den har været under. Et salg kan tage fra 3.000 batches, alle dets varer tilsammen, og en batch på to hylder tæller to gange; derover bliver det afvist.",
+        "cs-CZ": "Upozorní správce skladu, když položka dosáhne 800 šarží se zásobou, počítáno na každém místě, a znovu až poté, co klesla níž. Jeden prodej může brát z 3 000 šarží, za všechny své položky dohromady, šarže ve dvou regálech se počítá dvakrát; nad to je odmítnut.",
+        "ar-EG": "يُبلغ مسؤول المخزون عندما يصل صنف إلى 800 تشغيلة فيها مخزون، محسوبة لكل مكان، ثم لا يبلغه ثانية إلا بعد أن ينخفض عنها. يمكن لعملية بيع واحدة أن تأخذ من 3,000 تشغيلة لكل أصنافها معًا، وتُحسب التشغيلة على رفّين مرتين؛ وما زاد يُرفض.",
+        "zh-CN": "当物品达到 800 个有库存的批次（按每个存放地点计）时通知库存管理员，降到以下后再次达到才会再通知。一次销售最多可从 3,000 个批次中取货（所有物品合计，位于两个货架的批次计两次），超过则会被拒绝。",
+        "zh-TW": "當品項達到 800 個有庫存的批次（按每個存放地點計）時通知庫存管理員，降到以下後再次達到才會再通知。一次銷售最多可從 3,000 個批次中取貨（所有品項合計，位於兩個貨架的批次計兩次），超過則會被拒絕。"
       },
       "enabled": true,
       "trigger": {
@@ -22408,14 +22408,14 @@
                 "zh-TW": "{{record.name}}有 {{record.batches_here}} 個有庫存的批次"
               },
               "body": {
-                "en-US": "One sale can take from 1,000 batches, all its items together; beyond that it is refused. Count batches that are used up as 0, or go on with a new item.",
-                "de-DE": "Ein Verkauf kann aus 1.000 Chargen nehmen, alle seine Artikel zusammen; darüber wird er abgelehnt. Zählen Sie aufgebrauchte Chargen als 0, oder machen Sie mit einem neuen Artikel weiter.",
-                "fr-FR": "Une vente peut puiser dans 1 000 lots, tous ses articles ensemble ; au-delà, elle est refusée. Comptez à 0 les lots épuisés lors d’un inventaire, ou continuez avec un nouvel article.",
-                "da-DK": "Et salg kan tage fra 1.000 batches, alle dets varer tilsammen; derover bliver det afvist. Tæl opbrugte batches som 0, eller fortsæt med en ny vare.",
-                "cs-CZ": "Jeden prodej může brát z 1 000 šarží, za všechny své položky dohromady; nad to je odmítnut. Spotřebované šarže zapište při inventuře jako 0, nebo pokračujte s novou položkou.",
-                "ar-EG": "يمكن لعملية بيع واحدة أن تأخذ من 1,000 تشغيلة لكل أصنافها معًا؛ وما زاد يُرفض. سجّل التشغيلات المستهلكة بالقيمة 0 عند الجرد، أو تابع بصنف جديد.",
-                "zh-CN": "一次销售最多可从 1,000 个批次中取货（所有物品合计），超过则会被拒绝。请在盘点时将已用完的批次记为 0，或改用新物品。",
-                "zh-TW": "一次銷售最多可從 1,000 個批次中取貨（所有品項合計），超過則會被拒絕。請在盤點時將已用完的批次記為 0，或改用新品項。"
+                "en-US": "One sale can take from 3,000 batches, all its items together and a batch on two shelves counted twice; beyond that it is refused. Count batches that are used up as 0, or go on with a new item.",
+                "de-DE": "Ein Verkauf kann aus 3.000 Chargen nehmen, alle seine Artikel zusammen, eine Charge auf zwei Regalplätzen doppelt gezählt; darüber wird er abgelehnt. Zählen Sie aufgebrauchte Chargen als 0, oder machen Sie mit einem neuen Artikel weiter.",
+                "fr-FR": "Une vente peut puiser dans 3 000 lots, tous ses articles ensemble, un lot sur deux étagères comptant double ; au-delà, elle est refusée. Comptez à 0 les lots épuisés lors d’un inventaire, ou continuez avec un nouvel article.",
+                "da-DK": "Et salg kan tage fra 3.000 batches, alle dets varer tilsammen, og en batch på to hylder tæller to gange; derover bliver det afvist. Tæl opbrugte batches som 0, eller fortsæt med en ny vare.",
+                "cs-CZ": "Jeden prodej může brát z 3 000 šarží, za všechny své položky dohromady, šarže ve dvou regálech se počítá dvakrát; nad to je odmítnut. Spotřebované šarže zapište při inventuře jako 0, nebo pokračujte s novou položkou.",
+                "ar-EG": "يمكن لعملية بيع واحدة أن تأخذ من 3,000 تشغيلة لكل أصنافها معًا، وتُحسب التشغيلة على رفّين مرتين؛ وما زاد يُرفض. سجّل التشغيلات المستهلكة بالقيمة 0 عند الجرد، أو تابع بصنف جديد.",
+                "zh-CN": "一次销售最多可从 3,000 个批次中取货（所有物品合计，位于两个货架的批次计两次），超过则会被拒绝。请在盘点时将已用完的批次记为 0，或改用新物品。",
+                "zh-TW": "一次銷售最多可從 3,000 個批次中取貨（所有品項合計，位於兩個貨架的批次計兩次），超過則會被拒絕。請在盤點時將已用完的批次記為 0，或改用新品項。"
               }
             }
           }

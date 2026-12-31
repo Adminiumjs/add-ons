@@ -93,6 +93,18 @@ describe('the generated pages', () => {
     expect(declared).not.toContain(overview?.nav.group);
   });
 
+  it('a form\'s help has at most 200 letters in every language: one longer, and Adminium leaves the whole form out', () => {
+    const helps: string[] = [];
+    const look = (value: unknown, name = ''): void => {
+      if (value === null || typeof value !== 'object') return;
+      if (name === 'help') helps.push(...(typeof value === 'object' ? (Object.values(value) as string[]) : []));
+      else for (const [key, inner] of Object.entries(value)) look(inner, key);
+    };
+    for (const page of pages) look((page as unknown as { config?: { form?: unknown } }).config?.form);
+    expect(helps.length).toBeGreaterThan(8);
+    expect(helps.filter((help) => help.length > 200)).toEqual([]);
+  });
+
   it('are sixteen lists over the add-on\'s own tables, in two groups of the rail, each in its place', () => {
     expect(pages.map((page) => [page.ref, page.bindings.rows, page.nav.group])).toEqual([
       ['inventory-items', 'items', 'stock'],
