@@ -118,14 +118,33 @@ const plus = (parts: readonly TaxPart[], others: readonly TaxPart[], sign: 1 | -
 
 /**
  * What a credit note takes back by the app's own figures, each part in minor
- * units with its rate in basis points: taken as they are. Whether they come to
- * the note and each tax to its rate is held against them where the data is
- * made. A part of nothing is none, and one without a tax and a rate is of what
+ * units with its rate in basis points: taken as they are, once they come to the
+ * note and each tax to its rate (`wrongIn`). A part of nothing is none, and one without a tax and a rate is of what
  * the invoice charged without tax. Null: the app says none.
  */
 export function ownParts(said: readonly { net: number; tax: number; rate: number | null }[]): TaxPart[] | null {
   const parts = said.filter((one) => one.net !== 0 || one.tax !== 0).map(({ net, tax, rate }) => ({ line: tax === 0 && (rate ?? 0) === 0 ? 'exempt' : `sales.${String(rate ?? 0)}`, net, tax }));
   return parts.length === 0 ? null : parts;
+}
+
+/**
+ * What is wrong with an app's own figures, or nothing: they come to the amount
+ * of the note, and each tax to its rate but for the coins of rounding, one for
+ * every line of the invoice at that rate and one for every other note on it
+ * (`others`; one where the app hands over none). A rate comes in hundredths
+ * of a per cent, so the third place of one such as 8.875 % is allowed for.
+ */
+export function wrongIn(parts: readonly TaxPart[], note: { amount: number | null; untaxed: boolean; lineRates: readonly (number | null)[]; others: number | null }): ('total' | 'tax')[] {
+  const wrong: ('total' | 'tax')[] = [];
+  if (note.amount === null || gross(parts) !== note.amount) wrong.push('total');
+  const follows = ({ line, net, tax }: TaxPart): boolean => {
+    const rate = line.startsWith('sales.') && !note.untaxed ? Number(line.slice('sales.'.length)) : 0;
+    if (rate === 0) return tax === 0;
+    const coins = Math.max(1, note.lineRates.filter((one) => one === null || one === rate).length) + (note.others ?? 1);
+    return Math.abs(tax * 10_000 - net * rate) <= coins * 10_000 + Math.abs(net) / 2;
+  };
+  if (!parts.every(follows)) wrong.push('tax');
+  return wrong;
 }
 
 /** In the order they count: by their day, then by their number. */

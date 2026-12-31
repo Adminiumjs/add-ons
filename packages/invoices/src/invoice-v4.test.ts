@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import manifest from '../manifest.json' with { type: 'json' };
 import { describe as outlineOf } from './kinds.ts';
 import provider from './server.ts';
-import { partsOf, takenBack, taxesByRate, type CreditTaken } from './tax-parts.ts';
+import { partsOf, takenBack, taxesByRate, wrongIn, type CreditTaken } from './tax-parts.ts';
 import type { StoredLine } from './subject.ts';
 import { ask, BY_RATE, COMPLETE, NOTES, ownCredit, partCredit, subject, THREE_SORTS, TWO_RATES } from './testing/einvoice-samples.ts';
 
@@ -249,6 +249,55 @@ describe('a credit note whose app says itself what it takes back', () => {
     // Beside an ordinary PDF too: no form makes up for a wrong sum.
     const drawn = await provider.render(ask(ownCredit(FIGURES, 9281), { ...as, original: { others: [{ kind: 'invoice', format: 'pdf', profile: null, number: 'INV-0042' }] } }));
     expect(drawn).toMatchObject({ code: 'HELD', reasons: [{ code: 'total' }] });
+  });
+
+  it('is never drawn with wrong figures, e-invoices or not, and says so before it is issued', async () => {
+    const off = (one: ReturnType<typeof ownCredit>) => ({ ...ask(one, { ...as, original: undefined } as never), settings: {} });
+    const said = async (one: ReturnType<typeof ownCredit>) => {
+      const [drawn, asked] = [await provider.render(off(one)), await provider.check(off(one))];
+      return Array.isArray(drawn) ? asked.map(({ code }) => code) : [(drawn as { code: string }).code, ...asked.map(({ code }) => code)];
+    };
+    expect(await said(ownCredit(FIGURES, 9280))).toEqual([]);
+    expect(await said(ownCredit({ net1: 8000, tax1: 1280, taxRate1: 1600 }, 9981))).toEqual(['HELD', 'total']);
+    // Less than one whole euro off, and still no tax of that rate.
+    for (const [net1, tax1, taxRate1] of [[200, 100, 1900], [6000, 1200, 1900], [2000, 80, 700], [6000, 1144, 1900]] as const) expect(await said(ownCredit({ net1, tax1, taxRate1 }, net1 + tax1)), `${net1} ${tax1}`).toEqual(['HELD', 'tax']);
+    // A tax that nothing on it gives a rate for, and one on what is not taxed at all.
+    expect(await said(ownCredit({ net1: 1000, tax1: 1, taxRate1: null }, 1001))).toEqual(['HELD', 'tax']);
+    expect(await said(ownCredit({ net1: 1000, tax1: 190, taxRate1: 1900 }, 1190, { ...TWO_RATES, figures: { ...TWO_RATES.figures, taxNote: 'exempt' } }))).toEqual(['HELD', 'tax']);
+  });
+
+  it('may be off by the coins of rounding: one for each line at that rate, one for each other note', () => {
+    const wrong = (net: number, tax: number, rate: number, lines: (number | null)[] = [rate], others: number | null = 0) => wrongIn([{ line: `sales.${rate}`, net, tax }], { amount: net + tax, untaxed: false, lineRates: lines, others });
+    expect(wrong(6000, 1141, 1900)).toEqual([]);
+    expect(wrong(6000, 1142, 1900)).toEqual(['tax']);
+    expect(wrong(6000, 1142, 1900, [1900, 1900, 700])).toEqual([]);
+    expect(wrong(6000, 1143, 1900, [1900, 1900, 700])).toEqual(['tax']);
+    expect(wrong(6000, 1142, 1900, [1900], 1)).toEqual([]);
+    expect(wrong(6000, 1142, 1900, [1900], null)).toEqual([]);
+    // 8.875 % is handed over as 8.88 %: 10,000.00 with 887.50.
+    expect(wrong(1_000_000, 88_750, 888)).toEqual([]);
+    expect(wrong(-6000, -1140, 1900)).toEqual([]);
+    expect(wrong(-6000, 1140, 1900)).toEqual(['tax']);
+  });
+
+  it('counts by any of its slots, and one that says nothing of its part is refused, never read as the whole', async () => {
+    const second = ownCredit({ net2: 6000, tax2: 1140, taxRate2: 1900 }, 7140);
+    expect(await why(second)).toEqual([]);
+    expect(await page(ask(second, { ...as, original: undefined } as never))).toContain('USt. 19 % auf 60,00 € 11,40 €');
+    const none = ownCredit({}, 2140);
+    const without = (...gone: string[]) => ({ ...none, fields: Object.fromEntries(Object.entries(none.fields).filter(([id]) => !gone.includes(id))) });
+    const half = [none, without('customerCountry'), without('referenceDate')];
+    for (const one of half) {
+      for (const original of [as.original, undefined]) {
+        for (const settings of [ask(none).settings, {}]) {
+          const input = { ...ask(one as never, { ...as, original } as never), settings } as never;
+          expect(await provider.render(input)).toMatchObject({ code: 'MISSING_SLOT', detail: expect.stringContaining("map 'credits'") });
+        }
+      }
+    }
+    for (const one of half) for (const settings of [ask(none).settings, {}]) expect((await provider.check({ ...ask(one as never, as), settings } as never)).map((reason) => reason.code)).toEqual(['undrawn']);
+    // The note of an older shape says its amount and nothing of the invoice: that stays as it is.
+    expect(await page(ask({ ...without('customerCountry', 'referenceDate', 'subtotal', 'tax', 'total'), collections: {} } as never, { ...as, original: undefined } as never))).toContain('21,40 €');
   });
 
   it('that leaves them all empty is divided as the invoice is, if it knows the other notes', async () => {

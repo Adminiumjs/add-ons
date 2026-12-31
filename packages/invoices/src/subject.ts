@@ -44,13 +44,14 @@ import type { DocumentError, DocumentSubject, OutlineSlot } from '@adminium/add-
 
 import { compactVatId, isVatId, namesAnIban } from './einvoice/codes.ts';
 import { describe, isPurchaseOrder, PACKING_SLIP, SIGNED_COPY_CHECKS } from './kinds.ts';
-import { OWN_PARTS } from './kinds-by-rate.ts';
+import { OWN_FIGURES, OWN_PARTS } from './kinds-by-rate.ts';
 import type { InvoiceBody, LineItem } from './document.ts';
 import { emptyBody, normalizeInvoiceBody } from './document.ts';
 import { currencyDigits, dayIn, isCurrencyCode, minorToDecimal } from './render/format.ts';
+import { SOLAR_RATE } from './render/layout.ts';
 import { fill, wordsFor } from './render/words.ts';
 import { settingsFrom, type InvoiceSettings, type SellerSettings } from './settings.ts';
-import { inOrder, ownParts, partsOf, takenBack, type TaxPart } from './tax-parts.ts';
+import { inOrder, ownParts, partsOf, takenBack, wrongIn, type TaxPart } from './tax-parts.ts';
 
 /**
  * An integer number of minor units → the exact decimal text the money law
@@ -615,6 +616,8 @@ export interface SubjectFacts {
   readonly corrects: boolean;
   /** What it takes back is said by the app itself, rate by rate, and not divided as the invoice is. */
   readonly ownFigures: boolean;
+  /** What is wrong with them: such a note is never drawn, with an e-invoice or without. */
+  readonly ownWrong: readonly ('total' | 'tax')[];
   readonly quote: {
     readonly sentOn: string;
     readonly validUntil: string;
@@ -912,6 +915,7 @@ export function documentFrom(
   let figures = { storedLines, subtotal: moneyOf(field('subtotal'), scale), tax: moneyOf(field('tax'), scale), total: moneyOf(field('total'), scale) };
   let corrects = false;
   let ownFigures = false;
+  let ownWrong: SubjectFacts['ownWrong'] = [];
   if (isPart) {
     // Everything read so far is the invoice's. What is left of it from here on is what this note takes back.
     const said = saidBack(subject);
@@ -922,6 +926,14 @@ export function documentFrom(
     const what = textOf(field('references'));
     corrects = taken !== null;
     ownFigures = said !== null;
+    if (said !== null) {
+      ownWrong = wrongIn(said, {
+        amount: numberOf(field('amount')),
+        untaxed: ['reverse-charge', 'exempt', SOLAR_RATE].includes(taxNote),
+        lineRates: (storedLines ?? []).map((line) => line.taxRate),
+        others: subject.collections.credits === undefined ? null : credits.length,
+      });
+    }
     figures = taken === null ? { storedLines: null, subtotal: null, tax: null, total: null } : correctionOf(taken, storedLines ?? [], { desc: what === '' ? words.kindCreditNote : fill(words.creditAgainst, { number: what }), taxNote, scale });
     // Figures of the app's own come to the amount of the note, or the file is not made: the page never puts them right.
     if (said !== null) figures = { ...figures, total: moneyOf(field('amount'), scale) };
@@ -996,6 +1008,7 @@ export function documentFrom(
     cancels,
     corrects,
     ownFigures,
+    ownWrong,
     quote: {
       sentOn: dateOf(field('sentOn')),
       validUntil: dateOf(field('validUntil')),
@@ -1061,7 +1074,14 @@ export function documentFrom(
 }
 
 /** Whether this credit note takes back a part of an invoice whose lines and notes it reads (`invoice@4`), or says its own figures. */
-const isPartCredit = (kind: string, subject: DocumentSubject): boolean => kind === 'credit-note' && subject.fields.amount !== undefined && (subject.collections.credits !== undefined || subject.fields.net1 !== undefined);
+const isPartCredit = (kind: string, subject: DocumentSubject): boolean => kind === 'credit-note' && subject.fields.amount !== undefined && (subject.collections.credits !== undefined || OWN_FIGURES.some(({ id }) => subject.fields[id] !== undefined));
+
+/** Whether it maps what it takes back and what a whole invoice says, and not how the one is a part of the other: drawn, it would take the whole back. */
+const saysNoPart = (kind: string, { fields, collections }: DocumentSubject): boolean =>
+  kind === 'credit-note' &&
+  fields.amount !== undefined &&
+  !isPartCredit(kind, { fields, collections } as DocumentSubject) &&
+  ((fields.customerCountry !== undefined && fields.referenceDate !== undefined) || (typeof fields.amount === 'number' && typeof fields.total === 'number' && fields.amount !== fields.total));
 
 /** Whether it takes a whole invoice back, drawn from the invoice's own row: it maps the customer's country and the day of the invoice. */
 const isCancellation = (kind: string, subject: DocumentSubject): boolean => kind === 'credit-note' && !isPartCredit(kind, subject) && subject.fields.customerCountry !== undefined && subject.fields.referenceDate !== undefined;
@@ -1086,6 +1106,15 @@ function isInvoiceOverNothing(kind: string, subject: DocumentSubject): boolean {
   return (collections.items ?? []).every((row) => !row.amount && !row.rate);
 }
 
+/** The refusal of a credit note that says an amount, and nothing of the invoice it is a part of; else `null`. */
+export function refuseNoPart(kind: string, subject: DocumentSubject): DocumentError | null {
+  if (!saysNoPart(kind, subject)) return null;
+  return {
+    code: 'MISSING_SLOT',
+    detail: "a credit note over an amount of its own says how it is a part of the invoice, and this one does not: map 'credits' (all credit notes on the invoice), or its own figures from 'net1', 'tax1' and 'taxRate1' on; one that takes the whole invoice back maps no 'amount'",
+  };
+}
+
 /** The refusal, or `null` when the subject can be drawn. */
 export function refuseSubject(
   kind: string,
@@ -1103,6 +1132,8 @@ export function refuseSubject(
       detail: missing.map((id) => `'${id}' has no value`).join('; '),
     };
   }
+  const noPart = refuseNoPart(kind, subject);
+  if (noPart !== null) return noPart;
   if (isInvoiceOverNothing(kind, subject)) {
     return {
       code: 'MISSING_SLOT',

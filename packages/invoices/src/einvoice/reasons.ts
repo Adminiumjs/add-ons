@@ -7,7 +7,7 @@
  * One whole sentence each: they are printed one after another. The
  * translator's rules of `kinds.ts` hold here too.
  */
-import type { DocumentReason, LocalizedText } from '@adminium/add-on-host/contracts';
+import type { DocumentError, DocumentReason, LocalizedText } from '@adminium/add-on-host/contracts';
 
 import { inEight } from '../kinds-einvoice.ts';
 
@@ -107,4 +107,11 @@ export function sayAll(all: readonly DocumentReason[]): LocalizedText {
   return Object.fromEntries(
     Object.keys(OPENING).map((tag) => [tag, [OPENING, ...reasons.map((entry) => entry.text)].map((text) => text[tag as keyof LocalizedText]).join(tag.startsWith('zh') ? '' : ' ')]),
   ) as unknown as LocalizedText;
+}
+
+/** The refusal that says every reason, `last` always among them. */
+export function held(all: readonly DocumentReason[], last: readonly DocumentReason[] = []): DocumentError {
+  const reasons = [...all.slice(0, MOST - last.length), ...last];
+  const says = sayAll(reasons);
+  return { code: 'HELD', detail: says['en-US'], says, reasons };
 }

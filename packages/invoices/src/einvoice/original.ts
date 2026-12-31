@@ -18,11 +18,11 @@ import { undrawnCharacters } from '../pdf/helvetica.ts';
 import { formatsFor } from '../render/format.ts';
 import { wordsFor } from '../render/words.ts';
 import { settingsFrom } from '../settings.ts';
-import { documentFrom, type BoundDocument } from '../subject.ts';
+import { documentFrom, refuseNoPart, type BoundDocument } from '../subject.ts';
 import { writeCii } from './cii.ts';
 import { hasOriginal, lawAsks, verdictOf } from './decide.ts';
 import { invoiceData, type InvoiceData } from './model.ts';
-import { canBeFilled, MOST, reasonOf, sayAll } from './reasons.ts';
+import { canBeFilled, held, reasonOf } from './reasons.ts';
 import { isLost, spelt, speltPage } from './spell.ts';
 import { tidy } from './tidy.ts';
 
@@ -72,12 +72,6 @@ function closing(input: RenderInput, bound: BoundDocument, look: Look, all: read
   return stays ? [reasonOf('issued-wrong')] : [];
 }
 
-const held = (all: readonly DocumentReason[], last: readonly DocumentReason[] = []): DocumentError => {
-  const reasons = [...all.slice(0, MOST - last.length), ...last];
-  const says = sayAll(reasons);
-  return { code: 'HELD', detail: says['en-US'], says, reasons };
-};
-
 const isError = (outcome: ReturnType<typeof renderSync>): outcome is DocumentError => !Array.isArray(outcome);
 const hasPdf = (files: readonly RenderedDocument[]): boolean => files.some((file) => file.format === 'pdf');
 const inGerman = (input: RenderInput): RenderInput => ({ ...input, subject: { ...input.subject, locale: 'de-DE' } });
@@ -93,10 +87,13 @@ function make(input: RenderInput, look: Look): readonly RenderedDocument[] | Doc
   const settings = settingsFrom(input.settings);
   const { original, ...plain } = input;
   const bound = boundOf(input, look);
+  // What an app says itself and does not add up is drawn by nobody, an original or not.
+  const wrong = bound.facts.ownWrong.map((code) => reasonOf(code));
   // Not a row for this: nothing is drawn, and the host asks again without the word.
-  if (!hasOriginal(input, bound, settings)) return [];
+  if (!hasOriginal(input, bound, settings)) return wrong.length > 0 ? held(wrong) : (refuseNoPart(input.kind, input.subject) ?? []);
 
-  const { reasons } = dataOf(input, bound, look.draft);
+  const found = dataOf(input, bound, look.draft).reasons;
+  const reasons = [...found, ...wrong.filter(({ code }) => !found.some((one) => one.code === code))];
   const verdict = verdictOf(input.kind, bound, settings, reasons, original?.others ?? []);
   if (verdict === 'held') return held(reasons, closing(input, bound, look, reasons));
 
