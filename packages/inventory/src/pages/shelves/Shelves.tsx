@@ -11,7 +11,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { FindOrScan } from '../shared/FindOrScan.tsx';
 import { Alert, Button, Card, DataTable, EmptyState, Figure, Pagination, SegmentedControl, Select, Stack, StatusPill, Tag, asDataError, useAccess, useAppToasts, useNavigate, useRead, useRecords, useWrite, type AddOnTranslate, type DataRow, type TableColumn } from '../shared/host.ts';
 import { text, yes } from '../shared/amounts.ts';
-import { Look } from '../shared/look.tsx';
+import { Look, usePhone } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { PUT_AWAY, SHELVES, SPOT_COLUMNS, inPlace } from '../shared/spots.tsx';
@@ -35,6 +35,7 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
   const placeWrites = useWrite('places');
   const kept = places.rows.filter((row) => yes(row['shelves']));
   const [chosen, setChosen] = useState(startPlace);
+  const phone = usePhone();
   const [show, setShow] = useState<'fixed' | 'pallet'>('fixed');
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<'add' | 'pallet' | 'print' | null>(null);
@@ -142,6 +143,23 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
   const open = (row: DataRow): void => void navigate({ to: `${SHELVES}/${text(row['id'])}` });
   const addButton = show === 'fixed' ? (mayAdd ? <Button onClick={() => setDialog('add')}>{t('shelves.add', 'Add shelves')}</Button> : null) : mayMove ? <Button onClick={() => setDialog('pallet')}>{t('shelves.newPallet', 'New pallet')}</Button> : null;
 
+  // On a phone the table is a list of cards itself.
+  const table = (
+    <DataTable
+      columns={columns}
+      rows={spots.rows}
+      loading={spots.loading}
+      cardsBelow={640}
+      onRowClick={open}
+      empty={
+        show === 'fixed' ? (
+          <EmptyState title={t('shelves.list.title', 'No shelves here yet')} body={mayAdd ? t('shelves.list.body', 'Add them a row at a time, print their labels, and stick them on.') : t('shelves.list.ask', 'A stock manager sets them up.')} {...(addButton === null ? {} : { actions: addButton })} />
+        ) : (
+          <EmptyState title={t('shelves.pallets.title', 'No pallets here')} body={t('shelves.pallets.body', 'A pallet or a box has a number of its own. What lies on it moves with it.')} {...(addButton === null ? {} : { actions: addButton })} />
+        )
+      }
+    />
+  );
   return (
     <PageFrame
       t={t}
@@ -205,22 +223,7 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
           { value: 'pallet', label: t('shelves.pallets', 'Pallets and boxes') },
         ]}
       />
-      <Card padded={false}>
-        <DataTable
-          columns={columns}
-          rows={spots.rows}
-          loading={spots.loading}
-          cardsBelow={640}
-          onRowClick={open}
-          empty={
-            show === 'fixed' ? (
-              <EmptyState title={t('shelves.list.title', 'No shelves here yet')} body={mayAdd ? t('shelves.list.body', 'Add them a row at a time, print their labels, and stick them on.') : t('shelves.list.ask', 'A stock manager sets them up.')} {...(addButton === null ? {} : { actions: addButton })} />
-            ) : (
-              <EmptyState title={t('shelves.pallets.title', 'No pallets here')} body={t('shelves.pallets.body', 'A pallet or a box has a number of its own. What lies on it moves with it.')} {...(addButton === null ? {} : { actions: addButton })} />
-            )
-          }
-        />
-      </Card>
+      {phone ? table : <Card padded={false}>{table}</Card>}
       {page > 1 || spots.hasMore ? <Pagination page={page} pageCount={spots.hasMore ? page + 1 : page} onPageChange={setPage} label={t('shelves.pages', 'Pages of shelves')} previousLabel={t('shared.previous', 'Previous')} nextLabel={t('shared.next', 'Next')} pageLabel={(n) => t('shared.pageN', 'Page {n}', { n })} /> : null}
       {dialog === 'add' ? <AddShelves t={t} read={read} placeId={place} placeName={placeName} onClose={() => setDialog(null)} /> : null}
       {dialog === 'pallet' ? <NewPallet t={t} placeId={place} onClose={() => setDialog(null)} onMade={(made) => void navigate({ to: `${SHELVES}/${made.id}` })} /> : null}

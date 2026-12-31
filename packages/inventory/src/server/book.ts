@@ -251,8 +251,8 @@ export class Book {
     else if (!this.shown(place)) return null;
     else {
       const label = `p:${key}`;
-      // A new stock point starts at the item's average — the one this answer is about to give it, when it moves it.
-      this.insert(line, 'stock_points', { item_id: item['id'] as Value, place_id: place as Value, cost_avg: text(cost ?? readOr0(item['cost_avg'], COST), COST) }, label);
+      // A new stock point starts at the item's average — the one this answer is about to give it, when it moves it. Goods of somebody else are worth nothing here.
+      this.insert(line, 'stock_points', { item_id: item['id'] as Value, place_id: place as Value, cost_avg: text(isTheirs(item) ? 0n : (cost ?? readOr0(item['cost_avg'], COST)), COST) }, label);
       point = { key: label, ref: { '@row': label }, row: null, item, place: String(place), placeKey: place as Value };
     }
     this.points.set(key, point);

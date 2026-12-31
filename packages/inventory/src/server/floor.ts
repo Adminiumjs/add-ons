@@ -137,24 +137,71 @@ export function movePallet(book: Book): void {
  */
 const numberOf = (line: Parameters<typeof inputText>[0]): string => (inputText(line, 'number') ?? '').trim().slice(0, 60);
 const spelt = (number: string): boolean => number === number.toUpperCase().replace(/[\s-]+/g, '');
-/** What a number can have been before it last came (`was_state`): anything but here. */
-const BEFORE = ['gone', 'never_in', 'undone'];
-const stateOf = (value: unknown): string => String((typeof value === 'object' && value !== null ? (value as Row)['state'] : value) ?? '');
 /**
- * Which row a piece came or left by, for the undo alone. The paper is named to
- * the stockroom only where an app says so; which row it was has to be known
- * all the same, or undoing one row would undo what another one did. No role
- * may read it.
+ * ONE STEP OF A PIECE: it came in, or it left, when and by which row. The
+ * steps are kept newest first in one list (`trail`), for the undo alone: a row
+ * undone takes out its own step, in whatever order rows are undone, and the
+ * newest step left says whether the piece is here. The row is known there also
+ * where an app does not name its paper to the stockroom (`named`), so no role
+ * may read the list.
  */
-const markOf = (book: Book): string => `${book.input.source.table}#${book.input.source.row}`.slice(0, 200);
-/** The rows a piece came by, the last one first: one undone from the middle takes nothing back, and the ones before it are not forgotten. */
-const cameBy = (row: Row | undefined): string[] => String(row?.['in_mark'] ?? '').split('|').filter((one) => one !== '');
-const marks = (all: readonly string[]): Value => (all.length === 0 ? null : all.slice(0, 5).join('|').slice(0, 1000));
-const NO_PAPER = { by_app: null, source_table: null, source_row: null };
+interface Step {
+  way: 'in' | 'out';
+  at: string;
+  table: string;
+  row: string;
+  named: boolean;
+}
+/** The steps kept, and what the piece was before the oldest of them: said only where older ones are no longer kept. */
+interface Trail {
+  steps: Step[];
+  before: string | null;
+}
+const TRAIL_MAX = 1000;
+/** A moment by its digits alone, and back: this file has no clock of its own, and the list has little room. */
+const digits = (at: string): string => at.replace(/\D/g, '');
+const moment = (at: string): string => `${at.slice(0, 4)}-${at.slice(4, 6)}-${at.slice(6, 8)}T${at.slice(8, 10)}:${at.slice(10, 12)}:${at.slice(12, 14)}.${at.slice(14, 17)}Z`;
 
-/** The columns that say by which paper a piece came, or left. */
-function paperAs(way: 'in' | 'out', paper: { by_app: Value; source_table: Value; source_row: Value }): Record<string, Value> {
-  return { [`${way}_app`]: paper.by_app, [`${way}_table`]: paper.source_table, [`${way}_row`]: paper.source_row };
+function trailOf(row: Row): Trail {
+  const said = textOf(row['trail']);
+  if (said === null) return { steps: [], before: textOf(row['state']) };
+  const kept = JSON.parse(said) as { steps: [string, string, string, string, number?][]; before?: string };
+  return { steps: kept.steps.map(([way, at, table, id, named]) => ({ way: way === '+' ? 'in' : 'out', at: moment(at), table, row: id, named: named === 1 })), before: kept.before ?? null };
+}
+
+/** What the steps make of a piece. One that left and never came in was never booked in; with no step at all it was never here. */
+function stateOf({ steps, before }: Trail): string {
+  if (steps[0] === undefined) return before ?? 'undone';
+  if (steps[0].way === 'in') return 'here';
+  return steps.some((step) => step.way === 'in') || before === 'here' || before === 'gone' ? 'gone' : 'never_in';
+}
+
+/** The list as it is kept: when it grows too long the oldest steps go, and what they made of the piece stays said. */
+function kept({ steps, before }: Trail): string {
+  const last = steps.at(-1);
+  const all = JSON.stringify({ steps: steps.map((step) => [step.way === 'in' ? '+' : '-', digits(step.at), step.table, step.row, ...(step.named ? [1] : [])]), ...(before === null ? {} : { before }) });
+  return all.length <= TRAIL_MAX || last === undefined ? all : kept({ steps: steps.slice(0, -1), before: stateOf({ steps: [last], before }) });
+}
+
+function stepOf(book: Book, line: string, way: Step['way']): Step {
+  const { table, row } = book.input.source;
+  return { way, at: book.input.now, table, row: String(row), named: book.paper(line).source_row !== null };
+}
+
+/** When a piece came or left, and by which paper, as its page shows it: nothing where no step says it. */
+function shownAs(step: Step | undefined, way: Step['way']): Record<string, Value> {
+  const cut = step?.table.indexOf(':') ?? -1;
+  const app = step === undefined || step.table.startsWith('inventory:') ? null : cut > 0 ? step.table.slice(0, cut) : '-';
+  return { [way === 'in' ? 'came_at' : 'left_at']: step?.at ?? null, [`${way}_app`]: app, [`${way}_table`]: step?.named === true ? step.table : null, [`${way}_row`]: step?.named === true ? step.row : null };
+}
+
+const cameBy = (steps: readonly Step[]): Step | undefined => steps.find((step) => step.way === 'in');
+/** The step a piece left by: named again while it was gone, the first of those leavings stands. */
+function leftBy(steps: readonly Step[]): Step | undefined {
+  let at = steps.findIndex((step) => step.way === 'out');
+  if (at < 0) return undefined;
+  while (steps[at + 1]?.way === 'out') at += 1;
+  return steps[at];
 }
 
 /** The number a line names, as it is kept: one a row, whatever the case of its letters is the page's to settle. */
@@ -170,15 +217,16 @@ export function numberIn(book: Book): void {
       continue;
     }
     const known = serial(book, line);
-    const came = { state: 'here', came_at: book.input.now, in_mark: marks([markOf(book), ...cameBy(known)]), ...paperAs('in', book.paper(line.line)) };
+    const step = stepOf(book, line.line, 'in');
     const batch = inputText(line, 'batch_code');
     if (known === undefined) {
-      book.insert(line.line, 'serials', { item_id: item['id'] ?? null, number, batch_code: batch, ...came });
+      book.insert(line.line, 'serials', { item_id: item['id'] ?? null, number, batch_code: batch, state: 'here', ...shownAs(step, 'in'), trail: kept({ steps: [step], before: null }) });
     } else if (known['state'] === 'here') {
       book.refuse(line.line, 'number-known', { item: number });
     } else {
       // Gone, and here again: a piece brought back. When it left last, and by which paper, stays said.
-      book.update(line.line, 'serials', known['id'] as never, { ...came, was_state: stateOf(known), ...(batch === null ? {} : { batch_code: batch }) });
+      const trail = trailOf(known);
+      book.update(line.line, 'serials', known['id'] as never, { state: 'here', ...shownAs(step, 'in'), trail: kept({ ...trail, steps: [step, ...trail.steps] }), ...(batch === null ? {} : { batch_code: batch }) });
     }
   }
 }
@@ -193,49 +241,45 @@ export function numberOut(book: Book): void {
       continue;
     }
     const known = serial(book, line);
-    const left = { left_at: book.input.now, out_mark: markOf(book), ...paperAs('out', book.paper(line.line)) };
-    if (known !== undefined && known['state'] === 'here') {
-      book.update(line.line, 'serials', known['id'] as never, { state: 'gone', ...left });
+    // It never came in, or left before. Inventory's own page asks again; work an app has done is done, and told.
+    if (known === undefined || known['state'] !== 'here') {
+      if (yes(line.inputs['strict'])) {
+        book.refuse(line.line, 'number-unknown', { item: number });
+        continue;
+      }
+      book.note(line.line, 'number-unknown', number);
+    }
+    const step = stepOf(book, line.line, 'out');
+    if (known === undefined) {
+      book.insert(line.line, 'serials', { item_id: item['id'] ?? null, number, batch_code: inputText(line, 'batch_code'), state: 'never_in', ...shownAs(step, 'out'), trail: kept({ steps: [step], before: null }) });
       continue;
     }
-    // It never came in, or left before. Inventory's own page asks again; work an app has done is done.
-    if (yes(line.inputs['strict'])) {
-      book.refuse(line.line, 'number-unknown', { item: number });
-      continue;
-    }
-    book.note(line.line, 'number-unknown', number);
-    if (known === undefined) book.insert(line.line, 'serials', { item_id: item['id'] ?? null, number, batch_code: inputText(line, 'batch_code'), state: 'never_in', ...left });
-    // It has left already: the first leaving stands as it was noted, and only the note says that it was named again.
-    else if (known['state'] === 'undone') book.update(line.line, 'serials', known['id'] as never, { state: 'never_in', ...left });
+    // A piece already gone is named again: that is kept too, for the first of the two may be the mistake.
+    const trail = trailOf(known);
+    const next = { ...trail, steps: [step, ...trail.steps] };
+    book.update(line.line, 'serials', known['id'] as never, { state: stateOf(next), ...shownAs(leftBy(next.steps), 'out'), trail: kept(next) });
   }
 }
 
-/** Booked in by mistake: the number is what it was before, or was never here. One that left and came again since is here by another row, and stays. */
-export function numberInReverse(book: Book): void {
+/** Takes out the step a row wrote, and leaves the piece as the steps that remain say it is. A row that wrote none, or one no longer kept, takes nothing back. */
+function undoStep(book: Book, way: Step['way']): void {
+  const { table, row } = book.input.source;
   for (const line of book.input.lines) {
     const known = serial(book, line);
-    const by = cameBy(known);
-    const mine = by.indexOf(markOf(book));
-    if (known === undefined || known['state'] !== 'here' || mine < 0) continue;
-    const rest = { in_mark: marks(by.filter((_, i) => i !== mine)) };
-    if (mine > 0) book.update(line.line, 'serials', known['id'] as never, rest);
-    else book.update(line.line, 'serials', known['id'] as never, BEFORE.includes(stateOf(known['was_state'])) ? { ...rest, state: known['was_state'] ?? null, was_state: null } : { ...rest, state: 'undone', left_at: null });
+    if (known === undefined) continue;
+    const trail = trailOf(known);
+    const mine = trail.steps.findIndex((step) => step.way === way && step.table === table && step.row === String(row));
+    if (mine < 0) continue;
+    const next = { ...trail, steps: trail.steps.filter((_, at) => at !== mine) };
+    const state = stateOf(next);
+    // Booked in by mistake and never here: its page still says by which delivery.
+    const shown = way === 'out' ? shownAs(leftBy(next.steps), 'out') : state === 'undone' ? {} : shownAs(cameBy(next.steps), 'in');
+    book.update(line.line, 'serials', known['id'] as never, { state, ...shown, trail: kept(next) });
   }
 }
 
-/**
- * Given back: the piece is here again; one nobody had booked in is no piece
- * of ours. A row that named a piece already gone wrote nothing on it, and
- * takes nothing back: the row it left by says whose leaving is undone.
- */
-export function numberOutReverse(book: Book): void {
-  for (const line of book.input.lines) {
-    const known = serial(book, line);
-    if (known === undefined || !['gone', 'never_in'].includes(String(known['state']))) continue;
-    if (known['out_mark'] !== markOf(book)) continue;
-    book.update(line.line, 'serials', known['id'] as never, { state: known['state'] === 'gone' ? 'here' : 'undone', left_at: null, out_mark: null, ...paperAs('out', NO_PAPER) });
-  }
-}
+export const numberInReverse = (book: Book): void => undoStep(book, 'in');
+export const numberOutReverse = (book: Book): void => undoStep(book, 'out');
 
 export function owner(book: Book): void {
   for (const line of book.input.lines) {

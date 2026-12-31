@@ -505,7 +505,6 @@
   "Shelves": "貨架",
   "Put away and move": "上架與移動",
   "Find a number": "尋找編號",
-  "Before it came": "到貨之前",
-  "Undo mark, came in": "復原標記，入庫",
-  "Undo mark, left": "復原標記，離開"
+  "Undo list": "復原清單",
+  "Places with stock": "有庫存的地點"
 }

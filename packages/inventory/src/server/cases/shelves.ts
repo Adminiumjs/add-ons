@@ -63,8 +63,20 @@ const undo = (action: string, item: Row, movements: Row[], reads: Record<string,
 const undone = (at: number | { '@row': string }, kind: string, qty: string) => movement('L1', at, kind, qty, '3.1000', { reverses_id: 1 });
 const PIECE: Row = { id: 900, item_id: 70, number: 'SN1', batch_code: null, state: 'here' };
 const number = (action: string, inputs: Record<string, unknown>, known: Row[], more = {}) => floor(action, { item: 70, number: 'SN1', ...inputs }, { items: [SCREW], known }, more);
-const LEFT = { out_mark: 'shop:things#1', left_at: '2026-10-01T09:00:00.000Z', out_app: 'shop', out_table: null, out_row: null };
+const AT = '2026-10-01T09:00:00.000Z';
+const LEFT = { left_at: AT, out_app: 'shop', out_table: null, out_row: null };
+/** The steps of a piece as its row keeps them, the newest first: `+3` it came in by row 3, `-4` it left by row 4; with `!` where the app names its paper. */
+const steps = (...all: string[]): string => JSON.stringify({ steps: all.map((one) => [one.slice(0, 1), '20261001090000000', 'shop:things', one.slice(1).replace('!', ''), ...(one.endsWith('!') ? [1] : [])]) });
 const CLIENT = { table: 'shop:clients', row: '5' };
+
+/** A line of a count of screws posted, with the other sheets open for its level. */
+const sheetPosted = (line: Row, holds: string, others: Row[], of: Row) =>
+  call({
+    action: 'count',
+    source: { table: 'inventory:count_lines', row: '701' },
+    lines: [lineFor('L1', {})],
+    reads: { ...STOCK, line: [{ id: 701, count_id: 70, level_id: 70001, stock_point_id: 7000, item_id: 70, status: 'posted', counted_at: AT, unit_cost: '3.1000', ...line }], sheet: [{ id: 70, reason_id: null, status: 'posting' }], level: [on(of, level(70001, screws(holds), LOOSE, holds))], beside: [on(of, level(70001, screws(holds), LOOSE, holds))], items: [SCREW], points: [screws(holds)], spots: [of], others },
+  });
 
 export const SHELF_CASES: Case[] = [
   // ── put away and moved ──────────────────────────────────────────────────────
@@ -293,22 +305,21 @@ export const SHELF_CASES: Case[] = [
   {
     name: 'F23 · a piece comes in by its number; an app names its paper only where it says so',
     input: number('number-in', { batch_code: 'B7' }, []),
-    expect: { rows: [{ op: 'insert', table: 'serials', line: 'L1', values: { item_id: 70, number: 'SN1', batch_code: 'B7', state: 'here', came_at: '2026-10-01T09:00:00.000Z', in_mark: 'shop:things#1', in_app: 'shop', in_table: null, in_row: null } }] as Rows },
+    expect: { rows: [{ op: 'insert', table: 'serials', line: 'L1', values: { item_id: 70, number: 'SN1', batch_code: 'B7', state: 'here', came_at: AT, in_app: 'shop', in_table: null, in_row: null, trail: steps('+1') } }] as Rows },
   },
   { name: 'F24 · it is here already: refused', input: number('number-in', {}, [PIECE]), expect: refused('number-known', { item: 'SN1' }) },
   {
     name: 'F25 · it was gone and comes back: the same piece',
-    input: number('number-in', { paper: true }, [{ ...PIECE, state: 'gone' }]),
-    expect: { rows: [change('serials', 900, { state: 'here', came_at: '2026-10-01T09:00:00.000Z', in_mark: 'shop:things#1', in_app: 'shop', in_table: 'shop:things', in_row: '1', was_state: 'gone' })] },
+    input: number('number-in', { paper: true }, [{ ...PIECE, state: 'gone', trail: steps('-9', '+8') }]),
+    expect: { rows: [change('serials', 900, { state: 'here', came_at: AT, in_app: 'shop', in_table: 'shop:things', in_row: '1', trail: steps('+1!', '-9', '+8') })] },
   },
-  { name: 'F26 · it leaves', input: number('number-out', {}, [PIECE]), expect: { rows: [change('serials', 900, { state: 'gone', ...LEFT })] } },
+  { name: 'F26 · it leaves', input: number('number-out', {}, [{ ...PIECE, trail: steps('+8') }]), expect: { rows: [change('serials', 900, { state: 'gone', ...LEFT, trail: steps('-1', '+8') })] } },
   {
     name: 'F27 · a number nobody booked in: work that is done stands, and is told',
     input: number('number-out', {}, []),
-    expect: { rows: [{ op: 'insert', table: 'serials', line: 'L1', values: { item_id: 70, number: 'SN1', batch_code: null, state: 'never_in', ...LEFT } }] as Rows, notes: [{ line: 'L1', note: 'number-unknown', item: 'SN1' }] as never },
+    expect: { rows: [{ op: 'insert', table: 'serials', line: 'L1', values: { item_id: 70, number: 'SN1', batch_code: null, state: 'never_in', ...LEFT, trail: steps('-1') } }] as Rows, notes: [{ line: 'L1', note: 'number-unknown', item: 'SN1' }] as never },
   },
   { name: 'F28 · on Inventory\'s own page it is refused', input: number('number-out', { strict: true }, []), expect: refused('number-unknown', { item: 'SN1' }) },
-
   {
     name: 'F50 · handed over in another spelling, it would be another piece: refused',
     input: number('number-out', { number: 'sn-1' }, []),
@@ -316,33 +327,50 @@ export const SHELF_CASES: Case[] = [
   },
   {
     name: 'F51 · its coming back undone: gone, as it was, and when it left stays said',
-    input: number('number-in', {}, [{ ...PIECE, was_state: 'gone', in_mark: 'shop:things#1|shop:things#8' }], { phase: 'reverse' }),
-    expect: { rows: [change('serials', 900, { in_mark: 'shop:things#8', state: 'gone', was_state: null })] },
+    input: number('number-in', {}, [{ ...PIECE, trail: steps('+1', '-9', '+8') }], { phase: 'reverse' }),
+    expect: { rows: [change('serials', 900, { state: 'gone', came_at: AT, in_app: 'shop', in_table: null, in_row: null, trail: steps('-9', '+8') })] },
   },
   {
-    name: 'F52 · gone already, and named again: told, and the first leaving stands',
-    input: number('number-out', {}, [{ ...PIECE, state: 'gone', out_app: 'shop', out_table: 'shop:things', out_row: '9', out_mark: 'shop:things#9' }]),
-    expect: { rows: [], notes: [{ line: 'L1', note: 'number-unknown', item: 'SN1' }] as never },
+    name: 'F52 · gone already, and named again: told, the first leaving stands, and the second is kept',
+    input: number('number-out', {}, [{ ...PIECE, state: 'gone', trail: steps('-9!', '+8') }]),
+    expect: { rows: [change('serials', 900, { state: 'gone', left_at: AT, out_app: 'shop', out_table: 'shop:things', out_row: '9', trail: steps('-1', '-9!', '+8') })], notes: [{ line: 'L1', note: 'number-unknown', item: 'SN1' }] as never },
   },
   {
-    name: 'F59 · nor where the app does not name its paper: which row it left by is known all the same',
-    input: number('number-out', {}, [{ ...PIECE, state: 'gone', out_app: 'shop', out_mark: 'shop:things#9' }], { phase: 'reverse' }),
+    name: 'F53 · and that second paper undone brings nothing back',
+    input: number('number-out', { paper: true }, [{ ...PIECE, state: 'gone', trail: steps('-1!', '-9!', '+8') }], { phase: 'reverse' }),
+    expect: { rows: [change('serials', 900, { state: 'gone', left_at: AT, out_app: 'shop', out_table: 'shop:things', out_row: '9', trail: steps('-9!', '+8') })] },
+  },
+  {
+    name: 'F59 · a row that wrote no step takes none out',
+    input: number('number-out', {}, [{ ...PIECE, state: 'gone', trail: steps('-9', '+8') }], { phase: 'reverse' }),
     expect: { rows: [] },
   },
   {
     name: 'F60 · the row it left by undone: it is here again',
-    input: number('number-out', {}, [{ ...PIECE, state: 'gone', out_app: 'shop', out_mark: 'shop:things#1' }], { phase: 'reverse' }),
-    expect: { rows: [change('serials', 900, { state: 'here', left_at: null, out_mark: null, out_app: null, out_table: null, out_row: null })] },
+    input: number('number-out', {}, [{ ...PIECE, state: 'gone', trail: steps('-1', '+8') }], { phase: 'reverse' }),
+    expect: { rows: [change('serials', 900, { state: 'here', left_at: null, out_app: null, out_table: null, out_row: null, trail: steps('+8') })] },
   },
   {
     name: 'F61 · an old delivery undone after the piece left and came back with another: it stays here',
-    input: number('number-in', {}, [{ ...PIECE, was_state: 'gone', in_mark: 'shop:things#8|shop:things#1' }], { phase: 'reverse' }),
-    expect: { rows: [change('serials', 900, { in_mark: 'shop:things#8' })] },
+    input: number('number-in', {}, [{ ...PIECE, trail: steps('+8', '-9', '+1') }], { phase: 'reverse' }),
+    expect: { rows: [change('serials', 900, { state: 'here', came_at: AT, in_app: 'shop', in_table: null, in_row: null, trail: steps('+8', '-9') })] },
+  },
+
+  // ── counts that come late ───────────────────────────────────────────────────
+  {
+    name: 'F62 · counted on a pallet that was carried to another place since: what there was more went along, and nothing is booked here',
+    input: sheetPosted({ counted: '12.000', qty_when_counted: '10.000' }, '0.000', [], { ...PALLET, place_id: PLACE.shop }),
+    expect: { rows: [change('stock_points', 7000, { needs_count: true, last_counted_at: AT })], notes: [{ line: 'L1', note: 'to-check' }] as never },
   },
   {
-    name: 'F53 · and that second paper undone brings nothing back',
-    input: number('number-out', { paper: true }, [{ ...PIECE, state: 'gone', out_app: 'shop', out_table: 'shop:things', out_row: '9', out_mark: 'shop:things#9' }], { phase: 'reverse' }),
-    expect: { rows: [] },
+    name: 'F63 · two sheets open for one shelf: what the first books, the books would have said when the second was counted',
+    input: sheetPosted({ counted: '12.000', qty_when_counted: '10.000' }, '10.000', [{ id: 702, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '10.000' }, { id: 703, level_id: 70001, status: 'open', counted: null, qty_when_counted: null }], A1),
+    expect: { rows: [movement('L1', 70001, 'adjusted', '2.000', '3.1000'), change('count_lines', 702, { qty_when_counted: '12.000' }), change('stock_points', 7000, { needs_count: false, last_counted_at: AT })] },
+  },
+  {
+    name: 'F64 · the first undone: the second is told that too',
+    input: { ...sheetPosted({ counted: '12.000', qty_when_counted: '10.000', status: 'reversed' }, '12.000', [{ id: 702, level_id: 70001, status: 'open', counted: '12.000', qty_when_counted: '12.000' }], A1), phase: 'reverse', written: { movements: [wrote(70001, 'adjusted', '2.000', 801)] } },
+    expect: { rows: [undone(70001, 'adjusted', '-2.000'), change('count_lines', 702, { qty_when_counted: '10.000' }), change('stock_points', 7000, { needs_count: true })] },
   },
 
   // ── goods of somebody else ──────────────────────────────────────────────────
@@ -360,6 +388,18 @@ export const SHELF_CASES: Case[] = [
     name: 'F54 · bought once, somebody else\'s now: what was paid is forgotten with the first that comes in',
     input: ask('count-item', { ...CRATE, cost_avg: '3.0000' }, { place: PLACE.back, counted: 3, seen: 0, unnamed: '-' }, { points: [room(7200, CRATE, '0.000')], batches: [batch(720, CRATE, '-', null, true)], levels: [off(level(72001, room(7200, CRATE, '0.000'), batch(720, CRATE, '-', null, true), '0.000'))] }),
     expect: { rows: [movement('L1', 72001, 'adjusted', '3.000', '0.0000'), change('items', 72, { cost_avg: '0.0000' }), change('stock_points', 7200, { cost_avg: '0.0000' }), change('stock_points', 7200, { last_counted_at: '2026-10-01T09:00:00.000Z' })] },
+  },
+  {
+    name: 'F65 · found in a place that never held it: worth nothing there from the start',
+    input: ask('count-item', { ...CRATE, cost_avg: '3.0000' }, { place: PLACE.back, counted: 3, seen: 0, unnamed: '-' }, { points: [], batches: [batch(720, CRATE, '-', null, true)], levels: [] }),
+    expect: {
+      rows: [
+        { op: 'insert', table: 'stock_points', label: 'p:72:3', line: 'L1', values: { item_id: 72, place_id: PLACE.back, cost_avg: '0.0000' } },
+        { op: 'insert', table: 'levels', label: 'l:p:72:3:720', line: 'L1', values: { stock_point_id: { '@row': 'p:72:3' }, batch_id: 720 } },
+        movement('L1', { '@row': 'l:p:72:3:720' }, 'adjusted', '3.000', '0.0000'),
+        change('items', 72, { cost_avg: '0.0000' }),
+      ] as Rows,
+    },
   },
   {
     name: 'F55 · a shop that asks is told that there is none',

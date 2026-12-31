@@ -1215,19 +1215,9 @@
                             ]
                           },
                           {
-                            "or": [
-                              {
-                                "gt": [
-                                  "on_hand",
-                                  0
-                                ]
-                              },
-                              {
-                                "lt": [
-                                  "on_hand",
-                                  0
-                                ]
-                              }
+                            "gt": [
+                              "places_held",
+                              0
                             ]
                           }
                         ]
@@ -1247,19 +1237,9 @@
                             ]
                           },
                           {
-                            "or": [
-                              {
-                                "gt": [
-                                  "on_hand",
-                                  0
-                                ]
-                              },
-                              {
-                                "lt": [
-                                  "on_hand",
-                                  0
-                                ]
-                              }
+                            "gt": [
+                              "places_held",
+                              0
                             ]
                           }
                         ]
@@ -1547,6 +1527,28 @@
               "ar-EG": "تشغيلات فيها مخزون",
               "zh-CN": "有库存的批次",
               "zh-TW": "有庫存的批次"
+            }
+          },
+          {
+            "ref": "places_held",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "stock_points",
+                "via": "item_id",
+                "sum": "holds"
+              }
+            },
+            "label": {
+              "en-US": "Places with stock",
+              "de-DE": "Lagerorte mit Bestand",
+              "fr-FR": "Emplacements avec stock",
+              "da-DK": "Steder med lager",
+              "cs-CZ": "Místa se zásobou",
+              "ar-EG": "مواقع فيها مخزون",
+              "zh-CN": "有库存的地点",
+              "zh-TW": "有庫存的地點"
             }
           },
           {
@@ -3350,6 +3352,45 @@
               "ar-EG": "تشغيلات فيها مخزون",
               "zh-CN": "有库存的批次",
               "zh-TW": "有庫存的批次"
+            }
+          },
+          {
+            "ref": "holds",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "gt": [
+                          "on_hand",
+                          0
+                        ]
+                      },
+                      {
+                        "lt": [
+                          "on_hand",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Holds stock",
+              "de-DE": "Hat Bestand",
+              "fr-FR": "Contient du stock",
+              "da-DK": "Har lager",
+              "cs-CZ": "Má zásobu",
+              "ar-EG": "فيه مخزون",
+              "zh-CN": "有库存",
+              "zh-TW": "有庫存"
             }
           },
           {
@@ -11586,62 +11627,6 @@
             }
           },
           {
-            "ref": "was_state",
-            "type": "enum",
-            "enum": [
-              "gone",
-              "never_in",
-              "undone"
-            ],
-            "nullable": true,
-            "label": {
-              "en-US": "Before it came",
-              "de-DE": "Bevor es kam",
-              "fr-FR": "Avant sa venue",
-              "da-DK": "Før den kom",
-              "cs-CZ": "Než přišlo",
-              "ar-EG": "قبل وصوله",
-              "zh-CN": "到货之前",
-              "zh-TW": "到貨之前"
-            },
-            "rules": {
-              "enumLabels": {
-                "labels": {
-                  "gone": {
-                    "en-US": "Left",
-                    "de-DE": "Ausgegangen",
-                    "fr-FR": "Sorti",
-                    "da-DK": "Forlod lageret",
-                    "cs-CZ": "Odešlo",
-                    "ar-EG": "خرجت",
-                    "zh-CN": "离开",
-                    "zh-TW": "離開"
-                  },
-                  "never_in": {
-                    "en-US": "Gone, never booked in",
-                    "de-DE": "Weg, nie eingebucht",
-                    "fr-FR": "Sorti, jamais entré",
-                    "da-DK": "Væk, aldrig bogført ind",
-                    "cs-CZ": "Pryč, nikdy nepřijato",
-                    "ar-EG": "خرجت ولم تُسجَّل عند دخولها",
-                    "zh-CN": "已离开，从未入库登记",
-                    "zh-TW": "已離開，從未入庫登記"
-                  },
-                  "undone": {
-                    "en-US": "Undone",
-                    "de-DE": "Rückgängig gemacht",
-                    "fr-FR": "Annulée",
-                    "da-DK": "Fortrudt",
-                    "cs-CZ": "Vrácena zpět",
-                    "ar-EG": "تم التراجع عنه",
-                    "zh-CN": "已撤销",
-                    "zh-TW": "已復原"
-                  }
-                }
-              }
-            }
-          },
-          {
             "ref": "came_at",
             "type": "timestamptz",
             "nullable": true,
@@ -11790,35 +11775,19 @@
             }
           },
           {
-            "ref": "in_mark",
+            "ref": "trail",
             "type": "text",
             "maxLength": 1000,
             "nullable": true,
             "label": {
-              "en-US": "Undo mark, came in",
-              "de-DE": "Rücknahmezeichen, Eingang",
-              "fr-FR": "Repère d’annulation, entrée",
-              "da-DK": "Fortrydelsesmærke, ind",
-              "cs-CZ": "Značka vrácení, příchod",
-              "ar-EG": "علامة التراجع، الدخول",
-              "zh-CN": "撤销标记，入库",
-              "zh-TW": "復原標記，入庫"
-            }
-          },
-          {
-            "ref": "out_mark",
-            "type": "text",
-            "maxLength": 200,
-            "nullable": true,
-            "label": {
-              "en-US": "Undo mark, left",
-              "de-DE": "Rücknahmezeichen, Ausgang",
-              "fr-FR": "Repère d’annulation, sortie",
-              "da-DK": "Fortrydelsesmærke, ud",
-              "cs-CZ": "Značka vrácení, odchod",
-              "ar-EG": "علامة التراجع، الخروج",
-              "zh-CN": "撤销标记，离开",
-              "zh-TW": "復原標記，離開"
+              "en-US": "Undo list",
+              "de-DE": "Rücknahmeliste",
+              "fr-FR": "Liste d’annulation",
+              "da-DK": "Fortrydelsesliste",
+              "cs-CZ": "Seznam k vrácení",
+              "ar-EG": "قائمة التراجع",
+              "zh-CN": "撤销列表",
+              "zh-TW": "復原清單"
             }
           }
         ],
@@ -16877,7 +16846,6 @@
             "number",
             "batch_code",
             "state",
-            "was_state",
             "came_at",
             "left_at",
             "in_app",
@@ -17014,6 +16982,7 @@
             "pack_size",
             "on_hand",
             "batches_here",
+            "places_held",
             "receipt_id"
           ]
         },
@@ -17027,6 +16996,7 @@
             "blocked",
             "blocked_aside",
             "batches_here",
+            "holds",
             "on_order",
             "waiting",
             "coming",
@@ -17460,7 +17430,6 @@
             "number",
             "batch_code",
             "state",
-            "was_state",
             "came_at",
             "left_at",
             "in_app",
@@ -17574,7 +17543,6 @@
             "number",
             "batch_code",
             "state",
-            "was_state",
             "came_at",
             "left_at",
             "in_app",
@@ -26745,6 +26713,22 @@
                     ]
                   }
                 ]
+              },
+              {
+                "as": "others",
+                "table": "count_lines",
+                "by": [
+                  {
+                    "column": "level_id",
+                    "from": "line.level_id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "status",
+                    "eq": "open"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -26768,7 +26752,8 @@
               "movements",
               "levels",
               "stock_points",
-              "items"
+              "items",
+              "count_lines"
             ]
           },
           "on-order": {
@@ -28161,8 +28146,7 @@
               "out_app",
               "out_table",
               "out_row",
-              "in_mark",
-              "out_mark"
+              "trail"
             ],
             "update": {
               "by": [
@@ -28171,7 +28155,6 @@
               "set": [
                 "batch_code",
                 "state",
-                "was_state",
                 "came_at",
                 "left_at",
                 "in_app",
@@ -28180,8 +28163,7 @@
                 "out_app",
                 "out_table",
                 "out_row",
-                "in_mark",
-                "out_mark"
+                "trail"
               ]
             }
           },

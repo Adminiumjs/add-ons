@@ -6,6 +6,10 @@
  * difference between the two, so a sale made after the count was typed still
  * stands, and one made before it is already in what the books held.
  *
+ * Two sheets may be open for the same shelf. What the first one books was
+ * missing in the books when the second was counted too, so every open line of
+ * that level is told (`told`): the second books only what it says beyond it.
+ *
  * `count-item` is a count with no sheet: one item in one place, its batch and
  * its shelf where they are known. Whoever counts hands over what the books
  * said at that moment (`seen`), and only the difference is booked, so a count
@@ -50,6 +54,15 @@ export function countMark(book: Book): void {
   }
 }
 
+/** What was booked onto a level by a count (or taken off again): the books would have said it already when the other open sheets were counted. */
+function told(book: Book, line: string, own: Row, qty: bigint): void {
+  if (qty === 0n) return;
+  for (const other of book.read('others')) {
+    const said = read(other['qty_when_counted'], QTY);
+    if (said !== null && !same(other['id'], own['id'])) book.update(line, 'count_lines', other['id'] as never, { qty_when_counted: text(said + qty, QTY) });
+  }
+}
+
 /** A counted line posted: the difference between what was counted and what the books held then. */
 export function count(book: Book): void {
   const at = book.first();
@@ -73,11 +86,18 @@ export function count(book: Book): void {
     const reason = sheet?.['reason_id'] ?? null;
     const there: Point = { key: `p${String(point['id'])}`, ref: point['id'] as never, row: point, item, place: String(point['place_id']), placeKey: point['place_id'] ?? null };
     const lay = book.levelsOf(there).find((one) => same(one.row?.['id'], level['id']));
-    if (difference > 0n && lay !== undefined && !stands(book, lay)) {
-      // Its shelf is gone since it was counted, or the pallet was carried away: what there is more is in the place, and not put away.
+    const spot = book.readBy('spots', 'id', level['spot_id'])[0];
+    if (difference > 0n && spot !== undefined && !same(spot['place_id'], point['place_id'])) {
+      // The pallet was carried to another place since: what there was more on it went along, and is counted there.
+      check = true;
+    } else if (difference > 0n && lay !== undefined && !stands(book, lay)) {
+      // Its shelf is gone since it was counted: what there is more is in the place, and not put away.
       book.move(at, book.level(at, there, level['batch_id'] as never, lay.unassigned, book.stopped(lay)), 'adjusted', difference, { cost, reason });
       check = true;
-    } else book.moveAt(at, counted['level_id'] ?? null, 'adjusted', difference, cost, { reason });
+    } else {
+      book.moveAt(at, counted['level_id'] ?? null, 'adjusted', difference, cost, { reason });
+      told(book, at, counted, difference);
+    }
     if (difference > 0n) noWorth(book, at, book.item(counted['item_id']));
   }
   book.update(at, 'stock_points', point['id'] as never, { needs_count: check, last_counted_at: book.input.now });
@@ -89,6 +109,7 @@ export function countReverse(book: Book): void {
   reverse(book);
   const counted = one(book, 'line', book.input.source.row);
   const point = counted === undefined ? undefined : one(book, 'points', counted['stock_point_id']);
+  if (counted !== undefined) for (const row of book.written('movements')) if (same(row['level_id'], counted['level_id'])) told(book, book.first(), counted, -readOr0(row['qty'], QTY));
   if (point !== undefined) book.update(book.first(), 'stock_points', point['id'] as never, { needs_count: true });
 }
 
