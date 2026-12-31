@@ -1955,7 +1955,8 @@
         ],
         "appGrants": {
           "actions": [
-            "read"
+            "read",
+            "read_pii"
           ],
           "readable": [
             "id",

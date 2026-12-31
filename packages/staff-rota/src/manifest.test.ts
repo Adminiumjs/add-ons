@@ -118,7 +118,7 @@ describe('who reads the hours of whom', () => {
 
   it('an app reads who is in and since when, and nothing else of a person', () => {
     const grants = manifest.requiredSchema.tables.map((one) => [one.ref, (one as Doc)['appGrants']]).filter(([, grant]) => grant !== undefined);
-    expect(grants).toEqual([['members', { actions: ['read'], readable: ['id', 'person_id', 'short_name', 'active', 'clock_state', 'since'] }]]);
+    expect(grants).toEqual([['members', { actions: ['read', 'read_pii'], readable: ['id', 'person_id', 'short_name', 'active', 'clock_state', 'since'] }]]);
   });
 
   it('a colleague is a name and a colour', () => {
