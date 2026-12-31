@@ -108,8 +108,10 @@ function line(take: Taker, one: XmlElement): ReadLine {
     if (what !== '' || value !== '') traits.push({ what: `: ${what}`, value });
   }
   const basis = take.figure(net, 'BasisQuantity');
-  // What was taken off the full price to come to the price; the second is what counts.
   const fullPrice = take.figure(gross, 'ChargeAmount');
+  const reduction = take.one(gross, 'AppliedTradeAllowanceCharge');
+  const added = take.one(reduction, 'ChargeIndicator', 'Indicator');
+  if (added?.text === 'false') added.read = true;
   const grossBasis = take.one(gross, 'BasisQuantity');
   if (grossBasis !== null && grossBasis.text === take.one(net, 'BasisQuantity')?.text) grossBasis.read = true;
   return {
@@ -125,6 +127,7 @@ function line(take: Taker, one: XmlElement): ReadLine {
     price: take.figure(net, 'ChargeAmount'),
     per: basis,
     fullPrice,
+    priceOff: take.figure(reduction, 'ActualAmount'),
     changes: changes(take, settlement),
     amount: take.figure(settlement, 'SpecifiedTradeSettlementLineMonetarySummation', 'LineTotalAmount'),
     category: take.id(tax, 'CategoryCode'),

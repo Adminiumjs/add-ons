@@ -102,6 +102,8 @@ function line(take: Taker, one: XmlElement, quantityName: string): ReadLine {
     if (what !== '' || value !== '') traits.push({ what: `: ${what}`, value });
   }
   const reduction = take.one(price, 'AllowanceCharge');
+  const added = take.one(reduction, 'ChargeIndicator');
+  if (added?.text === 'false') added.read = true;
   return {
     id: take.id(one, 'ID'),
     name: take.text(item, 'Name'),
@@ -115,6 +117,7 @@ function line(take: Taker, one: XmlElement, quantityName: string): ReadLine {
     price: take.figure(price, 'PriceAmount'),
     per: take.figure(price, 'BaseQuantity'),
     fullPrice: take.figure(reduction, 'BaseAmount'),
+    priceOff: take.figure(reduction, 'Amount'),
     changes: changes(take, one),
     amount: take.figure(one, 'LineExtensionAmount'),
     category: take.id(tax, 'ID'),
@@ -244,7 +247,8 @@ export function readUbl(root: XmlElement): ReadInvoice {
       return subject === null ? { code: '', text } : { code: subject[1]!, text: text.slice(5).trim() };
     }),
     before: take.all(root, 'BillingReference').map((one) => {
-      const document = take.one(one, 'InvoiceDocumentReference');
+      // What a correction corrects may be a credit note, too.
+      const document = take.one(one, 'InvoiceDocumentReference') ?? take.one(one, 'CreditNoteDocumentReference');
       return { number: take.id(document, 'ID'), issued: take.day(document, 'IssueDate') };
     }),
     seller: party(take, take.one(root, 'AccountingSupplierParty', 'Party')),

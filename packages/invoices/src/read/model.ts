@@ -61,7 +61,9 @@ export interface ReadLine {
   readonly price: string;
   /** How many units the price is for; `''` for one. */
   readonly per: string;
+  /** The price before what was taken off it, and what that was; the price is what counts. */
   readonly fullPrice: string;
+  readonly priceOff: string;
   readonly changes: readonly ReadChange[];
   readonly amount: string;
   readonly category: string;
