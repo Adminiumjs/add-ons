@@ -239,7 +239,7 @@ describe('a credit note whose app says itself what it takes back', () => {
     expect(text).toContain('§ 4 Nr. 21 UStG');
     expect(text).not.toContain('USt. 7 %');
     // Nothing on the invoice says why there would be no tax.
-    expect(await why(ownCredit({ ...one, net1: 60_000, tax1: 11_400 }, 72_400))).toEqual(['tax-reason']);
+    expect(await why(ownCredit({ ...one, net1: 60_000, tax1: 11_400 }, 72_400))).toEqual(['line-tax']);
   });
 
   it('is held back where the figures do not come to the note, or a tax not to its rate', async () => {
