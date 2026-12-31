@@ -23,7 +23,7 @@ import { writeCii } from './cii.ts';
 import { hasOriginal, lawAsks, verdictOf } from './decide.ts';
 import { invoiceData, type InvoiceData } from './model.ts';
 import { canBeFilled, MOST, reasonOf, sayAll } from './reasons.ts';
-import { speltPage } from './spell.ts';
+import { isLost, spelt, speltPage } from './spell.ts';
 import { tidy } from './tidy.ts';
 
 /** The invoice as it was issued, whatever has happened to it since. */
@@ -39,6 +39,8 @@ interface Look {
   readonly bound: (bound: BoundDocument) => BoundDocument;
   readonly draft: boolean;
   readonly spell?: DrawOptions['spell'];
+  /** Told where the page is spelt with the letters the PDF has. */
+  readonly onSpelt?: (bound: BoundDocument) => void;
 }
 const ISSUED: Look = { bound: asIssued, draft: false };
 const draftOf = (day: string): Look => ({ draft: true, bound: (bound) => asIssued({ ...bound, body: { ...bound.body, issued: bound.body.issued > day ? bound.body.issued : day } }) });
@@ -106,6 +108,7 @@ function make(input: RenderInput, look: Look): readonly RenderedDocument[] | Doc
   // letters there are. Elsewhere the print page has them all.
   // What takes an e-invoice back is one, however small it is.
   if (verdict === 'zugferd' && (input.kind !== 'invoice' || lawAsks(bound, settings)) && undrawnIn(plain, look).length > 0) {
+    look.onSpelt?.(bound);
     drawn = draw({ ...(canSay(plain.subject.locale) ? plain : inGerman(plain)), formats: ['html', 'pdf'] }, { ...look, spell: (page, words) => speltPage(page, words.lettersReplaced) });
   } else {
     drawn = draw({ ...plain, formats });
@@ -138,6 +141,9 @@ function titleOf(data: InvoiceData, input: RenderInput, part: boolean): string {
  * and hands over why that failed instead of the files. So whatever passes here
  * can be drawn: once an invoice is issued its lines are locked, and nobody
  * could put right what this had missed.
+ *
+ * Where nothing holds it back, it may still say what is worth a look: whom it
+ * is for is a row of question marks on the page (`hint`).
  */
 export function heldBack(input: RenderInput): readonly DocumentReason[] {
   if (input.original?.missing) return gone(input, input.original.missing.notBefore);
@@ -145,12 +151,23 @@ export function heldBack(input: RenderInput): readonly DocumentReason[] {
     const asked = tidy({ ...input, original: input.original ?? { others: [] } });
     const settings = settingsFrom(asked.settings);
     const today = asked.subject.now.iso.slice(0, 10);
-    const outcome = make(asked, isIssued(asked) ? ISSUED : draftOf(settings.einvoicesFrom > today ? settings.einvoicesFrom : today));
-    if (!isError(outcome)) return [];
+    let hints: readonly DocumentReason[] = [];
+    const look = isIssued(asked) ? ISSUED : draftOf(settings.einvoicesFrom > today ? settings.einvoicesFrom : today);
+    const outcome = make(asked, { ...look, onSpelt: (bound) => (hints = unreadable(bound)) });
+    if (!isError(outcome)) return hints;
     return outcome.reasons ?? [refusal(outcome)];
   } catch (error) {
     return [undrawn(error instanceof Error ? error.message : String(error))];
   }
+}
+
+/** Whom the page cannot name: what it prints of them has a question mark for a letter. */
+function unreadable({ facts, body }: BoundDocument): readonly DocumentReason[] {
+  const { postcode, city } = facts.customer;
+  const town = [postcode, city].filter((part) => part !== '').join(' ');
+  const address = [...body.customer, ...(body.customer.some((line) => line.includes(city)) ? [] : [town])].filter((line) => line.trim() !== '').join(', ');
+  const hint = (code: 'customer-name-letters' | 'customer-address-letters', text: string): DocumentReason[] => (isLost(text) ? [{ ...reasonOf(code, spelt(text).text.slice(0, 200)), hint: true }] : []);
+  return [...hint('customer-name-letters', body.customerName), ...hint('customer-address-letters', address)];
 }
 
 /**

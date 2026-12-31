@@ -96,6 +96,9 @@ export function spelt(text: string): Spelt {
   return { text: out, changed };
 }
 
+/** Whether some of it has no letter at all in the PDF, and is a question mark there. */
+export const isLost = (text: string): boolean => spelt(text).text.split('?').length > text.normalize('NFKC').split('?').length;
+
 /** The laid-out page with every text of it spelt so, and a last line that says so where a letter is not the one that was entered. */
 export function speltPage(page: Document, told: string): Document {
   let changed = false;

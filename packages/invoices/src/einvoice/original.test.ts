@@ -33,6 +33,8 @@ async function xmlOf(input: RenderInput): Promise<string> {
   const all = text({ bytes } as RenderedDocument);
   return new TextDecoder().decode(bytes.subarray(all.indexOf('<?xml version'), all.indexOf('</rsm:CrossIndustryInvoice>') + 27));
 }
+/** What the check says holds it back; a hint does not. */
+const stops = async (input: RenderInput) => (await provider.check!(input)).filter((reason) => reason.hint !== true);
 const codesOf = (outcome: DocumentError | readonly RenderedDocument[]): string[] => (isDocumentError(outcome) ? (outcome.reasons ?? []).map((reason) => reason.code) : []);
 const heldFor = async (input: RenderInput): Promise<string[]> => {
   const outcome = await provider.render(input);
@@ -102,7 +104,7 @@ describe('a complete invoice', () => {
     const files = await draw(input);
     expect(pdfOf(files)!.original).toEqual({ format: 'zugferd', profile: 'en16931' });
     expect(files.filter((file) => file.original !== undefined)).toHaveLength(1);
-    expect(await provider.check!(input)).toEqual([]);
+    expect(await stops(input)).toEqual([]);
   });
 
   it('is the same bytes every time', async () => {
@@ -407,7 +409,7 @@ describe('languages the PDF has no letters for', () => {
   });
   it('is drawn all the same when a name itself cannot be, and the page says so, not the web page', async () => {
     const input = ask(subject({ customerName: '上海 GmbH' }));
-    expect(await provider.check!(input)).toEqual([]);
+    expect(await stops(input)).toEqual([]);
     const files = await draw(input);
     expect(pdfOf(files)!.original!.format).toBe('zugferd');
     expect(await xmlOf(input)).toContain('<ram:Name>上海 GmbH</ram:Name>');
@@ -631,6 +633,20 @@ describe('text that was pasted', () => {
     }
   });
 
+  it('is worth a look before it is sent where nobody could read whom it is for', async () => {
+    const hints = async (fields: Record<string, unknown>) => (await onDraft(ask(subject(fields)))).map(({ code, about, hint, text }) => [code, about, hint, text['en-US'].match(/“(.*)”/)![1]]);
+    expect(await hints({ customerName: '株式会社 Müller' })).toEqual([['customer-name-letters', 'customer', true, '???? Müller']]);
+    expect(await hints({ customerLines: ['شارع 5'] })).toEqual([['customer-address-letters', 'customer', true, '???? 5, 50667 Köln']]);
+    expect(await hints({ customerName: '王', customerCity: '北京' })).toEqual([['customer-name-letters', 'customer', true, '?'], ['customer-address-letters', 'customer', true, 'Mühlenweg 3, 50667 ??']]);
+    // Written in Latin letters it can be read, and a question mark of its own is one.
+    for (const customerName of ['Кафе Жук', 'Καφέ Αθήνα', 'Wer? Was？ GmbH', 'Łódź ✓']) expect(await hints({ customerName }), customerName).toEqual([]);
+    // On an invoice the law asks no PDF for, the page has every letter.
+    expect(await hints({ customerName: '王', customerPrivate: true })).toEqual([]);
+    // It is made all the same, and what does hold it back is said alone.
+    expect(pdfOf(await draw(ask(subject({ customerName: '王' }))))!.original!.format).toBe('zugferd');
+    expect((await onDraft(ask(subject({ customerName: '王', customerCity: null })))).map((one) => [one.code, one.hint])).toEqual([['customer-city', undefined]]);
+  });
+
   it('stays within what the host reads, however much is wrong', async () => {
     const items = Array.from({ length: 300 }, (_, at) => ({ desc: `→ ${'Lang '.repeat(60)}${String(at)}`, qty: 1, unit: `unit ${'x'.repeat(50)}${String(at)}`, rate: 100, amount: 7 }));
     const outcome = (await provider.render(ask(subject({ customerName: '', customerLines: [], customerPostcode: null, customerCity: null, customerCountry: null, customerVatId: 'x', serviceFrom: null, serviceTo: null, dueAt: null, terms: null, title: '①', taxNote: 'reverse-charge' }, { items }), {}, { seller_street: '', seller_postcode: '', seller_city: '', vat_id: 'x', tax_number: '', iban: 'x', footer: '♥' }))) as DocumentError;
@@ -668,7 +684,7 @@ describe('whatever the check passes can be drawn', () => {
       const input = some();
       const { original: _, ...asked } = input;
       const draft = { ...asked, subject: { ...asked.subject, fields: { ...asked.subject.fields, issuedAt: null, status: 'draft' } } };
-      const before = await provider.check!(draft);
+      const before = await stops(draft);
       expect(before.length).toBeLessThanOrEqual(20);
       const after = await provider.render(input);
       const says = `${String(at)}: ${JSON.stringify(input.subject.fields)} ${JSON.stringify(input.subject.collections['items'])} ${isDocumentError(after) ? after.detail : ''}`;

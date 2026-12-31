@@ -323,6 +323,8 @@ export interface DocumentReason {
   code: string;
   about: 'customer' | 'invoice' | 'settings';
   text: LocalizedText;
+  /** Only from `check`: it holds nothing back, and is worth a look before the document is issued (a name the PDF can't print in its own letters). Known to a host from 0.4.33 on. */
+  hint?: true;
 }
 
 /**
