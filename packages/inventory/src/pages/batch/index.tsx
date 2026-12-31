@@ -8,11 +8,11 @@ import type { ReactNode } from 'react';
 
 import { useParams, useSearch } from '../shared/host.ts';
 import { wordsFor } from '../shared/messages.ts';
-import { BATCH, REFUSAL, SHARED } from '../strings/index.ts';
+import { BATCH, FLOOR, PAPER, REFUSAL, SHARED } from '../strings/index.ts';
 import { Batch } from './Batch.tsx';
 import { Batches, type Cut } from './Batches.tsx';
 
-const t = wordsFor(SHARED, REFUSAL, BATCH);
+const t = wordsFor(SHARED, REFUSAL, BATCH, PAPER, FLOOR);
 const CUTS: readonly string[] = ['here', 'soon', 'held'];
 
 export default function BatchPage(): ReactNode {

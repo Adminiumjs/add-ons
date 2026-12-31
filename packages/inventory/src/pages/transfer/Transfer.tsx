@@ -47,6 +47,8 @@ import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { QtyInput } from '../shared/QtyInput.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { TRANSFER_POST, TRANSFER_UNDO, runSheet } from '../shared/runSheet.ts';
+import { Look } from '../shared/look.tsx';
+import { FloorButtons, SpotField, hasShelves, spotCodes, type SpotRef } from '../shared/spots.tsx';
 import { TotalsBar } from '../shared/TotalsBar.tsx';
 import { plain, plusOne, positive } from '../receive/lines.ts';
 
@@ -65,6 +67,9 @@ export interface MoveLine {
   decimals: number;
   tracks: boolean;
   batchId: string;
+  /** The shelves it leaves and reaches, where the places have shelves; null: wherever it lies, and not put away. */
+  fromSpot: SpotRef | null;
+  toSpot: SpotRef | null;
   qty: string;
   status: string;
   dirty: boolean;
@@ -74,7 +79,8 @@ export interface MoveLine {
 
 let made = 0;
 
-function lineOf(row: DataRow, item: DataRow | undefined): MoveLine {
+function lineOf(row: DataRow, item: DataRow | undefined, codes: ReadonlyMap<string, string>): MoveLine {
+  const spot = (id: string): SpotRef | null => (id === '' ? null : { id, code: codes.get(id) ?? '' });
   return {
     key: `row-${text(row['id'])}`,
     id: text(row['id']),
@@ -85,6 +91,8 @@ function lineOf(row: DataRow, item: DataRow | undefined): MoveLine {
     decimals: Number(item?.['decimals'] ?? 0) || 0,
     tracks: truthy(item?.['tracks_batches']),
     batchId: text(row['batch_id']),
+    fromSpot: spot(text(row['from_spot_id'])),
+    toSpot: spot(text(row['to_spot_id'])),
     qty: plain(row['qty'] as DataValue),
     status: text(row['status']) || 'draft',
     dirty: false,
@@ -92,7 +100,7 @@ function lineOf(row: DataRow, item: DataRow | undefined): MoveLine {
   };
 }
 
-const valuesOf = (line: MoveLine): Record<string, DataValue> => ({ item_id: line.itemId, qty: line.qty, batch_id: line.batchId === '' ? null : line.batchId });
+const valuesOf = (line: MoveLine): Record<string, DataValue> => ({ item_id: line.itemId, qty: line.qty, batch_id: line.batchId === '' ? null : line.batchId, ...(line.fromSpot === null && line.id === null ? {} : { from_spot_id: line.fromSpot?.id ?? null }), ...(line.toSpot === null && line.id === null ? {} : { to_spot_id: line.toSpot?.id ?? null }) });
 
 export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: string | null }): ReactNode {
   const access = useAccess();
@@ -105,7 +113,7 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
   const transfers = useTreeWrite('transfers');
   const lineWrites = useWrite('transfer_lines');
   const move = useStateMove('transfers');
-  const places = useRecords('places', { filter: [{ column: 'active', op: 'eq', value: true }], sort: [{ column: 'name', direction: 'asc' }], pageSize: 199, columns: ['id', 'name'], enabled: mayOpen });
+  const places = useRecords('places', { filter: [{ column: 'active', op: 'eq', value: true }], sort: [{ column: 'name', direction: 'asc' }], pageSize: 199, columns: ['id', 'name', 'shelves'], enabled: mayOpen });
 
   const [sheet, setSheet] = useState<DataRow | null | 'missing'>(transferId === null ? null : 'missing');
   const [ready, setReady] = useState(transferId === null);
@@ -137,12 +145,13 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
         const { rows } = await read.list('items', { filter: [{ column: 'id', op: 'in', value: ids.slice(start, start + 100) }], columns: ITEM_COLUMNS, pageSize: 100 });
         for (const item of rows) items.set(text(item['id']), item);
       }
+      const codes = await spotCodes(read, saved.flatMap((line) => [text(line['from_spot_id']), text(line['to_spot_id'])]));
       setSheet(row);
       setFromId(text(row['from_place_id']));
       setToId(text(row['to_place_id']));
       setLines((before) => {
         const told = new Set(before.filter((line) => line.short).map((line) => line.id));
-        return saved.map((line) => ({ ...lineOf(line, items.get(text(line['item_id']))), short: told.has(text(line['id'])) }));
+        return saved.map((line) => ({ ...lineOf(line, items.get(text(line['item_id'])), codes), short: told.has(text(line['id'])) }));
       });
       setRemoved([]);
       setFailed(null);
@@ -177,7 +186,7 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
       say(t('transfer.scan.raised', '{item} · now {qty} {unit}', { item: last.itemName, qty, unit: last.unit }));
       return;
     }
-    const line: MoveLine = { key: `new-${String((made += 1))}`, id: null, itemId, itemName: text(item['name']), sku: text(item['sku']), unit: text(item['unit']), decimals: Number(item['decimals'] ?? 0) || 0, tracks: truthy(item['tracks_batches']), batchId: '', qty: '1', status: 'draft', dirty: true, short: false };
+    const line: MoveLine = { key: `new-${String((made += 1))}`, id: null, itemId, itemName: text(item['name']), sku: text(item['sku']), unit: text(item['unit']), decimals: Number(item['decimals'] ?? 0) || 0, tracks: truthy(item['tracks_batches']), batchId: '', fromSpot: null, toSpot: null, qty: '1', status: 'draft', dirty: true, short: false };
     setLines((all) => [...all, line]);
     say(t('transfer.scan.added', '{item} added · 1 {unit}', { item: line.itemName, unit: line.unit }));
   };
@@ -346,21 +355,27 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
 
   const Trash = lucideByName('trash-2');
   const placeOptions = [{ value: '', label: t('transfer.choose', 'Choose a place') }, ...places.rows.map((place) => ({ value: text(place['id']), label: text(place['name']) }))];
+  const [shelvedFrom, shelvedTo] = [hasShelves(places.rows, fromId), hasShelves(places.rows, toId)];
   const ended = status === 'done' || status === 'reversing' || status === 'reversed';
   return (
-    <PageFrame t={t} title={t('transfer.title', 'Transfer stock')} subtitle={text(saved?.['number'])} backTo={LIST} status={said} testId="inventory-transfer">
+    <PageFrame t={t} title={t('transfer.title', 'Transfer stock')} subtitle={text(saved?.['number'])} backTo={LIST} status={said} testId="inventory-transfer" actions={<FloorButtons t={t} />}>
+      <Look />
       {status === 'posting' ? <Alert tone="warn" title={t('transfer.posting', 'This transfer is partly done. Go on when you are ready.')} /> : null}
       {status === 'reversing' ? <Alert tone="warn" title={t('transfer.reversing', 'This transfer is partly undone. Go on when you are ready.')} /> : null}
       {status === 'reversed' ? <Alert tone="info" title={t('transfer.reversed', 'This transfer was undone.')} /> : null}
       <Card title={t('transfer.places', 'From and to')}>
         <Grid columns={2} gap="md">
-          {saved === null ? <Select label={t('transfer.from', 'From')} value={fromId} onChange={(event) => setFromId(event.target.value)} options={placeOptions} disabled={working} required /> : <Fixed label={t('transfer.from', 'From')} value={placeName(fromId)} />}
+          {saved === null ? <Select label={t('transfer.from', 'From')} value={fromId} onChange={(event) => {
+                setFromId(event.target.value);
+                setLines((all) => all.map((line) => ({ ...line, fromSpot: null })));
+              }} options={placeOptions} disabled={working} required /> : <Fixed label={t('transfer.from', 'From')} value={placeName(fromId)} />}
           {saved === null ? (
             <Select
               label={t('transfer.to', 'To')}
               value={toId}
               onChange={(event) => {
                 setToId(event.target.value);
+                setLines((all) => all.map((line) => ({ ...line, toSpot: null })));
                 setToSaid(null);
               }}
               options={placeOptions}
@@ -386,8 +401,19 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
             lineKey={(line) => line.key}
             lineLabel={(line) => line.itemName}
             empty={<EmptyState compact title={t('transfer.empty.title', 'Nothing added yet')} body={t('transfer.empty.body', "Scan an item or type its name above. Each item you add becomes a line.")} />}
-            under={(line) =>
-              open && line.status === 'draft' ? (
+            under={(line) => {
+              const fixed = working || line.status !== 'draft';
+              const shelves =
+                shelvedFrom || shelvedTo ? (
+                  <Grid columns={3} gap="md">
+                    {shelvedFrom ? <SpotField t={t} placeId={fromId} value={line.fromSpot} onChange={(fromSpot) => change(line.key, { fromSpot })} label={t('transfer.fromShelf', 'From shelf')} hint={t('transfer.fromShelfHint', 'Left empty, it is taken in the order somebody walks.')} disabled={fixed} /> : null}
+                    {shelvedTo ? <SpotField t={t} placeId={toId} value={line.toSpot} onChange={(toSpot) => change(line.key, { toSpot })} label={t('transfer.toShelf', 'To shelf')} hint={t('transfer.toShelfHint', 'Left empty, it is put away later.')} disabled={fixed} /> : null}
+                  </Grid>
+                ) : null;
+              return (
+                <Stack gap="sm">
+                  {shelves}
+              {open && line.status === 'draft' ? (
                 <Stack direction="row" justify="end">
                   <IconButton
                     label={t('transfer.remove', 'Remove {item}', { item: line.itemName })}
@@ -401,8 +427,10 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
                     <Trash className="size-4" />
                   </IconButton>
                 </Stack>
-              ) : null
-            }
+              ) : null}
+                </Stack>
+              );
+            }}
           />
         </Stack>
       </Card>

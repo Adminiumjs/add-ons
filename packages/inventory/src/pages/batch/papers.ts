@@ -68,11 +68,20 @@ async function ownPapers(t: AddOnTranslate, read: Reads, table: string, rows: re
       say(text(line['id']), { words: called(heads.get(id) || id), to: at(id) });
     }
   };
-  if (table === 'receipt_lines') await onSheet('receipt_id', 'receipts', (number) => t('batch.paper.receipt', 'Delivery {number}', { number }), (id) => `/p/inventory-receipts/r/${id}`);
-  else if (table === 'transfer_lines') await onSheet('transfer_id', 'transfers', (number) => t('batch.paper.transfer', 'Transfer {number}', { number }), (id) => `/p/inventory-transfers/r/${id}`);
-  else if (table === 'count_lines') await onSheet('count_id', 'counts', (number) => t('batch.paper.count', 'Count {number}', { number }), (id) => `/add-ons/inventory/inventory-counts/${id}`);
-  else if (table === 'uses') for (const row of rows) say(row, { words: t('batch.paper.use', 'Use of stock {number}', { number: row }) });
-  else if (table === 'makings') for (const row of rows) say(row, { words: t('batch.paper.making', 'Making {number}', { number: row }) });
+  if (table === 'receipt_lines') await onSheet('receipt_id', 'receipts', (number) => t('paper.receipt', 'Delivery {number}', { number }), (id) => `/p/inventory-receipts/r/${id}`);
+  else if (table === 'transfer_lines') await onSheet('transfer_id', 'transfers', (number) => t('paper.transfer', 'Transfer {number}', { number }), (id) => `/p/inventory-transfers/r/${id}`);
+  else if (table === 'count_lines') await onSheet('count_id', 'counts', (number) => t('paper.count', 'Count {number}', { number }), (id) => `/add-ons/inventory/inventory-counts/${id}`);
+  else if (table === 'serial_marks') {
+    // A piece came with a delivery's line, left with a use of stock, or was noted by hand.
+    const marks = await list('serial_marks', rows, ['id', 'how', 'receipt_line_id', 'use_id']);
+    const lines = new Map((await list('receipt_lines', marks.map((one) => text(one['receipt_line_id'])).filter((id) => id !== ''), ['id', 'receipt_id'])).map((line) => [text(line['id']), text(line['receipt_id'])]));
+    const heads = new Map((await list('receipts', [...new Set(lines.values())], ['id', 'number'])).map((head) => [text(head['id']), text(head['number'])]));
+    for (const one of marks) {
+      const sheet = lines.get(text(one['receipt_line_id']));
+      say(text(one['id']), sheet !== undefined ? { words: t('paper.receipt', 'Delivery {number}', { number: heads.get(sheet) || sheet }), to: `/p/inventory-receipts/r/${sheet}` } : text(one['use_id']) !== '' ? { words: t('paper.use', 'Use of stock {number}', { number: text(one['use_id']) }) } : { words: t('paper.byHand', 'Noted by hand') });
+    }
+  } else if (table === 'uses') for (const row of rows) say(row, { words: t('paper.use', 'Use of stock {number}', { number: row }) });
+  else if (table === 'makings') for (const row of rows) say(row, { words: t('paper.making', 'Making {number}', { number: row }) });
 }
 
 /** What the papers of these movements are called, and where they open. */
@@ -91,7 +100,7 @@ export async function papersOf(t: AddOnTranslate, read: Reads, connectionId: str
         await ownPapers(t, read, table.slice(OWN.length), rows, out);
         continue;
       }
-      for (const row of rows) out.set(mark(table, row), { words: t('batch.paper.app', 'No. {number} of an app', { number: row }) });
+      for (const row of rows) out.set(mark(table, row), { words: t('paper.app', 'No. {number} of an app', { number: row }) });
       listings ??= listingsIn(await api.get<unknown>('/api/v1/bootstrap'), connectionId);
       const page = listingOf(listings, table);
       if (page === undefined) continue;

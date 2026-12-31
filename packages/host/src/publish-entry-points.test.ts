@@ -40,7 +40,7 @@ describe('the files a manifest names', () => {
   });
 
   it('so is every page bundle, and the sample data file', () => {
-    expect(points(inventory).filter((path) => path.startsWith('dist/pages/')).sort()).toEqual(['batch', 'counts', 'opening', 'receive', 'rules', 'to-make', 'transfer'].map((page) => `dist/pages/${page}.js`));
+    expect(points(inventory).filter((path) => path.startsWith('dist/pages/')).sort()).toEqual(['batch', 'counts', 'numbers', 'opening', 'put-away', 'receive', 'rules', 'shelves', 'to-make', 'transfer'].map((page) => `dist/pages/${page}.js`));
     expect(points(inventory)).toContain('seeds/inventory.sample.json');
     // An add-on with none of those names none.
     expect(points(invoices).some((path) => path.startsWith('seeds/'))).toBe(false);

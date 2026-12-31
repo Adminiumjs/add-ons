@@ -113,7 +113,8 @@ export function touches({ levels, points, holds }: Facts, act: { stop: boolean; 
     availableAfter += available - milli(point['available']);
   }
   return {
-    places: hit.map((level) => ({ place: text(level['place_name']), qty: milli(level['qty']) })),
+    // A place is named once, on however many shelves it lies there.
+    places: [...new Set(hit.map((level) => text(level['place_name'])))].map((place) => ({ place, qty: qtyOf(hit.filter((level) => text(level['place_name']) === place)) })),
     qty: qtyOf(hit),
     rest: qtyOf(all) - qtyOf(hit),
     availableBefore,

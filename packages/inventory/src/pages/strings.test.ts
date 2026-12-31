@@ -8,7 +8,7 @@ import { CSS } from './shared/look.tsx';
 import * as strings from './strings/index.ts';
 
 /** Every language's sections, put back together by tag for the checks below. */
-const BY_SECTION: Record<string, strings.InEveryLanguage> = { shared: strings.SHARED, refusal: strings.REFUSAL, receive: strings.RECEIVE, transfer: strings.TRANSFER, opening: strings.OPENING, counts: strings.COUNTS, rules: strings.RULES, batch: strings.BATCH, made: strings.MADE };
+const BY_SECTION: Record<string, strings.InEveryLanguage> = { shared: strings.SHARED, refusal: strings.REFUSAL, receive: strings.RECEIVE, transfer: strings.TRANSFER, opening: strings.OPENING, counts: strings.COUNTS, rules: strings.RULES, batch: strings.BATCH, made: strings.MADE, paper: strings.PAPER, floor: strings.FLOOR, shelves: strings.SHELVES, stow: strings.STOW, numbers: strings.NUMBERS };
 const LOCALES: Record<string, Record<string, Record<string, string>>> = Object.fromEntries(strings.LOCALE_TAGS.map((tag) => [tag, Object.fromEntries(Object.entries(BY_SECTION).map(([section, all]) => [section, { ...(all[tag] ?? {}) }]))]));
 
 const PAGES = new URL('.', import.meta.url).pathname;

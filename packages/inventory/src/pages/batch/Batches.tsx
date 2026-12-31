@@ -11,6 +11,7 @@ import { Button, DataTable, EmptyState, Input, Link, Pagination, SegmentedContro
 import { amount, milli, text, yes } from '../shared/amounts.ts';
 import { Look, unsorted } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
+import { FloorButtons } from '../shared/spots.tsx';
 import { StateTag } from './state.tsx';
 
 export const BATCHES = '/add-ons/inventory/inventory-batch';
@@ -41,7 +42,7 @@ export function Batches({ t, start }: { t: AddOnTranslate; start: Cut }): ReactN
   const [cut, setCut] = useState<Cut>(start);
   const [code, setCode] = useState('');
   const [page, setPage] = useState(1);
-  const levels = useRecords('levels', { filter: filterOf(cut, code.trim()), sort: [{ column: 'expires_on', direction: 'asc' }, { column: 'id', direction: 'asc' }], page, pageSize: PAGE_SIZE, columns: ['id', 'batch_id', 'batch_code', 'item_name', 'place_name', 'qty', 'set_aside', 'expires_on', 'held_back'], enabled: mayOpen });
+  const levels = useRecords('levels', { filter: filterOf(cut, code.trim()), sort: [{ column: 'expires_on', direction: 'asc' }, { column: 'id', direction: 'asc' }], page, pageSize: PAGE_SIZE, columns: ['id', 'batch_id', 'batch_code', 'item_name', 'place_name', 'spot_id', 'spot_code', 'qty', 'set_aside', 'expires_on', 'held_back'], enabled: mayOpen });
   const ids = [...new Set(levels.rows.map((row) => text(row['batch_id'])))];
   // A place may be stopped alone: the line says what holds there, in the batch's word where it has one.
   const batches = useRecords('batches', { filter: [{ column: 'id', op: 'in', value: ids }], pageSize: PAGE_SIZE, columns: ['id', 'state'], enabled: mayOpen && ids.length > 0 });
@@ -56,14 +57,14 @@ export function Batches({ t, start }: { t: AddOnTranslate; start: Cut }): ReactN
   const columns: TableColumn[] = [
     { key: 'batch_code', label: t('batch.col.batch', 'Batch'), render: (row) => <span className="inb-title">{text(row['batch_code'])}</span> },
     { key: 'item_name', label: t('batch.col.item', 'Item') },
-    { key: 'place_name', label: t('batch.col.place', 'Place') },
+    { key: 'place_name', label: t('batch.col.place', 'Place'), render: (row) => (text(row['spot_id']) === '' ? text(row['place_name']) : `${text(row['place_name'])} \u00b7 ${text(row['spot_code'])}`) },
     { key: 'qty', label: t('batch.col.here', 'Here'), align: 'end', render: (row) => figure(row['qty']) },
     { key: 'set_aside', label: t('batch.col.aside', 'Set aside'), align: 'end', render: (row) => figure(row['set_aside']) },
     { key: 'expires_on', label: t('batch.col.expires', 'Expires on'), render: (row) => date(row['expires_on']) },
     { key: 'held_back', label: t('batch.col.state', 'State'), render: (row) => <StateTag t={t} state={stateOf(row)} /> },
   ];
   return (
-    <PageFrame t={t} title={t('batch.list.title', 'Batches')} error={levels.error} onRetry={levels.refetch} testId="inventory-batches" actions={access.canCreate('makings') ? <Button variant="secondary" onClick={() => void navigate({ to: TO_MAKE })}>{t('batch.list.toMake', 'To make')}</Button> : null}>
+    <PageFrame t={t} title={t('batch.list.title', 'Batches')} error={levels.error} onRetry={levels.refetch} testId="inventory-batches" actions={<><FloorButtons t={t} />{access.canCreate('makings') ? <Button variant="secondary" onClick={() => void navigate({ to: TO_MAKE })}>{t('batch.list.toMake', 'To make')}</Button> : null}</>}>
       <Look />
       <Stack direction="row" gap="md" align="end" justify="between" wrap>
         <div className="inb-scroll">

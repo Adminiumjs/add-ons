@@ -532,7 +532,14 @@
             "type": "bool",
             "default": false,
             "label": {
-              "en-US": "Has shelves"
+              "en-US": "Has shelves",
+              "de-DE": "Mit Regalplätzen",
+              "fr-FR": "Avec étagères",
+              "da-DK": "Har hylder",
+              "cs-CZ": "Má regály",
+              "ar-EG": "به أرفف",
+              "zh-CN": "设有货架",
+              "zh-TW": "設有貨架"
             }
           },
           {
@@ -574,10 +581,24 @@
       {
         "ref": "spots",
         "label": {
-          "en-US": "Shelf or pallet"
+          "en-US": "Shelf or pallet",
+          "de-DE": "Regalplatz oder Palette",
+          "fr-FR": "Étagère ou palette",
+          "da-DK": "Hylde eller palle",
+          "cs-CZ": "Regál nebo paleta",
+          "ar-EG": "رف أو منصة",
+          "zh-CN": "货架或托盘",
+          "zh-TW": "貨架或棧板"
         },
         "labelPlural": {
-          "en-US": "Shelves and pallets"
+          "en-US": "Shelves and pallets",
+          "de-DE": "Regalplätze und Paletten",
+          "fr-FR": "Étagères et palettes",
+          "da-DK": "Hylder og paller",
+          "cs-CZ": "Regály a palety",
+          "ar-EG": "الأرفف والمنصات",
+          "zh-CN": "货架和托盘",
+          "zh-TW": "貨架和棧板"
         },
         "keyField": "code",
         "unique": [
@@ -602,7 +623,14 @@
             "type": "fk",
             "references": "places",
             "label": {
-              "en-US": "Place"
+              "en-US": "Place",
+              "de-DE": "Lagerort",
+              "fr-FR": "Emplacement",
+              "da-DK": "Sted",
+              "cs-CZ": "Místo",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
             }
           },
           {
@@ -613,7 +641,14 @@
               "normalize": "trim"
             },
             "label": {
-              "en-US": "Label"
+              "en-US": "Label",
+              "de-DE": "Beschriftung",
+              "fr-FR": "Étiquette",
+              "da-DK": "Mærkat",
+              "cs-CZ": "Štítek",
+              "ar-EG": "الملصق",
+              "zh-CN": "标签",
+              "zh-TW": "標籤"
             }
           },
           {
@@ -626,19 +661,47 @@
             ],
             "default": "fixed",
             "label": {
-              "en-US": "Kind"
+              "en-US": "Kind",
+              "de-DE": "Art",
+              "fr-FR": "Type",
+              "da-DK": "Type",
+              "cs-CZ": "Druh",
+              "ar-EG": "النوع",
+              "zh-CN": "类型",
+              "zh-TW": "類型"
             },
             "rules": {
               "enumLabels": {
                 "labels": {
                   "fixed": {
-                    "en-US": "Shelf"
+                    "en-US": "Shelf",
+                    "de-DE": "Regalplatz",
+                    "fr-FR": "Étagère",
+                    "da-DK": "Hylde",
+                    "cs-CZ": "Regál",
+                    "ar-EG": "الرف",
+                    "zh-CN": "货架",
+                    "zh-TW": "貨架"
                   },
                   "pallet": {
-                    "en-US": "Pallet"
+                    "en-US": "Pallet",
+                    "de-DE": "Palette",
+                    "fr-FR": "Palette",
+                    "da-DK": "Palle",
+                    "cs-CZ": "Paleta",
+                    "ar-EG": "منصة",
+                    "zh-CN": "托盘",
+                    "zh-TW": "棧板"
                   },
                   "box": {
-                    "en-US": "Box"
+                    "en-US": "Box",
+                    "de-DE": "Karton",
+                    "fr-FR": "Boîte",
+                    "da-DK": "Kasse",
+                    "cs-CZ": "Krabice",
+                    "ar-EG": "صندوق",
+                    "zh-CN": "箱",
+                    "zh-TW": "箱"
                   }
                 }
               }
@@ -653,7 +716,14 @@
               "normalize": "trim"
             },
             "label": {
-              "en-US": "Area"
+              "en-US": "Area",
+              "de-DE": "Bereich",
+              "fr-FR": "Zone",
+              "da-DK": "Område",
+              "cs-CZ": "Oblast",
+              "ar-EG": "المنطقة",
+              "zh-CN": "区域",
+              "zh-TW": "區域"
             }
           },
           {
@@ -661,7 +731,14 @@
             "type": "int",
             "nullable": true,
             "label": {
-              "en-US": "Walking order"
+              "en-US": "Walking order",
+              "de-DE": "Laufreihenfolge",
+              "fr-FR": "Ordre de passage",
+              "da-DK": "Gårækkefølge",
+              "cs-CZ": "Pořadí při obchůzce",
+              "ar-EG": "ترتيب المرور",
+              "zh-CN": "行走顺序",
+              "zh-TW": "行走順序"
             }
           },
           {
@@ -669,7 +746,14 @@
             "type": "bool",
             "default": false,
             "label": {
-              "en-US": "Take from here first"
+              "en-US": "Take from here first",
+              "de-DE": "Zuerst von hier nehmen",
+              "fr-FR": "Prendre ici en premier",
+              "da-DK": "Tag herfra først",
+              "cs-CZ": "Brát nejdřív odtud",
+              "ar-EG": "يؤخذ من هنا أولًا",
+              "zh-CN": "优先从此处取货",
+              "zh-TW": "優先從此處取貨"
             }
           },
           {
@@ -678,7 +762,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "Stands on"
+              "en-US": "Stands on",
+              "de-DE": "Steht auf",
+              "fr-FR": "Posée sur",
+              "da-DK": "Står på",
+              "cs-CZ": "Stojí na",
+              "ar-EG": "موضوعة على",
+              "zh-CN": "所在货架",
+              "zh-TW": "所在貨架"
             }
           },
           {
@@ -690,16 +781,37 @@
             ],
             "default": "in_use",
             "label": {
-              "en-US": "State"
+              "en-US": "State",
+              "de-DE": "Zustand",
+              "fr-FR": "État",
+              "da-DK": "Tilstand",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
             },
             "rules": {
               "enumLabels": {
                 "labels": {
                   "in_use": {
-                    "en-US": "In use"
+                    "en-US": "In use",
+                    "de-DE": "In Verwendung",
+                    "fr-FR": "En service",
+                    "da-DK": "I brug",
+                    "cs-CZ": "Používá se",
+                    "ar-EG": "قيد الاستخدام",
+                    "zh-CN": "使用中",
+                    "zh-TW": "使用中"
                   },
                   "gone": {
-                    "en-US": "Gone"
+                    "en-US": "Gone",
+                    "de-DE": "Stillgelegt",
+                    "fr-FR": "Retirée",
+                    "da-DK": "Ude af brug",
+                    "cs-CZ": "Vyřazeno",
+                    "ar-EG": "لم يعد مستخدمًا",
+                    "zh-CN": "已停用",
+                    "zh-TW": "已停用"
                   }
                 }
               }
@@ -711,7 +823,14 @@
             "references": "floor_postings",
             "nullable": true,
             "label": {
-              "en-US": "Made by"
+              "en-US": "Made by",
+              "de-DE": "Angelegt durch",
+              "fr-FR": "Créé par",
+              "da-DK": "Oprettet af",
+              "cs-CZ": "Vytvořeno zápisem",
+              "ar-EG": "أُنشئ بواسطة",
+              "zh-CN": "来源单据",
+              "zh-TW": "建立自"
             }
           }
         ]
@@ -909,19 +1028,47 @@
             ],
             "default": "no",
             "label": {
-              "en-US": "Asks for a number"
+              "en-US": "Asks for a number",
+              "de-DE": "Fragt nach einer Nummer",
+              "fr-FR": "Demande un numéro",
+              "da-DK": "Spørger om et nummer",
+              "cs-CZ": "Ptá se na číslo",
+              "ar-EG": "يطلب رقمًا",
+              "zh-CN": "需要编号",
+              "zh-TW": "需要編號"
             },
             "rules": {
               "enumLabels": {
                 "labels": {
                   "no": {
-                    "en-US": "No number"
+                    "en-US": "No number",
+                    "de-DE": "Keine Nummer",
+                    "fr-FR": "Pas de numéro",
+                    "da-DK": "Intet nummer",
+                    "cs-CZ": "Bez čísla",
+                    "ar-EG": "بدون رقم",
+                    "zh-CN": "不需要编号",
+                    "zh-TW": "不需要編號"
                   },
                   "out": {
-                    "en-US": "When it leaves"
+                    "en-US": "When it leaves",
+                    "de-DE": "Beim Ausgang",
+                    "fr-FR": "À la sortie",
+                    "da-DK": "Når varen forlader lageret",
+                    "cs-CZ": "Při výdeji",
+                    "ar-EG": "عند الخروج",
+                    "zh-CN": "出库时",
+                    "zh-TW": "出庫時"
                   },
                   "in_out": {
-                    "en-US": "When it comes and when it leaves"
+                    "en-US": "When it comes and when it leaves",
+                    "de-DE": "Beim Eingang und beim Ausgang",
+                    "fr-FR": "À l’entrée et à la sortie",
+                    "da-DK": "Når varen kommer, og når den forlader lageret",
+                    "cs-CZ": "Při příjmu i výdeji",
+                    "ar-EG": "عند الدخول وعند الخروج",
+                    "zh-CN": "入库和出库时",
+                    "zh-TW": "入庫和出庫時"
                   }
                 }
               }
@@ -970,7 +1117,14 @@
                     "zh-TW": "自製"
                   },
                   "theirs": {
-                    "en-US": "Belongs to somebody else"
+                    "en-US": "Belongs to somebody else",
+                    "de-DE": "Gehört jemand anderem",
+                    "fr-FR": "Appartient à quelqu’un d’autre",
+                    "da-DK": "Tilhører en anden",
+                    "cs-CZ": "Patří někomu jinému",
+                    "ar-EG": "يخص جهة أخرى",
+                    "zh-CN": "属于他人",
+                    "zh-TW": "屬於他人"
                   }
                 }
               },
@@ -990,7 +1144,14 @@
             "references": "owners",
             "nullable": true,
             "label": {
-              "en-US": "Belongs to"
+              "en-US": "Belongs to",
+              "de-DE": "Gehört zu",
+              "fr-FR": "Appartient à",
+              "da-DK": "Hører til",
+              "cs-CZ": "Patří k",
+              "ar-EG": "يتبع",
+              "zh-CN": "归属",
+              "zh-TW": "歸屬"
             }
           },
           {
@@ -1007,7 +1168,14 @@
               }
             },
             "label": {
-              "en-US": "Belongs to"
+              "en-US": "Belongs to",
+              "de-DE": "Gehört zu",
+              "fr-FR": "Appartient à",
+              "da-DK": "Hører til",
+              "cs-CZ": "Patří k",
+              "ar-EG": "يتبع",
+              "zh-CN": "归属",
+              "zh-TW": "歸屬"
             }
           },
           {
@@ -1019,7 +1187,14 @@
               "normalize": "trim"
             },
             "label": {
-              "en-US": "Their own number for it"
+              "en-US": "Their own number for it",
+              "de-DE": "Deren eigene Nummer dafür",
+              "fr-FR": "Leur propre numéro",
+              "da-DK": "Ejerens eget nummer",
+              "cs-CZ": "Vlastní číslo majitele",
+              "ar-EG": "رقمه لدى صاحبه",
+              "zh-CN": "货主自己的编号",
+              "zh-TW": "貨主自己的編號"
             }
           },
           {
@@ -1097,7 +1272,14 @@
               }
             },
             "label": {
-              "en-US": "Somebody else’s goods are here"
+              "en-US": "Somebody else’s goods are here",
+              "de-DE": "Fremde Ware ist hier",
+              "fr-FR": "Des articles d’autrui sont ici",
+              "da-DK": "En andens varer er her",
+              "cs-CZ": "Je tu cizí zboží",
+              "ar-EG": "توجد هنا بضائع تخص غيرنا",
+              "zh-CN": "此处有他人的货物",
+              "zh-TW": "此處有他人的貨物"
             }
           },
           {
@@ -1526,10 +1708,24 @@
       {
         "ref": "owners",
         "label": {
-          "en-US": "Owner of goods"
+          "en-US": "Owner of goods",
+          "de-DE": "Eigentümer der Ware",
+          "fr-FR": "Propriétaire d’articles",
+          "da-DK": "Ejer af varer",
+          "cs-CZ": "Majitel zboží",
+          "ar-EG": "مالك البضائع",
+          "zh-CN": "货主",
+          "zh-TW": "貨主"
         },
         "labelPlural": {
-          "en-US": "Owners of goods"
+          "en-US": "Owners of goods",
+          "de-DE": "Eigentümer der Ware",
+          "fr-FR": "Propriétaires d’articles",
+          "da-DK": "Ejere af varer",
+          "cs-CZ": "Majitelé zboží",
+          "ar-EG": "مالكو البضائع",
+          "zh-CN": "货主",
+          "zh-TW": "貨主"
         },
         "keyField": "name",
         "unique": [
@@ -1549,7 +1745,14 @@
             "type": "text",
             "maxLength": 120,
             "label": {
-              "en-US": "Name"
+              "en-US": "Name",
+              "de-DE": "Name",
+              "fr-FR": "Nom",
+              "da-DK": "Navn",
+              "cs-CZ": "Název",
+              "ar-EG": "الاسم",
+              "zh-CN": "名称",
+              "zh-TW": "名稱"
             }
           },
           {
@@ -1558,7 +1761,14 @@
             "maxLength": 1000,
             "nullable": true,
             "label": {
-              "en-US": "Note"
+              "en-US": "Note",
+              "de-DE": "Notiz",
+              "fr-FR": "Note",
+              "da-DK": "Note",
+              "cs-CZ": "Poznámka",
+              "ar-EG": "ملاحظة",
+              "zh-CN": "备注",
+              "zh-TW": "備註"
             }
           },
           {
@@ -1567,7 +1777,14 @@
             "maxLength": 64,
             "nullable": true,
             "label": {
-              "en-US": "App"
+              "en-US": "App",
+              "de-DE": "App",
+              "fr-FR": "Application",
+              "da-DK": "App",
+              "cs-CZ": "Aplikace",
+              "ar-EG": "التطبيق",
+              "zh-CN": "应用",
+              "zh-TW": "應用程式"
             }
           },
           {
@@ -1579,7 +1796,14 @@
               "tableRef": true
             },
             "label": {
-              "en-US": "Table"
+              "en-US": "Table",
+              "de-DE": "Tabelle",
+              "fr-FR": "Table",
+              "da-DK": "Tabel",
+              "cs-CZ": "Tabulka",
+              "ar-EG": "الجدول",
+              "zh-CN": "表",
+              "zh-TW": "資料表"
             }
           },
           {
@@ -1588,7 +1812,14 @@
             "maxLength": 64,
             "nullable": true,
             "label": {
-              "en-US": "Row"
+              "en-US": "Row",
+              "de-DE": "Zeile",
+              "fr-FR": "Ligne",
+              "da-DK": "Række",
+              "cs-CZ": "Řádek",
+              "ar-EG": "الصف",
+              "zh-CN": "行",
+              "zh-TW": "列"
             }
           },
           {
@@ -1597,7 +1828,14 @@
             "references": "floor_postings",
             "nullable": true,
             "label": {
-              "en-US": "Made by"
+              "en-US": "Made by",
+              "de-DE": "Angelegt durch",
+              "fr-FR": "Créé par",
+              "da-DK": "Oprettet af",
+              "cs-CZ": "Vytvořeno zápisem",
+              "ar-EG": "أُنشئ بواسطة",
+              "zh-CN": "来源单据",
+              "zh-TW": "建立自"
             }
           }
         ]
@@ -3463,7 +3701,14 @@
                     "zh-TW": "自製"
                   },
                   "theirs": {
-                    "en-US": "Belongs to somebody else"
+                    "en-US": "Belongs to somebody else",
+                    "de-DE": "Gehört jemand anderem",
+                    "fr-FR": "Appartient à quelqu’un d’autre",
+                    "da-DK": "Tilhører en anden",
+                    "cs-CZ": "Patří někomu jinému",
+                    "ar-EG": "يخص جهة أخرى",
+                    "zh-CN": "属于他人",
+                    "zh-TW": "屬於他人"
                   }
                 }
               }
@@ -4347,7 +4592,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             },
             "rules": {
               "ledgerOnly": true
@@ -4358,7 +4610,14 @@
             "type": "int",
             "default": 0,
             "label": {
-              "en-US": "Shelf key"
+              "en-US": "Shelf key",
+              "de-DE": "Regalplatz-Schlüssel",
+              "fr-FR": "Clé de l’étagère",
+              "da-DK": "Hyldenøgle",
+              "cs-CZ": "Klíč regálu",
+              "ar-EG": "مفتاح الرف",
+              "zh-CN": "货架键",
+              "zh-TW": "貨架鍵"
             },
             "rules": {
               "ledgerOnly": true
@@ -4378,7 +4637,14 @@
               }
             },
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -4394,7 +4660,14 @@
               }
             },
             "label": {
-              "en-US": "Take from here first"
+              "en-US": "Take from here first",
+              "de-DE": "Zuerst von hier nehmen",
+              "fr-FR": "Prendre ici en premier",
+              "da-DK": "Tag herfra først",
+              "cs-CZ": "Brát nejdřív odtud",
+              "ar-EG": "يؤخذ من هنا أولًا",
+              "zh-CN": "优先从此处取货",
+              "zh-TW": "優先從此處取貨"
             }
           },
           {
@@ -4410,7 +4683,14 @@
               }
             },
             "label": {
-              "en-US": "Walking order"
+              "en-US": "Walking order",
+              "de-DE": "Laufreihenfolge",
+              "fr-FR": "Ordre de passage",
+              "da-DK": "Gårækkefølge",
+              "cs-CZ": "Pořadí při obchůzce",
+              "ar-EG": "ترتيب المرور",
+              "zh-CN": "行走顺序",
+              "zh-TW": "行走順序"
             }
           },
           {
@@ -4427,7 +4707,14 @@
               }
             },
             "label": {
-              "en-US": "Stands on"
+              "en-US": "Stands on",
+              "de-DE": "Steht auf",
+              "fr-FR": "Posée sur",
+              "da-DK": "Står på",
+              "cs-CZ": "Stojí na",
+              "ar-EG": "موضوعة على",
+              "zh-CN": "所在货架",
+              "zh-TW": "所在貨架"
             }
           },
           {
@@ -5150,10 +5437,24 @@
       {
         "ref": "floor_postings",
         "label": {
-          "en-US": "Floor posting"
+          "en-US": "Floor posting",
+          "de-DE": "Regalbuchung",
+          "fr-FR": "Écriture d’étagère",
+          "da-DK": "Hyldepostering",
+          "cs-CZ": "Zápis regálu",
+          "ar-EG": "قيد الرف",
+          "zh-CN": "货架过账",
+          "zh-TW": "貨架過帳"
         },
         "labelPlural": {
-          "en-US": "Floor postings"
+          "en-US": "Floor postings",
+          "de-DE": "Regalbuchungen",
+          "fr-FR": "Écritures d’étagère",
+          "da-DK": "Hyldeposteringer",
+          "cs-CZ": "Zápisy regálů",
+          "ar-EG": "قيود الأرفف",
+          "zh-CN": "货架过账",
+          "zh-TW": "貨架過帳"
         },
         "columns": [
           {
@@ -5674,7 +5975,14 @@
               }
             },
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -6477,7 +6785,14 @@
               "tableRef": true
             },
             "label": {
-              "en-US": "Held for table"
+              "en-US": "Held for table",
+              "de-DE": "Zurückgelegt für Tabelle",
+              "fr-FR": "Mis de côté pour la table",
+              "da-DK": "Lagt til side for tabel",
+              "cs-CZ": "Tabulka odložení",
+              "ar-EG": "محجوز لجدول",
+              "zh-CN": "为哪张表留出",
+              "zh-TW": "為哪張表留出"
             }
           },
           {
@@ -6486,7 +6801,14 @@
             "maxLength": 64,
             "nullable": true,
             "label": {
-              "en-US": "Held for row"
+              "en-US": "Held for row",
+              "de-DE": "Zurückgelegt für Zeile",
+              "fr-FR": "Mis de côté pour la ligne",
+              "da-DK": "Lagt til side for række",
+              "cs-CZ": "Řádek odložení",
+              "ar-EG": "محجوز لصف",
+              "zh-CN": "为哪一行留出",
+              "zh-TW": "為哪一列留出"
             }
           },
           {
@@ -6495,7 +6817,14 @@
             "maxLength": 64,
             "nullable": true,
             "label": {
-              "en-US": "App"
+              "en-US": "App",
+              "de-DE": "App",
+              "fr-FR": "Application",
+              "da-DK": "App",
+              "cs-CZ": "Aplikace",
+              "ar-EG": "التطبيق",
+              "zh-CN": "应用",
+              "zh-TW": "應用程式"
             }
           },
           {
@@ -7088,7 +7417,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -7407,7 +7743,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -10638,7 +10981,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -10679,7 +11029,14 @@
                     "zh-TW": "自製"
                   },
                   "theirs": {
-                    "en-US": "Belongs to somebody else"
+                    "en-US": "Belongs to somebody else",
+                    "de-DE": "Gehört jemand anderem",
+                    "fr-FR": "Appartient à quelqu’un d’autre",
+                    "da-DK": "Tilhører en anden",
+                    "cs-CZ": "Patří někomu jinému",
+                    "ar-EG": "يخص جهة أخرى",
+                    "zh-CN": "属于他人",
+                    "zh-TW": "屬於他人"
                   }
                 }
               }
@@ -10713,19 +11070,47 @@
               "enumLabels": {
                 "labels": {
                   "no": {
-                    "en-US": "No number"
+                    "en-US": "No number",
+                    "de-DE": "Keine Nummer",
+                    "fr-FR": "Pas de numéro",
+                    "da-DK": "Intet nummer",
+                    "cs-CZ": "Bez čísla",
+                    "ar-EG": "بدون رقم",
+                    "zh-CN": "不需要编号",
+                    "zh-TW": "不需要編號"
                   },
                   "out": {
-                    "en-US": "When it leaves"
+                    "en-US": "When it leaves",
+                    "de-DE": "Beim Ausgang",
+                    "fr-FR": "À la sortie",
+                    "da-DK": "Når varen forlader lageret",
+                    "cs-CZ": "Při výdeji",
+                    "ar-EG": "عند الخروج",
+                    "zh-CN": "出库时",
+                    "zh-TW": "出庫時"
                   },
                   "in_out": {
-                    "en-US": "When it comes and when it leaves"
+                    "en-US": "When it comes and when it leaves",
+                    "de-DE": "Beim Eingang und beim Ausgang",
+                    "fr-FR": "À l’entrée et à la sortie",
+                    "da-DK": "Når varen kommer, og når den forlader lageret",
+                    "cs-CZ": "Při příjmu i výdeji",
+                    "ar-EG": "عند الدخول وعند الخروج",
+                    "zh-CN": "入库和出库时",
+                    "zh-TW": "入庫和出庫時"
                   }
                 }
               }
             },
             "label": {
-              "en-US": "Asks for a number"
+              "en-US": "Asks for a number",
+              "de-DE": "Fragt nach einer Nummer",
+              "fr-FR": "Demande un numéro",
+              "da-DK": "Spørger om et nummer",
+              "cs-CZ": "Ptá se na číslo",
+              "ar-EG": "يطلب رقمًا",
+              "zh-CN": "需要编号",
+              "zh-TW": "需要編號"
             }
           },
           {
@@ -10740,7 +11125,14 @@
               }
             },
             "label": {
-              "en-US": "Numbers entered"
+              "en-US": "Numbers entered",
+              "de-DE": "Eingegebene Nummern",
+              "fr-FR": "Numéros saisis",
+              "da-DK": "Indtastede numre",
+              "cs-CZ": "Zadaná čísla",
+              "ar-EG": "الأرقام المُدخلة",
+              "zh-CN": "已输入编号",
+              "zh-TW": "已輸入編號"
             }
           },
           {
@@ -10778,7 +11170,14 @@
               }
             },
             "label": {
-              "en-US": "Numbers missing"
+              "en-US": "Numbers missing",
+              "de-DE": "Fehlende Nummern",
+              "fr-FR": "Numéros manquants",
+              "da-DK": "Manglende numre",
+              "cs-CZ": "Chybějící čísla",
+              "ar-EG": "الأرقام الناقصة",
+              "zh-CN": "缺少的编号",
+              "zh-TW": "缺少的編號"
             }
           },
           {
@@ -11001,10 +11400,24 @@
       {
         "ref": "serials",
         "label": {
-          "en-US": "Numbered piece"
+          "en-US": "Numbered piece",
+          "de-DE": "Nummeriertes Stück",
+          "fr-FR": "Pièce numérotée",
+          "da-DK": "Nummereret stk.",
+          "cs-CZ": "Očíslovaný kus",
+          "ar-EG": "قطعة مرقّمة",
+          "zh-CN": "编号单件",
+          "zh-TW": "編號單件"
         },
         "labelPlural": {
-          "en-US": "Numbered pieces"
+          "en-US": "Numbered pieces",
+          "de-DE": "Nummerierte Stücke",
+          "fr-FR": "Pièces numérotées",
+          "da-DK": "Nummererede stk.",
+          "cs-CZ": "Očíslované kusy",
+          "ar-EG": "القطع المرقّمة",
+          "zh-CN": "编号单件",
+          "zh-TW": "編號單件"
         },
         "keyField": "number",
         "unique": [
@@ -11037,7 +11450,14 @@
             "type": "fk",
             "references": "items",
             "label": {
-              "en-US": "Item"
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
             }
           },
           {
@@ -11054,7 +11474,14 @@
               }
             },
             "label": {
-              "en-US": "Item"
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
             }
           },
           {
@@ -11062,7 +11489,14 @@
             "type": "text",
             "maxLength": 60,
             "label": {
-              "en-US": "Number"
+              "en-US": "Number",
+              "de-DE": "Nummer",
+              "fr-FR": "Numéro",
+              "da-DK": "Nummer",
+              "cs-CZ": "Číslo",
+              "ar-EG": "الرقم",
+              "zh-CN": "编号",
+              "zh-TW": "編號"
             }
           },
           {
@@ -11074,7 +11508,14 @@
               "normalize": "code"
             },
             "label": {
-              "en-US": "Batch"
+              "en-US": "Batch",
+              "de-DE": "Charge",
+              "fr-FR": "Lot",
+              "da-DK": "Batch",
+              "cs-CZ": "Šarže",
+              "ar-EG": "التشغيلة",
+              "zh-CN": "批次",
+              "zh-TW": "批次"
             }
           },
           {
@@ -11088,22 +11529,57 @@
             ],
             "default": "here",
             "label": {
-              "en-US": "State"
+              "en-US": "State",
+              "de-DE": "Zustand",
+              "fr-FR": "État",
+              "da-DK": "Tilstand",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
             },
             "rules": {
               "enumLabels": {
                 "labels": {
                   "here": {
-                    "en-US": "Here"
+                    "en-US": "Here",
+                    "de-DE": "Hier",
+                    "fr-FR": "Ici",
+                    "da-DK": "Her",
+                    "cs-CZ": "Tady",
+                    "ar-EG": "هنا",
+                    "zh-CN": "在库",
+                    "zh-TW": "在庫"
                   },
                   "gone": {
-                    "en-US": "Gone"
+                    "en-US": "Gone",
+                    "de-DE": "Stillgelegt",
+                    "fr-FR": "Retirée",
+                    "da-DK": "Ude af brug",
+                    "cs-CZ": "Vyřazeno",
+                    "ar-EG": "لم يعد مستخدمًا",
+                    "zh-CN": "已停用",
+                    "zh-TW": "已停用"
                   },
                   "never_in": {
-                    "en-US": "Gone, never booked in"
+                    "en-US": "Gone, never booked in",
+                    "de-DE": "Weg, nie eingebucht",
+                    "fr-FR": "Sorti, jamais entré",
+                    "da-DK": "Væk, aldrig bogført ind",
+                    "cs-CZ": "Pryč, nikdy nepřijato",
+                    "ar-EG": "خرجت ولم تُسجَّل عند دخولها",
+                    "zh-CN": "已离开，从未入库登记",
+                    "zh-TW": "已離開，從未入庫登記"
                   },
                   "undone": {
-                    "en-US": "Undone"
+                    "en-US": "Undone",
+                    "de-DE": "Rückgängig gemacht",
+                    "fr-FR": "Annulée",
+                    "da-DK": "Fortrudt",
+                    "cs-CZ": "Vrácena zpět",
+                    "ar-EG": "تم التراجع عنه",
+                    "zh-CN": "已撤销",
+                    "zh-TW": "已復原"
                   }
                 }
               }
@@ -11114,7 +11590,14 @@
             "type": "timestamptz",
             "nullable": true,
             "label": {
-              "en-US": "Came in"
+              "en-US": "Came in",
+              "de-DE": "Eingegangen",
+              "fr-FR": "Entré",
+              "da-DK": "Kom ind",
+              "cs-CZ": "Přišlo",
+              "ar-EG": "دخلت",
+              "zh-CN": "入库",
+              "zh-TW": "入庫"
             }
           },
           {
@@ -11122,7 +11605,14 @@
             "type": "timestamptz",
             "nullable": true,
             "label": {
-              "en-US": "Left"
+              "en-US": "Left",
+              "de-DE": "Ausgegangen",
+              "fr-FR": "Sorti",
+              "da-DK": "Forlod lageret",
+              "cs-CZ": "Odešlo",
+              "ar-EG": "خرجت",
+              "zh-CN": "离开",
+              "zh-TW": "離開"
             }
           },
           {
@@ -11131,7 +11621,14 @@
             "maxLength": 64,
             "nullable": true,
             "label": {
-              "en-US": "Came in by app"
+              "en-US": "Came in by app",
+              "de-DE": "Eingegangen über App",
+              "fr-FR": "Entré par l’application",
+              "da-DK": "Kom ind via app",
+              "cs-CZ": "Přišlo přes aplikaci",
+              "ar-EG": "دخلت عبر التطبيق",
+              "zh-CN": "入库应用",
+              "zh-TW": "入庫應用程式"
             }
           },
           {
@@ -11143,7 +11640,14 @@
               "tableRef": true
             },
             "label": {
-              "en-US": "Came in by table"
+              "en-US": "Came in by table",
+              "de-DE": "Eingegangen über Tabelle",
+              "fr-FR": "Entré par la table",
+              "da-DK": "Kom ind via tabel",
+              "cs-CZ": "Přišlo přes tabulku",
+              "ar-EG": "دخلت عبر الجدول",
+              "zh-CN": "入库表",
+              "zh-TW": "入庫資料表"
             }
           },
           {
@@ -11152,7 +11656,14 @@
             "maxLength": 64,
             "nullable": true,
             "label": {
-              "en-US": "Came in by row"
+              "en-US": "Came in by row",
+              "de-DE": "Eingegangen über Zeile",
+              "fr-FR": "Entré par la ligne",
+              "da-DK": "Kom ind via række",
+              "cs-CZ": "Přišlo přes řádek",
+              "ar-EG": "دخلت عبر الصف",
+              "zh-CN": "入库行",
+              "zh-TW": "入庫資料列"
             }
           },
           {
@@ -11161,7 +11672,14 @@
             "maxLength": 64,
             "nullable": true,
             "label": {
-              "en-US": "Left by app"
+              "en-US": "Left by app",
+              "de-DE": "Ausgegangen über App",
+              "fr-FR": "Sorti par l’application",
+              "da-DK": "Forlod lageret via app",
+              "cs-CZ": "Odešlo přes aplikaci",
+              "ar-EG": "خرجت عبر التطبيق",
+              "zh-CN": "离开应用",
+              "zh-TW": "離開應用程式"
             }
           },
           {
@@ -11173,7 +11691,14 @@
               "tableRef": true
             },
             "label": {
-              "en-US": "Left by table"
+              "en-US": "Left by table",
+              "de-DE": "Ausgegangen über Tabelle",
+              "fr-FR": "Sorti par la table",
+              "da-DK": "Forlod lageret via tabel",
+              "cs-CZ": "Odešlo přes tabulku",
+              "ar-EG": "خرجت عبر الجدول",
+              "zh-CN": "离开表",
+              "zh-TW": "離開資料表"
             }
           },
           {
@@ -11182,7 +11707,14 @@
             "maxLength": 64,
             "nullable": true,
             "label": {
-              "en-US": "Left by row"
+              "en-US": "Left by row",
+              "de-DE": "Ausgegangen über Zeile",
+              "fr-FR": "Sorti par la ligne",
+              "da-DK": "Forlod lageret via række",
+              "cs-CZ": "Odešlo přes řádek",
+              "ar-EG": "خرجت عبر الصف",
+              "zh-CN": "离开行",
+              "zh-TW": "離開資料列"
             }
           },
           {
@@ -11191,7 +11723,14 @@
             "references": "floor_postings",
             "nullable": true,
             "label": {
-              "en-US": "Made by"
+              "en-US": "Made by",
+              "de-DE": "Angelegt durch",
+              "fr-FR": "Créé par",
+              "da-DK": "Oprettet af",
+              "cs-CZ": "Vytvořeno zápisem",
+              "ar-EG": "أُنشئ بواسطة",
+              "zh-CN": "来源单据",
+              "zh-TW": "建立自"
             }
           }
         ],
@@ -11208,10 +11747,24 @@
       {
         "ref": "serial_marks",
         "label": {
-          "en-US": "Number noted"
+          "en-US": "Number noted",
+          "de-DE": "Nummernvermerk",
+          "fr-FR": "Numéro noté",
+          "da-DK": "Noteret nummer",
+          "cs-CZ": "Zapsané číslo",
+          "ar-EG": "رقم مدوَّن",
+          "zh-CN": "编号记录",
+          "zh-TW": "編號記錄"
         },
         "labelPlural": {
-          "en-US": "Numbers noted"
+          "en-US": "Numbers noted",
+          "de-DE": "Nummernvermerke",
+          "fr-FR": "Numéros notés",
+          "da-DK": "Noterede numre",
+          "cs-CZ": "Zapsaná čísla",
+          "ar-EG": "أرقام مدوَّنة",
+          "zh-CN": "编号记录",
+          "zh-TW": "編號記錄"
         },
         "unique": [
           [
@@ -11394,22 +11947,57 @@
             ],
             "default": "came",
             "label": {
-              "en-US": "What happened"
+              "en-US": "What happened",
+              "de-DE": "Was geschah",
+              "fr-FR": "Ce qui s’est passé",
+              "da-DK": "Hvad der skete",
+              "cs-CZ": "Co se stalo",
+              "ar-EG": "ما حدث",
+              "zh-CN": "发生了什么",
+              "zh-TW": "發生了什麼"
             },
             "rules": {
               "enumLabels": {
                 "labels": {
                   "delivery": {
-                    "en-US": "With a delivery"
+                    "en-US": "With a delivery",
+                    "de-DE": "Mit einer Lieferung",
+                    "fr-FR": "Avec une livraison",
+                    "da-DK": "Med en levering",
+                    "cs-CZ": "S dodávkou",
+                    "ar-EG": "مع توريد",
+                    "zh-CN": "随到货",
+                    "zh-TW": "隨到貨"
                   },
                   "use": {
-                    "en-US": "With a stock use"
+                    "en-US": "With a stock use",
+                    "de-DE": "Mit einer Bestandsverwendung",
+                    "fr-FR": "Avec une utilisation de stock",
+                    "da-DK": "Med et lagerforbrug",
+                    "cs-CZ": "S použitím zásob",
+                    "ar-EG": "مع استخدام مخزون",
+                    "zh-CN": "随库存使用",
+                    "zh-TW": "隨庫存使用"
                   },
                   "came": {
-                    "en-US": "Came in"
+                    "en-US": "Came in",
+                    "de-DE": "Eingegangen",
+                    "fr-FR": "Entré",
+                    "da-DK": "Kom ind",
+                    "cs-CZ": "Přišlo",
+                    "ar-EG": "دخلت",
+                    "zh-CN": "入库",
+                    "zh-TW": "入庫"
                   },
                   "left": {
-                    "en-US": "Left"
+                    "en-US": "Left",
+                    "de-DE": "Ausgegangen",
+                    "fr-FR": "Sorti",
+                    "da-DK": "Forlod lageret",
+                    "cs-CZ": "Odešlo",
+                    "ar-EG": "خرجت",
+                    "zh-CN": "离开",
+                    "zh-TW": "離開"
                   }
                 }
               }
@@ -11420,7 +12008,14 @@
             "type": "fk",
             "references": "items",
             "label": {
-              "en-US": "Item"
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
             }
           },
           {
@@ -11431,7 +12026,14 @@
               "normalize": "code"
             },
             "label": {
-              "en-US": "Number"
+              "en-US": "Number",
+              "de-DE": "Nummer",
+              "fr-FR": "Numéro",
+              "da-DK": "Nummer",
+              "cs-CZ": "Číslo",
+              "ar-EG": "الرقم",
+              "zh-CN": "编号",
+              "zh-TW": "編號"
             }
           },
           {
@@ -11443,7 +12045,14 @@
               "normalize": "code"
             },
             "label": {
-              "en-US": "Batch"
+              "en-US": "Batch",
+              "de-DE": "Charge",
+              "fr-FR": "Lot",
+              "da-DK": "Batch",
+              "cs-CZ": "Šarže",
+              "ar-EG": "التشغيلة",
+              "zh-CN": "批次",
+              "zh-TW": "批次"
             }
           },
           {
@@ -11471,7 +12080,14 @@
               }
             },
             "label": {
-              "en-US": "Receipt line"
+              "en-US": "Receipt line",
+              "de-DE": "Wareneingangszeile",
+              "fr-FR": "Ligne de réception",
+              "da-DK": "Varemodtagelseslinje",
+              "cs-CZ": "Řádek příjemky",
+              "ar-EG": "سطر إذن الاستلام",
+              "zh-CN": "收货单明细",
+              "zh-TW": "收貨明細"
             }
           },
           {
@@ -11488,7 +12104,14 @@
               }
             },
             "label": {
-              "en-US": "Stock use"
+              "en-US": "Stock use",
+              "de-DE": "Bestandsverwendung",
+              "fr-FR": "Utilisation de stock",
+              "da-DK": "Lagerforbrug",
+              "cs-CZ": "Použití zásob",
+              "ar-EG": "استخدام مخزون",
+              "zh-CN": "库存使用",
+              "zh-TW": "庫存使用"
             }
           },
           {
@@ -11496,7 +12119,14 @@
             "type": "timestamptz",
             "nullable": true,
             "label": {
-              "en-US": "Undone"
+              "en-US": "Undone",
+              "de-DE": "Rückgängig gemacht",
+              "fr-FR": "Annulée",
+              "da-DK": "Fortrudt",
+              "cs-CZ": "Vrácena zpět",
+              "ar-EG": "تم التراجع عنه",
+              "zh-CN": "已撤销",
+              "zh-TW": "已復原"
             }
           },
           {
@@ -11511,7 +12141,14 @@
               }
             },
             "label": {
-              "en-US": "By"
+              "en-US": "By",
+              "de-DE": "Von",
+              "fr-FR": "Par",
+              "da-DK": "Af",
+              "cs-CZ": "Provedl",
+              "ar-EG": "بواسطة",
+              "zh-CN": "操作人",
+              "zh-TW": "操作者"
             }
           },
           {
@@ -11525,7 +12162,14 @@
               }
             },
             "label": {
-              "en-US": "When"
+              "en-US": "When",
+              "de-DE": "Wann",
+              "fr-FR": "Quand",
+              "da-DK": "Hvornår",
+              "cs-CZ": "Kdy",
+              "ar-EG": "متى",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
             }
           }
         ]
@@ -12130,7 +12774,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "From shelf"
+              "en-US": "From shelf",
+              "de-DE": "Von Regalplatz",
+              "fr-FR": "De l’étagère",
+              "da-DK": "Fra hylde",
+              "cs-CZ": "Z regálu",
+              "ar-EG": "من الرف",
+              "zh-CN": "从货架",
+              "zh-TW": "從貨架"
             }
           },
           {
@@ -12139,7 +12790,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "To shelf"
+              "en-US": "To shelf",
+              "de-DE": "Auf Regalplatz",
+              "fr-FR": "Vers l’étagère",
+              "da-DK": "Til hylde",
+              "cs-CZ": "Do regálu",
+              "ar-EG": "إلى الرف",
+              "zh-CN": "到货架",
+              "zh-TW": "到貨架"
             }
           },
           {
@@ -12345,10 +13003,24 @@
       {
         "ref": "pallet_moves",
         "label": {
-          "en-US": "Pallet moved"
+          "en-US": "Pallet moved",
+          "de-DE": "Palettenbewegung",
+          "fr-FR": "Déplacement de palette",
+          "da-DK": "Palleflytning",
+          "cs-CZ": "Přesun palety",
+          "ar-EG": "نقل منصة",
+          "zh-CN": "托盘移动",
+          "zh-TW": "棧板移動"
         },
         "labelPlural": {
-          "en-US": "Pallets moved"
+          "en-US": "Pallets moved",
+          "de-DE": "Palettenbewegungen",
+          "fr-FR": "Déplacements de palettes",
+          "da-DK": "Palleflytninger",
+          "cs-CZ": "Přesuny palet",
+          "ar-EG": "نقل المنصات",
+          "zh-CN": "托盘移动",
+          "zh-TW": "棧板移動"
         },
         "indexes": [
           [
@@ -12415,7 +13087,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "Pallet"
+              "en-US": "Pallet",
+              "de-DE": "Palette",
+              "fr-FR": "Palette",
+              "da-DK": "Palle",
+              "cs-CZ": "Paleta",
+              "ar-EG": "منصة",
+              "zh-CN": "托盘",
+              "zh-TW": "棧板"
             }
           },
           {
@@ -12427,7 +13106,14 @@
               "normalize": "trim"
             },
             "label": {
-              "en-US": "Label"
+              "en-US": "Label",
+              "de-DE": "Beschriftung",
+              "fr-FR": "Étiquette",
+              "da-DK": "Mærkat",
+              "cs-CZ": "Štítek",
+              "ar-EG": "الملصق",
+              "zh-CN": "标签",
+              "zh-TW": "標籤"
             }
           },
           {
@@ -12439,16 +13125,37 @@
             ],
             "default": "pallet",
             "label": {
-              "en-US": "Kind"
+              "en-US": "Kind",
+              "de-DE": "Art",
+              "fr-FR": "Type",
+              "da-DK": "Type",
+              "cs-CZ": "Druh",
+              "ar-EG": "النوع",
+              "zh-CN": "类型",
+              "zh-TW": "類型"
             },
             "rules": {
               "enumLabels": {
                 "labels": {
                   "pallet": {
-                    "en-US": "Pallet"
+                    "en-US": "Pallet",
+                    "de-DE": "Palette",
+                    "fr-FR": "Palette",
+                    "da-DK": "Palle",
+                    "cs-CZ": "Paleta",
+                    "ar-EG": "منصة",
+                    "zh-CN": "托盘",
+                    "zh-TW": "棧板"
                   },
                   "box": {
-                    "en-US": "Box"
+                    "en-US": "Box",
+                    "de-DE": "Karton",
+                    "fr-FR": "Boîte",
+                    "da-DK": "Kasse",
+                    "cs-CZ": "Krabice",
+                    "ar-EG": "صندوق",
+                    "zh-CN": "箱",
+                    "zh-TW": "箱"
                   }
                 }
               }
@@ -12460,7 +13167,14 @@
             "references": "places",
             "nullable": true,
             "label": {
-              "en-US": "Place"
+              "en-US": "Place",
+              "de-DE": "Lagerort",
+              "fr-FR": "Emplacement",
+              "da-DK": "Sted",
+              "cs-CZ": "Místo",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
             }
           },
           {
@@ -12469,7 +13183,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "Stands on"
+              "en-US": "Stands on",
+              "de-DE": "Steht auf",
+              "fr-FR": "Posée sur",
+              "da-DK": "Står på",
+              "cs-CZ": "Stojí na",
+              "ar-EG": "موضوعة على",
+              "zh-CN": "所在货架",
+              "zh-TW": "所在貨架"
             }
           },
           {
@@ -12477,7 +13198,14 @@
             "type": "bool",
             "default": false,
             "label": {
-              "en-US": "Gone"
+              "en-US": "Gone",
+              "de-DE": "Stillgelegt",
+              "fr-FR": "Retirée",
+              "da-DK": "Ude af brug",
+              "cs-CZ": "Vyřazeno",
+              "ar-EG": "لم يعد مستخدمًا",
+              "zh-CN": "已停用",
+              "zh-TW": "已停用"
             }
           },
           {
@@ -12492,7 +13220,14 @@
               }
             },
             "label": {
-              "en-US": "By"
+              "en-US": "By",
+              "de-DE": "Von",
+              "fr-FR": "Par",
+              "da-DK": "Af",
+              "cs-CZ": "Provedl",
+              "ar-EG": "بواسطة",
+              "zh-CN": "操作人",
+              "zh-TW": "操作者"
             }
           },
           {
@@ -12506,7 +13241,14 @@
               }
             },
             "label": {
-              "en-US": "When"
+              "en-US": "When",
+              "de-DE": "Wann",
+              "fr-FR": "Quand",
+              "da-DK": "Hvornår",
+              "cs-CZ": "Kdy",
+              "ar-EG": "متى",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
             }
           }
         ]
@@ -12514,10 +13256,24 @@
       {
         "ref": "spot_moves",
         "label": {
-          "en-US": "Moved to a shelf"
+          "en-US": "Moved to a shelf",
+          "de-DE": "Auf einen Regalplatz gebracht",
+          "fr-FR": "Déplacé vers une étagère",
+          "da-DK": "Flyttet til en hylde",
+          "cs-CZ": "Přesunuto do regálu",
+          "ar-EG": "نُقل إلى رف",
+          "zh-CN": "移到货架",
+          "zh-TW": "移到貨架"
         },
         "labelPlural": {
-          "en-US": "Moved between shelves"
+          "en-US": "Moved between shelves",
+          "de-DE": "Zwischen Regalplätzen bewegt",
+          "fr-FR": "Déplacés entre étagères",
+          "da-DK": "Flyttet mellem hylder",
+          "cs-CZ": "Přesunuto mezi regály",
+          "ar-EG": "نُقلت بين الأرفف",
+          "zh-CN": "货架间移动",
+          "zh-TW": "貨架間移動"
         },
         "indexes": [
           [
@@ -12584,7 +13340,14 @@
             "references": "pallet_moves",
             "nullable": true,
             "label": {
-              "en-US": "Pallet moved"
+              "en-US": "Pallet moved",
+              "de-DE": "Palettenbewegung",
+              "fr-FR": "Déplacement de palette",
+              "da-DK": "Palleflytning",
+              "cs-CZ": "Přesun palety",
+              "ar-EG": "نقل منصة",
+              "zh-CN": "托盘移动",
+              "zh-TW": "棧板移動"
             }
           },
           {
@@ -12592,7 +13355,14 @@
             "type": "fk",
             "references": "items",
             "label": {
-              "en-US": "Item"
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
             }
           },
           {
@@ -12601,7 +13371,14 @@
             "references": "batches",
             "nullable": true,
             "label": {
-              "en-US": "Batch"
+              "en-US": "Batch",
+              "de-DE": "Charge",
+              "fr-FR": "Lot",
+              "da-DK": "Batch",
+              "cs-CZ": "Šarže",
+              "ar-EG": "التشغيلة",
+              "zh-CN": "批次",
+              "zh-TW": "批次"
             }
           },
           {
@@ -12614,7 +13391,14 @@
               }
             },
             "label": {
-              "en-US": "Quantity"
+              "en-US": "Quantity",
+              "de-DE": "Menge",
+              "fr-FR": "Quantité",
+              "da-DK": "Antal",
+              "cs-CZ": "Množství",
+              "ar-EG": "الكمية",
+              "zh-CN": "数量",
+              "zh-TW": "數量"
             }
           },
           {
@@ -12622,7 +13406,14 @@
             "type": "fk",
             "references": "places",
             "label": {
-              "en-US": "Place"
+              "en-US": "Place",
+              "de-DE": "Lagerort",
+              "fr-FR": "Emplacement",
+              "da-DK": "Sted",
+              "cs-CZ": "Místo",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
             }
           },
           {
@@ -12630,7 +13421,14 @@
             "type": "fk",
             "references": "places",
             "label": {
-              "en-US": "To place"
+              "en-US": "To place",
+              "de-DE": "Nach Lagerort",
+              "fr-FR": "Vers l’emplacement",
+              "da-DK": "Til sted",
+              "cs-CZ": "Na místo",
+              "ar-EG": "إلى الموقع",
+              "zh-CN": "调入地点",
+              "zh-TW": "目的地點"
             }
           },
           {
@@ -12639,7 +13437,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "From shelf"
+              "en-US": "From shelf",
+              "de-DE": "Von Regalplatz",
+              "fr-FR": "De l’étagère",
+              "da-DK": "Fra hylde",
+              "cs-CZ": "Z regálu",
+              "ar-EG": "من الرف",
+              "zh-CN": "从货架",
+              "zh-TW": "從貨架"
             }
           },
           {
@@ -12648,7 +13453,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "To shelf"
+              "en-US": "To shelf",
+              "de-DE": "Auf Regalplatz",
+              "fr-FR": "Vers l’étagère",
+              "da-DK": "Til hylde",
+              "cs-CZ": "Do regálu",
+              "ar-EG": "إلى الرف",
+              "zh-CN": "到货架",
+              "zh-TW": "到貨架"
             }
           },
           {
@@ -12663,7 +13475,14 @@
               }
             },
             "label": {
-              "en-US": "By"
+              "en-US": "By",
+              "de-DE": "Von",
+              "fr-FR": "Par",
+              "da-DK": "Af",
+              "cs-CZ": "Provedl",
+              "ar-EG": "بواسطة",
+              "zh-CN": "操作人",
+              "zh-TW": "操作者"
             }
           },
           {
@@ -12677,7 +13496,14 @@
               }
             },
             "label": {
-              "en-US": "When"
+              "en-US": "When",
+              "de-DE": "Wann",
+              "fr-FR": "Quand",
+              "da-DK": "Hvornår",
+              "cs-CZ": "Kdy",
+              "ar-EG": "متى",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
             }
           }
         ]
@@ -12837,13 +13663,34 @@
                     "zh-TW": "標記為待檢查的品項"
                   },
                   "shelf": {
-                    "en-US": "One shelf or pallet"
+                    "en-US": "One shelf or pallet",
+                    "de-DE": "Ein Regalplatz oder eine Palette",
+                    "fr-FR": "Une étagère ou une palette",
+                    "da-DK": "En hylde eller palle",
+                    "cs-CZ": "Jeden regál nebo paleta",
+                    "ar-EG": "رف واحد أو منصة واحدة",
+                    "zh-CN": "一个货架或托盘",
+                    "zh-TW": "一個貨架或棧板"
                   },
                   "area": {
-                    "en-US": "One area"
+                    "en-US": "One area",
+                    "de-DE": "Ein Bereich",
+                    "fr-FR": "Une zone",
+                    "da-DK": "Et område",
+                    "cs-CZ": "Jedna oblast",
+                    "ar-EG": "منطقة واحدة",
+                    "zh-CN": "一个区域",
+                    "zh-TW": "一個區域"
                   },
                   "batch": {
-                    "en-US": "One batch"
+                    "en-US": "One batch",
+                    "de-DE": "Eine Charge",
+                    "fr-FR": "Un lot",
+                    "da-DK": "En batch",
+                    "cs-CZ": "Jedna šarže",
+                    "ar-EG": "تشغيلة واحدة",
+                    "zh-CN": "一个批次",
+                    "zh-TW": "一個批次"
                   }
                 }
               }
@@ -12887,7 +13734,14 @@
               }
             },
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -12904,7 +13758,14 @@
               }
             },
             "label": {
-              "en-US": "Area"
+              "en-US": "Area",
+              "de-DE": "Bereich",
+              "fr-FR": "Zone",
+              "da-DK": "Område",
+              "cs-CZ": "Oblast",
+              "ar-EG": "المنطقة",
+              "zh-CN": "区域",
+              "zh-TW": "區域"
             }
           },
           {
@@ -12921,7 +13782,14 @@
               }
             },
             "label": {
-              "en-US": "Batch"
+              "en-US": "Batch",
+              "de-DE": "Charge",
+              "fr-FR": "Lot",
+              "da-DK": "Batch",
+              "cs-CZ": "Šarže",
+              "ar-EG": "التشغيلة",
+              "zh-CN": "批次",
+              "zh-TW": "批次"
             }
           },
           {
@@ -13170,7 +14038,14 @@
               }
             },
             "label": {
-              "en-US": "Found beside"
+              "en-US": "Found beside",
+              "de-DE": "Daneben gefunden",
+              "fr-FR": "Trouvés en plus",
+              "da-DK": "Fundet ved siden af",
+              "cs-CZ": "Nalezeno navíc",
+              "ar-EG": "وُجدت خارج القائمة",
+              "zh-CN": "额外发现",
+              "zh-TW": "額外發現"
             }
           },
           {
@@ -13189,7 +14064,14 @@
               }
             },
             "label": {
-              "en-US": "Found, not posted"
+              "en-US": "Found, not posted",
+              "de-DE": "Gefunden, nicht gebucht",
+              "fr-FR": "Trouvés, non validés",
+              "da-DK": "Fundet, ikke bogført",
+              "cs-CZ": "Nalezeno, nezaúčtováno",
+              "ar-EG": "وُجدت ولم تُرحَّل",
+              "zh-CN": "已发现，未过账",
+              "zh-TW": "已發現，未過帳"
             }
           },
           {
@@ -13208,7 +14090,14 @@
               }
             },
             "label": {
-              "en-US": "Found, posted"
+              "en-US": "Found, posted",
+              "de-DE": "Gefunden, gebucht",
+              "fr-FR": "Trouvés, validés",
+              "da-DK": "Fundet, bogført",
+              "cs-CZ": "Nalezeno, zaúčtováno",
+              "ar-EG": "وُجدت ورُحِّلت",
+              "zh-CN": "已发现，已过账",
+              "zh-TW": "已發現，已過帳"
             }
           },
           {
@@ -13245,7 +14134,14 @@
               }
             },
             "label": {
-              "en-US": "Something counted"
+              "en-US": "Something counted",
+              "de-DE": "Etwas gezählt",
+              "fr-FR": "Quelque chose de compté",
+              "da-DK": "Noget er optalt",
+              "cs-CZ": "Něco spočítáno",
+              "ar-EG": "جُرد شيء ما",
+              "zh-CN": "有盘点内容",
+              "zh-TW": "有盤點內容"
             }
           },
           {
@@ -13721,7 +14617,14 @@
               }
             },
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -13737,7 +14640,14 @@
               }
             },
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -13752,7 +14662,14 @@
               }
             },
             "label": {
-              "en-US": "Walking order"
+              "en-US": "Walking order",
+              "de-DE": "Laufreihenfolge",
+              "fr-FR": "Ordre de passage",
+              "da-DK": "Gårækkefølge",
+              "cs-CZ": "Pořadí při obchůzce",
+              "ar-EG": "ترتيب المرور",
+              "zh-CN": "行走顺序",
+              "zh-TW": "行走順序"
             }
           },
           {
@@ -14121,10 +15038,24 @@
       {
         "ref": "finds",
         "label": {
-          "en-US": "Found while counting"
+          "en-US": "Found while counting",
+          "de-DE": "Beim Zählen gefunden",
+          "fr-FR": "Trouvé pendant l’inventaire",
+          "da-DK": "Fundet under optælling",
+          "cs-CZ": "Nalezeno při inventuře",
+          "ar-EG": "وُجدت أثناء الجرد",
+          "zh-CN": "盘点时发现",
+          "zh-TW": "盤點時發現"
         },
         "labelPlural": {
-          "en-US": "Found while counting"
+          "en-US": "Found while counting",
+          "de-DE": "Beim Zählen gefunden",
+          "fr-FR": "Trouvé pendant l’inventaire",
+          "da-DK": "Fundet under optælling",
+          "cs-CZ": "Nalezeno při inventuře",
+          "ar-EG": "وُجدت أثناء الجرد",
+          "zh-CN": "盘点时发现",
+          "zh-TW": "盤點時發現"
         },
         "states": {
           "column": "status",
@@ -14222,7 +15153,14 @@
             "references": "counts",
             "index": true,
             "label": {
-              "en-US": "Count"
+              "en-US": "Count",
+              "de-DE": "Zählung",
+              "fr-FR": "Inventaire",
+              "da-DK": "Optælling",
+              "cs-CZ": "Inventura",
+              "ar-EG": "جرد",
+              "zh-CN": "盘点",
+              "zh-TW": "盤點"
             }
           },
           {
@@ -14238,7 +15176,14 @@
               }
             },
             "label": {
-              "en-US": "Place"
+              "en-US": "Place",
+              "de-DE": "Lagerort",
+              "fr-FR": "Emplacement",
+              "da-DK": "Sted",
+              "cs-CZ": "Místo",
+              "ar-EG": "الموقع",
+              "zh-CN": "地点",
+              "zh-TW": "地點"
             }
           },
           {
@@ -14246,7 +15191,14 @@
             "type": "fk",
             "references": "items",
             "label": {
-              "en-US": "Item"
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
             }
           },
           {
@@ -14262,7 +15214,14 @@
               }
             },
             "label": {
-              "en-US": "Item"
+              "en-US": "Item",
+              "de-DE": "Artikel",
+              "fr-FR": "Article",
+              "da-DK": "Vare",
+              "cs-CZ": "Položka",
+              "ar-EG": "الصنف",
+              "zh-CN": "物品",
+              "zh-TW": "品項"
             }
           },
           {
@@ -14278,7 +15237,14 @@
               }
             },
             "label": {
-              "en-US": "Unit"
+              "en-US": "Unit",
+              "de-DE": "Einheit",
+              "fr-FR": "Unité",
+              "da-DK": "Enhed",
+              "cs-CZ": "Jednotka",
+              "ar-EG": "الوحدة",
+              "zh-CN": "单位",
+              "zh-TW": "單位"
             }
           },
           {
@@ -14290,7 +15256,14 @@
               "normalize": "code"
             },
             "label": {
-              "en-US": "Batch"
+              "en-US": "Batch",
+              "de-DE": "Charge",
+              "fr-FR": "Lot",
+              "da-DK": "Batch",
+              "cs-CZ": "Šarže",
+              "ar-EG": "التشغيلة",
+              "zh-CN": "批次",
+              "zh-TW": "批次"
             }
           },
           {
@@ -14298,7 +15271,14 @@
             "type": "date",
             "nullable": true,
             "label": {
-              "en-US": "Expires on"
+              "en-US": "Expires on",
+              "de-DE": "Läuft ab am",
+              "fr-FR": "Expire le",
+              "da-DK": "Udløbsdato",
+              "cs-CZ": "Datum expirace",
+              "ar-EG": "تنتهي في",
+              "zh-CN": "到期日期",
+              "zh-TW": "到期日"
             }
           },
           {
@@ -14307,7 +15287,14 @@
             "references": "spots",
             "nullable": true,
             "label": {
-              "en-US": "Shelf"
+              "en-US": "Shelf",
+              "de-DE": "Regalplatz",
+              "fr-FR": "Étagère",
+              "da-DK": "Hylde",
+              "cs-CZ": "Regál",
+              "ar-EG": "الرف",
+              "zh-CN": "货架",
+              "zh-TW": "貨架"
             }
           },
           {
@@ -14320,7 +15307,14 @@
               }
             },
             "label": {
-              "en-US": "Counted"
+              "en-US": "Counted",
+              "de-DE": "Gezählt",
+              "fr-FR": "Compté",
+              "da-DK": "Optalt",
+              "cs-CZ": "Spočítáno",
+              "ar-EG": "المجرود",
+              "zh-CN": "实盘数",
+              "zh-TW": "已盤點"
             }
           },
           {
@@ -14329,7 +15323,14 @@
             "references": "reasons",
             "nullable": true,
             "label": {
-              "en-US": "Reason"
+              "en-US": "Reason",
+              "de-DE": "Grund",
+              "fr-FR": "Motif",
+              "da-DK": "Årsag",
+              "cs-CZ": "Důvod",
+              "ar-EG": "السبب",
+              "zh-CN": "原因",
+              "zh-TW": "原因"
             }
           },
           {
@@ -14342,19 +15343,47 @@
             ],
             "default": "open",
             "label": {
-              "en-US": "Status"
+              "en-US": "Status",
+              "de-DE": "Status",
+              "fr-FR": "Statut",
+              "da-DK": "Status",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
             },
             "rules": {
               "enumLabels": {
                 "labels": {
                   "open": {
-                    "en-US": "Open"
+                    "en-US": "Open",
+                    "de-DE": "Offen",
+                    "fr-FR": "Ouvert",
+                    "da-DK": "Åben",
+                    "cs-CZ": "Otevřeno",
+                    "ar-EG": "مفتوح",
+                    "zh-CN": "进行中",
+                    "zh-TW": "進行中"
                   },
                   "posted": {
-                    "en-US": "Posted"
+                    "en-US": "Posted",
+                    "de-DE": "Gebucht",
+                    "fr-FR": "Validée",
+                    "da-DK": "Bogført",
+                    "cs-CZ": "Zaúčtována",
+                    "ar-EG": "مرحَّل",
+                    "zh-CN": "已过账",
+                    "zh-TW": "已過帳"
                   },
                   "reversed": {
-                    "en-US": "Undone"
+                    "en-US": "Undone",
+                    "de-DE": "Rückgängig gemacht",
+                    "fr-FR": "Annulée",
+                    "da-DK": "Fortrudt",
+                    "cs-CZ": "Vrácena zpět",
+                    "ar-EG": "تم التراجع عنه",
+                    "zh-CN": "已撤销",
+                    "zh-TW": "已復原"
                   }
                 }
               }
@@ -14372,7 +15401,14 @@
               }
             },
             "label": {
-              "en-US": "By"
+              "en-US": "By",
+              "de-DE": "Von",
+              "fr-FR": "Par",
+              "da-DK": "Af",
+              "cs-CZ": "Provedl",
+              "ar-EG": "بواسطة",
+              "zh-CN": "操作人",
+              "zh-TW": "操作者"
             }
           },
           {
@@ -14386,7 +15422,14 @@
               }
             },
             "label": {
-              "en-US": "When"
+              "en-US": "When",
+              "de-DE": "Wann",
+              "fr-FR": "Quand",
+              "da-DK": "Hvornår",
+              "cs-CZ": "Kdy",
+              "ar-EG": "متى",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
             }
           }
         ]
@@ -17810,14 +18853,28 @@
                   "column": "asks_number",
                   "control": "select",
                   "help": {
-                    "en-US": "For things with a number of their own, one a piece, like a device."
+                    "en-US": "For things with a number of their own, one a piece, like a device.",
+                    "de-DE": "Für Dinge mit einer eigenen Nummer je Stück, zum Beispiel Geräte.",
+                    "fr-FR": "Pour les objets qui ont chacun leur propre numéro, comme un appareil.",
+                    "da-DK": "Til ting med hver sit eget nummer, for eksempel et apparat.",
+                    "cs-CZ": "Věci, kde má každý kus vlastní číslo, třeba přístroje.",
+                    "ar-EG": "للأشياء التي لكل قطعة منها رقم خاص، مثل الأجهزة.",
+                    "zh-CN": "用于每件都有自己编号的物品，例如设备。",
+                    "zh-TW": "用於每件都有自己編號的物品，例如裝置。"
                   }
                 },
                 {
                   "column": "source",
                   "control": "segmented",
                   "help": {
-                    "en-US": "Made here: when it runs low you are told to make it, and no order goes to a supplier. Somebody else’s: it lies here, counts for nothing in the value of your stock and is never sold, made or ordered."
+                    "en-US": "Made here: when it runs low you are told to make it, and no order goes to a supplier. Somebody else’s: it lies here, counts for nothing in the value of your stock and is never sold, made or ordered.",
+                    "de-DE": "Hier hergestellt: Wird es knapp, werden Sie ans Herstellen erinnert, und es geht keine Bestellung an einen Lieferanten. Gehört jemand anderem: Es liegt hier, zählt nicht zum Wert Ihres Bestands und wird nie verkauft, hergestellt oder bestellt.",
+                    "fr-FR": "Fabriqué ici : quand il en reste peu, on vous dit d’en fabriquer, et aucune commande ne part chez un fournisseur. À quelqu’un d’autre : l’article est entreposé ici, ne compte pas dans la valeur de votre stock et n’est jamais vendu, fabriqué ni commandé.",
+                    "da-DK": "Laves her: når der er ved at være udsolgt, får du besked om at lave flere, og der sendes ingen bestilling til en leverandør. Tilhører en anden: varen ligger her, tæller ikke med i værdien af dit lager og bliver aldrig solgt, lavet eller bestilt.",
+                    "cs-CZ": "Vyrábí se tady: když dochází, dostanete upozornění, že je třeba vyrobit další, a dodavateli se nic neobjednává. Patří někomu jinému: leží tady, nepočítá se do hodnoty vašich zásob a nikdy se neprodává, nevyrábí ani neobjednává.",
+                    "ar-EG": "يُصنع هنا: عندما يقلّ يُطلب منك صنعه، ولا يُرسل طلب إلى مورّد. يخص جهة أخرى: يوجد هنا، ولا يُحسب ضمن قيمة مخزونك، ولا يُباع ولا يُصنع ولا يُطلب أبدًا.",
+                    "zh-CN": "在此制作：库存不足时会提醒您制作，不会向供应商下单。属于他人：存放在此，不计入您的库存价值，也不会被出售、制作或订购。",
+                    "zh-TW": "在此製作：庫存不足時會提醒您製作，不會向供應商下單。屬於他人：存放在此，不計入您的庫存價值，也不會被出售、製作或訂購。"
                   }
                 },
                 {
@@ -17830,7 +18887,14 @@
                     ]
                   },
                   "help": {
-                    "en-US": "A business. Never the name of a private person."
+                    "en-US": "A business. Never the name of a private person.",
+                    "de-DE": "Ein Unternehmen. Niemals der Name einer Privatperson.",
+                    "fr-FR": "Une entreprise. Jamais le nom d’un particulier.",
+                    "da-DK": "En virksomhed. Aldrig navnet på en privatperson.",
+                    "cs-CZ": "Firma. Nikdy jméno soukromé osoby.",
+                    "ar-EG": "شركة أو منشأة. لا تكتب أبدًا اسم شخص عادي.",
+                    "zh-CN": "填写企业名称，切勿填写个人姓名。",
+                    "zh-TW": "填寫企業名稱，切勿填寫個人姓名。"
                   }
                 },
                 {
@@ -18685,7 +19749,14 @@
         "fallback": "Numbered pieces"
       },
       "titles": {
-        "en-US": "Numbered pieces"
+        "en-US": "Numbered pieces",
+        "de-DE": "Nummerierte Stücke",
+        "fr-FR": "Pièces numérotées",
+        "da-DK": "Nummererede stk.",
+        "cs-CZ": "Očíslované kusy",
+        "ar-EG": "القطع المرقّمة",
+        "zh-CN": "编号单件",
+        "zh-TW": "編號單件"
       },
       "nav": {
         "group": "stock",
@@ -18725,7 +19796,14 @@
         "fallback": "Owners of goods"
       },
       "titles": {
-        "en-US": "Owners of goods"
+        "en-US": "Owners of goods",
+        "de-DE": "Eigentümer der Ware",
+        "fr-FR": "Propriétaires d’articles",
+        "da-DK": "Ejere af varer",
+        "cs-CZ": "Majitelé zboží",
+        "ar-EG": "مالكو البضائع",
+        "zh-CN": "货主",
+        "zh-TW": "貨主"
       },
       "nav": {
         "group": "stock",
@@ -18883,7 +19961,14 @@
                 {
                   "column": "shelves",
                   "help": {
-                    "en-US": "For a store room with numbered shelves. The pages Receive, Counts and Batches then show the button “Shelves”."
+                    "en-US": "For a store room with numbered shelves. The pages Receive, Counts and Batches then show the button “Shelves”.",
+                    "de-DE": "Für ein Lager mit nummerierten Regalplätzen. Die Seiten Ware annehmen, Zählungen und Chargen zeigen dann die Schaltfläche „Regalplätze“.",
+                    "fr-FR": "Pour une réserve aux étagères numérotées. Les pages Recevoir du stock, Inventaires et Lots affichent alors le bouton « Étagères ».",
+                    "da-DK": "Til et lagerrum med nummererede hylder. Siderne Modtag varer, Optællinger og Batches viser så knappen “Hylder”.",
+                    "cs-CZ": "Když má sklad očíslované regály. Na stránkách Příjem zásob, Inventury a Šarže se pak zobrazí tlačítko „Regály“.",
+                    "ar-EG": "لمخزن أرففه مرقّمة. تعرض صفحات استلام المخزون والجرد والتشغيلات عندها زر «الأرفف».",
+                    "zh-CN": "适用于货架有编号的仓库。启用后，“收货入库”“盘点”和“批次”页面会显示“货架”按钮。",
+                    "zh-TW": "適用於貨架有編號的倉庫。啟用後，「庫存收貨」、「盤點」和「批次」頁面會顯示「貨架」按鈕。"
                   }
                 },
                 {
@@ -22900,7 +23985,14 @@
           "fallback": "Shelves"
         },
         "titles": {
-          "en-US": "Shelves"
+          "en-US": "Shelves",
+          "de-DE": "Regalplätze",
+          "fr-FR": "Étagères",
+          "da-DK": "Hylder",
+          "cs-CZ": "Regály",
+          "ar-EG": "الأرفف",
+          "zh-CN": "货架",
+          "zh-TW": "貨架"
         },
         "icon": "warehouse",
         "client": "dist/pages/shelves.js",
@@ -22913,7 +24005,14 @@
           "fallback": "Put away and move"
         },
         "titles": {
-          "en-US": "Put away and move"
+          "en-US": "Put away and move",
+          "de-DE": "Einlagern und umlagern",
+          "fr-FR": "Ranger et déplacer",
+          "da-DK": "Sæt på plads og flyt",
+          "cs-CZ": "Uložit a přesunout",
+          "ar-EG": "التخزين والنقل",
+          "zh-CN": "上架与移动",
+          "zh-TW": "上架與移動"
         },
         "icon": "arrow-left-right",
         "client": "dist/pages/put-away.js"
@@ -22925,7 +24024,14 @@
           "fallback": "Find a number"
         },
         "titles": {
-          "en-US": "Find a number"
+          "en-US": "Find a number",
+          "de-DE": "Nummer suchen",
+          "fr-FR": "Trouver un numéro",
+          "da-DK": "Find et nummer",
+          "cs-CZ": "Najít číslo",
+          "ar-EG": "البحث عن رقم",
+          "zh-CN": "查找编号",
+          "zh-TW": "尋找編號"
         },
         "icon": "hash",
         "client": "dist/pages/numbers.js",

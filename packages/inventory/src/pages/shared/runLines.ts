@@ -19,6 +19,8 @@ export const CALL_MAX = 500;
 
 export interface Refused {
   id: string;
+  /** The table the line is in, where it is not the sheet's own lines. */
+  table?: string;
   error: DataError;
 }
 

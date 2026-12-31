@@ -7,6 +7,9 @@
  * a figure that is then shown as fact.
  */
 import type { DataRow, DataValue } from '../shared/host.ts';
+import { times } from '../shared/sums.ts';
+import type { SpotRef } from '../shared/spots.tsx';
+import type { NumberOn } from './NumbersField.tsx';
 
 export type LineStatus = 'draft' | 'posted' | 'reversed' | 'sent_back';
 
@@ -44,6 +47,13 @@ export interface Line {
   unitCost: string;
   batch: string;
   expires: string;
+  /** The shelf it is put on, in a place kept by shelves; null: not put away yet. */
+  spot: SpotRef | null;
+  /** Each piece brings its number. */
+  asks: boolean;
+  numbers: NumberOn[];
+  /** Goods of somebody else: their name, or empty where none is known. Null: our own. */
+  owner: string | null;
   status: LineStatus;
   /** What was ordered, for a line of a purchase order. */
   ordered: Ordered | null;
@@ -75,6 +85,9 @@ export function plusOne(typed: string): string {
   return `${String(BigInt(match[1] === '' ? '0' : (match[1] as string)) + 1n)}${match[2] ?? ''}`;
 }
 
+/** What the item says of a line: whether its pieces are numbered, and whose they are. */
+const ofItem = (item: DataRow | undefined): Pick<Line, 'asks' | 'owner'> => ({ asks: text(item?.['asks_number']) === 'in_out', owner: text(item?.['source']) === 'theirs' ? text(item?.['owner_name']) : null });
+
 let made = 0;
 const nextKey = (): string => `new-${String((made += 1))}`;
 
@@ -99,6 +112,9 @@ export function lineForItem(item: DataRow): Line {
     unitCost: '',
     batch: '',
     expires: '',
+    spot: null,
+    ...ofItem(item),
+    numbers: [],
     status: 'draft',
     ordered: null,
     saved: null,
@@ -126,6 +142,9 @@ export function lineForOrderLine(poLine: DataRow, item: DataRow | undefined): Li
     unitCost: '',
     batch: '',
     expires: '',
+    spot: null,
+    ...ofItem(item),
+    numbers: [],
     status: 'draft',
     ordered: orderedOf(poLine),
     saved: null,
@@ -146,8 +165,15 @@ export function orderedOf(poLine: DataRow): Ordered {
   };
 }
 
+/** What a line's own row does not hold: the codes of shelves by their keys, and the numbers by the line's. */
+export interface More {
+  spots: ReadonlyMap<string, string>;
+  numbers: ReadonlyMap<string, readonly NumberOn[]>;
+}
+export const NO_MORE: More = { spots: new Map(), numbers: new Map() };
+
 /** A saved line as the screen holds it. */
-export function lineForSaved(row: DataRow, item: DataRow | undefined, poLine: DataRow | undefined): Line {
+export function lineForSaved(row: DataRow, item: DataRow | undefined, poLine: DataRow | undefined, more: More = NO_MORE): Line {
   const packs = plain(row['packs']);
   const inPacks = packs !== '';
   return {
@@ -167,6 +193,9 @@ export function lineForSaved(row: DataRow, item: DataRow | undefined, poLine: Da
     unitCost: plain(row['unit_cost']),
     batch: text(row['batch_code']),
     expires: text(row['expires_on']).slice(0, 10),
+    spot: text(row['spot_id']) === '' ? null : { id: text(row['spot_id']), code: more.spots.get(text(row['spot_id'])) ?? '' },
+    ...ofItem(item),
+    numbers: [...(more.numbers.get(text(row['id'])) ?? [])],
     status: (text(row['status']) || 'draft') as LineStatus,
     ordered: poLine === undefined ? null : orderedOf(poLine),
     saved: row,
@@ -178,9 +207,9 @@ export function lineForSaved(row: DataRow, item: DataRow | undefined, poLine: Da
  * The lines of a receipt against an order: what is saved, then every line of
  * the order still to come that the receipt does not hold yet.
  */
-export function mergeLines(saved: readonly DataRow[], poLines: readonly DataRow[], items: ReadonlyMap<string, DataRow>): Line[] {
+export function mergeLines(saved: readonly DataRow[], poLines: readonly DataRow[], items: ReadonlyMap<string, DataRow>, more: More = NO_MORE): Line[] {
   const byPoLine = new Map(poLines.map((line) => [text(line['id']), line]));
-  const out = saved.map((row) => lineForSaved(row, items.get(text(row['item_id'])), row['po_line_id'] === null || row['po_line_id'] === undefined ? undefined : byPoLine.get(text(row['po_line_id']))));
+  const out = saved.map((row) => lineForSaved(row, items.get(text(row['item_id'])), row['po_line_id'] === null || row['po_line_id'] === undefined ? undefined : byPoLine.get(text(row['po_line_id'])), more));
   const held = new Set(out.map((line) => line.poLineId).filter((id): id is string => id !== null));
   for (const poLine of poLines) {
     if (held.has(text(poLine['id'])) || !positive(plain(poLine['open_qty']))) continue;
@@ -202,13 +231,22 @@ export function lineValues(line: Line, costs: boolean): Record<string, DataValue
     item_id: line.itemId,
     ...(line.poLineId === null ? {} : { po_line_id: line.poLineId }),
     ...(line.inPacks ? { packs: line.qty, pack_size: line.packSize, qty_typed: null } : { packs: null, qty_typed: line.qty }),
-    ...(costs ? { unit_cost: line.unitCost === '' ? null : line.unitCost } : {}),
+    ...(costs ? { unit_cost: line.unitCost === '' || line.owner !== null ? null : line.unitCost } : {}),
     batch_code: line.batch.trim() === '' ? null : line.batch.trim(),
     expires_on: line.expires === '' ? null : line.expires,
+    // Said only where it says something: a place without shelves hears nothing of them.
+    ...(line.spot === null && text(line.saved?.['spot_id']) === '' ? {} : { spot_id: line.spot?.id ?? null }),
   };
 }
 
-export type Problems = Readonly<Record<string, Partial<Record<'qty' | 'batch_code' | 'expires_on', 'missing'>>>>;
+type Field = 'qty' | 'batch_code' | 'expires_on' | 'numbers';
+export type Problems = Readonly<Record<string, Partial<Record<Field, 'missing'>>>>;
+
+/** How many pieces a line brings, where it is a whole number that is known; the numbers of a line are counted against it. */
+export function piecesOf(line: Line): number | null {
+  const units = line.inPacks ? times(line.qty, line.packSize) : line.qty.trim();
+  return units !== null && /^\d+$/.test(units) ? Number(units) : null;
+}
 
 /**
  * What is plainly missing before a post: a help for the person typing, never
@@ -216,13 +254,14 @@ export type Problems = Readonly<Record<string, Partial<Record<'qty' | 'batch_cod
  * same field.
  */
 export function problemsOf(lines: readonly Line[]): Problems {
-  const out: Record<string, Partial<Record<'qty' | 'batch_code' | 'expires_on', 'missing'>>> = {};
+  const out: Record<string, Partial<Record<Field, 'missing'>>> = {};
   for (const line of lines) {
     if (line.status !== 'draft' || !typedOn(line)) continue;
-    const found: Partial<Record<'qty' | 'batch_code' | 'expires_on', 'missing'>> = {};
+    const found: Partial<Record<Field, 'missing'>> = {};
     if (!positive(line.qty)) found.qty = 'missing';
     if (line.tracks && line.batch.trim() === '') found.batch_code = 'missing';
     if (line.tracks && line.expires === '') found.expires_on = 'missing';
+    if (line.asks && piecesOf(line) !== line.numbers.length) found.numbers = 'missing';
     if (Object.keys(found).length > 0) out[line.key] = found;
   }
   return out;

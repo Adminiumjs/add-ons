@@ -2,15 +2,16 @@
  * WHICH LEVELS A COUNT STARTS WITH.
  *
  * A count's lines are the levels of one place that its scope names:
- * everything there, one category, the items not counted for a while, or the
- * items marked to check. The screen reads them, in item-name order, and hands
+ * everything there, one category, the items not counted for a while, the items
+ * marked to check, or, in a place kept by shelves, one shelf, one area or one
+ * batch. The screen reads them, in item-name order, and hands
  * their keys to one save that makes the count with its lines; Adminium
  * decides every other column of a line. A sheet of more than a thousand lines
  * is started as several counts.
  */
 import { listAll, type DataFilter, type DataRow, type Reads } from '../shared/host.ts';
 
-export type Scope = 'all' | 'category' | 'stale' | 'to_check';
+export type Scope = 'all' | 'category' | 'stale' | 'to_check' | 'shelf' | 'area' | 'batch';
 /** The most lines one count is made with. */
 export const COUNT_MAX = 1000;
 
@@ -30,12 +31,30 @@ async function levelsOfPoints(read: Reads, points: readonly DataRow[]): Promise<
   return out;
 }
 
+/** What lies on these shelves, and on the pallets and boxes that stand on them. */
+async function levelsOnSpots(read: Reads, place: DataFilter, spots: readonly string[]): Promise<DataRow[]> {
+  const out = new Map<string, DataRow>();
+  for (let start = 0; start < spots.length; start += 100) {
+    const some = spots.slice(start, start + 100);
+    // The shelf itself, then what is known to lie in it: a pallet carries its shelf with it.
+    for (const column of ['spot_id', 'lies_in_id']) {
+      for (const level of await listAll(read, 'levels', { filter: [place, { column, op: 'in', value: some }], columns: LEVEL })) out.set(text(level['id']), level);
+    }
+  }
+  return [...out.values()].filter((level) => /[1-9]/.test(text(level['qty'])));
+}
+
 export interface ScopeAsk {
   placeId: string;
   scope: Scope;
   categoryId?: string;
   /** For `stale`: the moment before which a stock point counts as not counted lately (ISO). */
   before?: string;
+  /** For `shelf`: its key. What stands on it on a pallet is counted with it. */
+  spotId?: string;
+  /** For `area`: the hall or aisle, as its shelves name it. */
+  area?: string;
+  batchId?: string;
 }
 
 /** The keys of the levels a count of this scope starts with, by item name. */
@@ -44,6 +63,10 @@ export async function levelsInScope(read: Reads, ask: ScopeAsk, onProgress?: (co
   let levels: DataRow[];
   if (ask.scope === 'all') {
     levels = await listAll(read, 'levels', { filter: [place], columns: LEVEL });
+  } else if (ask.scope === 'batch') {
+    levels = await listAll(read, 'levels', { filter: [place, { column: 'batch_id', op: 'eq', value: ask.batchId ?? '' }], columns: LEVEL });
+  } else if (ask.scope === 'shelf' || ask.scope === 'area') {
+    levels = await levelsOnSpots(read, place, ask.scope === 'shelf' ? [ask.spotId ?? ''] : (await listAll(read, 'spots', { filter: [place, { column: 'area', op: 'eq', value: ask.area ?? '' }], columns: ['id'] })).map((spot) => text(spot['id'])));
   } else {
     const points: DataRow[] = [];
     const take = async (more: readonly DataFilter[]): Promise<void> => {

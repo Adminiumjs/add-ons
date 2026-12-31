@@ -42,6 +42,7 @@ import { LinesTable, type LineColumn } from '../shared/LinesTable.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { RECEIPT_POST, runSheet } from '../shared/runSheet.ts';
+import { inPlace } from '../shared/spots.tsx';
 import { TotalsBar } from '../shared/TotalsBar.tsx';
 import { PART_MAX, ROWS_MAX, SAMPLE, parse, parts, problemsOf, type FileProblem, type FileRow } from './csv.ts';
 
@@ -52,6 +53,7 @@ const text = (value: unknown): string => (value === null || value === undefined 
 
 interface Matched extends FileRow {
   item: DataRow | null;
+  spotId?: string;
   problems: FileProblem[];
 }
 
@@ -84,7 +86,24 @@ const lineValues = (row: Matched): Record<string, DataValue> => ({
   ...(row.unit_cost === '' ? {} : { unit_cost: row.unit_cost }),
   ...(row.batch === '' ? {} : { batch_code: row.batch }),
   ...(row.expires === '' ? {} : { expires_on: row.expires }),
+  ...(row.spotId === undefined ? {} : { spot_id: row.spotId }),
 });
+
+/** Each row's shelf in one place, by its code as written or in capitals. A code no shelf there has is a problem of its row. */
+export async function placeRows(read: Reads, rows: readonly Matched[], placeId: string): Promise<Matched[]> {
+  const codes = [...new Set(rows.flatMap((row) => (row.shelf === '' ? [] : [row.shelf, row.shelf.toUpperCase()])))];
+  const found = new Map<string, string>();
+  for (let start = 0; start < codes.length && placeId !== ''; start += 100) {
+    const { rows: spots } = await read.list('spots', { filter: [...inPlace(placeId), { column: 'code', op: 'in', value: codes.slice(start, start + 100) }], pageSize: 199, columns: ['id', 'code'] });
+    for (const spot of spots) found.set(text(spot['code']), text(spot['id']));
+  }
+  return rows.map(({ spotId: _before, ...row }) => {
+    const problems = row.problems.filter((problem) => problem !== 'shelf');
+    if (row.shelf === '') return { ...row, problems };
+    const spotId = found.get(row.shelf) ?? found.get(row.shelf.toUpperCase());
+    return spotId === undefined ? { ...row, problems: [...problems, 'shelf' as const] } : { ...row, problems, spotId };
+  });
+}
 
 interface Part {
   id: string;
@@ -136,6 +155,7 @@ export function Opening({ t, receiptId }: { t: AddOnTranslate; receiptId: string
 
   const unmatched = useMemo(() => (rows ?? []).filter((row) => row.item === null), [rows]);
   const ready = useMemo(() => (rows ?? []).filter((row) => row.item !== null), [rows]);
+  const numbered = useMemo(() => [...new Set(ready.filter((row) => text(row.item?.['asks_number']) === 'in_out').map((row) => text(row.item?.['name'])))], [ready]);
   const wrong = ready.filter((row) => row.problems.length > 0);
   const working = busy !== null || reading !== null;
 
@@ -158,12 +178,23 @@ export function Opening({ t, receiptId }: { t: AddOnTranslate; receiptId: string
     }
     setReading(0);
     try {
-      setRows(await matchRows(read, parsed.rows, (done) => setReading(done)));
+      setRows(await placeRows(read, await matchRows(read, parsed.rows, (done) => setReading(done)), placeId));
     } catch (caught) {
       setFileSaid(refusal(t, asDataError(caught)).message);
     } finally {
       setReading(null);
     }
+  };
+
+  /** Another place has other shelves: the codes of the file are looked up again. */
+  const place = (next: string): void => {
+    setPlaceId(next);
+    if (rows === null || !rows.some((row) => row.shelf !== '')) return;
+    setReading(rows.length);
+    placeRows(read, rows, next)
+      .then(setRows)
+      .catch((caught: unknown) => setFileSaid(refusal(t, asDataError(caught)).message))
+      .finally(() => setReading(null));
   };
 
   const makeItems = async (): Promise<void> => {
@@ -275,6 +306,7 @@ export function Opening({ t, receiptId }: { t: AddOnTranslate; receiptId: string
     { key: 'cost', label: t('opening.col.cost', 'Unit cost'), cell: (row) => <Cell value={row.unit_cost === '' ? '—' : row.unit_cost} bad={row.problems.includes('unit_cost') ? t('opening.err.cost', 'Enter a cost like 1.10') : null} /> },
     { key: 'batch', label: t('opening.col.batch', 'Batch'), cell: (row) => <span dir="ltr">{row.batch === '' ? '—' : row.batch}</span> },
     { key: 'expires', label: t('opening.col.expires', 'Expires'), cell: (row) => <Cell value={row.expires === '' ? '—' : row.expires} bad={row.problems.includes('expires') ? t('opening.err.expires', 'Write the date as 2027-04-30') : null} /> },
+    ...(ready.some((row) => row.shelf !== '') ? [{ key: 'shelf', label: t('opening.col.shelf', 'Shelf'), cell: (row: Matched) => <Cell value={row.shelf === '' ? '—' : row.shelf} bad={row.problems.includes('shelf') ? t('opening.err.shelf', 'This place has no such shelf') : null} /> }] : []),
   ];
 
   if (!mayOpen) return <PageFrame t={t} title={t('opening.title', 'Opening stock')} refused />;
@@ -303,7 +335,7 @@ export function Opening({ t, receiptId }: { t: AddOnTranslate; receiptId: string
       {saved.length === 0 ? (
         <Card title={t('opening.file.title', 'The file')} description={t('opening.file.body', 'One row for each item, or for each batch of an item. Dates are written 2027-04-30; decimals take a point.')}>
           <Stack gap="md">
-            <Select label={t('opening.place', 'Place')} value={placeId} onChange={(event) => setPlaceId(event.target.value)} options={[{ value: '', label: t('opening.choose', 'Choose a place') }, ...places.rows.map((place) => ({ value: text(place['id']), label: text(place['name']) }))]} disabled={working} required />
+            <Select label={t('opening.place', 'Place')} value={placeId} onChange={(event) => place(event.target.value)} options={[{ value: '', label: t('opening.choose', 'Choose a place') }, ...places.rows.map((place) => ({ value: text(place['id']), label: text(place['name']) }))]} disabled={working} required />
             <FileInput label={t('opening.file.choose', 'Choose a CSV file')} type="file" accept=".csv,text/csv" disabled={working} onChange={(event) => void choose(event.target.files?.[0])} {...(fileSaid === null ? {} : { error: fileSaid })} />
             <Stack direction="row">
               <Button variant="link" onClick={download}>
@@ -336,6 +368,7 @@ export function Opening({ t, receiptId }: { t: AddOnTranslate; receiptId: string
       {saved.length === 0 ? (
         <Card title={t('opening.review', 'Review')} description={rows === null ? undefined : t('opening.reviewCount', '{count, plural, one {# line} other {# lines}} to load', { count: ready.length })}>
           <Stack gap="md">
+            {numbered.length === 0 ? null : <Alert tone="info" title={t('opening.numbers.title', 'Some of these items ask for the number of each piece')} body={t('opening.numbers.body', 'Save the draft, then open it and enter the numbers of: {items}', { items: numbered.slice(0, 8).join(', ') })} />}
             {many > 1 ? <Alert tone="info" title={t('opening.parts', '{count} lines: this is saved as {parts} receipts, in the order of the file.', { count: ready.length, parts: many })} /> : null}
             <LinesTable label={t('opening.review', 'Review')} columns={columns} lines={ready.slice((page - 1) * REVIEW_PAGE, page * REVIEW_PAGE)} lineKey={(row) => String(row.at)} lineLabel={(row) => text(row.item?.['name'])} empty={<EmptyState compact title={t('opening.empty', 'Choose a file to begin')} />} />
             {pages > 1 ? <Pagination page={page} pageCount={pages} onPageChange={setPage} label={t('opening.pages', 'Pages of lines')} previousLabel={t('shared.previous', 'Previous')} nextLabel={t('shared.next', 'Next')} pageLabel={(n) => t('shared.pageN', 'Page {n}', { n })} /> : null}

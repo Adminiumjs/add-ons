@@ -47,8 +47,8 @@ export function kindWords(t: AddOnTranslate, kind: string): string {
 
 /** What an app is called here: its name where Adminium says it, else its key, shown as one; '-' is a table no app made. */
 export function appWords(t: AddOnTranslate, apps: Readonly<Record<string, string>>, key: string): string {
-  if (key === '-') return t('batch.paper.ownTable', 'A table of your own');
-  return apps[key] ?? t('batch.paper.appKey', 'The app “{key}”', { key });
+  if (key === '-') return t('paper.ownTable', 'A table of your own');
+  return apps[key] ?? t('paper.appKey', 'The app “{key}”', { key });
 }
 
 export interface MovementsProps {
@@ -114,8 +114,8 @@ export function Movements({ t, places, count, unnamed, apps, connectionId, when,
     const paper = paperOf(papers, row);
     const app = text(row['by_app']);
     // The row says which app it was, and that the number is there: never as if there were nothing behind it.
-    if (paper === undefined && text(row['source_row']) !== '') return t('batch.paper.unread', 'Paper can\u2019t be shown');
-    if (paper === undefined) return app === '' ? '\u2013' : t('batch.paper.kept', '{app}, number kept there', { app: appWords(t, apps, app) });
+    if (paper === undefined && text(row['source_row']) !== '') return t('paper.unread', 'Paper can\u2019t be shown');
+    if (paper === undefined) return app === '' ? '\u2013' : t('paper.kept', '{app}, number kept there', { app: appWords(t, apps, app) });
     return (
       <>
         {paper.to === undefined ? paper.words : <Link to={paper.to}>{paper.words}</Link>}

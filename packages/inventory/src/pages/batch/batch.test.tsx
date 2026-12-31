@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { wordsFor } from '../shared/messages.ts';
-import { BATCH, REFUSAL, SHARED } from '../strings/index.ts';
+import { BATCH, FLOOR, PAPER, REFUSAL, SHARED } from '../strings/index.ts';
 import { Refused, api, resetWorld, seed, world } from '../testing/host.tsx';
 import { Batch } from './Batch.tsx';
 import { Batches } from './Batches.tsx';
 
-const t = wordsFor(SHARED, REFUSAL, BATCH);
+const t = wordsFor(SHARED, REFUSAL, BATCH, PAPER, FLOOR);
 const AT = '2027-06-02T13:10:00.000Z';
 const asked: { path: string; body: unknown }[] = [];
 

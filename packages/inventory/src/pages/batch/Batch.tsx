@@ -151,8 +151,12 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
   const mayCount = access.canCreate('counts') && here.length > 0;
   const [Stop, Go, Aside] = [lucideByName('octagon-x'), lucideByName('lock-open'), lucideByName('archive')];
 
+  const onShelf = here.some((level) => text(level['spot_id']) !== '');
+  /** The place, and the shelf where it has one. */
+  const lies = (level: DataRow): string => (text(level['spot_id']) === '' ? text(level['place_name']) : `${text(level['place_name'])} \u00b7 ${text(level['spot_code'])}`);
   const placeColumns: TableColumn[] = [
     { key: 'place_name', label: t('batch.col.place', 'Place') },
+    ...(onShelf ? [{ key: 'spot_code', label: t('batch.col.shelf', 'Shelf'), render: (row: DataRow) => (text(row['spot_id']) === '' ? '\u2013' : text(row['spot_code'])) }] : []),
     { key: 'qty', label: t('batch.col.here', 'Here'), align: 'end', render: (row) => n(milli(row['qty'])) },
     { key: 'set_aside', label: t('batch.col.aside', 'Set aside'), align: 'end', render: (row) => (milli(row['set_aside']) === 0 ? '\u2013' : n(milli(row['set_aside']))) },
     { key: 'held_back', label: t('batch.col.state', 'State'), render: (row) => <StateTag t={t} state={stateAt(row)} /> },
@@ -164,7 +168,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
     { name: t('batch.about.by', 'Put in by'), value: text(first?.['by']) || '\u2013' },
   ];
 
-  const heading = noticeState === 'waiting' ? (partly ? t('batch.notice.waitingPlace', 'Waiting for a check: {n} in {place}, not for sale', { n: n(stoppedQty), place: stoppedAt.map((level) => text(level['place_name'])).join(', ') }) : t('batch.notice.waiting', 'Waiting for a check: {n} here, not for sale', { n: n(total) })) : partly ? t('batch.notice.stoppedPlace', 'Stopped: {n} in {place}, not for sale', { n: n(stoppedQty), place: stoppedAt.map((level) => text(level['place_name'])).join(', ') }) : t('batch.notice.stopped', 'Stopped: {n} here, not for sale', { n: n(total) });
+  const heading = noticeState === 'waiting' ? (partly ? t('batch.notice.waitingPlace', 'Waiting for a check: {n} in {place}, not for sale', { n: n(stoppedQty), place: [...new Set(stoppedAt.map((level) => text(level['place_name'])))].join(', ') }) : t('batch.notice.waiting', 'Waiting for a check: {n} here, not for sale', { n: n(total) })) : partly ? t('batch.notice.stoppedPlace', 'Stopped: {n} in {place}, not for sale', { n: n(stoppedQty), place: [...new Set(stoppedAt.map((level) => text(level['place_name'])))].join(', ') }) : t('batch.notice.stopped', 'Stopped: {n} here, not for sale', { n: n(total) });
   const notice =
     !wholly && !partly ? null : (
       <Alert
@@ -229,7 +233,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
         ))}
       </Card>
     );
-  const moves = access.canRead('movements') ? <Movements t={t} phone={phone} places={new Map(levels.map((level) => [text(level['id']), text(level['place_name'])]))} count={sums.count} unnamed={loaded.unnamed} apps={loaded.apps} connectionId={loaded.connectionId} when={when} /> : null;
+  const moves = access.canRead('movements') ? <Movements t={t} phone={phone} places={new Map(levels.map((level) => [text(level['id']), lies(level)]))} count={sums.count} unnamed={loaded.unnamed} apps={loaded.apps} connectionId={loaded.connectionId} when={when} /> : null;
 
   return (
     <PageFrame
@@ -276,7 +280,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
             {phone && here.length > 0 ? (
               here.map((level) => (
                 <div key={text(level['id'])} className="inb-item inb-apart">
-                  <span>{text(level['place_name'])}</span>
+                  <span>{lies(level)}</span>
                   <span className="inb-row">
                     <StateTag t={t} state={stateAt(level)} />
                     <b>{n(milli(level['qty']))}</b>
@@ -347,7 +351,7 @@ export function Batch({ t, batchId }: { t: AddOnTranslate; batchId: string }): R
             if (done) again();
           }}
           batch={{ id: batchId, code, item: name, itemId, unit: text(item?.['unit']), decimals: Number(item?.['decimals'] ?? 0) }}
-          places={here.map((level) => ({ value: text(level['place_id']), label: text(level['place_name']), qty: milli(level['qty']) }))}
+          places={here.map((level) => ({ value: text(level['id']), placeId: text(level['place_id']), spotId: text(level['spot_id']), label: lies(level), qty: milli(level['qty']) }))}
         />
       ) : null}
     </PageFrame>

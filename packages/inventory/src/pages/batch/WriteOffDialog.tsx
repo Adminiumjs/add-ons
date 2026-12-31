@@ -10,8 +10,8 @@ export interface WriteOffDialogProps {
   t: AddOnTranslate;
   onClose: (done: boolean) => void;
   batch: { id: string; code: string; item: string; itemId: string; unit: string; decimals: number };
-  /** Where it lies, and how much, in thousandths. */
-  places: readonly { value: string; label: string; qty: number }[];
+  /** Where it lies, shelf by shelf where a place has some, and how much, in thousandths. */
+  places: readonly { value: string; placeId: string; spotId: string; label: string; qty: number }[];
 }
 
 export function WriteOffDialog({ t, onClose, batch, places }: WriteOffDialogProps): ReactNode {
@@ -27,15 +27,16 @@ export function WriteOffDialog({ t, onClose, batch, places }: WriteOffDialogProp
   const [asked, setAsked] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const Icon = lucideByName('package-x');
-  const here = places.find((one) => one.value === place)?.qty ?? 0;
+  const at = places.find((one) => one.value === place);
+  const here = at?.qty ?? 0;
   const wrong = milli(qty) <= 0 ? t('batch.off.howMany', 'Enter how many') : milli(qty) > here ? t('batch.off.tooMany', 'Only {n} lie here', { n: amount(here, locale) }) : null;
   const save = async (): Promise<void> => {
     setAsked(true);
-    if (wrong !== null) return;
+    if (wrong !== null || at === undefined) return;
     setBusy(true);
     setSaid(null);
     try {
-      await uses.create({ item_id: batch.itemId, batch_id: batch.id, place_id: place, qty, kind: 'written_off', ...(reason === '' ? {} : { reason_id: reason }), ...(note.trim() === '' ? {} : { note: note.trim() }) });
+      await uses.create({ item_id: batch.itemId, batch_id: batch.id, place_id: at.placeId, ...(at.spotId === '' ? {} : { spot_id: at.spotId }), qty, kind: 'written_off', ...(reason === '' ? {} : { reason_id: reason }), ...(note.trim() === '' ? {} : { note: note.trim() }) });
       toasts.push({ variant: 'success', title: t('batch.off.done', '{n} of batch {code} written off', { n: amount(milli(qty), locale), code: batch.code }) });
       onClose(true);
     } catch (caught) {

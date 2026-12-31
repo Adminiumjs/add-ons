@@ -41,6 +41,7 @@ export function refusal(t: AddOnTranslate, error: DataError, subject: Subject = 
   switch (error.code) {
     case 'POSTING_REFUSED': {
       const left = text(details['left']);
+      const number = text(details['item']);
       switch (details['reason']) {
         case 'expired':
           return { message: t('refusal.expired', 'This batch has already expired'), field: 'expires_on' };
@@ -54,6 +55,12 @@ export function refusal(t: AddOnTranslate, error: DataError, subject: Subject = 
           return { message: t('refusal.notAllowed', 'This is not allowed here.') };
         case 'receipt-open':
           return { message: t('refusal.receiptOpen', '{rows, plural, one {# row is} other {# rows are}} holding stock: put them back first', { rows: Number(details['rows'] ?? 0) }) };
+        case 'number-known':
+          return { message: number === undefined ? t('refusal.numberKnown', 'This number is here already') : t('refusal.numberKnownIs', '{number} is here already', { number }) };
+        case 'number-unknown':
+          return { message: number === undefined ? t('refusal.numberUnknown', 'This number is not here: nobody booked it in, or it has left') : t('refusal.numberUnknownIs', '{number} is not here: nobody booked it in, or it has left', { number }) };
+        case 'not-ours':
+          return { message: t('refusal.notOurs', 'These goods belong to somebody else') };
         case 'blocked':
           return { message: t('refusal.blocked', 'This is blocked and cannot be used.') };
         case 'one-at-a-time':

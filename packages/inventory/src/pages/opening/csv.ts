@@ -7,7 +7,7 @@
  * language, so a file made in one office loads in another.
  */
 
-export const HEADER = ['sku', 'barcode', 'name', 'quantity', 'unit_cost', 'batch', 'expires'] as const;
+export const HEADER = ['sku', 'barcode', 'name', 'quantity', 'unit_cost', 'batch', 'expires', 'shelf'] as const;
 export type Head = (typeof HEADER)[number];
 /** The most rows one file may hold. */
 export const ROWS_MAX = 5000;
@@ -24,9 +24,11 @@ export interface FileRow {
   unit_cost: string;
   batch: string;
   expires: string;
+  /** The code of the shelf it lies on, in a place kept by shelves. */
+  shelf: string;
 }
 
-export type FileProblem = 'quantity' | 'unit_cost' | 'expires' | 'no-item';
+export type FileProblem = 'quantity' | 'unit_cost' | 'expires' | 'shelf' | 'no-item';
 
 /** The file's sample: the header row and nothing else, so nothing is exported. */
 export const SAMPLE = `${HEADER.join(',')}\n`;
@@ -81,7 +83,7 @@ export function parse(file: string): Parsed {
   const at = (name: Head): number => head.indexOf(name);
   const rows = body.map((line, index): FileRow => {
     const value = (name: Head): string => (at(name) === -1 ? '' : (line[at(name)] ?? '').trim());
-    return { at: index + 2, sku: value('sku'), barcode: value('barcode'), name: value('name'), quantity: value('quantity'), unit_cost: value('unit_cost'), batch: value('batch'), expires: value('expires') };
+    return { at: index + 2, sku: value('sku'), barcode: value('barcode'), name: value('name'), quantity: value('quantity'), unit_cost: value('unit_cost'), batch: value('batch'), expires: value('expires'), shelf: value('shelf') };
   });
   return { ok: true, rows };
 }

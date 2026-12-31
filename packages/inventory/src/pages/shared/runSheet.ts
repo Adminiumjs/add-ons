@@ -44,12 +44,16 @@ export interface SheetSteps {
   /** A line's state before and after. */
   lineFrom: string;
   lineTo: string;
+  /** A second table of lines that goes with the sheet, moved after its lines (what a count found beside them). */
+  beside?: string;
 }
 
 export interface SheetDeps {
   read: Reads;
   move: (key: string | number, to: string, values?: Readonly<Record<string, string | number | boolean | null>>) => Promise<Written>;
   updateEach: Writes['updateEach'];
+  /** The same for the second table, where the sheet has one. */
+  besideEach?: Writes['updateEach'];
   onProgress?: (done: number, all: number) => void;
   /** Lines to send first (a count's lines that differ). */
   first?: (line: DataRow) => boolean;
@@ -101,13 +105,22 @@ async function runOnce(deps: SheetDeps, steps: SheetSteps, sheet: DataRow, start
   if (status === steps.before) await deps.move(id, steps.during, startValues);
   else if (status !== steps.during) throw Object.assign(new Error(`The sheet is ${status}.`), { code: 'CLIENT_ERROR' });
   const waiting = await listAll(deps.read, steps.lines, { filter: [{ column: steps.via, op: 'eq', value: id }, { column: 'status', op: 'eq', value: steps.lineFrom }], sort: [{ column: 'id', direction: 'asc' }] });
-  const all = (so.all ??= waiting.length);
+  const beside = steps.beside === undefined || deps.besideEach === undefined ? [] : await listAll(deps.read, steps.beside, { filter: [{ column: steps.via, op: 'eq', value: id }, { column: 'status', op: 'eq', value: steps.lineFrom }], sort: [{ column: 'id', direction: 'asc' }], columns: ['id'] });
+  const all = (so.all ??= waiting.length + beside.length);
   const before = so.done;
   const ordered = deps.first === undefined ? waiting : [...waiting.filter(deps.first), ...waiting.filter((line) => !deps.first?.(line))];
   const outcome = await runLines(deps.updateEach, ordered.map((line) => String(line['id'])), steps.lineTo, steps.lineFrom, (moved) => deps.onProgress?.(before + moved, all));
   so.done += outcome.done;
   for (const [key, moved] of outcome.rows) so.rows.set(key, moved);
   if (outcome.refused.length > 0 || outcome.done < outcome.all) return { refused: outcome.refused, finished: false };
+  if (beside.length > 0 && deps.besideEach !== undefined) {
+    const middle = so.done;
+    const also = await runLines(deps.besideEach, beside.map((line) => String(line['id'])), steps.lineTo, steps.lineFrom, (moved) => deps.onProgress?.(middle + moved, all));
+    so.done += also.done;
+    // Its rows keep their own table's name before the key: both tables count from one.
+    for (const [key, moved] of also.rows) so.rows.set(`${steps.beside as string}:${key}`, moved);
+    if (also.refused.length > 0 || also.done < also.all) return { refused: also.refused.map((one) => ({ ...one, table: steps.beside as string })), finished: false };
+  }
   await deps.move(id, steps.after);
   return { refused: [], finished: true };
 }
@@ -116,5 +129,5 @@ export const RECEIPT_POST: SheetSteps = { sheet: 'receipts', lines: 'receipt_lin
 export const RECEIPT_UNDO: SheetSteps = { sheet: 'receipts', lines: 'receipt_lines', via: 'receipt_id', before: 'posted', during: 'reversing', after: 'reversed', lineFrom: 'posted', lineTo: 'reversed' };
 export const TRANSFER_POST: SheetSteps = { sheet: 'transfers', lines: 'transfer_lines', via: 'transfer_id', before: 'draft', during: 'posting', after: 'done', lineFrom: 'draft', lineTo: 'posted' };
 export const TRANSFER_UNDO: SheetSteps = { sheet: 'transfers', lines: 'transfer_lines', via: 'transfer_id', before: 'done', during: 'reversing', after: 'reversed', lineFrom: 'posted', lineTo: 'reversed' };
-export const COUNT_POST: SheetSteps = { sheet: 'counts', lines: 'count_lines', via: 'count_id', before: 'open', during: 'posting', after: 'posted', lineFrom: 'open', lineTo: 'posted' };
-export const COUNT_UNDO: SheetSteps = { sheet: 'counts', lines: 'count_lines', via: 'count_id', before: 'posted', during: 'reversing', after: 'reversed', lineFrom: 'posted', lineTo: 'reversed' };
+export const COUNT_POST: SheetSteps = { sheet: 'counts', lines: 'count_lines', via: 'count_id', before: 'open', during: 'posting', after: 'posted', lineFrom: 'open', lineTo: 'posted', beside: 'finds' };
+export const COUNT_UNDO: SheetSteps = { sheet: 'counts', lines: 'count_lines', via: 'count_id', before: 'posted', during: 'reversing', after: 'reversed', lineFrom: 'posted', lineTo: 'reversed', beside: 'finds' };

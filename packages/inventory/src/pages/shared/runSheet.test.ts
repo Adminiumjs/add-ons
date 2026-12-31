@@ -113,3 +113,51 @@ describe('a sheet posted while Adminium says "too many requests"', () => {
     expect(limitWait({ code: 'RATE_LIMITED', message: '' }, now)).toBe(5000);
   });
 });
+
+describe('what a count found beside its list', () => {
+  /** The same count, with two finds: `off` names the find that is refused. */
+  const withFinds = (off?: number) => {
+    const world = server(() => false);
+    const finds: Record<string, DataValue>[] = [1, 2].map((id) => ({ id, count_id: 5, status: 'open' }));
+    const order: string[] = [];
+    const list = world.deps.read.list as (table: string) => Promise<{ rows: Record<string, DataValue>[]; hasMore: boolean }>;
+    const each = world.deps.updateEach;
+    const deps = {
+      ...world.deps,
+      read: { ...world.deps.read, list: async (table: string) => (table === 'finds' ? { rows: finds.filter((find) => find['status'] === 'open'), hasMore: false } : list(table)) },
+      updateEach: async (...given: Parameters<typeof each>) => (order.push('lines'), each(...given)),
+      besideEach: async (keys: readonly (string | number)[], values: Readonly<Record<string, DataValue>>): Promise<readonly MovedRow[]> => {
+        order.push('finds');
+        return keys.map((key) => {
+          if (String(key) === String(off)) return { key: String(key), ok: false, error: Object.assign(new Error('Stopped.'), { code: 'POSTING_REFUSED' }) } as unknown as MovedRow;
+          const find = finds.find((one) => String(one['id']) === String(key)) as Record<string, DataValue>;
+          find['status'] = values['status'] as string;
+          return { key: String(key), ok: true, row: { ...find } };
+        });
+      },
+    };
+    return { world, finds, order, deps };
+  };
+
+  it('goes in after the lines, before the count is posted, and is counted with them', async () => {
+    const { world, order, deps } = withFinds();
+    const done: number[] = [];
+    const outcome = await runSheet({ ...deps, onProgress: (n) => done.push(n) }, COUNT_POST, { id: 5, status: 'open' });
+    expect(outcome).toMatchObject({ finished: true, done: 5, all: 5 });
+    expect(order[0]).toBe('lines');
+    expect(order.at(-1)).toBe('finds');
+    expect(done.at(-1)).toBe(5);
+    expect(world.sheet['status']).toBe('posted');
+    // Both tables count their rows from one: neither hides the other's.
+    expect([...outcome.rows.keys()].sort()).toEqual(['1', '2', '3', 'finds:1', 'finds:2']);
+  });
+
+  it('refused, names its own table and leaves the count unposted; the next run sends only what is left', async () => {
+    const { world, finds, deps } = withFinds(2);
+    const outcome = await runSheet(deps, COUNT_POST, { id: 5, status: 'open' });
+    expect(outcome.finished).toBe(false);
+    expect(outcome.refused.map((one) => [one.table, one.id])).toEqual([['finds', '2']]);
+    expect(world.sheet['status']).toBe('posting');
+    expect(finds.map((find) => find['status'])).toEqual(['posted', 'open']);
+  });
+});

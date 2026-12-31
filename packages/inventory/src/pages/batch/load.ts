@@ -30,14 +30,14 @@ const MARKS = 50;
 export const CAME: readonly string[] = ['opening', 'received', 'made'];
 export const WENT: readonly string[] = ['sold', 'returned', 'used', 'consumed', 'written_off', 'sent_back', 'adjusted'];
 
-interface Kit {
+export interface Kit {
   connectionId?: string;
   tables?: Record<string, { id?: string }>;
   /** The tables of apps that book in Inventory, as rows name them (`<app>:<table>`), and what the app is called where Adminium says so. */
   hosts?: readonly { tableRef?: string; app?: string }[];
 }
 
-const appsIn = (kit: Kit): Record<string, string> => Object.fromEntries((kit.hosts ?? []).flatMap(({ tableRef, app }) => (app === undefined || tableRef === undefined || !tableRef.includes(':') ? [] : [[tableRef.slice(0, tableRef.indexOf(':')), app]])));
+export const appsIn = (kit: Kit): Record<string, string> => Object.fromEntries((kit.hosts ?? []).flatMap(({ tableRef, app }) => (app === undefined || tableRef === undefined || !tableRef.includes(':') ? [] : [[tableRef.slice(0, tableRef.indexOf(':')), app]])));
 
 /** Null: there is no such batch, or not any more. */
 export async function loadBatch(read: Reads, access: Pick<UseAccessResult, 'canRead'>, id: string): Promise<Loaded | null> {
@@ -48,7 +48,7 @@ export async function loadBatch(read: Reads, access: Pick<UseAccessResult, 'canR
   if (batch === null) return null;
   const [item, levels, marks, kit] = await Promise.all([
     access.canRead('items') ? read.get('items', text(batch['item_id'])).catch(() => null) : null,
-    listAll(read, 'levels', { filter: [{ column: 'batch_id', op: 'eq', value: id }], sort: [{ column: 'place_name', direction: 'asc' }, { column: 'id', direction: 'asc' }], columns: ['id', 'stock_point_id', 'place_id', 'place_name', 'qty', 'set_aside', 'held_back'] }),
+    listAll(read, 'levels', { filter: [{ column: 'batch_id', op: 'eq', value: id }], sort: [{ column: 'place_name', direction: 'asc' }, { column: 'id', direction: 'asc' }], columns: ['id', 'stock_point_id', 'place_id', 'place_name', 'spot_id', 'spot_code', 'qty', 'set_aside', 'held_back'] }),
     access.canRead('batch_marks') ? read.list('batch_marks', { filter: [{ column: 'batch_id', op: 'eq', value: id }], sort: [{ column: 'id', direction: 'desc' }], pageSize: MARKS }).then((answer) => [...answer.rows]) : [],
     api.get<Kit>('/api/v1/add-ons/inventory/kit').catch((): Kit => ({})),
   ]);

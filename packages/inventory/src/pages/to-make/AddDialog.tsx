@@ -13,13 +13,12 @@ import { Alert, Button, DateInput, Dialog, DialogBody, DialogFooter, DialogHeade
 import { amount, milli, text, yes } from '../shared/amounts.ts';
 import { Touch } from '../shared/look.tsx';
 import { QtyInput } from '../shared/QtyInput.tsx';
+import { codeOf } from '../shared/numbers.ts';
 import { refusal } from '../shared/refusal.ts';
 import { NOT_KNOWN, fromApp, type FromApp } from './from-app.ts';
 import { whoGets } from './missing.ts';
 
 const CODE_MAX = 40;
-/** A code as the books keep it: letters large, no dashes, no spaces. */
-export const codeOf = (typed: string): string => typed.toUpperCase().replace(/[\s-]+/g, '');
 
 export interface AddDialogProps {
   t: AddOnTranslate;

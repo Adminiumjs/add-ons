@@ -54,16 +54,20 @@ import {
 import { LinesTable, type LineColumn } from '../shared/LinesTable.tsx';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { QtyInput } from '../shared/QtyInput.tsx';
+import { codeOf } from '../shared/numbers.ts';
 import { refusal } from '../shared/refusal.ts';
 import { RECEIPT_POST, runSheet } from '../shared/runSheet.ts';
 import { TotalsBar } from '../shared/TotalsBar.tsx';
-import { countProblems, lineForItem, lineValues, mergeLines, plain, plusOne, positive, problemsOf, typedOn, type Line, type Problems } from './lines.ts';
+import { Look } from '../shared/look.tsx';
+import { FloorButtons, SpotField, hasShelves, spotCodes } from '../shared/spots.tsx';
+import { countProblems, lineForItem, lineValues, mergeLines, piecesOf, plain, plusOne, positive, problemsOf, typedOn, type Line, type Problems } from './lines.ts';
+import { NumbersField, type NumberOn } from './NumbersField.tsx';
 import { against, times, wholeTimes } from '../shared/sums.ts';
 import { NewItemSheet } from './NewItemSheet.tsx';
 import { Posted } from './Posted.tsx';
 
 const PAGE = '/add-ons/inventory/inventory-receive';
-const LINE_BASE = ['id', 'receipt_id', 'po_line_id', 'item_id', 'item_name', 'unit', 'packs', 'pack_size', 'qty_typed', 'qty', 'batch_code', 'expires_on', 'status'] as const;
+const LINE_BASE = ['id', 'receipt_id', 'po_line_id', 'item_id', 'item_name', 'unit', 'packs', 'pack_size', 'qty_typed', 'qty', 'batch_code', 'expires_on', 'spot_id', 'status'] as const;
 const LINE_COSTS = ['unit_cost', 'cost_used', 'amount'] as const;
 const PO_LINE = ['id', 'po_id', 'item_id', 'item_name', 'unit', 'supplier_code', 'pack_name', 'packs', 'pack_size', 'qty', 'received', 'open_qty'] as const;
 const ORDER = ['id', 'number', 'supplier_id', 'supplier_name', 'sent_at', 'expected_on', 'place_id', 'place_name', 'status', 'closed_at'] as const;
@@ -95,9 +99,23 @@ export async function loadReceipt(read: Reads, at: { receiptId: string | null; p
     for (const row of rows) items.set(text(row['id']), row);
   }
   void totals;
+  const spots = await spotCodes(read, saved.map((line) => text(line['spot_id'])));
+  const numbers = await numbersOf(read, saved.filter((line) => text(items.get(text(line['item_id']))?.['asks_number']) === 'in_out').map((line) => text(line['id'])));
   // An order's lines still to come are offered while the receipt can still take lines.
   const open = receipt === null || receipt['status'] === 'draft' ? poLines : [];
-  return { receipt, order, lines: mergeLines(saved, open, items) };
+  return { receipt, order, lines: mergeLines(saved, open, items, { spots, numbers }) };
+}
+
+/** The numbers entered on these lines, by line. */
+async function numbersOf(read: Reads, lineIds: readonly string[]): Promise<Map<string, NumberOn[]>> {
+  const out = new Map<string, NumberOn[]>();
+  for (let start = 0; start < lineIds.length; start += 100) {
+    for (const mark of await listAll(read, 'serial_marks', { filter: [{ column: 'receipt_line_id', op: 'in', value: lineIds.slice(start, start + 100) }], sort: [{ column: 'id', direction: 'asc' }], columns: ['id', 'receipt_line_id', 'number', 'batch_code'] })) {
+      const line = text(mark['receipt_line_id']);
+      out.set(line, [...(out.get(line) ?? []), { id: text(mark['id']), number: text(mark['number']), batch: text(mark['batch_code']) }]);
+    }
+  }
+  return out;
 }
 
 export interface ReceiveProps {
@@ -129,9 +147,10 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
   const receipts = useTreeWrite('receipts');
   const lineWrites = useWrite('receipt_lines');
   const receiptWrites = useWrite('receipts');
+  const marks = useWrite('serial_marks');
   const moveReceipt = useStateMove('receipts');
 
-  const places = useRecords('places', { filter: [{ column: 'active', op: 'eq', value: true }], sort: [{ column: 'name', direction: 'asc' }], pageSize: 199, columns: ['id', 'name'], enabled: mayOpen });
+  const places = useRecords('places', { filter: [{ column: 'active', op: 'eq', value: true }], sort: [{ column: 'name', direction: 'asc' }], pageSize: 199, columns: ['id', 'name', 'shelves'], enabled: mayOpen });
   const suppliers = useRecords('suppliers', { filter: [{ column: 'active', op: 'eq', value: true }], sort: [{ column: 'name', direction: 'asc' }], pageSize: 199, columns: ['id', 'name'], enabled: mayOpen });
   const settings = useRecords('settings', { pageSize: 1, columns: ['default_place_id'], enabled: mayOpen });
   const orders = useRecords('purchase_orders', { filter: [{ column: 'status', op: 'in', value: ['sent', 'part_received'] }], sort: [{ column: 'sent_at', direction: 'desc' }], pageSize: 50, columns: ORDER, enabled: mayOpen });
@@ -221,7 +240,7 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
   const anotherBatch = (line: Line): void => {
     setLines((all) => {
       const at = all.findIndex((candidate) => candidate.key === line.key);
-      const copy: Line = { ...line, key: `${line.key}-b${String(all.length)}`, id: null, qty: '', batch: '', expires: '', saved: null, dirty: true, status: 'draft' };
+      const copy: Line = { ...line, key: `${line.key}-b${String(all.length)}`, id: null, qty: '', batch: '', expires: '', numbers: [], saved: null, dirty: true, status: 'draft' };
       return [...all.slice(0, at + 1), copy, ...all.slice(at + 1)];
     });
   };
@@ -230,6 +249,30 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
     setLines((all) => all.filter((candidate) => candidate.key !== line.key));
     if (line.id !== null) setRemoved((ids) => [...ids, line.id as string]);
     toasts.push({ variant: 'info', title: t('receive.removed', 'Removed {item}', { item: line.itemName }) });
+  };
+
+  /**
+   * The numbers of a saved line: those taken off, then those that are new. A
+   * line is told once which number was refused; the rest stay typed.
+   */
+  const saveNumbers = async (line: Line, lineId: string): Promise<string | null> => {
+    if (!line.asks) return null;
+    // A piece is of its line's batch: noted under another one before, it is noted again.
+    const batch = codeOf(line.batch);
+    const wanted = new Set(line.numbers.map((one) => one.number));
+    const before = (await numbersOf(read, [lineId])).get(lineId) ?? [];
+    const stays = before.filter((one) => wanted.has(one.number) && one.batch === batch);
+    for (const gone of before.filter((one) => !stays.includes(one))) await marks.remove(gone.id as string);
+    const saved = new Set(stays.map((one) => one.number));
+    const fresh = line.numbers.filter((one) => !saved.has(one.number));
+    for (let start = 0; start < fresh.length; start += 200) {
+      const made = await marks.createEach(fresh.slice(start, start + 200).map((one) => ({ how: 'delivery', receipt_line_id: lineId, item_id: line.itemId, number: one.number, ...(batch === '' ? {} : { batch_code: batch }) })));
+      const refused = made.find((one) => !one.ok && 'error' in one);
+      if (refused !== undefined && 'error' in refused) return refusal(t, refused.error).message;
+    }
+    const now = (await numbersOf(read, [lineId])).get(lineId) ?? [];
+    setLines((all) => all.map((candidate) => (candidate.key === line.key ? { ...candidate, numbers: now } : candidate)));
+    return null;
   };
 
   /** Save what changed. Answers the receipt's key, or null when Adminium refused. */
@@ -250,7 +293,21 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
           values: { place_id: placeId, kind: 'delivery', ...(order === null ? {} : { po_id: text(order['id']) }), ...(supplierId === '' ? {} : { supplier_id: supplierId }) },
           children: { receipt_lines: typed.map((line) => ({ values: lineValues(line, costs) })) },
         });
-        return text(saved.row['id']);
+        const made = text(saved.row['id']);
+        if (typed.some((line) => line.asks && line.numbers.length > 0)) {
+          // The lines were made in this order: each takes its own numbers.
+          const rows = await listAll(read, 'receipt_lines', { filter: [{ column: 'receipt_id', op: 'eq', value: made }], sort: [{ column: 'id', direction: 'asc' }], columns: ['id'] });
+          for (const [index, line] of typed.entries()) {
+            const words = rows[index] === undefined ? null : await saveNumbers(line, text(rows[index]['id']));
+            if (words !== null) {
+              // The delivery is saved by now, but for this number: it is taken up again as the draft it is.
+              toasts.push({ variant: 'warning', title: t('receive.lineRefused', '{item}: {reason}', { item: line.itemName, reason: words }), duration: null });
+              await navigate({ to: PAGE, search: { receipt: made }, replace: true });
+              return null;
+            }
+          }
+        }
+        return made;
       } catch (caught) {
         setProblem(refusal(t, asDataError(caught)).message);
         return null;
@@ -284,11 +341,24 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
         if (line.id === null) {
           if (!typedOn(line)) continue;
           const made = await lineWrites.create({ receipt_id: id, ...lineValues(line, costs) });
+          const words = await saveNumbers(line, text(made.row['id']));
+          if (words !== null) {
+            setLines((all) => all.map((candidate) => (candidate.key === line.key ? { ...candidate, id: text(made.row['id']) } : candidate)));
+            setLineSaid((all) => ({ ...all, [line.key]: { message: words, field: 'numbers' } }));
+            setProblem(t('receive.lineRefused', '{item}: {reason}', { item: line.itemName, reason: words }));
+            return null;
+          }
           setLines((all) => all.map((candidate) => (candidate.key === line.key ? { ...candidate, id: text(made.row['id']), saved: made.row, dirty: false } : candidate)));
         } else if (!typedOn(line)) {
           await lineWrites.remove(line.id);
         } else {
           const kept = await lineWrites.update(line.id, lineValues(line, costs));
+          const words = await saveNumbers(line, line.id);
+          if (words !== null) {
+            setLineSaid((all) => ({ ...all, [line.key]: { message: words, field: 'numbers' } }));
+            setProblem(t('receive.lineRefused', '{item}: {reason}', { item: line.itemName, reason: words }));
+            return null;
+          }
           setLines((all) => all.map((candidate) => (candidate.key === line.key ? { ...candidate, saved: kept.row, dirty: false } : candidate)));
         }
       } catch (caught) {
@@ -384,6 +454,7 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
                   <Figure>{line.sku}</Figure>
                 </span>
               )}
+              {line.owner === null ? null : <Tag tone="info">{t('floor.belongs', 'Belongs to {owner}', { owner: line.owner || t('floor.somebody', 'somebody else') })}</Tag>}
               {order !== null && line.poLineId === null ? <Tag tone="info">{t('receive.notOnOrder', 'Not on this order')}</Tag> : null}
             </Stack>
           </Stack>
@@ -473,6 +544,8 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
           key: 'cost',
           label: t('receive.col.cost', 'Unit cost'),
           cell: (line) => {
+            // Goods of somebody else are worth nothing in this shop's books.
+            if (line.owner !== null) return <span className="text-fg-muted">—</span>;
             const used = line.saved !== null ? plain(line.saved['cost_used']) : '';
             return (
               <Stack gap="xs">
@@ -492,7 +565,7 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
             );
           },
         },
-        { key: 'total', label: t('receive.col.total', 'Total'), cell: (line) => (line.saved !== null && !line.dirty ? <Figure>{cash(line.saved['amount'])}</Figure> : <span className="text-fg-muted">—</span>) },
+        { key: 'total', label: t('receive.col.total', 'Total'), cell: (line) => (line.saved !== null && !line.dirty ? <Figure>{line.owner !== null ? '—' : cash(line.saved['amount'])}</Figure> : <span className="text-fg-muted">—</span>) },
       );
     }
     return out;
@@ -521,10 +594,12 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
     else void navigate({ to: PAGE, search: next === '' ? {} : { po: next } });
   };
   const anyPack = lines.some((line) => line.inPacks);
+  const shelved = hasShelves(places.rows, placeId);
   const Trash = lucideByName('trash-2');
 
   return (
-    <PageFrame t={t} title={t('receive.title', 'Receive stock')} status={said} testId="inventory-receive">
+    <PageFrame t={t} title={t('receive.title', 'Receive stock')} status={said} testId="inventory-receive" actions={<FloorButtons t={t} />}>
+      <Look />
       {status === 'posting' ? <Alert tone="warn" title={t('receive.posting.title', 'This receipt is partly in')} body={t('receive.posting.body', '{done} of {all} lines are in. Go on when you are ready; a line that is not in yet can still be corrected.', { done: Number(receipt?.['unreversed'] ?? 0), all: Number(receipt?.['lines'] ?? 0) })} /> : null}
       <Card title={t('receive.delivery', 'Delivery')}>
         <Grid columns={3} gap="md">
@@ -534,7 +609,11 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
             <Fixed label={t('receive.order', 'Purchase order')} value={order === null ? t('receive.noOrder', 'No purchase order') : orderLabel(order)} />
           )}
           {headOpen ? (
-            <Select label={t('receive.into', 'Into')} value={placeId} onChange={(event) => setPlaceId(event.target.value)} options={[{ value: '', label: t('receive.choose', 'Choose a place') }, ...places.rows.map((place) => ({ value: text(place['id']), label: text(place['name']) }))]} disabled={working} required />
+            <Select label={t('receive.into', 'Into')} value={placeId} onChange={(event) => {
+                setPlaceId(event.target.value);
+                // A shelf is one of its place: another place has others.
+                setLines((all) => all.map((line) => (line.spot === null ? line : { ...line, spot: null, dirty: true })));
+              }} options={[{ value: '', label: t('receive.choose', 'Choose a place') }, ...places.rows.map((place) => ({ value: text(place['id']), label: text(place['name']) }))]} disabled={working} required />
           ) : (
             <Fixed label={t('receive.into', 'Into')} value={placeName} />
           )}
@@ -596,6 +675,14 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
                     ) : null}
                   </Grid>
                 ) : null}
+                {shelved ? (
+                  <Grid columns={3} gap="md">
+                    <SpotField t={t} placeId={placeId} value={line.spot} onChange={(spot) => change(line.key, { spot })} label={t('receive.shelf', 'Shelf')} hint={t('receive.shelfHint', 'Left empty, it is put away later.')} disabled={working || line.status !== 'draft'} />
+                  </Grid>
+                ) : null}
+                {line.asks ? <NumbersField t={t} item={line.itemName} numbers={line.numbers} wanted={piecesOf(line)} open={line.status === 'draft'} disabled={working} onChange={(numbers) => change(line.key, { numbers })} /> : null}
+                {marked[line.key]?.numbers !== undefined && piecesOf(line) !== line.numbers.length ? <Alert tone="danger" role="alert" title={t('receive.err.numbers', 'Each piece needs its number before this can be posted')} /> : null}
+                {lineSaid[line.key]?.field === 'numbers' ? <Alert tone="danger" role="alert" title={lineSaid[line.key]?.message} /> : null}
                 {lineSaid[line.key] !== undefined && lineSaid[line.key]?.field === undefined ? <Alert tone="danger" role="alert" title={lineSaid[line.key]?.message} /> : null}
                 {line.status === 'draft' && status === 'draft' && line.ordered === null ? (
                   <Stack direction="row" justify="end">

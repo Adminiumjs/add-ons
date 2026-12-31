@@ -93,7 +93,7 @@ describe('the generated pages', () => {
     expect(declared).not.toContain(overview?.nav.group);
   });
 
-  it('are fourteen lists over the add-on\'s own tables, in two groups of the rail, each in its place', () => {
+  it('are sixteen lists over the add-on\'s own tables, in two groups of the rail, each in its place', () => {
     expect(pages.map((page) => [page.ref, page.bindings.rows, page.nav.group])).toEqual([
       ['inventory-items', 'items', 'stock'],
       ['inventory-stock-by-place', 'stock_points', 'stock'],
@@ -103,6 +103,8 @@ describe('the generated pages', () => {
       ['inventory-transfers', 'transfers', 'stock'],
       ['inventory-purchase-orders', 'purchase_orders', 'stock'],
       ['inventory-batches', 'levels', 'stock'],
+      ['inventory-numbered-pieces', 'serials', 'stock'],
+      ['inventory-owners', 'owners', 'stock'],
       ['inventory-suppliers', 'suppliers', 'stock-setup'],
       ['inventory-places', 'places', 'stock-setup'],
       ['inventory-categories', 'categories', 'stock-setup'],

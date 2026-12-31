@@ -62,10 +62,13 @@ import { refusal } from '../shared/refusal.ts';
 import { COUNT_POST, COUNT_UNDO, runSheet } from '../shared/runSheet.ts';
 import { TotalsBar } from '../shared/TotalsBar.tsx';
 import { plain } from '../receive/lines.ts';
+import { Look } from '../shared/look.tsx';
+import { findSpot, spotCodes, type SpotRef } from '../shared/spots.tsx';
 import { COUNTS, STATUS_TONE, scopeWords, statusWords } from './CountsList.tsx';
+import { FoundBeside } from './FoundBeside.tsx';
 
 const PAGE_SIZE = 100;
-const LINE = ['id', 'count_id', 'level_id', 'item_id', 'item_name', 'sku', 'barcode', 'unit', 'batch_code', 'set_aside', 'counted', 'qty_when_counted', 'counted_at', 'difference', 'is_counted', 'differs', 'status'] as const;
+const LINE = ['id', 'count_id', 'level_id', 'item_id', 'item_name', 'sku', 'barcode', 'unit', 'batch_code', 'spot_id', 'spot_code', 'set_aside', 'counted', 'qty_when_counted', 'counted_at', 'difference', 'is_counted', 'differs', 'status'] as const;
 const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
 const isSet = (value: unknown): boolean => value === 1 || value === '1' || value === true;
 /** A batch's code as a person named it: the level nobody put a batch on is kept under a dash, which is no name. */
@@ -95,12 +98,14 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
   const [page, setPage] = useState(1);
   const [onlyDiffer, setOnlyDiffer] = useState(false);
   const [onlyOpen, setOnlyOpen] = useState(false);
-  const [only, setOnly] = useState<{ itemId: string; name: string } | null>(null);
+  const [only, setOnly] = useState<{ itemId?: string; spotId?: string; name: string } | null>(null);
+  // A place kept by shelves is counted in the order somebody walks past them.
+  const [shelved, setShelved] = useState(false);
   const filter = useMemo<DataFilter[]>(
-    () => [{ column: 'count_id', op: 'eq', value: countId }, ...(onlyDiffer ? [{ column: 'differs', op: 'eq' as const, value: 1 }] : []), ...(onlyOpen ? [{ column: 'is_counted', op: 'eq' as const, value: 0 }] : []), ...(only === null ? [] : [{ column: 'item_id', op: 'eq' as const, value: only.itemId }])],
+    () => [{ column: 'count_id', op: 'eq', value: countId }, ...(onlyDiffer ? [{ column: 'differs', op: 'eq' as const, value: 1 }] : []), ...(onlyOpen ? [{ column: 'is_counted', op: 'eq' as const, value: 0 }] : []), ...(only?.itemId === undefined ? [] : [{ column: 'item_id', op: 'eq' as const, value: only.itemId }]), ...(only?.spotId === undefined ? [] : [{ column: 'spot_id', op: 'eq' as const, value: only.spotId }])],
     [countId, onlyDiffer, onlyOpen, only],
   );
-  const lines = useRecords('count_lines', { filter, sort: [{ column: 'item_name', direction: 'asc' }, { column: 'id', direction: 'asc' }], page, pageSize: PAGE_SIZE, columns: seesValue ? [...LINE, 'value'] : LINE, enabled: mayOpen });
+  const lines = useRecords('count_lines', { filter, sort: [...(shelved ? [{ column: 'spot_walk', direction: 'asc' as const }, { column: 'spot_code', direction: 'asc' as const }] : []), { column: 'item_name', direction: 'asc' }, { column: 'id', direction: 'asc' }], page, pageSize: PAGE_SIZE, columns: seesValue ? [...LINE, 'value'] : LINE, enabled: mayOpen });
   // What the books hold now, for the lines on this page: a balance is read where it lives, never copied onto a line.
   const levelIds = lines.rows.map((line) => text(line['level_id']));
   const levels = useRecords('levels', { filter: [{ column: 'id', op: 'in', value: levelIds }], pageSize: PAGE_SIZE, columns: ['id', 'qty'], enabled: mayOpen && levelIds.length > 0 && access.canRead('levels') });
@@ -114,8 +119,12 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
     if (placeId === '') return;
     let live = true;
     void read
-      .list('places', { filter: [{ column: 'id', op: 'eq', value: placeId }], pageSize: 1, columns: ['id', 'name'] })
-      .then(({ rows }) => (live ? setPlaceName(text(rows[0]?.['name'])) : undefined))
+      .list('places', { filter: [{ column: 'id', op: 'eq', value: placeId }], pageSize: 1, columns: ['id', 'name', 'shelves'] })
+      .then(({ rows }) => {
+        if (!live) return;
+        setPlaceName(text(rows[0]?.['name']));
+        setShelved(isSet(rows[0]?.['shelves']));
+      })
       .catch(() => undefined);
     return () => {
       live = false;
@@ -132,6 +141,18 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
       live = false;
     };
   }, [read, categoryId]);
+  // What a count of one shelf, one area or one batch is about, by name.
+  const [spot, setSpot] = useState<SpotRef | null>(null);
+  const [batchName, setBatchName] = useState('');
+  const [spotId, batchId] = [text(sheet?.['spot_id']), text(sheet?.['batch_id'])];
+  useEffect(() => {
+    let live = true;
+    if (spotId !== '') void spotCodes(read, [spotId]).then((codes) => (live ? setSpot({ id: spotId, code: codes.get(spotId) ?? '' }) : undefined)).catch(() => undefined);
+    if (batchId !== '') void read.get('batches', batchId).then((row) => (live ? setBatchName(text(row?.['code'])) : undefined)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [read, spotId, batchId]);
   const hasSheet = sheet !== null;
   useEffect(() => {
     if (!hasSheet || !mayPost) return;
@@ -147,6 +168,9 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
 
   const marks = useWrite('count_marks');
   const lineWrites = useWrite('count_lines');
+  const findWrites = useWrite('finds');
+  const mayFind = access.canCreate('finds');
+  const [finding, setFinding] = useState(false);
   const move = useStateMove('counts');
 
   const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
@@ -208,6 +232,14 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
     void mark(line).then(() => scan.current?.focus());
   };
 
+  /** The line, or the find beside it, that was refused: what it is, for the sentence that says so. */
+  const refusedAt = async (refused: { id: string; table?: string }): Promise<DataRow | null> => {
+    const row = await read.get(refused.table ?? 'count_lines', refused.id);
+    if (refused.table === undefined || row === null) return row;
+    const item = await read.get('items', text(row['item_id']));
+    return { ...row, item_name: item?.['name'] ?? null, unit: item?.['unit'] ?? null };
+  };
+
   const post = async (): Promise<void> => {
     if (sheet === null) return;
     setDialog(null);
@@ -216,7 +248,7 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
     setBusy(true);
     try {
       const fresh = (await read.get('counts', countId)) ?? sheet;
-      const outcome = await runSheet({ read, move, updateEach: lineWrites.updateEach, onProgress: (done, all) => (setProblem(null), setRun({ done, all })), onWaiting: (ms) => setProblem(t('shared.overLimit', 'Too many requests for a moment. Going on by itself in {seconds, plural, one {# second} other {# seconds}}.', { seconds: Math.ceil(ms / 1000) })), first: (line) => isSet(line['differs']) }, COUNT_POST, fresh, reasonId === '' ? undefined : { reason_id: reasonId });
+      const outcome = await runSheet({ read, move, updateEach: lineWrites.updateEach, onProgress: (done, all) => (setProblem(null), setRun({ done, all })), onWaiting: (ms) => setProblem(t('shared.overLimit', 'Too many requests for a moment. Going on by itself in {seconds, plural, one {# second} other {# seconds}}.', { seconds: Math.ceil(ms / 1000) })), besideEach: findWrites.updateEach, first: (line) => isSet(line['differs']) }, COUNT_POST, fresh, reasonId === '' ? undefined : { reason_id: reasonId });
       const noted = [...outcome.rows].filter(([, moved]) => moved.postings.some((posting) => (posting.notes ?? []).some((note) => note.note === 'to-check'))).map(([, moved]) => text(moved.row['item_name']));
       setToCheck(noted);
       setProblem(null);
@@ -230,7 +262,7 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
         }
       } else {
         const first = outcome.refused[0];
-        const at = first === undefined ? null : await read.get('count_lines', first.id);
+        const at = first === undefined ? null : await refusedAt(first);
         setProblem(first === undefined ? t('counts.stopped', '{done} of {all} lines are posted. Go on when you are ready.', { done: outcome.done, all: outcome.all }) : t('counts.lineRefused', '{item}: {reason}', { item: text(at?.['item_name']), reason: refusal(t, first.error, { item: text(at?.['item_name']), unit: text(at?.['unit']), batch: text(at?.['batch_code']) }).message }));
       }
     } catch (caught) {
@@ -259,12 +291,12 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
     setBusy(true);
     try {
       const fresh = (await read.get('counts', countId)) ?? sheet;
-      const outcome = await runSheet({ read, move, updateEach: lineWrites.updateEach, onProgress: (done, all) => (setProblem(null), setRun({ done, all })), onWaiting: (ms) => setProblem(t('shared.overLimit', 'Too many requests for a moment. Going on by itself in {seconds, plural, one {# second} other {# seconds}}.', { seconds: Math.ceil(ms / 1000) })) }, COUNT_UNDO, fresh);
+      const outcome = await runSheet({ read, move, updateEach: lineWrites.updateEach, onProgress: (done, all) => (setProblem(null), setRun({ done, all })), onWaiting: (ms) => setProblem(t('shared.overLimit', 'Too many requests for a moment. Going on by itself in {seconds, plural, one {# second} other {# seconds}}.', { seconds: Math.ceil(ms / 1000) })), besideEach: findWrites.updateEach }, COUNT_UNDO, fresh);
       setProblem(null);
       if (outcome.finished) toasts.push({ variant: 'success', title: t('counts.reversedToast', 'Count reversed') });
       else {
         const first = outcome.refused[0];
-        const at = first === undefined ? null : await read.get('count_lines', first.id);
+        const at = first === undefined ? null : await refusedAt(first);
         setProblem(first === undefined ? t('counts.reverseStopped', 'Not every line is reversed yet. Go on when you are ready.') : t('counts.lineRefused', '{item}: {reason}', { item: text(at?.['item_name']), reason: refusal(t, first.error, { item: text(at?.['item_name']), unit: text(at?.['unit']), batch: text(at?.['batch_code']) }).message }));
       }
     } catch (caught) {
@@ -293,13 +325,28 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
   /** A code that is on no line: an item of this place can still be added while the count is open. */
   const missing = async (code: string): Promise<void> => {
     setOffer(null);
+    if (shelved) {
+      // A shelf's own code: its lines are shown, and nothing else.
+      const shelf = await findSpot(read, placeId, code);
+      if (shelf !== null) {
+        focusLine.current = null;
+        setOnlyDiffer(false);
+        setOnlyOpen(false);
+        setOnly({ spotId: text(shelf['id']), name: text(shelf['code']) });
+        setPage(1);
+        say(t('counts.scan.now', 'Now on {item}', { item: text(shelf['code']) }));
+        return;
+      }
+    }
     if (!mayAdd || status !== 'open' || sheet === null) return;
     for (const column of ['barcode', 'sku']) {
       const { rows } = await read.list('items', { filter: [{ column: 'active', op: 'eq', value: true }, { column, op: 'eq', value: code }], pageSize: 1, columns: ['id', 'name'] });
       const item = rows[0];
       if (item === undefined) continue;
-      const here = await read.list('levels', { filter: [{ column: 'item_id', op: 'eq', value: text(item['id']) }, { column: 'place_id', op: 'eq', value: text(sheet['place_id']) }], pageSize: 50, columns: ['id', 'batch_code', 'unassigned'] });
-      if (here.rows.length > 0) setOffer({ item: text(item['name']), levels: [...here.rows] });
+      const here = await read.list('levels', { filter: [{ column: 'item_id', op: 'eq', value: text(item['id']) }, { column: 'place_id', op: 'eq', value: text(sheet['place_id']) }], pageSize: 50, columns: ['id', 'batch_code', 'unassigned', 'spot_id', 'spot_code', 'qty'] });
+      // In a place kept by shelves only what lies somewhere is offered: the rest is found, and written down with its shelf.
+      const lies = shelved ? here.rows.filter((level) => /[1-9]/.test(text(level['qty']))) : here.rows;
+      if (lies.length > 0) setOffer({ item: text(item['name']), levels: [...lies] });
       return;
     }
   };
@@ -316,6 +363,7 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
     }
   };
 
+  const batchWords = (line: DataRow): string => (named(line['batch_code']) === '' ? t('counts.noBatch', 'No batch') : t('counts.batch', 'Batch {code}', { code: named(line['batch_code']) }));
   const levelQty = (line: DataRow): string => plain(levels.rows.find((level) => text(level['id']) === text(line['level_id']))?.['qty'] as DataValue);
   const columns: LineColumn<DataRow>[] = [
     {
@@ -324,10 +372,11 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
       cell: (line) => (
         <Stack gap="xs">
           <span className="font-semibold text-fg">{text(line['item_name'])}</span>
-          <span className="text-body-sm text-fg-muted">{named(line['batch_code']) === '' ? t('counts.noBatch', 'No batch') : t('counts.batch', 'Batch {code}', { code: named(line['batch_code']) })}</span>
+          <span className="text-body-sm text-fg-muted">{batchWords(line)}</span>
         </Stack>
       ),
     },
+    ...(shelved ? [{ key: 'spot', label: t('counts.col.shelf', 'Shelf'), cell: (line: DataRow) => (text(line['spot_id']) === '' ? <span className="text-fg-muted">{t('counts.notAway', 'Not put away')}</span> : <span dir="ltr" className="font-semibold text-fg">{text(line['spot_code'])}</span>) }] : []),
     {
       key: 'sku',
       label: t('counts.col.sku', 'SKU'),
@@ -399,18 +448,23 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
   const countedLines = Number(sheet['counted_lines'] ?? 0);
   const started = text(sheet['at']) === '' ? '' : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(text(sheet['at'])));
   const differences = Number(sheet['differences'] ?? 0);
+  const found = Number(sheet['found'] ?? 0);
+  const scope = text(sheet['scope']);
+  const about = scope === 'shelf' && spot !== null ? t('counts.scope.shelfNamed', 'Shelf {code}', { code: spot.code }) : scope === 'area' ? t('counts.scope.areaNamed', 'Area {area}', { area: text(sheet['area']) }) : scope === 'batch' && batchName !== '' ? t('counts.batch', 'Batch {code}', { code: batchName }) : scopeWords(t, scope, categoryName);
   return (
     <PageFrame
       t={t}
       title={t('counts.sheet.titlePlace', 'Count · {place}', { place: placeName })}
-      subtitle={t('counts.sheet.subtitle', '{number} · {scope} · started {date}', { number: text(sheet['number']), scope: scopeWords(t, text(sheet['scope']), categoryName), date: started })}
+      subtitle={t('counts.sheet.subtitle', '{number} · {scope} · started {date}', { number: text(sheet['number']), scope: about, date: started })}
       backTo={COUNTS}
       status={said}
       testId="inventory-count-sheet"
       actions={<StatusPill status={status} tone={STATUS_TONE[status] ?? 'neutral'}>{statusWords(t, status)}</StatusPill>}
     >
+      <Look />
       <Card>
         <Stack gap="md">
+          {all > 0 ? null : <Alert tone="info" title={t('counts.bare.title', 'The books hold nothing here')} body={found > 0 ? t('counts.bare.found', 'What you found goes into the books when the count is posted.') : t('counts.bare.body', 'Write down what lies here. If nothing does, the books are right: cancel this count.')} />}
           <ProgressBar value={countedLines} max={Math.max(all, 1)} label={t('counts.progress', '{done} of {all} lines counted', { done: countedLines, all })} />
           <span className="text-body-sm text-fg-muted">{t('counts.progress', '{done} of {all} lines counted', { done: countedLines, all })}</span>
           {status === 'open' ? (
@@ -445,13 +499,20 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
                 <Stack direction="row" gap="xs" wrap>
                   {offer.levels.map((level) => (
                     <Button key={text(level['id'])} variant="secondary" size="sm" onClick={() => void add(level)}>
-                      {named(level['batch_code']) === '' ? t('counts.add.plain', 'Add {item} to this count', { item: offer.item }) : t('counts.add.batch', 'Add batch {code}', { code: named(level['batch_code']) })}
+                      {[named(level['batch_code']) === '' ? t('counts.add.plain', 'Add {item} to this count', { item: offer.item }) : t('counts.add.batch', 'Add batch {code}', { code: named(level['batch_code']) }), text(level['spot_id']) === '' ? '' : text(level['spot_code'])].filter((part) => part !== '').join(' \u00b7 ')}
                     </Button>
                   ))}
                 </Stack>
               }
             />
           )}
+          {status === 'open' && mayFind ? (
+            <Stack direction="row">
+              <Button variant="link" size="sm" onClick={() => setFinding(true)}>
+                {t('counts.found.ask', 'Something that is not on the list')}
+              </Button>
+            </Stack>
+          ) : null}
           <Stack direction="row" gap="md" align="center" wrap>
             <Switch
               label={t('counts.filter.differ', 'Only differences')}
@@ -522,6 +583,24 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
           {toCheck.length === 0 ? null : <Alert tone="warn" title={t('counts.toCheck.title', 'Sold from since they were counted')} body={t('counts.toCheck.body', 'These were adjusted and stay marked to check: {items}', { items: toCheck.join(', ') })} />}
         </Stack>
       </Card>
+      {mayOpen && access.canRead('finds') && (found > 0 || finding) ? (
+        <FoundBeside
+          t={t}
+          countId={countId}
+          placeId={placeId}
+          shelved={shelved}
+          spot={spot ?? (only?.spotId === undefined ? null : { id: only.spotId, code: only.name })}
+          open={status === 'open' && mayFind}
+          asking={finding}
+          onAsk={setFinding}
+          onLine={(line) => {
+            focusLine.current = null;
+            setOnly({ itemId: text(line['item_id']), name: text(line['item_name']) });
+            setPage(1);
+          }}
+          onChanged={count.refetch}
+        />
+      ) : null}
       <TotalsBar
         label={t('counts.bar', 'This count')}
         totals={seesValue ? t('counts.totalsMoney', '{count, plural, one {# difference} other {# differences}} · {value}', { count: differences, value: cash(sheet['value']) }) : t('counts.totals', '{count, plural, one {# difference} other {# differences}}', { count: differences })}
@@ -578,6 +657,7 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
                     </Figure>
                   </Stack>
                 ))}
+                {found > 0 ? <span>{dialog === 'post' ? t('counts.post.found', 'Found beside the list, booked in with it: {count}', { count: found }) : t('counts.reverse.found', 'Found beside the list, taken out again: {count}', { count: found })}</span> : null}
                 {differences > differing.rows.length ? <span className="text-body-sm text-fg-muted">{t('counts.post.more', 'and {count} more', { count: differences - differing.rows.length })}</span> : null}
               </Stack>
               {dialog === 'post' && differences > 0 ? <Select label={t('counts.post.reason', 'Reason')} value={reasonId} onChange={(event) => setReasonId(event.target.value)} options={reasons.map((reason) => ({ value: text(reason['id']), label: text(reason['label']) }))} /> : null}

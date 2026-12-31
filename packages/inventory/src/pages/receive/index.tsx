@@ -8,10 +8,10 @@ import type { ReactNode } from 'react';
 
 import { useSearch } from '../shared/host.ts';
 import { wordsFor } from '../shared/messages.ts';
-import { RECEIVE, REFUSAL, SHARED } from '../strings/index.ts';
+import { FLOOR, RECEIVE, REFUSAL, SHARED } from '../strings/index.ts';
 import { Receive } from './Receive.tsx';
 
-const t = wordsFor(SHARED, REFUSAL, RECEIVE);
+const t = wordsFor(SHARED, REFUSAL, FLOOR, RECEIVE);
 
 const one = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : typeof value === 'number' ? String(value) : null);
 

@@ -14,6 +14,10 @@ Nothing is fetched from anywhere and no account is needed.
 - **Batches**, with an expiry date where the item has one. The earliest
   expiry is used first.
 - **Movements**: every change of a quantity, with what caused it.
+- **Shelves and pallets**, in a place that is kept by them. Off until somebody
+  switches it on for a place.
+- **Numbered pieces**, for items that ask for the number of each piece.
+- **Goods of others**, which lie here and are worth nothing in your books.
 
 ## How your tables use it
 
@@ -103,8 +107,9 @@ of a batch then shows the order or the job beside the movement, as a link for wh
 says which app it was, when and how much, and that the app keeps the number.
 What is undone says what was said when it was booked.
 **Never map `paper` or `for` on rows that are private, a patient's visit or a guest's stay: everybody in the stockroom
-would see which one it was. And never set goods aside for such a row with `hold-item`: what it keeps always names its
-row to the stockroom, with `for` or without. `hold` and `use-item` do not.**
+would see which one it was.** Since 1.0.70 this holds for `hold-item` too: what is set aside names its row to the
+stockroom only with `paper` or `for`. Inventory still remembers the row, for its own code: `take` finds what was set
+aside for a job either way. What an earlier version set aside keeps the name it had.
 
 Without an app, two screens do the same by hand. **Batches** opens one batch: what came in, what is here, where the
 rest went, with the papers that may be named, and the button that stops it, which says before the tap whose order it
@@ -120,6 +125,56 @@ What a stop doesn't cover:
 - "On hand" counts stopped goods, "available" doesn't. A screen that reads only the first shows them as there.
 - Goods of a stopped batch that come back without their batch named lie with the goods that have none, and can be sold.
 - Staff of an app who name a stopped batch get it, and are told. Only Inventory's own pages and customers are refused.
+
+## Shelves and pallets
+
+From Adminium 0.4.33 on. A place is kept by shelves once somebody says so on the page **Shelves**. What is in stock there
+stays as it is and counts as not put away; every other place, and every app, goes on as before.
+
+- A **shelf** has a code and a number on the walk through the place. Stock is taken expiry date first, then in the order
+  of the walk; a shelf can be marked to be taken from before all others. The page adds shelves a row at a time (A-01 to
+  A-24) and prints their labels as Code 128.
+- A **pallet** or a **box** has a number of its own and stands on a shelf, or on none. What lies on it goes where it goes,
+  to another place too, in one save.
+- **Put away and move** is made for a phone or a hand scanner: scan the thing, scan the shelf, press Enter.
+- **A count** can be of one shelf, one area or one batch. What lies on a shelf and is on no list is written down beside it.
+- A delivery's line may name its shelf. A transfer names the shelf it leaves and the one it reaches.
+- A shelf never holds less than nothing. Only goods that are not put away can go below zero, for an item that may.
+- Goods set aside **by batch** stay on their shelf until they are used, or go with their pallet inside the place.
+
+An app may map `spot`, a link to `spots`, in `use-item`, `take` and `make`. Without it, goods are taken in the order above, and what
+is made is not put away yet. A hold on goods names the batch, and the shelf is found when they leave.
+
+## Numbered pieces
+
+An item can ask for the number of each piece (**Asks for a number**): when it leaves, or when it comes and when it leaves. A delivery
+of such an item is posted once there is a number for each piece. **Find a number** says whether a piece is here, when it
+came and with which paper it left, and notes by hand what was never booked.
+
+An app that sells or lends such pieces posts into the second ledger, **`floor`**:
+
+```json
+{ "id": "number", "into": { "addOn": "inventory", "ledger": "floor", "action": "number-out" },
+  "post": { "on": { "to": ["handed_over"] } }, "reverse": { "on": { "to": ["returned"] } },
+  "map": { "item": "item_id", "number": "serial_number" } }
+```
+
+- **`number-out`** notes that the piece left, **`number-in`** that it came. Capitals, spaces and dashes make no difference.
+- A number nobody booked in goes through with the note `number-unknown` and is kept, marked "never booked in"; with `strict` it is refused.
+- A number that is here already cannot come in again: `number-known`.
+- A number says nothing about how much is in stock. Take the piece out with `use-item` or `take` on the same row.
+
+## Goods of others
+
+An item whose **Where it comes from** is *Belongs to somebody else* names its owner. It is received, put away, counted and
+used like any other, and nothing else: it has no cost and no value, no shop sees it as available, it is never put on an
+order and never made. Whose it is can only change while none of it is here.
+
+- An app that knows whose goods they are says so with `"theirs": { "value": true }`; `hold-item` refuses them without it (`not-ours`), and
+  a use goes through with the note `not-ours`.
+- **`owner`** (ledger `floor`) hands Inventory a row of your own customers as an owner; a new name there reaches every item by itself. Hand over
+  businesses. A private person's name is not for the stockroom.
+- **`adopt`** takes `owner`, `owner_number`, `asks_number` and `source` `theirs`, so that an article of your own table becomes such an item in one save.
 
 ## The file that decides
 

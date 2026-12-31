@@ -18,8 +18,8 @@ describe('an opening-stock file', () => {
     expect(parsed).toEqual({
       ok: true,
       rows: [
-        { at: 2, sku: 'LID-1', barcode: '', name: '', quantity: '12', unit_cost: '', batch: '', expires: '2027-04-30' },
-        { at: 3, sku: 'GLV', barcode: '', name: '', quantity: '3', unit_cost: '', batch: '', expires: '' },
+        { at: 2, sku: 'LID-1', barcode: '', name: '', quantity: '12', unit_cost: '', batch: '', expires: '2027-04-30', shelf: '' },
+        { at: 3, sku: 'GLV', barcode: '', name: '', quantity: '3', unit_cost: '', batch: '', expires: '', shelf: '' },
       ],
     });
   });
@@ -34,7 +34,7 @@ describe('an opening-stock file', () => {
   });
 
   it('takes a point as the decimal mark and a date as year-month-day, and nothing else', () => {
-    const row = { at: 2, sku: 'A', barcode: '', name: '', quantity: '1.5', unit_cost: '1.1025', batch: '', expires: '2027-04-30' };
+    const row = { at: 2, sku: 'A', barcode: '', name: '', quantity: '1.5', unit_cost: '1.1025', batch: '', expires: '2027-04-30', shelf: '' };
     expect(problemsOf(row)).toEqual([]);
     expect(problemsOf({ ...row, quantity: '1,5' })).toEqual(['quantity']);
     expect(problemsOf({ ...row, quantity: '0' })).toEqual(['quantity']);

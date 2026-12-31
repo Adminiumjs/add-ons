@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { pageEnglish } from '../../../scripts/words/page-english.mjs';
 
-const english = pageEnglish({ packageDir: resolve(dirname(fileURLToPath(import.meta.url)), '..'), sections: ['shared', 'refusal', 'receive', 'transfer', 'opening', 'counts', 'rules', 'batch', 'made'] });
+const english = pageEnglish({ packageDir: resolve(dirname(fileURLToPath(import.meta.url)), '..'), sections: ['shared', 'refusal', 'receive', 'transfer', 'opening', 'counts', 'rules', 'batch', 'made', 'paper', 'floor', 'shelves', 'stow', 'numbers'] });
 
 export const { SECTIONS, PAGES, TARGET, gather, render } = english;
 

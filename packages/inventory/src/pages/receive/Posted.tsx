@@ -154,6 +154,8 @@ export function Posted({ t, receipt, order, lines, costs, totals, note, onChange
                       {line.expires === '' ? t('receive.posted.batch', 'Batch {code}', { code: line.batch }) : t('receive.posted.batchExpires', 'Batch {code} · expires {date}', { code: line.batch, date: day(line.expires) })}
                     </span>
                   )}
+                  {line.spot === null ? null : <span className="text-body-sm text-fg-muted">{t('receive.posted.shelf', 'On shelf {code}', { code: line.spot.code })}</span>}
+                  {line.numbers.length === 0 ? null : <span className="text-body-sm text-fg-muted">{t('receive.posted.numbers', 'Numbers: {numbers}', { numbers: `${line.numbers.slice(0, 12).map((one) => one.number).join(', ')}${line.numbers.length > 12 ? ' \u2026' : ''}` })}</span>}
                   {onHand(line.itemId) === '' ? null : <span className="text-body-sm text-fg-muted">{t('receive.posted.onHand', 'On hand now {qty} {unit}', { qty: onHand(line.itemId), unit: line.unit })}</span>}
                 </Stack>
                 <Stack direction="row" gap="md" align="center" wrap>

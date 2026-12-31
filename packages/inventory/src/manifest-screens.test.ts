@@ -40,6 +40,10 @@ describe('the screens that are code', () => {
       'inventory-transfer': null,
       'inventory-counts': 'stock:70',
       'inventory-batch': 'stock:100',
+      // Reached by a button, and only in a shop that keeps shelves or numbers: the rail shows the same rows to every shop.
+      'inventory-shelves': null,
+      'inventory-put-away': null,
+      'inventory-numbers': null,
       'inventory-to-make': null,
       'inventory-opening-stock': 'stock-setup:160',
       'inventory-stock-rules': 'stock-setup:170',
@@ -47,8 +51,8 @@ describe('the screens that are code', () => {
     // No two rows of the rail share a place.
     const orders = [...(manifest as unknown as { pages: { nav: { order: number } }[] }).pages.map((page) => page.nav.order), ...screens.flatMap((page) => (page.nav === undefined ? [] : [page.nav.order]))];
     expect(new Set(orders).size).toBe(orders.length);
-    // Two keep addresses under their own: a count's sheet, and one batch.
-    expect(screens.filter((page) => page.detail === true).map((page) => page.ref)).toEqual(['inventory-counts', 'inventory-batch']);
+    // Four keep addresses under their own: a count's sheet, one batch, one shelf and one numbered piece.
+    expect(screens.filter((page) => page.detail === true).map((page) => page.ref)).toEqual(['inventory-counts', 'inventory-batch', 'inventory-shelves', 'inventory-numbers']);
   });
 
   it('open for the people who work them: a clerk receives, moves and counts; a viewer reads counts; set-up is the manager\'s', () => {
@@ -57,6 +61,9 @@ describe('the screens that are code', () => {
     expect(who('inventory-transfer')).toEqual(['manager', 'clerk']);
     expect(who('inventory-counts')).toEqual(['manager', 'clerk', 'viewer']);
     expect(who('inventory-batch')).toEqual(['manager', 'clerk', 'viewer']);
+    expect(who('inventory-shelves')).toEqual(['manager', 'clerk', 'viewer']);
+    expect(who('inventory-put-away')).toEqual(['manager', 'clerk']);
+    expect(who('inventory-numbers')).toEqual(['manager', 'clerk', 'viewer']);
     expect(who('inventory-to-make')).toEqual(['manager', 'clerk', 'viewer']);
     expect(who('inventory-opening-stock')).toEqual(['manager']);
     expect(who('inventory-stock-rules')).toEqual(['manager']);

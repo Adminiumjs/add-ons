@@ -12,7 +12,7 @@ import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { Alert, Button, SearchInput, Spinner, Stack, asDataError, useRead, useRecords, type AddOnTranslate, type DataFilter, type DataRow } from './host.ts';
 
 /** What every list of items here reads: nothing a clerk may not see. */
-export const ITEM_COLUMNS = ['id', 'name', 'sku', 'barcode', 'unit', 'decimals', 'tracks_batches', 'pack_name', 'pack_size'] as const;
+export const ITEM_COLUMNS = ['id', 'name', 'sku', 'barcode', 'unit', 'decimals', 'tracks_batches', 'pack_name', 'pack_size', 'asks_number', 'source', 'owner_name'] as const;
 
 const PICK = 'item:';
 const ACTIVE: DataFilter = { column: 'active', op: 'eq', value: true };

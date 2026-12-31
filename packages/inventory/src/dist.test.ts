@@ -69,8 +69,18 @@ describe('a screen carries its own words and nobody else\'s', () => {
     expect(file('receive')).not.toContain('Lagerregler');
     expect(file('rules')).toContain('Lagerregler');
     expect(file('rules')).not.toContain('Modtag varer');
-    // Eight languages of five screens' words in each file would be four fifths another screen's.
-    for (const name of ['receive', 'transfer', 'opening', 'counts', 'rules']) expect(statSync(join(DIST, 'pages', `${name}.js`)).size, name).toBeLessThan(160_000);
+    // Section by section, for every screen: a key of a section it did not ask for is another screen's words.
+    const OWN: Record<string, string[]> = { receive: ['receive', 'floor'], transfer: ['transfer', 'floor'], opening: ['opening'], counts: ['counts', 'floor'], rules: ['rules'], batch: ['batch', 'floor', 'paper'], 'to-make': ['made'], shelves: ['shelves', 'floor'], 'put-away': ['floor', 'shelves', 'stow'], numbers: ['floor', 'numbers', 'paper'] };
+    for (const [name, own] of Object.entries(OWN)) {
+      const found = new Set([...file(name).matchAll(/"(receive|transfer|opening|counts|rules|batch|made|paper|floor|shelves|stow|numbers)\.[\w.]+": ?["`]/g)].map((match) => match[1] as string));
+      expect([...found].sort(), name).toEqual([...own].sort());
+      // And every sentence it asks for is among them: one that is not would be English for everybody.
+      const asked = [...file(name).matchAll(/\("((?:shared|refusal|receive|transfer|opening|counts|rules|batch|made|paper|floor|shelves|stow|numbers)\.[\w.]+)", ?["`]/g)].map((match) => match[1] as string);
+      expect(asked.length, name).toBeGreaterThan(0);
+      expect([...new Set(asked)].filter((key) => !file(name).includes(`"${key}": `)), name).toEqual([]);
+      // Two thirds of a large one are its words in eight languages; the largest is a count, at 176 kB.
+      expect(statSync(join(DIST, 'pages', `${name}.js`)).size, name).toBeLessThan(190_000);
+    }
   });
 });
 
