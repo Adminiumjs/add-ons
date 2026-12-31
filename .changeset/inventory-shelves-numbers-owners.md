@@ -10,3 +10,5 @@ Shelves, pallets, numbered pieces and goods of others.
 - Goods that belong to somebody else can be kept beside your own: received, put away, counted and used, with no value in your books and never offered to customers.
 - What an app sets aside names the app's row to the stockroom only where the app says so.
 - A shop that switches none of this on works as before; its menu has two more entries, Shelves and Find a number. Needs Adminium 0.4.33.
+
+Put right by this update, in shops that have had Inventory since before 1.0.65: "To order" and "Not covered" stood empty for stock that had not moved since then, and old batches used up long ago counted towards the warning about too many batches in one place. Nothing was wrong in the stock itself or its value.
