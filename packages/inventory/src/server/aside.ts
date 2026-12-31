@@ -335,7 +335,7 @@ function heldPlace(book: Book, holds: Hold[], item: Row, amount: bigint): Postin
 
 /** A round undone: the stock it took is put back, its holds are let go, and what that leaves is given to who waits. */
 export function releaseItem(book: Book): void {
-  reverseMoves(book);
+  const undone = reverseMoves(book);
   const at = book.first();
   const holds = holdsOf(book, 'open');
   const own = ownHolds(book, holds);
@@ -361,14 +361,10 @@ export function releaseItem(book: Book): void {
     }
     hold.state = 'released';
   }
-  // Stock the round had taken is back on its level.
-  for (const row of book.written('movements')) {
-    const point = pointAt(row['stock_point_id']);
-    if (point === null) continue;
-    const qty = readOr0(row['qty'], QTY);
-    const level = book.levelsOf(point).find((one) => same(one.row?.['id'], row['level_id']));
-    if (level !== undefined) book.take(level, qty);
-    if (level === undefined || !book.stopped(level)) book.promise(point, qty);
+  // Stock the round had taken is back, and anybody's again.
+  for (const { point: { ref }, change } of undone.values()) {
+    const point = pointAt(ref);
+    if (point !== null) book.promise(point, -change);
   }
   for (const point of points.values()) {
     serve(book, at, point, holds);

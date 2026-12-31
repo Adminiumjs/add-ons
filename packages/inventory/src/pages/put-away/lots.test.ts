@@ -17,16 +17,16 @@ describe('what can be carried', () => {
   });
 
   it('knows goods of no batch, whatever the database writes for yes', () => {
-    for (const yes of [true, 1]) expect(lotsOf([level(1, { unassigned: yes, batch_code: 'none' })])[0]).toMatchObject({ batchId: null, batch: '' });
+    for (const yes of [true, 1]) expect(lotsOf([level(1, { unassigned: yes, batch_code: 'none' })])[0]).toMatchObject({ batchId: '41', batch: '' });
   });
 });
 
 describe('a pallet taken to another place', () => {
-  it('goes with a line for each batch on it, goods of no batch last, and nothing for what is empty', () => {
+  it('goes with a line for each batch on it, goods of no batch among them, and nothing for what is empty', () => {
     const lines = carried([level(1, { unassigned: true, qty: '2.500' }), level(2), level(3, { qty: '0.000' })], '9', '1', '2');
     expect(lines).toEqual([
+      { item_id: '10', batch_id: '41', qty: '2.5', place_id: '1', to_place_id: '2', from_spot_id: '9', to_spot_id: '9' },
       { item_id: '10', batch_id: '42', qty: '5', place_id: '1', to_place_id: '2', from_spot_id: '9', to_spot_id: '9' },
-      { item_id: '10', batch_id: null, qty: '2.5', place_id: '1', to_place_id: '2', from_spot_id: '9', to_spot_id: '9' },
     ]);
   });
 

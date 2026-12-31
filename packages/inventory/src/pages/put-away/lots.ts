@@ -14,8 +14,8 @@ export interface Lot {
   key: string;
   itemId: string;
   itemName: string;
-  /** Null: goods of no batch. */
-  batchId: string | null;
+  /** The key of its batch. Goods of no batch have one as well, the batch nobody has named: said outright, or a move would take of whatever batch lies there. */
+  batchId: string;
   batch: string;
   expires: string;
   /** Null: not put away yet. */
@@ -36,7 +36,7 @@ export function lotOf(level: DataRow): Lot {
     key: text(level['id']),
     itemId: text(level['item_id']),
     itemName: text(level['item_name']),
-    batchId: loose ? null : text(level['batch_id']),
+    batchId: text(level['batch_id']),
     batch: loose ? '' : text(level['batch_code']),
     expires: text(level['expires_on']).slice(0, 10),
     spotId: spotId === '' ? null : spotId,
@@ -60,12 +60,12 @@ export const sent = (thousandths: number): string => (thousandths / 1000).toFixe
 
 /**
  * The lines that carry a pallet's goods to another place: one for each batch
- * on it, those of no batch last, so that they never take the goods of a batch
- * another line names.
+ * on it, all of it, and one for what has no batch. Adminium refuses the move
+ * when they are not exactly what lies on it by then.
  */
 export function carried(levels: readonly DataRow[], palletId: string, from: string, to: string): Record<string, string | null>[] {
   return levels
     .filter((level) => milli(level['qty']) > 0)
-    .sort((a, b) => Number(yes(a['unassigned'])) - Number(yes(b['unassigned'])) || Number(a['id']) - Number(b['id']))
-    .map((level) => ({ item_id: text(level['item_id']), batch_id: yes(level['unassigned']) ? null : text(level['batch_id']), qty: sent(milli(level['qty'])), place_id: from, to_place_id: to, from_spot_id: palletId, to_spot_id: palletId }));
+    .sort((a, b) => Number(a['id']) - Number(b['id']))
+    .map((level) => ({ item_id: text(level['item_id']), batch_id: text(level['batch_id']), qty: sent(milli(level['qty'])), place_id: from, to_place_id: to, from_spot_id: palletId, to_spot_id: palletId }));
 }

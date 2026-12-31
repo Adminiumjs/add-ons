@@ -15,8 +15,9 @@
 
 import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
-import { type Book, inputKey, inputText, isTheirs, type Level, type Point, type Row, same, type Spot, textOf, yes } from './book.ts';
+import { type Book, inputKey, inputText, isTheirs, type Level, NO_SPOT, type Point, type Ref, type Row, same, type Spot, textOf, yes } from './book.ts';
 import { byShelf, pick } from './batches.ts';
+import { noWorth } from './cost.ts';
 import { max, min, QTY, read, shown, text } from './decimal.ts';
 import { quantityOf, type Usage, usagesOf } from './expand.ts';
 import { placeOf, pointOf } from './place.ts';
@@ -109,9 +110,14 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
     if (unsure) book.note(line.line, 'to-check', nameOf(item));
     const level = ask.batch === null || unsure ? book.unassignedLevel(line.line, point, ask.shelf) : book.level(line.line, point, ask.batch, false, undefined, ask.shelf);
     book.move(line.line, level, into, usage.amount, { reason: ask.reason as never, note: ask.note as never });
+    noWorth(book, line.line, item);
     return;
   }
-  if (isTheirs(item) && !ask.theirs) book.note(line.line, 'not-ours', nameOf(item));
+  if (isTheirs(item) && !ask.theirs) {
+    // Never sold: a customer is told that there is none. Work already done stands, and a person is told.
+    if (promise) return refuseShort(book, line.line, null, item, 'out-of-stock', 0n);
+    book.note(line.line, 'not-ours', nameOf(item));
+  }
   const today = book.input.today;
   const picked = pick(book, point, usage.amount, today, { batch: ask.batch, anyDate: ask.batch !== null, spot: ask.shelf?.key ?? null, own: own.from });
   if (ask.batch !== null && picked.namedExpired && ask.kind !== 'written_off') {
@@ -166,6 +172,10 @@ function reserve(book: Book, line: PostingLine, usage: Usage): void {
   if (usage.amount <= 0n || usage.action === 'move') return;
   const item = usage.item;
   const point = pointOf(book, line, item, usage.place);
+  if (isTheirs(item)) {
+    if (book.input.origin === 'public') return refuseShort(book, line.line, null, item, 'out-of-stock', 0n);
+    book.note(line.line, 'not-ours', nameOf(item));
+  }
   if (stops(book, item)) {
     if (point === null) return refuseShort(book, line.line, null, item, 'out-of-stock', 0n);
     const picked = pick(book, point, usage.amount, book.input.today);
@@ -182,66 +192,90 @@ function reserve(book: Book, line: PostingLine, usage: Usage): void {
   book.promise(point, usage.amount);
 }
 
-/** Each movement the round wrote, given back. */
-export function reverseMoves(book: Book): void {
-  const at = book.first();
-  for (const row of book.written('movements')) {
-    const qty = read(row['qty'], QTY) ?? 0n;
-    book.insert(at, 'movements', {
-      level_id: row['level_id'] ?? null,
-      kind: row['kind'] ?? null,
-      qty: text(-qty, QTY),
-      unit_cost: row['unit_cost'] ?? null,
-      reason_id: null,
-      note: null,
-      reverses_id: row['id'] ?? null,
-      pair_id: null,
-      ...book.paperBack(at, row),
-    });
-  }
+/** What a round undone gives a stock point, or takes from it, of what anybody could have. */
+export interface Undone {
+  point: Point;
+  change: bigint;
+}
+
+/** Whether goods can still be put on the shelf (or the pallet) a level lies on: in use, and in the place they left. */
+function stands(book: Book, level: Level): boolean {
+  if (level.spot === NO_SPOT) return true;
+  const spot = book.readBy('spots', 'id', level.spot)[0];
+  return spot !== undefined && String(spot['state'] ?? 'in_use') === 'in_use' && same(spot['place_id'], level.point.place);
 }
 
 /**
- * Goods a round brought in, taken back out. They need not lie where they came
- * in: put away since, they are taken from the shelves the batch lies on now,
- * in the same place. What is not there any more is taken from where it came
- * in all the same, and refused there: a named batch never goes below nothing.
+ * Each movement a round wrote, given back.
+ *
+ * GOODS IT TOOK go back where they lay. A shelf that is out of use by now, or
+ * a pallet carried to another place, takes nothing back: the goods are in the
+ * place they left, and not put away.
+ *
+ * GOODS IT BROUGHT IN need not lie where they came in. Put away since, they
+ * are taken from the shelves the batch lies on now, in the same place. What
+ * is not there any more is taken from where it came in all the same, and
+ * refused there, for a named batch never goes below nothing. Of goods with no
+ * batch it is taken from what is not put away: no shelf holds less than
+ * nothing.
+ *
  * Says what of it anybody could have had, a stock point at a time.
  */
-export function takeBackIn(book: Book, points: readonly Point[]): Map<string, bigint> {
+export function reverseMoves(book: Book): Map<string, Undone> {
   const at = book.first();
-  const change = new Map<string, bigint>();
-  const levels = new Map(points.flatMap((point) => book.levelsOf(point).map((level) => [String(level.row?.['id']), level] as const)));
+  const undone = new Map<string, Undone>();
+  const points = new Map<string, Point>();
+  const pointOfMove = (row: Row): Point | null => {
+    const id = row['stock_point_id'];
+    if (id === null || id === undefined) return null;
+    const key = `p${String(id)}`;
+    const known = points.get(key);
+    if (known !== undefined) return known;
+    const read = book.readBy('points', 'id', id)[0];
+    const point: Point = { key, ref: id as Ref, row: read ?? { id }, item: { id: row['item_id'] ?? null }, place: String(row['place_id']), placeKey: row['place_id'] ?? null };
+    points.set(key, point);
+    return point;
+  };
+  const back = (row: Row, levelId: unknown, amount: bigint): void =>
+    book.insert(at, 'movements', { level_id: levelId as never, kind: row['kind'] ?? null, qty: text(-amount, QTY), unit_cost: row['unit_cost'] ?? null, reason_id: null, note: null, reverses_id: row['id'] ?? null, pair_id: null, ...book.paperBack(at, row) });
+  const tell = (point: Point, amount: bigint): void => void undone.set(point.key, { point, change: (undone.get(point.key)?.change ?? 0n) - amount });
+  const written = (level: Level, row: Row, amount: bigint): void => {
+    back(row, level.ref, amount);
+    book.take(level, amount);
+    if (!book.stopped(level)) tell(level.point, amount);
+  };
   for (const row of book.written('movements')) {
     const qty = read(row['qty'], QTY) ?? 0n;
-    const home = levels.get(String(row['level_id']));
-    const back = (levelId: unknown, amount: bigint): void =>
-      book.insert(at, 'movements', { level_id: levelId as never, kind: row['kind'] ?? null, qty: text(-amount, QTY), unit_cost: row['unit_cost'] ?? null, reason_id: null, note: null, reverses_id: row['id'] ?? null, pair_id: null, ...book.paperBack(at, row) });
-    if (home === undefined) {
-      back(row['level_id'] ?? null, qty);
+    const point = pointOfMove(row);
+    const home = point === null ? undefined : book.levelsOf(point).find((level) => same(level.row?.['id'], row['level_id']));
+    if (point === null || home === undefined) {
+      back(row, row['level_id'] ?? null, qty);
+      if (point !== null) tell(point, qty);
       continue;
     }
-    const others = book.levelsOf(home.point).filter((level) => level !== home && level.batch === home.batch).sort((a, b) => byShelf(b, a));
-    let rest = qty;
+    const loose = (): Level => book.level(at, point, (home.row?.['batch_id'] ?? home.batch) as Ref, home.unassigned, book.stopped(home));
+    if (qty <= 0n) {
+      written(stands(book, home) ? home : loose(), row, qty);
+      continue;
+    }
+    const others = book.levelsOf(point).filter((level) => level !== home && level.batch === home.batch).sort((a, b) => byShelf(b, a));
     const parts: { level: Level; amount: bigint }[] = [];
+    let rest = qty;
     for (const level of [home, ...others]) {
       const part = min(rest, max(0n, book.left(level, true)));
       if (part <= 0n) continue;
       parts.push({ level, amount: part });
       rest -= part;
     }
-    if (rest !== 0n) {
-      const first = parts.find((part) => part.level === home);
-      if (first === undefined) parts.unshift({ level: home, amount: rest });
-      else first.amount += rest;
+    if (rest > 0n) {
+      const missing = home.unassigned ? loose() : home;
+      const known = parts.find((part) => part.level === missing);
+      if (known === undefined) parts.unshift({ level: missing, amount: rest });
+      else known.amount += rest;
     }
-    for (const { level, amount } of parts) {
-      back(level.ref, amount);
-      book.take(level, amount);
-      if (!book.stopped(level)) change.set(level.point.key, (change.get(level.point.key) ?? 0n) - amount);
-    }
+    for (const { level, amount } of parts) written(level, row, amount);
   }
-  return change;
+  return undone;
 }
 
 /** The opposite of everything the round wrote: each movement given back, each hold let go, what was on order as it was. */

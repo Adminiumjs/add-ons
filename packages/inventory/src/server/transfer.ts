@@ -65,9 +65,9 @@ export function transfer(book: Book, line: PostingLine): void {
   const told = name === null ? {} : { item: name };
   const inside = same(from, to);
   const leaves = book.spot(line, 'from_spot', String(from));
-  // A pallet carried to another place takes its goods along: it may stand in either while its move is saved.
+  // A pallet carried to another place takes its goods along. Its own move is written first, in the same save: it stands there already.
   const carried = inputKey(line, 'from_spot') !== null && same(line.inputs['from_spot'], line.inputs['to_spot']);
-  const reaches = carried && !inside ? palletOf(book, line) : book.spot(line, 'to_spot', String(to));
+  const reaches = carried && !inside ? palletOf(book, line, String(to)) : book.spot(line, 'to_spot', String(to));
   const source = carried && !inside ? reaches : leaves;
   if (source === 'wrong' || reaches === 'wrong' || (inside && (source?.key ?? NO_SPOT) === (reaches?.key ?? NO_SPOT))) {
     book.refuse(line.line, 'not-allowed', inside && inputKey(line, 'from_spot') === null && inputKey(line, 'to_spot') === null ? {} : told);
@@ -104,11 +104,8 @@ export function transfer(book: Book, line: PostingLine): void {
 /** Whether something of a level is set aside by its batch. */
 const held = (book: Book, level: Level): boolean => book.left(level, true) !== book.left(level);
 
-/** The pallet a line carries from one place to another: whichever of the two it stands in by now. */
-function palletOf(book: Book, line: PostingLine): Spot | 'wrong' {
-  for (const input of ['from', 'to'] as const) {
-    const found = book.spot(line, 'from_spot', String(line.inputs[input]));
-    if (found !== null && found !== 'wrong') return String(found.row['kind']) === 'fixed' ? 'wrong' : found;
-  }
-  return 'wrong';
+/** The pallet a line carries to another place, standing there by now: goods never go without it. */
+function palletOf(book: Book, line: PostingLine, to: string): Spot | 'wrong' {
+  const found = book.spot(line, 'to_spot', to);
+  return found === null || found === 'wrong' || String(found.row['kind']) === 'fixed' ? 'wrong' : found;
 }

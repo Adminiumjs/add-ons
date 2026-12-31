@@ -60,7 +60,9 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
   const go = useRef<HTMLDivElement | null>(null);
   const turn = useRef(0);
 
-  const target = what?.kind === 'pallet' && toPlace !== '' ? toPlace : place;
+  /** Where the thing in hand is now: a pallet stands where its own row says, whichever place the page shows. */
+  const home = what?.kind === 'pallet' ? text(what.spot['place_id']) : place;
+  const target = what?.kind === 'pallet' && toPlace !== '' ? toPlace : home;
   const term = typed.trim();
   const asks = mayOpen && place !== '' && term.length >= 2;
   const itemHits = useRecords('items', { filter: [{ column: 'active', op: 'eq', value: true }, { column: 'name', op: 'contains', value: term }], sort: [{ column: 'name', direction: 'asc' }], pageSize: 5, columns: ITEM_COLUMNS, enabled: asks });
@@ -127,6 +129,11 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
   const ask = async (code: string): Promise<void> => {
     const spot = await findSpot(read, target, code);
     if (spot !== null) return takeSpot(spot);
+    if (what === null) {
+      // A pallet carried to a place without shelves is found from here, or nobody could bring it back.
+      const { rows } = await read.list('spots', { filter: [{ column: 'kind', op: 'in', value: ['pallet', 'box'] }, { column: 'state', op: 'eq', value: 'in_use' }, { column: 'code', op: 'in', value: [...new Set([code, code.toUpperCase()])] }], pageSize: 2, columns: SPOT_COLUMNS });
+      if (rows.length === 1) return takePallet(rows[0] as DataRow);
+    }
     for (const column of ['barcode', 'sku']) {
       const { rows } = await read.list('items', { filter: [{ column: 'active', op: 'eq', value: true }, { column, op: 'eq', value: code }], pageSize: 1, columns: ITEM_COLUMNS });
       if (rows[0] !== undefined) return takeItem(rows[0], from === null ? {} : { spot: from.id });
@@ -161,7 +168,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
     run(async () => {
       if (startTo !== '') {
         const spot = await read.get('spots', startTo);
-        if (spot !== null) setTo({ id: text(spot['id']), code: text(spot['code']) });
+        if (spot !== null && text(spot['place_id']) === place && text(spot['state']) === 'in_use') setTo({ id: text(spot['id']), code: text(spot['code']) });
       }
       if (startFrom !== '') {
         const spot = await read.get('spots', startFrom);
@@ -183,7 +190,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
   const lot = what?.kind === 'item' ? what.lots.find((one) => one.key === lotKey) : undefined;
   const unit = what?.kind === 'item' ? text(what.item['unit']) : '';
   const placeName = (id: string): string => text(places.rows.find((row) => text(row['id']) === id)?.['name']);
-  const elsewhere = what?.kind === 'pallet' && toPlace !== '' && toPlace !== place;
+  const elsewhere = what?.kind === 'pallet' && toPlace !== '' && toPlace !== home;
 
   const ready = what === null ? false : what.kind === 'item' ? lot !== undefined && to !== null : to !== null || elsewhere || toFloor;
   // Everything is said: Enter, or the scanner's own, does it.
@@ -220,9 +227,9 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
         });
       } else if (what.kind === 'pallet') {
         const id = text(what.spot['id']);
-        const goal = elsewhere ? toPlace : place;
-        const lines = elsewhere ? carried(await listAll(read, 'levels', { filter: [{ column: 'spot_id', op: 'eq', value: id }, { column: 'qty', op: 'gt', value: 0 }], columns: LEVEL_COLUMNS }), id, place, goal) : [];
-        await palletMoves.create({ values: { pallet_id: id, place_id: goal, ...(to === null ? {} : { to_spot_id: to.id }) }, ...(lines.length === 0 ? {} : { children: { spot_moves: lines.map((values) => ({ values })) } }) });
+        const goal = elsewhere ? toPlace : home;
+        const lines = elsewhere ? carried(await listAll(read, 'levels', { filter: [{ column: 'spot_id', op: 'eq', value: id }, { column: 'qty', op: 'gt', value: 0 }], columns: LEVEL_COLUMNS }), id, home, goal) : [];
+        await palletMoves.create({ values: { pallet_id: id, from_place_id: home, place_id: goal, ...(to === null ? {} : { to_spot_id: to.id }) }, ...(lines.length === 0 ? {} : { children: { spot_moves: lines.map((values) => ({ values })) } }) });
         toasts.push({ variant: 'success', title: to !== null ? t('stow.donePallet', '{pallet} stands on {code}', { pallet: text(what.spot['code']), code: to.code }) : t('stow.doneElsewhere', '{pallet} is in {place}', { pallet: text(what.spot['code']), place: placeName(goal) }) });
       }
       reset();
@@ -237,7 +244,9 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
               ? t('stow.err.aside', 'Something on it is set aside for somebody and stays in this place')
               : t('stow.err.more', 'Only {n} {unit} can be moved from there. If there are more, count that shelf.', { n: n(milli(left)), unit })
             : error.details?.['reason'] === 'not-allowed'
-              ? t('stow.err.wrong', 'This cannot be moved there. Scan the shelf again.')
+              ? what.kind === 'pallet' && elsewhere
+                ? t('stow.err.changed', 'Something on this pallet has changed, or it stands somewhere else by now. Choose it again.')
+                : t('stow.err.wrong', 'This cannot be moved there. Scan the shelf again.')
               : refusal(t, error).message,
       );
     } finally {
@@ -369,14 +378,14 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
                   {places.rows.length > 1 ? (
                     <Select
                       label={t('stow.toPlace', 'To which place')}
-                      value={toPlace === '' ? place : toPlace}
+                      value={toPlace === '' ? home : toPlace}
                       disabled={busy}
                       onChange={(event) => {
-                        setToPlace(event.target.value === place ? '' : event.target.value);
+                        setToPlace(event.target.value === home ? '' : event.target.value);
                         setTo(null);
                         setToFloor(false);
                       }}
-                      options={places.rows.map((row) => ({ value: text(row['id']), label: text(row['id']) === place ? t('stow.stays', '{place} (it stays here)', { place: text(row['name']) }) : text(row['name']) }))}
+                      options={places.rows.map((row) => ({ value: text(row['id']), label: text(row['id']) === home ? t('stow.stays', '{place} (it stays here)', { place: text(row['name']) }) : text(row['name']) }))}
                     />
                   ) : null}
                   {!elsewhere && text(what.spot['lies_in_id']) !== '' && to === null ? (

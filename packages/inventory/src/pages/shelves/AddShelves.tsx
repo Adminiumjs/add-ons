@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, Button, Dialog, DialogBody, DialogFooter, DialogHeader, Input, NumberInput, Stack, Switch, asDataError, useAppToasts, useWrite, type AddOnTranslate, type Reads } from '../shared/host.ts';
 import { text } from '../shared/amounts.ts';
 import { refusal } from '../shared/refusal.ts';
-import { CODE_MAX, ROW_MAX, rowOf } from './codes.ts';
+import { AREA_MAX, CODE_MAX, ROW_MAX, rowOf } from './codes.ts';
 
 export function AddShelves({ t, read, placeId, placeName, onClose }: { t: AddOnTranslate; read: Reads; placeId: string; placeName: string; onClose: () => void }): ReactNode {
   const spots = useWrite('spots');
@@ -62,7 +62,7 @@ export function AddShelves({ t, read, placeId, placeName, onClose }: { t: AddOnT
       <DialogBody>
         <Stack gap="md">
           {said === null ? null : <Alert tone="danger" role="alert" title={said} />}
-          <Input label={t('shelves.add.area', 'Area (optional)')} hint={t('shelves.add.areaHint', 'A hall, an aisle or a cold room. One area can be counted by itself.')} value={area} maxLength={60} disabled={busy} onChange={(event) => setArea(event.target.value)} />
+          <Input label={t('shelves.add.area', 'Area (optional)')} hint={t('shelves.add.areaHint', 'A hall, an aisle or a cold room. One area can be counted by itself.')} value={area} maxLength={AREA_MAX} disabled={busy} onChange={(event) => setArea(event.target.value)} />
           <div className="inb-two">
             <Input label={t('shelves.add.first', 'First shelf')} value={first} placeholder="A-01" dir="ltr" maxLength={CODE_MAX} disabled={busy} required onChange={(event) => setFirst(event.target.value)} />
             <Input label={t('shelves.add.last', 'Last shelf (optional)')} value={last} placeholder="A-24" dir="ltr" maxLength={CODE_MAX} disabled={busy} onChange={(event) => setLast(event.target.value)} />

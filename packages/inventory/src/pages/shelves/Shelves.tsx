@@ -15,6 +15,7 @@ import { Look } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { PUT_AWAY, SHELVES, SPOT_COLUMNS, inPlace } from '../shared/spots.tsx';
+import { useAll } from '../shared/useAll.ts';
 import { AddShelves } from './AddShelves.tsx';
 import { NewPallet } from './NewPallet.tsx';
 import { PrintLabels } from './PrintLabels.tsx';
@@ -53,8 +54,8 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
   });
   const ids = spots.rows.map((row) => text(row['id']));
   // What lies on the shelves on show, and on the pallets that stand on them.
-  const on = useRecords('levels', { filter: [{ column: 'spot_id', op: 'in', value: ids }, { column: 'qty', op: 'gt', value: 0 }], pageSize: 199, columns: ['id', 'spot_id', 'item_id'], enabled: ids.length > 0 });
-  const standing = useRecords('spots', { filter: [{ column: 'lies_in_id', op: 'in', value: ids }, { column: 'state', op: 'eq', value: 'in_use' }], pageSize: 199, columns: ['id', 'code', 'lies_in_id'], enabled: show === 'fixed' && ids.length > 0 });
+  const on = useAll('levels', { filter: [{ column: 'spot_id', op: 'in', value: ids }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'id', direction: 'asc' }], columns: ['id', 'spot_id', 'item_id'] }, ids.length > 0);
+  const standing = useAll('spots', { filter: [{ column: 'lies_in_id', op: 'in', value: ids }, { column: 'state', op: 'eq', value: 'in_use' }], sort: [{ column: 'code', direction: 'asc' }], columns: ['id', 'code', 'lies_in_id'] }, show === 'fixed' && ids.length > 0);
   const under = [...new Set(spots.rows.map((row) => text(row['lies_in_id'])).filter((id) => id !== ''))];
   const shelvesUnder = useRecords('spots', { filter: [{ column: 'id', op: 'in', value: under }], pageSize: PAGE_SIZE, columns: ['id', 'code'], enabled: show === 'pallet' && under.length > 0 });
   const loose = useRecords('levels', { filter: [{ column: 'place_id', op: 'eq', value: place }, { column: 'spot_id', op: 'empty' }, { column: 'qty', op: 'gt', value: 0 }], pageSize: 100, columns: ['id', 'item_id'], enabled: place !== '' });
@@ -105,6 +106,7 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
 
   const count = (id: string): number => items.get(id)?.size ?? 0;
   const holds = (row: DataRow): ReactNode => {
+    if (on.loading || standing.loading || on.error !== null || standing.error !== null) return <span className="text-fg-muted">{'\u2026'}</span>;
     const n = count(text(row['id']));
     const pallets = standing.rows.filter((one) => text(one['lies_in_id']) === text(row['id']));
     return (
@@ -143,8 +145,8 @@ export function Shelves({ t, startPlace }: { t: AddOnTranslate; startPlace: stri
     <PageFrame
       t={t}
       title={title}
-      error={spots.error}
-      onRetry={spots.refetch}
+      error={spots.error ?? on.error ?? standing.error}
+      onRetry={() => (spots.refetch(), on.refetch(), standing.refetch())}
       testId="inventory-shelves"
       actions={
         <>

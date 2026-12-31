@@ -5,6 +5,8 @@
  * "A-01-1" to "A-24-4". The number keeps the noughts it was typed with, for
  * the labels sort by them.
  */
+/** The most letters the name of an area has. */
+export const AREA_MAX = 40;
 export const CODE_MAX = 40;
 export const ROW_MAX = 500;
 

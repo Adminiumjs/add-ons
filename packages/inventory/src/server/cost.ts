@@ -8,7 +8,7 @@
  * stock point of it, written together.
  */
 
-import { type Book, type Row, same } from './book.ts';
+import { type Book, isTheirs, type Row, same } from './book.ts';
 import { COST, divRound, QTY, readOr0, text } from './decimal.ts';
 
 /** What is on hand of an item over all its stock points, as read. */
@@ -31,6 +31,11 @@ export function averageBefore(held: bigint, average: bigint, qty: bigint, cost: 
   if (rest <= 0n) return null;
   const value = held * average - qty * cost;
   return value <= 0n ? null : divRound(value, rest);
+}
+
+/** Goods of somebody else are worth nothing here, whatever the item cost while it was bought: said the first time some of them come in. */
+export function noWorth(book: Book, line: string, item: Row): void {
+  if (isTheirs(item)) setAverage(book, line, item, 0n);
 }
 
 /** Writes a new average on the item and on each of its stock points, when it moved. */

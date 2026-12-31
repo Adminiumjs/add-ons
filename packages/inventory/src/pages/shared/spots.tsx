@@ -48,7 +48,7 @@ export async function spotCodes(read: Reads, ids: readonly string[]): Promise<Ma
   return out;
 }
 
-export function SpotField({ t, placeId, value, onChange, label, hint, disabled, autoFocus }: { t: AddOnTranslate; placeId: string; value: SpotRef | null; onChange: (spot: SpotRef | null) => void; label: string; hint?: string; disabled?: boolean; autoFocus?: boolean }): ReactNode {
+export function SpotField({ t, placeId, value, onChange, label, hint, disabled, autoFocus, onOpen }: { t: AddOnTranslate; placeId: string; value: SpotRef | null; onChange: (spot: SpotRef | null) => void; label: string; hint?: string; disabled?: boolean; autoFocus?: boolean; onOpen?: (open: boolean) => void }): ReactNode {
   const read = useRead();
   const [typed, setTyped] = useState(value?.code ?? '');
   const [unknown, setUnknown] = useState<string | null>(null);
@@ -59,6 +59,15 @@ export function SpotField({ t, placeId, value, onChange, label, hint, disabled, 
   }, [code]);
   const term = typed.trim();
   const asks = value === null && term !== '' && placeId !== '' && disabled !== true;
+  // Something is typed that names no shelf yet: whoever saves now would save the line without it.
+  const open = value === null && term !== '' && disabled !== true;
+  const tell = useRef(onOpen);
+  tell.current = onOpen;
+  useEffect(() => {
+    if (!open) return undefined;
+    tell.current?.(true);
+    return () => tell.current?.(false);
+  }, [open]);
   const listed = useRecords('spots', { filter: [...inPlace(placeId), { column: 'code', op: 'contains', value: term }], sort: [{ column: 'code', direction: 'asc' }], pageSize: 8, columns: SPOT_COLUMNS, enabled: asks });
   const options = asks && !listed.loading ? listed.rows.map((row) => ({ value: `${PICK}${text(row['id'])}`, label: spotLabel(t, row) })) : [];
 
@@ -115,6 +124,20 @@ export function SpotField({ t, placeId, value, onChange, label, hint, disabled, 
     </div>
   );
 }
+
+/**
+ * The shelf fields of a page where something is typed that is no shelf yet:
+ * looked up still, or not known here. Nothing is saved while there is one, or
+ * the goods would be booked as not put away though somebody said where.
+ */
+export function useOpenSpots(): { mark: (field: string) => (open: boolean) => void; any: () => boolean } {
+  const fields = useRef(new Set<string>());
+  return {
+    mark: (field) => (open) => void (open ? fields.current.add(field) : fields.current.delete(field)),
+    any: () => fields.current.size > 0,
+  };
+}
+export const openSpotWords = (t: AddOnTranslate): string => t('floor.spot.open', 'A shelf you typed is not found yet. Choose it from the list, or empty the field.');
 
 /** A shelf as a list names it: its code, what it is, and the hall it stands in. */
 export function spotLabel(t: AddOnTranslate, spot: DataRow): string {

@@ -95,7 +95,8 @@ export function takeFor(book: Book): void {
 
 /** Taken by mistake: the goods are back on their level, and back in the job's hold while the job is still open. */
 export function takeReverse(book: Book): void {
-  reverseMoves(book);
+  // Back on the shelf before anybody is asked, and anybody's to have.
+  for (const { point, change } of reverseMoves(book).values()) book.promise(point, -change);
   const holds = holdsOf(book, 'hold', 'hold_before');
   for (const line of book.input.lines) giveBackTo(book, line, holds);
   keep(book, book.first(), holds);
@@ -106,14 +107,6 @@ function giveBackTo(book: Book, line: PostingLine, holds: readonly Hold[]): void
   const item = book.item(line.inputs['item']);
   const point = pointOf(book, line, item, null);
   if (point === null) return;
-  // Back on the shelf before anybody is asked, as the movements will have it.
-  for (const row of book.written('movements')) {
-    const level = book.levelsOf(point).find((one) => same(one.row?.['id'], row['level_id']));
-    if (level === undefined) continue;
-    const qty = readOr0(row['qty'], QTY);
-    book.take(level, qty);
-    if (!book.stopped(level)) book.promise(point, qty);
-  }
   const batch = inputKey(line, 'batch');
   const own = holdsFor(holds, item, batch === null ? [] : book.batchLevels(point, batch));
   // What it took beyond what it wanted goes back to everybody first.

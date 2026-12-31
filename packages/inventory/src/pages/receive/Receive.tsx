@@ -59,7 +59,7 @@ import { refusal } from '../shared/refusal.ts';
 import { RECEIPT_POST, runSheet } from '../shared/runSheet.ts';
 import { TotalsBar } from '../shared/TotalsBar.tsx';
 import { Look } from '../shared/look.tsx';
-import { FloorButtons, SpotField, hasShelves, spotCodes } from '../shared/spots.tsx';
+import { FloorButtons, SpotField, hasShelves, openSpotWords, spotCodes, useOpenSpots } from '../shared/spots.tsx';
 import { countProblems, lineForItem, lineValues, mergeLines, piecesOf, plain, plusOne, positive, problemsOf, typedOn, type Line, type Problems } from './lines.ts';
 import { NumbersField, type NumberOn } from './NumbersField.tsx';
 import { against, times, wholeTimes } from '../shared/sums.ts';
@@ -276,9 +276,14 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
   };
 
   /** Save what changed. Answers the receipt's key, or null when Adminium refused. */
+  const openSpots = useOpenSpots();
   const save = async (): Promise<string | null> => {
     setProblem(null);
     setLineSaid({});
+    if (openSpots.any()) {
+      setProblem(openSpotWords(t));
+      return null;
+    }
     if (receipt === null) {
       if (typed.length === 0) {
         setProblem(t('receive.nothing', 'Add something to receive first'));
@@ -677,7 +682,7 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
                 ) : null}
                 {shelved ? (
                   <Grid columns={3} gap="md">
-                    <SpotField t={t} placeId={placeId} value={line.spot} onChange={(spot) => change(line.key, { spot })} label={t('receive.shelf', 'Shelf')} hint={t('receive.shelfHint', 'Left empty, it is put away later.')} disabled={working || line.status !== 'draft'} />
+                    <SpotField t={t} placeId={placeId} value={line.spot} onChange={(spot) => change(line.key, { spot })} onOpen={openSpots.mark(line.key)} label={t('receive.shelf', 'Shelf')} hint={t('receive.shelfHint', 'Left empty, it is put away later.')} disabled={working || line.status !== 'draft'} />
                   </Grid>
                 ) : null}
                 {line.asks ? <NumbersField t={t} item={line.itemName} numbers={line.numbers} wanted={piecesOf(line)} open={line.status === 'draft'} disabled={working} onChange={(numbers) => change(line.key, { numbers })} /> : null}

@@ -48,7 +48,7 @@ import { QtyInput } from '../shared/QtyInput.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { TRANSFER_POST, TRANSFER_UNDO, runSheet } from '../shared/runSheet.ts';
 import { Look } from '../shared/look.tsx';
-import { FloorButtons, SpotField, hasShelves, spotCodes, type SpotRef } from '../shared/spots.tsx';
+import { FloorButtons, SpotField, hasShelves, openSpotWords, spotCodes, useOpenSpots, type SpotRef } from '../shared/spots.tsx';
 import { TotalsBar } from '../shared/TotalsBar.tsx';
 import { plain, plusOne, positive } from '../receive/lines.ts';
 
@@ -191,10 +191,15 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
     say(t('transfer.scan.added', '{item} added · 1 {unit}', { item: line.itemName, unit: line.unit }));
   };
 
+  const openSpots = useOpenSpots();
   const save = async (): Promise<string | null> => {
     setProblem(null);
     setToSaid(null);
     setLineSaid({});
+    if (openSpots.any()) {
+      setProblem(openSpotWords(t));
+      return null;
+    }
     const bad = typed.find((line) => !positive(line.qty));
     if (bad !== undefined) {
       setLineSaid({ [bad.key]: t('transfer.err.qty', 'Enter how many you are moving') });
@@ -406,8 +411,8 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
               const shelves =
                 shelvedFrom || shelvedTo ? (
                   <Grid columns={3} gap="md">
-                    {shelvedFrom ? <SpotField t={t} placeId={fromId} value={line.fromSpot} onChange={(fromSpot) => change(line.key, { fromSpot })} label={t('transfer.fromShelf', 'From shelf')} hint={t('transfer.fromShelfHint', 'Left empty, it is taken in the order somebody walks.')} disabled={fixed} /> : null}
-                    {shelvedTo ? <SpotField t={t} placeId={toId} value={line.toSpot} onChange={(toSpot) => change(line.key, { toSpot })} label={t('transfer.toShelf', 'To shelf')} hint={t('transfer.toShelfHint', 'Left empty, it is put away later.')} disabled={fixed} /> : null}
+                    {shelvedFrom ? <SpotField t={t} placeId={fromId} value={line.fromSpot} onChange={(fromSpot) => change(line.key, { fromSpot })} onOpen={openSpots.mark(`from:${line.key}`)} label={t('transfer.fromShelf', 'From shelf')} hint={t('transfer.fromShelfHint', 'Left empty, it is taken in the order somebody walks.')} disabled={fixed} /> : null}
+                    {shelvedTo ? <SpotField t={t} placeId={toId} value={line.toSpot} onChange={(toSpot) => change(line.key, { toSpot })} onOpen={openSpots.mark(`to:${line.key}`)} label={t('transfer.toShelf', 'To shelf')} hint={t('transfer.toShelfHint', 'Left empty, it is put away later.')} disabled={fixed} /> : null}
                   </Grid>
                 ) : null;
               return (

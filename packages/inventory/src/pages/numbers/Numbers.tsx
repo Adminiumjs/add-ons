@@ -102,13 +102,16 @@ export function Numbers({ t, startId, startNumber }: { t: AddOnTranslate; startI
       status={said}
       width="content"
       testId="inventory-numbers"
-      actions={<Link to="/p/inventory-numbered-pieces">{t('numbers.all', 'All numbered pieces')}</Link>}
     >
       <Look />
       <Card>
         <Stack gap="xs">
           <SearchInput ref={scan} value={typed} onChange={(event) => setTyped(event.target.value)} onSubmit={(value) => find(value)} placeholder={t('numbers.scan', 'Scan or type the number on the piece')} aria-label={t('numbers.scanLabel', 'Number')} kbd="Enter" dir="ltr" autoFocus />
           <span className="text-body-sm text-fg-muted">{t('numbers.hint', 'Capitals, spaces and dashes make no difference.')}</span>
+          {/* In the page and not beside the title: on a phone the title would have no room left. */}
+          <span className="text-body-sm">
+            <Link to="/p/inventory-numbered-pieces">{t('numbers.all', 'All numbered pieces')}</Link>
+          </span>
           {asking ? <Spinner size="sm" label={t('shared.scan.asking', 'Looking it up')} /> : null}
           {failed === null ? null : <Alert tone="danger" role="alert" title={failed} />}
         </Stack>
@@ -149,7 +152,7 @@ export function Numbers({ t, startId, startNumber }: { t: AddOnTranslate; startI
                 <dt>{t('numbers.came', 'Came in')}</dt>
                 <dd>{state === 'never_in' && text(piece['came_at']) === '' ? t('numbers.neverIn', 'Never booked in') : moment(piece['came_at'], paperOf(found?.papers ?? new Map(), inPaper(piece)), piece['in_app'])}</dd>
               </div>
-              {text(piece['left_at']) === '' ? null : (
+              {state === 'here' || text(piece['left_at']) === '' ? null : (
                 <div>
                   <dt>{t('numbers.left', 'Left')}</dt>
                   <dd>{moment(piece['left_at'], paperOf(found?.papers ?? new Map(), outPaper(piece)), piece['out_app'])}</dd>
@@ -226,7 +229,7 @@ function Note({ t, what, piece, number, onClose, onSaved }: { t: AddOnTranslate;
       return;
     }
     if (what === 'left' && stock !== 'none' && place === '') {
-      setSaid(t('numbers.note.noStock', 'The books hold none of it in any place. Note the number alone, and count the item.'));
+      setSaid(points.loading ? t('numbers.note.reading', 'Looking up where it is in stock. Try again in a moment.') : t('numbers.note.noStock', 'The books hold none of it in any place. Note the number alone, and count the item.'));
       return;
     }
     setBusy(true);

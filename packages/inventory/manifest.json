@@ -11586,6 +11586,62 @@
             }
           },
           {
+            "ref": "was_state",
+            "type": "enum",
+            "enum": [
+              "gone",
+              "never_in",
+              "undone"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Before it came",
+              "de-DE": "Bevor es kam",
+              "fr-FR": "Avant sa venue",
+              "da-DK": "Før den kom",
+              "cs-CZ": "Než přišlo",
+              "ar-EG": "قبل وصوله",
+              "zh-CN": "到货之前",
+              "zh-TW": "到貨之前"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "gone": {
+                    "en-US": "Gone",
+                    "de-DE": "Stillgelegt",
+                    "fr-FR": "Retirée",
+                    "da-DK": "Ude af brug",
+                    "cs-CZ": "Vyřazeno",
+                    "ar-EG": "لم يعد مستخدمًا",
+                    "zh-CN": "已停用",
+                    "zh-TW": "已停用"
+                  },
+                  "never_in": {
+                    "en-US": "Gone, never booked in",
+                    "de-DE": "Weg, nie eingebucht",
+                    "fr-FR": "Sorti, jamais entré",
+                    "da-DK": "Væk, aldrig bogført ind",
+                    "cs-CZ": "Pryč, nikdy nepřijato",
+                    "ar-EG": "خرجت ولم تُسجَّل عند دخولها",
+                    "zh-CN": "已离开，从未入库登记",
+                    "zh-TW": "已離開，從未入庫登記"
+                  },
+                  "undone": {
+                    "en-US": "Undone",
+                    "de-DE": "Rückgängig gemacht",
+                    "fr-FR": "Annulée",
+                    "da-DK": "Fortrudt",
+                    "cs-CZ": "Vrácena zpět",
+                    "ar-EG": "تم التراجع عنه",
+                    "zh-CN": "已撤销",
+                    "zh-TW": "已復原"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "came_at",
             "type": "timestamptz",
             "nullable": true,
@@ -13067,7 +13123,8 @@
               "pallet": "pallet_id",
               "place": "place_id",
               "to": "to_spot_id",
-              "gone": "gone"
+              "gone": "gone",
+              "from": "from_place_id"
             },
             "only": {
               "column": "pallet_id",
@@ -13159,6 +13216,22 @@
                   }
                 }
               }
+            }
+          },
+          {
+            "ref": "from_place_id",
+            "type": "fk",
+            "references": "places",
+            "nullable": true,
+            "label": {
+              "en-US": "From place",
+              "de-DE": "Von Lagerort",
+              "fr-FR": "Depuis l’emplacement",
+              "da-DK": "Fra sted",
+              "cs-CZ": "Z místa",
+              "ar-EG": "من الموقع",
+              "zh-CN": "调出地点",
+              "zh-TW": "來源地點"
             }
           },
           {
@@ -15137,6 +15210,9 @@
               "reason": "reason_id",
               "unnamed": {
                 "value": "-"
+              },
+              "found": {
+                "value": true
               }
             }
           }
@@ -16576,7 +16652,6 @@
         "table:@spots:read",
         "table:@spots:create",
         "table:@spots:update",
-        "table:@spots:delete",
         "table:@owners:read",
         "table:@owners:create",
         "table:@owners:update",
@@ -16700,8 +16775,7 @@
             "code",
             "area",
             "walk",
-            "first",
-            "state"
+            "first"
           ]
         },
         "owners": {
@@ -16758,6 +16832,7 @@
             "pallet_id",
             "code",
             "kind",
+            "from_place_id",
             "place_id",
             "to_spot_id",
             "gone"
@@ -17293,6 +17368,7 @@
             "pallet_id",
             "code",
             "kind",
+            "from_place_id",
             "place_id",
             "to_spot_id",
             "gone"
@@ -24492,6 +24568,62 @@
                   "spot_first",
                   "spot_walk"
                 ]
+              },
+              {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
+                "as": "beside",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "moved.stock_point_id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "moved.batch_id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "moved.spot_id"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -24510,7 +24642,8 @@
               "movements",
               "levels",
               "stock_points",
-              "batches"
+              "batches",
+              "items"
             ],
             "unavailable": {
               "allow": {
@@ -24676,7 +24809,8 @@
               "movements",
               "levels",
               "stock_points",
-              "batches"
+              "batches",
+              "items"
             ]
           },
           "hold": {
@@ -24844,6 +24978,62 @@
                   "spot_first",
                   "spot_walk"
                 ]
+              },
+              {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
+                "as": "beside",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "moved.stock_point_id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "moved.batch_id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "moved.spot_id"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -24864,7 +25054,8 @@
               "levels",
               "stock_points",
               "batches",
-              "reservations"
+              "reservations",
+              "items"
             ],
             "unavailable": {
               "allow": {
@@ -25054,12 +25245,61 @@
                 ]
               },
               {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
+                "as": "beside",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "moved.stock_point_id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "moved.batch_id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
                 "as": "spots",
                 "table": "spots",
                 "by": [
                   {
                     "column": "id",
-                    "from": "input.spot"
+                    "from": [
+                      "input.spot",
+                      "moved.spot_id"
+                    ]
                   }
                 ]
               }
@@ -25074,13 +25314,19 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "writes": [
               "movements",
               "levels",
               "stock_points",
-              "batches"
+              "batches",
+              "items"
             ],
             "unavailable": {
               "allow": {
@@ -25235,6 +25481,62 @@
                   }
                 ],
                 "limit": 1000
+              },
+              {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
+                "as": "beside",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "moved.stock_point_id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "moved.batch_id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "moved.spot_id"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -25255,7 +25557,8 @@
               "levels",
               "stock_points",
               "batches",
-              "reservations"
+              "reservations",
+              "items"
             ],
             "unavailable": {
               "allow": {
@@ -25437,6 +25740,52 @@
                 ]
               },
               {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
+                "as": "beside",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "moved.stock_point_id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "moved.batch_id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
                 "as": "spots",
                 "table": "spots",
                 "by": [
@@ -25444,7 +25793,8 @@
                     "column": "id",
                     "from": [
                       "input.from_spot",
-                      "input.to_spot"
+                      "input.to_spot",
+                      "moved.spot_id"
                     ]
                   }
                 ]
@@ -25460,6 +25810,11 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "writes": [
@@ -25764,6 +26119,11 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "writes": [
@@ -26215,6 +26575,62 @@
                     "from": "line.stock_point_id"
                   }
                 ]
+              },
+              {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
+                "as": "beside",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "moved.stock_point_id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "moved.batch_id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "moved.spot_id"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -26231,7 +26647,9 @@
             ],
             "writes": [
               "movements",
-              "stock_points"
+              "levels",
+              "stock_points",
+              "items"
             ]
           },
           "on-order": {
@@ -26878,6 +27296,11 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "writes": [
@@ -26984,51 +27407,6 @@
                     ]
                   }
                 ],
-                "where": [
-                  {
-                    "column": "in_use",
-                    "eq": 1
-                  }
-                ],
-                "limit": 3000,
-                "columns": [
-                  "stock_point_id",
-                  "batch_id",
-                  "item_id",
-                  "place_id",
-                  "unassigned",
-                  "batch_code",
-                  "expires_on",
-                  "qty",
-                  "set_aside",
-                  "held_back",
-                  "spot_key",
-                  "spot_first",
-                  "spot_walk"
-                ]
-              },
-              {
-                "as": "idle",
-                "table": "levels",
-                "by": [
-                  {
-                    "column": "stock_point_id",
-                    "from": "points.id"
-                  },
-                  {
-                    "column": "batch_id",
-                    "from": [
-                      "input.batch",
-                      "batches.id"
-                    ]
-                  }
-                ],
-                "where": [
-                  {
-                    "column": "in_use",
-                    "eq": 0
-                  }
-                ],
                 "limit": 3000,
                 "columns": [
                   "stock_point_id",
@@ -27056,16 +27434,6 @@
                       "input.place",
                       "setting.default_place_id"
                     ]
-                  }
-                ]
-              },
-              {
-                "as": "reasons",
-                "table": "reasons",
-                "by": [
-                  {
-                    "column": "id",
-                    "from": "input.reason"
                   }
                 ]
               },
@@ -27128,12 +27496,61 @@
                 "limit": 200
               },
               {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
+                "as": "beside",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "moved.stock_point_id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "moved.batch_id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
                 "as": "spots",
                 "table": "spots",
                 "by": [
                   {
                     "column": "id",
-                    "from": "input.spot"
+                    "from": [
+                      "input.spot",
+                      "moved.spot_id"
+                    ]
                   }
                 ]
               }
@@ -27148,6 +27565,11 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "writes": [
@@ -27155,7 +27577,8 @@
               "levels",
               "stock_points",
               "batches",
-              "reservations"
+              "reservations",
+              "items"
             ],
             "unavailable": {
               "allow": {
@@ -27348,7 +27771,8 @@
               "seen": "number",
               "reason": "link?",
               "unnamed": "text",
-              "paper": "bool?"
+              "paper": "bool?",
+              "found": "bool?"
             },
             "phases": [
               "post",
@@ -27498,12 +27922,61 @@
                 ]
               },
               {
+                "as": "moved",
+                "table": "movements",
+                "by": [
+                  {
+                    "column": "receipt_id",
+                    "from": "receipt.id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "spot_id"
+                ]
+              },
+              {
+                "as": "beside",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "moved.stock_point_id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": "moved.batch_id"
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
                 "as": "spots",
                 "table": "spots",
                 "by": [
                   {
                     "column": "id",
-                    "from": "input.spot"
+                    "from": [
+                      "input.spot",
+                      "moved.spot_id"
+                    ]
                   }
                 ]
               }
@@ -27518,13 +27991,19 @@
                 "read": "points",
                 "column": "id",
                 "table": "stock_points"
+              },
+              {
+                "read": "spots",
+                "column": "id",
+                "table": "spots"
               }
             ],
             "writes": [
               "movements",
               "levels",
               "stock_points",
-              "batches"
+              "batches",
+              "items"
             ]
           }
         }
@@ -27580,6 +28059,7 @@
               "set": [
                 "batch_code",
                 "state",
+                "was_state",
                 "came_at",
                 "left_at",
                 "in_app",
@@ -27669,6 +28149,7 @@
           "move-pallet": {
             "inputs": {
               "pallet": "link",
+              "from": "link?",
               "place": "link?",
               "to": "link?",
               "gone": "bool?"
@@ -27735,13 +28216,50 @@
                 ],
                 "limit": 1000,
                 "columns": [
-                  "spot_id"
+                  "spot_id",
+                  "item_id",
+                  "batch_id",
+                  "place_id",
+                  "qty"
                 ]
+              },
+              {
+                "as": "brings",
+                "table": "spot_moves",
+                "by": [
+                  {
+                    "column": "pallet_move_id",
+                    "from": "source.row"
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "stands",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "lies_in_id",
+                    "from": "input.pallet"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "state",
+                    "eq": "in_use"
+                  }
+                ],
+                "limit": 1000
               }
             ],
             "locks": [
               {
                 "read": "pallet",
+                "column": "id",
+                "table": "spots"
+              },
+              {
+                "read": "shelf",
                 "column": "id",
                 "table": "spots"
               }

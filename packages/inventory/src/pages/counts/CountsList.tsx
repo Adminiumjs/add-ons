@@ -43,6 +43,7 @@ import {
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { FloorButtons, SpotField, hasShelves, type SpotRef } from '../shared/spots.tsx';
+import { useAll } from '../shared/useAll.ts';
 import { BatchPick, type BatchRef } from './BatchPick.tsx';
 import { COUNT_MAX, levelsInScope, type Scope } from './scope.ts';
 
@@ -171,7 +172,7 @@ function StartDialog({ t, startPlace, startShelf, open, onClose, places, categor
 
   const shelved = hasShelves(places, place);
   // The areas a shelf names are few: read from the shelves of this place when they are asked for.
-  const inAreas = useRecords('spots', { filter: [{ column: 'place_id', op: 'eq', value: place }, { column: 'state', op: 'eq', value: 'in_use' }, { column: 'area', op: 'notEmpty' }], sort: [{ column: 'area', direction: 'asc' }], pageSize: 199, columns: ['id', 'area'], enabled: open && shelved && scope === 'area' });
+  const inAreas = useAll('spots', { filter: [{ column: 'place_id', op: 'eq', value: place }, { column: 'state', op: 'eq', value: 'in_use' }, { column: 'area', op: 'notEmpty' }], sort: [{ column: 'area', direction: 'asc' }], columns: ['id', 'area'] }, open && shelved && scope === 'area');
   const areas = [...new Set(inAreas.rows.map((row) => text(row['area'])))];
   useEffect(() => {
     if (!open || startShelf === '') return undefined;

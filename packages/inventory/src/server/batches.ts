@@ -10,7 +10,7 @@
  */
 
 import { type Book, blank, type Level, NO_SPOT, type Point, same, yes } from './book.ts';
-import { min } from './decimal.ts';
+import { max, min } from './decimal.ts';
 
 export interface Take {
   level: Level;
@@ -93,12 +93,26 @@ export function pick(book: Book, point: Point, amount: bigint, today: string, op
   const takes: Take[] = [];
   let remaining = amount;
   const byName = options.batch !== undefined && options.batch !== null;
-  for (const level of order(book, point, today, options)) {
+  const levels = order(book, point, today, options);
+  for (const level of levels) {
     if (remaining <= 0n) break;
-    const part = min(book.left(level, byName && options.loose !== true), remaining);
+    // Of a batch named, first what is set aside for nobody, or for whoever takes: another shelf may hold enough of it.
+    const part = min(max(0n, book.left(level) + (byName ? (options.own?.get(level.key) ?? 0n) : 0n)), remaining);
+    if (part <= 0n) continue;
     takes.push({ level, amount: part });
     remaining -= part;
   }
+  // Whoever names a batch means it: what is set aside from it goes last, and goes.
+  if (byName && options.loose !== true)
+    for (const level of levels) {
+      if (remaining <= 0n) break;
+      const known = takes.find((take) => take.level === level);
+      const part = min(book.left(level, true) - (known?.amount ?? 0n), remaining);
+      if (part <= 0n) continue;
+      if (known === undefined) takes.push({ level, amount: part });
+      else known.amount += part;
+      remaining -= part;
+    }
   const passedOver = options.anyDate !== true && !byName && book.levelsOf(point).some((level) => !level.unassigned && book.pickable(level) > 0n && expired(level, today));
   const named = byName && book.levelsOf(point).some((level) => same(level.batch, options.batch) && expired(level, today));
   return { takes, shortfall: remaining > 0n ? remaining : 0n, cause: remaining > 0n && passedOver ? 'expired' : 'stock', namedExpired: named };

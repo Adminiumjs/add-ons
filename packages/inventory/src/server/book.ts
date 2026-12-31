@@ -120,7 +120,13 @@ export class Book {
    * of batches come and go, and a call reads so many rows at most.
    */
   private rowsOf(name: string): Row[] {
-    return name === 'levels' ? [...this.read('levels'), ...this.read('idle')] : this.read(name);
+    if (name !== 'levels') return this.read(name);
+    const rows = [...this.read('levels'), ...this.read('idle')];
+    // Where a round is undone, every level of the batches it moved is read as well (`beside`): some of them for the second time.
+    const beside = this.read('beside');
+    if (beside.length === 0) return rows;
+    const known = new Set(rows.map((row) => String(row['id'])));
+    return [...rows, ...beside.filter((row) => !known.has(String(row['id'])))];
   }
 
   /** The rows read whose column holds this key, in the order they were read: none for an empty key. */

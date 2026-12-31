@@ -504,5 +504,6 @@
   "For a store room with numbered shelves. The pages Receive, Counts and Batches then show the button “Shelves”.": "適用於貨架有編號的倉庫。啟用後，「庫存收貨」、「盤點」和「批次」頁面會顯示「貨架」按鈕。",
   "Shelves": "貨架",
   "Put away and move": "上架與移動",
-  "Find a number": "尋找編號"
+  "Find a number": "尋找編號",
+  "Before it came": "到貨之前"
 }

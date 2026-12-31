@@ -18,6 +18,7 @@
  */
 
 import { type Book, inputKey, inputRow, inputText, type Row, same, textOf, type Value, yes } from './book.ts';
+import { QTY, readOr0 } from './decimal.ts';
 
 const KINDS = ['pallet', 'box'];
 const inUse = (row: Row): boolean => String(row['state'] ?? 'in_use') === 'in_use';
@@ -57,35 +58,83 @@ export function newPallet(book: Book): void {
   }
 }
 
+/**
+ * Whether a pallet's move to another place brings along exactly what lies on
+ * it: a line for each batch, all of it, from the place it leaves. Read once
+ * every line of the save is written, and before the stock ledger moves one.
+ */
+function bringsAll(book: Book, pallet: Row, to: Value): boolean {
+  const left = new Map<string, bigint>();
+  const add = (row: Row, qty: bigint): void => {
+    const key = `${String(row['item_id'])}:${String(row['batch_id'])}`;
+    left.set(key, (left.get(key) ?? 0n) + qty);
+  };
+  for (const row of book.read('goods')) add(row, readOr0(row['qty'], QTY));
+  for (const row of book.read('brings')) {
+    if (!same(row['place_id'], pallet['place_id']) || !same(row['to_place_id'], to) || !same(row['from_spot_id'], pallet['id']) || !same(row['to_spot_id'], pallet['id'])) return false;
+    add(row, -readOr0(row['qty'], QTY));
+  }
+  return [...left.values()].every((qty) => qty === 0n);
+}
+
+/** A fixed shelf stays where it is. It is only taken out of use, when nothing lies or stands on it, and used again. */
+function keepShelf(book: Book, line: string, shelf: Row, gone: boolean, moved: boolean): void {
+  const holds = book.read('goods').length > 0 || book.read('stands').length > 0;
+  if (moved || (gone ? holds || !inUse(shelf) : inUse(shelf))) book.refuse(line, 'not-allowed', { item: textOf(shelf['code']) ?? '' });
+  else book.update(line, 'spots', shelf['id'] as never, { state: gone ? 'gone' : 'in_use' });
+}
+
 export function movePallet(book: Book): void {
   for (const line of book.input.lines) {
     const pallet = book.readBy('pallet', 'id', line.inputs['pallet'])[0];
     if (pallet === undefined) throw new Error('the pallet of a move was not read');
     const told = { item: textOf(pallet['code']) ?? '' };
     const asked = inputKey(line, 'place');
-    // The place it goes to is named by the move: a shelf of another one is not reached by its own name alone.
-    const shelf = shelfOf(book, inputKey(line, 'to'), asked ?? pallet['place_id']);
-    if (shelf === 'wrong' || String(pallet['kind']) === 'fixed') {
+    const gone = yes(line.inputs['gone']);
+    const place = asked ?? pallet['place_id'] ?? null;
+    const stays = same(place, pallet['place_id']);
+    if (String(pallet['kind']) === 'fixed') {
+      keepShelf(book, line.line, pallet, gone, !stays || inputKey(line, 'to') !== null);
+      continue;
+    }
+    // The place it goes to is named by the move: a shelf of another one is not reached by its own name alone. And whoever says where it stood is right about it.
+    const shelf = shelfOf(book, inputKey(line, 'to'), place);
+    const from = inputKey(line, 'from');
+    if (shelf === 'wrong' || (from !== null && !same(from, pallet['place_id']))) {
       book.refuse(line.line, 'not-allowed', told);
       continue;
     }
-    if (yes(line.inputs['gone'])) {
+    if (gone) {
       // A pallet with goods on it is not gone: they would lie nowhere.
-      if (book.read('goods').some((row) => same(row['spot_id'], pallet['id']))) book.refuse(line.line, 'not-allowed', told);
+      if (book.read('goods').length > 0) book.refuse(line.line, 'not-allowed', told);
       else book.update(line.line, 'spots', pallet['id'] as never, { ...taken(null), state: 'gone' });
       continue;
     }
-    const place = asked ?? pallet['place_id'] ?? null;
-    if (!same(place, pallet['place_id']) && book.read('there').some((row) => same(row['place_id'], place) && String(row['code']) === String(pallet['code']))) {
+    if (!stays && book.read('there').some((row) => same(row['place_id'], place) && String(row['code']) === String(pallet['code']))) {
       book.refuse(line.line, 'number-known', told);
       continue;
     }
-    const set: Record<string, Value> = { ...taken(shelf), ...(same(place, pallet['place_id']) ? {} : { place_id: place }), ...(inUse(pallet) ? {} : { state: 'in_use' }) };
+    // To another place it goes with all that lies on it, or not at all.
+    if (!stays && !bringsAll(book, pallet, place)) {
+      book.refuse(line.line, 'not-allowed', told);
+      continue;
+    }
+    const set: Record<string, Value> = { ...taken(shelf), ...(stays ? {} : { place_id: place }), ...(inUse(pallet) ? {} : { state: 'in_use' }) };
     book.update(line.line, 'spots', pallet['id'] as never, set);
   }
 }
 
+/**
+ * The number a line names. It is handed over as it is kept, in capitals and
+ * with no spaces or dashes: the row of a number was looked up by what was
+ * handed over, so another spelling would be another piece.
+ */
 const numberOf = (line: Parameters<typeof inputText>[0]): string => (inputText(line, 'number') ?? '').trim().slice(0, 60);
+const spelt = (number: string): boolean => number === number.toUpperCase().replace(/[\s-]+/g, '');
+/** What a number can have been before it last came (`was_state`): anything but here. */
+const BEFORE = ['gone', 'never_in', 'undone'];
+const stateOf = (value: unknown): string => String((typeof value === 'object' && value !== null ? (value as Row)['state'] : value) ?? '');
+const alike = (a: unknown, b: unknown): boolean => String(a ?? '') === String(b ?? '');
 const NO_PAPER = { by_app: null, source_table: null, source_row: null };
 
 /** The columns that say by which paper a piece came, or left. */
@@ -101,6 +150,10 @@ export function numberIn(book: Book): void {
     const item = book.item(line.inputs['item']);
     const number = numberOf(line);
     if (number === '') throw new Error('a number with nothing in it');
+    if (!spelt(number)) {
+      book.refuse(line.line, 'not-allowed', { item: number });
+      continue;
+    }
     const known = serial(book, line);
     const came = { state: 'here', came_at: book.input.now, ...paperAs('in', book.paper(line.line)) };
     const batch = inputText(line, 'batch_code');
@@ -109,8 +162,8 @@ export function numberIn(book: Book): void {
     } else if (known['state'] === 'here') {
       book.refuse(line.line, 'number-known', { item: number });
     } else {
-      // Gone, and here again: a piece brought back.
-      book.update(line.line, 'serials', known['id'] as never, { ...came, ...(batch === null ? {} : { batch_code: batch }), left_at: null, ...paperAs('out', NO_PAPER) });
+      // Gone, and here again: a piece brought back. When it left last, and by which paper, stays said.
+      book.update(line.line, 'serials', known['id'] as never, { ...came, was_state: stateOf(known), ...(batch === null ? {} : { batch_code: batch }) });
     }
   }
 }
@@ -120,6 +173,10 @@ export function numberOut(book: Book): void {
     const item = book.item(line.inputs['item']);
     const number = numberOf(line);
     if (number === '') throw new Error('a number with nothing in it');
+    if (!spelt(number)) {
+      book.refuse(line.line, 'not-allowed', { item: number });
+      continue;
+    }
     const known = serial(book, line);
     const left = { left_at: book.input.now, ...paperAs('out', book.paper(line.line)) };
     if (known !== undefined && known['state'] === 'here') {
@@ -133,23 +190,30 @@ export function numberOut(book: Book): void {
     }
     book.note(line.line, 'number-unknown', number);
     if (known === undefined) book.insert(line.line, 'serials', { item_id: item['id'] ?? null, number, batch_code: inputText(line, 'batch_code'), state: 'never_in', ...left });
-    else book.update(line.line, 'serials', known['id'] as never, { state: known['state'] === 'gone' ? 'gone' : 'never_in', ...left });
+    // It has left already: the first leaving stands as it was noted, and only the note says that it was named again.
+    else if (known['state'] === 'undone') book.update(line.line, 'serials', known['id'] as never, { state: 'never_in', ...left });
   }
 }
 
-/** Booked in by mistake: the number was not here. */
+/** Booked in by mistake: the number is what it was before, or was never here. */
 export function numberInReverse(book: Book): void {
   for (const line of book.input.lines) {
     const known = serial(book, line);
-    if (known !== undefined && known['state'] === 'here') book.update(line.line, 'serials', known['id'] as never, { state: 'undone', left_at: null });
+    if (known !== undefined && known['state'] === 'here') book.update(line.line, 'serials', known['id'] as never, BEFORE.includes(stateOf(known['was_state'])) ? { state: known['was_state'] ?? null, was_state: null } : { state: 'undone', left_at: null });
   }
 }
 
-/** Given back: the piece is here again; one nobody had booked in is no piece of ours. */
+/**
+ * Given back: the piece is here again; one nobody had booked in is no piece
+ * of ours. A row that named a piece already gone wrote nothing on it, and
+ * takes nothing back: the paper it left by says whose leaving is undone.
+ */
 export function numberOutReverse(book: Book): void {
   for (const line of book.input.lines) {
     const known = serial(book, line);
     if (known === undefined || !['gone', 'never_in'].includes(String(known['state']))) continue;
+    const paper = book.paper(line.line);
+    if (!alike(known['out_app'], paper.by_app) || (paper.source_row !== null && known['out_row'] !== null && !(alike(known['out_table'], paper.source_table) && alike(known['out_row'], paper.source_row)))) continue;
     book.update(line.line, 'serials', known['id'] as never, { state: known['state'] === 'gone' ? 'here' : 'undone', left_at: null, ...paperAs('out', NO_PAPER) });
   }
 }

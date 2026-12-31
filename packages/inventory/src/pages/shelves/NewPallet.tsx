@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Button, Dialog, DialogBody, DialogFooter, DialogHeader, Input, SegmentedControl, Stack, asDataError, useRead, useWrite, type AddOnTranslate } from '../shared/host.ts';
 import { text } from '../shared/amounts.ts';
 import { refusal } from '../shared/refusal.ts';
-import { SpotField, findSpot, type SpotRef } from '../shared/spots.tsx';
+import { SpotField, openSpotWords, useOpenSpots, findSpot, type SpotRef } from '../shared/spots.tsx';
 import { CODE_MAX, nextCode } from './codes.ts';
 
 export function NewPallet({ t, placeId, onClose, onMade }: { t: AddOnTranslate; placeId: string; onClose: () => void; onMade: (spot: SpotRef) => void }): ReactNode {
@@ -28,11 +28,16 @@ export function NewPallet({ t, placeId, onClose, onMade }: { t: AddOnTranslate; 
     };
   }, [read, kind]);
   const value = code ?? offered;
+  const openSpots = useOpenSpots();
 
   const save = async (): Promise<void> => {
     const wanted = value.trim();
     if (wanted === '') {
       setSaid(t('shelves.pallet.noCode', 'Give it a number'));
+      return;
+    }
+    if (openSpots.any()) {
+      setSaid(openSpotWords(t));
       return;
     }
     setBusy(true);
@@ -55,7 +60,7 @@ export function NewPallet({ t, placeId, onClose, onMade }: { t: AddOnTranslate; 
           {said === null ? null : <Alert tone="danger" role="alert" title={said} />}
           <SegmentedControl aria-label={t('shelves.col.kind', 'Kind')} value={kind} disabled={busy} onValueChange={(next) => (setKind(next === 'box' ? 'box' : 'pallet'), setCode(null))} options={[{ value: 'pallet', label: t('shelves.kind.pallet', 'Pallet') }, { value: 'box', label: t('shelves.kind.box', 'Box') }]} />
           <Input label={t('shelves.pallet.code', 'Number')} hint={t('shelves.pallet.codeHint', 'Print it as a label, or type the number that is already on it.')} value={value} dir="ltr" maxLength={CODE_MAX} disabled={busy} required onChange={(event) => setCode(event.target.value)} />
-          <SpotField t={t} placeId={placeId} value={shelf} onChange={setShelf} label={t('shelves.pallet.shelf', 'Stands on shelf (optional)')} disabled={busy} />
+          <SpotField t={t} placeId={placeId} value={shelf} onChange={setShelf} onOpen={openSpots.mark('shelf')} label={t('shelves.pallet.shelf', 'Stands on shelf (optional)')} disabled={busy} />
         </Stack>
       </DialogBody>
       <DialogFooter>

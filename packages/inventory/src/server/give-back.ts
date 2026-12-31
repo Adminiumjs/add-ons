@@ -10,6 +10,7 @@
  */
 
 import { type Book, inputText, textOf } from './book.ts';
+import { noWorth } from './cost.ts';
 import { quantityOf, usagesOf } from './expand.ts';
 import { pointOf } from './place.ts';
 
@@ -33,6 +34,7 @@ export function giveBack(book: Book): void {
       }
       const level = book.unassignedLevel(line.line, point);
       book.move(line.line, level, 'returned', usage.amount);
+      noWorth(book, line.line, usage.item);
       if (to === 'damaged') book.move(line.line, level, 'written_off', -usage.amount);
     }
   }

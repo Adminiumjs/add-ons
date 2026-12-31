@@ -18,6 +18,7 @@ import { amount, milli, text, yes } from '../shared/amounts.ts';
 import { codeOf } from '../shared/numbers.ts';
 import { QtyInput } from '../shared/QtyInput.tsx';
 import { refusal } from '../shared/refusal.ts';
+import { useAll } from '../shared/useAll.ts';
 import { PUT_AWAY, SpotField, type SpotRef } from '../shared/spots.tsx';
 
 export interface FoundBesideProps {
@@ -38,7 +39,7 @@ export interface FoundBesideProps {
 
 export function FoundBeside({ t, countId, placeId, shelved, spot, open, asking, onAsk, onLine, onChanged }: FoundBesideProps): ReactNode {
   const locale = useLocaleTag();
-  const finds = useRecords('finds', { filter: [{ column: 'count_id', op: 'eq', value: countId }], sort: [{ column: 'id', direction: 'asc' }], pageSize: 199, columns: ['id', 'item_id', 'batch_code', 'expires_on', 'spot_id', 'counted', 'status'] });
+  const finds = useAll('finds', { filter: [{ column: 'count_id', op: 'eq', value: countId }], sort: [{ column: 'id', direction: 'asc' }], columns: ['id', 'item_id', 'batch_code', 'expires_on', 'spot_id', 'counted', 'status'] });
   const items = [...new Set(finds.rows.map((row) => text(row['item_id'])))];
   const names = useRecords('items', { filter: [{ column: 'id', op: 'in', value: items }], pageSize: 199, columns: ['id', 'name', 'unit'], enabled: items.length > 0 });
   const spots = [...new Set(finds.rows.map((row) => text(row['spot_id'])).filter((id) => id !== ''))];
@@ -92,6 +93,7 @@ export function FoundBeside({ t, countId, placeId, shelved, spot, open, asking, 
           placeId={placeId}
           shelved={shelved}
           spot={spot}
+          finds={finds.rows}
           onClose={() => onAsk(false)}
           onLine={(line) => {
             onAsk(false);
@@ -110,7 +112,7 @@ export function FoundBeside({ t, countId, placeId, shelved, spot, open, asking, 
 
 const LEVEL = ['id', 'batch_code', 'unassigned', 'spot_id', 'qty'] as const;
 
-function FindDialog({ t, countId, placeId, shelved, spot, onClose, onLine, onFound }: { t: AddOnTranslate; countId: string; placeId: string; shelved: boolean; spot: SpotRef | null; onClose: () => void; onLine: (line: DataRow) => void; onFound: () => void }): ReactNode {
+function FindDialog({ t, countId, placeId, shelved, spot, finds: found, onClose, onLine, onFound }: { t: AddOnTranslate; countId: string; placeId: string; shelved: boolean; spot: SpotRef | null; finds: readonly DataRow[]; onClose: () => void; onLine: (line: DataRow) => void; onFound: () => void }): ReactNode {
   const read = useRead();
   const navigate = useNavigate();
   const locale = useLocaleTag();
@@ -118,7 +120,6 @@ function FindDialog({ t, countId, placeId, shelved, spot, onClose, onLine, onFou
   const lines = useWrite('count_lines');
   const marks = useWrite('count_marks');
   const [item, setItem] = useState<DataRow | null>(null);
-  const [levels, setLevels] = useState<readonly DataRow[]>([]);
   const [where, setWhere] = useState<SpotRef | null>(spot);
   const [batch, setBatch] = useState('');
   const [expires, setExpires] = useState('');
@@ -126,16 +127,15 @@ function FindDialog({ t, countId, placeId, shelved, spot, onClose, onLine, onFou
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const batches = yes(item?.['tracks_batches']);
+  // What the books hold of it in this place, all of it: a find is only what they do not know of.
+  const held = useAll('levels', { filter: [{ column: 'item_id', op: 'eq', value: text(item?.['id']) }, { column: 'place_id', op: 'eq', value: placeId }, { column: 'in_use', op: 'eq', value: 1 }], sort: [{ column: 'id', direction: 'asc' }], columns: LEVEL }, item !== null);
+  const levels = held.rows;
   const unit = text(item?.['unit']);
   const loose = shelved ? levels.filter((level) => text(level['spot_id']) === '' && milli(level['qty']) > 0).reduce((sum, level) => sum + milli(level['qty']), 0) : 0;
 
   const take = (row: DataRow): void => {
     setSaid(null);
     setItem(row);
-    read
-      .list('levels', { filter: [{ column: 'item_id', op: 'eq', value: text(row['id']) }, { column: 'place_id', op: 'eq', value: placeId }], pageSize: 199, columns: LEVEL })
-      .then(({ rows }) => setLevels(rows))
-      .catch(() => setLevels([]));
   };
   const save = async (): Promise<void> => {
     setSaid(null);
@@ -145,6 +145,7 @@ function FindDialog({ t, countId, placeId, shelved, spot, onClose, onLine, onFou
     const code = batches ? codeOf(batch) : '';
     // The books hold this very thing on this very shelf: it is a line that was left out, not a find.
     const known = levels.find((level) => text(level['spot_id']) === (where?.id ?? '') && (code === '' ? yes(level['unassigned']) : !yes(level['unassigned']) && text(level['batch_code']) === code));
+    if (found.some((find) => text(find['item_id']) === text(item['id']) && text(find['spot_id']) === (where?.id ?? '') && text(find['batch_code']) === code)) return setSaid(t('counts.found.twice', 'It is noted beside the list already. Remove that note first, then enter the full amount.'));
     setBusy(true);
     try {
       if (known !== undefined) {
@@ -173,10 +174,22 @@ function FindDialog({ t, countId, placeId, shelved, spot, onClose, onLine, onFou
           ) : (
             <Stack direction="row" gap="sm" align="center">
               <span className="inb-title">{text(item['name'])}</span>
-              <Button variant="link" size="sm" disabled={busy} onClick={() => (setItem(null), setLevels([]))}>
+              <Button variant="link" size="sm" disabled={busy} onClick={() => setItem(null)}>
                 {t('counts.found.another', 'Another item')}
               </Button>
             </Stack>
+          )}
+          {held.error === null ? null : (
+            <Alert
+              tone="danger"
+              role="alert"
+              title={held.error.message}
+              action={
+                <Button variant="secondary" size="sm" onClick={held.refetch}>
+                  {t('shared.retry', 'Retry')}
+                </Button>
+              }
+            />
           )}
           {item === null ? null : (
             <>
@@ -208,7 +221,7 @@ function FindDialog({ t, countId, placeId, shelved, spot, onClose, onLine, onFou
         <Button variant="secondary" disabled={busy} onClick={() => onClose()}>
           {t('shared.cancel', 'Cancel')}
         </Button>
-        <Button loading={busy} disabled={busy} onClick={() => void save()}>
+        <Button loading={busy || held.loading} disabled={busy || held.loading || held.error !== null} onClick={() => void save()}>
           {t('counts.found.go', 'Add to this count')}
         </Button>
       </DialogFooter>

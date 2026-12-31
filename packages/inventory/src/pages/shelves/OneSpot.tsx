@@ -14,7 +14,8 @@ import { Look } from '../shared/look.tsx';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { PUT_AWAY, SHELVES, SPOT_COLUMNS, isPallet } from '../shared/spots.tsx';
-import { CODE_MAX } from './codes.ts';
+import { useAll } from '../shared/useAll.ts';
+import { AREA_MAX, CODE_MAX } from './codes.ts';
 import { PrintLabels } from './PrintLabels.tsx';
 
 const LEVEL = ['id', 'spot_id', 'spot_code', 'lies_in_id', 'item_id', 'item_name', 'batch_id', 'batch_code', 'unassigned', 'expires_on', 'qty', 'set_aside', 'held_back'] as const;
@@ -35,14 +36,13 @@ export function OneSpot({ t, spotId }: { t: AddOnTranslate; spotId: string }): R
   const pallet = spot !== null && isPallet(spot);
   const placeId = text(spot?.['place_id']);
   const places = useRecords('places', { filter: [{ column: 'id', op: 'eq', value: placeId }], pageSize: 1, columns: ['id', 'name'], enabled: placeId !== '' });
-  const here = useRecords('levels', { filter: [{ column: 'spot_id', op: 'eq', value: spotId }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'item_name', direction: 'asc' }, { column: 'expires_on', direction: 'asc' }], pageSize: 199, columns: LEVEL, enabled: spot !== null });
-  const pallets = useRecords('spots', { filter: [{ column: 'lies_in_id', op: 'eq', value: spotId }, { column: 'state', op: 'eq', value: 'in_use' }], sort: [{ column: 'code', direction: 'asc' }], pageSize: 100, columns: SPOT_COLUMNS, enabled: spot !== null && !pallet });
-  const onPallets = useRecords('levels', { filter: [{ column: 'lies_in_id', op: 'eq', value: spotId }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'item_name', direction: 'asc' }], pageSize: 199, columns: LEVEL, enabled: spot !== null && !pallet });
+  const here = useAll('levels', { filter: [{ column: 'spot_id', op: 'eq', value: spotId }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'item_name', direction: 'asc' }, { column: 'expires_on', direction: 'asc' }], columns: LEVEL }, spot !== null);
+  const pallets = useAll('spots', { filter: [{ column: 'lies_in_id', op: 'eq', value: spotId }, { column: 'state', op: 'eq', value: 'in_use' }], sort: [{ column: 'code', direction: 'asc' }], columns: SPOT_COLUMNS }, spot !== null && !pallet);
+  const onPallets = useAll('levels', { filter: [{ column: 'lies_in_id', op: 'eq', value: spotId }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'item_name', direction: 'asc' }], columns: LEVEL }, spot !== null && !pallet);
   const shelfId = text(spot?.['lies_in_id']);
   const shelf = useRecords('spots', { filter: [{ column: 'id', op: 'eq', value: shelfId }], pageSize: 1, columns: ['id', 'code'], enabled: shelfId !== '' });
   const itemIds = [...new Set([...here.rows, ...onPallets.rows].map((level) => text(level['item_id'])))];
   const items = useRecords('items', { filter: [{ column: 'id', op: 'in', value: itemIds }], pageSize: 199, columns: ['id', 'unit', 'source', 'owner_name'], enabled: itemIds.length > 0 });
-  const writes = useWrite('spots');
   const palletMoves = useWrite('pallet_moves');
   const [dialog, setDialog] = useState<'edit' | 'print' | 'away' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,7 +61,9 @@ export function OneSpot({ t, spotId }: { t: AddOnTranslate; spotId: string }): R
   const placeName = text(places.rows[0]?.['name']);
   const area = text(spot['area']);
   const outOfUse = text(spot['state']) === 'gone';
-  const empty = here.rows.length === 0 && pallets.rows.length === 0;
+  // Empty only once all of it was read.
+  const known = !here.loading && !pallets.loading && here.error === null && pallets.error === null;
+  const empty = known && here.rows.length === 0 && pallets.rows.length === 0;
   const itemOf = (level: DataRow): DataRow | undefined => items.rows.find((item) => text(item['id']) === text(level['item_id']));
   const day = (value: unknown): string => (text(value) === '' ? '\u2013' : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${text(value).slice(0, 10)}T00:00:00Z`)));
   const anyBatch = [...here.rows, ...onPallets.rows].some((level) => !yes(level['unassigned']));
@@ -119,7 +121,7 @@ export function OneSpot({ t, spotId }: { t: AddOnTranslate; spotId: string }): R
     setProblem(null);
     setBusy(true);
     try {
-      if (!pallet) await writes.update(spotId, { state });
+      if (!pallet) await palletMoves.create({ pallet_id: spotId, place_id: placeId, gone: state === 'gone' });
       else if (state === 'gone') await palletMoves.create({ pallet_id: spotId, place_id: placeId, gone: true });
       else await palletMoves.create({ code: text(spot['code']), kind: text(spot['kind']), place_id: placeId });
       toasts.push({ variant: 'success', title: state === 'gone' ? t('shelves.one.away', '{code} is out of use', { code: text(spot['code']) }) : t('shelves.one.back', '{code} is in use again', { code: text(spot['code']) }) });
@@ -140,6 +142,8 @@ export function OneSpot({ t, spotId }: { t: AddOnTranslate; spotId: string }): R
       title={title}
       subtitle={[placeName, area].filter((part) => part !== '').join(' \u00b7 ')}
       backTo={`${SHELVES}?place=${encodeURIComponent(placeId)}`}
+      error={here.error ?? pallets.error ?? onPallets.error}
+      onRetry={() => (here.refetch(), pallets.refetch(), onPallets.refetch())}
       testId="inventory-shelf"
       actions={
         <>
@@ -284,7 +288,7 @@ function EditShelf({ t, spot, pallets, onClose, onSaved }: { t: AddOnTranslate; 
         <Stack gap="md">
           {said === null ? null : <Alert tone="danger" role="alert" title={said} />}
           <Input label={t('shelves.edit.code', 'Code')} value={code} dir="ltr" maxLength={CODE_MAX} disabled={busy} required {...(code.trim() === text(spot['code']) ? {} : { hint: t('shelves.edit.codeHint', 'Its label has the old code on it: print a new one.') })} onChange={(event) => setCode(event.target.value)} />
-          <Input label={t('shelves.add.area', 'Area (optional)')} value={area} maxLength={60} disabled={busy} onChange={(event) => setArea(event.target.value)} />
+          <Input label={t('shelves.add.area', 'Area (optional)')} value={area} maxLength={AREA_MAX} disabled={busy} onChange={(event) => setArea(event.target.value)} />
           <NumberInput label={t('shelves.edit.walk', 'Number on the walk')} hint={t('shelves.edit.walkHint', 'Goods are taken, and counted, in this order.')} value={walk} whole disabled={busy} onChange={setWalk} />
           <Switch label={t('shelves.edit.first', 'Take from this shelf before all others')} checked={first} disabled={busy} onCheckedChange={setFirst} />
         </Stack>

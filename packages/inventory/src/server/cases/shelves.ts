@@ -26,6 +26,7 @@ const A1 = shelf(801, 'A-01', { walk: 1 });
 const A2 = shelf(802, 'A-02', { walk: 2 });
 const PICK = shelf(803, 'P-01', { walk: 9, first: true });
 const PALLET = shelf(810, 'P-0007', { kind: 'pallet' });
+const THERE = { ...PALLET, place_id: PLACE.shop };
 
 /** A level that lies on a shelf, with what it carries of it. */
 const on = (of: Row, base: Row, more: Row = {}): Row => ({ ...base, spot_id: of['id'] ?? null, spot_key: Number(of['id']), spot_first: of['first'] ?? null, spot_walk: of['walk'] ?? null, held_back: false, set_aside: '0.000', ...more });
@@ -53,6 +54,13 @@ const pair = (n: number, out: number, into: number | { '@row': string }, qty: st
 
 const floor = (action: string, inputs: Record<string, unknown>, reads: Record<string, Row[]>, more = {}) => call({ ledger: 'floor', action, lines: [lineFor('L1', inputs as never)], reads, ...more });
 const ON = (of: Row | null) => ({ lies_in_id: of?.['id'] ?? null, area: of?.['area'] ?? null, walk: of?.['walk'] ?? null, first: of?.['first'] ?? false });
+/** A level on the pallet, and the line of its move that brings it, as the floor ledger reads them. */
+const lies = (of: number, qty: string): Row => ({ id: of * 100, spot_id: 810, item_id: 71, batch_id: of, place_id: PLACE.back, qty });
+const brings = (of: number, qty: string): Row => ({ id: of, pallet_move_id: 1, item_id: 71, batch_id: of, place_id: PLACE.back, to_place_id: PLACE.shop, from_spot_id: 810, to_spot_id: 810, qty });
+/** A movement a round wrote, and what gives it back. */
+const wrote = (at: number, kind: string, qty: string, spot: number | null, of = 700, stock = 7000): Row => ({ id: 1, level_id: at, stock_point_id: stock, item_id: stock === 7000 ? 70 : 71, place_id: PLACE.back, batch_id: of, spot_id: spot, kind, qty, unit_cost: '3.1000', by_app: 'shop', source_table: null, source_row: null });
+const undo = (action: string, item: Row, movements: Row[], reads: Record<string, Row[]>) => ask(action, item, { quantity: 1, place: PLACE.back, from: PLACE.shop, to: PLACE.back }, reads, { phase: 'reverse', written: { movements } });
+const undone = (at: number | { '@row': string }, kind: string, qty: string) => movement('L1', at, kind, qty, '3.1000', { reverses_id: 1 });
 const PIECE: Row = { id: 900, item_id: 70, number: 'SN1', batch_code: null, state: 'here' };
 const number = (action: string, inputs: Record<string, unknown>, known: Row[], more = {}) => floor(action, { item: 70, number: 'SN1', ...inputs }, { items: [SCREW], known }, more);
 const LEFT = { left_at: '2026-10-01T09:00:00.000Z', out_app: 'shop', out_table: null, out_row: null };
@@ -106,8 +114,8 @@ export const SHELF_CASES: Case[] = [
     expect: { rows: [...pair(1, 70001, 70009, '4.000'), ...pair(2, 70002, 70009, '2.000')] },
   },
   {
-    name: 'F10 · a pallet carried to another place takes its goods along, though the books still see it in the old one',
-    input: ask('transfer', JAM, { quantity: 10, batch: 711, from: PLACE.back, to: PLACE.shop, from_spot: 810, to_spot: 810, strict: true }, { places: [HERE, SHOP], batches: [LOOSE_JAM], points: [jars('10.000'), point(7101, JAM, PLACE.shop, '0.000')], levels: [on(PALLET, level(71001, jars('10.000'), EARLY, '10.000'))], spots: [PALLET] }),
+    name: 'F10 · a pallet carried to another place takes its goods along: it stands there already, its goods are still in the old one',
+    input: ask('transfer', JAM, { quantity: 10, batch: 711, from: PLACE.back, to: PLACE.shop, from_spot: 810, to_spot: 810, strict: true }, { places: [HERE, SHOP], batches: [LOOSE_JAM], points: [jars('10.000'), point(7101, JAM, PLACE.shop, '0.000')], levels: [on(PALLET, level(71001, jars('10.000'), EARLY, '10.000'))], spots: [THERE] }),
     expect: { rows: [newLevel('l:p7101:711:810', 7101, 711, PALLET), ...pair(1, 71001, { '@row': 'l:p7101:711:810' }, '10.000')] },
   },
 
@@ -188,6 +196,89 @@ export const SHELF_CASES: Case[] = [
     expect: refused('not-allowed', { item: 'P-0007' }),
   },
 
+  {
+    name: 'F34 · carried to another place while something lies on it that its move does not bring: refused',
+    input: floor('move-pallet', { pallet: 810, place: PLACE.shop }, { pallet: [PALLET], shelf: [], there: [PALLET], goods: [lies(711, '10.000')], brings: [] }),
+    expect: refused('not-allowed', { item: 'P-0007' }),
+  },
+  {
+    name: 'F35 · with a line for each batch on it, all of it',
+    input: floor('move-pallet', { pallet: 810, from: PLACE.back, place: PLACE.shop }, { pallet: [PALLET], shelf: [], there: [PALLET], goods: [lies(711, '10.000'), lies(710, '2.000')], brings: [brings(711, '10.000'), brings(710, '2.000')] }),
+    expect: { rows: [change('spots', 810, { ...ON(null), place_id: PLACE.shop })] },
+  },
+  {
+    name: 'F36 · with less than lies on it by now',
+    input: floor('move-pallet', { pallet: 810, from: PLACE.back, place: PLACE.shop }, { pallet: [PALLET], shelf: [], there: [PALLET], goods: [lies(711, '14.000')], brings: [brings(711, '10.000')] }),
+    expect: refused('not-allowed', { item: 'P-0007' }),
+  },
+  {
+    name: 'F37 · from a place it does not stand in',
+    input: floor('move-pallet', { pallet: 810, from: PLACE.linen, place: PLACE.shop }, { pallet: [PALLET], shelf: [], there: [PALLET], goods: [], brings: [] }),
+    expect: refused('not-allowed', { item: 'P-0007' }),
+  },
+  {
+    name: 'F38 · its goods never go to another place without it',
+    input: ask('transfer', JAM, { quantity: 10, batch: 711, from: PLACE.back, to: PLACE.shop, from_spot: 810, to_spot: 810, strict: true }, { places: [HERE, SHOP], batches: [LOOSE_JAM], points: [jars('10.000'), point(7101, JAM, PLACE.shop, '0.000')], levels: [on(PALLET, level(71001, jars('10.000'), EARLY, '10.000'))], spots: [PALLET] }),
+    expect: refused('not-allowed', { item: JAM.name }),
+  },
+  {
+    name: 'F39 · a shelf is taken out of use when nothing lies on it',
+    input: floor('move-pallet', { pallet: 801, gone: true }, { pallet: [A1], shelf: [], there: [A1], goods: [], stands: [] }),
+    expect: { rows: [change('spots', 801, { state: 'gone' })] },
+  },
+  {
+    name: 'F40 · not while a pallet stands on it',
+    input: floor('move-pallet', { pallet: 801, gone: true }, { pallet: [A1], shelf: [], there: [A1], goods: [], stands: [PALLET] }),
+    expect: refused('not-allowed', { item: 'A-01' }),
+  },
+  {
+    name: 'F41 · and is used again; it goes nowhere',
+    input: floor('move-pallet', { pallet: 801 }, { pallet: [{ ...A1, state: 'gone' }], shelf: [], there: [A1], goods: [], stands: [] }),
+    expect: { rows: [change('spots', 801, { state: 'in_use' })] },
+  },
+  {
+    name: 'F42 · a fixed shelf is not carried to another place',
+    input: floor('move-pallet', { pallet: 801, place: PLACE.shop }, { pallet: [A1], shelf: [], there: [A1], goods: [], stands: [] }),
+    expect: refused('not-allowed', { item: 'A-01' }),
+  },
+
+  // ── undone after the goods were moved ───────────────────────────────────────
+  {
+    name: 'F43 · a sale off a pallet that was carried away since: the goods are back in the place they left, not put away',
+    input: undo('use-item', SCREW, [wrote(70001, 'sold', '-5.000', 810)], { points: [screws('0.000')], levels: [], beside: [on(PALLET, level(70001, screws('0.000'), LOOSE, '0.000')), off(level(70002, screws('0.000'), LOOSE, '0.000'))], spots: [THERE] }),
+    expect: { rows: [undone(70002, 'sold', '5.000')] },
+  },
+  {
+    name: 'F44 · of a batch that lies nowhere else in the place: on a level of its own',
+    input: undo('use-item', JAM, [wrote(71001, 'sold', '-5.000', 802, 711, 7100)], { points: [jars('0.000')], levels: [], beside: [on(A2, level(71001, jars('0.000'), EARLY, '0.000'))], spots: [{ ...A2, state: 'gone' }] }),
+    expect: { rows: [{ op: 'insert', table: 'levels', label: 'l:p7100:711', line: 'L1', values: { stock_point_id: 7100, batch_id: 711 } } as Rows[number], undone({ '@row': 'l:p7100:711' }, 'sold', '5.000')] },
+  },
+  {
+    name: 'F45 · off a shelf that is still in use: back onto it',
+    input: undo('use-item', SCREW, [wrote(70001, 'sold', '-5.000', 801)], { points: [screws('0.000')], levels: [], beside: [on(A1, level(70001, screws('0.000'), LOOSE, '0.000'))], spots: [A1] }),
+    expect: { rows: [undone(70001, 'sold', '5.000')] },
+  },
+  {
+    name: 'F46 · goods moved here and put away since are taken from the shelves they lie on now',
+    input: undo('transfer', SCREW, [wrote(70001, 'moved_in', '10.000', null)], { places: [HERE, SHOP], points: [screws('10.000')], levels: [on(A1, level(70002, screws('10.000'), LOOSE, '6.000')), on(A2, level(70003, screws('10.000'), LOOSE, '4.000'))], beside: [off(level(70001, screws('10.000'), LOOSE, '0.000')), on(A1, level(70002, screws('10.000'), LOOSE, '6.000')), on(A2, level(70003, screws('10.000'), LOOSE, '4.000'))], spots: [] }),
+    expect: { rows: [undone(70003, 'moved_in', '-4.000'), undone(70002, 'moved_in', '-6.000')] },
+  },
+  {
+    name: 'F47 · found on a shelf, and partly used since: no shelf goes below nothing',
+    input: undo('count-item', SCREW, [wrote(70002, 'adjusted', '7.000', 801)], { points: [screws('3.000')], levels: [], beside: [off(level(70001, screws('3.000'), LOOSE, '0.000')), on(A1, level(70002, screws('3.000'), LOOSE, '3.000'))], spots: [A1] }),
+    expect: { rows: [undone(70001, 'adjusted', '-4.000'), undone(70002, 'adjusted', '-3.000')] },
+  },
+  {
+    name: 'F48 · found beside the list, and put there by somebody before the sheet is posted: not booked twice',
+    input: ask('count-item', JAM, { place: PLACE.back, batch_code: 'E1', spot: 801, counted: 7, seen: 0, found: true, unnamed: '-' }, { batches: [EARLY], points: [jars('7.000')], levels: [on(A1, level(71001, jars('7.000'), EARLY, '7.000'))], spots: [A1] }),
+    expect: { rows: [change('stock_points', 7100, { needs_count: true, last_counted_at: '2026-10-01T09:00:00.000Z' })], notes: [{ line: 'L1', note: 'to-check', item: JAM.name }] },
+  },
+  {
+    name: 'F49 · a batch named on two shelves: what is set aside from it on the first is left there while the second has enough',
+    input: ask('use-item', JAM, { quantity: 6, kind: 'used', batch: 711 }, { batches: [LOOSE_JAM], points: [jars('10.000', { reserved: '4.000', set_aside: '4.000', available: '6.000' })], levels: [on(A1, level(71001, jars('10.000'), EARLY, '4.000'), { set_aside: '4.000' }), on(A2, level(71002, jars('10.000'), EARLY, '6.000'))] }),
+    expect: { rows: [movement('L1', 71002, 'used', '-6.000', '3.1000')] },
+  },
+
   // ── numbers ─────────────────────────────────────────────────────────────────
   {
     name: 'F23 · a piece comes in by its number; an app names its paper only where it says so',
@@ -198,7 +289,7 @@ export const SHELF_CASES: Case[] = [
   {
     name: 'F25 · it was gone and comes back: the same piece',
     input: number('number-in', { paper: true }, [{ ...PIECE, state: 'gone' }]),
-    expect: { rows: [change('serials', 900, { state: 'here', came_at: '2026-10-01T09:00:00.000Z', in_app: 'shop', in_table: 'shop:things', in_row: '1', left_at: null, out_app: null, out_table: null, out_row: null })] },
+    expect: { rows: [change('serials', 900, { state: 'here', came_at: '2026-10-01T09:00:00.000Z', in_app: 'shop', in_table: 'shop:things', in_row: '1', was_state: 'gone' })] },
   },
   { name: 'F26 · it leaves', input: number('number-out', {}, [PIECE]), expect: { rows: [change('serials', 900, { state: 'gone', ...LEFT })] } },
   {
@@ -207,6 +298,27 @@ export const SHELF_CASES: Case[] = [
     expect: { rows: [{ op: 'insert', table: 'serials', line: 'L1', values: { item_id: 70, number: 'SN1', batch_code: null, state: 'never_in', ...LEFT } }] as Rows, notes: [{ line: 'L1', note: 'number-unknown', item: 'SN1' }] as never },
   },
   { name: 'F28 · on Inventory\'s own page it is refused', input: number('number-out', { strict: true }, []), expect: refused('number-unknown', { item: 'SN1' }) },
+
+  {
+    name: 'F50 · handed over in another spelling, it would be another piece: refused',
+    input: number('number-out', { number: 'sn-1' }, []),
+    expect: refused('not-allowed', { item: 'sn-1' }),
+  },
+  {
+    name: 'F51 · its coming back undone: gone, as it was, and when it left stays said',
+    input: number('number-in', {}, [{ ...PIECE, was_state: 'gone' }], { phase: 'reverse' }),
+    expect: { rows: [change('serials', 900, { state: 'gone', was_state: null })] },
+  },
+  {
+    name: 'F52 · gone already, and named again: told, and the first leaving stands',
+    input: number('number-out', {}, [{ ...PIECE, state: 'gone', out_app: 'shop', out_table: 'shop:things', out_row: '9' }]),
+    expect: { rows: [], notes: [{ line: 'L1', note: 'number-unknown', item: 'SN1' }] as never },
+  },
+  {
+    name: 'F53 · and that second paper undone brings nothing back',
+    input: number('number-out', { paper: true }, [{ ...PIECE, state: 'gone', out_app: 'shop', out_table: 'shop:things', out_row: '9' }], { phase: 'reverse' }),
+    expect: { rows: [] },
+  },
 
   // ── goods of somebody else ──────────────────────────────────────────────────
   {
@@ -218,6 +330,21 @@ export const SHELF_CASES: Case[] = [
     name: 'F30 · brought by their owner: on the shelf, and worth nothing here whatever a paper says',
     input: ask('receive', CRATE, { quantity: 3, cost: '9.0000', guessed: 1, place: PLACE.back, theirs: true, unnamed: '-', kind: 'delivery' }, { points: [room(7200, CRATE, '4.000')], batches: [batch(720, CRATE, '-', null, true)], levels: [off(level(72001, room(7200, CRATE, '4.000'), batch(720, CRATE, '-', null, true), '4.000'))] }),
     expect: { rows: [movement('L1', 72001, 'received', '3.000', '0.0000')] },
+  },
+  {
+    name: 'F54 · bought once, somebody else\'s now: what was paid is forgotten with the first that comes in',
+    input: ask('count-item', { ...CRATE, cost_avg: '3.0000' }, { place: PLACE.back, counted: 3, seen: 0, unnamed: '-' }, { points: [room(7200, CRATE, '0.000')], batches: [batch(720, CRATE, '-', null, true)], levels: [off(level(72001, room(7200, CRATE, '0.000'), batch(720, CRATE, '-', null, true), '0.000'))] }),
+    expect: { rows: [movement('L1', 72001, 'adjusted', '3.000', '0.0000'), change('items', 72, { cost_avg: '0.0000' }), change('stock_points', 7200, { cost_avg: '0.0000' }), change('stock_points', 7200, { last_counted_at: '2026-10-01T09:00:00.000Z' })] },
+  },
+  {
+    name: 'F55 · a shop that asks is told that there is none',
+    input: ask('use-item', CRATE, { quantity: 1 }, { points: [room(7200, CRATE, '4.000')], levels: [off(level(72001, room(7200, CRATE, '4.000'), batch(720, CRATE, '-', null, true), '4.000'))] }, { mode: 'words', origin: 'public' }),
+    expect: { words: [{ line: 'L1', state: 'out', left: '0', exact: '0', after: '0', cause: 'stock' }] },
+  },
+  {
+    name: 'F56 · and a customer who takes it all the same is refused',
+    input: ask('use-item', CRATE, { quantity: 1, kind: 'sold' }, { points: [room(7200, CRATE, '4.000')], levels: [off(level(72001, room(7200, CRATE, '4.000'), batch(720, CRATE, '-', null, true), '4.000'))] }, { origin: 'public' }),
+    expect: refused('out-of-stock', { left: '0', item: CRATE.name }),
   },
   { name: 'F31 · never made here', input: ask('make', CRATE, { quantity: 3, cost: '9.0000', place: PLACE.back, unnamed: '-' }, { points: [], levels: [] }), expect: refused('not-ours', { item: CRATE.name }) },
   {

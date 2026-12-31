@@ -17,7 +17,7 @@ import { type Book, inputKey, inputText, isTheirs, type Level, type Point, type 
 import { averageAfter, averageBefore, onHand, setAverage } from './cost.ts';
 import { COST, max, min, QTY, read, readOr0 } from './decimal.ts';
 import { quantityOf } from './expand.ts';
-import { reorderAgain, takeBackIn } from './use.ts';
+import { reorderAgain, reverseMoves } from './use.ts';
 
 const OPEN_ORDER = ['sent', 'part_received'];
 
@@ -186,12 +186,7 @@ export function receive(book: Book): void {
  */
 export function receiveReverse(book: Book): void {
   const holds = holdsOf(book, 'open');
-  const points = new Map<string, Point>();
-  for (const line of book.input.lines) {
-    const point = book.pointRead(book.item(line.inputs['item']), line.inputs['place']);
-    if (point !== null) points.set(point.key, point);
-  }
-  const back = takeBackIn(book, [...points.values()]);
+  const back = reverseMoves(book);
   reorderAgain(book);
   for (const line of book.input.lines) {
     if (quantityOf(line) === 0n) continue;
@@ -206,7 +201,7 @@ export function receiveReverse(book: Book): void {
     // The round's movements are all counted at once: two lines of one item are one look at who waits.
     if (point !== null && done.has(point.key)) continue;
     if (point !== null) done.add(point.key);
-    serveAt(book, line.line, item, point, holds, point === null ? 0n : (back.get(point.key) ?? 0n));
+    serveAt(book, line.line, item, point, holds, point === null ? 0n : (back.get(point.key)?.change ?? 0n));
   }
   keep(book, book.first(), holds);
 }

@@ -10,7 +10,7 @@
 
 import type { PostingLine, PostingWords } from '@adminium/add-on-contracts';
 
-import { type Book, type Point, type Row, textOf } from './book.ts';
+import { type Book, isTheirs, type Point, type Row, textOf } from './book.ts';
 import { order } from './batches.ts';
 import { divFloor, QTY, shown, whole } from './decimal.ts';
 import { type Usage, usagesOf } from './expand.ts';
@@ -46,7 +46,8 @@ interface Counted {
 function count(book: Book, line: PostingLine, usage: Usage): Counted {
   const place = placeOf(book, line, usage.item, usage.place);
   const point = place === null ? null : book.pointRead(usage.item, place);
-  const available = point === null ? 0n : book.available(point);
+  // What belongs to somebody else is nobody's to have: a shop reads that there is none.
+  const available = point === null || isTheirs(usage.item) ? 0n : book.available(point);
   return { usage, point, times: usage.amount <= 0n ? 0n : divFloor(available, usage.amount), available };
 }
 
@@ -57,7 +58,7 @@ function say(book: Book, line: PostingLine, usages: Usage[]): PostingWords {
   const counted = used.map((usage) => count(book, line, usage));
   const tightest = counted.reduce((least, one) => (one.times < least.times ? one : least));
   const low = counted.some((one) => one.point !== null && Number(one.point.row?.['low'] ?? 0) === 1);
-  const state: PostingWords['state'] = tightest.times < 1n ? (publicStops(book, tightest.usage.item) ? 'out' : 'low') : low ? 'low' : 'in';
+  const state: PostingWords['state'] = tightest.times < 1n ? (isTheirs(tightest.usage.item) || publicStops(book, tightest.usage.item) ? 'out' : 'low') : low ? 'low' : 'in';
   const item = tightest.usage.item;
   const decimals = Number(item['decimals'] ?? 0);
   const after = tightest.available - tightest.usage.amount;

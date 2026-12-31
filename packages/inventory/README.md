@@ -135,11 +135,15 @@ stays as it is and counts as not put away; every other place, and every app, goe
   of the walk; a shelf can be marked to be taken from before all others. The page adds shelves a row at a time (A-01 to
   A-24) and prints their labels as Code 128.
 - A **pallet** or a **box** has a number of its own and stands on a shelf, or on none. What lies on it goes where it goes,
-  to another place too, in one save.
+  to another place too, in one save: all of it, or the pallet stays where it is.
+- A shelf or a pallet is taken out of use only when nothing lies on it, and can be used again later.
 - **Put away and move** is made for a phone or a hand scanner: scan the thing, scan the shelf, press Enter.
 - **A count** can be of one shelf, one area or one batch. What lies on a shelf and is on no list is written down beside it.
 - A delivery's line may name its shelf. A transfer names the shelf it leaves and the one it reaches.
 - A shelf never holds less than nothing. Only goods that are not put away can go below zero, for an item that may.
+- What is undone finds its goods where they lie by then. A delivery, a transfer or a count is taken back from the shelves
+  its goods were put on since; goods that come back to a shelf out of use, or a pallet that was carried away, are back in
+  their place and not put away.
 - Goods set aside **by batch** stay on their shelf until they are used, or go with their pallet inside the place.
 
 An app may map `spot`, a link to `spots`, in `use-item`, `take` and `make`. Without it, goods are taken in the order above, and what
@@ -159,9 +163,10 @@ An app that sells or lends such pieces posts into the second ledger, **`floor`**
   "map": { "item": "item_id", "number": "serial_number" } }
 ```
 
-- **`number-out`** notes that the piece left, **`number-in`** that it came. Capitals, spaces and dashes make no difference.
+- **`number-out`** notes that the piece left, **`number-in`** that it came. Numbers are kept in capitals, with no
+  spaces and no dashes: give your column the rule `"normalize": "code"`. A number handed over in another spelling is refused.
 - A number nobody booked in goes through with the note `number-unknown` and is kept, marked "never booked in"; with `strict` it is refused.
-- A number that is here already cannot come in again: `number-known`.
+- A number that is here already cannot come in again: `number-known`. One that has left and is named again is told as `number-unknown`, and keeps the paper it left with.
 - A number says nothing about how much is in stock. Take the piece out with `use-item` or `take` on the same row.
 
 ## Goods of others
@@ -171,7 +176,7 @@ used like any other, and nothing else: it has no cost and no value, no shop sees
 order and never made. Whose it is can only change while none of it is here.
 
 - An app that knows whose goods they are says so with `"theirs": { "value": true }`; `hold-item` refuses them without it (`not-ours`), and
-  a use goes through with the note `not-ours`.
+  a use goes through with the note `not-ours`. A customer who buys through a link to such an item is told that there is none.
 - **`owner`** (ledger `floor`) hands Inventory a row of your own customers as an owner; a new name there reaches every item by itself. Hand over
   businesses. A private person's name is not for the stockroom.
 - **`adopt`** takes `owner`, `owner_number`, `asks_number` and `source` `theirs`, so that an article of your own table becomes such an item in one save.
