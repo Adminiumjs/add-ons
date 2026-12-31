@@ -136,6 +136,7 @@ const FIXED_DISTANCE_DECODER = decoderOf(FIXED.distance, 30)!;
 
 /** Raised inside `inflate` only and caught at its edge, where it becomes `null`. */
 class Corrupt extends Error {}
+class TooMuch extends Corrupt {}
 
 /** Bits off the input, low bit first, with the output it is writing into. */
 class Inflater {
@@ -144,12 +145,15 @@ class Inflater {
   private at: number;
   private buffer = 0;
   private count = 0;
+  private readonly most: number;
   out: Uint8Array;
   length = 0;
+  work = 0;
 
-  constructor(input: Uint8Array, start: number, limit: number) {
+  constructor(input: Uint8Array, start: number, limit: number, most: number) {
     this.input = input;
     this.limit = limit;
+    this.most = most;
     this.at = start;
     this.out = new Uint8Array(Math.min(limit, Math.max(1024, input.length * 4)));
   }
@@ -201,7 +205,7 @@ class Inflater {
   private room(n: number): void {
     const needed = this.length + n;
     if (needed <= this.out.length) return;
-    if (needed > this.limit) throw new Corrupt('more output than the caller allowed');
+    if (needed > this.limit) throw new TooMuch('more output than the caller allowed');
     const grown = new Uint8Array(Math.min(this.limit, Math.max(this.out.length * 2, needed)));
     grown.set(this.out.subarray(0, this.length));
     this.out = grown;
@@ -258,6 +262,8 @@ class Inflater {
     const literal = decoderOf(lengths.subarray(0, literals), literals);
     const distance = decoderOf(lengths.subarray(literals), distances);
     if (literal === null || distance === null) throw new Corrupt('an over-subscribed code');
+    this.work += 400 + literal.table.length + distance.table.length;
+    if (this.work > this.most) throw new TooMuch('more code tables than the caller allowed');
     return [literal, distance];
   }
 
@@ -307,16 +313,34 @@ class Inflater {
  * before it fills memory).
  */
 export function inflate(input: Uint8Array, limit = Number.MAX_SAFE_INTEGER): Uint8Array | null {
+  return unpack(input, limit).data;
+}
+
+/** What came of unpacking a stream: its bytes if it is whole, and what it cost either way. */
+export interface Unpacked {
+  readonly data: Uint8Array | null;
+  /** The bytes written. */
+  readonly length: number;
+  /** The places filled in code tables: a stream of tables and nothing else writes no byte and still takes its time. */
+  readonly work: number;
+  /** It went over one of the two limits. */
+  readonly stopped: boolean;
+}
+
+/** As `inflate`, for a caller with a stranger's stream, who has to know what it cost and why it has no bytes. */
+export function unpack(input: Uint8Array, limit: number, work = Number.MAX_SAFE_INTEGER): Unpacked {
+  let reader: Inflater | null = null;
+  const none = (stopped: boolean): Unpacked => ({ data: null, length: reader?.length ?? 0, work: reader?.work ?? 0, stopped });
   try {
-    if (input.length < 6) return null;
+    if (input.length < 6) return none(false);
     const method = input[0]!;
     const flags = input[1]!;
     // Method 8 (deflate), a window no bigger than 32 KiB, a header that checks,
     // and no preset dictionary (which nothing here could supply).
     if ((method & 0x0f) !== 8 || method >> 4 > 7 || ((method << 8) | flags) % 31 !== 0 || (flags & 0x20) !== 0) {
-      return null;
+      return none(false);
     }
-    const reader = new Inflater(input, 2, limit);
+    reader = new Inflater(input, 2, limit, work);
     let last = 0;
     while (last === 0) {
       last = reader.bits(1);
@@ -324,13 +348,13 @@ export function inflate(input: Uint8Array, limit = Number.MAX_SAFE_INTEGER): Uin
       if (type === 0) reader.stored();
       else if (type === 1) reader.huffman(FIXED_LITERAL_DECODER, FIXED_DISTANCE_DECODER);
       else if (type === 2) reader.huffman(...reader.dynamicDecoders());
-      else return null;
+      else return none(false);
     }
-    return reader.end();
-  } catch {
+    return { data: reader.end(), length: reader.length, work: reader.work, stopped: false };
+  } catch (error) {
     // Every corrupt shape is a `Corrupt`; anything else (an allocation the
     // engine refused) is equally a picture that cannot be drawn.
-    return null;
+    return none(error instanceof TooMuch);
   }
 }
 
