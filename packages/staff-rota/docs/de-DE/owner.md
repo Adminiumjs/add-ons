@@ -83,9 +83,9 @@ löschen, also bleibt vorerst alles da.
 
 **People** kann dem Dienstplan sagen, dass jemand abwesend ist. Wird Urlaub genehmigt oder meldet sich
 jemand ab, stehen die Tage in der Woche, an jedem Standort, an dem die Person arbeitet. Ändert sich
-das oder wird es zurückgenommen, folgt der Plan. Er erfährt, wer und wann, nie warum und nie, welche
+das oder wird es zurückgenommen, folgt der Dienstplan. Er erfährt, wer und wann, nie warum und nie, welche
 Art von Abwesenheit es ist, und niemand kann das hier lesen. Zwei Dinge lassen sich vor der Person,
-die den Plan macht, nicht verbergen: dass jemand ab heute abwesend ist, und dass sich der letzte Tag
+die den Dienstplan macht, nicht verbergen: dass jemand ab heute abwesend ist, und dass sich der letzte Tag
 verschiebt. (Die Zeilen sind in der Reihenfolge nummeriert, in der sie geschrieben werden. Wer die
 Daten selbst liest, kann daran sehen, dass Tage neu geschrieben wurden.)
 
