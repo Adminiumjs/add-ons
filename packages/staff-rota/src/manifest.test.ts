@@ -103,7 +103,22 @@ describe('who reads the hours of whom', () => {
 
   it.each(PRIVATE)('%s: staff read their own, a lead those of the places they lead', (ref) => {
     expect(rowsOf('staff', ref, 'read')).toMatchObject({ reach: 'own', by: 'user_id' });
-    expect(rowsOf('lead', ref, 'read')).toEqual({ reach: 'own', listedWhile: { table: 'members', column: 'lead', in: [true] } });
+    // An absence that was taken back is nobody's to read: written again and again, it would say more than the days.
+    expect(rowsOf('lead', ref, 'read')).toEqual({ reach: 'own', listedWhile: { table: 'members', column: 'lead', in: [true] }, ...(ref === 'away' ? { while: { column: 'state', in: ['active'] } } : {}) });
+  });
+
+  it('how an absence came about is read by nobody: not when it was written, not by whom, and not what was taken back', () => {
+    for (const key of ['planner', 'lead', 'staff']) {
+      expect(role(key).limits['away']!['readable']).not.toContain('created_at');
+      expect(role(key).limits['away']!['readable']).not.toContain('receipt_id');
+      expect(role(key).permissions.filter((one) => one.includes('@day_receipts'))).toEqual([]);
+    }
+    expect(rowsOf('planner', 'away', 'read')).toEqual({ reach: 'all', while: { column: 'state', in: ['active'] } });
+  });
+
+  it('an app reads who is in and since when, and nothing else of a person', () => {
+    const grants = manifest.requiredSchema.tables.map((one) => [one.ref, (one as Doc)['appGrants']]).filter(([, grant]) => grant !== undefined);
+    expect(grants).toEqual([['members', { actions: ['read'], readable: ['id', 'short_name', 'active', 'clock_state', 'since'] }]]);
   });
 
   it('a colleague is a name and a colour', () => {

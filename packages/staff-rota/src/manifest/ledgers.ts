@@ -80,6 +80,8 @@ const days: Doc = {
         { as: 'people', table: 'people', by: [{ column: 'source_table', from: 'input.employee.table' }, { column: 'source_row', from: 'input.employee.row' }] },
         { as: 'members', table: 'members', by: [{ column: 'person_id', from: 'people.id' }] },
         { as: 'mine', table: 'away', by: [{ column: 'receipt_id', from: 'receipt.id' }] },
+        // Where somebody was linked afterwards and works at two places, the row at the second one has no receipt.
+        { as: 'linked', table: 'away', by: [{ column: 'person_table', from: 'input.employee.table' }, { column: 'person_row', from: 'input.employee.row' }] },
       ],
       locks: [{ read: 'people', column: 'id', table: 'people' }],
     },

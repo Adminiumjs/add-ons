@@ -47,8 +47,8 @@ const members: Doc = {
   keyField: 'short_name',
   unique: [['place_id', 'person_id']],
   belongs: [{ column: 'user_id', identity: true }, { via: 'place_id' }],
-  // The most an app's own roles may be given: who is in, by a short name.
-  appGrants: { actions: ['read'], readable: ['id', 'short_name', 'clock_state'] },
+  // The most an app's own roles may be given: who is in and since when, by a short name.
+  appGrants: { actions: ['read'], readable: ['id', 'short_name', 'active', 'clock_state', 'since'] },
   columns: [
     pk,
     fk('place_id', 'Place', 'places'),

@@ -1944,7 +1944,9 @@
           "readable": [
             "id",
             "short_name",
-            "clock_state"
+            "active",
+            "clock_state",
+            "since"
           ]
         },
         "columns": [
@@ -12427,7 +12429,6 @@
         "table:@export_lines:create",
         "table:@messages:read",
         "table:@messages:delete",
-        "table:@day_receipts:read",
         "table:@hour_receipts:read",
         "page:@staff-rota-week:view",
         "page:@staff-rota-requests:view",
@@ -12461,6 +12462,32 @@
           ]
         },
         "away": {
+          "readable": [
+            "id",
+            "member_id",
+            "first_day",
+            "last_day",
+            "first_part",
+            "last_part",
+            "from_time",
+            "to_time",
+            "state",
+            "by_hand",
+            "person_table",
+            "person_row",
+            "who"
+          ],
+          "rows": {
+            "read": {
+              "reach": "all",
+              "while": {
+                "column": "state",
+                "in": [
+                  "active"
+                ]
+              }
+            }
+          },
           "creatable": [
             "member_id",
             "first_day",
@@ -12468,7 +12495,10 @@
             "first_part",
             "last_part",
             "from_time",
-            "to_time"
+            "to_time",
+            "by_hand",
+            "person_table",
+            "person_row"
           ],
           "writable": [
             "member_id",
@@ -12719,6 +12749,7 @@
         },
         "away": {
           "readable": [
+            "id",
             "member_id",
             "first_day",
             "last_day",
@@ -12727,8 +12758,7 @@
             "from_time",
             "to_time",
             "state",
-            "by_hand",
-            "created_at"
+            "by_hand"
           ],
           "rows": {
             "read": {
@@ -12738,6 +12768,12 @@
                 "column": "lead",
                 "in": [
                   true
+                ]
+              },
+              "while": {
+                "column": "state",
+                "in": [
+                  "active"
                 ]
               }
             }
@@ -13259,6 +13295,7 @@
         },
         "away": {
           "readable": [
+            "id",
             "member_id",
             "first_day",
             "last_day",
@@ -13267,8 +13304,7 @@
             "from_time",
             "to_time",
             "state",
-            "by_hand",
-            "created_at"
+            "by_hand"
           ],
           "rows": {
             "read": {
@@ -20286,6 +20322,20 @@
                   {
                     "column": "receipt_id",
                     "from": "receipt.id"
+                  }
+                ]
+              },
+              {
+                "as": "linked",
+                "table": "away",
+                "by": [
+                  {
+                    "column": "person_table",
+                    "from": "input.employee.table"
+                  },
+                  {
+                    "column": "person_row",
+                    "from": "input.employee.row"
                   }
                 ]
               }

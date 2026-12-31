@@ -13,7 +13,11 @@ const PARTS = ['full', 'am', 'pm'];
 
 export function away(input: PostingInput): PostingOutput {
   if (input.phase === 'reverse') {
-    const rows = (input.reads['mine'] ?? []).filter((row) => row['state'] === 'active').map((row): PlannedRow => ({ op: 'update', table: 'away', line: input.lines[0]?.line ?? '', key: { id: row['id'] as number }, set: { state: 'withdrawn' } }));
+    const mine = input.reads['mine'] ?? [];
+    const days = (row: Readonly<Record<string, unknown>>): string => JSON.stringify([dayIn(row['first_day']), dayIn(row['last_day']), row['first_part'], row['last_part']]);
+    const same = new Set(mine.map(days));
+    const linked = (input.reads['linked'] ?? []).filter((row) => (row['receipt_id'] ?? null) === null && same.has(days(row)));
+    const rows = [...mine, ...linked].filter((row) => row['state'] === 'active').map((row): PlannedRow => ({ op: 'update', table: 'away', line: input.lines[0]?.line ?? '', key: { id: row['id'] as number }, set: { state: 'withdrawn' } }));
     return { rows };
   }
   const out: PostingOutput = { rows: [], refusals: [] };

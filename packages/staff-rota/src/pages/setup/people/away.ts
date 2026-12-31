@@ -28,7 +28,8 @@ export async function itIs(ports: SetupPorts, unknown: Unknown, person: Person):
   const [first, ...more] = here(person);
   if (first === undefined) return;
   for (const row of unknown.rows) {
-    for (const at of more) await ports.create('away', { member_id: key(at.id), ...(Object.fromEntries(['first_day', 'last_day', 'first_part', 'last_part'].map((column) => [column, (row[column] ?? null) as DataValue]))) });
+    // With where it came from, so that it is taken back with the first one.
+    for (const at of more) await ports.create('away', { member_id: key(at.id), by_hand: false, person_table: unknown.table, person_row: unknown.row, ...(Object.fromEntries(['first_day', 'last_day', 'first_part', 'last_part'].map((column) => [column, (row[column] ?? null) as DataValue]))) });
     await ports.update('away', String(row['id']), { member_id: key(first.id) });
   }
   if (unknown.table !== null && unknown.row !== null) await ports.update('people', person.id, { source_table: unknown.table, source_row: unknown.row });

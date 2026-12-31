@@ -28,7 +28,13 @@ const all = (table: string): string[] => may(table, 'read', 'create', 'update', 
 const COLLEAGUE = ['short_name', 'colour', 'active'];
 /** A shift as everybody at the place reads it: no account, and nothing that says it was another one before. */
 const SHIFT_SEEN = ['week_id', 'place_id', 'week_state', 'member_id', 'person_id', 'job_id', 'job_name', 'day', 'starts_at', 'ends_at', 'break_minutes', 'planned_minutes', 'state', 'asked'];
-const AWAY_SEEN = ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'from_time', 'to_time', 'state', 'by_hand', 'created_at'];
+/**
+ * Never when it was written: a sickness said in the morning and prolonged day
+ * by day would show in it, and why somebody is away is nobody's to read here.
+ */
+const AWAY_SEEN = ['id', 'member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'from_time', 'to_time', 'state', 'by_hand'];
+/** Only what stands. What was taken back, and written again with another end, would tell the same. */
+const STANDS: Doc = { column: 'state', in: ['active'] };
 /** What a planner sets on a membership; the clock's columns are the ledger's. */
 const MEMBER_SET = ['staff_no', 'lead', 'active', 'sample'];
 
@@ -68,13 +74,17 @@ const planner: Doc = {
     ...may('exports', 'read', 'create', 'update'),
     ...may('export_lines', 'read', 'create'),
     ...may('messages', 'read', 'delete'),
-    ...may('day_receipts', 'read'),
     ...may('hour_receipts', 'read'),
     ...page('week', 'requests', 'clear-up', 'hours', 'pay-file', 'people', 'tablets', 'settings', 'old-hours', 'places', 'jobs', 'shift-templates', 'messages'),
   ],
   limits: {
     members: { creatable: ['place_id', 'person_id', ...MEMBER_SET], writable: MEMBER_SET },
-    away: { creatable: ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'from_time', 'to_time'], writable: ['member_id', 'state'] },
+    away: {
+      readable: [...AWAY_SEEN, 'person_table', 'person_row', 'who'],
+      rows: { read: { reach: 'all', while: STANDS } },
+      creatable: ['member_id', 'first_day', 'last_day', 'first_part', 'last_part', 'from_time', 'to_time', 'by_hand', 'person_table', 'person_row'],
+      writable: ['member_id', 'state'],
+    },
     requests: { writable: ['state', 'refused_why'], writableValues: { state: ['approved', 'refused', 'withdrawn'] } },
     corrections: { writable: ['state', 'refused_why'] },
     sheets: { writable: ['state'], writableValues: { state: ['approved'] } },
@@ -125,7 +135,7 @@ const lead: Doc = {
     member_pay: { rows: { read: LED } },
     member_jobs: { rows: { read: LED } },
     availability: { rows: { read: LED } },
-    away: { readable: AWAY_SEEN, rows: { read: LED } },
+    away: { readable: AWAY_SEEN, rows: { read: { ...LED, while: STANDS } } },
     weeks: { rows: { read: LED, update: LED, delete: LED } },
     week_private: { rows: { read: LED, update: LED, delete: LED } },
     shifts: { readable: SHIFT_SEEN, rows: { read: LED, update: LED, delete: LED } },
