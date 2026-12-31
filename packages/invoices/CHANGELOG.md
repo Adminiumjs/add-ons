@@ -1,5 +1,7 @@
 # @adminium/add-on-invoices
 
+## 1.0.68
+
 ## 1.0.67
 
 ### Patch Changes

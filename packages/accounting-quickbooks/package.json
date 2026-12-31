@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-accounting-quickbooks",
-  "version": "1.0.67",
+  "version": "1.0.68",
   "type": "module",
   "description": "QuickBooks Online — sends each day's takings, invoices and payments from your apps to your own QuickBooks company, once each, through an app you make at Intuit yourself.",
   "license": "MIT",
