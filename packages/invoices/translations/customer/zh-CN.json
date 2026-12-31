@@ -142,5 +142,6 @@
   "render.kindCancellation": "发票作废单",
   "render.cancels": "作废发票 {number}。",
   "render.cancelsOf": "作废 {date} 开具的发票 {number}。",
-  "render.nothingToPay": "无需付款。"
+  "render.nothingToPay": "无需付款。",
+  "render.buyerReference": "买方参考"
 }

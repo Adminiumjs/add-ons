@@ -40,6 +40,9 @@ const ZERO_DECIMAL: ReadonlySet<string> = new Set([
 ]);
 const THREE_DECIMAL: ReadonlySet<string> = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
 
+/** The most places a price is written with. */
+export const PRICE_PLACES = 4;
+
 /** Whether a currency value is an ISO 4217 code rather than a typed symbol. */
 export function isCurrencyCode(value: string): boolean {
   return /^[A-Z]{3}$/.test(value);
@@ -76,6 +79,8 @@ export function minorToDecimal(minor: number, scale: number): string {
 export interface Formats {
   /** Decimal text in major units → the printed amount. */
   money(decimal: string): string;
+  /** What one piece costs: as `money`, with as many places as the price has, up to four. */
+  price(decimal: string): string;
   /** `YYYY-MM-DD` → the printed day; anything else as it came. */
   day(value: string): string;
   /** `YYYY-MM-DD` → the printed day with its weekday ("Friday, Nov 20, 2026"); anything else as it came. */
@@ -114,6 +119,8 @@ function intl(locale: string, options: Intl.NumberFormatOptions): Formatter {
 export function formatsFor(locale: string, currency: string, options: { latin: boolean; cents: boolean; timezone?: string }): Formats {
   const digits = currencyDigits(currency);
   let money: (decimal: string) => string;
+  // A price may have more places than the currency has coins: as many as it says, up to four.
+  let finer: Formatter | null = null;
   if (isCurrencyCode(currency)) {
     const base: Intl.NumberFormatOptions = {
       style: 'currency',
@@ -126,6 +133,8 @@ export function formatsFor(locale: string, currency: string, options: { latin: b
       formatter = intl(locale, { ...base, currencyDisplay: 'code' });
     }
     money = (decimal) => formatter.format(decimal === '' ? '0' : decimal);
+    const { currencyDisplay } = (formatter as unknown as Intl.NumberFormat).resolvedOptions();
+    finer = intl(locale, { ...base, maximumFractionDigits: PRICE_PLACES, ...(currencyDisplay === undefined ? {} : { currencyDisplay }) });
   } else if (currency.trim() === '') {
     // No currency is said: a plain figure, never a sign nobody chose.
     const places = options.cents ? 2 : 0;
@@ -179,6 +188,7 @@ export function formatsFor(locale: string, currency: string, options: { latin: b
 
   return {
     money,
+    price: (decimal) => (finer === null || (/\.(\d*?)0*$/.exec(decimal)?.[1] ?? '').length <= digits ? money(decimal) : finer.format(decimal)),
     day,
     weekday: (value) => calendarDay(value, weekdays),
     quantity: (decimal) => (/^-?\d+(\.\d+)?$/.test(decimal) ? quantity.format(decimal) : decimal),

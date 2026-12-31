@@ -68,6 +68,7 @@ import {
   TAX_NOTE,
   TAX_NOTE_TEXT,
 } from './kinds-vat.ts';
+import { BUYER_REFERENCE, CREDITS_BY_RATE, LINE_PRICE, TAX_BY } from './kinds-by-rate.ts';
 import { EINVOICE_CUSTOMER, LINE_UNIT, REFERENCE_DATE } from './kinds-einvoice.ts';
 
 /*
@@ -2898,8 +2899,8 @@ const SHARED: readonly OutlineSlot[] = [
   DISCOUNT_RATE,
 ];
 
-/** An invoice's lines, and what corrects one, can say what they count. */
-const ITEMS_IN_UNITS: OutlineSlot = { ...ITEMS, columns: [...ITEMS.columns!, LINE_UNIT] };
+/** An invoice's lines, and what corrects one, can say what they count, and a price finer than the currency's coins. */
+const ITEMS_IN_UNITS: OutlineSlot = { ...ITEMS, columns: [...ITEMS.columns!, LINE_UNIT, LINE_PRICE] };
 const SHARED_IN_UNITS: readonly OutlineSlot[] = SHARED.map((slot) => (slot === ITEMS ? ITEMS_IN_UNITS : slot));
 
 /** The figures Adminium stores on a document built on a shape, printed as stored. */
@@ -2933,6 +2934,8 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       PAY_QR,
       PAY_UNTIL,
       ...EINVOICE_CUSTOMER,
+      BUYER_REFERENCE,
+      TAX_BY,
     ],
   },
   /*
@@ -3010,6 +3013,10 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       SERVICE_FROM,
       SERVICE_TO,
       ...EINVOICE_CUSTOMER,
+      BUYER_REFERENCE,
+      // A note on a part of an invoice: that invoice's lines (`items`) and total, and every note on it, this one too.
+      TAX_BY,
+      CREDITS_BY_RATE,
     ],
   },
   quote: {

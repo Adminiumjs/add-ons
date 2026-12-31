@@ -229,6 +229,8 @@ export interface LayoutWords {
   readonly cancels: string;
   readonly cancelsOf: string;
   readonly nothingToPay: string;
+  /** What the customer routes the invoice by inside their own house. */
+  readonly buyerReference: string;
 }
 
 /**

@@ -142,5 +142,6 @@
   "render.kindCancellation": "فاتورة إلغاء",
   "render.cancels": "تلغي الفاتورة {number}.",
   "render.cancelsOf": "تلغي الفاتورة {number} بتاريخ {date}.",
-  "render.nothingToPay": "لا يوجد ما يُدفع."
+  "render.nothingToPay": "لا يوجد ما يُدفع.",
+  "render.buyerReference": "مرجع المشتري"
 }

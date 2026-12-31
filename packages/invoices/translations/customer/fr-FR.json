@@ -142,5 +142,6 @@
   "render.kindCancellation": "Facture d’annulation",
   "render.cancels": "Annule la facture {number}.",
   "render.cancelsOf": "Annule la facture {number} du {date}.",
-  "render.nothingToPay": "Rien n’est à payer."
+  "render.nothingToPay": "Rien n’est à payer.",
+  "render.buyerReference": "Référence de l’acheteur"
 }

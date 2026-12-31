@@ -142,5 +142,6 @@
   "render.kindCancellation": "Storno faktury",
   "render.cancels": "Ruší fakturu {number}.",
   "render.cancelsOf": "Ruší fakturu {number} ze dne {date}.",
-  "render.nothingToPay": "Není co platit."
+  "render.nothingToPay": "Není co platit.",
+  "render.buyerReference": "Reference kupujícího"
 }

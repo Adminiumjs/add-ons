@@ -142,5 +142,6 @@
   "render.kindCancellation": "Cancellation invoice",
   "render.cancels": "Cancels invoice {number}.",
   "render.cancelsOf": "Cancels invoice {number} of {date}.",
-  "render.nothingToPay": "There is nothing to pay."
+  "render.nothingToPay": "There is nothing to pay.",
+  "render.buyerReference": "Buyer reference"
 }

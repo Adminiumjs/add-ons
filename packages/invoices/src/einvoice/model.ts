@@ -26,6 +26,7 @@ import type { LayoutWords } from '../render/words.ts';
 import type { SellerSettings } from '../settings.ts';
 import { differenceText, isPositive, isZero, productText, ratioOf, roundedText, sumText } from '../shape-money.ts';
 import type { BoundDocument, StoredLine } from '../subject.ts';
+import { taxesByRate } from '../tax-parts.ts';
 import { compactVatId, isCountry, isEu, isIban, isVatId, namesAnIban } from './codes.ts';
 import { reasonOf, type ReasonCode } from './reasons.ts';
 import { NO_UNIT, unitCode } from './units.ts';
@@ -78,7 +79,7 @@ export interface DataTax {
 }
 
 export interface InvoiceData {
-  /** `380` an invoice, `381` what takes one back. */
+  /** `380` an invoice, `381` what takes one back, or a part of it. */
   readonly type: '380' | '381';
   readonly number: string;
   readonly issued: string;
@@ -86,6 +87,8 @@ export interface InvoiceData {
   readonly notes: readonly string[];
   readonly seller: Party;
   readonly buyer: Party;
+  /** What the customer routes it by. */
+  readonly buyerReference: string;
   /** The customer's own order number. */
   readonly order: string;
   /** The invoice this one takes back. */
@@ -150,6 +153,8 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     if (!holds) codes.add(code);
   };
   const cancels = facts.cancels;
+  // What takes an invoice back, all of it or a part.
+  const credits = cancels || facts.corrects;
 
   // ── the business ──────────────────────────────────────────────────────────
   const head = facts.letterhead;
@@ -191,7 +196,7 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     need(body.number.trim() !== '', 'number');
     need(isDay(body.issued), 'issued');
   }
-  if (cancels) need(extras.references.trim() !== '', 'reference');
+  if (credits) need(extras.references.trim() !== '', 'reference');
   need(isCurrencyCode(facts.currency) && currencyDigits(facts.currency) <= 2, 'currency');
 
   const rows = facts.storedLines ?? [];
@@ -206,9 +211,9 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   need(service.from <= service.to, 'service-order');
 
   const termWord = facts.terms === '' ? '' : termText(facts.terms, words);
-  const terms = cancels ? words.nothingToPay : isDay(body.due) ? '' : termWord;
+  const terms = credits ? words.nothingToPay : isDay(body.due) ? '' : termWord;
   // Of a draft too: a day due is worked out from the terms, and one without either would go out without both.
-  if (!cancels) need(isDay(body.due) || terms !== '', 'due');
+  if (!credits) need(isDay(body.due) || terms !== '', 'due');
 
   // ── the figures ───────────────────────────────────────────────────────────
   const scale = facts.scale;
@@ -240,7 +245,7 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   if (whole !== null && !small && !solar && isCountry(country) && country !== seller.country && !(whole === 'AE' && isEu(country))) codes.add('tax-abroad');
 
   const strangeUnits = new Set<string>();
-  const groups = new Map<string, { category: TaxCategory; rate: string; net: string[]; tax: string[]; reasons: string[] }>();
+  const groups = new Map<string, { category: TaxCategory; rate: string; points: number; net: string[]; tax: string[]; reasons: string[] }>();
   const lines = rows.map((line): DataLine => {
     const exempt = line.exemptReason !== '';
     const points = line.taxRate ?? facts.taxRate ?? 0;
@@ -249,7 +254,7 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     if (category === 'S') need(points > 0, 'tax-reason');
     const drawn = lineFigures(line, scale, need);
     const key = `${category} ${rate}`;
-    const group = groups.get(key) ?? { category, rate, net: [], tax: [], reasons: [] };
+    const group = groups.get(key) ?? { category, rate, points, net: [], tax: [], reasons: [] };
     group.net.push(drawn.amount);
     group.tax.push(line.tax ?? '0');
     const why = category === 'S' ? '' : (whole === null ? line.exemptReason : wholeReason);
@@ -269,18 +274,20 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   }
   // Lines that keep a tax of their own are summed; one rate for the whole invoice has the stored tax.
   const perLine = rows.some((line) => line.taxRate !== null || line.exemptReason !== '');
+  // Worked out once for each rate, it is that figure (`invoice@4`).
+  const once = facts.taxByRate && whole === null ? taxesByRate(rows, tax, scale) : null;
   const taxes = [...groups.values()].map((group): DataTax => {
     const base = sumText(group.net, scale);
-    const charged = group.category !== 'S' ? sumText([], scale) : perLine ? sumText(group.tax, scale) : tax;
+    const charged = group.category !== 'S' ? sumText([], scale) : once !== null ? (once.get(group.points) ?? sumText([], scale)) : perLine ? sumText(group.tax, scale) : tax;
     if (group.category === 'S') need(near(charged, taxOf(base, group.rate)), 'tax');
     return { category: group.category, rate: group.rate, net: base, tax: charged, reason: group.reasons.join('; ') };
   });
   if (whole === null && rows.length > 0) need(isZero(differenceText(sumText(taxes.map((entry) => entry.tax), scale), tax, scale)), 'tax');
 
-  const notes = [facts.title.trim(), cancels ? cancelsLine({ extras, facts, words, formats }) : '', solar ? words.solarRateMention : '', whole === 'AE' || solar ? facts.taxNoteText : '', body.notes.trim()].filter((line) => line !== '');
+  const notes = [facts.title.trim(), cancels ? cancelsLine({ extras, facts, words, formats }) : '', facts.corrects ? facts.creditNote.reason : '', solar ? words.solarRateMention : '', whole === 'AE' || solar ? facts.taxNoteText : '', body.notes.trim()].filter((line) => line !== '');
 
   const data: InvoiceData = {
-    type: cancels ? '381' : '380',
+    type: credits ? '381' : '380',
     number: body.number.trim(),
     issued: body.issued,
     currency: facts.currency,
@@ -288,10 +295,11 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     seller: { name: sellerName, contact: seller.contactName, phone: seller.contactPhone, email: seller.contactEmail, street: [seller.street], postcode: seller.postcode, city: seller.city, country: seller.country, vatId: sellerVat, taxNumber: sellerTax },
     buyer: { name: body.customerName.trim(), contact: facts.customerContact.trim(), phone: '', email: extras.customerEmail.trim(), street: threeLines(street), postcode, city, country, vatId: buyerVat, taxNumber: '' },
     order: body.poNumber.trim(),
-    takesBack: cancels ? { number: extras.references.trim(), issued: isDay(facts.referenceDate) ? facts.referenceDate : '' } : null,
+    buyerReference: facts.buyerReference,
+    takesBack: credits ? { number: extras.references.trim(), issued: isDay(facts.referenceDate) ? facts.referenceDate : '' } : null,
     service,
-    account: seller.iban === '' || cancels ? null : { iban: seller.iban, bic: seller.bic, holder: seller.accountHolder },
-    due: !cancels && isDay(body.due) ? body.due : '',
+    account: seller.iban === '' || credits ? null : { iban: seller.iban, bic: seller.bic, holder: seller.accountHolder },
+    due: !credits && isDay(body.due) ? body.due : '',
     terms,
     lines,
     taxes,

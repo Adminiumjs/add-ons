@@ -127,6 +127,7 @@ export function writeCii(data: InvoiceData): string {
     ...data.lines.map(lineOf),
     group(
       'ApplicableHeaderTradeAgreement',
+      el('BuyerReference', data.buyerReference),
       party('SellerTradeParty', data.seller),
       party('BuyerTradeParty', data.buyer),
       group('BuyerOrderReferencedDocument', el('IssuerAssignedID', data.order)),

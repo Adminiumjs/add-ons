@@ -266,7 +266,8 @@ export interface DocumentOriginalRef {
 /** A kind that can have an original, and what of it is one whole. */
 export interface DocumentOriginalKind {
   readonly kind: string;
-  readonly when: 'issued' | 'void';
+  /** `credited`: a credit note on a part of an invoice, a row of its own. */
+  readonly when: 'issued' | 'void' | 'credited';
   /**
    * What was empty when the row was issued may be read from the record later.
    * Values named together here are taken only while the filled ones of their

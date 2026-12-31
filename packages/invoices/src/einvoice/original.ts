@@ -113,13 +113,14 @@ function make(input: RenderInput, look: Look): readonly RenderedDocument[] | Doc
 }
 
 function drawEInvoice(input: RenderInput, look: Look): readonly RenderedDocument[] | DocumentError {
-  const { data } = dataOf(input, boundOf(input, look), look.draft);
-  return renderSync(input, { ...look, seal: sealFor({ xml: new TextEncoder().encode(writeCii(data)), title: titleOf(data, input), author: data.seller.name, at: input.subject.now.iso }) });
+  const bound = boundOf(input, look);
+  const { data } = dataOf(input, bound, look.draft);
+  return renderSync(input, { ...look, seal: sealFor({ xml: new TextEncoder().encode(writeCii(data)), title: titleOf(data, input, bound.facts.corrects), author: data.seller.name, at: input.subject.now.iso }) });
 }
 
-function titleOf(data: InvoiceData, input: RenderInput): string {
+function titleOf(data: InvoiceData, input: RenderInput, part: boolean): string {
   const words = wordsFor(input.subject.locale);
-  return `${data.type === '381' ? words.kindCancellation : words.kindInvoice} ${data.number}`;
+  return `${data.type === '380' ? words.kindInvoice : part ? words.kindCreditNote : words.kindCancellation} ${data.number}`;
 }
 
 /**

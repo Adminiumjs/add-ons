@@ -47,6 +47,8 @@ const TOGETHER = {
 export const ORIGINAL_KINDS: readonly DocumentOriginalKind[] = [
   { kind: 'invoice', when: 'issued', together: TOGETHER },
   { kind: 'credit-note', when: 'void', together: TOGETHER },
+  // On a part of an invoice: a row of its own, with a number of its own.
+  { kind: 'credit-note', when: 'credited', together: TOGETHER },
 ];
 
 export type Verdict = 'none' | 'zugferd' | 'pdf' | 'held';
@@ -57,7 +59,7 @@ const SMALL_AMOUNT = '250';
 /** Whether this document can have an original at all; step 1 above. */
 export function hasOriginal(input: Pick<RenderInput, 'kind' | 'original'>, bound: BoundDocument, settings: InvoiceSettings): boolean {
   const { facts, body } = bound;
-  if (!facts.customer.ready || !(input.kind === 'invoice' || facts.cancels)) return false;
+  if (!facts.customer.ready || !(input.kind === 'invoice' || facts.cancels || facts.corrects)) return false;
   if (input.kind !== 'invoice' && (input.original?.others ?? []).some((other) => other.kind === 'invoice')) return true;
   if (settings.einvoicesFrom === '' || settings.seller.country !== 'DE') return false;
   return body.issued >= settings.einvoicesFrom;

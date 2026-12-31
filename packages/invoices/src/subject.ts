@@ -47,7 +47,9 @@ import { describe, isPurchaseOrder, PACKING_SLIP, SIGNED_COPY_CHECKS } from './k
 import type { InvoiceBody, LineItem } from './document.ts';
 import { emptyBody, normalizeInvoiceBody } from './document.ts';
 import { currencyDigits, dayIn, isCurrencyCode, minorToDecimal } from './render/format.ts';
+import { fill, wordsFor } from './render/words.ts';
 import { settingsFrom, type InvoiceSettings, type SellerSettings } from './settings.ts';
+import { inOrder, partsOf, takenBack, type TaxPart } from './tax-parts.ts';
 
 /**
  * An integer number of minor units → the exact decimal text the money law
@@ -191,6 +193,12 @@ function itemsFrom(slot: OutlineSlot | undefined, subject: DocumentSubject, scal
     qty: quantityToText(row.qty ?? 1),
     rate: minorToText(typeof row.rate === 'number' ? row.rate : 0, scale),
   }));
+}
+
+/** What one piece costs: the exact price where the line has one with more places than the currency, else its amount of money. */
+function priceOf(row: Readonly<Record<string, unknown>>, scale: number): string {
+  const exact = textOf(row.price).trim();
+  return /^-?\d+\.\d+$/.test(exact) && exact.replace(/0+$/, '').split('.')[1]!.length > scale ? exact.replace(/0+$/, '') : minorToText(typeof row.rate === 'number' ? row.rate : 0, scale);
 }
 
 /** A count the engine passed through, as the decimal text a figure is printed from, or `null`. */
@@ -548,6 +556,10 @@ export interface SubjectFacts {
   readonly refunded: string | null;
   readonly credited: string | null;
   readonly credits: readonly StoredCredit[];
+  /** `invoice@4`: the tax is worked out once for each rate, from all its lines together. */
+  readonly taxByRate: boolean;
+  /** `invoice@4`: what the customer routes the invoice by, or `''`. */
+  readonly buyerReference: string;
   /** A credit note: what it credits and why; and, when self-billed, whom it is issued for. */
   readonly creditNote: {
     readonly amount: string | null;
@@ -590,6 +602,12 @@ export interface SubjectFacts {
   readonly referenceDate: string;
   /** Whether this credit note cancels a whole invoice: drawn from the invoice's own row, with a number of its own. */
   readonly cancels: boolean;
+  /**
+   * Whether this credit note takes back a part of an invoice and says of which
+   * rates: its lines and its figures here are what it takes back, never the
+   * invoice's.
+   */
+  readonly corrects: boolean;
   readonly quote: {
     readonly sentOn: string;
     readonly validUntil: string;
@@ -701,6 +719,58 @@ function present(subject: DocumentSubject, id: string): boolean {
   return value !== undefined && value !== null && value !== '';
 }
 
+/** What the credit note of this number takes back of its invoice, by rate; `null` where the invoice's own figures do not say it. */
+function takenBackBy(
+  number: string,
+  subject: DocumentSubject,
+  invoice: { storedLines: readonly StoredLine[] | null; subtotal: string | null; tax: string | null; total: string | null; taxNote: string; byRate: boolean; scale: number },
+): TaxPart[] | null {
+  const { storedLines: lines, subtotal, tax, total, taxNote, byRate, scale } = invoice;
+  const amount = subject.fields.amount;
+  if (lines === null || subtotal === null || tax === null || total === null || typeof amount !== 'number') return null;
+  const parts = partsOf({ lines, subtotal, tax, taxNote, byRate, scale });
+  if (parts === null || parts.length === 0) return null;
+  const own = textOf(subject.fields.number);
+  const notes = inOrder((subject.collections.credits ?? []).map((row) => ({ number: textOf(row.number), day: dateOf(row.issuedOn), amount: typeof row.amount === 'number' ? row.amount : 0, rate: numberOf(row.taxRate) })));
+  const at = notes.findIndex((note) => note.number !== '' && (note.number === own || note.number === number));
+  // Written after this one: no more of its business. One that is not in the list is the newest.
+  const before = at === -1 ? notes : notes.slice(0, at);
+  const taken = takenBack(parts, [...before, { number: own, day: '', amount, rate: notes[at]?.rate ?? null }]);
+  return taken.length === 0 ? null : taken;
+}
+
+/** A credit note's own lines and figures: one line for each rate it takes back, the highest first. */
+function correctionOf(taken: readonly TaxPart[], lines: readonly StoredLine[], about: { desc: string; taxNote: string; scale: number }): { storedLines: StoredLine[]; subtotal: string; tax: string; total: string } {
+  const { desc, taxNote, scale } = about;
+  const rateOf = (part: TaxPart): number | null => (part.line.startsWith('sales.') ? Number(part.line.slice('sales.'.length)) : null);
+  const text = (minor: number): string => minorToDecimal(minor, scale);
+  const reasons = [...new Set(lines.map((line) => line.exemptReason).filter((reason) => reason !== ''))].join('; ');
+  const sum = (of: 'net' | 'tax'): number => taken.reduce((all, part) => all + part[of], 0);
+  return {
+    storedLines: [...taken]
+      .sort((a, b) => (rateOf(b) ?? -1) - (rateOf(a) ?? -1))
+      .map((part) => ({
+        desc,
+        qty: '1',
+        rate: text(part.net),
+        amount: text(part.net),
+        discount: null,
+        discountKind: '',
+        share: null,
+        date: '',
+        options: [],
+        unit: '',
+        // Under a note that takes the whole invoice out of tax the note says why; else the invoice's lines did.
+        taxRate: rateOf(part) ?? (taxNote === '' ? null : 0),
+        tax: text(part.tax),
+        exemptReason: rateOf(part) === null && taxNote === '' ? reasons : '',
+      })),
+    subtotal: text(sum('net')),
+    tax: text(sum('tax')),
+    total: text(sum('net') + sum('tax')),
+  };
+}
+
 /**
  * Fold the subject's bound values into the authored body.
  *
@@ -754,7 +824,9 @@ export function documentFrom(
    */
   // A credit note that maps the day of the invoice, in an app ready for e-invoices, takes that whole invoice back. Its `number`
   // says nothing about it: Adminium fills that slot for every document.
-  const cancels = kind === 'credit-note' && subject.fields.customerCountry !== undefined && subject.fields.referenceDate !== undefined;
+  // One that maps an amount of its own and the other notes on the invoice takes back a part.
+  const isPart = isPartCredit(kind, subject);
+  const cancels = kind === 'credit-note' && !isPart && subject.fields.customerCountry !== undefined && subject.fields.referenceDate !== undefined;
   if (slip) {
     if (has('orderNumber')) next.number = textOf(subject.fields.orderNumber);
   } else {
@@ -783,7 +855,7 @@ export function documentFrom(
     ? rows.map((row) => ({
         desc: textOf(row.desc),
         qty: quantityToText(row.qty ?? 1),
-        rate: minorToText(typeof row.rate === 'number' ? row.rate : 0, scale),
+        rate: priceOf(row, scale),
         amount: moneyOf(row.amount, scale),
         discount: numberOf(row.discount),
         discountKind: textOf(row.discountKind),
@@ -820,6 +892,23 @@ export function documentFrom(
   }));
 
   const field = (id: string): unknown => subject.fields[id];
+  const taxByRate = textOf(field('taxBy')).trim() === 'rate';
+  const taxNote = textOf(field('taxNote')).trim().toLowerCase();
+  const service = { from: dateOf(field('serviceFrom')).trim(), to: dateOf(field('serviceTo')).trim() };
+  let figures = { storedLines, subtotal: moneyOf(field('subtotal'), scale), tax: moneyOf(field('tax'), scale), total: moneyOf(field('total'), scale) };
+  let corrects = false;
+  if (isPart) {
+    // Everything read so far is the invoice's. What is left of it from here on is what this note takes back.
+    const taken = takenBackBy(next.number, subject, { ...figures, taxNote, byRate: taxByRate, scale });
+    const days = (storedLines ?? []).map((line) => line.date);
+    if (service.from === '' && service.to === '' && days.length > 0 && days.every((day) => day !== '')) [service.from, service.to] = [[...days].sort()[0]!, [...days].sort().at(-1)!];
+    const words = wordsFor(subject.locale);
+    const what = textOf(field('references'));
+    corrects = taken !== null;
+    figures = taken === null ? { storedLines: null, subtotal: null, tax: null, total: null } : correctionOf(taken, storedLines ?? [], { desc: what === '' ? words.kindCreditNote : fill(words.creditAgainst, { number: what }), taxNote, scale });
+    next.items = [];
+    items.length = 0;
+  }
   const reference = textOf(field('reference')).trim();
   const facts: SubjectFacts = {
     currency: next.currency,
@@ -835,22 +924,25 @@ export function documentFrom(
     taxName: textOf(field('taxName')),
     taxRate: has('taxRate') ? numberOf(field('taxRate')) : null,
     terms: textOf(field('terms')),
-    subtotal: moneyOf(field('subtotal'), scale),
-    tax: moneyOf(field('tax'), scale),
-    total: moneyOf(field('total'), scale),
+    subtotal: figures.subtotal,
+    tax: figures.tax,
+    total: figures.total,
     delivery: moneyOf(field('delivery'), scale),
     paid: moneyOf(field('paid'), scale),
     balance: moneyOf(field('balance'), scale),
     status: textOf(field('status')).toLowerCase(),
     voidedOn: dateOf(field('voidedOn')),
     preparedBy: textOf(field('preparedBy')),
-    storedLines,
+    storedLines: figures.storedLines,
     payments,
-    taxNote: textOf(field('taxNote')).trim().toLowerCase(),
+    taxNote,
     taxNoteText: textOf(field('taxNoteText')).trim(),
     refunded: moneyOf(field('refunded'), scale),
     credited: moneyOf(field('credited'), scale),
-    credits,
+    credits: isPart ? [] : credits,
+    // Of a note on a part, the tax of each rate is said by its own lines.
+    taxByRate: taxByRate && !isPart,
+    buyerReference: textOf(field('buyerReference')).trim(),
     creditNote: {
       amount: kind === 'credit-note' ? moneyOf(field('amount'), scale) : null,
       reason: textOf(field('reason')).trim(),
@@ -870,7 +962,7 @@ export function documentFrom(
       reference,
     },
     reference,
-    servicePeriod: { from: dateOf(field('serviceFrom')).trim(), to: dateOf(field('serviceTo')).trim() },
+    servicePeriod: service,
     customer: {
       ready: subject.fields.customerCountry !== undefined,
       postcode: textOf(field('customerPostcode')).trim(),
@@ -881,6 +973,7 @@ export function documentFrom(
     },
     referenceDate: dateOf(field('referenceDate')).trim(),
     cancels,
+    corrects,
     quote: {
       sentOn: dateOf(field('sentOn')),
       validUntil: dateOf(field('validUntil')),
@@ -945,12 +1038,17 @@ export function documentFrom(
   };
 }
 
+/** Whether this credit note takes back a part of an invoice whose lines and notes it reads (`invoice@4`). */
+const isPartCredit = (kind: string, subject: DocumentSubject): boolean => kind === 'credit-note' && subject.fields.amount !== undefined && subject.collections.credits !== undefined;
+
 /** The refusal, or `null` when the subject can be drawn. */
 export function refuseSubject(
   kind: string,
   subject: DocumentSubject,
 ): DocumentError | null {
-  const missing = missingSlots(kind, subject);
+  const missing = [...missingSlots(kind, subject)];
+  // A note on a part of an invoice is read by the books and the tax office: one that names nobody is none.
+  if (isPartCredit(kind, subject) && textOf(subject.fields.customerName).trim() === '') missing.push('customerName');
   if (missing.length > 0) {
     return {
       code: 'MISSING_SLOT',

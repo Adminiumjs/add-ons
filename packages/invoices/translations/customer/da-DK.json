@@ -142,5 +142,6 @@
   "render.kindCancellation": "Annulleringsfaktura",
   "render.cancels": "Annullerer faktura {number}.",
   "render.cancelsOf": "Annullerer faktura {number} af {date}.",
-  "render.nothingToPay": "Der er intet at betale."
+  "render.nothingToPay": "Der er intet at betale.",
+  "render.buyerReference": "Køberreference"
 }

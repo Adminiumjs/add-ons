@@ -39,6 +39,7 @@
 import type { InvoiceBody, LineItem } from '../document.ts';
 import { isPurchaseOrder, PACKING_SLIP, PURCHASE_ORDER, PURCHASE_ORDER_UNPRICED, SIGNED_COPY } from '../kinds.ts';
 import { lineMinor, taxBreakdown, totalsOf } from '../money.ts';
+import { taxesByRate } from '../tax-parts.ts';
 import { differenceText, isPositive, isZero, productText, sumText } from '../shape-money.ts';
 import type { BoundExtras, LineFacts, OrderLine, PayQr, Picture, StoredLine, StoredPayment, SubjectFacts } from '../subject.ts';
 import { minorToDecimal, type Formats } from './format.ts';
@@ -556,7 +557,9 @@ function partiesBlock(input: LayoutInput, kindWord: string, isVoid: boolean, voi
         row(words.servicePeriod, period),
         row(words.terms, facts.terms === '' ? '' : named(facts.terms, TERM_WORDS, words)),
         row(words.reference, body.poNumber),
-        row(words.corrects, extras.references),
+        row(words.buyerReference, facts.buyerReference),
+        // The law wants the invoice named so that it cannot be taken for another: by its day too.
+        row(words.corrects, facts.corrects && facts.referenceDate !== '' && extras.references !== '' ? `${extras.references} · ${day(facts.referenceDate)}` : extras.references),
       ];
     }
   }
@@ -672,7 +675,7 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
       if (!isZero(off) && !isPositive(off)) rows.push({ label: words.reduction, value: money(off), emphasis: false });
     }
     if (delivery !== null) rows.push(deliveryRow(delivery));
-    const byRate = facts.taxNote === '' ? taxByRate(facts.storedLines, scale) : null;
+    const byRate = facts.taxNote === '' ? taxByRate(facts, scale) : null;
     if (byRate !== null) {
       // invoice@3: each rate on the net it is charged on, from the stored line figures, so the rows add up to the stored tax.
       for (const group of byRate) {
@@ -722,7 +725,7 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
   }
   // "Total", not "Total due": what is still due is its own line, below, once
   // something has been paid.
-  rows.push({ label: words.total, value: money(totalText), emphasis: true });
+  rows.push({ label: facts.corrects ? words.amountCredited : words.total, value: money(totalText), emphasis: true });
 
   /*
    * A sale's receipt that lists the payments made for it: each live one on a
@@ -792,7 +795,7 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
  * exemption are left out (their reason is printed under them). `null` when no
  * line carries a rate of its own, so every earlier document draws as it did.
  */
-function taxByRate(lines: readonly StoredLine[] | null, scale: number): { rate: number; net: string; tax: string }[] | null {
+function taxByRate({ storedLines: lines, tax, taxByRate: once }: SubjectFacts, scale: number): { rate: number; net: string; tax: string }[] | null {
   if (lines === null || !lines.some((line) => line.taxRate !== null || line.exemptReason !== '')) return null;
   const groups = new Map<number, { net: string[]; tax: string[] }>();
   for (const line of lines) {
@@ -802,9 +805,11 @@ function taxByRate(lines: readonly StoredLine[] | null, scale: number): { rate: 
     group.tax.push(line.tax ?? '0');
     groups.set(line.taxRate, group);
   }
+  // invoice@4: worked out once for each rate, so the lines' own taxes are not what adds up.
+  const whole = once && tax !== null ? taxesByRate(lines, tax, scale) : null;
   return [...groups.entries()]
     .sort(([a], [b]) => b - a)
-    .map(([rate, group]) => ({ rate, net: sumText(group.net, scale), tax: sumText(group.tax, scale) }));
+    .map(([rate, group]) => ({ rate, net: sumText(group.net, scale), tax: whole?.get(rate) ?? sumText(group.tax, scale) }));
 }
 
 const NO_LINE_FACTS: LineFacts = { date: '', options: [] };
@@ -928,7 +933,7 @@ function storedLineRow(line: StoredLine, input: LayoutInput): { cells: string[];
             : `${facts.taxName !== '' ? facts.taxName : words.tax} ${formats.percent(facts.taxNote === SOLAR_RATE ? 0 : line.taxRate / 100)}`;
   if (taxed !== '') note = note === '' ? taxed : `${note}\n${taxed}`;
   return {
-    cells: [line.desc, line.share === null ? counted(line.qty, line.unit, ' ', formats) : formats.percent(line.share), formats.money(line.rate), formats.money(amount)],
+    cells: [line.desc, line.share === null ? counted(line.qty, line.unit, ' ', formats) : formats.percent(line.share), formats.price(line.rate), formats.money(amount)],
     note,
   };
 }
