@@ -11,30 +11,24 @@ import { createPortal } from 'react-dom';
 import { Button, Spinner } from '@adminium/ui';
 import { PageActions, PageSurface, useLocaleTag } from '@adminium/add-on-contracts/runtime/app';
 
-import { check } from '../read/check.ts';
-import { openInvoice, type Opened } from '../read/open.ts';
-import { FILE_MOST, Refused, type Refusal } from '../read/refused.ts';
+import type { Finding } from '../read/check.ts';
+import type { Opened } from '../read/open.ts';
+import { FILE_MOST, type Refusal } from '../read/refused.ts';
+import { Check, icon } from './Check.tsx';
 import { figuresFor } from './figures.ts';
 import { Look } from './look.tsx';
 import { t } from './messages.ts';
-import { apart, factName, findingText, formatName, refusalText, typeName } from './names.ts';
+import { apart, factName, formatName, refusalText, typeName } from './names.ts';
 import { Paper } from './Paper.tsx';
+import { readApart, type Reading } from './reading.ts';
 
 type State =
   | { readonly is: 'empty' }
   | { readonly is: 'reading' }
   | { readonly is: 'refused'; readonly name: string; readonly why: Refusal }
-  | { readonly is: 'open'; readonly name: string; readonly opened: Opened; readonly at: number };
+  | { readonly is: 'open'; readonly name: string; readonly opened: Opened; readonly findings: readonly (readonly Finding[])[]; readonly at: number };
 
-const icon = (path: ReactNode): ReactNode => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {path}
-  </svg>
-);
 const FileIcon = icon(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></>);
-const FitsIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>);
-const WrongIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.01" /></>);
-const LookIcon = icon(<><path d="M12 3.5 2.5 20h19z" /><path d="M12 10v4.5M12 17v.01" /></>);
 
 export default function ReadPage(): ReactNode {
   const locale = useLocaleTag();
@@ -44,23 +38,41 @@ export default function ReadPage(): ReactNode {
   const input = useRef<HTMLInputElement>(null);
   /** The last file handed in counts: a slower one before it says nothing any more. */
   const turn = useRef(0);
+  const reading = useRef<Reading | null>(null);
 
   const read = useCallback(async (file: File) => {
     const mine = (turn.current += 1);
-    setState({ is: 'reading' });
-    let next: State;
-    try {
-      if (file.size > FILE_MOST) throw new Refused('big');
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      // Let the page say that it reads before it is busy with it.
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      if (mine !== turn.current) return;
-      next = { is: 'open', name: file.name, opened: openInvoice(bytes), at: 0 };
-    } catch (error) {
-      next = { is: 'refused', name: file.name, why: error instanceof Refused ? error.why : 'broken' };
+    reading.current?.end();
+    reading.current = null;
+    const refused = (why: Refusal): void => setState({ is: 'refused', name: file.name, why });
+    if (file.size > FILE_MOST) {
+      refused('big');
+      return;
     }
-    if (mine === turn.current) setState(next);
+    setState({ is: 'reading' });
+    let bytes: Uint8Array;
+    try {
+      bytes = new Uint8Array(await file.arrayBuffer());
+    } catch {
+      if (mine === turn.current) refused('broken');
+      return;
+    }
+    if (mine !== turn.current) return;
+    reading.current = readApart(bytes);
+    const said = await reading.current.answer;
+    if (mine !== turn.current) return;
+    if ('why' in said) refused(said.why);
+    else setState({ is: 'open', name: file.name, opened: said.opened, findings: said.findings, at: 0 });
   }, []);
+
+  // Whoever leaves the page waits for nothing.
+  useEffect(
+    () => () => {
+      turn.current += 1;
+      reading.current?.end();
+    },
+    [],
+  );
 
   // A file let go beside the field must not make the browser leave the page and open it.
   useEffect(() => {
@@ -167,6 +179,7 @@ export default function ReadPage(): ReactNode {
         ? createPortal(
             <div className="rei-print">
               <Paper invoice={shown} locale={locale} all />
+              {state.is === 'open' ? <Check opened={state.opened} at={state.at} findings={state.findings[state.at]!} figures={figuresFor(locale, shown.currency)} /> : null}
               <p className="rei-foot">{t('read.print.note', 'Printed from the file {name}. The file is the invoice, this page only shows it.', { name: apart(state.is === 'open' ? state.name : '') })}</p>
             </div>,
             document.body,
@@ -177,16 +190,13 @@ export default function ReadPage(): ReactNode {
 }
 
 function Open({ state, locale, onPick }: { state: Extract<State, { is: 'open' }>; locale: string; onPick: (at: number) => void }): ReactNode {
-  const { opened, at, name } = state;
+  const { opened, findings, at, name } = state;
   const { invoice } = opened.found[at]!;
   const figures = figuresFor(locale, invoice.currency);
-  const findings = check(invoice);
   const technical = [
     [t('read.tech.format', 'Format'), invoice.guideline] as const,
     ...invoice.facts.filter((one) => one.what === 'process').map((one) => [factName('process'), one.value] as const),
   ].filter(([, value]) => value !== '');
-  const wrong = findings.filter((one) => one.tone === 'wrong');
-  const look = findings.filter((one) => one.tone === 'look');
   return (
     <>
       {opened.found.length === 1 ? null : (
@@ -201,31 +211,7 @@ function Open({ state, locale, onPick }: { state: Extract<State, { is: 'open' }>
       <div className="rei-two">
         <Paper key={at} invoice={invoice} locale={locale} />
         <aside className="rei-side">
-          <section className="rei-card" data-testid="read-check">
-            <p className={wrong.length === 0 ? 'rei-verdict fits' : 'rei-verdict wrong'}>
-              {wrong.length === 0 ? FitsIcon : WrongIcon}
-              <span>
-                {wrong.length === 0 ? t('read.verdict.fits', 'The sums add up, and the details we look for are there') : t('read.verdict.wrong', '{count, plural, one {# point does not fit} other {# points do not fit}}', { count: wrong.length })}
-              </span>
-            </p>
-            {findings.length === 0 && opened.found.length === 1 ? null : (
-              <ul className="rei-points">
-                {opened.found.length === 1 ? null : (
-                  <li className="look">
-                    {LookIcon}
-                    <span>{t('read.several', 'This PDF brings {count} invoices. Another program may show another one. Ask the sender which one counts.', { count: opened.found.length })}</span>
-                  </li>
-                )}
-                {[...wrong, ...look].map((one, nth) => (
-                  <li key={nth} className={one.tone}>
-                    {one.tone === 'wrong' ? WrongIcon : LookIcon}
-                    <span>{findingText(one, figures)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="rei-muted rei-small">{t('read.check.about', 'A short check by Adminium, not the official one. The business that wrote the invoice answers for it.')}</p>
-          </section>
+          <Check opened={opened} at={at} findings={findings[at]!} figures={figures} />
           <section className="rei-card">
             <h2>{t('read.file.title', 'The file')}</h2>
             <p>

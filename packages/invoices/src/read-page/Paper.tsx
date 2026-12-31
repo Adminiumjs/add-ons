@@ -6,14 +6,20 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '@adminium/ui';
 
-import type { ReadChange, ReadInvoice, ReadLine, ReadParty, ReadPayment } from '../read/model.ts';
+import { wayOf } from '../read/check.ts';
+import { REST_MOST, type ReadChange, type ReadInvoice, type ReadLine, type ReadParty, type ReadPayment } from '../read/model.ts';
 import { figuresFor, inFours, type Figures } from './figures.ts';
 import { t } from './messages.ts';
-import { apart, categoryName, factName, traitName, typeName, wayName } from './names.ts';
+import { apart, categoryName, dueName, factName, traitName, typeName, wayName } from './names.ts';
 import { paperFile, paperSize, save } from './papers.ts';
+import { More, MOST, Some } from './Some.tsx';
 
 /** So many lines are drawn at first; an invoice of a phone company may have thousands. */
 const LINES_FIRST = 300;
+/** And no more than so many at all: a page of a million boxes stands still, on paper as on the screen. */
+const LINES_MOST = 5000;
+/** Within one line, of notes and the like. */
+const MOST_IN_LINE = 20;
 
 /** `long`: a name with a line of its own, its value below it. */
 type Row = readonly [name: string, value: ReactNode, long?: true];
@@ -32,6 +38,9 @@ function Rows({ rows }: { rows: readonly (Row | null)[] }): ReactNode {
     </dl>
   );
 }
+
+/** A few in one row; of more than that the first. */
+const listed = (all: readonly string[]): string => all.slice(0, MOST_IN_LINE).join(', ') + (all.length > MOST_IN_LINE ? ' …' : '');
 
 const span = (from: string, to: string, figures: Figures): string => {
   if (from === '' && to === '') return '';
@@ -59,7 +68,7 @@ function Party({ title, one, figures }: { title: string; one: ReadParty; figures
             [t('read.party.vat', 'VAT ID'), one.vatId],
             [t('read.party.tax', 'Tax number'), one.taxNumber],
             [t('read.party.legal', 'Register number'), one.legalId],
-            [t('read.party.id', 'Number'), one.ids.filter((id) => id !== one.taxNumber && id !== one.vatId).join(', ')],
+            [t('read.party.id', 'Number'), listed(one.ids.filter((id) => id !== one.taxNumber && id !== one.vatId))],
             [t('read.party.contact', 'Contact'), one.contact],
             [t('read.party.phone', 'Phone'), one.phone],
             [t('read.party.email', 'Email'), one.email],
@@ -76,19 +85,27 @@ function Party({ title, one, figures }: { title: string; one: ReadParty; figures
   );
 }
 
-function changeWords(one: ReadChange, figures: Figures): string {
+/** Our words and the file's run each their own way: a name in our letters would else turn an Arabic sentence behind it around. */
+function ChangeWords({ one, figures }: { one: ReadChange; figures: Figures }): ReactNode {
   const what = one.reason !== '' ? one.reason : one.added ? t('read.change.more', 'Extra charge') : t('read.change.less', 'Reduction');
-  const how = one.percent === '' ? '' : one.of === '' ? figures.percent(one.percent) : t('read.change.of', '{rate} of {amount}', { rate: figures.percent(one.percent), amount: figures.money(one.of) });
-  return how === '' ? what : `${what} (${how})`;
+  const how = one.percent === '' ? '' : one.of === '' ? apart(figures.percent(one.percent)) : t('read.change.of', '{rate} of {amount}', { rate: apart(figures.percent(one.percent)), amount: apart(figures.money(one.of)) });
+  return (
+    <span>
+      <bdi>{what}</bdi>
+      {how === '' ? null : ` (${how})`}
+    </span>
+  );
 }
 
 const signed = (one: ReadChange, figures: Figures): string => (one.amount === '' ? '' : `${one.added ? '+' : '−'}\u00a0${figures.money(one.amount)}`);
 
 function Line({ line, figures }: { line: ReadLine; figures: Figures }): ReactNode {
-  const unit = figures.unit(line.unit, { piece: t('read.unit.piece', 'pc'), flat: t('read.unit.flat', 'flat rate') });
-  const per = line.per === '' || /^1(?:\.0*)?$/.test(line.per) ? '' : t('read.line.per', 'for {count}', { count: `${figures.plain(line.per)} ${unit}`.trim() });
+  const words = { piece: t('read.unit.piece', 'pc'), flat: t('read.unit.flat', 'flat rate') };
+  const unit = figures.unit(line.unit, words);
+  const other = line.perUnit !== '' && line.perUnit !== line.unit;
+  const per = line.per === '' || (!other && /^1(?:\.0*)?$/.test(line.per)) ? '' : t('read.line.per', 'for {count}', { count: apart(`${figures.plain(line.per)} ${other ? figures.unit(line.perUnit, words) || line.perUnit : unit}`.trim()) });
   const days = span(line.from, line.to, figures);
-  const less = line.priceOff === '' || /^0*(?:\.0*)?$/.test(line.priceOff) ? '' : line.fullPrice === '' ? `− ${figures.price(line.priceOff)}` : `${figures.price(line.fullPrice)} − ${figures.price(line.priceOff)}`;
+  const changed = line.priceOff !== '' && !/^0*(?:\.0*)?$/.test(line.priceOff);
   const category = categoryName(line.category);
   return (
     <tr className={line.apart ? 'apart' : undefined}>
@@ -99,26 +116,33 @@ function Line({ line, figures }: { line: ReadLine; figures: Figures }): ReactNod
         <div className="rei-line">
           <bdi>{line.name === '' ? '–' : line.name}</bdi>
         </div>
-        {[line.about, ...line.notes].filter((text) => text !== '').map((text, at) => (
-          <div key={at} className="rei-pre rei-muted">
-            <bdi>{text}</bdi>
-          </div>
-        ))}
+        <Some of={[line.about, ...line.notes].filter((text) => text !== '')} most={MOST_IN_LINE}>
+          {(text, at) => (
+            <div key={at} className="rei-pre rei-muted">
+              <bdi>{text}</bdi>
+            </div>
+          )}
+        </Some>
         {days === '' ? null : <div className="rei-small rei-muted">{days}</div>}
         {line.traits.length === 0 ? null : (
           <div className="rei-small rei-muted">
-            {line.traits.map((trait, at) => (
-              <div key={at}>
-                <bdi>{traitName(trait.what)}</bdi>: <bdi>{trait.what === 'origin' ? figures.country(trait.value) : trait.value}</bdi>
-              </div>
-            ))}
+            <Some of={line.traits} most={MOST_IN_LINE}>
+              {(trait, at) => (
+                <div key={at}>
+                  {/* A name of the sender's own runs its own way, ours the page's. */}
+                  {trait.what.startsWith(':') ? <bdi>{traitName(trait.what)}</bdi> : traitName(trait.what)}: <bdi>{trait.what === 'origin' ? figures.country(trait.value) : trait.value}</bdi>
+                </div>
+              )}
+            </Some>
           </div>
         )}
-        {line.changes.map((one, at) => (
-          <div key={at} className="rei-small rei-muted">
-            <bdi>{changeWords(one, figures)}</bdi>: <span className="rei-num">{signed(one, figures)}</span>
-          </div>
-        ))}
+        <Some of={line.changes} most={MOST_IN_LINE}>
+          {(one, at) => (
+            <div key={at} className="rei-small rei-muted">
+              <ChangeWords one={one} figures={figures} />: <span className="rei-num">{signed(one, figures)}</span>
+            </div>
+          )}
+        </Some>
       </td>
       <td className="end rei-num" data-name={t('read.col.quantity', 'Quantity')}>
         {figures.plain(line.quantity)} <bdi>{unit}</bdi>
@@ -126,7 +150,11 @@ function Line({ line, figures }: { line: ReadLine; figures: Figures }): ReactNod
       <td className="end rei-num" data-name={t('read.col.price', 'Price')}>
         {figures.price(line.price)}
         {per === '' ? null : <div className="rei-small rei-muted">{per}</div>}
-        {less === '' ? null : <div className="rei-small rei-muted">{less}</div>}
+        {!changed ? null : (
+          <div className="rei-small rei-muted">
+            {line.fullPrice === '' ? null : <bdi>{figures.price(line.fullPrice)}</bdi>} {line.priceUp ? '+' : '−'} <bdi>{figures.price(line.priceOff)}</bdi>
+          </div>
+        )}
       </td>
       <td className="end rei-num" data-name={t('read.col.tax', 'Tax')}>
         {figures.percent(line.rate)}
@@ -139,7 +167,7 @@ function Line({ line, figures }: { line: ReadLine; figures: Figures }): ReactNod
   );
 }
 
-function Way({ one, reference, figures: _ }: { one: ReadPayment; reference: string; figures: Figures }): ReactNode {
+function Way({ one, reference }: { one: ReadPayment; reference: string }): ReactNode {
   return (
     <div className="rei-box">
       <div className="rei-line">{wayName(one.code)}</div>
@@ -169,7 +197,15 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
   const { totals } = invoice;
   // The address of a process says nothing to a person: it stands with the file's technical details.
   const facts = invoice.facts.filter((one) => one.what !== 'process');
-  const lines = more ? invoice.lines : invoice.lines.slice(0, LINES_FIRST);
+  const lines = invoice.lines.slice(0, more ? LINES_MOST : LINES_FIRST);
+  const way = wayOf(invoice.type);
+  // Beside each account it is said what to write on the transfer; without one it stands for itself.
+  const reference = invoice.payments.some((one) => one.iban !== '') ? '' : invoice.reference;
+  /** The sum of the reductions, or of the extra charges, where it says more than the one line above it. */
+  const inAll = (added: boolean, value: string): string => {
+    const those = invoice.changes.filter((one) => one.added === added);
+    return !/[1-9]/.test(value) || (those.length === 1 && Number(those[0]!.amount) === Number(value)) ? '' : value;
+  };
   const sum = (name: string, value: string, big = false): ReactNode =>
     value === '' ? null : (
       <div className={big ? 'big' : undefined}>
@@ -192,7 +228,7 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
             [t('read.due', 'Due'), figures.day(invoice.due)],
             [t('read.service', 'Period'), span(invoice.from, invoice.to, figures)],
             [t('read.delivered', 'Delivered or done'), figures.day(invoice.delivered)],
-            ...invoice.before.map((one): Row => [t('read.before', 'Belongs to invoice'), one.issued === '' ? one.number : <span>{t('read.before.of', '{number} of {day}', { number: apart(one.number), day: figures.day(one.issued) })}</span>]),
+            ...invoice.before.slice(0, MOST).map((one): Row => [t('read.before', 'Belongs to invoice'), one.issued === '' ? one.number : <span>{t('read.before.of', '{number} of {day}', { number: apart(one.number), day: figures.day(one.issued) })}</span>]),
           ]}
         />
       </header>
@@ -207,17 +243,20 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
 
       {facts.length === 0 ? null : (
         <div className="rei-part">
-          <Rows rows={facts.map((one): Row => [factName(one.what), one.what === 'tax-point' ? figures.day(one.value) : one.value])} />
+          <Rows rows={facts.slice(0, MOST).map((one): Row => [factName(one.what), one.what === 'tax-point' ? figures.day(one.value) : one.value])} />
+          <More all={facts.length} shown={MOST} />
         </div>
       )}
 
       {invoice.notes.length === 0 ? null : (
         <div className="rei-part">
-          {invoice.notes.map((note, at) => (
-            <p key={at} className="rei-pre">
-              <bdi>{note.text}</bdi>
-            </p>
-          ))}
+          <Some of={invoice.notes}>
+            {(note, at) => (
+              <p key={at} className="rei-pre">
+                <bdi>{note.text}</bdi>
+              </p>
+            )}
+          </Some>
         </div>
       )}
 
@@ -240,10 +279,14 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
               ))}
             </tbody>
           </table>
-          {lines.length === invoice.lines.length ? null : (
+          {more ? (
+            <More all={invoice.lines.length} shown={LINES_MOST} />
+          ) : lines.length === invoice.lines.length ? null : (
             <p style={{ marginTop: 10 }}>
               <Button variant="secondary" size="sm" onClick={() => setMore(true)}>
-                {t('read.allLines', 'Show all {count} lines', { count: figures.plain(String(invoice.lines.length)) })}
+                {invoice.lines.length > LINES_MOST
+                  ? t('read.manyLines', 'Show {count} lines', { count: figures.plain(String(LINES_MOST)) })
+                  : t('read.allLines', 'Show all {count} lines', { count: figures.plain(String(invoice.lines.length)) })}
               </Button>
             </p>
           )}
@@ -251,22 +294,24 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
       )}
 
       <div className="rei-part rei-sums">
-        {sum(t('read.sum.lines', 'Lines'), invoice.changes.length === 0 ? '' : totals.lines)}
-        {invoice.changes.map((one, at) => (
-          <div key={at}>
-            <span>
-              <bdi>{changeWords(one, figures)}</bdi>
-            </span>
-            <span className="rei-num">{signed(one, figures)}</span>
-          </div>
-        ))}
+        {sum(t('read.sum.lines', 'Lines'), invoice.changes.length === 0 && inAll(false, totals.less) === '' && inAll(true, totals.more) === '' ? '' : totals.lines)}
+        <Some of={invoice.changes}>
+          {(one, at) => (
+            <div key={at}>
+              <ChangeWords one={one} figures={figures} />
+              <span className="rei-num">{signed(one, figures)}</span>
+            </div>
+          )}
+        </Some>
+        {sum(t('read.sum.less', 'Reductions in all'), inAll(false, totals.less))}
+        {sum(t('read.sum.more', 'Extra charges in all'), inAll(true, totals.more))}
         {sum(t('read.sum.net', 'Net'), totals.net)}
-        {invoice.taxes.map((tax, at) => {
+        {invoice.taxes.slice(0, MOST).map((tax, at) => {
           const category = categoryName(tax.category);
           return (
             <div key={at}>
               <span>
-                {t('read.sum.tax', 'Tax {rate} on {net}', { rate: figures.percent(tax.rate === '' ? '0' : tax.rate), net: figures.money(tax.net) })}
+                {t('read.sum.tax', 'Tax {rate} on {net}', { rate: apart(figures.percent(tax.rate === '' ? '0' : tax.rate)), net: apart(figures.money(tax.net)) })}
                 {category === '' ? null : `, ${category}`}
                 {[tax.reason, tax.code].filter((text) => text !== '').map((text) => (
                   <span key={text} className="rei-small rei-muted" style={{ display: 'block' }}>
@@ -278,6 +323,7 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
             </div>
           );
         })}
+        <More all={invoice.taxes.length} shown={MOST} />
         {sum(t('read.sum.allTax', 'Tax in all'), invoice.taxes.length === 1 ? '' : totals.tax)}
         {invoice.taxElsewhere === null ? null : (
           <div className="rei-muted">
@@ -288,21 +334,22 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
         {sum(t('read.sum.gross', 'Total'), totals.gross)}
         {sum(t('read.sum.paid', 'Already paid'), /[1-9]/.test(totals.paid) ? totals.paid : '')}
         {sum(t('read.sum.rounding', 'Rounding'), /[1-9]/.test(totals.rounding) ? totals.rounding : '')}
-        {sum(t('read.sum.due', 'To pay'), totals.due, true)}
+        {sum(dueName(invoice.type), totals.due, true)}
       </div>
 
-      {invoice.payments.length === 0 && invoice.terms.length === 0 ? null : (
+      {invoice.payments.length === 0 && invoice.terms.length === 0 && reference === '' ? null : (
         <section className="rei-part">
-          <h3>{t('read.pay.title', 'How to pay')}</h3>
-          {invoice.terms.map((text, at) => (
-            <p key={at} className="rei-pre">
-              <bdi>{figures.day(text)}</bdi>
-            </p>
-          ))}
+          <h3>{way === 'pay' ? t('read.pay.title', 'How to pay') : t('read.pay.titleOther', 'Payment')}</h3>
+          <Some of={invoice.terms}>
+            {(text, at) => (
+              <p key={at} className="rei-pre">
+                <bdi>{figures.day(text)}</bdi>
+              </p>
+            )}
+          </Some>
+          <Rows rows={[[t('read.pay.reference', 'Reference'), reference]]} />
           <div className="rei-pay">
-            {invoice.payments.map((one, at) => (
-              <Way key={at} one={one} reference={invoice.reference} figures={figures} />
-            ))}
+            <Some of={invoice.payments}>{(one, at) => <Way key={at} one={one} reference={invoice.reference} />}</Some>
           </div>
         </section>
       )}
@@ -311,7 +358,7 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
         <section className="rei-part">
           <h3>{t('read.papers.title', 'Attached to the invoice')}</h3>
           <ul className="rei-files">
-            {invoice.papers.map((paper, at) => {
+            {invoice.papers.slice(0, MOST).map((paper, at) => {
               const names = [paper.about, paper.name, paper.id].filter((text, nth, every) => text !== '' && every.indexOf(text) === nth);
               return (
                 <li key={at}>
@@ -331,6 +378,7 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
               );
             })}
           </ul>
+          <More all={invoice.papers.length} shown={MOST} />
         </section>
       )}
 
@@ -345,11 +393,12 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
                 </dt>
                 <dd>
                   <bdi>{one.value}</bdi>
+                  {one.cut ? <span className="rei-muted"> {t('read.rest.cut', '… (longer in the file)')}</span> : null}
                 </dd>
               </div>
             ))}
           </dl>
-          {invoice.rest.length < 500 ? null : <p className="rei-muted">{t('read.rest.more', 'There is more. The rest is not shown here.')}</p>}
+          {invoice.rest.length < REST_MOST ? null : <p className="rei-muted">{t('read.rest.more', 'There is more. The rest is not shown here.')}</p>}
         </section>
       )}
     </article>

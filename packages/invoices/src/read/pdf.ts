@@ -76,8 +76,18 @@ const hexOf = (byte: number | undefined): number => {
   return lower >= 97 && lower <= 102 ? lower - 87 : -1;
 };
 
-/** A place that says nothing a PDF can say. Caught where the table is read, which is then made anew. */
-class Damaged extends Error {}
+/**
+ * A place that says nothing a PDF can say. Caught where the table is read, which is then made anew.
+ *
+ * One is dear next to a step: a file of a million such places would be read for minutes at five steps each. So it is
+ * paid for where it is made, with what was read in vain before it.
+ */
+class Damaged extends Error {
+  constructor(budget: Budget, read = 0) {
+    super();
+    budget.spend(300 + read);
+  }
+}
 
 /** Reads the PDF's words off some bytes, from a place on. */
 class Words {
@@ -114,7 +124,7 @@ class Words {
     let value = 0;
     const from = this.at;
     while (isDigit(this.bytes[this.at])) {
-      if (this.at - from >= 12) throw new Damaged();
+      if (this.at - from >= 12) throw new Damaged(this.budget);
       value = value * 10 + this.bytes[this.at]! - 48;
       this.at += 1;
     }
@@ -127,7 +137,7 @@ class Words {
     this.space();
     const { bytes } = this;
     const byte = bytes[this.at];
-    if (byte === undefined) throw new Damaged();
+    if (byte === undefined) throw new Damaged(this.budget);
     if (byte === 47) return this.name();
     if (byte === 40) return this.text();
     if (byte === 91) {
@@ -148,7 +158,7 @@ class Words {
       for (;;) {
         this.space();
         if (this.is('>>')) return dict;
-        if (bytes[this.at] !== 47) throw new Damaged();
+        if (bytes[this.at] !== 47) throw new Damaged(this.budget);
         const key = this.name().name;
         const value = this.value(depth + 1);
         // Of a name given twice the later one counts, here as in most readers.
@@ -159,7 +169,7 @@ class Words {
     if (this.is('true')) return true;
     if (this.is('false')) return false;
     if (this.is('null')) return null;
-    throw new Damaged();
+    throw new Damaged(this.budget);
   }
 
   private name(): Name {
@@ -168,7 +178,7 @@ class Words {
     for (;;) {
       const byte = this.bytes[this.at];
       if (byte === undefined || isSpace(byte) || isDelimiter(byte)) break;
-      if (name.length > 300) throw new Damaged();
+      if (name.length > 300) throw new Damaged(this.budget, name.length);
       const high = byte === 35 ? hexOf(this.bytes[this.at + 1]) : -1;
       const low = high < 0 ? -1 : hexOf(this.bytes[this.at + 2]);
       name += String.fromCharCode(low < 0 ? byte : high * 16 + low);
@@ -181,11 +191,13 @@ class Words {
   /** A number; or, where two whole ones and an `R` follow each other, what they point to. */
   private number(): number | Ref {
     const from = this.at;
-    while (this.at < this.bytes.length && !isSpace(this.bytes[this.at]) && !isDelimiter(this.bytes[this.at]!)) this.at += 1;
-    if (this.at - from > 40) throw new Damaged();
+    while (this.at < this.bytes.length && !isSpace(this.bytes[this.at]) && !isDelimiter(this.bytes[this.at]!)) {
+      if (this.at - from >= 40) throw new Damaged(this.budget);
+      this.at += 1;
+    }
     const text = String.fromCharCode(...this.bytes.subarray(from, this.at));
     const value = Number(text);
-    if (!Number.isFinite(value)) throw new Damaged();
+    if (!Number.isFinite(value)) throw new Damaged(this.budget);
     if (!/^\d{1,10}$/.test(text)) return value;
     const after = this.at;
     this.space();
@@ -215,7 +227,7 @@ class Words {
     this.at += 1;
     for (;;) {
       const byte = bytes[this.at];
-      if (byte === undefined) throw new Damaged();
+      if (byte === undefined) throw new Damaged(this.budget, this.at - from);
       this.at += 1;
       if (byte === 40) open += 1;
       else if (byte === 41) {
@@ -248,13 +260,13 @@ class Words {
     let high = -1;
     for (;;) {
       const byte = this.bytes[this.at];
-      if (byte === undefined) throw new Damaged();
+      if (byte === undefined) throw new Damaged(this.budget, this.at - from);
       this.at += 1;
       if (byte === 62) break;
       const digit = hexOf(byte);
       if (digit < 0) {
         if (isSpace(byte)) continue;
-        throw new Damaged();
+        throw new Damaged(this.budget, this.at - from);
       }
       if (high < 0) high = digit;
       else {
@@ -280,8 +292,12 @@ function said(bytes: readonly number[]): string {
   return new TextDecoder('windows-1252').decode(data);
 }
 
-function indexOf(bytes: Uint8Array, word: string, from: number, budget: Budget, to = bytes.length): number {
+const alike = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, at) => byte === b[at]);
+
+function indexOf(all: Uint8Array, word: string, from: number, budget: Budget, to = all.length): number {
   const first = word.charCodeAt(0);
+  // Only the part that is searched: `indexOf` itself knows no end, and would look through the rest of the file each time.
+  const bytes = to === all.length ? all : all.subarray(0, to);
   let at = from;
   for (;;) {
     const next = bytes.indexOf(first, at);
@@ -358,14 +374,14 @@ class Pdf {
       start = next;
       at = next + 9;
     }
-    if (start < 0) throw new Damaged();
+    if (start < 0) throw new Damaged(budget);
     const been = new Set<number>();
     const todo: number[] = [new Words(bytes, start + 9, budget).digits() ?? -1];
     while (todo.length > 0) {
       const at = todo.shift()!;
       if (been.has(at)) continue;
       been.add(at);
-      if (at < 0 || at >= bytes.length || been.size > 2000) throw new Damaged();
+      if (at < 0 || at >= bytes.length || been.size > 2000) throw new Damaged(budget);
       const words = new Words(bytes, at, budget);
       words.space();
       const dict = words.is('xref') ? this.table(words) : this.tableStream(at);
@@ -390,33 +406,33 @@ class Pdf {
       const first = words.digits();
       if (first === null) break;
       const count = words.digits();
-      if (count === null) throw new Damaged();
+      if (count === null) throw new Damaged(this.budget);
       for (let i = 0; i < count; i += 1) {
         const at = words.digits();
         const generation = words.digits();
         words.space();
         const used = words.is('n');
-        if (at === null || generation === null || (!used && !words.is('f'))) throw new Damaged();
+        if (at === null || generation === null || (!used && !words.is('f'))) throw new Damaged(this.budget);
         this.put(first + i, used ? { at } : null);
       }
     }
-    if (!words.is('trailer')) throw new Damaged();
+    if (!words.is('trailer')) throw new Damaged(this.budget);
     const dict = words.value();
-    if (!isDict(dict)) throw new Damaged();
+    if (!isDict(dict)) throw new Damaged(this.budget);
     return dict;
   }
 
   private tableStream(at: number): Dict {
     const stream = this.objectAt(at, null);
-    if (!(stream instanceof Stream) || nameOf(stream.dict.get('Type')) !== 'XRef') throw new Damaged();
+    if (!(stream instanceof Stream) || nameOf(stream.dict.get('Type')) !== 'XRef') throw new Damaged(this.budget);
     const { dict } = stream;
     const widths = dict.get('W');
-    if (!Array.isArray(widths) || widths.length < 3) throw new Damaged();
+    if (!Array.isArray(widths) || widths.length < 3) throw new Damaged(this.budget);
     const [kind, second, third] = widths.map((width) => whole(width) ?? 99) as [number, number, number];
     const size = kind + second + third;
-    if (kind > 1 || second > 6 || third > 6 || size === 0) throw new Damaged();
+    if (kind > 1 || second > 6 || third > 6 || size === 0) throw new Damaged(this.budget);
     const data = this.data(stream);
-    if (data === null) throw new Damaged();
+    if (data === null) throw new Damaged(this.budget);
     const index = dict.get('Index');
     const parts = Array.isArray(index) ? index : [0, dict.get('Size') ?? 0];
     let from = 0;
@@ -428,7 +444,7 @@ class Pdf {
     for (let part = 0; part + 1 < parts.length; part += 2) {
       const first = whole(parts[part]);
       const count = whole(parts[part + 1]);
-      if (first === null || count === null) throw new Damaged();
+      if (first === null || count === null) throw new Damaged(this.budget);
       for (let i = 0; i < count && from + size <= data.length; i += 1) {
         const type = kind === 0 ? 1 : field(kind);
         const a = field(second);
@@ -490,6 +506,7 @@ class Pdf {
 
   /** The two numbers before `obj`. */
   private headBefore(at: number): { readonly number: number; readonly at: number } | null {
+    this.budget.spend(20);
     const from = Math.max(0, at - 24);
     const found = /(?:^|[^\d])(\d{1,10})\s{1,4}\d{1,5}\s{1,4}$/.exec(String.fromCharCode(...this.bytes.subarray(from, at)));
     if (found === null) return null;
@@ -502,7 +519,8 @@ class Pdf {
   get(value: Value | undefined): Value {
     let now: Value = value ?? null;
     for (let step = 0; now instanceof Ref; step += 1) {
-      if (step > 20) throw new Damaged();
+      if (step > 20) throw new Damaged(this.budget);
+      this.budget.spend(1);
       now = this.object(now.number);
     }
     return now;
@@ -519,7 +537,7 @@ class Pdf {
     else {
       const bundle = this.bundle(place.within);
       const start = bundle?.starts[place.nth];
-      if (bundle === null || start === undefined || bundle.numbers[place.nth] !== number) throw new Damaged();
+      if (bundle === null || start === undefined || bundle.numbers[place.nth] !== number) throw new Damaged(this.budget);
       value = new Words(bundle.bytes, start, this.budget).value();
     }
     this.known.set(number, value);
@@ -529,9 +547,9 @@ class Pdf {
   private objectAt(at: number, number: number | null): Value {
     const words = new Words(this.bytes, at, this.budget);
     const said = words.digits();
-    if (said === null || words.digits() === null || (number !== null && said !== number)) throw new Damaged();
+    if (said === null || words.digits() === null || (number !== null && said !== number)) throw new Damaged(this.budget);
     words.space();
-    if (!words.is('obj')) throw new Damaged();
+    if (!words.is('obj')) throw new Damaged(this.budget);
     const value = words.value();
     if (!isDict(value)) return value;
     words.space();
@@ -547,7 +565,7 @@ class Pdf {
       if (after.is('endstream')) return new Stream(value, from, from + length);
     }
     const end = indexOf(this.bytes, 'endstream', from, this.budget);
-    if (end < 0) throw new Damaged();
+    if (end < 0) throw new Damaged(this.budget);
     return new Stream(value, from, end);
   }
 
@@ -673,9 +691,16 @@ class Pdf {
       if (depth > NESTED_MOST) throw new Refused('heavy');
       nodes.add(node);
       const pairs = this.get(node.get('Names'));
-      if (Array.isArray(pairs)) for (let at = 1; at < pairs.length; at += 2) add(pairs[at]);
+      // One list may hang on any number of branches, and is gone through at each.
+      if (Array.isArray(pairs)) {
+        this.budget.spend(pairs.length);
+        for (let at = 1; at < pairs.length; at += 2) add(pairs[at]);
+      }
       const kids = this.get(node.get('Kids'));
-      if (Array.isArray(kids)) for (const kid of kids) todo.push({ node: this.get(kid), depth: depth + 1 });
+      if (Array.isArray(kids)) {
+        this.budget.spend(kids.length * 5);
+        for (const kid of kids) todo.push({ node: this.get(kid), depth: depth + 1 });
+      }
     }
 
     const files: AttachedFile[] = [];
@@ -683,11 +708,25 @@ class Pdf {
     for (const spec of specs as Dict[]) {
       const inside = this.get(spec.get('EF'));
       if (!isDict(inside)) continue;
-      const stream = this.get(inside.get('UF') ?? inside.get('F'));
-      if (!(stream instanceof Stream) || taken.has(stream.from)) continue;
-      taken.add(stream.from);
-      const name = this.get(spec.get('UF') ?? spec.get('F'));
-      files.push({ name: typeof name === 'string' ? name : '', data: this.data(stream) });
+      const names = [spec.get('UF'), spec.get('F')].map((value) => this.get(value)).filter((name) => typeof name === 'string');
+      const name = names.find((one) => /\.xml$/i.test(one)) ?? names[0] ?? '';
+      // The same file is named twice, for newer programs and for older ones. Where the two are not the same file, each
+      // program shows another one, so both are handed on.
+      let same: Uint8Array | null = null;
+      for (const key of ['UF', 'F']) {
+        const stream = this.get(inside.get(key));
+        if (!(stream instanceof Stream) || taken.has(stream.from)) continue;
+        if (files.length >= FILES_MOST) throw new Refused('heavy');
+        taken.add(stream.from);
+        const data = this.data(stream);
+        // Some programs write the file out twice, once for each of the two.
+        if (same !== null && data !== null) {
+          this.budget.spend(data.length >> 3);
+          if (alike(same, data)) continue;
+        }
+        same = data;
+        files.push({ name, data });
+      }
     }
     return files;
   }

@@ -171,10 +171,17 @@ describe('the page a stranger’s file is opened on', () => {
   const code = (): string => readFileSync(join(DIST, 'read.js'), 'utf8');
 
   it('can send nothing and keep nothing', () => {
-    expect(code()).not.toMatch(/\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeer|importScripts|new Worker|\bimport\s*\(/);
+    expect(code()).not.toMatch(/\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeer|importScripts|SharedWorker|serviceWorker|\bimport\s*\(/);
     expect(code()).not.toMatch(/localStorage|sessionStorage|indexedDB|\bcaches\b|document\.cookie/);
     // One address, which is the name of a language and never opened.
     expect([...new Set(code().match(/https?:\/\/[^"'`\s\\]+/g))]).toEqual(['http://www.w3.org/XML/1998/namespace']);
+  });
+
+  it('starts one worker, out of the code it was built with and of nothing else', () => {
+    // The same bytes as here, so what is said above of the page is said of the worker in it.
+    expect(code().match(/new Worker\b/g)).toHaveLength(1);
+    expect(code().match(/new Blob\(\[\w+\],\s*\{\s*type:\s*"text\/javascript"\s*\}\)/g)).toHaveLength(1);
+    expect(code()).toContain('CrossIndustryDocument');
   });
 
   it('has no way to make a page or a program out of a text', () => {

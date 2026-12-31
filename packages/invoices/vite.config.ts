@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 import { wordSections } from '../../scripts/words/vite-plugin.mjs';
+import { readerCodePlugin } from './scripts/reader-code.mjs';
 
 /** The host-runtime shims this add-on's React imports are aliased to, so a host loading it supplies its own React. */
 const HOST_RUNTIME_REACT = fileURLToPath(
@@ -142,7 +143,7 @@ function withoutTheReadersWords(): Plugin {
 }
 
 /** The same sections for the test run, which reads this config and no inner build. */
-const testWords = (): Plugin => ({ ...wordSections(), apply: 'serve' });
+const testWords = (): Plugin[] => [{ ...wordSections(), apply: 'serve' }, { ...readerCodePlugin({ real: false }), apply: 'serve' }];
 
 /**
  * THE DASHBOARD PAGES — a third half, and the only one that runs inside
@@ -188,7 +189,7 @@ function dashboardPage(name: 'page' | 'read', entry: string): Plugin {
       await build({
         configFile: false,
         logLevel: "warn",
-        plugins: [react(), name === 'read' ? wordSections() : withoutTheReadersWords()],
+        plugins: [react(), ...(name === 'read' ? [wordSections(), readerCodePlugin({ real: true })] : [withoutTheReadersWords()])],
         resolve: {
           alias: [
             { find: /^react\/jsx-dev-runtime$/, replacement: shim("jsx-runtime") },

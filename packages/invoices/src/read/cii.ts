@@ -2,7 +2,7 @@
  * An e-invoice written as UN/CEFACT Cross Industry Invoice: ZUGFeRD 2 and
  * Factur-X in all their profiles, and XRechnung.
  */
-import { said, type ReadChange, type ReadInvoice, type ReadLine, type ReadPaper, type ReadParty, type ReadPayment, type ReadTax, Taker, type Fact, type Trait } from './model.ts';
+import { first, said, type ReadChange, type ReadInvoice, type ReadLine, type ReadPaper, type ReadParty, type ReadPayment, type ReadTax, Taker, type Fact, type Trait } from './model.ts';
 import type { XmlElement } from './xml.ts';
 
 export const CII = 'urn:un:unece:uncefact:data:standard:';
@@ -61,11 +61,11 @@ const date = (take: Taker, from: At, name: string): string => {
 };
 
 function changes(take: Taker, from: At, name = 'SpecifiedTradeAllowanceCharge'): ReadChange[] {
-  return take.all(from, name).map((one) => {
+  const listed = take.all(from, name).map((one) => {
     const tax = take.one(one, 'CategoryTradeTax');
     vat(take, tax);
     return {
-      added: /^(?:true|1)$/i.test(take.id(one, 'ChargeIndicator', 'Indicator')),
+      added: take.put(one, 'ChargeIndicator', 'Indicator'),
       amount: take.figure(one, 'ActualAmount'),
       percent: take.figure(one, 'CalculationPercent'),
       of: take.figure(one, 'BasisAmount'),
@@ -75,6 +75,22 @@ function changes(take: Taker, from: At, name = 'SpecifiedTradeAllowanceCharge'):
       rate: take.figure(tax, 'RateApplicablePercent'),
     };
   });
+  // What the way to the customer costs has an element of its own in the profile EXTENDED, and belongs to the extra charges.
+  for (const one of take.all(from, 'SpecifiedLogisticsServiceCharge')) {
+    const tax = take.one(one, 'AppliedTradeTax');
+    vat(take, tax);
+    listed.push({
+      added: true,
+      amount: take.figure(one, 'AppliedAmount'),
+      percent: '',
+      of: '',
+      reason: take.text(one, 'Description'),
+      code: '',
+      category: take.id(tax, 'CategoryCode'),
+      rate: take.figure(tax, 'RateApplicablePercent'),
+    });
+  }
+  return listed;
 }
 
 function line(take: Taker, one: XmlElement): ReadLine {
@@ -110,8 +126,7 @@ function line(take: Taker, one: XmlElement): ReadLine {
   const basis = take.figure(net, 'BasisQuantity');
   const fullPrice = take.figure(gross, 'ChargeAmount');
   const reduction = take.one(gross, 'AppliedTradeAllowanceCharge');
-  const added = take.one(reduction, 'ChargeIndicator', 'Indicator');
-  if (added?.text === 'false') added.read = true;
+  const priceUp = take.put(reduction, 'ChargeIndicator', 'Indicator');
   const grossBasis = take.one(gross, 'BasisQuantity');
   if (grossBasis !== null && grossBasis.text === take.one(net, 'BasisQuantity')?.text) grossBasis.read = true;
   return {
@@ -126,8 +141,10 @@ function line(take: Taker, one: XmlElement): ReadLine {
     unit: take.attribute(quantity, 'unitCode'),
     price: take.figure(net, 'ChargeAmount'),
     per: basis,
+    perUnit: take.attribute(take.one(net, 'BasisQuantity'), 'unitCode'),
     fullPrice,
     priceOff: take.figure(reduction, 'ActualAmount'),
+    priceUp,
     changes: changes(take, settlement),
     amount: take.figure(settlement, 'SpecifiedTradeSettlementLineMonetarySummation', 'LineTotalAmount'),
     category: take.id(tax, 'CategoryCode'),
@@ -193,11 +210,10 @@ export function readCii(root: XmlElement): ReadInvoice {
   const totals = take.all(sums, 'TaxTotalAmount');
   for (const one of totals) {
     const its = take.attribute(one, 'currencyID');
-    if (taxCurrency !== '' && taxCurrency !== currency && its === taxCurrency) taxElsewhere = { currency: its, amount: take.figure(one) };
+    if (taxCurrency !== '' && taxCurrency !== currency && its === taxCurrency) taxElsewhere = { currency: its, amount: take.figureElsewhere(one, its) };
     else if (tax === '') tax = take.figure(one);
     else take.doubt('twice', 'TaxTotalAmount');
   }
-  if (taxElsewhere !== null) take.currencies.delete(taxElsewhere.currency);
 
   const payments: ReadPayment[] = [];
   const terms = take.all(settlement, 'SpecifiedTradePaymentTerms');
@@ -244,7 +260,7 @@ export function readCii(root: XmlElement): ReadInvoice {
       ['creditor', take.id(settlement, 'CreditorReferenceID')],
       ...points,
       ['process', take.id(context, 'BusinessProcessSpecifiedDocumentContextParameter', 'ID')],
-    ]).filter((one, at, all) => all.findIndex((other) => other.what === one.what && other.value === one.value) === at),
+    ]).filter(first((one) => `${one.what} ${one.value}`)),
     notes: take.all(document, 'IncludedNote').map((one) => ({ code: take.id(one, 'SubjectCode'), text: take.text(one, 'Content') })).filter((one) => one.text !== ''),
     before: take.all(settlement, 'InvoiceReferencedDocument').map((one) => ({ number: take.id(one, 'IssuerAssignedID'), issued: date(take, one, 'FormattedIssueDateTime') })),
     seller: partyAt(take, agreement, 'SellerTradeParty') ?? NOBODY,

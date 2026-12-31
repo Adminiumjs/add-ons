@@ -1,16 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
-import { RICH_UBL } from '../testing/foreign-invoices.ts';
-import { check, type Finding, type FindingCode } from './check.ts';
+import { CREDIT_UBL, RICH_CII, RICH_UBL } from '../testing/foreign-invoices.ts';
+import { check, wayOf, type Finding, type FindingCode } from './check.ts';
 import { openInvoice } from './open.ts';
 
 const findings = (xml: string): readonly Finding[] => check(openInvoice(new TextEncoder().encode(xml)).found[0]!.invoice);
-const changed = (...pairs: readonly (readonly [string | RegExp, string])[]): string =>
+type Pair = readonly [string | RegExp, string];
+const made = (base: string, ...pairs: readonly Pair[]): string =>
   pairs.reduce((xml, [from, to]) => {
-    const next = xml.replace(from, to);
+    const next = typeof from === 'string' ? xml.replaceAll(from, to) : xml.replace(from, to);
     if (next === xml) throw new Error(`nothing to change: ${String(from)}`);
     return next;
-  }, RICH_UBL);
+  }, base);
+const changed = (...pairs: readonly Pair[]): string => made(RICH_UBL, ...pairs);
+const without = (name: string): Pair => [new RegExp(`<cbc:${name}.*?</cbc:${name}>`), ''];
+/** What is said of one, but for the advice every invoice with an account gets. */
+const said = (xml: string): readonly (readonly [string, Finding['values']])[] =>
+  findings(xml)
+    .filter((one) => one.code !== 'account')
+    .map((one) => {
+      // These two may be right; everything else said here is wrong, and so is the verdict.
+      expect(one.tone, one.code).toBe(['line-unit', 'own-account'].includes(one.code) ? 'look' : 'wrong');
+      return [one.code, one.values];
+    });
 
 const AE = /<cbc:ID>S<\/cbc:ID><cbc:Percent>7<\/cbc:Percent>/g;
 const LINES = /<cac:InvoiceLine>[\s\S]*<\/cac:InvoiceLine>/;
@@ -91,6 +103,97 @@ describe('the short check', () => {
     const found = findings(changed([from, to])).find((one) => one.code === code);
     expect(found?.tone).toBe(code === 'long' ? 'look' : 'wrong');
     expect(found?.values['value']).toContain(named);
+  });
+
+  it.each([
+    ['net amount and total, with any sum to pay', [without('TaxExclusiveAmount'), without('TaxInclusiveAmount'), ['>1113.42<', '>9999.00<']], 'net gross'],
+    ['total, with any sum to pay', [without('TaxInclusiveAmount'), ['>1113.42<', '>9999.00<']], 'gross'],
+    ['sum of the lines', [[/<cac:LegalMonetaryTotal><cbc:LineExtensionAmount.*?<\/cbc:LineExtensionAmount>/, '<cac:LegalMonetaryTotal>']], 'lines'],
+    ['sum of the reductions', [without('AllowanceTotalAmount')], 'less'],
+    ['sum of the extra charges', [without('ChargeTotalAmount')], 'more'],
+    ['tax breakdown', [[/<cac:TaxSubtotal>[\s\S]*<\/cac:TaxSubtotal>/, '']], 'taxes'],
+    ['tax altogether', [[/<cac:TaxTotal>[\s\S]*?<\/cac:TaxTotal>/, '']], 'taxes'],
+    ['amount a tax is worked out from', [[/<cbc:TaxableAmount currencyID="EUR">250.50<\/cbc:TaxableAmount>/, '']], 'taxes'],
+    ['tax in all', [['<cbc:TaxAmount currencyID="EUR">200.42</cbc:TaxAmount>', '']], 'tax'],
+    ['kind of tax on a line', [[/(Fachbuch[\s\S]*?<cac:ClassifiedTaxCategory>)<cbc:ID>S<\/cbc:ID>/, '$1']], 'kinds'],
+  ] as readonly (readonly [string, readonly Pair[], string])[])('is never content where the %s is missing', (_name, pairs, missing) => {
+    const all = findings(changed(...pairs));
+    expect(all.find((one) => one.code === 'no-sums')).toEqual({ code: 'no-sums', tone: 'wrong', values: { missing } });
+  });
+
+  it('holds both sums of the changes against the changes', () => {
+    expect(said(changed([/(<cbc:AllowanceTotalAmount currencyID="EUR">)50.00/, '$1500.00']))).toEqual([['sum-less', { is: '500.00', should: '50.00' }]]);
+    expect(said(changed([/(<cbc:ChargeTotalAmount currencyID="EUR">)12.50/, '$1912.50']))).toEqual([['sum-more', { is: '912.50', should: '12.50' }]]);
+  });
+
+  it('notices goods taxed at a rate that is not theirs', () => {
+    const all19 = '<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">1213.00</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">230.47</cbc:TaxAmount><cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent></cac:TaxCategory></cac:TaxSubtotal>';
+    expect(said(changed([/<cac:TaxSubtotal>[\s\S]*<\/cac:TaxSubtotal>/, all19], ['>200.42<', '>230.47<'], ['>1413.42<', '>1443.47<'], ['>1113.42<', '>1143.47<']))).toEqual([
+      ['sum-group', { category: 'S', rate: '19', should: '962.50', is: '1213.00' }],
+      ['sum-group', { category: 'S', rate: '7', should: '250.50', is: '0.00' }],
+    ]);
+  });
+
+  it('notices a rate that is missing, and a tax where there is none', () => {
+    const rateless: Pair = ['<cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent>', '<cbc:ID>S</cbc:ID>'];
+    expect(said(changed(rateless, ['>182.88<', '>582.88<'], ['>200.42<', '>600.42<'], ['>1413.42<', '>1813.42<'], ['>1113.42<', '>1513.42<']))).toEqual([['no-rate', {}]]);
+    // The room of one whole unit is for rounding, and of nothing there is nothing to round.
+    const cents = made(CREDIT_UBL, ['<b:TaxAmount currencyID="EUR">0.00<', '<b:TaxAmount currencyID="EUR">0.99<'], [/(TaxInclusiveAmount currencyID="EUR">)40.00/, '$140.99'], [/(PayableAmount currencyID="EUR">)40.00/, '$140.99']);
+    expect(said(cents)).toEqual([['tax-on-none', { is: '0.99', rate: '0', category: 'AE' }]]);
+    const charged = made(CREDIT_UBL, ['<b:Percent>0</b:Percent>', '<b:Percent>19</b:Percent>'], ['<b:TaxAmount currencyID="EUR">0.00<', '<b:TaxAmount currencyID="EUR">7.60<'], [/(TaxInclusiveAmount currencyID="EUR">)40.00/, '$147.60'], [/(PayableAmount currencyID="EUR">)40.00/, '$147.60']);
+    expect(said(charged)).toEqual([['tax-on-none', { is: '7.60', rate: '19', category: 'AE' }]]);
+  });
+
+  it('says of a line that cannot be worked out again why', () => {
+    expect(said(changed(['<cbc:InvoicedQuantity unitCode="HUR">12.5</cbc:InvoicedQuantity>', '']))).toEqual([['line-gap', { lines: '1' }]]);
+    expect(said(changed(['<cbc:BaseQuantity unitCode="H87">100', '<cbc:BaseQuantity unitCode="KGM">100']))).toEqual([['line-unit', { lines: '2' }]]);
+  });
+
+  it('counts what was put on a line, and what rounding came to', () => {
+    expect(said(RICH_CII)).toEqual([]);
+    expect(said(made(RICH_CII, ['<ActualAmount>15.00', '<ActualAmount>25.00']))).toEqual([['sum-line', { lines: '1' }]]);
+    expect(said(made(RICH_CII, ['<RoundingAmount>0.05', '<RoundingAmount>0.10']))).toEqual([['sum-due', { is: '731.90', should: '731.95' }]]);
+    const rounded = changed(['<cbc:PayableAmount currencyID="EUR">1113.42', '<cbc:PayableRoundingAmount currencyID="EUR">-0.02</cbc:PayableRoundingAmount><cbc:PayableAmount currencyID="EUR">1113.40']);
+    expect(said(rounded)).toEqual([]);
+  });
+
+  it('counts the way to the customer among the extra charges', () => {
+    const freight = '<SpecifiedLogisticsServiceCharge><Description>Versand</Description><AppliedAmount>10.00</AppliedAmount><AppliedTradeTax><TypeCode>VAT</TypeCode><CategoryCode>S</CategoryCode><RateApplicablePercent>19</RateApplicablePercent></AppliedTradeTax></SpecifiedLogisticsServiceCharge>';
+    const sent = made(RICH_CII, ['<SpecifiedTradePaymentTerms>', `${freight}<SpecifiedTradePaymentTerms>`], ['<TaxBasisTotalAmount>615.00', '<ChargeTotalAmount>10.00</ChargeTotalAmount><TaxBasisTotalAmount>625.00'], ['<BasisAmount>615.00', '<BasisAmount>625.00'], ['116.85', '118.75'], ['>731.85<', '>743.75<'], ['>731.90<', '>743.80<']);
+    expect(said(sent)).toEqual([]);
+  });
+
+  it('asks for the numbers each kind without tax needs, and for no others', () => {
+    const buyerVat: Pair = [/<a:PartyTaxScheme><b:CompanyID>DE345678912.*?<\/a:PartyTaxScheme>/, ''];
+    const eu: readonly Pair[] = [['<b:ID>AE</b:ID>', '<b:ID>K</b:ID>'], ['VATEX-EU-AE', 'VATEX-EU-IC']];
+    // Reverse charge: a tax number and a number in a register will do (BR-AE-02).
+    const numbers = made(CREDIT_UBL, ['<b:CompanyID>ATU12345678</b:CompanyID><a:TaxScheme><b:ID>VAT</b:ID>', '<b:CompanyID>12/345</b:CompanyID><a:TaxScheme><b:ID>FC</b:ID>'], buyerVat, ['Studio Ring</b:RegistrationName>', 'Studio Ring</b:RegistrationName><b:CompanyID>HRB 1</b:CompanyID>']);
+    expect(said(numbers)).toEqual([]);
+    expect(said(made(CREDIT_UBL, buyerVat))).toEqual([['both-vat', {}]]);
+    // Inside the EU nothing but both VAT IDs does (BR-IC-02).
+    expect(said(made(CREDIT_UBL, ...eu))).toEqual([]);
+    expect(said(made(numbers, ...eu)).map(([code]) => code)).toEqual(['eu-vat']);
+  });
+
+  it('is not taken in by a letter that only looks like one of an account number', () => {
+    expect(said(changed(['>DE89370400440532013000<', '>D\u041589370400440532013000<']))).toEqual([['iban-letter', { value: 'D\u041589370400440532013000' }]]);
+  });
+
+  it('takes the second currency for the tax alone', () => {
+    const inDollars: readonly Pair[] = [['<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>', '<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode><cbc:TaxCurrencyCode>USD</cbc:TaxCurrencyCode>'], ['<cac:LegalMonetaryTotal>', '<cac:TaxTotal><cbc:TaxAmount currencyID="USD">210.00</cbc:TaxAmount></cac:TaxTotal><cac:LegalMonetaryTotal>']];
+    expect(said(changed(...inDollars))).toEqual([]);
+    expect(said(changed(...inDollars, ['<cbc:PayableAmount currencyID="EUR">', '<cbc:PayableAmount currencyID="USD">']))).toEqual([['currency-mix', { value: 'USD' }]]);
+  });
+
+  it('knows which way the money goes', () => {
+    const paid = '<a:PaymentMeans><b:PaymentMeansCode>58</b:PaymentMeansCode><a:PayeeFinancialAccount><b:ID>DE89370400440532013000</b:ID></a:PayeeFinancialAccount></a:PaymentMeans><a:TaxTotal>';
+    // Nobody pays a credit note, so there is no account to compare.
+    expect(findings(made(CREDIT_UBL, ['<a:TaxTotal>', paid]))).toEqual([]);
+    expect(findings(changed(['>380<', '>389<'])).map((one) => one.code)).toEqual(['own-account']);
+    expect(findings(changed(['>380<', '>261<']))).toEqual([]);
+    expect(['380', '381', '389', '261', '?'].map(wayOf)).toEqual(['pay', 'back', 'paid', 'return', 'pay']);
+    // Whoever writes about themself is the customer: a name missing there is the writer's.
+    expect(said(changed(['>380<', '>389<'], ['<cbc:RegistrationName>Bauamt Erfurt</cbc:RegistrationName>', ''])).map(([code]) => code)).toEqual(['no-seller', 'own-account']);
   });
 
   it('asks nobody to compare an account when nothing is to pay', () => {

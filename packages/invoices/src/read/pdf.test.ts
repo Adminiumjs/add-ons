@@ -82,7 +82,51 @@ describe('files attached to a PDF', () => {
   });
 });
 
+/** Read or refused, and how long that took. A page that waits ten seconds has already been given up on. */
+const SOON = 8000;
+const timed = (bytes: Uint8Array): readonly [Refusal | 'read', boolean] => {
+  const from = performance.now();
+  return [refusal(bytes), performance.now() - from < SOON];
+};
+
+describe('the two names one attached file has', () => {
+  const pdf = (spec: string, ...streams: readonly string[]): Uint8Array =>
+    joined(`%PDF-1.7\n1 0 obj\n<</Type/Catalog/AF[<<${spec}>>]>>\nendobj\n`, ...streams.map((stream, at) => `${String(at + 2)} 0 obj\n<</Length ${String(stream.length)}>>stream\n${stream}\nendstream\nendobj\n`), 'trailer<</Root 1 0 R>>');
+
+  it('lead to one file where both mean the same, by its place or by what is in it', () => {
+    expect(read(pdf('/F(a.xml)/UF(a.xml)/EF<</F 2 0 R/UF 2 0 R>>', '<a/>')).files).toEqual([['a.xml', '<a/>']]);
+    expect(read(pdf('/F(a.xml)/UF(a.xml)/EF<</F 2 0 R/UF 3 0 R>>', '<a/>', '<a/>')).files).toEqual([['a.xml', '<a/>']]);
+  });
+
+  it('and to both where they do not, for another program shows the other', () => {
+    expect(read(pdf('/F(a.xml)/UF(a.xml)/EF<</F 2 0 R/UF 3 0 R>>', '<a/>', '<b/>')).files).toEqual([['a.xml', '<b/>'], ['a.xml', '<a/>']]);
+  });
+
+  it('are called by the one that ends as an invoice does', () => {
+    expect(read(pdf('/F(factur-x.xml)/UF(Rechnung)/EF<</F 2 0 R>>', '<a/>')).files).toEqual([['factur-x.xml', '<a/>']]);
+  });
+});
+
 describe('a PDF made to do harm', () => {
+  it.each([
+    ['the same beginning, seventy thousand times', '1 0 obj\n'.repeat(72_000)],
+    ['texts that are never closed', '1 0 obj('.repeat(400_000)],
+    ['hex that is never closed', '1 0 obj<'.repeat(400_000)],
+    ['lists that are never closed', '1 0 obj['.repeat(400_000)],
+    ['streams without end', Array.from({ length: 300_000 }, (_, at) => `${String(at)} 0 obj<<>>stream `).join('')],
+    ['one list hung on any number of branches', `1 0 obj<</Type/Catalog/Names<</EmbeddedFiles<</Kids[${'2 0 R '.repeat(1900)}]>>>>>>endobj 2 0 obj<</Names 3 0 R/Kids 4 0 R>>endobj 3 0 obj[${'0 '.repeat(400_000)}]endobj 4 0 obj[${'5 0 R '.repeat(1900)}]endobj trailer<</Root 1 0 R>>`],
+  ])('is done with in time: %s', (_, body) => {
+    const [, soon] = timed(joined('%PDF-1.7\n', body));
+    expect(soon).toBe(true);
+  });
+
+  it('is stopped by what it was given to spend, not by the clock', () => {
+    const bytes = joined('%PDF-1.7\n', '1 0 obj('.repeat(20_000));
+    expect(() => filesInPdf(bytes, new Budget(1_000_000))).toThrow(new Refused('heavy'));
+    // Every failure is paid for: three hundred steps each, for twenty thousand of them.
+    expect(() => filesInPdf(bytes, new Budget(5_900_000))).toThrow(new Refused('heavy'));
+  });
+
   it.each([
     ['no PDF', joined('hello'), 'kind'],
     ['only its first line', joined('%PDF-1.7\n'), 'broken'],

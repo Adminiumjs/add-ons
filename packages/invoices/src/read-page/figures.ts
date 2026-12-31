@@ -17,6 +17,8 @@ export interface Figures {
   day(value: string): string;
   country(code: string): string;
   size(bytes: number): string;
+  /** Several in one sentence: "a, b and c". */
+  list(parts: readonly string[]): string;
   /** The unit of a quantity by its code; the code itself where there is no word. */
   unit(code: string, words: UnitWords): string;
 }
@@ -47,6 +49,8 @@ export function figuresFor(locale: string, currency: string): Figures {
   // Never rounded: what the file says to six places is shown to six.
   const own = money(currency, 12);
   const plain = number({ maximumFractionDigits: 12 });
+  // Amounts of money bring this mark of their own in Arabic; without it a percent sign stands on the wrong side.
+  const turn = /^(?:ar|fa|he|ur)\b/.test(locale) ? '\u200f' : '';
   const days = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   let countries: Intl.DisplayNames | null = null;
   try {
@@ -58,7 +62,7 @@ export function figuresFor(locale: string, currency: string): Figures {
     money: (value, code) => (value === '' ? '' : code === undefined || code === currency ? own.format(value) : money(code, digits).format(value)),
     price: (value) => (value === '' ? '' : own.format(value)),
     plain: (value) => (value === '' ? '' : plain.format(value)),
-    percent: (value) => (value === '' ? '' : `${plain.format(value)}\u00a0%`),
+    percent: (value) => (value === '' ? '' : `${turn}${plain.format(value)}\u00a0%`),
     day: (value) => (isDay(value) ? days.format(new Date(`${value}T00:00:00.000Z`)) : value),
     country: (code) => {
       try {
@@ -68,6 +72,7 @@ export function figuresFor(locale: string, currency: string): Figures {
       }
     },
     size: (bytes) => (bytes < 1_000_000 ? number({ style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 }).format(Math.max(1, Math.round(bytes / 1000))) : number({ style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(bytes / 1_000_000)),
+    list: (parts) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(parts),
     unit: (code, words) => {
       // "One" is a unit of its own in the list, and says nothing beside a number.
       if (code === '' || code === 'C62') return '';

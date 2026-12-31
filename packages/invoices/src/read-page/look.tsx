@@ -27,7 +27,7 @@ export const CSS = `
 .rei-choices{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .rei-verdict{display:flex;gap:9px;align-items:flex-start;font-weight:700;font-size:14px;margin:0 0 10px}
 .rei-verdict svg{flex:none;width:18px;height:18px;margin-top:1px}
-.rei-verdict.fits svg{color:var(--pos)}.rei-verdict.wrong svg{color:var(--danger)}
+.rei-verdict.fits svg{color:var(--pos)}.rei-verdict.look svg{color:var(--warn)}.rei-verdict.wrong svg{color:var(--danger)}
 .rei-points{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px}
 .rei-points li{display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}
 .rei-points svg{flex:none;width:15px;height:15px;margin-top:2px}
@@ -53,14 +53,17 @@ export const CSS = `
 .rei-table th{font-size:11.5px;font-weight:600;color:var(--fg-muted);text-align:start;padding:7px 8px;border-bottom:1.5px solid var(--border-strong);vertical-align:bottom}
 .rei-table td{padding:9px 8px;border-bottom:1px solid var(--border);vertical-align:top}
 .rei-table .end{text-align:end;white-space:nowrap}
+.rei-table th{white-space:nowrap}
 .rei-table th:first-child,.rei-table td:first-child{padding-inline-start:0}
 .rei-table th:last-child,.rei-table td:last-child{padding-inline-end:0}
 .rei-table .wide{min-width:180px;width:46%}
 .rei-table .apart td{color:var(--fg-muted)}
 .rei-line{font-weight:600}
 .rei-pre{white-space:pre-line}
+.rei .rei-more,.rei-print .rei-more{display:block;color:var(--fg-muted);font-size:12px;padding:4px 0}
 .rei-sums{margin-inline-start:auto;width:min(340px,100%)}
 .rei-sums div{display:flex;justify-content:space-between;gap:18px;padding:4px 0}
+.rei-sums .rei-num{white-space:nowrap}
 .rei-sums .big{border-top:1.5px solid var(--border-strong);margin-top:4px;padding-top:9px;font-weight:800;font-size:16px}
 .rei-pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .rei-box{border:1px solid var(--border);border-radius:10px;padding:12px}
@@ -98,6 +101,8 @@ body.rei-printing>.rei-print{--fg:#000;--fg-muted:#444;--border:#ccc;--border-st
 .rei-print .rei-table td[data-name]::before{content:none}
 .rei-print .rei-sums,.rei-print .rei-box,.rei-print .rei-people{break-inside:avoid}
 .rei-print button{display:none}
+.rei-print .rei-card:not(.rei-paper){margin-top:18px;padding:10px 0 0;border:0;border-top:1px solid #ccc;border-radius:0;break-inside:avoid}
+.rei-print ul{padding:0}
 .rei-print .rei-foot{margin-top:18px;color:#444}
 }
 `;

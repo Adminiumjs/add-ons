@@ -3,7 +3,7 @@
  * chosen by something in the file, written out, so that no key is ever put
  * together while the page runs.
  */
-import { profileOf, TYPES, type Finding } from '../read/check.ts';
+import { profileOf, TYPES, wayOf, type Finding, type Missing } from '../read/check.ts';
 import type { Fact, ReadInvoice, Trait } from '../read/model.ts';
 import type { Refusal } from '../read/refused.ts';
 import type { Figures } from './figures.ts';
@@ -21,10 +21,26 @@ export function typeName(code: string): string {
       return t('read.type.deposit', 'Invoice for a deposit');
     case 'self':
       return t('read.type.self', 'Invoice written by the customer');
+    case 'self-credit':
+      return t('read.type.selfCredit', 'Credit note written by the customer');
     case 'invoice':
       return t('read.type.invoice', 'Invoice');
     default:
       return t('read.type.other', 'Document of the kind {code}', { code: code === '' ? '?' : code });
+  }
+}
+
+/** What the last figure is to whoever was sent the file: a credit note asks for nothing. */
+export function dueName(type: string): string {
+  switch (wayOf(type)) {
+    case 'pay':
+      return t('read.sum.due', 'To pay');
+    case 'back':
+      return t('read.sum.back', 'You get back');
+    case 'paid':
+      return t('read.sum.youGet', 'You are paid');
+    case 'return':
+      return t('read.sum.payBack', 'To pay back');
   }
 }
 
@@ -43,7 +59,7 @@ export function refusalText(why: Refusal): { readonly title: string; readonly bo
     case 'big':
       return { title: t('read.refused.big', 'This file is larger than 30 MB'), body: t('read.refused.big.body', 'No larger file is opened here. Ask the sender for the invoice without its attachments.') };
     case 'heavy':
-      return { title: t('read.refused.heavy', 'This file is not opened'), body: t('read.refused.heavy.body', 'It unpacks to far more than an invoice holds. That can be a fault, or a file made to do harm. Ask the sender before you open it anywhere else.') };
+      return { title: t('read.refused.heavy', 'This file is not opened'), body: t('read.refused.heavy.body', 'It holds far more, or takes far longer to read, than an invoice does. That can be a fault, or a file made to do harm. Ask the sender before you open it anywhere else.') };
     case 'broken':
       return { title: t('read.refused.broken', 'This file is damaged'), body: t('read.refused.broken.body', 'It ends too early or is not written correctly. Save it from the email once more, or ask the sender to send it again.') };
     case 'doctype':
@@ -174,9 +190,35 @@ export function wayName(code: string): string {
 /** Text out of the file inside a sentence of ours: it runs its own way and leaves the words around it alone. */
 export const apart = (text: string): string => `\u2068${text}\u2069`;
 
+function missingName(what: Missing): string {
+  switch (what) {
+    case 'lines':
+      return t('read.missing.lines', 'the sum of the lines');
+    case 'changes':
+      return t('read.missing.changes', 'the amount of a reduction or extra charge');
+    case 'less':
+      return t('read.missing.less', 'the sum of the reductions');
+    case 'more':
+      return t('read.missing.more', 'the sum of the extra charges');
+    case 'net':
+      return t('read.missing.net', 'the net amount');
+    case 'taxes':
+      return t('read.missing.taxes', 'the tax for each rate');
+    case 'kinds':
+      return t('read.missing.kinds', 'the kind of tax on a line, a reduction or an extra charge');
+    case 'tax':
+      return t('read.missing.tax', 'the tax in all');
+    case 'gross':
+      return t('read.missing.gross', 'the total with tax');
+  }
+}
+
 export function findingText({ code, values }: Finding, figures: Figures): string {
-  const is = values['is'] === undefined ? '' : figures.money(values['is']);
-  const should = values['should'] === undefined ? '' : figures.money(values['should']);
+  const is = values['is'] === undefined ? '' : apart(figures.money(values['is']));
+  const should = values['should'] === undefined ? '' : apart(figures.money(values['should']));
+  const rate = apart(figures.percent(values['rate'] ?? ''));
+  const lines = apart(values['lines'] ?? '');
+  const category = categoryName(values['category'] ?? '');
   const value = apart(values['value'] ?? '');
   switch (code) {
     case 'short-profile':
@@ -198,7 +240,7 @@ export function findingText({ code, values }: Finding, figures: Figures): string
     case 'no-seller-address':
       return t('read.find.noSellerAddress', 'The address of the business that wrote it is not complete.');
     case 'no-seller-tax':
-      return t('read.find.noSellerTax', 'The business gives neither a VAT ID nor a tax number.');
+      return t('read.find.noSellerTax', 'There is neither a VAT ID nor a tax number of the business that is paid.');
     case 'no-buyer':
       return t('read.find.noBuyer', 'Your name is missing.');
     case 'no-buyer-address':
@@ -210,15 +252,31 @@ export function findingText({ code, values }: Finding, figures: Figures): string
     case 'no-reason':
       return t('read.find.noReason', 'No tax is charged, and no reason is given.');
     case 'sum-line':
-      return t('read.find.sumLine', 'Quantity times price does not come to the amount on line {lines}.', { lines: apart(values['lines'] ?? '') });
+      return t('read.find.sumLine', 'Quantity times price does not come to the amount on line {lines}.', { lines });
+    case 'line-gap':
+      return t('read.find.lineGap', 'On line {lines} a quantity, a price or an amount is missing, so the line cannot be worked out again.', { lines });
+    case 'line-unit':
+      return t('read.find.lineUnit', 'On line {lines} the price is for another unit than the quantity, so the line cannot be worked out again.', { lines });
+    case 'no-sums':
+      return t('read.find.noSums', 'The sums cannot all be compared. This is missing: {what}.', { what: figures.list((values['missing'] ?? '').split(' ').map((one) => missingName(one as Missing))) });
     case 'sum-lines':
       return t('read.find.sumLines', 'The lines come to {should}, the invoice says {is}.', { is, should });
+    case 'sum-less':
+      return t('read.find.sumLess', 'The reductions come to {should}, the invoice says {is}.', { is, should });
+    case 'sum-more':
+      return t('read.find.sumMore', 'The extra charges come to {should}, the invoice says {is}.', { is, should });
     case 'sum-net':
       return t('read.find.sumNet', 'After reductions and extra charges the net amount is {should}, the invoice says {is}.', { is, should });
     case 'sum-bases':
       return t('read.find.sumBases', 'The amounts the tax is worked out from come to {should}, the net amount is {is}.', { is, should });
+    case 'sum-group':
+      return t('read.find.sumGroup', 'At {rate} the lines, reductions and extra charges come to {should}, the tax is worked out from {is}.', { is, should, rate: category === '' ? rate : `${rate} (${category})` });
+    case 'no-rate':
+      return t('read.find.noRate', 'Something is marked as taxed, and the tax rate is missing or 0 %.');
+    case 'tax-on-none':
+      return t('read.find.taxOnNone', 'It says “{category}”, for which no tax is charged, and still charges {is} at {rate}.', { category, is, rate });
     case 'sum-tax':
-      return t('read.find.sumTax', 'Tax at {rate} comes to {should}, the invoice says {is}.', { is, should, rate: figures.percent(values['rate'] ?? '') });
+      return t('read.find.sumTax', 'Tax at {rate} comes to {should}, the invoice says {is}.', { is, should, rate });
     case 'sum-taxes':
       return t('read.find.sumTaxes', 'The taxes come to {should}, the invoice says {is}.', { is, should });
     case 'sum-gross':
@@ -229,8 +287,12 @@ export function findingText({ code, values }: Finding, figures: Figures): string
       return t('read.find.vatForm', '{value} does not look like a VAT ID.', { value });
     case 'iban-form':
       return t('read.find.ibanForm', 'The IBAN {value} cannot be right: its check digits do not fit.', { value });
+    case 'iban-letter':
+      return t('read.find.ibanLetter', 'The account number {value} holds a letter that is none of ours and only looks like one. Do not pay before you have asked the sender on a number you know.', { value });
     case 'both-vat':
-      return t('read.find.bothVat', 'The customer is to pay the tax. For that both VAT IDs must be there, and one is missing.');
+      return t('read.find.bothVat', 'The customer is to pay the tax. For that both businesses must be named with a VAT ID or another official number, and one is missing.');
+    case 'eu-vat':
+      return t('read.find.euVat', 'It is a delivery inside the EU without tax. For that both VAT IDs must be there, and one is missing.');
     case 'currency-mix':
       return t('read.find.currencyMix', 'Some amounts are in another currency than the invoice: {value}.', { value });
     case 'due-before':
@@ -247,5 +309,7 @@ export function findingText({ code, values }: Finding, figures: Figures): string
       return t('read.find.long', 'A text is too long for this page and is cut: {value}.', { value });
     case 'account':
       return t('read.find.account', 'Compare the account number with an invoice you know before you pay. No check can tell whose account it is.');
+    case 'own-account':
+      return t('read.find.ownAccount', 'The money goes to the account in it. Check that it is yours.');
   }
 }

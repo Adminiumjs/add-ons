@@ -2,7 +2,7 @@
  * An e-invoice written as UBL 2.1, an invoice or a credit note: XRechnung and
  * what comes over Peppol.
  */
-import { said, type Fact, type ReadChange, type ReadInvoice, type ReadLine, type ReadPaper, type ReadParty, type ReadPayment, type ReadTax, Taker, type Trait } from './model.ts';
+import { first, said, type Fact, type ReadChange, type ReadInvoice, type ReadLine, type ReadPaper, type ReadParty, type ReadPayment, type ReadTax, Taker, type Trait } from './model.ts';
 import type { XmlElement } from './xml.ts';
 
 export const UBL = 'urn:oasis:names:specification:ubl:schema:xsd:';
@@ -64,7 +64,7 @@ function changes(take: Taker, from: At): ReadChange[] {
     const tax = take.one(one, 'TaxCategory');
     scheme(take, tax);
     return {
-      added: /^(?:true|1)$/i.test(take.id(one, 'ChargeIndicator')),
+      added: take.put(one, 'ChargeIndicator'),
       amount: take.figure(one, 'Amount'),
       percent: take.figure(one, 'MultiplierFactorNumeric'),
       of: take.figure(one, 'BaseAmount'),
@@ -102,8 +102,6 @@ function line(take: Taker, one: XmlElement, quantityName: string): ReadLine {
     if (what !== '' || value !== '') traits.push({ what: `: ${what}`, value });
   }
   const reduction = take.one(price, 'AllowanceCharge');
-  const added = take.one(reduction, 'ChargeIndicator');
-  if (added?.text === 'false') added.read = true;
   return {
     id: take.id(one, 'ID'),
     name: take.text(item, 'Name'),
@@ -116,8 +114,10 @@ function line(take: Taker, one: XmlElement, quantityName: string): ReadLine {
     unit: take.attribute(quantity, 'unitCode'),
     price: take.figure(price, 'PriceAmount'),
     per: take.figure(price, 'BaseQuantity'),
+    perUnit: take.attribute(take.one(price, 'BaseQuantity'), 'unitCode'),
     fullPrice: take.figure(reduction, 'BaseAmount'),
     priceOff: take.figure(reduction, 'Amount'),
+    priceUp: take.put(reduction, 'ChargeIndicator'),
     changes: changes(take, one),
     amount: take.figure(one, 'LineExtensionAmount'),
     category: take.id(tax, 'ID'),
@@ -168,7 +168,7 @@ export function readUbl(root: XmlElement): ReadInvoice {
   for (const one of take.all(root, 'TaxTotal')) {
     const its = take.attribute(take.one(one, 'TaxAmount'), 'currencyID');
     if (taxCurrency !== '' && taxCurrency !== currency && its === taxCurrency) {
-      taxElsewhere = { currency: its, amount: take.figure(one, 'TaxAmount') };
+      taxElsewhere = { currency: its, amount: take.figureElsewhere(take.one(one, 'TaxAmount'), its) };
       continue;
     }
     if (tax === '') tax = take.figure(one, 'TaxAmount');
@@ -186,7 +186,6 @@ export function readUbl(root: XmlElement): ReadInvoice {
       });
     }
   }
-  if (taxElsewhere !== null) take.currencies.delete(taxElsewhere.currency);
 
   const means = take.all(root, 'PaymentMeans');
   const payments = means.map((one): ReadPayment => {
@@ -205,8 +204,8 @@ export function readUbl(root: XmlElement): ReadInvoice {
       debited: take.id(mandate, 'PayerFinancialAccount', 'ID'),
     };
   });
-  const remembered = means.flatMap((one) => take.all(one, 'PaymentID').map((id) => take.id(id))).filter((id, at, all) => id !== '' && all.indexOf(id) === at);
-  const dues = [take.day(root, 'DueDate'), ...means.map((one) => take.day(one, 'PaymentDueDate'))].filter((day, at, all) => day !== '' && all.indexOf(day) === at);
+  const remembered = means.flatMap((one) => take.all(one, 'PaymentID').map((id) => take.id(id))).filter((id) => id !== '').filter(first((id) => id));
+  const dues = [take.day(root, 'DueDate'), ...means.map((one) => take.day(one, 'PaymentDueDate'))].filter((day) => day !== '').filter(first((day) => day));
 
   const shipAddress = take.one(place, 'Address');
   const shipName = take.text(delivery, 'DeliveryParty', 'PartyName', 'Name');

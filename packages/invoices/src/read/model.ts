@@ -61,9 +61,13 @@ export interface ReadLine {
   readonly price: string;
   /** How many units the price is for; `''` for one. */
   readonly per: string;
-  /** The price before what was taken off it, and what that was; the price is what counts. */
+  /** What unit that is, where the file says; it need not be the quantity's. */
+  readonly perUnit: string;
+  /** The price before something was taken off it or put on it, and what that was; the price is what counts. */
   readonly fullPrice: string;
   readonly priceOff: string;
+  /** What changed the price was put on it, not taken off. */
+  readonly priceUp: boolean;
   readonly changes: readonly ReadChange[];
   readonly amount: string;
   readonly category: string;
@@ -126,6 +130,15 @@ export interface Doubt {
   readonly value: string;
 }
 
+/** Something the file holds for which there is no field. */
+export interface ReadRest {
+  /** The names of the elements it stands in. */
+  readonly where: string;
+  readonly value: string;
+  /** Only the beginning of it. */
+  readonly cut: boolean;
+}
+
 export interface ReadInvoice {
   readonly language: 'cii' | 'ubl';
   /** What the file says it follows. */
@@ -170,12 +183,14 @@ export interface ReadInvoice {
   /** The currencies written beside amounts. */
   readonly currencies: readonly string[];
   readonly doubts: readonly Doubt[];
-  readonly rest: readonly { readonly where: string; readonly value: string }[];
+  readonly rest: readonly ReadRest[];
 }
 
 const LONG = 10_000;
 const DOUBTS_MOST = 200;
-const REST_MOST = 500;
+/** So many of the values without a field are kept, and so much of each. */
+export const REST_MOST = 500;
+const REST_LONG = 300;
 
 /** Marks that turn the text after them around. */
 const TURNING = /[\u202a-\u202e\u2066-\u2069]/;
@@ -194,7 +209,7 @@ export class Taker {
   }
 
   doubt(what: Doubt['what'], where: string, value = ''): void {
-    if (this.doubts.length < DOUBTS_MOST && !this.doubts.some((one) => one.what === what && one.where === where && one.value === value)) this.doubts.push({ what, where, value: value.slice(0, 80) });
+    if (this.doubts.length < DOUBTS_MOST && !this.doubts.some((one) => one.what === what && one.where === where && one.value === value)) this.doubts.push({ what, where, value: value.length > 80 ? `${value.slice(0, 80)} …` : value });
   }
 
   all(from: XmlElement | null, name: string): XmlElement[] {
@@ -258,6 +273,19 @@ export class Taker {
     return '';
   }
 
+  /** An amount that stands in another currency by right: that currency is no surprise there, and still is one anywhere else. */
+  figureElsewhere(one: XmlElement | null, currency: string): string {
+    const known = this.currencies.has(currency);
+    const figure = this.figure(one);
+    if (!known) this.currencies.delete(currency);
+    return figure;
+  }
+
+  /** Whether something is put on (`true`) or taken off, as it says itself. */
+  put(from: XmlElement | null, ...path: readonly string[]): boolean {
+    return /^(?:true|1)$/i.test(this.id(from, ...path));
+  }
+
   /** A day as `YYYY-MM-DD`; as it stands where it is none. */
   day(from: XmlElement | null, ...path: readonly string[]): string {
     const one = this.one(from, ...path);
@@ -272,13 +300,16 @@ export class Taker {
   }
 
   /** What nobody took: the ends of the tree that hold something, by their names. */
-  rest(root: XmlElement): { readonly where: string; readonly value: string }[] {
-    const out: { where: string; value: string }[] = [];
+  rest(root: XmlElement): ReadRest[] {
+    const out: ReadRest[] = [];
     const todo: { readonly one: XmlElement; readonly above: string }[] = [{ one: root, above: '' }];
     while (todo.length > 0 && out.length < REST_MOST) {
       const { one, above } = todo.pop()!;
       const where = above === '' ? one.name : `${above} › ${one.name}`;
-      if (one.text !== '' && !one.read) out.push({ where: where.split(' › ').slice(-3).join(' › '), value: one.text.replace(UNSEEN, '').slice(0, 300) });
+      if (one.text !== '' && !one.read) {
+        const value = one.text.replace(UNSEEN, '');
+        out.push({ where: where.split(' › ').slice(-3).join(' › '), value: value.slice(0, REST_LONG), cut: value.length > REST_LONG });
+      }
       for (let at = one.inside.length - 1; at >= 0; at -= 1) todo.push({ one: one.inside[at]!, above: where });
     }
     return out;
@@ -289,6 +320,17 @@ export function isDay(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const at = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value;
+}
+
+/** For `filter`: of those that come to the same words, the first. The words are kept in a set, for a file may bring a hundred thousand. */
+export function first<T>(words: (one: T) => string): (one: T) => boolean {
+  const been = new Set<string>();
+  return (one) => {
+    const said = words(one);
+    if (been.has(said)) return false;
+    been.add(said);
+    return true;
+  };
 }
 
 /** The values that say something, with what they are. */

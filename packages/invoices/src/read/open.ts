@@ -22,6 +22,8 @@ export interface Opened {
   readonly found: readonly Found[];
   /** Files attached to the PDF that are no invoice. */
   readonly others: readonly string[];
+  /** The attached file that is the invoice by its name and cannot be read, where another one is shown in its place. */
+  readonly unread: string | null;
   /** The PDF's table was broken and was made anew. */
   readonly repaired: boolean;
 }
@@ -48,7 +50,7 @@ export function openInvoice(bytes: Uint8Array): Opened {
   if (!head.includes('%PDF-')) {
     // Whatever its encoding, an XML file begins with this sign.
     if (!/^(?:\u00ef\u00bb\u00bf|\u00ff\u00fe|\u00fe\u00ff)?[\s\0]*</.test(head)) throw new Refused('kind');
-    return { from: 'xml', found: [{ name: '', invoice: invoiceIn(bytes) }], others: [], repaired: false };
+    return { from: 'xml', found: [{ name: '', invoice: invoiceIn(bytes) }], others: [], unread: null, repaired: false };
   }
 
   const { files, repaired } = filesInPdf(bytes, new Budget(STEPS));
@@ -59,6 +61,7 @@ export function openInvoice(bytes: Uint8Array): Opened {
   const found: Found[] = [];
   const others: string[] = [];
   let why: Refused | null = null;
+  let unread: string | null = null;
   for (const { name, data } of [...files].sort((a, b) => place(a.name) - place(b.name))) {
     const named = place(name) < NAMES.length;
     if (!named && !/\.xml$/i.test(name)) {
@@ -72,9 +75,12 @@ export function openInvoice(bytes: Uint8Array): Opened {
       if (!(error instanceof Refused)) throw error;
       others.push(name);
       // The invoice by its name is there and cannot be read: that is the answer, not "no invoice".
-      if (named) why ??= error;
+      if (named) {
+        why ??= error;
+        unread ??= name;
+      }
     }
   }
   if (found.length === 0) throw why ?? new Refused('plain-pdf');
-  return { from: 'pdf', found, others, repaired };
+  return { from: 'pdf', found, others, unread, repaired };
 }
