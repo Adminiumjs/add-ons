@@ -28,6 +28,13 @@ describe('a text in the letters there are', () => {
     ['Teil ①, 2⅓ h, 10⁵, CO₂', 'Teil 1, 2 1⁄3 h, 10^5, CO2', true],
     ['Ａ１', 'A1', true],
     ['Rabatt\u0336 alt', 'Rabatt alt', true],
+    ['Ευαγγελία Παπαδοπούλου', 'Evangelia Papadopoulou', true],
+    ['ΕΥΑΓΓΕΛΙΑ Αυτοκίνητα', 'EVANGELIA Aftokinita', true],
+    ['٣٥٠ ۴۵', '350 45', true],
+    ['5 \u2126, \u2206t, Oʼ', '5 Ohm, Deltat, O’', false],
+    // Without their stroke these would say the opposite.
+    ['A ≰ B, A ≱ B, A ≮ B, A ≯ B, A ∉ B', 'A ? B, A ? B, A ? B, A ? B, A ? B', true],
+    ['A <\u0338 B, A ≤\u0338 B, A ≠ B, A =\u0338 B', 'A ? B, A ? B, A ≠ B, A ≠ B', true],
   ])('%s', (typed, written, changed) => {
     expect(spelt(typed)).toEqual({ text: written, changed });
     expect(undrawnCharacters(spelt(typed).text)).toEqual([]);

@@ -54,8 +54,43 @@ const VAT_FORMS: Readonly<Record<string, RegExp>> = {
 /** Whether a compact value reads as a VAT ID: a country of the EU, then what that country puts after its two letters. */
 export const isVatId = (value: string): boolean => VAT_FORMS[value.slice(0, 2)]?.test(value.slice(2)) ?? false;
 
-/** Whether a compact value was meant as one, right or mistyped: the letters of a country of the EU, and a digit somewhere. */
-export const meansVatId = (value: string): boolean => VAT_FORMS[value.slice(0, 2)] !== undefined && /\d/.test(value);
+/** How such a number begins where a digit or two of it may be missing or mistyped. */
+const VAT_BEGINS: Readonly<Record<string, RegExp>> = {
+  AT: /^U?\d{6}/,
+  BE: /^\d{8}/,
+  BG: /^\d{7}/,
+  CY: /^\d{6}/,
+  CZ: /^\d{6}/,
+  DE: /^\d{7}/,
+  DK: /^\d{6}/,
+  EE: /^\d{7}/,
+  EL: /^\d{7}/,
+  ES: /^[A-Z]?\d{6}/,
+  FI: /^\d{6}/,
+  FR: /^[0-9A-Z]{2}\d{7}/,
+  HR: /^\d{9}/,
+  HU: /^\d{6}/,
+  IE: /^\d[0-9A-Z+*]?\d{4}/,
+  IT: /^\d{9}/,
+  LT: /^\d{7}/,
+  LU: /^\d{6}/,
+  LV: /^\d{9}/,
+  MT: /^\d{6}/,
+  NL: /^\d{7}/,
+  PL: /^\d{8}/,
+  PT: /^\d{7}/,
+  RO: /^\d{2}/,
+  SE: /^\d{10}/,
+  SI: /^\d{6}/,
+  SK: /^\d{8}/,
+  XI: /^(?:\d{7}|(?:GD|HA)\d)/,
+};
+
+/**
+ * Whether a compact value was meant as one, right or mistyped. Two letters and a digit are not enough: "HRB 12345" is an
+ * entry in a German register and not a number of Croatia's, "SIRET 732 829 320" is France's own and not Slovenia's.
+ */
+export const meansVatId = (value: string): boolean => isVatId(value) || (VAT_BEGINS[value.slice(0, 2)]?.test(value.slice(2)) ?? false);
 
 /** Whether the two digits after the country fit the rest (ISO 13616, modulo 97). */
 function fits(value: string): boolean {

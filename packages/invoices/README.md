@@ -272,7 +272,8 @@ inside.
   letters there, an arrow becomes `->`, and for anything else, Chinese or a
   picture, there is a `?`; a line on the page says so. Where that is the customer's
   name or address, the check names the field and what it would read (`hints`, from
-  0.4.33); it stops nothing. The data inside keeps
+  0.4.33); it stops nothing. An invoice that has to be no e-invoice (up to 250 euros,
+  to a private person or abroad) with such letters is the web page alone, without a PDF. The data inside keeps
   every letter as it was entered, and so does the web page.
 - The app has to be ready for it: it says so by mapping the customer's country.
 - An app built on `invoices/invoice@4` has all of it: it writes the buyer's
@@ -283,8 +284,8 @@ inside.
   A credit note on a part of an invoice then has an original too, with a number
   of its own and the invoice it corrects.
 - What cancels a whole invoice is drawn from the invoice's own row, so it is an
-  entry of the app's own (below). One that is mapped by half would be a credit
-  note over 0.00 under the invoice's number: it is refused, with what to map.
+  entry of the app's own (below). One that is mapped by half would say something
+  else than the invoice did: it is refused, with what to map.
 - An XRechnung, the plain XML file that authorities ask for, is not written yet.
 - `scripts/check-einvoices.sh` holds the samples against the official checkers.
 

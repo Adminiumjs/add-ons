@@ -19,7 +19,7 @@ const SIGNS: Readonly<Record<string, string>> = {
   '→': '->', '⟶': '->', '➔': '->', '➜': '->', '➝': '->', '←': '<-', '↔': '<->', '⇒': '=>', '⇔': '<=>',
   '✓': 'OK', '✔': 'OK', '☑': 'OK', '✅': 'OK', '✗': 'x', '✘': 'x', '☒': 'x', '❌': 'x',
   '★': '*', '☆': '*', '●': '•', '○': 'o', '■': '•', '□': '-', '▪': '•', '▶': '>', '►': '>', '◆': '•', '◦': '•', '‣': '•', '―': '—', '─': '-',
-  '≈': '~', '∙': '·', '⋅': '·', '∗': '*', '∅': 'Ø', '⌀': 'Ø', '′': "'", '″': '"', '‟': '"', '‛': "'", '「': '"', '」': '"', '、': ',', '。': '.',
+  '≈': '~', '∙': '·', '⋅': '·', '∗': '*', '∅': 'Ø', '⌀': 'Ø', '′': "'", '″': '"', 'ʼ': '’', '\u2126': 'Ohm', '∆': 'Delta', '‟': '"', '‛': "'", '「': '"', '」': '"', '、': ',', '。': '.',
   '₹': 'INR', '₺': 'TRY', '₽': 'RUB', '₴': 'UAH', '₪': 'ILS', '₩': 'KRW', '₫': 'VND', '₱': 'PHP', '₦': 'NGN', '₸': 'KZT', '₾': 'GEL', '₿': 'BTC',
 };
 
@@ -56,7 +56,21 @@ function lettered(word: string, table: Readonly<Record<string, string>>): string
     .join('');
 }
 
-const greek = (word: string): string => (GREEK_SIGNS[word] ?? lettered(word.replace(/ου/g, 'oυ').replace(/ού/g, 'oυ').replace(/Ου|Ού/g, 'Oυ').replace(/ΟΥ|ΟΎ/g, 'OΥ'), GREEK).replace(/(?<=[oO])y/g, 'u').replace(/(?<=O)Y/g, 'U'));
+/** Greek as passports and road signs write it: two letters of one sound first, then letter by letter. */
+const greek = (word: string): string =>
+  GREEK_SIGNS[word] ??
+  lettered(
+    word
+      .replace(/([αεηΑΕΗ])([υύΥΎ])(?=(.?))/gu, (_, vowel: string, own: string, next: string) => vowel + (next === '' || /[θκξπσςτφχψ]/i.test(next) ? (/[υύ]/.test(own) ? 'φ' : 'Φ') : /[υύ]/.test(own) ? 'β' : 'Β'))
+      .replace(/γ(?=[γξχ])/g, 'ν')
+      .replace(/Γ(?=[ΓΞΧ])/g, 'Ν')
+      .replace(/ου|ού/g, 'oυ')
+      .replace(/Ου|Ού/g, 'Oυ')
+      .replace(/ΟΥ|ΟΎ/g, 'OΥ'),
+    GREEK,
+  )
+    .replace(/(?<=[oO])y/g, 'u')
+    .replace(/(?<=O)Y/g, 'U');
 
 const parts = new Intl.Segmenter('en', { granularity: 'grapheme' });
 
@@ -71,12 +85,20 @@ export function spelt(text: string): Spelt {
   if (drawn(text)) return { text, changed: false };
   let changed = false;
   const words = text
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => ((changed = true), String(digit.charCodeAt(0) & 0xf)))
     .replace(/[\u0400-\u04ff][\u0400-\u04ff\p{M}]*/gu, (word) => ((changed = true), lettered(word, CYRILLIC)))
     .replace(/[\u0370-\u03ff\u1f00-\u1fff][\u0370-\u03ff\u1f00-\u1fff\p{M}]*/gu, (word) => ((changed ||= GREEK_SIGNS[word] === undefined), greek(word)));
   let out = '';
   for (const { segment } of parts.segment(words)) {
     if (drawn(segment)) {
       out += segment;
+      continue;
+    }
+    // Struck through, a sign says the opposite: without its stroke "not less" would be "less".
+    if (/[\u0337\u0338\u20d2\u20e0\u20e5]/.test(segment.normalize('NFD'))) {
+      const whole = segment.normalize('NFC');
+      changed ||= !drawn(whole);
+      out += drawn(whole) ? whole : '?';
       continue;
     }
     // A mark that asks for the picture of a sign, not for its letter.

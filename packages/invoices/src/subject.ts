@@ -1050,13 +1050,18 @@ const isPartCredit = (kind: string, subject: DocumentSubject): boolean => kind =
 /** Whether it takes a whole invoice back, drawn from the invoice's own row: it maps the customer's country and the day of the invoice. */
 const isCancellation = (kind: string, subject: DocumentSubject): boolean => kind === 'credit-note' && !isPartCredit(kind, subject) && subject.fields.customerCountry !== undefined && subject.fields.referenceDate !== undefined;
 
+/** What a whole cancellation maps and this one does not. */
+const lacking = (subject: DocumentSubject): string[] => ['customerCountry', 'referenceDate', 'subtotal', 'tax', 'total', 'items'].filter((id) => subject.fields[id] === undefined && subject.collections[id] === undefined);
+
 /**
  * Whether it is a credit note over nothing with the very number of the invoice
  * it corrects: what comes of a cancellation mapped by half. Nobody could tell
  * the two papers apart, and nothing on this one says what it takes back.
  */
 function isInvoiceOverNothing(kind: string, subject: DocumentSubject): boolean {
-  if (kind !== 'credit-note' || isCancellation(kind, subject)) return false;
+  if (kind !== 'credit-note') return false;
+  // One that can be an original says all of what it takes back: without a figure or the lines it would say something else.
+  if (isCancellation(kind, subject)) return lacking(subject).length > 0;
   const { fields, collections } = subject;
   const number = (subject.number !== null && subject.number !== '' ? subject.number : textOf(fields.number)).trim();
   if (number === '' || number !== textOf(fields.references).trim()) return false;
@@ -1083,10 +1088,9 @@ export function refuseSubject(
     };
   }
   if (isInvoiceOverNothing(kind, subject)) {
-    const lacks = ['customerCountry', 'referenceDate', 'total', 'items'].filter((id) => subject.fields[id] === undefined && subject.collections[id] === undefined);
     return {
       code: 'MISSING_SLOT',
-      detail: `a cancellation says what it takes back, and this one comes to nothing under the invoice's own number: map ${lacks.map((id) => `'${id}'`).join(', ')}`,
+      detail: `a cancellation says all of what it takes back, and this one is mapped by half: map ${lacking(subject).map((id) => `'${id}'`).join(', ')}`,
     };
   }
   return null;

@@ -240,6 +240,7 @@ describe('an incomplete invoice', () => {
     total: ask(subject({ total: 130_782 })),
     tax: ask(subject({ tax: 21_881, total: 131_781 })),
     'tax-reason': ask(subject({ taxRate: 0, tax: 0, total: 109_900 })),
+    'line-tax': ask(subject({ subtotal: 60_000, tax: 5700, total: 65_700 }, { items: [{ desc: 'A', qty: 1, rate: 30_000, amount: 30_000, taxRate: 1900, tax: 5700 }, { desc: 'Porto', qty: 1, rate: 30_000, amount: 30_000 }] })),
   };
 
   it.each(Object.entries(wrong))('is held back for %s', async (code, input) => {
@@ -249,6 +250,12 @@ describe('an incomplete invoice', () => {
   it('names one reason once, and only what is wrong', async () => {
     expect(await heldFor(wrong['customer-postcode']!)).toEqual(['customer-postcode']);
     expect(await heldFor(wrong['line-unit']!)).toEqual(['line-unit']);
+  });
+
+  it('names the line that has no rate among others that have one', async () => {
+    const outcome = await provider.render(wrong['line-tax']!);
+    expect(codesOf(outcome)).toEqual(['line-tax', 'issued-wrong']);
+    expect(isDocumentError(outcome) && outcome.says!['de-DE']).toContain('Porto');
   });
 
   it('names the unit nobody knows', async () => {
@@ -339,8 +346,17 @@ describe('a cancellation mapped by half', () => {
   };
   const FIGURES = ['subtotal', 'tax', 'total', 'items'];
   it('is refused where it would be a credit note over nothing under the invoice’s number, and says what to map', async () => {
-    expect(await provider.render(half(['referenceDate', ...FIGURES]))).toEqual({ code: 'MISSING_SLOT', detail: "a cancellation says what it takes back, and this one comes to nothing under the invoice's own number: map 'referenceDate', 'total', 'items'" });
+    expect(await provider.render(half(['referenceDate', ...FIGURES]))).toEqual({ code: 'MISSING_SLOT', detail: "a cancellation says all of what it takes back, and this one is mapped by half: map 'referenceDate', 'subtotal', 'tax', 'total', 'items'" });
     expect(await provider.render(half(['referenceDate', 'customerCountry', ...FIGURES], { total: 0 }))).toMatchObject({ code: 'MISSING_SLOT' });
+  });
+  it('is refused also where it could be an original, for each part of what it takes back that is left out', async () => {
+    for (const gone of [['items', 'subtotal', 'tax', 'total'], ['subtotal', 'tax', 'total'], ['items'], ['tax']]) {
+      for (const original of [undefined, { others: [] }]) {
+        expect(await provider.render({ ...half(gone), original } as RenderInput), gone.join()).toMatchObject({ code: 'MISSING_SLOT', detail: expect.stringContaining(`'${gone.at(-1)!}'`) });
+      }
+    }
+    // A column that is mapped and empty is no mistake of the mapping.
+    expect(isDocumentError(await provider.render(half([], { subtotal: null })))).toBe(false);
   });
   it('is drawn as it always was where it has an amount, or a number of its own', async () => {
     expect(isDocumentError(await provider.render(half(['referenceDate'])))).toBe(false);
@@ -508,7 +524,14 @@ describe('a number that may be a VAT ID or a tax number', () => {
     expect(await xmlOf(of('DE 123 456 788'))).toMatch(/<ram:BuyerTradeParty>.*<ram:ID schemeID="VA">DE123456788<\/ram:ID>.*<\/ram:BuyerTradeParty>/);
   });
   it('is asked about where it was meant as one and is mistyped', async () => {
-    for (const mistyped of ['DE12345678', 'ATU1234567', 'AT12']) expect(await heldFor(of(mistyped)), mistyped).toEqual(['customer-vat-form']);
+    for (const mistyped of ['DE12345678', 'ATU1234567', 'AT12345678', 'HR1234567890', 'ESB1234567', 'FR4073282932', 'XI12345678']) expect(await heldFor(of(mistyped)), mistyped).toEqual(['customer-vat-form']);
+  });
+  it('is no VAT ID for beginning with the letters of a country', async () => {
+    for (const other of ['HRB 12345', 'HR 123456', 'HR-Nr. 123', 'BELEG 5', 'SIRET 732 829 320 00074', 'SIREN 732829320', 'DE-HRB 12345']) {
+      expect(await stops(of(other)), other).toEqual([]);
+      expect(pdfOf(await draw(of(other)))!.original!.format, other).toBe('zugferd');
+      expect(await page(of(other))).toContain(`Steuernummer ${other}`);
+    }
   });
   it('is a tax number where it is one, and stays what it was on an invoice from before', async () => {
     expect(await page(of('48/123/45678'))).toContain('Steuernummer 48/123/45678');
@@ -528,7 +551,7 @@ describe('a line without a rate of its own', () => {
     expect(await xmlOf(ask(subject({}, { items: lines(null) })))).toContain('<ram:RateApplicablePercent>19</ram:RateApplicablePercent>');
   });
   it('is asked about where another line has one: the page shows none for it', async () => {
-    expect(await heldFor(ask(subject({ tax: 11_400, total: 121_300 }, { items: lines(1900) })))).toContain('tax-reason');
+    expect(await heldFor(ask(subject({ tax: 11_400, total: 121_300 }, { items: lines(1900) })))).toContain('line-tax');
   });
 });
 
@@ -548,6 +571,14 @@ describe('a business that became a small one since', () => {
       expect(pdfOf(await draw(input))!.original, name).toEqual({ format: 'zugferd', profile: 'en16931' });
       expect(await xmlOf(input), name).toContain('<ram:RateApplicablePercent>19</ram:RateApplicablePercent>');
     }
+  });
+});
+
+describe('what takes an e-invoice back for a business that became a small one', () => {
+  it('is held where something is missing, like anybody’s', async () => {
+    const one = COMPLETE.cancellation!;
+    const input = { ...one, settings: { ...one.settings, small_business: true }, subject: { ...one.subject, fields: { ...one.subject.fields, customerPostcode: null } } };
+    expect(await heldFor(input)).toEqual(['customer-postcode']);
   });
 });
 
@@ -589,8 +620,13 @@ describe('an invoice that went out and is held back', () => {
     const draft = ask(subject({ customerVatId: 'DE12', issuedAt: null, status: 'draft' }));
     expect((await provider.check!(draft)).map((reason) => reason.code)).toEqual(['customer-vat-form']);
     const own = COMPLETE.cancellation!;
-    const taking = { ...own, subject: { ...own.subject, fields: { ...own.subject.fields, customerVatId: 'DE12' } } };
-    expect(codesOf(await provider.render(taking))).toEqual(['customer-vat-form']);
+    const taking = { ...own, subject: { ...own.subject, fields: { ...own.subject.fields, customerCountry: 'GERMANY' } } };
+    expect(codesOf(await provider.render(taking))).toEqual([]);
+    const lacking = { ...own, subject: { ...own.subject, fields: { ...own.subject.fields, customerPostcode: null, currency: 'KWD' } } };
+    expect(codesOf(await provider.render(lacking))).toEqual(['customer-postcode', 'currency']);
+    // The VAT ID stays as the invoice went out with it.
+    const same = { ...own, subject: { ...own.subject, fields: { ...own.subject.fields, customerVatId: 'ATU1234567' } } };
+    expect(await xmlOf(same)).toContain('ATU1234567');
   });
 });
 

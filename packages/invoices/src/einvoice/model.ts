@@ -187,8 +187,9 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   need(country !== '', 'customer-country');
   if (country !== '') need(isCountry(country), 'customer-country-form');
   const givenVat = compactVatId(facts.customer.vatId);
-  if (givenVat !== '') need(isVatId(givenVat), 'customer-vat-form');
-  // One column may hold either number. What begins as a VAT ID is meant as one; on an invoice taken back it stays as it went out.
+  // On what takes an invoice back it stays as that went out.
+  if (givenVat !== '') need(isVatId(givenVat) || (credits && /^[A-Z]{2}[0-9A-Z]/.test(givenVat)), 'customer-vat-form');
+  // One column may hold either number. What begins as a VAT ID is meant as one.
   const printedVat = compactVatId(facts.customerTaxNumber);
   if (givenVat === '' && !credits && meansVatId(printedVat)) need(isVatId(printedVat), 'customer-vat-form');
   const buyerVat = givenVat !== '' ? givenVat : isVatId(printedVat) ? printedVat : '';
@@ -248,6 +249,7 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   if (whole !== null && !small && !solar && isCountry(country) && country !== seller.country && !(whole === 'AE' && isEu(country))) codes.add('tax-abroad');
 
   const strangeUnits = new Set<string>();
+  const untaxed = new Set<string>();
   const groups = new Map<string, { category: TaxCategory; rate: string; points: number; net: string[]; tax: string[]; reasons: string[] }>();
   // The invoice's own rate is for lines of which none has one: the page prints it for no other, and neither does the data.
   const perLine = rows.some((line) => line.taxRate !== null || line.exemptReason !== '');
@@ -257,7 +259,11 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     const points = line.taxRate ?? forAll ?? 0;
     const category: TaxCategory = whole ?? (exempt ? 'E' : 'S');
     const rate = category === 'S' ? percentOf(points) : '0';
-    if (category === 'S') need(points > 0, 'tax-reason');
+    // Some lines have a rate and this one has not: that is not an invoice without tax.
+    if (category === 'S' && points <= 0) {
+      if (rows.some((other) => (other.taxRate ?? 0) > 0)) untaxed.add(line.desc.trim());
+      else codes.add('tax-reason');
+    }
     const drawn = lineFigures(line, scale, need);
     const key = `${category} ${rate}`;
     const group = groups.get(key) ?? { category, rate, points, net: [], tax: [], reasons: [] };
@@ -313,7 +319,9 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     total: sumText([total], scale),
   };
   if (strangeUnits.size > 0) codes.add('line-unit');
-  return { data, reasons: [...codes].map((code) => reasonOf(code, code === 'line-unit' ? [...strangeUnits].slice(0, 5).map((unit) => unit.slice(0, 40)).join(', ') : '')) };
+  if (untaxed.size > 0) codes.add('line-tax');
+  const few = (names: ReadonlySet<string>): string => [...names].slice(0, 5).map((name) => name.slice(0, 40)).join(', ');
+  return { data, reasons: [...codes].map((code) => reasonOf(code, code === 'line-unit' ? few(strangeUnits) : code === 'line-tax' ? few(untaxed) : '')) };
 }
 
 /** The tax a rate makes of a net amount, unrounded enough to compare. */
