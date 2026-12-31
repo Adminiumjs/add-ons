@@ -184,7 +184,7 @@ describe('Receive', () => {
     expect(seen()).toBe('Gloves, nitrile, L · now 2 box');
     await scan('SWB');
     expect((within(line('Alcohol swab')).getByLabelText('Receiving now') as HTMLInputElement).value).toBe('1');
-    expect(seen()).toBe('Alcohol swab added · 1 each');
+    expect(seen()).toBe('Alcohol swab added · 1');
     // With no order, the place starts as the settings' default and can be chosen.
     expect((screen.getByLabelText(/Into/) as HTMLSelectElement).value).toBe('2');
   });

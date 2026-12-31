@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { measured } from '../shared/amounts.ts';
 import { FindOrScan, ITEM_COLUMNS } from '../shared/FindOrScan.tsx';
 import {
   Alert,
@@ -183,12 +184,12 @@ export function Transfer({ t, transferId }: { t: AddOnTranslate; transferId: str
     if (last !== undefined) {
       const qty = plusOne(last.qty);
       change(last.key, { qty });
-      say(t('transfer.scan.raised', '{item} · now {qty} {unit}', { item: last.itemName, qty, unit: last.unit }));
+      say(t('transfer.scan.raised', '{item} · now {qty}', { item: last.itemName, qty: measured(qty, last.unit) }));
       return;
     }
     const line: MoveLine = { key: `new-${String((made += 1))}`, id: null, itemId, itemName: text(item['name']), sku: text(item['sku']), unit: text(item['unit']), decimals: Number(item['decimals'] ?? 0) || 0, tracks: truthy(item['tracks_batches']), batchId: '', fromSpot: null, toSpot: null, qty: '1', status: 'draft', dirty: true, short: false };
     setLines((all) => [...all, line]);
-    say(t('transfer.scan.added', '{item} added · 1 {unit}', { item: line.itemName, unit: line.unit }));
+    say(t('transfer.scan.added', '{item} added · {qty}', { item: line.itemName, qty: measured('1', line.unit) }));
   };
 
   const openSpots = useOpenSpots();
@@ -491,7 +492,7 @@ function BatchSelect({ t, line, fromId, disabled, onChange }: { t: AddOnTranslat
   const levels = useRecords('levels', { filter: [{ column: 'item_id', op: 'eq', value: line.itemId }, { column: 'place_id', op: 'eq', value: fromId }, { column: 'qty', op: 'gt', value: 0 }], sort: [{ column: 'expires_on', direction: 'asc' }], pageSize: 100, columns: ['id', 'batch_id', 'batch_code', 'unassigned', 'qty'], enabled: fromId !== '' });
   const options = [
     { value: '', label: t('transfer.batch.any', 'Earliest expiry first') },
-    ...levels.rows.filter((level) => !truthy(level['unassigned'])).map((level) => ({ value: text(level['batch_id']), label: t('transfer.batch.option', '{code} · {qty} {unit}', { code: text(level['batch_code']), qty: plain(level['qty'] as DataValue), unit: line.unit }) })),
+    ...levels.rows.filter((level) => !truthy(level['unassigned'])).map((level) => ({ value: text(level['batch_id']), label: t('transfer.batch.option', '{code} · {qty}', { code: text(level['batch_code']), qty: measured(plain(level['qty'] as DataValue), line.unit) }) })),
   ];
   // A saved batch that has no stock left here is still the one the line names.
   if (line.batchId !== '' && !options.some((option) => option.value === line.batchId)) options.push({ value: line.batchId, label: t('transfer.batch.kept', 'The batch chosen before') });

@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { ITEM_COLUMNS } from '../shared/FindOrScan.tsx';
 import { Alert, Button, Card, EmptyState, Figure, RadioCard, RadioGroup, SearchInput, Select, Spinner, Stack, Tag, asDataError, listAll, lucideByName, useAccess, useAppToasts, useLocaleTag, useNavigate, useRead, useRecords, useTreeWrite, useWrite, type AddOnTranslate, type DataRow } from '../shared/host.ts';
-import { amount, milli, text, yes } from '../shared/amounts.ts';
+import { amount, measured, milli, text, yes } from '../shared/amounts.ts';
 import { Look } from '../shared/look.tsx';
 import { PageFrame, useSaid } from '../shared/PageFrame.tsx';
 import { QtyInput } from '../shared/QtyInput.tsx';
@@ -204,7 +204,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
     if (what.kind === 'item') {
       if (lot === undefined || to === null) return;
       if (milli(qty) <= 0) return setProblem(t('stow.err.qty', 'Enter how many you are moving'));
-      if (milli(qty) > lot.able) return setProblem(t('stow.err.more', 'Only {n} {unit} can be moved from there. If there are more, count that shelf.', { n: n(lot.able), unit }));
+      if (milli(qty) > lot.able) return setProblem(t('stow.err.more', 'Only {n} can be moved from there. If there are more, count that shelf.', { n: measured(n(lot.able), unit) }));
       if (lot.spotId === to.id) return setProblem(t('stow.err.same', 'It lies on {code} already', { code: to.code }));
     }
     setBusy(true);
@@ -215,7 +215,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
         const back = { ...move, from_spot_id: move.to_spot_id, to_spot_id: move.from_spot_id };
         toasts.push({
           variant: 'success',
-          title: t('stow.done', '{n} {unit} {item} on {code}', { n: n(milli(qty)), unit, item: lot.itemName, code: to.code }),
+          title: t('stow.done', '{n} {item} on {code}', { n: measured(n(milli(qty)), unit), item: lot.itemName, code: to.code }),
           action: {
             label: t('stow.undo', 'Move back'),
             onAction: () =>
@@ -246,7 +246,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
           : error.details?.['reason'] === 'out-of-stock'
             ? what.kind === 'pallet'
               ? t('stow.err.aside', 'Something on it is set aside for somebody and stays in this place')
-              : t('stow.err.more', 'Only {n} {unit} can be moved from there. If there are more, count that shelf.', { n: n(milli(left)), unit })
+              : t('stow.err.more', 'Only {n} can be moved from there. If there are more, count that shelf.', { n: measured(n(milli(left)), unit) })
             : error.details?.['reason'] === 'not-allowed'
               ? changed
                 ? t('stow.err.changed', 'Something on this pallet has changed, or it stands somewhere else by now. Choose it again.')
@@ -287,7 +287,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
           : t('stow.go.floor', 'Take {pallet} off its shelf', { pallet: text(what.spot['code']) })
       : to === null
         ? t('stow.go.none', 'Scan a shelf')
-        : t('stow.go', 'Put {n} {unit} on {code}', { n: n(milli(qty)), unit, code: to.code });
+        : t('stow.go', 'Put {n} on {code}', { n: measured(n(milli(qty)), unit), code: to.code });
 
   return (
     <PageFrame t={t} title={title} backTo={`${SHELVES}?place=${encodeURIComponent(place)}`} status={said} width="content" testId="inventory-put-away">
@@ -342,7 +342,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
                 <Stack gap="md">
                   {what.lots.length === 1 && lot !== undefined ? (
                     <p>
-                      {lotWords(lot)}: <Figure>{n(lot.able)}</Figure> {unit}
+                      {lotWords(lot)}: <Figure>{measured(n(lot.able), unit)}</Figure>
                     </p>
                   ) : (
                     <RadioGroup
@@ -355,7 +355,7 @@ export function PutAway({ t, startPlace, startFrom, startTo, startItem }: { t: A
                       aria-label={t('stow.from', 'From')}
                     >
                       {what.lots.slice(0, 12).map((one) => (
-                        <RadioCard key={one.key} value={one.key} title={`${n(one.able)} ${unit}`} description={lotWords(one)} disabled={busy} />
+                        <RadioCard key={one.key} value={one.key} title={measured(n(one.able), unit)} description={lotWords(one)} disabled={busy} />
                       ))}
                     </RadioGroup>
                   )}

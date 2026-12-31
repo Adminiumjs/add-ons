@@ -9,4 +9,4 @@ Shelves, pallets, numbered pieces and goods of others.
 - An item can ask for the number of each piece, when it leaves or also when it comes. A number is found again with the day it came and the paper it left with.
 - Goods that belong to somebody else can be kept beside your own: received, put away, counted and used, with no value in your books and never offered to customers.
 - What an app sets aside names the app's row to the stockroom only where the app says so.
-- A shop that switches none of this on sees its pages as before. Needs Adminium 0.4.33.
+- A shop that switches none of this on works as before; its menu has two more entries, Shelves and Find a number. Needs Adminium 0.4.33.

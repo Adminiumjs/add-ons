@@ -32,6 +32,7 @@ import {
   type AddOnTranslate,
   type DataRow,
 } from '../shared/host.ts';
+import { measured } from '../shared/amounts.ts';
 import { PageFrame } from '../shared/PageFrame.tsx';
 import { refusal } from '../shared/refusal.ts';
 import { RECEIPT_UNDO, runSheet } from '../shared/runSheet.ts';
@@ -139,7 +140,7 @@ export function Posted({ t, receipt, order, lines, costs, totals, note, onChange
             <Stack gap="xs">
               {stillOpen.rows.length === 0 ? <span>{t('receive.posted.part', '{order} is partly received.', { order: number })}</span> : null}
               {stillOpen.rows.map((open) => (
-                <span key={text(open['id'])}>{t('receive.posted.toCome', '{order} is partly received. {qty} {unit} of {item} still to come.', { order: number, qty: plain(open['open_qty']), unit: text(open['unit']), item: text(open['item_name']) })}</span>
+                <span key={text(open['id'])}>{t('receive.posted.toCome', '{order} is partly received. {qty} of {item} still to come.', { order: number, qty: measured(plain(open['open_qty']), text(open['unit'])), item: text(open['item_name']) })}</span>
               ))}
             </Stack>
           )}
@@ -157,7 +158,7 @@ export function Posted({ t, receipt, order, lines, costs, totals, note, onChange
                   )}
                   {line.spot === null ? null : <span className="text-body-sm text-fg-muted">{t('receive.posted.shelf', 'On shelf {code}', { code: line.spot.code })}</span>}
                   {line.numbers.length === 0 ? null : <span className="text-body-sm text-fg-muted">{t('receive.posted.numbers', 'Numbers: {numbers}', { numbers: `${line.numbers.slice(0, 12).map((one) => one.number).join(', ')}${line.numbers.length > 12 ? ' \u2026' : ''}` })}</span>}
-                  {onHand(line.itemId) === '' ? null : <span className="text-body-sm text-fg-muted">{t('receive.posted.onHand', 'On hand now {qty} {unit}', { qty: onHand(line.itemId), unit: line.unit })}</span>}
+                  {onHand(line.itemId) === '' ? null : <span className="text-body-sm text-fg-muted">{t('receive.posted.onHand', 'On hand now {qty}', { qty: measured(onHand(line.itemId), line.unit) })}</span>}
                 </Stack>
                 <Stack direction="row" gap="md" align="center" wrap>
                   {line.status === 'sent_back' ? <Tag tone="warn">{t('receive.status.sentBack', 'Sent back')}</Tag> : null}

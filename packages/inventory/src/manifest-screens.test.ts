@@ -40,10 +40,10 @@ describe('the screens that are code', () => {
       'inventory-transfer': null,
       'inventory-counts': 'stock:70',
       'inventory-batch': 'stock:100',
-      // Reached by a button, and only in a shop that keeps shelves or numbers: the rail shows the same rows to every shop.
-      'inventory-shelves': null,
+      // The rail shows the same rows to every shop: each says what it is for where nothing is kept that way yet.
+      'inventory-shelves': 'stock:32',
       'inventory-put-away': null,
-      'inventory-numbers': null,
+      'inventory-numbers': 'stock:105',
       'inventory-to-make': null,
       'inventory-opening-stock': 'stock-setup:160',
       'inventory-stock-rules': 'stock-setup:170',

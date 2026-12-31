@@ -7,6 +7,7 @@
  * who may not read the stock tables is sent no figure, and is shown none.
  */
 import type { AddOnTranslate, DataError } from './host.ts';
+import { measured } from './amounts.ts';
 
 export interface Said {
   /** The sentence to show. */
@@ -49,7 +50,7 @@ export function refusal(t: AddOnTranslate, error: DataError, subject: Subject = 
           return { message: t('refusal.needsBatch', 'Enter the batch number'), field: 'batch_code' };
         case 'out-of-stock':
           return left !== undefined && subject.item !== undefined
-            ? { message: t('refusal.outOfStockLeft', 'Only {left} {unit} of {item} are left in batch {batch}: this line cannot be undone', { left, unit: subject.unit ?? '', item: subject.item, batch: subject.batch ?? '' }) }
+            ? { message: t('refusal.outOfStockLeft', 'Only {left} of {item} are left in batch {batch}: this line cannot be undone', { left: measured(left, subject.unit ?? ''), item: subject.item, batch: subject.batch ?? '' }) }
             : { message: t('refusal.outOfStock', 'Not enough left to undo this line') };
         case 'not-allowed':
           return { message: t('refusal.notAllowed', 'This is not allowed here.') };

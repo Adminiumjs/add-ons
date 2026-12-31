@@ -831,7 +831,8 @@
               "ar-EG": "أُنشئ بواسطة",
               "zh-CN": "来源单据",
               "zh-TW": "建立自"
-            }
+            },
+            "hidden": true
           }
         ]
       },
@@ -1819,7 +1820,8 @@
               "ar-EG": "التطبيق",
               "zh-CN": "应用",
               "zh-TW": "應用程式"
-            }
+            },
+            "hidden": true
           },
           {
             "ref": "source_table",
@@ -1838,7 +1840,8 @@
               "ar-EG": "الجدول",
               "zh-CN": "表",
               "zh-TW": "資料表"
-            }
+            },
+            "hidden": true
           },
           {
             "ref": "source_row",
@@ -1854,7 +1857,8 @@
               "ar-EG": "الصف",
               "zh-CN": "行",
               "zh-TW": "列"
-            }
+            },
+            "hidden": true
           },
           {
             "ref": "receipt_id",
@@ -1870,7 +1874,8 @@
               "ar-EG": "أُنشئ بواسطة",
               "zh-CN": "来源单据",
               "zh-TW": "建立自"
-            }
+            },
+            "hidden": true
           }
         ]
       },
@@ -11818,7 +11823,8 @@
               "ar-EG": "أُنشئ بواسطة",
               "zh-CN": "来源单据",
               "zh-TW": "建立自"
-            }
+            },
+            "hidden": true
           },
           {
             "ref": "trail",
@@ -24175,6 +24181,10 @@
         },
         "icon": "warehouse",
         "client": "dist/pages/shelves.js",
+        "nav": {
+          "group": "stock",
+          "order": 32
+        },
         "detail": true
       },
       {
@@ -24185,7 +24195,7 @@
         },
         "titles": {
           "en-US": "Put away and move",
-          "de-DE": "Einlagern und umlagern",
+          "de-DE": "Einlagern",
           "fr-FR": "Ranger et déplacer",
           "da-DK": "Sæt på plads og flyt",
           "cs-CZ": "Uložit a přesunout",
@@ -24214,6 +24224,10 @@
         },
         "icon": "hash",
         "client": "dist/pages/numbers.js",
+        "nav": {
+          "group": "stock",
+          "order": 105
+        },
         "detail": true
       },
       {

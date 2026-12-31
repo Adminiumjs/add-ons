@@ -14,5 +14,8 @@ export const amount = (thousandths: number, locale: string): string => new Intl.
 /** The same with its sign, for a list of what came and went. */
 export const signed = (thousandths: number, locale: string): string => `${thousandths > 0 ? '+' : thousandths < 0 ? '\u2212' : ''}${amount(Math.abs(thousandths), locale)}`;
 
+/** An amount with its unit, for a sentence or a button. What is counted by the piece is only its number: "12", never "12 each". */
+export const measured = (figure: string, unit: string): string => (unit === '' || unit === 'each' ? figure : `${figure} ${unit}`);
+
 export const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
 export const yes = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true';

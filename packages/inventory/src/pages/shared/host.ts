@@ -23,9 +23,9 @@ import { useCallback, useMemo, useRef } from 'react';
 import router from '@adminium/add-on-contracts/runtime/router';
 import uiKit from '@adminium/add-on-contracts/runtime/ui';
 
-import { useLocaleTag } from '@adminium/add-on-contracts/runtime/app';
+import { useLocaleTag as useReadersTag } from '@adminium/add-on-contracts/runtime/app';
 
-export { ApiError, PageActions, PageSurface, api, lucideByName, registerMessages, useAppToasts, useLocaleTag } from '@adminium/add-on-contracts/runtime/app';
+export { ApiError, PageActions, PageSurface, api, lucideByName, registerMessages, useAppToasts } from '@adminium/add-on-contracts/runtime/app';
 export type { AddOnTranslate } from '@adminium/add-on-contracts/runtime/app';
 export type { DataError, DataFilter, DataRow, DataValue, EachResult, UseAccessResult, WriteResult } from '@adminium/add-on-contracts/runtime';
 
@@ -34,6 +34,16 @@ export type Tone = 'neutral' | 'accent' | 'pos' | 'warn' | 'danger' | 'info';
 const ui = uiKit as Readonly<Record<string, unknown>>;
 const data = dataKit as Readonly<Record<string, unknown>>;
 const part = <Props,>(from: Readonly<Record<string, unknown>>, name: string): ComponentType<Props> => from[name] as ComponentType<Props>;
+
+/**
+ * The reader's language for figures, dates and money. Arabic is written here
+ * with the digits 0 to 9: codes, numbers and typed amounts are, and one page
+ * shows one kind.
+ */
+export function useLocaleTag(): string {
+  const tag = useReadersTag();
+  return /^ar\b/i.test(tag) && !tag.includes('-u-') ? `${tag}-u-nu-latn` : tag;
+}
 
 /* ── the basic kit ─────────────────────────────────────────────────────── */
 

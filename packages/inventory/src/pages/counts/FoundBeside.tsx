@@ -14,7 +14,7 @@ import { useState, type ReactNode } from 'react';
 
 import { FindOrScan, ITEM_COLUMNS } from '../shared/FindOrScan.tsx';
 import { Alert, Button, Card, DateInput, Dialog, DialogBody, DialogFooter, DialogHeader, Field, Figure, IconButton, Input, Stack, asDataError, lucideByName, useLocaleTag, useNavigate, useRead, useRecords, useWrite, type AddOnTranslate, type DataRow } from '../shared/host.ts';
-import { amount, milli, text, yes } from '../shared/amounts.ts';
+import { amount, measured, milli, text, yes } from '../shared/amounts.ts';
 import { codeOf } from '../shared/numbers.ts';
 import { QtyInput } from '../shared/QtyInput.tsx';
 import { refusal } from '../shared/refusal.ts';
@@ -197,7 +197,7 @@ function FindDialog({ t, countId, placeId, shelved, spot, finds: found, onClose,
               {loose === 0 ? null : (
                 <Alert
                   tone="warn"
-                  title={t('counts.found.loose', '{n} {unit} of it are here and not put away yet', { n: amount(loose, locale), unit })}
+                  title={t('counts.found.loose', '{n} of it are here and not put away yet', { n: measured(amount(loose, locale), unit) })}
                   body={t('counts.found.looseBody', 'If these are the same goods, put them away. Counted here, they would be in the books twice.')}
                   action={
                     <Button variant="secondary" size="sm" onClick={() => void navigate({ to: PUT_AWAY, search: { place: placeId, item: text(item['id']), ...(where === null ? {} : { to: where.id }) } })}>

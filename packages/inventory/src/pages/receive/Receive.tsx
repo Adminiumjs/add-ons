@@ -13,6 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { measured } from '../shared/amounts.ts';
 import { FindOrScan, ITEM_COLUMNS } from '../shared/FindOrScan.tsx';
 import {
   Alert,
@@ -229,12 +230,12 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
     if (last !== undefined) {
       const qty = plusOne(last.qty);
       change(last.key, { qty });
-      scanSaid(t('receive.scan.raised', '{item} · now {qty} {unit}', { item: last.itemName, qty, unit: last.inPacks ? last.packName || t('receive.packs', 'packs') : last.unit }));
+      scanSaid(t('receive.scan.raised', '{item} · now {qty}', { item: last.itemName, qty: measured(qty, last.inPacks ? last.packName || t('receive.packs', 'packs') : last.unit) }));
       return;
     }
     const line = lineForItem(item);
     setLines((all) => [...all, line]);
-    scanSaid(t('receive.scan.added', '{item} added · 1 {unit}', { item: line.itemName, unit: line.inPacks ? line.packName || t('receive.pack', 'pack') : line.unit }));
+    scanSaid(t('receive.scan.added', '{item} added · {qty}', { item: line.itemName, qty: measured('1', line.inPacks ? line.packName || t('receive.pack', 'pack') : line.unit) }));
   };
 
   const anotherBatch = (line: Line): void => {
@@ -504,7 +505,7 @@ export function Receive({ t, receiptId, poId }: ReceiveProps): ReactNode {
             ? null
             : inPacks !== null && line.packName === ''
               ? { side: open.side, words: open.side === 'short' ? t('receive.toComePacks', '{count, plural, one {# pack} other {# packs}} still to come', { count: Number(inPacks) }) : t('receive.overOrderPacks', '{count, plural, one {# pack} other {# packs}} more than ordered', { count: Number(inPacks) }) }
-              : { side: open.side, words: open.side === 'short' ? t('receive.toCome', '{qty} {unit} still to come', { qty: inPacks ?? open.by, unit: inPacks === null ? line.unit : line.packName }) : t('receive.overOrder', '{qty} {unit} more than ordered', { qty: inPacks ?? open.by, unit: inPacks === null ? line.unit : line.packName }) };
+              : { side: open.side, words: open.side === 'short' ? t('receive.toCome', '{qty} still to come', { qty: measured(inPacks ?? open.by, inPacks === null ? line.unit : line.packName) }) : t('receive.overOrder', '{qty} more than ordered', { qty: measured(inPacks ?? open.by, inPacks === null ? line.unit : line.packName) }) };
         return (
           <Stack gap="xs">
             <QtyInput

@@ -462,7 +462,7 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
       backTo={COUNTS}
       status={said}
       testId="inventory-count-sheet"
-      actions={<StatusPill status={status} tone={STATUS_TONE[status] ?? 'neutral'}>{statusWords(t, status)}</StatusPill>}
+      ways={<StatusPill status={status} tone={STATUS_TONE[status] ?? 'neutral'}>{statusWords(t, status)}</StatusPill>}
     >
       <Look />
       <Card>
