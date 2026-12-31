@@ -15,7 +15,8 @@ import type { PostingInput, PostingOutput } from '@adminium/add-on-contracts';
 import { adopt } from './adopt.ts';
 import { releaseItem, reserveItem, serveWaiting, useItem } from './aside.ts';
 import { Book } from './book.ts';
-import { count, countMark, countReverse } from './count.ts';
+import { count, countItem, countMark, countReverse } from './count.ts';
+import { movePallet, newPallet, numberIn, numberInReverse, numberOut, numberOutReverse, owner } from './floor.ts';
 import { giveBack } from './give-back.ts';
 import { make } from './make.ts';
 import { onOrder, onOrderClose, onOrderReopened, orderProgress } from './orders.ts';
@@ -40,6 +41,10 @@ function rows(input: PostingInput): PostingOutput {
     else if (input.action === 'count') countReverse(book);
     else if (input.action === 'hold-item') releaseItem(book);
     else if (input.action === 'serve-waiting') serveWaiting(book);
+    else if (input.action === 'number-in') numberInReverse(book);
+    else if (input.action === 'number-out') numberOutReverse(book);
+    // An owner's name is handed over again: what it was before needs no undoing.
+    else if (input.action === 'owner') return book.output();
     else {
       reverse(book);
       if (input.action === 'on-order-close') onOrderReopened(book);
@@ -97,6 +102,24 @@ function rows(input: PostingInput): PostingOutput {
     case 'count':
       count(book);
       break;
+    case 'count-item':
+      countItem(book);
+      break;
+    case 'new-pallet':
+      newPallet(book);
+      break;
+    case 'move-pallet':
+      movePallet(book);
+      break;
+    case 'number-in':
+      numberIn(book);
+      break;
+    case 'number-out':
+      numberOut(book);
+      break;
+    case 'owner':
+      owner(book);
+      break;
     case 'reorder':
       reorder(book);
       break;
@@ -104,7 +127,7 @@ function rows(input: PostingInput): PostingOutput {
       adopt(book);
       break;
     default:
-      throw new Error(`the stock ledger has no action "${input.action}"`);
+      throw new Error(`Inventory's ledgers have no action "${input.action}"`);
   }
   return book.output();
 }

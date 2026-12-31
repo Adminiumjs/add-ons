@@ -72,12 +72,12 @@ describe('the manifest', () => {
     // the typing is where a sale still waiting would be missed, and the one save that asks for it.
     const actions = Object.entries(manifest.addOn.ledgers[0]!.actions) as [string, { settledFirst?: boolean; unavailable?: unknown }][];
     expect(actions.filter(([, action]) => action.settledFirst === true).map(([name]) => name)).toEqual(['count-mark']);
-    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.25');
+    expect(manifest.compatibility.minAdminiumVersion).toBe('0.4.33');
   });
 
   it('says that a hold nobody could judge does not stand where the settings refuse one that is short', () => {
     // The item's own word is in its column; one that follows the settings has them read too, as the code does.
-    const actions = manifest.addOn.ledgers[0]!.actions as Record<string, { unavailable?: { allow: { unless?: unknown } } }>;
+    const actions = manifest.addOn.ledgers[0]!.actions as unknown as Record<string, { unavailable?: { allow: { unless?: unknown } } }>;
     expect(actions['hold']!.unavailable!.allow.unless).toEqual({ setting: 'when_out_staff', is: 'stop', rows: { column: 'when_out', is: 'default' } });
     // What staff used is recorded whatever the settings say: nothing there is refused for stock.
     for (const name of ['use', 'use-item']) expect(actions[name]!.unavailable!.allow.unless, name).toBeUndefined();
@@ -169,7 +169,7 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
 
   it('marks every row the deciding code adds with the receipt that added it', () => {
     for (const ledger of ledgers) {
-      expect(tableOf(ledger.receipts).ref).toBe('postings');
+      expect(['postings', 'floor_postings']).toContain(tableOf(ledger.receipts).ref);
       for (const [ref, scope] of Object.entries(ledger.writes)) {
         if (scope.insert === undefined) continue;
         expect(tableOf(ref).columns.find((column) => column.ref === 'receipt_id'), ref).toMatchObject({ type: 'fk', references: ledger.receipts, nullable: true });
@@ -212,7 +212,7 @@ describe.skipIf(ledgers.length === 0)('the ledger', () => {
     const taken = tableOf('levels').columns.find((column) => column.ref === 'taken');
     expect(taken?.rules?.['rollup']).toMatchObject({ from: 'movements', sum: 'out_qty', cap: true, capUnless: { column: 'unassigned' }, balance: { column: 'qty', of: 'opening' } });
     // Nothing writes `opening`: it is there because a cap needs a balance.
-    for (const ledger of ledgers) expect(ledger.writes['levels']?.insert).not.toContain('opening');
+    for (const ledger of ledgers) expect(ledger.writes['levels']?.insert ?? []).not.toContain('opening');
   });
 });
 
@@ -238,11 +238,13 @@ const moveOf = (ref: string, from: string, to: string): Move => {
 const postingsOf = (ref: string): Posting[] => ((tableOf(ref) as unknown as { postings?: Posting[] }).postings ?? []);
 
 describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the documents', () => {
-  it('make thirty-two tables in all, and a ledger of nineteen actions over twelve of them', () => {
-    expect(tables).toHaveLength(32);
-    const [stock] = ledgers;
+  it('make forty tables in all, a ledger of twenty actions over twelve of them, and one of five over three', () => {
+    expect(tables).toHaveLength(40);
+    const [stock, floor] = ledgers;
+    expect(Object.keys(floor?.actions ?? {}).sort()).toEqual(['move-pallet', 'new-pallet', 'number-in', 'number-out', 'owner']);
+    expect(Object.keys(floor?.writes ?? {}).sort()).toEqual(['owners', 'serials', 'spots']);
     expect(Object.keys(stock?.actions ?? {}).sort()).toEqual(
-      ['adopt', 'batch-state', 'count', 'count-mark', 'hold', 'hold-item', 'make', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'serve-waiting', 'take', 'transfer', 'use', 'use-item'].sort(),
+      ['adopt', 'batch-state', 'count', 'count-item', 'count-mark', 'hold', 'hold-item', 'make', 'on-order', 'on-order-close', 'order-progress', 'receive', 'reorder', 'return', 'send-back', 'serve-waiting', 'take', 'transfer', 'use', 'use-item'].sort(),
     );
     expect(Object.keys(stock?.writes ?? {})).toHaveLength(12);
   });
@@ -254,7 +256,10 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
         'batch_marks/mark → batch-state',
         'count_lines/count → count',
         'count_marks/mark → count-mark',
+        'finds/find → count-item',
         'makings/make → make',
+        'pallet_moves/move → move-pallet',
+        'pallet_moves/new → new-pallet',
         'po_lines/cancel → on-order-close',
         'po_lines/close → on-order-close',
         'po_lines/on-order → on-order',
@@ -263,6 +268,13 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
         'receipts/order → order-progress',
         'reorder_requests/draft → reorder',
         'reservations/serve → serve-waiting',
+        'serial_marks/came → number-in',
+        'serial_marks/delivered → number-in',
+        'serial_marks/left → number-out',
+        'serial_marks/sent-back → number-out',
+        'serial_marks/used → number-out',
+        'spot_moves/move → transfer',
+        'spot_moves/serve → serve-waiting',
         'transfer_lines/move → transfer',
         'transfer_lines/serve → serve-waiting',
         'transfer_lines/serve-gone → serve-waiting',
@@ -270,8 +282,8 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
       ].sort(),
     );
     for (const posting of own) {
-      expect(posting.into).toMatchObject({ addOn: 'inventory', ledger: 'stock' });
-      expect(Object.keys(ledgers[0]?.actions ?? {}), posting.id).toContain(posting.into.action);
+      expect(posting.into.addOn).toBe('inventory');
+      expect(Object.keys(ledgers.find((ledger) => ledger.id === posting.into.ledger)?.actions ?? {}), posting.id).toContain(posting.into.action);
     }
   });
 
@@ -303,12 +315,13 @@ describe.skipIf(!tables.some((table) => table.ref === 'receipts'))('the document
   it('never call a sheet posted, or undone, while a line of it is left', () => {
     expect(moveOf('receipts', 'posting', 'posted').requires?.where).toEqual([{ column: 'unposted', eq: 0 }]);
     expect(moveOf('transfers', 'posting', 'done').requires?.where).toEqual([{ column: 'unposted', eq: 0 }]);
-    expect(moveOf('counts', 'posting', 'posted').requires?.where).toEqual([{ column: 'unposted', eq: 0 }]);
-    for (const [sheet, from] of [['receipts', 'reversing'], ['transfers', 'reversing'], ['counts', 'reversing']] as const) {
+    expect(moveOf('counts', 'posting', 'posted').requires?.where).toEqual([{ column: 'unposted', eq: 0 }, { column: 'finds_open', eq: 0 }]);
+    expect(moveOf('counts', 'reversing', 'reversed').requires?.where).toEqual([{ column: 'unreversed', eq: 0 }, { column: 'finds_posted', eq: 0 }]);
+    for (const [sheet, from] of [['receipts', 'reversing'], ['transfers', 'reversing']] as const) {
       expect(moveOf(sheet, from, 'reversed').requires?.where, sheet).toEqual([{ column: 'unreversed', eq: 0 }]);
     }
-    // A count is posted only once every line of it has been counted.
-    expect(moveOf('counts', 'open', 'posting').requires).toEqual({ children: { count_lines: 1 }, where: [{ column: 'uncounted', eq: 0 }] });
+    // A count is posted only once every line of it has been counted, and something was: a shelf the books call empty may hold only what was found.
+    expect(moveOf('counts', 'open', 'posting').requires).toEqual({ where: [{ column: 'uncounted', eq: 0 }, { column: 'something', eq: 1 }] });
   });
 
   it('keep the way back for a manager', () => {
@@ -388,13 +401,22 @@ describe.skipIf(roles.length < 3)('the roles', () => {
 
   it('let nobody read the receipts: the only place a row of another table is named', () => {
     for (const role of roles) {
-      expect(role.permissions.filter((grant) => grant.startsWith('table:@postings:')), role.key).toEqual([]);
+      expect(role.permissions.filter((grant) => /^table:@(floor_)?postings:/.test(grant)), role.key).toEqual([]);
+    }
+  });
+
+  it('keep from every one of them which row of an app a hold is for, unless the app named it', () => {
+    for (const role of roles) {
+      const readable = role.limits?.['reservations']?.readable ?? [];
+      expect(readable, role.key).not.toContain('held_table');
+      expect(readable, role.key).not.toContain('held_row');
+      expect(readable, role.key).toEqual(tableOf('reservations').columns.filter((one) => one.role !== 'pk' && !one.ref.startsWith('held_')).map((one) => one.ref));
     }
   });
 
   it('let no person write what only a posting writes', () => {
     for (const role of roles) {
-      for (const table of ['levels', 'movements', 'on_order_moves']) {
+      for (const table of ['levels', 'movements', 'on_order_moves', 'serials']) {
         for (const action of ['create', 'update', 'delete']) expect(may(role, table, action), `${role.key} ${table} ${action}`).toBe(false);
       }
       // A batch is made by a posting; a manager may only correct its date.
@@ -404,7 +426,7 @@ describe.skipIf(roles.length < 3)('the roles', () => {
     expect(roleOf('manager').limits?.['batches']).toEqual({ writable: ['expires_on'] });
     // A hold is made and used by a posting; a manager may let one go, and change nothing else of it.
     for (const role of roles) for (const action of ['create', 'delete', ...(role.key === 'manager' ? [] : ['update'])]) expect(may(role, 'reservations', action), `${role.key} reservations ${action}`).toBe(false);
-    expect(roleOf('manager').limits?.['reservations']).toEqual({ writable: ['state'], writableValues: { state: ['released'] } });
+    expect(roleOf('manager').limits?.['reservations']).toMatchObject({ writable: ['state'], writableValues: { state: ['released'] } });
     expect(roleOf('manager').limits?.['stock_points']?.writable).toEqual(['reorder_level', 'reorder_qty', 'reorder_paused']);
   });
 
@@ -455,7 +477,8 @@ describe.skipIf(roles.length < 3)('the roles', () => {
     const viewer = roleOf('viewer');
     const onTables = viewer.permissions.filter((grant) => grant.startsWith('table:'));
     expect(onTables.every((grant) => /^table:@[a-z_]+:read$/.test(grant))).toBe(true);
-    expect(onTables).toHaveLength(tables.length - 1);
+    // Every table but the two of receipts.
+    expect(onTables).toHaveLength(tables.length - 2);
     // Beside the tables it holds only the pages it may open.
     expect(viewer.permissions.filter((grant) => !grant.startsWith('table:')).every((grant) => /^page:@[a-z-]+:view$/.test(grant))).toBe(true);
   });

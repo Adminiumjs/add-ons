@@ -27,7 +27,7 @@ const shelf = (onHand: string, more: Row = {}, open: Row[] = []) => {
 const one = (inputs: Record<string, string | number | boolean | null> = {}) => [lineFor('L1', { item: 50, quantity: 1, place: PLACE.back, for: 'J-1042', ...inputs })];
 const ask = (reads: Record<string, Row[]>, inputs = {}, more: Partial<Parameters<typeof call>[0]> = {}) => call({ action: 'hold-item', phase: 'reserve', lines: one(inputs), reads, ...more });
 
-const WHO = { source_table: 'shop:things', source_row: '1', for_label: 'J-1042' };
+const WHO = { by_app: 'shop', source_table: 'shop:things', source_row: '1', for_label: 'J-1042' };
 const kept = (values: Record<string, unknown>, label?: string, line = 'L1') => ({ op: 'insert', table: 'reservations', ...(label === undefined ? {} : { label }), line, values: { stock_point_id: 500, ...(values['stock_point_id'] === 510 ? { item_id: CHARGER.id, item_name: CHARGER.name } : { item_id: PUMP.id, item_name: PUMP.name }), place_id: PLACE.back, place_name: 'Back room', aside_qty: values['qty'], aside: true, ...values } }) as PostingOutput['rows'][number];
 const change = (id: number, set: Record<string, unknown>, table = 'reservations', line = 'L1') => ({ op: 'update', table, line, key: { id }, set: table === 'reservations' && 'qty' in set ? { ...set, aside_qty: set['qty'] } : set }) as PostingOutput['rows'][number];
 const short = (left: string, reason = 'out-of-stock', item = PUMP.name) => ({ rows: [], refusals: [{ line: 'L1', reason, left, item }] }) as Case['expect'];
@@ -66,6 +66,11 @@ export const ASIDE_CASES: Case[] = [
     name: 'S1 · the last pump is set aside for a job',
     input: ask(shelf('1.000')),
     expect: { rows: [kept({ ...WHO, qty: '1.000', state: 'held', waits: false, wanted: '1.000', got: '1.000', level_id: null }, 'h:L1')] },
+  },
+  {
+    name: 'S1b · for a row its app does not name: the hold finds it, the stockroom does not read it',
+    input: ask(shelf('1.000'), { for: null }),
+    expect: { rows: [kept({ by_app: 'shop', held_table: 'shop:things', held_row: '1', source_table: null, source_row: null, for_label: null, qty: '1.000', state: 'held', waits: false, wanted: '1.000', got: '1.000', level_id: null }, 'h:L1')] },
   },
   {
     name: 'S2 · it is set aside for somebody already: the next job is told none is left',

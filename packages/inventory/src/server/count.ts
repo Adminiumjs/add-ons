@@ -5,10 +5,17 @@
  * held at that moment, kept on the count line. Posting the line writes the
  * difference between the two, so a sale made after the count was typed still
  * stands, and one made before it is already in what the books held.
+ *
+ * `count-item` is a count with no sheet: one item in one place, its batch and
+ * its shelf where they are known. Whoever counts hands over what the books
+ * said at that moment (`seen`), and only the difference is booked, so a count
+ * that arrives late takes back nothing. It may find goods where nobody
+ * expected any: then `seen` is nothing.
  */
 
-import { type Book, type Row, same, yes } from './book.ts';
-import { COST, QTY, read, readOr0, text } from './decimal.ts';
+import { type Book, inputKey, inputText, isTheirs, NO_SPOT, type Row, same, textOf, yes } from './book.ts';
+import { COST, max, QTY, read, readOr0, text } from './decimal.ts';
+import { pointOf } from './place.ts';
 import { reverse } from './use.ts';
 
 const one = (book: Book, name: string, id: unknown): Row | undefined => book.read(name).find((row) => same(row['id'], id));
@@ -49,9 +56,9 @@ export function count(book: Book): void {
   const sheet = one(book, 'sheet', counted['count_id']);
   let difference = (read(counted['counted'], QTY) ?? 0n) - (read(counted['qty_when_counted'], QTY) ?? 0n);
   let check = false;
-  // A named batch never goes below nothing: one sold from since the count takes only what it still holds.
+  // A named batch never goes below nothing, nor does a shelf: one sold from since the count takes only what it still holds.
   const holds = readOr0(level['qty'], QTY);
-  if (difference < 0n && !yes(level['unassigned']) && holds < -difference) {
+  if (difference < 0n && !(yes(level['unassigned']) && Number(level['spot_key'] ?? 0) === 0) && holds < -difference) {
     difference = -holds;
     check = true;
   }
@@ -69,4 +76,43 @@ export function countReverse(book: Book): void {
   const counted = one(book, 'line', book.input.source.row);
   const point = counted === undefined ? undefined : one(book, 'points', counted['stock_point_id']);
   if (point !== undefined) book.update(book.first(), 'stock_points', point['id'] as never, { needs_count: true });
+}
+
+/** Goods counted without a sheet: by an app, or found on a shelf beside what the sheet lists. */
+export function countItem(book: Book): void {
+  for (const line of book.input.lines) {
+    const item = book.item(line.inputs['item']);
+    const told = textOf(item['name']) === null ? {} : { item: textOf(item['name']) as string };
+    const point = pointOf(book, line, item, null);
+    if (point === null) {
+      book.refuse(line.line, 'not-allowed', told);
+      continue;
+    }
+    const shelf = book.spot(line, 'spot', point.place);
+    if (shelf === 'wrong') {
+      book.refuse(line.line, 'not-allowed', told);
+      continue;
+    }
+    let difference = (read(line.inputs['counted'] as unknown, QTY) ?? 0n) - (read(line.inputs['seen'] as unknown, QTY) ?? 0n);
+    const batch = inputKey(line, 'batch');
+    const code = yes(item['tracks_batches']) ? inputText(line, 'batch_code') : null;
+    const known = code === null ? undefined : book.readBy('batches', 'item_id', item['id']).find((row) => !yes(row['unassigned']) && String(row['code']) === code)?.['id'];
+    const named = batch ?? known ?? null;
+    let check = false;
+    const levels = named === null ? book.levelsOf(point).filter((level) => level.unassigned && level.spot === (shelf?.key ?? NO_SPOT)) : book.batchLevels(point, named as never, shelf?.key ?? NO_SPOT);
+    if (difference < 0n && !(named === null && shelf === null)) {
+      const there = levels.reduce((sum, level) => sum + max(0n, book.left(level, true)), 0n);
+      if (there < -difference) {
+        difference = -there;
+        check = true;
+      }
+    }
+    if (difference !== 0n) {
+      const ref = named ?? (code === null ? null : book.codedBatch(line.line, item, code, { expires: inputText(line, 'expires')?.slice(0, 10) ?? null, received: book.input.today }).ref);
+      const level = ref === null ? book.unassignedLevel(line.line, point, shelf) : book.level(line.line, point, ref as never, false, undefined, shelf);
+      book.move(line.line, level, 'adjusted', difference, { cost: isTheirs(item) ? 0n : readOr0(item['cost_avg'], COST), reason: line.inputs['reason'] as never });
+    }
+    if (point.row !== null) book.update(line.line, 'stock_points', point.row['id'] as never, check ? { needs_count: true, last_counted_at: book.input.now } : { last_counted_at: book.input.now });
+    if (check) book.note(line.line, 'to-check', textOf(item['name']) ?? undefined);
+  }
 }

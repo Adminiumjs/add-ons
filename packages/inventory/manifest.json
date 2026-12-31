@@ -18,7 +18,7 @@
     "data"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.25",
+    "minAdminiumVersion": "0.4.33",
     "requires": []
   },
   "capabilities": [],
@@ -528,6 +528,14 @@
             }
           },
           {
+            "ref": "shelves",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Has shelves"
+            }
+          },
+          {
             "ref": "position",
             "type": "int",
             "default": 0,
@@ -559,6 +567,151 @@
               "ar-EG": "عنوان التسليم",
               "zh-CN": "收货地址",
               "zh-TW": "送貨地址"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "spots",
+        "label": {
+          "en-US": "Shelf or pallet"
+        },
+        "labelPlural": {
+          "en-US": "Shelves and pallets"
+        },
+        "keyField": "code",
+        "unique": [
+          [
+            "place_id",
+            "code"
+          ]
+        ],
+        "indexes": [
+          [
+            "lies_in_id"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            }
+          },
+          {
+            "ref": "code",
+            "type": "text",
+            "maxLength": 40,
+            "rules": {
+              "normalize": "trim"
+            },
+            "label": {
+              "en-US": "Label"
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "fixed",
+              "pallet",
+              "box"
+            ],
+            "default": "fixed",
+            "label": {
+              "en-US": "Kind"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "fixed": {
+                    "en-US": "Shelf"
+                  },
+                  "pallet": {
+                    "en-US": "Pallet"
+                  },
+                  "box": {
+                    "en-US": "Box"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "area",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "normalize": "trim"
+            },
+            "label": {
+              "en-US": "Area"
+            }
+          },
+          {
+            "ref": "walk",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Walking order"
+            }
+          },
+          {
+            "ref": "first",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Take from here first"
+            }
+          },
+          {
+            "ref": "lies_in_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "Stands on"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "in_use",
+              "gone"
+            ],
+            "default": "in_use",
+            "label": {
+              "en-US": "State"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "in_use": {
+                    "en-US": "In use"
+                  },
+                  "gone": {
+                    "en-US": "Gone"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "floor_postings",
+            "nullable": true,
+            "label": {
+              "en-US": "Made by"
             }
           }
         ]
@@ -747,11 +900,40 @@
             }
           },
           {
+            "ref": "asks_number",
+            "type": "enum",
+            "enum": [
+              "no",
+              "out",
+              "in_out"
+            ],
+            "default": "no",
+            "label": {
+              "en-US": "Asks for a number"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "no": {
+                    "en-US": "No number"
+                  },
+                  "out": {
+                    "en-US": "When it leaves"
+                  },
+                  "in_out": {
+                    "en-US": "When it comes and when it leaves"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "source",
             "type": "enum",
             "enum": [
               "bought",
-              "made"
+              "made",
+              "theirs"
             ],
             "default": "bought",
             "label": {
@@ -786,9 +968,136 @@
                     "ar-EG": "مصنوع هنا",
                     "zh-CN": "自制",
                     "zh-TW": "自製"
+                  },
+                  "theirs": {
+                    "en-US": "Belongs to somebody else"
                   }
                 }
+              },
+              "changes": [
+                {
+                  "while": {
+                    "column": "theirs_here",
+                    "isNull": true
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "ref": "owner_id",
+            "type": "fk",
+            "references": "owners",
+            "nullable": true,
+            "label": {
+              "en-US": "Belongs to"
+            }
+          },
+          {
+            "ref": "owner_name",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "owner_id",
+                "from": "name",
+                "mode": "always",
+                "follow": true
               }
+            },
+            "label": {
+              "en-US": "Belongs to"
+            }
+          },
+          {
+            "ref": "owner_number",
+            "type": "text",
+            "maxLength": 60,
+            "nullable": true,
+            "rules": {
+              "normalize": "trim"
+            },
+            "label": {
+              "en-US": "Their own number for it"
+            }
+          },
+          {
+            "ref": "theirs_here",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "div": [
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "source",
+                              "theirs"
+                            ]
+                          },
+                          {
+                            "or": [
+                              {
+                                "gt": [
+                                  "on_hand",
+                                  0
+                                ]
+                              },
+                              {
+                                "lt": [
+                                  "on_hand",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "source",
+                              "theirs"
+                            ]
+                          },
+                          {
+                            "or": [
+                              {
+                                "gt": [
+                                  "on_hand",
+                                  0
+                                ]
+                              },
+                              {
+                                "lt": [
+                                  "on_hand",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Somebody else’s goods are here"
             }
           },
           {
@@ -1210,6 +1519,85 @@
               "ar-EG": "قيد الاستخدام",
               "zh-CN": "使用中",
               "zh-TW": "使用中"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "owners",
+        "label": {
+          "en-US": "Owner of goods"
+        },
+        "labelPlural": {
+          "en-US": "Owners of goods"
+        },
+        "keyField": "name",
+        "unique": [
+          [
+            "source_table",
+            "source_row"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name"
+            }
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 1000,
+            "nullable": true,
+            "label": {
+              "en-US": "Note"
+            }
+          },
+          {
+            "ref": "by_app",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "App"
+            }
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 128,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            },
+            "label": {
+              "en-US": "Table"
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "Row"
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "floor_postings",
+            "nullable": true,
+            "label": {
+              "en-US": "Made by"
             }
           }
         ]
@@ -1707,6 +2095,19 @@
               "ar-EG": "الصنف",
               "zh-CN": "物品",
               "zh-TW": "品項"
+            },
+            "rules": {
+              "linkable": {
+                "where": [
+                  {
+                    "column": "source",
+                    "in": [
+                      "bought",
+                      "made"
+                    ]
+                  }
+                ]
+              }
             }
           },
           {
@@ -3019,7 +3420,8 @@
             "type": "enum",
             "enum": [
               "bought",
-              "made"
+              "made",
+              "theirs"
             ],
             "label": {
               "en-US": "Where it comes from",
@@ -3059,6 +3461,9 @@
                     "ar-EG": "مصنوع هنا",
                     "zh-CN": "自制",
                     "zh-TW": "自製"
+                  },
+                  "theirs": {
+                    "en-US": "Belongs to somebody else"
                   }
                 }
               }
@@ -3388,6 +3793,12 @@
                           "item_active",
                           true
                         ]
+                      },
+                      {
+                        "neq": [
+                          "source",
+                          "theirs"
+                        ]
                       }
                     ]
                   },
@@ -3446,33 +3857,44 @@
             "nullable": true,
             "rules": {
               "formula": {
-                "max": [
+                "if": [
+                  {
+                    "eq": [
+                      "source",
+                      "theirs"
+                    ]
+                  },
                   0,
                   {
-                    "sub": [
+                    "max": [
+                      0,
                       {
-                        "add": [
+                        "sub": [
                           {
-                            "coalesce": [
-                              "waiting",
-                              0
+                            "add": [
+                              {
+                                "coalesce": [
+                                  "waiting",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "coming",
+                                  0
+                                ]
+                              }
                             ]
                           },
                           {
-                            "coalesce": [
-                              "coming",
-                              0
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "max": [
-                          0,
-                          {
-                            "coalesce": [
-                              "on_order",
-                              0
+                            "max": [
+                              0,
+                              {
+                                "coalesce": [
+                                  "on_order",
+                                  0
+                                ]
+                              }
                             ]
                           }
                         ]
@@ -3687,7 +4109,16 @@
             "item_id",
             "place_id"
           ]
-        ]
+        ],
+        "publicRead": {
+          "via": "item_id",
+          "columns": [
+            "on_hand",
+            "reserved",
+            "blocked",
+            "available"
+          ]
+        }
       },
       {
         "ref": "levels",
@@ -3911,6 +4342,95 @@
             }
           },
           {
+            "ref": "spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "Shelf"
+            },
+            "rules": {
+              "ledgerOnly": true
+            }
+          },
+          {
+            "ref": "spot_key",
+            "type": "int",
+            "default": 0,
+            "label": {
+              "en-US": "Shelf key"
+            },
+            "rules": {
+              "ledgerOnly": true
+            }
+          },
+          {
+            "ref": "spot_code",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "spot_id",
+                "from": "code",
+                "mode": "always",
+                "follow": true
+              }
+            },
+            "label": {
+              "en-US": "Shelf"
+            }
+          },
+          {
+            "ref": "spot_first",
+            "type": "bool",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "spot_id",
+                "from": "first",
+                "mode": "always",
+                "follow": true
+              }
+            },
+            "label": {
+              "en-US": "Take from here first"
+            }
+          },
+          {
+            "ref": "spot_walk",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "spot_id",
+                "from": "walk",
+                "mode": "always",
+                "follow": true
+              }
+            },
+            "label": {
+              "en-US": "Walking order"
+            }
+          },
+          {
+            "ref": "lies_in_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "spot_id",
+                "from": "lies_in_id",
+                "mode": "always",
+                "follow": true
+              }
+            },
+            "label": {
+              "en-US": "Stands on"
+            }
+          },
+          {
             "ref": "opening",
             "type": "decimal",
             "scale": 3,
@@ -4013,6 +4533,9 @@
               "ar-EG": "موقوفة",
               "zh-CN": "已停用",
               "zh-TW": "已停用"
+            },
+            "rules": {
+              "ledgerOnly": true
             }
           },
           {
@@ -4125,9 +4648,19 @@
                   {
                     "or": [
                       {
-                        "eq": [
-                          "unassigned",
-                          true
+                        "and": [
+                          {
+                            "eq": [
+                              "unassigned",
+                              true
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "spot_key",
+                              0
+                            ]
+                          }
                         ]
                       },
                       {
@@ -4202,7 +4735,8 @@
         "unique": [
           [
             "stock_point_id",
-            "batch_id"
+            "batch_id",
+            "spot_key"
           ]
         ],
         "indexes": [
@@ -4212,8 +4746,24 @@
           [
             "item_id",
             "in_use"
+          ],
+          [
+            "spot_id"
+          ],
+          [
+            "lies_in_id"
           ]
-        ]
+        ],
+        "publicRead": {
+          "via": "item_id",
+          "columns": [
+            "item_name",
+            "batch_code",
+            "expires_on",
+            "qty",
+            "held_back"
+          ]
+        }
       },
       {
         "ref": "postings",
@@ -4236,6 +4786,374 @@
           "ar-EG": "عمليات الترحيل",
           "zh-CN": "过账记录",
           "zh-TW": "過帳紀錄"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "source_table",
+            "type": "text",
+            "maxLength": 128,
+            "rules": {
+              "tableRef": true
+            },
+            "label": {
+              "en-US": "Table",
+              "de-DE": "Tabelle",
+              "fr-FR": "Table",
+              "da-DK": "Tabel",
+              "cs-CZ": "Tabulka",
+              "ar-EG": "الجدول",
+              "zh-CN": "表",
+              "zh-TW": "資料表"
+            }
+          },
+          {
+            "ref": "source_row",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Row",
+              "de-DE": "Zeile",
+              "fr-FR": "Ligne",
+              "da-DK": "Række",
+              "cs-CZ": "Řádek",
+              "ar-EG": "الصف",
+              "zh-CN": "行",
+              "zh-TW": "列"
+            }
+          },
+          {
+            "ref": "source_line",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Line",
+              "de-DE": "Zeile",
+              "fr-FR": "Ligne",
+              "da-DK": "Linje",
+              "cs-CZ": "Řádek",
+              "ar-EG": "السطر",
+              "zh-CN": "行",
+              "zh-TW": "明細行"
+            }
+          },
+          {
+            "ref": "line_table",
+            "type": "text",
+            "maxLength": 128,
+            "rules": {
+              "tableRef": true
+            },
+            "label": {
+              "en-US": "Line’s table",
+              "de-DE": "Tabelle der Zeile",
+              "fr-FR": "Table de la ligne",
+              "da-DK": "Linjens tabel",
+              "cs-CZ": "Tabulka řádku",
+              "ar-EG": "جدول السطر",
+              "zh-CN": "行所属的表",
+              "zh-TW": "明細行所屬資料表"
+            }
+          },
+          {
+            "ref": "ledger",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Ledger",
+              "de-DE": "Hauptbuch",
+              "fr-FR": "Registre",
+              "da-DK": "Lagerbog",
+              "cs-CZ": "Skladová kniha",
+              "ar-EG": "الدفتر",
+              "zh-CN": "分类账",
+              "zh-TW": "庫存帳"
+            }
+          },
+          {
+            "ref": "action",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Action",
+              "de-DE": "Aktion",
+              "fr-FR": "Action",
+              "da-DK": "Handling",
+              "cs-CZ": "Akce",
+              "ar-EG": "الإجراء",
+              "zh-CN": "操作",
+              "zh-TW": "動作"
+            }
+          },
+          {
+            "ref": "posting",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Rule",
+              "de-DE": "Regel",
+              "fr-FR": "Règle",
+              "da-DK": "Regel",
+              "cs-CZ": "Pravidlo",
+              "ar-EG": "القاعدة",
+              "zh-CN": "规则",
+              "zh-TW": "規則"
+            }
+          },
+          {
+            "ref": "phase",
+            "type": "enum",
+            "enum": [
+              "reserve",
+              "post",
+              "reverse"
+            ],
+            "label": {
+              "en-US": "Step",
+              "de-DE": "Schritt",
+              "fr-FR": "Étape",
+              "da-DK": "Trin",
+              "cs-CZ": "Krok",
+              "ar-EG": "الخطوة",
+              "zh-CN": "步骤",
+              "zh-TW": "步驟"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "reserve": {
+                    "en-US": "Hold",
+                    "de-DE": "Reservieren",
+                    "fr-FR": "Réservation",
+                    "da-DK": "Reservation",
+                    "cs-CZ": "Rezervace",
+                    "ar-EG": "حجز",
+                    "zh-CN": "预留",
+                    "zh-TW": "保留"
+                  },
+                  "post": {
+                    "en-US": "Post",
+                    "de-DE": "Buchen",
+                    "fr-FR": "Validation",
+                    "da-DK": "Bogføring",
+                    "cs-CZ": "Zaúčtování",
+                    "ar-EG": "ترحيل",
+                    "zh-CN": "过账",
+                    "zh-TW": "過帳"
+                  },
+                  "reverse": {
+                    "en-US": "Undo",
+                    "de-DE": "Rückgängig machen",
+                    "fr-FR": "Annulation",
+                    "da-DK": "Fortrydelse",
+                    "cs-CZ": "Vrácení zpět",
+                    "ar-EG": "تراجع",
+                    "zh-CN": "撤销",
+                    "zh-TW": "復原"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "round",
+            "type": "int",
+            "label": {
+              "en-US": "Round",
+              "de-DE": "Durchlauf",
+              "fr-FR": "Tentative",
+              "da-DK": "Runde",
+              "cs-CZ": "Kolo",
+              "ar-EG": "الجولة",
+              "zh-CN": "轮次",
+              "zh-TW": "輪次"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "planned",
+              "unplanned"
+            ],
+            "label": {
+              "en-US": "Answered",
+              "de-DE": "Beantwortet",
+              "fr-FR": "Traité",
+              "da-DK": "Besvaret",
+              "cs-CZ": "Vyřídil",
+              "ar-EG": "الرد",
+              "zh-CN": "回应方",
+              "zh-TW": "回應方式"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "planned": {
+                    "en-US": "By Inventory",
+                    "de-DE": "Durch Inventory",
+                    "fr-FR": "Par Inventory",
+                    "da-DK": "Af Inventory",
+                    "cs-CZ": "Inventory",
+                    "ar-EG": "من المخزون",
+                    "zh-CN": "由库存模块处理",
+                    "zh-TW": "由庫存功能處理"
+                  },
+                  "unplanned": {
+                    "en-US": "Without Inventory",
+                    "de-DE": "Ohne Inventory",
+                    "fr-FR": "Sans Inventory",
+                    "da-DK": "Uden Inventory",
+                    "cs-CZ": "Bez Inventory",
+                    "ar-EG": "بدون المخزون",
+                    "zh-CN": "未经库存模块",
+                    "zh-TW": "未經庫存功能處理"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "rows",
+            "type": "int",
+            "label": {
+              "en-US": "Rows written",
+              "de-DE": "Geschriebene Zeilen",
+              "fr-FR": "Lignes écrites",
+              "da-DK": "Rækker skrevet",
+              "cs-CZ": "Zapsáno řádků",
+              "ar-EG": "الصفوف المكتوبة",
+              "zh-CN": "写入行数",
+              "zh-TW": "寫入列數"
+            }
+          },
+          {
+            "ref": "add_on_version",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Inventory version",
+              "de-DE": "Inventory-Version",
+              "fr-FR": "Version d’Inventory",
+              "da-DK": "Inventory-version",
+              "cs-CZ": "Verze Inventory",
+              "ar-EG": "إصدار المخزون",
+              "zh-CN": "库存模块版本",
+              "zh-TW": "庫存功能版本"
+            }
+          },
+          {
+            "ref": "origin",
+            "type": "enum",
+            "enum": [
+              "staff",
+              "public",
+              "system"
+            ],
+            "label": {
+              "en-US": "Came from",
+              "de-DE": "Herkunft",
+              "fr-FR": "Origine",
+              "da-DK": "Kom fra",
+              "cs-CZ": "Odkud pochází",
+              "ar-EG": "مصدره",
+              "zh-CN": "来源",
+              "zh-TW": "來源"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "staff": {
+                    "en-US": "Staff",
+                    "de-DE": "Mitarbeitende",
+                    "fr-FR": "Équipe",
+                    "da-DK": "Personale",
+                    "cs-CZ": "Zaměstnanci",
+                    "ar-EG": "موظف",
+                    "zh-CN": "员工",
+                    "zh-TW": "員工"
+                  },
+                  "public": {
+                    "en-US": "A customer",
+                    "de-DE": "Ein Kunde",
+                    "fr-FR": "Un client",
+                    "da-DK": "En kunde",
+                    "cs-CZ": "Zákazník",
+                    "ar-EG": "عميل",
+                    "zh-CN": "顾客",
+                    "zh-TW": "顧客"
+                  },
+                  "system": {
+                    "en-US": "Adminium",
+                    "de-DE": "Adminium",
+                    "fr-FR": "Adminium",
+                    "da-DK": "Adminium",
+                    "cs-CZ": "Adminium",
+                    "ar-EG": "Adminium",
+                    "zh-CN": "Adminium",
+                    "zh-TW": "Adminium"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "By",
+              "de-DE": "Von",
+              "fr-FR": "Par",
+              "da-DK": "Af",
+              "cs-CZ": "Provedl",
+              "ar-EG": "بواسطة",
+              "zh-CN": "操作人",
+              "zh-TW": "操作者"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When",
+              "de-DE": "Wann",
+              "fr-FR": "Quand",
+              "da-DK": "Hvornår",
+              "cs-CZ": "Kdy",
+              "ar-EG": "متى",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
+            }
+          },
+          {
+            "ref": "held_until",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Held until",
+              "de-DE": "Reserviert bis",
+              "fr-FR": "Réservé jusqu’au",
+              "da-DK": "Reserveret til",
+              "cs-CZ": "Rezervováno do",
+              "ar-EG": "محجوز حتى",
+              "zh-CN": "预留至",
+              "zh-TW": "保留至"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "floor_postings",
+        "label": {
+          "en-US": "Floor posting"
+        },
+        "labelPlural": {
+          "en-US": "Floor postings"
         },
         "columns": [
           {
@@ -4744,6 +5662,22 @@
             }
           },
           {
+            "ref": "spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "level_id",
+                "from": "spot_id",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Shelf"
+            }
+          },
+          {
             "ref": "kind",
             "type": "enum",
             "enum": [
@@ -5181,7 +6115,15 @@
               "zh-TW": "時間"
             }
           }
-        ]
+        ],
+        "publicRead": {
+          "via": "item_id",
+          "columns": [
+            "kind",
+            "qty",
+            "at"
+          ]
+        }
       },
       {
         "ref": "reservations",
@@ -5527,6 +6469,36 @@
             }
           },
           {
+            "ref": "held_table",
+            "type": "text",
+            "maxLength": 128,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            },
+            "label": {
+              "en-US": "Held for table"
+            }
+          },
+          {
+            "ref": "held_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "Held for row"
+            }
+          },
+          {
+            "ref": "by_app",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "App"
+            }
+          },
+          {
             "ref": "source_table",
             "type": "text",
             "maxLength": 128,
@@ -5663,6 +6635,10 @@
           [
             "source_table",
             "source_row"
+          ],
+          [
+            "held_table",
+            "held_row"
           ]
         ],
         "states": {
@@ -6107,6 +7083,15 @@
             }
           },
           {
+            "ref": "spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "Shelf"
+            }
+          },
+          {
             "ref": "kind",
             "type": "enum",
             "enum": [
@@ -6301,6 +7286,10 @@
               "note": "note",
               "strict": {
                 "value": true
+              },
+              "spot": "spot_id",
+              "theirs": {
+                "value": true
               }
             }
           }
@@ -6353,6 +7342,19 @@
               "ar-EG": "الصنف",
               "zh-CN": "物品",
               "zh-TW": "品項"
+            },
+            "rules": {
+              "linkable": {
+                "where": [
+                  {
+                    "column": "source",
+                    "in": [
+                      "bought",
+                      "made"
+                    ]
+                  }
+                ]
+              }
             }
           },
           {
@@ -6397,6 +7399,15 @@
               "ar-EG": "الموقع",
               "zh-CN": "地点",
               "zh-TW": "地點"
+            }
+          },
+          {
+            "ref": "spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "Shelf"
             }
           },
           {
@@ -6655,7 +7666,8 @@
               "state": "state",
               "unnamed": {
                 "value": "-"
-              }
+              },
+              "spot": "spot_id"
             }
           }
         ]
@@ -7659,6 +8671,19 @@
               "ar-EG": "الصنف",
               "zh-CN": "物品",
               "zh-TW": "品項"
+            },
+            "rules": {
+              "linkable": {
+                "where": [
+                  {
+                    "column": "source",
+                    "in": [
+                      "bought",
+                      "made"
+                    ]
+                  }
+                ]
+              }
             }
           },
           {
@@ -9522,6 +10547,12 @@
                       },
                       {
                         "isNull": "supplier_cost"
+                      },
+                      {
+                        "neq": [
+                          "item_source",
+                          "theirs"
+                        ]
                       }
                     ]
                   },
@@ -9599,6 +10630,155 @@
               "ar-EG": "تنتهي في",
               "zh-CN": "到期日期",
               "zh-TW": "到期日"
+            }
+          },
+          {
+            "ref": "spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "Shelf"
+            }
+          },
+          {
+            "ref": "item_source",
+            "type": "enum",
+            "enum": [
+              "bought",
+              "made",
+              "theirs"
+            ],
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "item_id",
+                "from": "source",
+                "mode": "always"
+              },
+              "enumLabels": {
+                "labels": {
+                  "bought": {
+                    "en-US": "Bought",
+                    "de-DE": "Eingekauft",
+                    "fr-FR": "Acheté",
+                    "da-DK": "Købt",
+                    "cs-CZ": "Nakoupeno",
+                    "ar-EG": "مُشترى",
+                    "zh-CN": "采购",
+                    "zh-TW": "採購"
+                  },
+                  "made": {
+                    "en-US": "Made here",
+                    "de-DE": "Hier hergestellt",
+                    "fr-FR": "Fabriqué ici",
+                    "da-DK": "Lavet her",
+                    "cs-CZ": "Vyrobeno u nás",
+                    "ar-EG": "مصنوع هنا",
+                    "zh-CN": "自制",
+                    "zh-TW": "自製"
+                  },
+                  "theirs": {
+                    "en-US": "Belongs to somebody else"
+                  }
+                }
+              }
+            },
+            "label": {
+              "en-US": "Where it comes from",
+              "de-DE": "Woher er kommt",
+              "fr-FR": "D’où il vient",
+              "da-DK": "Hvor den kommer fra",
+              "cs-CZ": "Odkud je",
+              "ar-EG": "من أين يأتي",
+              "zh-CN": "来自哪里",
+              "zh-TW": "來自哪裡"
+            }
+          },
+          {
+            "ref": "asks_number",
+            "type": "enum",
+            "enum": [
+              "no",
+              "out",
+              "in_out"
+            ],
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "item_id",
+                "from": "asks_number",
+                "mode": "always"
+              },
+              "enumLabels": {
+                "labels": {
+                  "no": {
+                    "en-US": "No number"
+                  },
+                  "out": {
+                    "en-US": "When it leaves"
+                  },
+                  "in_out": {
+                    "en-US": "When it comes and when it leaves"
+                  }
+                }
+              }
+            },
+            "label": {
+              "en-US": "Asks for a number"
+            }
+          },
+          {
+            "ref": "numbers",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "serial_marks",
+                "via": "receipt_line_id",
+                "count": true
+              }
+            },
+            "label": {
+              "en-US": "Numbers entered"
+            }
+          },
+          {
+            "ref": "numbers_off",
+            "type": "decimal",
+            "scale": 3,
+            "default": 0,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "asks_number",
+                      "in_out"
+                    ]
+                  },
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "qty",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "numbers",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  0
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Numbers missing"
             }
           },
           {
@@ -9687,6 +10867,12 @@
                         }
                       ]
                     }
+                  ],
+                  "where": [
+                    {
+                      "column": "numbers_off",
+                      "eq": 0
+                    }
                   ]
                 }
               }
@@ -9771,6 +10957,10 @@
               "kind": "kind",
               "unnamed": {
                 "value": "-"
+              },
+              "spot": "spot_id",
+              "theirs": {
+                "value": true
               }
             }
           },
@@ -9800,7 +10990,542 @@
               "po": "po_id",
               "unnamed": {
                 "value": "-"
+              },
+              "theirs": {
+                "value": true
               }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "serials",
+        "label": {
+          "en-US": "Numbered piece"
+        },
+        "labelPlural": {
+          "en-US": "Numbered pieces"
+        },
+        "keyField": "number",
+        "unique": [
+          [
+            "item_id",
+            "number"
+          ]
+        ],
+        "indexes": [
+          [
+            "number"
+          ],
+          [
+            "in_table",
+            "in_row"
+          ],
+          [
+            "out_table",
+            "out_row"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "item_id",
+            "type": "fk",
+            "references": "items",
+            "label": {
+              "en-US": "Item"
+            }
+          },
+          {
+            "ref": "item_name",
+            "type": "text",
+            "maxLength": 160,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "item_id",
+                "from": "name",
+                "mode": "always",
+                "follow": true
+              }
+            },
+            "label": {
+              "en-US": "Item"
+            }
+          },
+          {
+            "ref": "number",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Number"
+            }
+          },
+          {
+            "ref": "batch_code",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "normalize": "code"
+            },
+            "label": {
+              "en-US": "Batch"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "here",
+              "gone",
+              "never_in",
+              "undone"
+            ],
+            "default": "here",
+            "label": {
+              "en-US": "State"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "here": {
+                    "en-US": "Here"
+                  },
+                  "gone": {
+                    "en-US": "Gone"
+                  },
+                  "never_in": {
+                    "en-US": "Gone, never booked in"
+                  },
+                  "undone": {
+                    "en-US": "Undone"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "came_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Came in"
+            }
+          },
+          {
+            "ref": "left_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Left"
+            }
+          },
+          {
+            "ref": "in_app",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "Came in by app"
+            }
+          },
+          {
+            "ref": "in_table",
+            "type": "text",
+            "maxLength": 128,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            },
+            "label": {
+              "en-US": "Came in by table"
+            }
+          },
+          {
+            "ref": "in_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "Came in by row"
+            }
+          },
+          {
+            "ref": "out_app",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "Left by app"
+            }
+          },
+          {
+            "ref": "out_table",
+            "type": "text",
+            "maxLength": 128,
+            "nullable": true,
+            "rules": {
+              "tableRef": true
+            },
+            "label": {
+              "en-US": "Left by table"
+            }
+          },
+          {
+            "ref": "out_row",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "label": {
+              "en-US": "Left by row"
+            }
+          },
+          {
+            "ref": "receipt_id",
+            "type": "fk",
+            "references": "floor_postings",
+            "nullable": true,
+            "label": {
+              "en-US": "Made by"
+            }
+          }
+        ],
+        "publicRead": {
+          "via": "item_id",
+          "columns": [
+            "number",
+            "state",
+            "came_at",
+            "left_at"
+          ]
+        }
+      },
+      {
+        "ref": "serial_marks",
+        "label": {
+          "en-US": "Number noted"
+        },
+        "labelPlural": {
+          "en-US": "Numbers noted"
+        },
+        "unique": [
+          [
+            "receipt_line_id",
+            "number"
+          ]
+        ],
+        "indexes": [
+          [
+            "use_id"
+          ]
+        ],
+        "postings": [
+          {
+            "id": "delivered",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "floor",
+              "action": "number-in"
+            },
+            "via": "receipt_line_id",
+            "post": {
+              "on": {
+                "to": [
+                  "posted"
+                ]
+              }
+            },
+            "reverse": {
+              "on": {
+                "to": [
+                  "reversed"
+                ],
+                "from": [
+                  "posted"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "number": "number",
+              "batch_code": "batch_code"
+            },
+            "only": {
+              "column": "how",
+              "eq": "delivery"
+            }
+          },
+          {
+            "id": "sent-back",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "floor",
+              "action": "number-out"
+            },
+            "via": "receipt_line_id",
+            "post": {
+              "on": {
+                "to": [
+                  "sent_back"
+                ],
+                "from": [
+                  "posted"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "number": "number"
+            },
+            "only": {
+              "column": "how",
+              "eq": "delivery"
+            }
+          },
+          {
+            "id": "used",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "floor",
+              "action": "number-out"
+            },
+            "via": "use_id",
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "reverse": {
+              "on": {
+                "column": "voided_at",
+                "set": true
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "number": "number",
+              "strict": {
+                "value": true
+              }
+            },
+            "only": {
+              "column": "how",
+              "eq": "use"
+            }
+          },
+          {
+            "id": "came",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "floor",
+              "action": "number-in"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "reverse": {
+              "on": {
+                "column": "voided_at",
+                "set": true
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "number": "number",
+              "batch_code": "batch_code"
+            },
+            "only": {
+              "column": "how",
+              "eq": "came"
+            }
+          },
+          {
+            "id": "left",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "floor",
+              "action": "number-out"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "reverse": {
+              "on": {
+                "column": "voided_at",
+                "set": true
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "number": "number",
+              "strict": {
+                "value": true
+              }
+            },
+            "only": {
+              "column": "how",
+              "eq": "left"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "how",
+            "type": "enum",
+            "enum": [
+              "delivery",
+              "use",
+              "came",
+              "left"
+            ],
+            "default": "came",
+            "label": {
+              "en-US": "What happened"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "delivery": {
+                    "en-US": "With a delivery"
+                  },
+                  "use": {
+                    "en-US": "With a stock use"
+                  },
+                  "came": {
+                    "en-US": "Came in"
+                  },
+                  "left": {
+                    "en-US": "Left"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "item_id",
+            "type": "fk",
+            "references": "items",
+            "label": {
+              "en-US": "Item"
+            }
+          },
+          {
+            "ref": "number",
+            "type": "text",
+            "maxLength": 60,
+            "rules": {
+              "normalize": "code"
+            },
+            "label": {
+              "en-US": "Number"
+            }
+          },
+          {
+            "ref": "batch_code",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "normalize": "code"
+            },
+            "label": {
+              "en-US": "Batch"
+            }
+          },
+          {
+            "ref": "receipt_line_id",
+            "type": "fk",
+            "references": "receipt_lines",
+            "nullable": true,
+            "index": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "how",
+                "in": [
+                  "delivery"
+                ]
+              },
+              "linkable": {
+                "where": [
+                  {
+                    "column": "status",
+                    "in": [
+                      "draft"
+                    ]
+                  }
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Receipt line"
+            }
+          },
+          {
+            "ref": "use_id",
+            "type": "fk",
+            "references": "uses",
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "how",
+                "in": [
+                  "use"
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Stock use"
+            }
+          },
+          {
+            "ref": "voided_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Undone"
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "By"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "When"
             }
           }
         ]
@@ -10400,6 +12125,24 @@
             }
           },
           {
+            "ref": "from_spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "From shelf"
+            }
+          },
+          {
+            "ref": "to_spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "To shelf"
+            }
+          },
+          {
             "ref": "qty",
             "type": "decimal",
             "scale": 3,
@@ -10551,7 +12294,9 @@
               "quantity": "qty",
               "batch": "batch_id",
               "from": "from_place_id",
-              "to": "to_place_id"
+              "to": "to_place_id",
+              "from_spot": "from_spot_id",
+              "to_spot": "to_spot_id"
             }
           },
           {
@@ -10593,6 +12338,346 @@
             "map": {
               "item": "item_id",
               "place": "to_place_id"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "pallet_moves",
+        "label": {
+          "en-US": "Pallet moved"
+        },
+        "labelPlural": {
+          "en-US": "Pallets moved"
+        },
+        "indexes": [
+          [
+            "pallet_id"
+          ]
+        ],
+        "postings": [
+          {
+            "id": "new",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "floor",
+              "action": "new-pallet"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "code": "code",
+              "kind": "kind",
+              "place": "place_id",
+              "lies_in": "to_spot_id"
+            },
+            "only": {
+              "column": "code",
+              "set": true
+            }
+          },
+          {
+            "id": "move",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "floor",
+              "action": "move-pallet"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "pallet": "pallet_id",
+              "place": "place_id",
+              "to": "to_spot_id",
+              "gone": "gone"
+            },
+            "only": {
+              "column": "pallet_id",
+              "set": true
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "pallet_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "Pallet"
+            }
+          },
+          {
+            "ref": "code",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "normalize": "trim"
+            },
+            "label": {
+              "en-US": "Label"
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "pallet",
+              "box"
+            ],
+            "default": "pallet",
+            "label": {
+              "en-US": "Kind"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "pallet": {
+                    "en-US": "Pallet"
+                  },
+                  "box": {
+                    "en-US": "Box"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "nullable": true,
+            "label": {
+              "en-US": "Place"
+            }
+          },
+          {
+            "ref": "to_spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "Stands on"
+            }
+          },
+          {
+            "ref": "gone",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Gone"
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "By"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "When"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "spot_moves",
+        "label": {
+          "en-US": "Moved to a shelf"
+        },
+        "labelPlural": {
+          "en-US": "Moved between shelves"
+        },
+        "indexes": [
+          [
+            "pallet_move_id"
+          ]
+        ],
+        "postings": [
+          {
+            "id": "move",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "transfer"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "quantity": "qty",
+              "batch": "batch_id",
+              "from": "place_id",
+              "to": "to_place_id",
+              "from_spot": "from_spot_id",
+              "to_spot": "to_spot_id",
+              "strict": {
+                "value": true
+              }
+            }
+          },
+          {
+            "id": "serve",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "serve-waiting"
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "to_place_id"
+            },
+            "only": {
+              "column": "pallet_move_id",
+              "set": true
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "pallet_move_id",
+            "type": "fk",
+            "references": "pallet_moves",
+            "nullable": true,
+            "label": {
+              "en-US": "Pallet moved"
+            }
+          },
+          {
+            "ref": "item_id",
+            "type": "fk",
+            "references": "items",
+            "label": {
+              "en-US": "Item"
+            }
+          },
+          {
+            "ref": "batch_id",
+            "type": "fk",
+            "references": "batches",
+            "nullable": true,
+            "label": {
+              "en-US": "Batch"
+            }
+          },
+          {
+            "ref": "qty",
+            "type": "decimal",
+            "scale": 3,
+            "rules": {
+              "validation": {
+                "min": 0.001
+              }
+            },
+            "label": {
+              "en-US": "Quantity"
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "Place"
+            }
+          },
+          {
+            "ref": "to_place_id",
+            "type": "fk",
+            "references": "places",
+            "label": {
+              "en-US": "To place"
+            }
+          },
+          {
+            "ref": "from_spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "From shelf"
+            }
+          },
+          {
+            "ref": "to_spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "To shelf"
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "By"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "When"
             }
           }
         ]
@@ -10692,7 +12777,10 @@
               "all",
               "category",
               "stale",
-              "to_check"
+              "to_check",
+              "shelf",
+              "area",
+              "batch"
             ],
             "default": "all",
             "label": {
@@ -10747,6 +12835,15 @@
                     "ar-EG": "ما عُلّم للجرد",
                     "zh-CN": "标记待核对的物品",
                     "zh-TW": "標記為待檢查的品項"
+                  },
+                  "shelf": {
+                    "en-US": "One shelf or pallet"
+                  },
+                  "area": {
+                    "en-US": "One area"
+                  },
+                  "batch": {
+                    "en-US": "One batch"
                   }
                 }
               }
@@ -10774,6 +12871,57 @@
               "ar-EG": "الفئة",
               "zh-CN": "类别",
               "zh-TW": "類別"
+            }
+          },
+          {
+            "ref": "spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "scope",
+                "in": [
+                  "shelf"
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Shelf"
+            }
+          },
+          {
+            "ref": "area",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "scope",
+                "in": [
+                  "area"
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Area"
+            }
+          },
+          {
+            "ref": "batch_id",
+            "type": "fk",
+            "references": "batches",
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "scope",
+                "in": [
+                  "batch"
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Batch"
             }
           },
           {
@@ -11011,6 +13159,96 @@
             }
           },
           {
+            "ref": "found",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "finds",
+                "via": "count_id",
+                "count": true
+              }
+            },
+            "label": {
+              "en-US": "Found beside"
+            }
+          },
+          {
+            "ref": "finds_open",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "finds",
+                "via": "count_id",
+                "count": true,
+                "where": {
+                  "column": "status",
+                  "eq": "open"
+                }
+              }
+            },
+            "label": {
+              "en-US": "Found, not posted"
+            }
+          },
+          {
+            "ref": "finds_posted",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "finds",
+                "via": "count_id",
+                "count": true,
+                "where": {
+                  "column": "status",
+                  "eq": "posted"
+                }
+              }
+            },
+            "label": {
+              "en-US": "Found, posted"
+            }
+          },
+          {
+            "ref": "something",
+            "type": "int",
+            "default": 1,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "lines",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "found",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Something counted"
+            }
+          },
+          {
             "ref": "differences",
             "type": "int",
             "default": 0,
@@ -11136,13 +13374,14 @@
                   "manager"
                 ],
                 "requires": {
-                  "children": {
-                    "count_lines": 1
-                  },
                   "where": [
                     {
                       "column": "uncounted",
                       "eq": 0
+                    },
+                    {
+                      "column": "something",
+                      "eq": 1
                     }
                   ]
                 }
@@ -11159,6 +13398,10 @@
                   "where": [
                     {
                       "column": "unposted",
+                      "eq": 0
+                    },
+                    {
+                      "column": "finds_open",
                       "eq": 0
                     }
                   ]
@@ -11184,6 +13427,10 @@
                     {
                       "column": "unreversed",
                       "eq": 0
+                    },
+                    {
+                      "column": "finds_posted",
+                      "eq": 0
                     }
                   ]
                 }
@@ -11192,6 +13439,18 @@
           },
           "children": {
             "count_lines": {
+              "via": "count_id",
+              "createIn": [
+                "open"
+              ],
+              "changeIn": [
+                "open",
+                "posting",
+                "posted",
+                "reversing"
+              ]
+            },
+            "finds": {
               "via": "count_id",
               "createIn": [
                 "open"
@@ -11447,6 +13706,53 @@
               "ar-EG": "التشغيلة",
               "zh-CN": "批次",
               "zh-TW": "批次"
+            }
+          },
+          {
+            "ref": "spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "level_id",
+                "from": "spot_id",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Shelf"
+            }
+          },
+          {
+            "ref": "spot_code",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "level_id",
+                "from": "spot_code",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Shelf"
+            }
+          },
+          {
+            "ref": "spot_walk",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "level_id",
+                "from": "spot_walk",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Walking order"
             }
           },
           {
@@ -11809,6 +14115,279 @@
               }
             },
             "map": {}
+          }
+        ]
+      },
+      {
+        "ref": "finds",
+        "label": {
+          "en-US": "Found while counting"
+        },
+        "labelPlural": {
+          "en-US": "Found while counting"
+        },
+        "states": {
+          "column": "status",
+          "initial": "open",
+          "moves": {
+            "open": [
+              {
+                "to": "posted",
+                "requires": {
+                  "linked": [
+                    {
+                      "via": "count_id",
+                      "where": [
+                        {
+                          "column": "status",
+                          "eq": "posting"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "posted": [
+              {
+                "to": "reversed",
+                "requires": {
+                  "linked": [
+                    {
+                      "via": "count_id",
+                      "where": [
+                        {
+                          "column": "status",
+                          "eq": "reversing"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "postings": [
+          {
+            "id": "find",
+            "into": {
+              "addOn": "inventory",
+              "ledger": "stock",
+              "action": "count-item"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "posted"
+                ]
+              }
+            },
+            "reverse": {
+              "on": {
+                "to": [
+                  "reversed"
+                ],
+                "from": [
+                  "posted"
+                ]
+              }
+            },
+            "map": {
+              "item": "item_id",
+              "place": "place_id",
+              "batch_code": "batch_code",
+              "expires": "expires_on",
+              "spot": "spot_id",
+              "counted": "counted",
+              "seen": {
+                "value": 0
+              },
+              "reason": "reason_id",
+              "unnamed": {
+                "value": "-"
+              }
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "count_id",
+            "type": "fk",
+            "references": "counts",
+            "index": true,
+            "label": {
+              "en-US": "Count"
+            }
+          },
+          {
+            "ref": "place_id",
+            "type": "fk",
+            "references": "places",
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "count_id",
+                "from": "place_id",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Place"
+            }
+          },
+          {
+            "ref": "item_id",
+            "type": "fk",
+            "references": "items",
+            "label": {
+              "en-US": "Item"
+            }
+          },
+          {
+            "ref": "item_name",
+            "type": "text",
+            "maxLength": 160,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "item_id",
+                "from": "name",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Item"
+            }
+          },
+          {
+            "ref": "unit",
+            "type": "text",
+            "maxLength": 12,
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "item_id",
+                "from": "unit",
+                "mode": "always"
+              }
+            },
+            "label": {
+              "en-US": "Unit"
+            }
+          },
+          {
+            "ref": "batch_code",
+            "type": "text",
+            "maxLength": 40,
+            "nullable": true,
+            "rules": {
+              "normalize": "code"
+            },
+            "label": {
+              "en-US": "Batch"
+            }
+          },
+          {
+            "ref": "expires_on",
+            "type": "date",
+            "nullable": true,
+            "label": {
+              "en-US": "Expires on"
+            }
+          },
+          {
+            "ref": "spot_id",
+            "type": "fk",
+            "references": "spots",
+            "nullable": true,
+            "label": {
+              "en-US": "Shelf"
+            }
+          },
+          {
+            "ref": "counted",
+            "type": "decimal",
+            "scale": 3,
+            "rules": {
+              "validation": {
+                "min": 0.001
+              }
+            },
+            "label": {
+              "en-US": "Counted"
+            }
+          },
+          {
+            "ref": "reason_id",
+            "type": "fk",
+            "references": "reasons",
+            "nullable": true,
+            "label": {
+              "en-US": "Reason"
+            }
+          },
+          {
+            "ref": "status",
+            "type": "enum",
+            "enum": [
+              "open",
+              "posted",
+              "reversed"
+            ],
+            "default": "open",
+            "label": {
+              "en-US": "Status"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "open": {
+                    "en-US": "Open"
+                  },
+                  "posted": {
+                    "en-US": "Posted"
+                  },
+                  "reversed": {
+                    "en-US": "Undone"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "By"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            },
+            "label": {
+              "en-US": "When"
+            }
           }
         ]
       },
@@ -12950,7 +15529,33 @@
         "page:@inventory-transfer:view",
         "page:@inventory-counts:view",
         "page:@inventory-opening-stock:view",
-        "page:@inventory-stock-rules:view"
+        "page:@inventory-stock-rules:view",
+        "table:@spots:read",
+        "table:@spots:create",
+        "table:@spots:update",
+        "table:@spots:delete",
+        "table:@owners:read",
+        "table:@owners:create",
+        "table:@owners:update",
+        "table:@owners:delete",
+        "table:@spot_moves:read",
+        "table:@spot_moves:create",
+        "table:@pallet_moves:read",
+        "table:@pallet_moves:create",
+        "table:@serials:read",
+        "table:@serial_marks:read",
+        "table:@serial_marks:create",
+        "table:@serial_marks:update",
+        "table:@serial_marks:delete",
+        "table:@finds:read",
+        "table:@finds:create",
+        "table:@finds:update",
+        "table:@finds:delete",
+        "page:@inventory-numbered-pieces:view",
+        "page:@inventory-owners:view",
+        "page:@inventory-shelves:view",
+        "page:@inventory-numbers:view",
+        "page:@inventory-put-away:view"
       ],
       "limits": {
         "batches": {
@@ -13007,11 +15612,112 @@
             "state": [
               "released"
             ]
-          }
+          },
+          "readable": [
+            "stock_point_id",
+            "qty",
+            "state",
+            "for_label",
+            "item_id",
+            "item_name",
+            "place_id",
+            "place_name",
+            "wanted",
+            "got",
+            "taken",
+            "expected_on",
+            "po_line_id",
+            "aside",
+            "waits",
+            "level_id",
+            "by_app",
+            "source_table",
+            "source_row",
+            "part_of_id",
+            "for_receipt_id",
+            "at",
+            "aside_qty",
+            "receipt_id"
+          ]
         },
         "makings": {
           "writable": [
             "voided_at"
+          ]
+        },
+        "spots": {
+          "creatable": [
+            "place_id",
+            "code",
+            "area",
+            "walk",
+            "first"
+          ],
+          "writable": [
+            "code",
+            "area",
+            "walk",
+            "first",
+            "state"
+          ]
+        },
+        "owners": {
+          "creatable": [
+            "name",
+            "note"
+          ],
+          "writable": [
+            "name",
+            "note"
+          ]
+        },
+        "finds": {
+          "creatable": [
+            "count_id",
+            "item_id",
+            "batch_code",
+            "expires_on",
+            "spot_id",
+            "counted",
+            "reason_id"
+          ],
+          "writable": [
+            "status"
+          ]
+        },
+        "serial_marks": {
+          "creatable": [
+            "how",
+            "item_id",
+            "number",
+            "batch_code",
+            "receipt_line_id",
+            "use_id"
+          ],
+          "writable": [
+            "voided_at"
+          ]
+        },
+        "spot_moves": {
+          "creatable": [
+            "pallet_move_id",
+            "item_id",
+            "batch_id",
+            "qty",
+            "place_id",
+            "to_place_id",
+            "from_spot_id",
+            "to_spot_id"
+          ]
+        },
+        "pallet_moves": {
+          "creatable": [
+            "pallet_id",
+            "code",
+            "kind",
+            "place_id",
+            "to_spot_id",
+            "gone"
           ]
         }
       }
@@ -13077,7 +15783,25 @@
         "page:@inventory-kits:view",
         "page:@inventory-receive:view",
         "page:@inventory-transfer:view",
-        "page:@inventory-counts:view"
+        "page:@inventory-counts:view",
+        "table:@spots:read",
+        "table:@owners:read",
+        "table:@spot_moves:read",
+        "table:@spot_moves:create",
+        "table:@pallet_moves:read",
+        "table:@pallet_moves:create",
+        "table:@serials:read",
+        "table:@serial_marks:read",
+        "table:@serial_marks:create",
+        "table:@serial_marks:delete",
+        "table:@finds:read",
+        "table:@finds:create",
+        "table:@finds:delete",
+        "page:@inventory-numbered-pieces:view",
+        "page:@inventory-owners:view",
+        "page:@inventory-shelves:view",
+        "page:@inventory-numbers:view",
+        "page:@inventory-put-away:view"
       ],
       "limits": {
         "suppliers": {
@@ -13107,7 +15831,12 @@
             "unit",
             "decimals",
             "tracks_batches",
+            "asks_number",
             "source",
+            "owner_id",
+            "owner_name",
+            "owner_number",
+            "theirs_here",
             "when_out",
             "allow_short",
             "active",
@@ -13162,6 +15891,7 @@
             "item_id",
             "place_id",
             "batch_id",
+            "spot_id",
             "kind",
             "qty",
             "out_qty",
@@ -13237,7 +15967,8 @@
             "batch_id",
             "kind",
             "reason_id",
-            "note"
+            "note",
+            "spot_id"
           ]
         },
         "receipts": {
@@ -13299,6 +16030,11 @@
             "cost_guessed",
             "batch_code",
             "expires_on",
+            "spot_id",
+            "item_source",
+            "asks_number",
+            "numbers",
+            "numbers_off",
             "status"
           ],
           "creatable": [
@@ -13309,7 +16045,8 @@
             "pack_size",
             "qty_typed",
             "batch_code",
-            "expires_on"
+            "expires_on",
+            "spot_id"
           ],
           "writable": [
             "packs",
@@ -13317,7 +16054,8 @@
             "qty_typed",
             "batch_code",
             "expires_on",
-            "status"
+            "status",
+            "spot_id"
           ],
           "writableValues": {
             "status": [
@@ -13347,12 +16085,16 @@
             "transfer_id",
             "item_id",
             "batch_id",
-            "qty"
+            "qty",
+            "from_spot_id",
+            "to_spot_id"
           ],
           "writable": [
             "batch_id",
             "qty",
-            "status"
+            "status",
+            "from_spot_id",
+            "to_spot_id"
           ],
           "writableValues": {
             "status": [
@@ -13367,6 +16109,9 @@
             "place_id",
             "scope",
             "category_id",
+            "spot_id",
+            "area",
+            "batch_id",
             "reason_id",
             "status",
             "lines",
@@ -13374,6 +16119,10 @@
             "uncounted",
             "unposted",
             "unreversed",
+            "found",
+            "finds_open",
+            "finds_posted",
+            "something",
             "differences",
             "by",
             "at",
@@ -13382,7 +16131,10 @@
           "creatable": [
             "place_id",
             "scope",
-            "category_id"
+            "category_id",
+            "spot_id",
+            "area",
+            "batch_id"
           ]
         },
         "count_lines": {
@@ -13397,6 +16149,9 @@
             "barcode",
             "unit",
             "batch_code",
+            "spot_id",
+            "spot_code",
+            "spot_walk",
             "expected",
             "set_aside",
             "counted",
@@ -13437,6 +16192,7 @@
             "item_id",
             "qty",
             "place_id",
+            "spot_id",
             "batch_code",
             "expires_on",
             "state",
@@ -13452,7 +16208,79 @@
             "batch_code",
             "expires_on",
             "state",
-            "note"
+            "note",
+            "spot_id"
+          ]
+        },
+        "finds": {
+          "creatable": [
+            "count_id",
+            "item_id",
+            "batch_code",
+            "expires_on",
+            "spot_id",
+            "counted",
+            "reason_id"
+          ]
+        },
+        "serial_marks": {
+          "creatable": [
+            "how",
+            "item_id",
+            "number",
+            "batch_code",
+            "receipt_line_id",
+            "use_id"
+          ]
+        },
+        "spot_moves": {
+          "creatable": [
+            "pallet_move_id",
+            "item_id",
+            "batch_id",
+            "qty",
+            "place_id",
+            "to_place_id",
+            "from_spot_id",
+            "to_spot_id"
+          ]
+        },
+        "pallet_moves": {
+          "creatable": [
+            "pallet_id",
+            "code",
+            "kind",
+            "place_id",
+            "to_spot_id",
+            "gone"
+          ]
+        },
+        "reservations": {
+          "readable": [
+            "stock_point_id",
+            "qty",
+            "state",
+            "for_label",
+            "item_id",
+            "item_name",
+            "place_id",
+            "place_name",
+            "wanted",
+            "got",
+            "taken",
+            "expected_on",
+            "po_line_id",
+            "aside",
+            "waits",
+            "level_id",
+            "by_app",
+            "source_table",
+            "source_row",
+            "part_of_id",
+            "for_receipt_id",
+            "at",
+            "aside_qty",
+            "receipt_id"
           ]
         }
       }
@@ -13508,8 +16336,49 @@
         "page:@inventory-categories:view",
         "page:@inventory-reasons:view",
         "page:@inventory-kits:view",
-        "page:@inventory-counts:view"
-      ]
+        "page:@inventory-counts:view",
+        "table:@spots:read",
+        "table:@owners:read",
+        "table:@spot_moves:read",
+        "table:@pallet_moves:read",
+        "table:@serials:read",
+        "table:@serial_marks:read",
+        "table:@finds:read",
+        "page:@inventory-numbered-pieces:view",
+        "page:@inventory-owners:view",
+        "page:@inventory-shelves:view",
+        "page:@inventory-numbers:view"
+      ],
+      "limits": {
+        "reservations": {
+          "readable": [
+            "stock_point_id",
+            "qty",
+            "state",
+            "for_label",
+            "item_id",
+            "item_name",
+            "place_id",
+            "place_name",
+            "wanted",
+            "got",
+            "taken",
+            "expected_on",
+            "po_line_id",
+            "aside",
+            "waits",
+            "level_id",
+            "by_app",
+            "source_table",
+            "source_row",
+            "part_of_id",
+            "for_receipt_id",
+            "at",
+            "aside_qty",
+            "receipt_id"
+          ]
+        }
+      }
     }
   ],
   "seeds": [
@@ -14938,17 +17807,39 @@
                   }
                 },
                 {
+                  "column": "asks_number",
+                  "control": "select",
+                  "help": {
+                    "en-US": "For things with a number of their own, one a piece, like a device."
+                  }
+                },
+                {
                   "column": "source",
                   "control": "segmented",
                   "help": {
-                    "en-US": "Made here: when it runs low you are told to make it, and no order goes to a supplier.",
-                    "de-DE": "Hier hergestellt: Wird er knapp, werden Sie ans Herstellen erinnert, und an keinen Lieferanten geht eine Bestellung.",
-                    "fr-FR": "Fabriqué ici : quand il vient à manquer, on vous dit d’en fabriquer, et aucune commande ne part à un fournisseur.",
-                    "da-DK": "Lavet her: når den er ved at slippe op, får du besked på at lave flere, og ingen leverandør får en ordre.",
-                    "cs-CZ": "Vyrobeno u nás: když dochází, dostanete zprávu, že ji máte vyrobit, a žádnému dodavateli nejde objednávka.",
-                    "ar-EG": "مصنوع هنا: عندما يوشك على النفاد يصلك تذكير بتصنيعه، ولا يُرسل أي طلب إلى مورّد.",
-                    "zh-CN": "自制：快用完时会提醒您制作，不会向供应商下单。",
-                    "zh-TW": "自製：快用完時會提醒您製作，不會向供應商下單。"
+                    "en-US": "Made here: when it runs low you are told to make it, and no order goes to a supplier. Somebody else’s: it lies here, counts for nothing in the value of your stock and is never sold, made or ordered."
+                  }
+                },
+                {
+                  "column": "owner_id",
+                  "control": "reference",
+                  "showWhen": {
+                    "field": "source",
+                    "in": [
+                      "theirs"
+                    ]
+                  },
+                  "help": {
+                    "en-US": "A business. Never the name of a private person."
+                  }
+                },
+                {
+                  "column": "owner_number",
+                  "showWhen": {
+                    "field": "source",
+                    "in": [
+                      "theirs"
+                    ]
                   }
                 },
                 {
@@ -15019,6 +17910,10 @@
           {
             "column": "when_out",
             "control": "one-of"
+          },
+          {
+            "column": "owner_id",
+            "control": "record"
           }
         ],
         "tabs": {
@@ -15783,6 +18678,93 @@
       }
     },
     {
+      "ref": "inventory-numbered-pieces",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.inventory.page.numbered-pieces",
+        "fallback": "Numbered pieces"
+      },
+      "titles": {
+        "en-US": "Numbered pieces"
+      },
+      "nav": {
+        "group": "stock",
+        "icon": "hash",
+        "order": 102,
+        "offRail": true
+      },
+      "bindings": {
+        "rows": "serials"
+      },
+      "config": {
+        "filters": [
+          {
+            "column": "item_id",
+            "control": "record"
+          },
+          {
+            "column": "state",
+            "control": "any-of"
+          },
+          {
+            "column": "came_at",
+            "control": "date-range"
+          },
+          {
+            "column": "left_at",
+            "control": "date-range"
+          }
+        ]
+      }
+    },
+    {
+      "ref": "inventory-owners",
+      "template": "page-crud",
+      "title": {
+        "key": "addon.inventory.page.owners",
+        "fallback": "Owners of goods"
+      },
+      "titles": {
+        "en-US": "Owners of goods"
+      },
+      "nav": {
+        "group": "stock",
+        "icon": "building-2",
+        "order": 103,
+        "offRail": true
+      },
+      "bindings": {
+        "rows": "owners"
+      },
+      "config": {
+        "form": {
+          "v": 2,
+          "sections": [
+            {
+              "id": "s1",
+              "fields": [
+                {
+                  "column": "name",
+                  "control": "title",
+                  "span": 2
+                },
+                {
+                  "column": "note",
+                  "control": "textarea",
+                  "span": 2
+                }
+              ]
+            }
+          ]
+        },
+        "tabs": {
+          "items": {
+            "noNew": true
+          }
+        }
+      }
+    },
+    {
       "ref": "inventory-suppliers",
       "template": "page-crud",
       "title": {
@@ -15897,6 +18879,12 @@
                 },
                 {
                   "column": "active"
+                },
+                {
+                  "column": "shelves",
+                  "help": {
+                    "en-US": "For a store room with numbered shelves. The pages Receive, Counts and Batches then show the button “Shelves”."
+                  }
                 },
                 {
                   "column": "position"
@@ -19906,6 +22894,44 @@
         "detail": true
       },
       {
+        "ref": "inventory-shelves",
+        "title": {
+          "key": "addon.inventory.page.shelves",
+          "fallback": "Shelves"
+        },
+        "titles": {
+          "en-US": "Shelves"
+        },
+        "icon": "warehouse",
+        "client": "dist/pages/shelves.js",
+        "detail": true
+      },
+      {
+        "ref": "inventory-put-away",
+        "title": {
+          "key": "addon.inventory.page.putAway",
+          "fallback": "Put away and move"
+        },
+        "titles": {
+          "en-US": "Put away and move"
+        },
+        "icon": "arrow-left-right",
+        "client": "dist/pages/put-away.js"
+      },
+      {
+        "ref": "inventory-numbers",
+        "title": {
+          "key": "addon.inventory.page.numbers",
+          "fallback": "Find a number"
+        },
+        "titles": {
+          "en-US": "Find a number"
+        },
+        "icon": "hash",
+        "client": "dist/pages/numbers.js",
+        "detail": true
+      },
+      {
         "ref": "inventory-to-make",
         "title": {
           "key": "addon.inventory.page.toMake",
@@ -20012,7 +23038,10 @@
               "source_row",
               "level_id",
               "part_of_id",
-              "for_receipt_id"
+              "for_receipt_id",
+              "held_table",
+              "held_row",
+              "by_app"
             ],
             "update": {
               "by": [
@@ -20040,7 +23069,9 @@
             "insert": [
               "stock_point_id",
               "batch_id",
-              "held_back"
+              "held_back",
+              "spot_id",
+              "spot_key"
             ],
             "update": {
               "by": [
@@ -20096,7 +23127,12 @@
             "insert": [
               "name",
               "sku",
-              "unit_id"
+              "unit_id",
+              "source",
+              "asks_number",
+              "tracks_batches",
+              "owner_id",
+              "owner_number"
             ],
             "update": {
               "by": [
@@ -20250,7 +23286,29 @@
                     ]
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "levels",
@@ -20270,7 +23328,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "idle",
@@ -20297,7 +23370,22 @@
                     "eq": 0
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               }
             ],
             "locks": [
@@ -20387,7 +23475,29 @@
                     ]
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "levels",
@@ -20407,7 +23517,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "batches",
@@ -20513,7 +23638,29 @@
                     ]
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "levels",
@@ -20533,7 +23680,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "idle",
@@ -20560,7 +23722,22 @@
                     "eq": 0
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               }
             ],
             "locks": [
@@ -20608,7 +23785,9 @@
               "reason": "link?",
               "note": "text?",
               "strict": "bool?",
-              "paper": "bool?"
+              "paper": "bool?",
+              "theirs": "bool?",
+              "spot": "link?"
             },
             "phases": [
               "post",
@@ -20634,7 +23813,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "levels",
@@ -20651,7 +23852,38 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "batches",
+                "table": "batches",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "unassigned",
+                    "eq": true
+                  }
+                ]
               },
               {
                 "as": "idle",
@@ -20663,7 +23895,10 @@
                   },
                   {
                     "column": "batch_id",
-                    "from": "input.batch"
+                    "from": [
+                      "input.batch",
+                      "batches.id"
+                    ]
                   }
                 ],
                 "where": [
@@ -20672,7 +23907,22 @@
                     "eq": 0
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "places",
@@ -20694,6 +23944,16 @@
                   {
                     "column": "id",
                     "from": "input.reason"
+                  }
+                ]
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.spot"
                   }
                 ]
               }
@@ -20731,7 +23991,9 @@
               "batch": "link?",
               "wait": "bool?",
               "for": "text?",
-              "kind": "text?"
+              "kind": "text?",
+              "theirs": "bool?",
+              "paper": "bool?"
             },
             "phases": [
               "reserve",
@@ -20758,7 +24020,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "levels",
@@ -20775,7 +24059,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "batches",
@@ -20877,7 +24176,10 @@
               "quantity": "number",
               "from": "link",
               "to": "link",
-              "batch": "link?"
+              "batch": "link?",
+              "from_spot": "link?",
+              "to_spot": "link?",
+              "strict": "bool?"
             },
             "phases": [
               "post",
@@ -20903,7 +24205,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "levels",
@@ -20920,7 +24244,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "batches",
@@ -20963,7 +24302,8 @@
                     "column": "batch_id",
                     "from": [
                       "input.batch",
-                      "levels.batch_id"
+                      "levels.batch_id",
+                      "batches.id"
                     ]
                   }
                 ],
@@ -20973,7 +24313,35 @@
                     "eq": 0
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": [
+                      "input.from_spot",
+                      "input.to_spot"
+                    ]
+                  }
+                ]
               }
             ],
             "locks": [
@@ -20998,7 +24366,14 @@
           "adopt": {
             "inputs": {
               "what": "rowRef",
-              "name": "text"
+              "name": "text",
+              "sku": "text?",
+              "unit": "text?",
+              "source": "text?",
+              "owner": "rowRef?",
+              "owner_number": "text?",
+              "asks_number": "text?",
+              "tracks_batches": "bool?"
             },
             "phases": [
               "post"
@@ -21028,6 +24403,30 @@
                     "from": "setting.default_unit_id"
                   }
                 ]
+              },
+              {
+                "as": "units",
+                "table": "units",
+                "by": [
+                  {
+                    "column": "code",
+                    "from": "input.unit"
+                  }
+                ]
+              },
+              {
+                "as": "owners",
+                "table": "owners",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "input.owner.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "input.owner.row"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -21054,7 +24453,9 @@
               "po": "link?",
               "po_line": "link?",
               "kind": "text?",
-              "unnamed": "text"
+              "unnamed": "text",
+              "spot": "link?",
+              "theirs": "bool?"
             },
             "phases": [
               "post",
@@ -21080,7 +24481,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "batches",
@@ -21115,7 +24538,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "idle",
@@ -21136,7 +24574,22 @@
                     "eq": 0
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "order_lines",
@@ -21183,6 +24636,16 @@
                   }
                 ],
                 "limit": 1000
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.spot"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -21235,7 +24698,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "levels",
@@ -21252,7 +24737,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "open",
@@ -21299,7 +24799,8 @@
               "place": "link",
               "batch_code": "text?",
               "po": "link?",
-              "unnamed": "text"
+              "unnamed": "text",
+              "theirs": "bool?"
             },
             "phases": [
               "post"
@@ -21324,7 +24825,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "batches",
@@ -21359,7 +24882,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "idle",
@@ -21380,7 +24918,22 @@
                     "eq": 0
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "order",
@@ -21614,7 +25167,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "places",
@@ -21720,7 +25295,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "places",
@@ -21854,7 +25451,29 @@
                     "from": "input.item"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "prefs",
@@ -21960,7 +25579,8 @@
               "expires": "date?",
               "state": "text?",
               "unnamed": "text",
-              "paper": "bool?"
+              "paper": "bool?",
+              "spot": "link?"
             },
             "phases": [
               "post",
@@ -21986,7 +25606,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "batches",
@@ -22021,7 +25663,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "idle",
@@ -22042,7 +25699,22 @@
                     "eq": 0
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "places",
@@ -22078,6 +25750,16 @@
                   }
                 ],
                 "limit": 1000
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.spot"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -22112,7 +25794,9 @@
               "reason": "link?",
               "note": "text?",
               "strict": "bool?",
-              "paper": "bool?"
+              "paper": "bool?",
+              "theirs": "bool?",
+              "spot": "link?"
             },
             "phases": [
               "post",
@@ -22138,7 +25822,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "batches",
@@ -22172,7 +25878,67 @@
                     ]
                   }
                 ],
-                "limit": 1000
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "idle",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": [
+                      "input.batch",
+                      "batches.id"
+                    ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 0
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "places",
@@ -22202,6 +25968,35 @@
                 "table": "reservations",
                 "by": [
                   {
+                    "column": "held_table",
+                    "from": "input.held.table"
+                  },
+                  {
+                    "column": "held_row",
+                    "from": "input.held.row"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "aside",
+                    "eq": true
+                  },
+                  {
+                    "column": "state",
+                    "in": [
+                      "held",
+                      "waiting",
+                      "ordered"
+                    ]
+                  }
+                ],
+                "limit": 200
+              },
+              {
+                "as": "hold_before",
+                "table": "reservations",
+                "by": [
+                  {
                     "column": "source_table",
                     "from": "input.held.table"
                   },
@@ -22225,6 +26020,16 @@
                   }
                 ],
                 "limit": 200
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.spot"
+                  }
+                ]
               }
             ],
             "locks": [
@@ -22293,7 +26098,29 @@
                     "from": "items.id"
                   }
                 ],
-                "limit": 1000
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
               },
               {
                 "as": "levels",
@@ -22310,7 +26137,22 @@
                     "eq": 1
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "idle",
@@ -22327,7 +26169,22 @@
                     "eq": 0
                   }
                 ],
-                "limit": 1000
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
               },
               {
                 "as": "open",
@@ -22371,6 +26228,552 @@
               "batches",
               "levels",
               "reservations"
+            ]
+          },
+          "count-item": {
+            "inputs": {
+              "item": "link",
+              "place": "link",
+              "batch": "link?",
+              "batch_code": "text?",
+              "expires": "date?",
+              "spot": "link?",
+              "counted": "number",
+              "seen": "number",
+              "reason": "link?",
+              "unnamed": "text",
+              "paper": "bool?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "items",
+                "table": "items",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.item"
+                  }
+                ]
+              },
+              {
+                "as": "points",
+                "table": "stock_points",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  }
+                ],
+                "limit": 1000,
+                "columns": [
+                  "item_id",
+                  "item_name",
+                  "place_id",
+                  "place_name",
+                  "for_sale",
+                  "low",
+                  "source",
+                  "on_hand",
+                  "reserved",
+                  "set_aside",
+                  "blocked",
+                  "blocked_aside",
+                  "available",
+                  "on_order",
+                  "to_reorder",
+                  "reorder_level",
+                  "reorder_qty",
+                  "reorder_paused",
+                  "needs_count",
+                  "cost_avg"
+                ]
+              },
+              {
+                "as": "batches",
+                "table": "batches",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "items.id"
+                  },
+                  {
+                    "column": "code",
+                    "from": [
+                      "input.batch_code",
+                      "input.unnamed"
+                    ]
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "levels",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "idle",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "stock_point_id",
+                    "from": "points.id"
+                  },
+                  {
+                    "column": "batch_id",
+                    "from": [
+                      "input.batch",
+                      "batches.id"
+                    ]
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 0
+                  }
+                ],
+                "limit": 3000,
+                "columns": [
+                  "stock_point_id",
+                  "batch_id",
+                  "item_id",
+                  "place_id",
+                  "unassigned",
+                  "batch_code",
+                  "expires_on",
+                  "qty",
+                  "set_aside",
+                  "held_back",
+                  "spot_key",
+                  "spot_first",
+                  "spot_walk"
+                ]
+              },
+              {
+                "as": "places",
+                "table": "places",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.place"
+                  }
+                ]
+              },
+              {
+                "as": "spots",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.spot"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "items",
+                "column": "id",
+                "table": "items"
+              },
+              {
+                "read": "points",
+                "column": "id",
+                "table": "stock_points"
+              }
+            ],
+            "writes": [
+              "movements",
+              "levels",
+              "stock_points",
+              "batches"
+            ]
+          }
+        }
+      },
+      {
+        "id": "floor",
+        "receipts": "floor_postings",
+        "refusal": "stock",
+        "writes": {
+          "spots": {
+            "insert": [
+              "place_id",
+              "code",
+              "kind",
+              "lies_in_id",
+              "area",
+              "walk",
+              "first"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "place_id",
+                "lies_in_id",
+                "area",
+                "walk",
+                "first",
+                "state"
+              ]
+            }
+          },
+          "serials": {
+            "insert": [
+              "item_id",
+              "number",
+              "batch_code",
+              "state",
+              "came_at",
+              "left_at",
+              "in_app",
+              "in_table",
+              "in_row",
+              "out_app",
+              "out_table",
+              "out_row"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "batch_code",
+                "state",
+                "came_at",
+                "left_at",
+                "in_app",
+                "in_table",
+                "in_row",
+                "out_app",
+                "out_table",
+                "out_row"
+              ]
+            }
+          },
+          "owners": {
+            "insert": [
+              "name",
+              "by_app",
+              "source_table",
+              "source_row"
+            ],
+            "update": {
+              "by": [
+                "id"
+              ],
+              "set": [
+                "name"
+              ]
+            }
+          }
+        },
+        "actions": {
+          "new-pallet": {
+            "inputs": {
+              "code": "text",
+              "kind": "text?",
+              "place": "link",
+              "lies_in": "link?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "places",
+                "table": "places",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.place"
+                  }
+                ]
+              },
+              {
+                "as": "shelf",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.lies_in"
+                  }
+                ]
+              },
+              {
+                "as": "there",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "place_id",
+                    "from": "input.place"
+                  },
+                  {
+                    "column": "code",
+                    "from": "input.code"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "places",
+                "column": "id",
+                "table": "places"
+              }
+            ],
+            "writes": [
+              "spots"
+            ]
+          },
+          "move-pallet": {
+            "inputs": {
+              "pallet": "link",
+              "place": "link?",
+              "to": "link?",
+              "gone": "bool?"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "pallet",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.pallet"
+                  }
+                ]
+              },
+              {
+                "as": "places",
+                "table": "places",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.place"
+                  }
+                ]
+              },
+              {
+                "as": "shelf",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.to"
+                  }
+                ]
+              },
+              {
+                "as": "there",
+                "table": "spots",
+                "by": [
+                  {
+                    "column": "code",
+                    "from": "pallet.code"
+                  }
+                ],
+                "limit": 1000
+              },
+              {
+                "as": "goods",
+                "table": "levels",
+                "by": [
+                  {
+                    "column": "spot_id",
+                    "from": "input.pallet"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "in_use",
+                    "eq": 1
+                  }
+                ],
+                "limit": 1000,
+                "columns": [
+                  "spot_id"
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "pallet",
+                "column": "id",
+                "table": "spots"
+              }
+            ],
+            "writes": [
+              "spots"
+            ]
+          },
+          "number-in": {
+            "inputs": {
+              "item": "link",
+              "number": "text",
+              "batch_code": "text?",
+              "paper": "bool?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "items",
+                "table": "items",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.item"
+                  }
+                ]
+              },
+              {
+                "as": "known",
+                "table": "serials",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "input.item"
+                  },
+                  {
+                    "column": "number",
+                    "from": "input.number"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "items",
+                "column": "id",
+                "table": "items"
+              }
+            ],
+            "writes": [
+              "serials"
+            ]
+          },
+          "number-out": {
+            "inputs": {
+              "item": "link",
+              "number": "text",
+              "batch_code": "text?",
+              "strict": "bool?",
+              "paper": "bool?"
+            },
+            "phases": [
+              "post",
+              "reverse"
+            ],
+            "reads": [
+              {
+                "as": "items",
+                "table": "items",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.item"
+                  }
+                ]
+              },
+              {
+                "as": "known",
+                "table": "serials",
+                "by": [
+                  {
+                    "column": "item_id",
+                    "from": "input.item"
+                  },
+                  {
+                    "column": "number",
+                    "from": "input.number"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "items",
+                "column": "id",
+                "table": "items"
+              }
+            ],
+            "writes": [
+              "serials"
+            ]
+          },
+          "owner": {
+            "inputs": {
+              "who": "rowRef",
+              "name": "text"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "owners",
+                "table": "owners",
+                "by": [
+                  {
+                    "column": "source_table",
+                    "from": "input.who.table"
+                  },
+                  {
+                    "column": "source_row",
+                    "from": "input.who.row"
+                  }
+                ]
+              }
+            ],
+            "locks": [
+              {
+                "read": "owners",
+                "column": "id",
+                "table": "owners"
+              }
+            ],
+            "writes": [
+              "owners"
             ]
           }
         }
@@ -22510,7 +26913,10 @@
     "assistant": {
       "tables": {
         "items": {
-          "is": "A thing kept in stock, with its unit and average cost. How much there is of it is in stock_points, not here."
+          "is": "A thing kept in stock, with its unit and average cost. How much there is of it is in stock_points, not here.",
+          "columns": {
+            "source": "bought, made here, or theirs: somebody else’s goods, never part of the stock’s value."
+          }
         },
         "places": {
           "is": "A place stock is kept in: a shop, a store room, a van."
@@ -22535,7 +26941,7 @@
           }
         },
         "levels": {
-          "is": "The same quantity split by batch: one row a batch of an item in a place, with its expiry date."
+          "is": "The same quantity split by batch and, where a place has shelves, by shelf: one row for each, with the expiry date."
         },
         "batches": {
           "is": "A batch of an item, with the day it was received and, where it has one, its expiry date."
@@ -22566,6 +26972,15 @@
         },
         "suppliers": {
           "is": "Who stock is bought from, with how many days they take to deliver."
+        },
+        "spots": {
+          "is": "A shelf, pallet or box in a place that has shelves. What lies there is in levels."
+        },
+        "serials": {
+          "is": "One piece of an item that has a number of its own: whether it is here or gone, and since when."
+        },
+        "owners": {
+          "is": "A business whose goods lie here. Its items have source theirs."
         }
       },
       "questions": [

@@ -2,12 +2,14 @@
  * WHICH BATCH GOES FIRST.
  *
  * The earliest expiry first: real batches that have not expired, soonest
- * first (one with no date last), then the batch nobody has named. A batch
+ * first (one with no date last), then the batch nobody has named. Of two with
+ * the same date, the shelf marked "take from here first", then the shelves in
+ * the order they are walked, and last what is not put away yet. A batch
  * past its date is never picked by itself; a person may still name it. Nor is
  * a stopped one, which is on hand and nobody's to sell.
  */
 
-import { type Book, type Level, type Point, same } from './book.ts';
+import { type Book, blank, type Level, NO_SPOT, type Point, same, yes } from './book.ts';
 import { min } from './decimal.ts';
 
 export interface Take {
@@ -36,18 +38,50 @@ export const expired = (level: Level, today: string): boolean => {
   return expires !== null && expires < today;
 };
 
+/** What a level's shelf says, as the level carries it; a level this answer adds asks the shelf itself. */
+const shelfOf = (level: Level, copy: string, column: string): unknown => (level.row === null ? level.shelf?.[column] : level.row[copy]);
+
+/** Shelves to be emptied first, then the others, and last what is not put away; each in the order they are walked. */
+export function byShelf(a: Level, b: Level): number {
+  const rank = (level: Level): number => (level.spot === NO_SPOT ? 2 : yes(shelfOf(level, 'spot_first', 'first')) ? 0 : 1);
+  const walk = (level: Level): number => {
+    const value = shelfOf(level, 'spot_walk', 'walk');
+    return blank(value) ? Number.MAX_SAFE_INTEGER : Number(value);
+  };
+  return rank(a) - rank(b) || walk(a) - walk(b);
+}
+
+export interface PickFrom {
+  /** The one batch meant. */
+  batch?: unknown;
+  /** Stock past its date is taken as well. */
+  anyDate?: boolean;
+  /** Only what lies on this shelf (`NO_SPOT`: what is not put away). */
+  spot?: string | null;
+  /** Of a batch named, only what is set aside for nobody. */
+  loose?: boolean;
+  /** The levels that hold what is set aside for whoever takes: theirs first. */
+  own?: ReadonlyMap<string, bigint>;
+}
+
 /** The levels a take would use, in order. */
-export function order(book: Book, point: Point, today: string, options: { batch?: unknown; anyDate?: boolean } = {}): Level[] {
-  if (options.batch !== undefined && options.batch !== null) return book.levelsOf(point).filter((level) => same(level.batch, options.batch) && book.left(level, true) > 0n);
-  const stocked = book.levelsOf(point).filter((level) => book.pickable(level) > 0n);
+export function order(book: Book, point: Point, today: string, options: PickFrom = {}): Level[] {
+  const lies = (level: Level): boolean => options.spot === undefined || options.spot === null || level.spot === options.spot;
+  const mine = (level: Level): number => ((options.own?.get(level.key) ?? 0n) > 0n ? 0 : 1);
+  if (options.batch !== undefined && options.batch !== null)
+    return book
+      .levelsOf(point)
+      .filter((level) => same(level.batch, options.batch) && lies(level) && book.left(level, options.loose !== true) > 0n)
+      .sort((a, b) => mine(a) - mine(b) || byShelf(a, b));
+  const stocked = book.levelsOf(point).filter((level) => lies(level) && book.pickable(level) > 0n);
   const real = stocked
     .filter((level) => !level.unassigned && (options.anyDate === true || !expired(level, today)))
     .sort((a, b) => {
       const [x, y] = [expiryOf(a), expiryOf(b)];
       if (x !== y) return x === null ? 1 : y === null ? -1 : x < y ? -1 : 1;
-      return Number(a.batch) - Number(b.batch);
+      return byShelf(a, b) || Number(a.batch) - Number(b.batch);
     });
-  return [...real, ...stocked.filter((level) => level.unassigned)];
+  return [...real, ...stocked.filter((level) => level.unassigned).sort(byShelf)];
 }
 
 /**
@@ -55,17 +89,17 @@ export function order(book: Book, point: Point, today: string, options: { batch?
  * what could not be had. Nothing is recorded here: the movement that takes
  * it is what counts it.
  */
-export function pick(book: Book, point: Point, amount: bigint, today: string, options: { batch?: unknown; anyDate?: boolean } = {}): Picked {
+export function pick(book: Book, point: Point, amount: bigint, today: string, options: PickFrom = {}): Picked {
   const takes: Take[] = [];
   let remaining = amount;
   const byName = options.batch !== undefined && options.batch !== null;
   for (const level of order(book, point, today, options)) {
     if (remaining <= 0n) break;
-    const part = min(book.left(level, byName), remaining);
+    const part = min(book.left(level, byName && options.loose !== true), remaining);
     takes.push({ level, amount: part });
     remaining -= part;
   }
-  const named = options.batch === undefined || options.batch === null ? null : (book.levelsOf(point).find((level) => same(level.batch, options.batch)) ?? null);
-  const passedOver = options.anyDate !== true && named === null && book.levelsOf(point).some((level) => !level.unassigned && book.pickable(level) > 0n && expired(level, today));
-  return { takes, shortfall: remaining > 0n ? remaining : 0n, cause: remaining > 0n && passedOver ? 'expired' : 'stock', namedExpired: named !== null && expired(named, today) };
+  const passedOver = options.anyDate !== true && !byName && book.levelsOf(point).some((level) => !level.unassigned && book.pickable(level) > 0n && expired(level, today));
+  const named = byName && book.levelsOf(point).some((level) => same(level.batch, options.batch) && expired(level, today));
+  return { takes, shortfall: remaining > 0n ? remaining : 0n, cause: remaining > 0n && passedOver ? 'expired' : 'stock', namedExpired: named };
 }

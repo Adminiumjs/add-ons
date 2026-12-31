@@ -24,8 +24,8 @@
 
 import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
-import { type Book, blank, inputKey, inputText, keyOf, type Level, type Point, plainText, type Ref, type Row, same, textOf, type Value, yes } from './book.ts';
-import { expired } from './batches.ts';
+import { type Book, blank, inputKey, inputText, isTheirs, keyOf, type Level, type Point, plainText, type Ref, type Row, same, textOf, type Value, yes } from './book.ts';
+import { byShelf, expired } from './batches.ts';
 import { max, min, QTY, readOr0, shown, text } from './decimal.ts';
 import { quantityOf } from './expand.ts';
 import { pointOf } from './place.ts';
@@ -55,10 +55,10 @@ export interface Hold {
 const isPiece = (hold: Hold): boolean => !blank(hold.row['part_of_id']);
 const byAge = (a: Hold, b: Hold): number => a.id - b.id;
 
-/** The holds a call was handed, by reading them or as what its round wrote, each once. */
-export function holdsOf(book: Book, name: string): Hold[] {
+/** The holds a call was handed, by reading them (two reads may both find one) or as what its round wrote, each once. */
+export function holdsOf(book: Book, ...names: string[]): Hold[] {
   const seen = new Map<string, Hold>();
-  for (const row of [...book.read(name), ...book.written('reservations')]) {
+  for (const row of [...names.flatMap((name) => book.read(name)), ...book.written('reservations')]) {
     if (!yes(row['aside']) || seen.has(String(row['id']))) continue;
     seen.set(String(row['id']), {
       row,
@@ -127,6 +127,10 @@ export function serve(book: Book, line: string, point: Point, holds: readonly Ho
       hold.qty -= give;
       book.insert(line, 'reservations', {
         ...asideRow(book, point, give, 'held', give, give),
+        // The piece is named as its first row is: one from before the names were told apart carries what that carried.
+        held_table: hold.row['held_table'] ?? hold.row['source_table'] ?? null,
+        held_row: hold.row['held_row'] ?? hold.row['source_row'] ?? null,
+        by_app: hold.row['by_app'] ?? null,
         source_table: hold.row['source_table'] ?? null,
         source_row: hold.row['source_row'] ?? null,
         for_label: hold.row['for_label'] ?? null,
@@ -179,6 +183,28 @@ function forWhom(line: PostingLine): string | null {
   return plain === '' ? null : plain;
 }
 
+/**
+ * Whose a hold is. `held_*` always names the row, for this code alone: no role
+ * of the stockroom reads it. What the stockroom reads (`source_*`) is filled
+ * where the app says so, with `paper` or a name in `for`, as on a movement.
+ */
+function whose(book: Book, line: PostingLine): Record<string, Value> {
+  const { by_app, source_table, source_row } = book.paper(line.line);
+  return { held_table: book.input.source.table, held_row: book.input.source.row, by_app, source_table, source_row };
+}
+
+/** An amount of one batch over the levels it lies on: on a single one if one holds it all. */
+function onShelves(book: Book, levels: readonly Level[], amount: bigint): { level: Level; amount: bigint }[] {
+  const whole = levels.find((level) => book.left(level) >= amount);
+  if (whole !== undefined) return [{ level: whole, amount }];
+  let rest = amount;
+  return levels.flatMap((level) => {
+    const part = min(rest, max(0n, book.left(level)));
+    rest -= part;
+    return part > 0n ? [{ level, amount: part }] : [];
+  });
+}
+
 /** One line set aside: all of it, or — for a row that waits — what there is, and a place in the line for the rest. */
 function setAside(book: Book, line: PostingLine, holds: readonly Hold[]): void {
   const amount = quantityOf(line);
@@ -186,21 +212,24 @@ function setAside(book: Book, line: PostingLine, holds: readonly Hold[]): void {
   const item = book.item(line.inputs['item']);
   const name = textOf(item['name']) ?? undefined;
   const decimals = Number(item['decimals'] ?? 0);
-  const refuse = (reason: 'out-of-stock' | 'expired' | 'blocked', left: bigint): void => book.refuse(line.line, reason, { left: shown(left, decimals), ...(name === undefined ? {} : { item: name }) });
+  const refuse = (reason: 'out-of-stock' | 'expired' | 'blocked' | 'not-ours', left: bigint): void => book.refuse(line.line, reason, { left: shown(left, decimals), ...(name === undefined ? {} : { item: name }) });
+  // Goods of somebody else are set aside only by an app that says it knows whose they are.
+  if (isTheirs(item) && !yes(line.inputs['theirs'])) return refuse('not-ours', 0n);
   const point = pointOf(book, line, item, null);
   if (point === null) return refuse('out-of-stock', 0n);
   // Whoever waited before this row is served first.
   serve(book, line.line, point, holds);
 
   const batch = inputKey(line, 'batch');
-  let level: Level | null = null;
+  let levels: Level[] = [];
   let can = spare(book, point);
   if (batch !== null) {
-    level = book.levelRead(point, batch);
-    if (level !== null && expired(level, book.input.today)) return refuse('expired', 0n);
-    if (level !== null && book.stopped(level)) return refuse('blocked', 0n);
+    // One batch may lie on several shelves.
+    levels = book.batchLevels(point, batch).sort(byShelf);
+    if (levels.some((level) => expired(level, book.input.today))) return refuse('expired', 0n);
+    if (levels.some((level) => book.stopped(level))) return refuse('blocked', 0n);
     // What is set aside with no batch named may stand on this one: `spare` has already left room for it.
-    can = { amount: level === null ? 0n : max(0n, min(book.left(level), can.amount)), cause: 'out-of-stock' };
+    can = { amount: min(levels.reduce((sum, level) => sum + max(0n, book.left(level)), 0n), can.amount), cause: 'out-of-stock' };
   }
   const got = min(can.amount, amount);
   // A stranger never makes the business order goods, and one exact batch cannot be waited for.
@@ -208,20 +237,23 @@ function setAside(book: Book, line: PostingLine, holds: readonly Hold[]): void {
   if (got < amount && !waits) return refuse(can.cause, can.amount);
 
   const missing = amount - got;
-  const who = { source_table: book.input.source.table, source_row: book.input.source.row, for_label: forWhom(line), waits };
+  const who = { ...whose(book, line), for_label: forWhom(line), waits };
   const ahead = missingAt(holds, point).reduce((sum, hold) => sum + hold.qty, 0n) + book.waitingAt(point);
   const state = missing === 0n ? 'held' : onOrderOf(point) - ahead >= missing ? 'ordered' : 'waiting';
   const label = `h:${line.line}`.slice(0, 64);
-  book.insert(line.line, 'reservations', { ...asideRow(book, point, missing === 0n ? amount : missing, state, amount, got), ...who, level_id: (level?.ref ?? null) as Value }, label);
+  const parts = batch === null ? [] : onShelves(book, levels, got);
+  book.insert(line.line, 'reservations', { ...asideRow(book, point, missing > 0n ? missing : (parts[0]?.amount ?? amount), state, amount, got), ...who, level_id: (parts[0]?.level.ref ?? null) as Value }, label);
+  // What lies on another shelf is a piece of its own: a hold names one level.
+  for (const { level, amount: part } of parts.slice(1)) book.insert(line.line, 'reservations', { ...asideRow(book, point, part, 'held', part, part), ...who, level_id: level.ref as Value, part_of_id: { '@row': label } });
   if (missing > 0n) {
     book.waitFor(point, missing);
     if (got > 0n) book.insert(line.line, 'reservations', { ...asideRow(book, point, got, 'held', got, got), ...who, part_of_id: { '@row': label } });
   }
   if (got > 0n) {
-    if (level === null) book.promiseLoose(point, got);
+    if (parts.length === 0) book.promiseLoose(point, got);
     else {
       book.promise(point, got);
-      book.take(level, got);
+      for (const { level, amount: part } of parts) book.take(level, part);
     }
   }
 }
@@ -286,7 +318,7 @@ export function useItem(book: Book): void {
       book,
       line,
       { item, amount, action: 'use', place, to: null },
-      { kind: kind !== null && TAKES.includes(kind) ? kind : 'used', batch: inputKey(line, 'batch'), strict: false, byItem: true, reason: null, note: null },
+      { kind: kind !== null && TAKES.includes(kind) ? kind : 'used', batch: inputKey(line, 'batch'), strict: false, byItem: true, shelf: null, theirs: yes(line.inputs['theirs']), reason: null, note: null },
       { promise: false, own: mine },
     );
   }

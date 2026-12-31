@@ -4,7 +4,7 @@
  * The request is a row a person makes; this decides what becomes of it, in
  * the same save. Enough of the item somewhere else for sale: say where, and
  * order nothing. Made here: say how much to make, and order nothing. No
- * preferred supplier: say so. Otherwise put whole packs on
+ * preferred supplier: say so. Somebody else's goods: nothing at all. Otherwise put whole packs on
  * a draft order for that supplier and place — the draft that already has the
  * item, else one with room, else a new one. Pressed again, the line is
  * raised if it is short and never added twice.
@@ -75,6 +75,12 @@ export function reorder(book: Book): void {
       book.update(at, 'po_lines', named['id'] as never, { waiting_for: null, waiting_qty: null });
       book.update(at, 'stock_points', point['id'] as never, { request_note: 'nobody_waits', request_supplier: textOf(pref?.['supplier_name']), request_elsewhere: null });
     }
+    settle({ status: 'dismissed' });
+    return;
+  }
+
+  // Somebody else's goods are ordered by them.
+  if (textOf(point['source']) === 'theirs') {
     settle({ status: 'dismissed' });
     return;
   }

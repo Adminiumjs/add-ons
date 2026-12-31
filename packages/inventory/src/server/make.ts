@@ -10,7 +10,7 @@
  * stopped, serve nobody.
  */
 
-import { type Book, inputText } from './book.ts';
+import { type Book, inputText, isTheirs, textOf } from './book.ts';
 import { holdsOf, keep, serveAt } from './aside.ts';
 import { COST, readOr0 } from './decimal.ts';
 import { quantityOf } from './expand.ts';
@@ -23,6 +23,11 @@ export function make(book: Book): void {
     const qty = quantityOf(line);
     if (qty === 0n) continue;
     const item = book.item(line.inputs['item']);
+    // What belongs to somebody else is brought by them, never made here.
+    if (isTheirs(item)) {
+      book.refuse(line.line, 'not-ours', textOf(item['name']) === null ? {} : { item: textOf(item['name']) as string });
+      continue;
+    }
     const asked = inputText(line, 'state');
     if (asked !== null && !STATES.includes(asked)) throw new Error(`a batch has no state "${asked}"`);
     const level = bringIn(book, line, { item, qty, cost: readOr0(line.inputs['cost'] as unknown, COST), kind: 'made', anyDate: false, state: asked });

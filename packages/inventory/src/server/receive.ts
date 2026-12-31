@@ -12,11 +12,12 @@
 import type { PostingLine } from '@adminium/add-on-contracts';
 
 import { holdsOf, keep, serveAt } from './aside.ts';
-import { type Book, inputKey, inputText, type Level, type Point, type Row, same, textOf, type Value, yes } from './book.ts';
+import { byShelf } from './batches.ts';
+import { type Book, inputKey, inputText, isTheirs, type Level, type Point, type Row, same, textOf, type Value, yes } from './book.ts';
 import { averageAfter, averageBefore, onHand, setAverage } from './cost.ts';
 import { COST, max, min, QTY, read, readOr0 } from './decimal.ts';
 import { quantityOf } from './expand.ts';
-import { movedBack, reverse } from './use.ts';
+import { reorderAgain, takeBackIn } from './use.ts';
 
 const OPEN_ORDER = ['sent', 'part_received'];
 
@@ -31,6 +32,8 @@ function arrived(book: Book, line: PostingLine): Arrived {
   const item = book.item(line.inputs['item']);
   const qty = read(line.inputs['quantity'] as unknown, QTY) ?? 0n;
   if (qty <= 0n) throw new Error('a receipt line with nothing on it');
+  // Somebody else's goods cost nothing here, whatever a paper says: they are in no value of the stock.
+  if (isTheirs(item)) return { item, qty, cost: 0n, guessed: false };
   const guessed = Number(line.inputs['guessed'] ?? 0) === 1;
   return { item, qty, cost: guessed ? readOr0(item['cost_avg'], COST) : readOr0(line.inputs['cost'] as unknown, COST), guessed };
 }
@@ -61,12 +64,13 @@ function openOrder(book: Book, line: PostingLine): OrderFacts | null {
   return facts !== null && OPEN_ORDER.includes(facts.status) ? facts : null;
 }
 
-/** The level a line's batch sits on in a place, as read. A line sent back names a batch that is there. */
-function levelOf(book: Book, line: PostingLine, item: Row, point: Point): Level | null {
-  if (!yes(item['tracks_batches'])) return point.row === null ? null : (book.levelsOf(point).find((level) => level.unassigned) ?? null);
+/** The levels a line's batch lies on in a place, as read: what is not put away first. A line sent back names a batch that is there. */
+function levelsFor(book: Book, line: PostingLine, item: Row, point: Point): Level[] {
+  const shelves = (levels: Level[]): Level[] => levels.sort((a, b) => byShelf(b, a));
+  if (!yes(item['tracks_batches'])) return shelves(book.levelsOf(point).filter((level) => level.unassigned));
   const code = inputText(line, 'batch_code');
   const batch = code === null ? undefined : book.read('batches').find((row) => same(row['item_id'], item['id']) && String(row['code']) === code);
-  return batch === undefined ? null : book.levelRead(point, batch['id'] as never);
+  return batch === undefined ? [] : shelves(book.batchLevels(point, batch['id'] as never));
 }
 
 /** Goods that come in, by a delivery or because they were made here. */
@@ -94,6 +98,11 @@ export function bringIn(book: Book, line: PostingLine, { item, qty, cost, kind, 
   const average = averageAfter(onHand(book, item), readOr0(item['cost_avg'], COST), qty, cost);
   const here = book.point(line.line, item, place, average);
   if (here === null) throw new Error('the place goods come into was not read');
+  const shelf = book.spot(line, 'spot', here.place);
+  if (shelf === 'wrong') {
+    book.refuse(line.line, 'not-allowed', named);
+    return null;
+  }
   let level: Level;
   if (!yes(item['tracks_batches'])) {
     // Only a batch can wait for a check.
@@ -101,7 +110,7 @@ export function bringIn(book: Book, line: PostingLine, { item, qty, cost, kind, 
       book.refuse(line.line, 'needs-batch', named);
       return null;
     }
-    level = book.unassignedLevel(line.line, here);
+    level = book.unassignedLevel(line.line, here, shelf);
   } else {
     const code = inputText(line, 'batch_code');
     if (code === null) {
@@ -117,13 +126,15 @@ export function bringIn(book: Book, line: PostingLine, { item, qty, cost, kind, 
     const batch = book.codedBatch(line.line, item, code, { expires, received: book.input.today, state: state === 'clear' ? null : state });
     const now = batch.row === null ? batch.state : textOf(batch.row['state']);
     const off = now !== null && now !== 'clear';
-    const lies = typeof batch.ref === 'object' ? null : book.levelRead(here, batch.ref);
+    const lies = book.batchLevels(here, batch.ref);
+    // Stopped in this place alone, a batch itself reads as good: what lies here already says so, whichever shelf the rest comes to.
+    const stopped = lies.length === 0 ? off : lies.some((one) => book.stopped(one));
     // Goods that wait for a check never join goods on sale: they would be sold with them.
-    if (state !== null && state !== 'clear' && !(lies === null ? off : book.stopped(lies))) {
+    if (state !== null && state !== 'clear' && !stopped) {
       book.refuse(line.line, 'needs-batch', named);
       return null;
     }
-    level = book.level(line.line, here, batch.ref, false, off);
+    level = book.level(line.line, here, batch.ref, false, stopped, shelf);
     if (level.row === null) level.expires = batch.row === null ? expires : (batch.row['expires_on'] ?? null);
   }
   book.move(line.line, level, kind, qty, { cost });
@@ -146,6 +157,7 @@ export function receive(book: Book): void {
     const level = bringIn(book, line, { item, qty, cost, kind: opening ? 'opening' : 'received', anyDate: opening, state: null });
     if (level === null) continue;
     const point = level.point;
+    if (isTheirs(item) && !yes(line.inputs['theirs'])) book.note(line.line, 'not-ours', textOf(item['name']) ?? undefined);
     if (guessed) book.note(line.line, 'cost-to-check', textOf(item['name']) ?? undefined);
 
     // What arrived comes off what was on order, and the order moves on.
@@ -174,7 +186,13 @@ export function receive(book: Book): void {
  */
 export function receiveReverse(book: Book): void {
   const holds = holdsOf(book, 'open');
-  reverse(book, false);
+  const points = new Map<string, Point>();
+  for (const line of book.input.lines) {
+    const point = book.pointRead(book.item(line.inputs['item']), line.inputs['place']);
+    if (point !== null) points.set(point.key, point);
+  }
+  const back = takeBackIn(book, [...points.values()]);
+  reorderAgain(book);
   for (const line of book.input.lines) {
     if (quantityOf(line) === 0n) continue;
     const { item, qty, cost } = arrived(book, line);
@@ -188,7 +206,7 @@ export function receiveReverse(book: Book): void {
     // The round's movements are all counted at once: two lines of one item are one look at who waits.
     if (point !== null && done.has(point.key)) continue;
     if (point !== null) done.add(point.key);
-    serveAt(book, line.line, item, point, holds, point === null ? 0n : movedBack(book, point));
+    serveAt(book, line.line, item, point, holds, point === null ? 0n : (back.get(point.key) ?? 0n));
   }
   keep(book, book.first(), holds);
 }
@@ -202,15 +220,23 @@ export function sendBack(book: Book): void {
     if (place === null) throw new Error('a line sent back with no place');
     const point = book.point(line.line, item, place);
     if (point === null) throw new Error('the place a line is sent back from was not read');
-    const level = levelOf(book, line, item, point);
-    if (level === null) throw new Error('the batch a line is sent back from was not read');
-    book.move(line.line, level, 'sent_back', -qty, { cost });
+    const levels = levelsFor(book, line, item, point);
+    if (levels[0] === undefined) throw new Error('the batch a line is sent back from was not read');
+    // From the shelves it lies on; more than all of them hold is asked of the first, and refused there as ever.
+    let rest = qty;
+    const parts = levels.map((level) => {
+      const part = min(rest, max(0n, book.left(level, true)));
+      rest -= part;
+      return { level, part };
+    });
+    parts[0]!.part += rest;
+    for (const { level, part } of parts) if (part > 0n) book.move(line.line, level, 'sent_back', -part, { cost });
     const before = averageBefore(onHand(book, item), readOr0(item['cost_avg'], COST), qty, cost);
     if (before !== null) setAverage(book, line.line, item, before);
     const order = openOrder(book, line);
     const ordered = order === null ? null : book.point(line.line, item, order.place);
     if (ordered !== null) book.onOrder(line.line, ordered, qty, 'sent_back');
-    serveAt(book, line.line, item, point, holds, book.stopped(level) ? 0n : -qty);
+    serveAt(book, line.line, item, point, holds, book.stopped(levels[0]) ? 0n : -qty);
   }
   keep(book, book.first(), holds);
 }

@@ -52,12 +52,16 @@ export function batchState(book: Book): void {
     const came = new Map<string, { point: Point; qty: bigint; own: bigint }>();
     for (const row of rows) {
       const point = book.pointRead(item, row['place_id']);
-      const level = point === null ? null : book.levelRead(point, batch['id'] as never);
+      const level = point === null ? null : book.levelOfRow(point, row);
       if (point === null || level === null || book.stopped(level) === (state !== 'clear')) continue;
       book.stop(line.line, level, state !== 'clear');
       const there = max(0n, book.left(level, true));
       const own = there - max(0n, book.left(level));
-      if (there > 0n) came.set(point.key, state === 'clear' ? { point, qty: there, own } : { point, qty: -there, own: -own });
+      if (there <= 0n) continue;
+      // The batch may lie on many shelves of one place: they count together.
+      const sum = came.get(point.key) ?? { point, qty: 0n, own: 0n };
+      const sign = state === 'clear' ? 1n : -1n;
+      came.set(point.key, { point, qty: sum.qty + sign * there, own: sum.own + sign * own });
     }
     for (const { point, qty, own } of came.values()) serveAt(book, line.line, item, point, holds, qty, own);
   }

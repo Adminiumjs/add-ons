@@ -18,8 +18,8 @@ import { builtProvider, builtServer } from './testing/vm.ts';
 // Built before the suite is registered: its first check reads the file's own text.
 buildForReal();
 
-const [stock] = (manifest.addOn as unknown as { ledgers: { id: string; writes: Record<string, { insert?: string[]; update?: { by: string[]; set: string[] } }> }[] }).ledgers;
-if (stock === undefined) throw new Error('the manifest declares no ledger');
+const [stock, floor] = (manifest.addOn as unknown as { ledgers: { id: string; writes: Record<string, { insert?: string[]; update?: { by: string[]; set: string[] } }> }[] }).ledgers;
+if (stock === undefined || floor === undefined) throw new Error('the manifest does not declare both ledgers');
 
 postingRowsConformance(builtProvider(), {
   ledgers: {
@@ -28,6 +28,7 @@ postingRowsConformance(builtProvider(), {
       // What a round and its reverse must bring back to nothing.
       sums: { movements: ['qty'], on_order_moves: ['qty'] },
     },
+    [floor.id]: { writes: floor.writes },
   },
   cases: CASES.map((one): PostingRowsCase => ({
     name: one.name,

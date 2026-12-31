@@ -16,9 +16,9 @@ import type { PlannedRow, PostingInput, PostingLine, PostingNote, PostingOutput,
 
 import { COST, QTY, readOr0, text } from './decimal.ts';
 
-/** Why a line is refused, and what is only said of it: Adminium's words, with the one its published types do not know yet. */
-export type Reason = PostingReason | 'blocked';
-export type Note = PostingNote | 'blocked';
+/** Why a line is refused, and what is only said of it: Adminium's words, with those its published types do not know yet. */
+export type Reason = PostingReason | 'blocked' | 'number-known' | 'number-unknown' | 'not-ours';
+export type Note = PostingNote | 'blocked' | 'number-unknown' | 'not-ours';
 export type Value = PostingScalar | null;
 export type Row = Record<string, Value>;
 /** The key of a row that was read, or the label of one this answer adds. */
@@ -26,6 +26,8 @@ export type Ref = PostingScalar | { '@row': string };
 
 export const same = (a: unknown, b: unknown): boolean => a !== null && a !== undefined && a !== '' && b !== null && b !== undefined && b !== '' && String(a) === String(b);
 export const blank = (value: unknown): boolean => value === null || value === undefined || value === '';
+/** Whether an item belongs to somebody else: on the shelf here, and nobody's here to sell, make or order. */
+export const isTheirs = (item: Row): boolean => item['source'] === 'theirs';
 /** A yes as each database hands one back. */
 export const yes = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true' || value === 't';
 /** Words as they are shown in lists and on a draft order: without control characters and line ends, and no blanks around them. */
@@ -51,11 +53,24 @@ export interface Level {
   point: Point;
   unassigned: boolean;
   batch: string;
+  /** The shelf or pallet it lies on, by its key as text; `NO_SPOT` for goods that are not put away. */
+  spot: string;
   /** The date of a batch whose level this answer adds: one that was read carries its own. */
   expires?: Value;
   /** Whether a level this answer adds is one of a stopped batch. */
   stopped?: boolean;
+  /** The shelf a level this answer adds lies on. */
+  shelf?: Row;
 }
+
+/** No shelf: what a level's `spot_key` holds for goods that are not put away yet, or in a place without shelves. */
+export const NO_SPOT = '0';
+/** A shelf or a pallet a line names: its key as it was read, and the row. */
+export interface Spot {
+  key: string;
+  row: Row;
+}
+const spotKey = (row: Row): string => (blank(row['spot_key']) ? NO_SPOT : String(row['spot_key']));
 
 /** The columns through which a row read names a place. */
 const PLACE_LINKS = ['place_id', 'to_place_id', 'from_place_id', 'order_place_id', 'default_place_id'];
@@ -149,7 +164,7 @@ export class Book {
    * whose visit or whose stay an item was used for, and the app was never
    * asked; a page then says that the app keeps the number.
    */
-  private paper(line: string): { by_app: Value; source_table: Value; source_row: Value } {
+  paper(line: string): { by_app: Value; source_table: Value; source_row: Value } {
     const { table: source_table, row: source_row } = this.input.source;
     if (source_table.startsWith('inventory:')) return { by_app: null, source_table, source_row };
     const said = this.input.lines.find((one) => one.line === line)?.inputs;
@@ -261,11 +276,11 @@ export class Book {
     return [...this.readBy('levels', 'stock_point_id', point.row['id']).map((row) => this.levelOfRow(point, row)), ...added];
   }
 
-  private levelOfRow(point: Point, row: Row): Level {
+  levelOfRow(point: Point, row: Row): Level {
     const key = `l${String(row['id'])}`;
     const known = this.levels.get(key);
     if (known !== undefined) return known;
-    const level: Level = { key, ref: row['id'] as PostingScalar, row, point, unassigned: yes(row['unassigned']), batch: String(row['batch_id']) };
+    const level: Level = { key, ref: row['id'] as PostingScalar, row, point, unassigned: yes(row['unassigned']), batch: String(row['batch_id']), spot: spotKey(row) };
     this.levels.set(key, level);
     return level;
   }
@@ -286,22 +301,27 @@ export class Book {
   }
 
   /**
-   * The level of a batch in a stock point: the one read, or one this answer
-   * adds (once). A level added of a stopped batch is stopped too: `stopped`
-   * says so where the batch itself was read, else its other levels do.
+   * The level of a batch in a stock point, on a shelf or on none: the one
+   * read, or one this answer adds (once). A level added of a stopped batch is
+   * stopped too: `stopped` says so where the caller knows, else the batch's
+   * other levels do, those of the same place before any.
    */
-  level(line: string, point: Point, batch: Ref, unassigned: boolean, stopped?: boolean): Level {
+  level(line: string, point: Point, batch: Ref, unassigned: boolean, stopped?: boolean, spot: Spot | null = null): Level {
     const batchKey = typeof batch === 'object' ? batch['@row'] : String(batch);
+    const at = spot?.key ?? NO_SPOT;
     if (point.row !== null && typeof batch !== 'object') {
-      const row = this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => same(one['batch_id'], batch));
+      const row = this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => same(one['batch_id'], batch) && spotKey(one) === at);
       if (row !== undefined) return this.levelOfRow(point, row);
     }
-    const label = `l:${point.key}:${batchKey}`;
+    const label = `l:${point.key}:${batchKey}${spot === null ? '' : `:${at}`}`;
     const known = this.levels.get(label);
     if (known !== undefined) return known;
-    const stop = !unassigned && (stopped ?? this.readBy('levels', 'batch_id', typeof batch === 'object' ? null : batch).some((one) => yes(one['held_back'])));
-    this.insert(line, 'levels', { stock_point_id: point.ref as Value | { '@row': string }, batch_id: batch as Value | { '@row': string }, ...(stop ? { held_back: true } : {}) }, label);
-    const level: Level = { key: label, ref: { '@row': label }, row: null, point, unassigned, batch: batchKey, stopped: stop };
+    const beside = this.readBy('levels', 'batch_id', typeof batch === 'object' ? null : batch);
+    const here = beside.filter((one) => same(one['stock_point_id'], point.row?.['id']));
+    const stop = !unassigned && (stopped ?? (here.length > 0 ? here : beside).some((one) => yes(one['held_back'])));
+    const lies: Record<string, Value> = spot === null ? {} : { spot_id: spot.row['id'] ?? null, spot_key: Number(spot.row['id']) };
+    this.insert(line, 'levels', { stock_point_id: point.ref as Value | { '@row': string }, batch_id: batch as Value | { '@row': string }, ...lies, ...(stop ? { held_back: true } : {}) }, label);
+    const level: Level = { key: label, ref: { '@row': label }, row: null, point, unassigned, batch: batchKey, spot: at, stopped: stop, ...(spot === null ? {} : { shelf: spot.row }) };
     this.levels.set(label, level);
     this.added.set(point, [...(this.added.get(point) ?? []), level]);
     return level;
@@ -346,18 +366,36 @@ export class Book {
     return { ref, made: true, row: null, state: values.state ?? null };
   }
 
-  /** The level of a batch in a stock point as it was read, or nothing: for an action that may add none. */
-  levelRead(point: Point, batch: Ref): Level | null {
-    if (point.row === null || typeof batch === 'object') return null;
-    const row = this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => same(one['batch_id'], batch));
-    return row === undefined ? null : this.levelOfRow(point, row);
+  /** The levels of a batch in a stock point as they were read, one a shelf it lies on, or only that of one shelf (`NO_SPOT`: of none). */
+  batchLevels(point: Point, batch: Ref, spot?: string | null): Level[] {
+    if (point.row === null || typeof batch === 'object') return [];
+    return this.readBy('levels', 'stock_point_id', point.row['id'])
+      .filter((one) => same(one['batch_id'], batch) && (spot === undefined || spot === null || spotKey(one) === spot))
+      .map((row) => this.levelOfRow(point, row));
   }
 
-  /** The level of the batch nobody has named, in a stock point. */
-  unassignedLevel(line: string, point: Point): Level {
-    const read = point.row === null ? undefined : this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => yes(one['unassigned']));
+  /**
+   * The level of the batch nobody has named, in a stock point: of a shelf, or
+   * the one of no shelf. That last one alone may go below nothing.
+   */
+  unassignedLevel(line: string, point: Point, spot: Spot | null = null): Level {
+    const at = spot?.key ?? NO_SPOT;
+    const read = point.row === null ? undefined : this.readBy('levels', 'stock_point_id', point.row['id']).find((one) => yes(one['unassigned']) && spotKey(one) === at);
     if (read !== undefined) return this.levelOfRow(point, read);
-    return this.level(line, point, this.unassignedBatch(line, point.item), true);
+    return this.level(line, point, this.unassignedBatch(line, point.item), true, undefined, spot);
+  }
+
+  /**
+   * The shelf or pallet a line names (`input`), where it stands in the place
+   * the goods are in: `null` when the line names none, `'wrong'` when it is
+   * gone or in another place.
+   */
+  spot(line: PostingLine, input: string, place: string): Spot | null | 'wrong' {
+    const key = inputKey(line, input);
+    if (key === null) return null;
+    const row = this.readBy('spots', 'id', key)[0];
+    if (row === undefined) throw new Error('the shelf a line names was not read');
+    return String(row['state'] ?? 'in_use') === 'in_use' && same(row['place_id'], place) ? { key: String(row['id']), row } : 'wrong';
   }
 
   /**

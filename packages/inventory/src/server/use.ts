@@ -15,11 +15,11 @@
 
 import type { PostingLine, PostingScalar } from '@adminium/add-on-contracts';
 
-import { type Book, inputKey, inputText, type Level, type Point, type Row, same, textOf, yes } from './book.ts';
-import { pick } from './batches.ts';
+import { type Book, inputKey, inputText, isTheirs, type Level, type Point, type Row, same, type Spot, textOf, yes } from './book.ts';
+import { byShelf, pick } from './batches.ts';
 import { max, min, QTY, read, shown, text } from './decimal.ts';
 import { quantityOf, type Usage, usagesOf } from './expand.ts';
-import { pointOf } from './place.ts';
+import { placeOf, pointOf } from './place.ts';
 import { movePair } from './transfer.ts';
 
 /** The kinds of movement a line may ask for that take stock, and the two that put it back. */
@@ -71,6 +71,10 @@ export interface Ask {
   strict: boolean;
   /** The item itself is named, and with it every level its batch may have; a host row brings the empty ones of a move only. */
   byItem: boolean;
+  /** The shelf goods are taken from, or put back onto, when somebody says which. */
+  shelf: Spot | null;
+  /** The app says it knows that these are somebody else's goods. */
+  theirs: boolean;
   reason: unknown;
   note: unknown;
 }
@@ -101,14 +105,15 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
   const into = IN_KINDS[ask.kind];
   if (into !== undefined) {
     // A batch whose level may be there, empty and unread, is never made a second time: the stock is back, and a person says on which batch.
-    const unsure = ask.batch !== null && !ask.byItem && book.levelRead(point, ask.batch) === null;
+    const unsure = ask.batch !== null && !ask.byItem && book.batchLevels(point, ask.batch).length === 0;
     if (unsure) book.note(line.line, 'to-check', nameOf(item));
-    const level = ask.batch === null || unsure ? book.unassignedLevel(line.line, point) : book.level(line.line, point, ask.batch, false);
+    const level = ask.batch === null || unsure ? book.unassignedLevel(line.line, point, ask.shelf) : book.level(line.line, point, ask.batch, false, undefined, ask.shelf);
     book.move(line.line, level, into, usage.amount, { reason: ask.reason as never, note: ask.note as never });
     return;
   }
+  if (isTheirs(item) && !ask.theirs) book.note(line.line, 'not-ours', nameOf(item));
   const today = book.input.today;
-  const picked = pick(book, point, usage.amount, today, { batch: ask.batch, anyDate: ask.batch !== null });
+  const picked = pick(book, point, usage.amount, today, { batch: ask.batch, anyDate: ask.batch !== null, spot: ask.shelf?.key ?? null, own: own.from });
   if (ask.batch !== null && picked.namedExpired && ask.kind !== 'written_off') {
     // A batch past its date, named by hand: the add-on's own screens are told so; a host's work is done and only noted.
     if (ask.strict) {
@@ -117,9 +122,11 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
     }
     book.note(line.line, 'to-check', nameOf(item));
   }
-  const named = ask.batch === null ? null : book.levelRead(point, ask.batch);
+  // The batch a person named, wherever in the place it lies; on the one shelf they said, if they said one.
+  const levels = ask.batch === null ? [] : book.batchLevels(point, ask.batch, ask.shelf?.key);
+  const named = levels.length === 0 ? null : levels;
   // A stopped batch, named by hand: only a write-off (and a move) takes of it, and no customer ever does. Work done elsewhere is done, and a person is told.
-  const stopped = named !== null && book.stopped(named) && ask.kind !== 'written_off';
+  const stopped = named !== null && named.some((level) => book.stopped(level)) && ask.kind !== 'written_off';
   if (stopped) {
     if (ask.strict || book.input.origin === 'public') {
       book.refuse(line.line, 'blocked', nameOf(item) === undefined ? {} : { item: nameOf(item) as string });
@@ -129,7 +136,7 @@ export function take(book: Book, line: PostingLine, usage: Usage, ask: Ask, { pr
   }
   // What is set aside for somebody else. Inventory's own screens leave it be; work already done elsewhere goes through, and a person is told.
   const loose = book.beyondAside(point, own.beside);
-  const beyond = loose === null || named === null ? loose : min(loose, max(0n, book.left(named) + (own.from.get(named.key) ?? 0n)));
+  const beyond = loose === null || named === null ? loose : min(loose, named.reduce((sum, level) => sum + max(0n, book.left(level) + (own.from.get(level.key) ?? 0n)), 0n));
   if (beyond !== null && usage.amount > beyond && ask.kind !== 'written_off' && !stopped) {
     if (ask.strict) {
       const name = nameOf(item);
@@ -194,28 +201,62 @@ export function reverseMoves(book: Book): void {
   }
 }
 
-/** What a round's movements did to the levels read, undone in this call's tallies too: whoever is served after sees it. */
-export function movedBack(book: Book, point: Point): bigint {
-  let change = 0n;
-  const levels = new Map<string, Level>(book.levelsOf(point).map((level) => [String(level.row?.['id']), level]));
+/**
+ * Goods a round brought in, taken back out. They need not lie where they came
+ * in: put away since, they are taken from the shelves the batch lies on now,
+ * in the same place. What is not there any more is taken from where it came
+ * in all the same, and refused there: a named batch never goes below nothing.
+ * Says what of it anybody could have had, a stock point at a time.
+ */
+export function takeBackIn(book: Book, points: readonly Point[]): Map<string, bigint> {
+  const at = book.first();
+  const change = new Map<string, bigint>();
+  const levels = new Map(points.flatMap((point) => book.levelsOf(point).map((level) => [String(level.row?.['id']), level] as const)));
   for (const row of book.written('movements')) {
-    const level = levels.get(String(row['level_id']));
-    if (level === undefined) continue;
     const qty = read(row['qty'], QTY) ?? 0n;
-    book.take(level, qty);
-    if (!book.stopped(level)) change -= qty;
+    const home = levels.get(String(row['level_id']));
+    const back = (levelId: unknown, amount: bigint): void =>
+      book.insert(at, 'movements', { level_id: levelId as never, kind: row['kind'] ?? null, qty: text(-amount, QTY), unit_cost: row['unit_cost'] ?? null, reason_id: null, note: null, reverses_id: row['id'] ?? null, pair_id: null, ...book.paperBack(at, row) });
+    if (home === undefined) {
+      back(row['level_id'] ?? null, qty);
+      continue;
+    }
+    const others = book.levelsOf(home.point).filter((level) => level !== home && level.batch === home.batch).sort((a, b) => byShelf(b, a));
+    let rest = qty;
+    const parts: { level: Level; amount: bigint }[] = [];
+    for (const level of [home, ...others]) {
+      const part = min(rest, max(0n, book.left(level, true)));
+      if (part <= 0n) continue;
+      parts.push({ level, amount: part });
+      rest -= part;
+    }
+    if (rest !== 0n) {
+      const first = parts.find((part) => part.level === home);
+      if (first === undefined) parts.unshift({ level: home, amount: rest });
+      else first.amount += rest;
+    }
+    for (const { level, amount } of parts) {
+      back(level.ref, amount);
+      book.take(level, amount);
+      if (!book.stopped(level)) change.set(level.point.key, (change.get(level.point.key) ?? 0n) - amount);
+    }
   }
   return change;
 }
 
 /** The opposite of everything the round wrote: each movement given back, each hold let go, what was on order as it was. */
-export function reverse(book: Book, holds = true): void {
+export function reverse(book: Book): void {
   const at = book.first();
   reverseMoves(book);
-  if (holds) for (const row of book.written('reservations')) {
+  for (const row of book.written('reservations')) {
     if (row['state'] === 'held') book.update(at, 'reservations', row['id'] as never, { state: 'released' });
   }
-  // What a round took off (or put on) what is on order is put back: the units are expected again.
+  reorderAgain(book);
+}
+
+/** What a round took off (or put on) what is on order is put back: the units are expected again. */
+export function reorderAgain(book: Book): void {
+  const at = book.first();
   for (const row of book.written('on_order_moves')) {
     const qty = read(row['qty'], QTY) ?? 0n;
     if (qty !== 0n) book.orderAgain(at, row['stock_point_id'] ?? null, -qty);
@@ -229,6 +270,22 @@ function usagesFor(book: Book, line: PostingLine, byItem: boolean): Usage[] | nu
     return usages.length === 0 ? null : usages;
   }
   return [{ item: book.item(line.inputs['item']), amount: quantityOf(line), action: 'use', place: null, to: null }];
+}
+
+/**
+ * The shelf a line of work names, where it is known. One that is gone, or in
+ * another place, does not undo the work: the goods are taken as they lie, and
+ * a person is told. Inventory's own screens (`strict`) are refused.
+ */
+export function shelfFor(book: Book, line: PostingLine, input: string): Spot | null {
+  if (inputKey(line, input) === null) return null;
+  const item = book.item(line.inputs['item']);
+  const place = placeOf(book, line, item, null);
+  const shelf = place === null ? 'wrong' : book.spot(line, input, String(place));
+  if (shelf !== 'wrong') return shelf;
+  if (yes(line.inputs['strict'])) book.refuse(line.line, 'not-allowed', nameOf(item) === undefined ? {} : { item: nameOf(item) as string });
+  else book.note(line.line, 'to-check', nameOf(item));
+  return null;
 }
 
 /** `use`, `hold` and `use-item`, in the phase asked for. */
@@ -250,6 +307,8 @@ export function use(book: Book, byItem: boolean): void {
       batch: inputKey(line, 'batch'),
       strict: yes(line.inputs['strict']),
       byItem,
+      shelf: byItem ? shelfFor(book, line, 'spot') : null,
+      theirs: yes(line.inputs['theirs']),
       reason: line.inputs['reason'] ?? null,
       note: line.inputs['note'] ?? null,
     };
