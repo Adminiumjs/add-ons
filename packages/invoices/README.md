@@ -47,12 +47,29 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
   under the figures. The printed invoice shows each rate on the net it is
   charged on, and the credit notes issued against it; a credit note prints the
   invoice it corrects. `@2` does not change;
+- `invoices/invoice@4` — `@3`, with what an e-invoice asks for (Adminium 0.4.33).
+  Whom an invoice is for stands on the invoice itself, in parts:
+  `buyer_street`, `buyer_postcode`, `buyer_city`, `buyer_country` (a code of two
+  letters) and `buyer_private`, with the VAT ID in `buyer_tax_id`. Write them in
+  the save that sends the invoice; they are locked with it. The name is the
+  app's to map. `buyer_reference` (a Leitweg-ID, for an authority in Germany),
+  `order_number`, `service_from` and `service_to` are the invoice's; a line has
+  its own `unit` and `service_on`, and a price of up to four places. The tax is
+  worked out once for each rate, from all its lines together: Adminium writes
+  `rate` into `tax_by` on a new invoice, and one from before keeps the tax its
+  lines come to. A credit note may name the one rate it takes back in
+  `tax_rate`; without one it takes its amount back as the invoice is divided.
+  Either way it prints a line for each rate with the tax in it, the same the
+  books are told, and can be an e-invoice with an original of its own. Give the
+  credit notes the customer's name too: a credit note that names nobody is not
+  drawn. An app moves from `@3` to `@4` in its own update: every new column may
+  stay empty, and nothing already issued changes. `@3` does not change;
 - `invoices/quote@1` — a document (sent, accepted, declined, withdrawn) and its
   lines.
 
 Each invoice shape also says what the books need to know (`books`, Adminium
 0.4.22): which invoices are issued and which are void, their net, tax and rate
-(per line in `@3`), what was paid, how and when, what was given back of it, and
+(per line from `@3` on), what was paid, how and when, what was given back of it, and
 the credit notes. With an accounting add-on, invoices of an app built on a shape
 can then go to the books, once somebody switches that on. Nothing goes by itself.
 
@@ -247,6 +264,10 @@ inside.
   reason is said in the reader's language. Nothing is guessed: not a postcode
   out of an address line, not a unit, not why no tax is charged.
 - The app has to be ready for it: it says so by mapping the customer's country.
+- An app built on `invoices/invoice@4` has all of it: it writes the buyer's
+  details as it sends an invoice, and nothing else has to be mapped but the name.
+  A credit note on a part of an invoice then has an original too, with a number
+  of its own and the invoice it corrects.
 - `scripts/check-einvoices.sh` holds the samples against the official checkers.
 
 ## Reading an e-invoice you were sent
