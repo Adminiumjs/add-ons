@@ -1943,6 +1943,7 @@
           ],
           "readable": [
             "id",
+            "person_id",
             "short_name",
             "active",
             "clock_state",
