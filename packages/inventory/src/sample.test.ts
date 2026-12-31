@@ -78,6 +78,7 @@ describe('the sample file', () => {
     expect(bundle.tables.map((table) => [table.ref, table.rows.length])).toEqual([
       ['categories', 8],
       ['places', 6],
+      ['spots', 6],
       ['settings', 1],
       ['suppliers', 3],
       ['items', 40],

@@ -18,6 +18,9 @@ export const PLACES: readonly (readonly [name: string, forSale: boolean])[] = [
   ['Damaged', false],
 ];
 
+/** The place that is kept by shelves, and the shelves in the order they are walked. What is there is not put away yet. */
+export const SHELVES = { place: 'Back room', area: 'Packing', codes: ['A-01', 'A-02', 'A-03', 'A-04', 'B-01', 'B-02'] } as const;
+
 export const SUPPLIERS: readonly { name: string; email: string; leadDays: number; initials: string }[] = [
   { name: 'Northgate Wholesale', email: 'orders@northgate.example', leadDays: 3, initials: 'NW' },
   { name: 'Medisupply Direct', email: 'desk@medisupply.example', leadDays: 2, initials: 'MS' },

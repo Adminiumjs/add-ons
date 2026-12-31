@@ -14,11 +14,19 @@
     ] },
     { "ref": "places", "rows": [
       {"@label":"place:shop-floor","name":"Shop floor","for_sale":true,"position":0},
-      {"@label":"place:back-room","name":"Back room","for_sale":true,"position":1},
+      {"@label":"place:back-room","name":"Back room","for_sale":true,"shelves":true,"position":1},
       {"@label":"place:treatment-room","name":"Treatment room","for_sale":true,"position":2},
       {"@label":"place:linen-store","name":"Linen store","for_sale":true,"position":3},
       {"@label":"place:at-the-laundry","name":"At the laundry","for_sale":false,"position":4},
       {"@label":"place:damaged","name":"Damaged","for_sale":false,"position":5}
+    ] },
+    { "ref": "spots", "rows": [
+      {"@label":"spot:A-01","place_id":{"@ref":"place:back-room"},"code":"A-01","area":"Packing","walk":1},
+      {"@label":"spot:A-02","place_id":{"@ref":"place:back-room"},"code":"A-02","area":"Packing","walk":2},
+      {"@label":"spot:A-03","place_id":{"@ref":"place:back-room"},"code":"A-03","area":"Packing","walk":3},
+      {"@label":"spot:A-04","place_id":{"@ref":"place:back-room"},"code":"A-04","area":"Packing","walk":4},
+      {"@label":"spot:B-01","place_id":{"@ref":"place:back-room"},"code":"B-01","area":"Packing","walk":5},
+      {"@label":"spot:B-02","place_id":{"@ref":"place:back-room"},"code":"B-02","area":"Packing","walk":6}
     ] },
     { "ref": "settings", "onlyIfEmpty": true, "rows": [
       {"business_name":"Alder Street Clinic","deliver_to":"214 Alder Street, Portland, OR 97204","default_place_id":{"@ref":"place:shop-floor"},"default_unit_id":{"@ref":"unit:each"}}

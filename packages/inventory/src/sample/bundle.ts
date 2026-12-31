@@ -27,6 +27,7 @@ import {
   PO_1002,
   PUT_BACK,
   SETTINGS,
+  SHELVES,
   SUPPLIERS,
   WRITE_OFFS,
   barcode,
@@ -79,7 +80,8 @@ export function buildSample(): Bundle {
 
   // ── the catalogue ──────────────────────────────────────────────────────────
   const categories = CATEGORIES.map((name, position) => ({ '@label': `category:${slug(name)}`, name, position }));
-  const places = PLACES.map(([name, forSale], position) => ({ '@label': `place:${slug(name)}`, name, for_sale: forSale, position }));
+  const places = PLACES.map(([name, forSale], position) => ({ '@label': `place:${slug(name)}`, name, for_sale: forSale, ...(name === SHELVES.place ? { shelves: true } : {}), position }));
+  const spots = SHELVES.codes.map((code, n) => ({ '@label': `spot:${code}`, place_id: place(SHELVES.place), code, area: SHELVES.area, walk: n + 1 }));
   const settings = [{ business_name: SETTINGS.businessName, deliver_to: SETTINGS.deliverTo, default_place_id: place(SETTINGS.defaultPlace), default_unit_id: ref('unit:each') }];
   const suppliers = SUPPLIERS.map((s) => ({ '@label': `supplier:${slug(s.name)}`, name: s.name, email: s.email, lead_days: s.leadDays }));
   const items = ITEMS.map((it, n) => ({
@@ -360,6 +362,7 @@ export function buildSample(): Bundle {
     tables: [
       { ref: 'categories', rows: categories },
       { ref: 'places', rows: places },
+      { ref: 'spots', rows: spots },
       { ref: 'settings', onlyIfEmpty: true, rows: settings },
       { ref: 'suppliers', rows: suppliers },
       { ref: 'items', rows: items },
