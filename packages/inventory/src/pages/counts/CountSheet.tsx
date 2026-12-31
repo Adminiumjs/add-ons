@@ -622,6 +622,7 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
         label={t('counts.bar', 'This count')}
         totals={seesValue ? t('counts.totalsMoney', '{count, plural, one {# difference} other {# differences}} · {value}', { count: differences, value: cash(sheet['value']) }) : t('counts.totals', '{count, plural, one {# difference} other {# differences}}', { count: differences })}
         problem={problem}
+        note={status === 'open' && !mayPost && mayMark ? t('counts.askManager', 'Ask a stock manager to post this count') : null}
         progress={run === null ? null : <ProgressBar value={run.done} max={Math.max(run.all, 1)} label={t('shared.progress', '{done} of {all} lines', { done: run.done, all: run.all })} />}
       >
         {status === 'open' && mayCancel ? (
@@ -639,7 +640,6 @@ export function CountSheet({ t, countId }: { t: AddOnTranslate; countId: string 
             {status === 'posting' ? t('shared.continuePosting', 'Continue posting') : t('counts.post', 'Post count')}
           </Button>
         ) : null}
-        {status === 'open' && !mayPost && mayMark ? <span className="text-body-sm text-fg-muted">{t('counts.askManager', 'Ask a stock manager to post this count')}</span> : null}
         {(status === 'posted' || status === 'reversing') && mayReverse ? (
           <Button variant="destructive" loading={busy} disabled={busy} onClick={() => (status === 'reversing' ? void reverse() : setDialog('reverse'))}>
             {status === 'reversing' ? t('counts.reverseContinue', 'Continue reversing') : t('counts.reverse', 'Reverse count…')}

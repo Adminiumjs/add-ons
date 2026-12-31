@@ -20024,7 +20024,8 @@
           "items": {
             "noNew": true
           }
-        }
+        },
+        "filters": []
       }
     },
     {

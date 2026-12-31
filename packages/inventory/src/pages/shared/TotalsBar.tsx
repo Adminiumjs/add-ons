@@ -14,13 +14,16 @@ export interface TotalsBarProps {
   children?: ReactNode;
   /** A refusal, or what must be put right first. */
   problem?: ReactNode;
+  /** Who does the next step, where the reader may not: a line of its own, for it wraps on a phone. */
+  note?: string | null;
   /** A run under way: its progress, in place of a refusal. */
   progress?: ReactNode;
 }
 
-export function TotalsBar({ label, totals, children, problem, progress }: TotalsBarProps): ReactNode {
+export function TotalsBar({ label, totals, children, problem, note, progress }: TotalsBarProps): ReactNode {
   return (
     <StickyBar aria-label={label} start={totals} end={children}>
+      {note === undefined || note === null ? null : <span className="text-body-sm text-fg-muted">{note}</span>}
       {progress ?? null}
       {problem === undefined || problem === null || problem === '' ? null : <Alert tone="danger" role="alert" title={problem} />}
     </StickyBar>
