@@ -91,7 +91,7 @@ const OWN_HELP = inEight([
   'For an app that works out itself what a credit note takes back: net, tax and rate of up to three parts. They are printed as they are and must come to the amount of the note. A net without a rate is without tax. All empty: divided as the invoice is.',
   'Für eine App, die selbst ausrechnet, was eine Korrektur zurücknimmt: Netto, Steuer und Satz von bis zu drei Teilen. Sie stehen so auf dem Beleg und müssen zusammen den Betrag der Korrektur ergeben. Ein Netto ohne Satz ist steuerfrei. Alles leer: aufgeteilt wie die Rechnung.',
   'Pour une app qui calcule elle-même ce qu’un avoir rend : net, taxe et taux de trois parts au plus. Elles sont imprimées telles quelles et doivent donner le montant de l’avoir. Un net sans taux est sans taxe. Tout vide : réparti comme la facture.',
-  'Pro aplikaci, která sama počítá, co dobropis vrací: základ, daň a sazba až tří částí. Tisknou se tak, jak jsou, a musí dát částku dobropisu. Základ bez sazby je bez daně. Vše prázdné: rozděleno jako faktura.',
+  'Když aplikace sama počítá, co dobropis vrací: základ, daň a sazba až tří částí. Tisknou se tak, jak jsou, a musí dát částku dobropisu. Základ bez sazby je bez daně. Vše prázdné: rozděleno jako faktura.',
   'Til en app, der selv regner ud, hvad en kreditnota giver tilbage: netto, afgift og sats for op til tre dele. De trykkes, som de er, og skal give kreditnotaens beløb. Et netto uden sats er uden afgift. Alt tomt: fordelt som fakturaen.',
   '适用于自行计算贷记单退回金额的应用：最多三部分的净额、税额和税率。按原样打印，合计必须等于贷记单金额。没有税率的净额不计税。全部留空：按发票比例分配。',
   '適用於自行計算貸記單退回金額的應用程式：最多三部分的淨額、稅額和稅率。按原樣列印，合計必須等於貸記單金額。沒有稅率的淨額不計稅。全部留空：按發票比例分配。',
