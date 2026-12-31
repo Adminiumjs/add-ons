@@ -47,8 +47,9 @@ A line sells a card in one of two ways.
 **At a till** (`card-sale@1`). A cashier makes the card first and the line
 names it (`gift_card_id`). When the order is paid, `issue` loads the card and
 makes it active, and its mail goes out; when the order is cancelled, the
-sale's reverse takes back what is still on the card and tells staff to check
-when some of it was spent.
+sale's reverse takes back what is still on the card, or what was written off
+when the card was closed since, and tells staff to check when some of it was
+spent.
 
 **Online** (`card-sale-online@1`). Nobody can make a card for a shopper, and a
 host is never handed the key of a row Offers makes, so the sale makes it. The
@@ -130,6 +131,11 @@ sum that goes back:
 - Once the whole sale is cancelled, what was on the card is owed to the buyer:
   its refunds pass and write nothing, and one that fails gives the card nothing
   back.
+- An app whose cancelled sale can stand after all gives the whole recall a
+  `reverse`. The card gets back what still stands written off by it: what was
+  undone or refunded in between came out of that. Let a sale stand again only
+  while its money has not gone back: a refund made after the cancel writes
+  nothing on the card, so nothing there would hold it against the buyer.
 - An app's own row undone after the card was closed goes the same way: a till's
   ticket or a top-up (`issue`, reversed), or money given back to a card that is
   taken again (`refund`, reversed). What was written off comes back for that much

@@ -14117,7 +14117,7 @@
                 "by": [
                   {
                     "column": "card_id",
-                    "from": "card.id"
+                    "from": "spend.card_id"
                   }
                 ],
                 "where": [
@@ -14128,6 +14128,16 @@
                       "expire",
                       "write_off"
                     ]
+                  }
+                ]
+              },
+              {
+                "as": "reopened",
+                "table": "card_ledger",
+                "by": [
+                  {
+                    "column": "against_id",
+                    "from": "closings.id"
                   }
                 ]
               }
@@ -14219,6 +14229,16 @@
                       "expire",
                       "write_off"
                     ]
+                  }
+                ]
+              },
+              {
+                "as": "reopened",
+                "table": "card_ledger",
+                "by": [
+                  {
+                    "column": "against_id",
+                    "from": "closings.id"
                   }
                 ]
               }

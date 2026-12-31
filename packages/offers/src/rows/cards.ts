@@ -457,7 +457,7 @@ function cameBack(input: PostingInput, answer: Answer, undone: ReadonlySet<strin
     if (row.op !== 'insert' || row.table !== 'card_ledger' || !String(row.values['taken']).startsWith('-')) continue;
     // Written off again in the next row: nothing came to the card.
     const after = all[n + 1];
-    if (after?.op === 'insert' && after.values['kind'] === WRITE_OFF && same(after.values['card_id'], row.values['card_id'])) {
+    if (after?.op === 'insert' && after.values['kind'] === WRITE_OFF && !String(after.values['taken']).startsWith('-') && same(after.values['card_id'], row.values['card_id'])) {
       row.values['note'] = STAYS_CLOSED;
       after.values['note'] = STAYS_CLOSED;
       continue;
@@ -549,7 +549,7 @@ type WrittenOff = Map<string, { id: Scalar; left: bigint }[]>;
 function writtenOffOn(input: PostingInput, card: unknown, scale: number, known: WrittenOff, from: 'history' | 'closings' = 'history'): { id: Scalar; left: bigint }[] {
   const found = known.get(String(card));
   if (found !== undefined) return found;
-  const rows = read(input, from).filter((row) => same(row['card_id'], card));
+  const rows = (from === 'history' ? read(input, 'history') : [...new Map([...read(input, 'closings'), ...read(input, 'reopened')].map((row) => [String(row['id']), row])).values()]).filter((row) => same(row['card_id'], card));
   const all = rows.filter((row) => closes(row) && endedHere(row)).map((row) => ({ id: row['id'] ?? null, left: atLeastNone(sumOf(rows.filter((one) => same(one['id'], row['id']) || same(one['against_id'], row['id'])), scale)) }));
   known.set(String(card), all);
   return all;
@@ -666,13 +666,23 @@ function recallPart(input: PostingInput, answer: Answer, line: PostingLine, bala
  * once. What that makes of a card closed since is `cameBack`'s to say; a card
  * whose whole sale this very row had cancelled is one again; and once its
  * whole sale is cancelled by another, nothing comes back to it.
+ *
+ * A whole sale's cancel taken back gives the card what still stands written
+ * off by it, and no more: a part refunded or undone in between came out of
+ * it. And what a refund that failed in between left with the sale
+ * (`goesWithSale`) is the card's again too.
  */
 export function unrecall(input: PostingInput, answer: Answer): void {
   // The last row first: what a refund took off a closed card comes back before the write-off is made whole again.
   const mine = [...written(input, 'card_ledger')].sort((a, b) => Number(b['id']) - Number(a['id']) || 0);
   const cards = read(input, 'card');
   const balances = new Balances(cards, scaleFor(input, [], cards, mine.flatMap((row) => [row['value'], row['taken']])));
-  const before = read(input, 'history').filter((row) => !mine.some((one) => same(one['id'], row['id'])));
+  const history = read(input, 'history');
+  const before = history.filter((row) => !mine.some((one) => same(one['id'], row['id'])));
+  /** A closing that was taken back since: nothing is written off by it any more. */
+  const reopened = (closing: Scalar): boolean => before.some((row) => same(row['against_id'], closing) && textOf(row['kind']) !== WRITE_OFF);
+  /** What stands in the card's history as having gone with the sale after this row ended it. */
+  const wentWith = (over: Row): Row[] => before.filter((row) => textOf(row['kind']) === WRITE_OFF && textOf(row['against_id']) === null && !endedHere(row) && same(row['card_id'], over['card_id']) && Number(row['id']) > Number(over['id']) && !before.some((one) => same(one['against_id'], row['id'])));
   const over = new Set(cards.filter((card) => saleOver(before.filter((row) => same(row['card_id'], card['id'])), balances.scale)).map((card) => String(card['id'])));
   const first = new Set(read(input, 'sold').filter((row) => textOf(row['kind']) === 'issue').map((row) => String(row['id'])));
   const undo: Row[] = [];
@@ -680,7 +690,9 @@ export function unrecall(input: PostingInput, answer: Answer): void {
   for (const row of mine) {
     const taken = toUnits(row['taken'], balances.scale) ?? 0n;
     // The write-off a refund set right goes the way of that refund's own row, the one before it here.
-    if (textOf(row['kind']) === WRITE_OFF && kept) continue;
+    if (textOf(row['kind']) === WRITE_OFF && (kept || reopened(row['against_id'] ?? null))) continue;
+    // The row that ended the sale: what went with it since comes back with it.
+    if (closes(row) && !endedHere(row)) undo.push(...wentWith(row).filter((one) => !undo.includes(one)));
     kept = textOf(row['kind']) === 'recall' && taken > 0n && first.has(String(row['against_id'])) && over.has(String(row['card_id']));
     if (kept) goesWithSale(input, answer, row, balances, taken);
     else if (textOf(row['kind']) === 'recall' && taken === 0n) {
@@ -688,7 +700,7 @@ export function unrecall(input: PostingInput, answer: Answer): void {
       answer.insert('card_ledger', lineBy(input, row).line, { card_id: card_id ?? null, kind: 'refund', taken: balances.text(0n), value: balances.text(0n), balance_after: balances.text(balances.of(card_id)), against_id: id ?? null, ...booked(input, lineBy(input, row), null) });
     } else undo.push(row);
   }
-  reverseCardRows(input, answer, 'refund', undo);
+  reverseCardRows(input, answer, 'refund', undo, undefined, history);
   cameBack(input, answer, new Set(undo.filter((row) => textOf(row['kind']) === 'void').map((row) => String(row['card_id']))));
 }
 

@@ -100,7 +100,7 @@ const till = () => {
 
 interface Proof {
   equal: boolean;
-  apps: { app: string; equal: boolean; differ: { connectionId: string; tableName: string; rowKey: string; why: string; seen: string }[]; cards: { left: number; differs: number; say: string; apps: { app: string; cards: number; booked: number; differs: number }[] } | null }[];
+  apps: { app: string; equal: boolean; waiting: { why: string }[]; differ: { connectionId: string; tableName: string; rowKey: string; why: string; seen: string }[]; cards: { left: number; differs: number; say: string; apps: { app: string; cards: number; booked: number; differs: number }[] } | null }[];
 }
 const DAYS = ['2027-06-01', '2027-06-02', '2027-06-03'] as const;
 const SPAN = { from: DAYS[0], to: '2027-06-30' };
@@ -231,7 +231,9 @@ describe.skipIf(REPO === '').each(WORLDS)('gift cards and the books on $engine, 
     expect(await Promise.all(['whole', 'part', 'back', 'kept', 'topped', 'own'].map((name) => holds(made[name]!['id'])))).toEqual([0, 0, 0, 50, 0, 40]);
     // The payment that got its twelve back is put right with the day after.
     await nightAfter(DAYS[2], async () => (await ofOffers()).cards?.differs === 0);
-    await nightAfter('2027-06-04', agrees);
+    // What is changed after its day was sent goes with the next one, or with the one after where that was sent before it was seen.
+    await nightAfter('2027-06-04', async () => (await agrees()) || (await proof()).apps.every((one) => one.differ.length === 0 && one.waiting.every((row) => row.why === 'next-day')));
+    await nightAfter('2027-06-05', agrees);
     const now = await ofOffers();
     expect(now).toMatchObject({ equal: true, differ: [], cards: { left: 9000, differs: 0, say: 'The gift cards agree: the books owe as much on them as is left.' } });
     // Each has booked what it did, and nothing of the other's.

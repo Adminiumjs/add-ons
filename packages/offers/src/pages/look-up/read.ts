@@ -75,8 +75,10 @@ const some = (amount: string | null): boolean => amount !== null && /[1-9]/.test
  */
 function history(rows: readonly DataRow[]): readonly DataRow[] {
   const cents = (value: unknown): number => Math.round(Number(value) * 10_000);
-  const pairs = (a: DataRow | undefined, b: DataRow | undefined): boolean => a !== undefined && b !== undefined && a['kind'] === 'write_off' && b['kind'] !== 'write_off' && a['at'] === b['at'] && a['note'] === b['note'] && cents(a['amount']) !== 0 && cents(a['amount']) === -cents(b['amount']);
+  const pairs = (a: DataRow | undefined, b: DataRow | undefined): boolean => a !== undefined && b !== undefined && a['kind'] === 'write_off' && b['kind'] !== 'write_off' && a['at'] === b['at'] && a['note'] === b['note'] && cents(a['amount']) === -cents(b['amount']);
   const out: DataRow[] = [];
+  // A row of nothing is there for the answers after it: no money moved, and nobody has to read of it.
+  rows = rows.filter((row) => row['amount'] === null || row['amount'] === undefined || cents(row['amount']) !== 0);
   for (let n = 0; n < rows.length; n += 1) {
     const [one, next] = [rows[n] as DataRow, rows[n + 1]];
     const [off, other] = pairs(one, next) ? [one, next as DataRow] : pairs(next, one) ? [next as DataRow, one] : [null, one];

@@ -384,11 +384,16 @@ describe('what the shared suite does not compare', () => {
     expect(rest.notes).toBeUndefined();
     // That refund itself undone since: the whole nineteen again.
     expect(inserted(undo([refunded, { id: 72, card_id: 1, kind: 'adjust', taken: '9.80', value: '9.80', against_id: 70 }], '0.00'), 'card_ledger')).toEqual([expect.objectContaining({ taken: '-19.00', balance_after: '19.00' })]);
-    // All of it gone back already: nothing is written, and a row against another payment counts for nothing.
-    expect(undo([{ ...refunded, taken: '-19.00', value: '19.00' }], '19.00').rows).toEqual([]);
+    // All of it gone back already: a row of nothing says that the payment is undone, and a row against another payment counts for nothing.
+    const nothing = [expect.objectContaining({ kind: 'refund', taken: '0.00', value: '0.00', balance_after: '19.00', against_id: 70, source_table: PAYMENTS, source_row: 'p10', books_way: 'app' })];
+    const over = undo([{ ...refunded, taken: '-19.00', value: '19.00' }], '19.00');
+    expect(inserted(over, 'card_ledger')).toEqual(nothing);
+    expect([over.rows.length, over.notes]).toEqual([1, undefined]);
+    // Asked once more it has been said.
+    expect(undo([{ ...refunded, taken: '-19.00', value: '19.00' }, { ...inserted(over, 'card_ledger')[0], id: 73 } as never], '19.00').rows).toEqual([]);
     expect(inserted(undo([{ ...refunded, against_id: 99 }], '0.00'), 'card_ledger')).toEqual([expect.objectContaining({ taken: '-19.00' })]);
     // More said to have gone back than was taken: nothing, never a row the other way.
-    expect(undo([{ ...refunded, taken: '-25.00', value: '25.00' }], '25.00').rows).toEqual([]);
+    expect(inserted(undo([{ ...refunded, taken: '-25.00', value: '25.00' }], '25.00'), 'card_ledger')).toEqual([expect.objectContaining({ taken: '0.00', balance_after: '25.00' })]);
   });
 
   it('a refund undone can be made again: the row that undoes it is written against the payment', () => {

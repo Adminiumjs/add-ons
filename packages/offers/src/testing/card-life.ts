@@ -4,7 +4,7 @@
  * Sold, topped up, spent, payments called off, its sales refunded in parts,
  * refunds that fail and refunds that go through after all, money given back to
  * it and taken again, the top-up undone at the till, the sale or the card
- * cancelled, the card run out: any of it, in any order. After every step
+ * cancelled, that cancel of the sale taken back, the card run out: any of it, in any order. After every step
  * the one rule is asked: money refunded, money spent and what stands on the
  * card are together never more than what was put on it. And the books, which
  * hear of a sale, a payment and a refund from the app and of the rest from
@@ -50,6 +50,8 @@ export interface CardWorld<P, R> {
   /** A refund that had failed goes through after all: false when the card no longer has it. */
   succeed(refund: R): Promise<boolean>;
   cancelSale(): Promise<boolean>;
+  /** That cancel taken back: never refused. */
+  uncancelSale(): Promise<void>;
   cancelCard(): Promise<void>;
   expire(): Promise<void>;
   look(): Promise<CardNow>;
@@ -87,13 +89,14 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
   let mailedAtClosing: string | null = null;
   /** `short`: what of it was to be taken again and was not there. Called off, it gives back that much less. */
   const payments: { ref: P; amount: number; short: number }[] = [];
-  /** What went back to the card from a payment that stands, and may still be taken again. */
-  const returned: { ref: P; of: P; amount: number }[] = [];
+  /** What went back to the card from a payment, and may still be taken again: nothing, once the payment itself was called off. */
+  const returned: { ref: P; of: P; amount: number; over?: true }[] = [];
   /** What an app's row took back that the card did not hold: spent, so nobody but a person can put it right. Staff were told. */
   let short = 0;
   let undone = false;
-  const standing: { ref: R; sale: 'first' | 'second'; amount: number }[] = [];
-  const failed: { ref: R; sale: 'first' | 'second'; amount: number }[] = [];
+  /** `late`: money of a sale that was cancelled by then. */
+  const standing: { ref: R; sale: 'first' | 'second'; amount: number; late: boolean }[] = [];
+  const failed: typeof standing = [];
   let now = await world.look();
   const wrong = (what: string): never => {
     throw new Error(`${what}\n   ${told.join('\n   ')}\n   now ${now.status} ${money(now.balance)}`);
@@ -110,7 +113,7 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
   };
   const cents = (most: number): number => Math.min(most, 1 + roll(5) * 1000 + roll(3) * 333 + (roll(4) === 0 ? most : 0));
   for (let step = 0; step < steps; step += 1) {
-    const what = roll(19);
+    const what = roll(20);
     const active = now.status === 'active';
     if (what <= 2) {
       if (!active) continue;
@@ -126,7 +129,7 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
       const [one] = payments.splice(roll(payments.length || 1), 1);
       if (one === undefined) continue;
       await world.callOff(one.ref);
-      for (let n = returned.length - 1; n >= 0; n -= 1) if (returned[n]!.of === one.ref) returned.splice(n, 1);
+      for (let n = returned.length - 1; n >= 0; n -= 1) if (returned[n]!.of === one.ref) returned[n]!.over = true;
       short -= one.short;
       told.push(`the payment of ${money(one.amount)} called off`);
     } else if (what <= 8) {
@@ -148,7 +151,7 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
       }
       sale.back += amount;
       booksBack(ref, name, amount);
-      standing.push({ ref, sale: name, amount });
+      standing.push({ ref, sale: name, amount, late: name === 'first' && saleCancelled });
       told.push(`${money(amount)} of the ${name} sale refunded`);
     } else if (what <= 11) {
       const [one] = standing.splice(roll(standing.length || 1), 1);
@@ -170,6 +173,7 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
         failed.splice(at, 1);
         sales[one.sale].back += one.amount;
         booksBack(one.ref, one.sale, one.amount);
+        one.late = one.sale === 'first' && saleCancelled;
         standing.push(one);
       }
     } else if (what === 13) {
@@ -195,6 +199,12 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
       if (one === undefined) continue;
       const before = await world.look();
       await world.takeAgain(one.ref);
+      if (one.over === true) {
+        const after = await world.look();
+        if (after.balance !== before.balance || after.apps !== before.apps) wrong('its payment was called off, and what went back of it is taken again');
+        told.push('money given back of a payment called off did not go through');
+        continue;
+      }
       const paid = payments.find((other) => other.ref === one.of)!;
       const lost = missing(before, await world.look(), one.amount);
       paid.amount += one.amount;
@@ -212,6 +222,14 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
       owed.second = 0;
       short += lost;
       told.push(`the top-up undone${lost > 0 ? `, ${money(lost)} of it was not there` : ''}`);
+    } else if (what === 19) {
+      // A cancelled sale whose money went back since stays cancelled: what a refund took of it then is no longer written down.
+      if (!saleCancelled || standing.some((one) => one.late)) continue;
+      await world.uncancelSale();
+      saleCancelled = false;
+      // The sale stands again, less what was refunded of it.
+      owed.first = sales.first.paid - sales.first.back;
+      told.push('that cancel taken back');
     } else if (what === 14) {
       if (saleCancelled || roll(2) === 0) continue;
       const went = await world.cancelSale();
@@ -239,6 +257,7 @@ export async function liveOn<P, R>(world: CardWorld<P, R>, roll: (sides: number)
     const books = owed.first + owed.second - spent + now.told;
     if (books !== now.balance - short) wrong(`the books owe ${money(books)} on it`);
     if (closed !== null && (now.status !== closed || now.notify !== mailedAtClosing)) wrong('a closed card is a card again, or its holder was mailed');
+    if (now.status === 'active' && now.ended !== 0) wrong(`${money(now.ended)} stands written off, and the card is in use`);
     // Cancelled for being empty: never with money on it.
     if (closed === null && !saleCancelled && now.status === 'void' && now.balance > 0) wrong('money on a card nobody cancelled, and nobody can spend it');
   }

@@ -476,8 +476,8 @@ describe('the ledger', () => {
     );
     const card = 'card: gift_cards by id ← input.card';
     const cardLock = 'card.id of gift_cards';
-    // What was written off when a card was closed: an app's row undone after that finds its money there.
-    const CLOSINGS = 'closings: card_ledger by card_id ← card.id where kind in void,expire,write_off';
+    // What was written off when a card was closed: an app's row undone after that finds its money there, less what was taken back of it since.
+    const closings = (from: string): string[] => [`closings: card_ledger by card_id ← ${from} where kind in void,expire,write_off`, 'reopened: card_ledger by against_id ← closings.id'];
     expect(told).toEqual({
       redeem: {
         inputs: 'reason link?, label text?, called_off bool?',
@@ -500,7 +500,7 @@ describe('the ledger', () => {
       refund: {
         inputs: 'against_table text, against_row text, amount decimal?, label text?',
         phases: 'post, reverse',
-        reads: ['spend: card_ledger by source_table ← input.against_table, source_row ← input.against_row where kind = spend', 'card: gift_cards by id ← spend.card_id', 'given: card_ledger by against_id ← spend.id', CLOSINGS],
+        reads: ['spend: card_ledger by source_table ← input.against_table, source_row ← input.against_row where kind = spend', 'card: gift_cards by id ← spend.card_id', 'given: card_ledger by against_id ← spend.id', ...closings('spend.card_id')],
         locks: cardLock,
         writes: 'card_ledger, gift_cards',
       },
@@ -508,7 +508,7 @@ describe('the ledger', () => {
       issue: {
         inputs: 'card link?, amount decimal?, label text?, to_name text?, to_email text?, message text?, sender text?, language text?, send_on date?',
         phases: 'reserve, post, reverse',
-        reads: [card, 'made: gift_cards by receipt_id ← receipt.id', 'mine: card_ledger by receipt_id ← receipt.id', 'given: card_ledger by against_id ← mine.id', CLOSINGS],
+        reads: [card, 'made: gift_cards by receipt_id ← receipt.id', 'mine: card_ledger by receipt_id ← receipt.id', 'given: card_ledger by against_id ← mine.id', ...closings('card.id')],
         locks: `${cardLock}, made.id of gift_cards`,
         writes: 'card_ledger, gift_cards',
       },
@@ -659,7 +659,7 @@ describe('the ledger', () => {
   it('a refund names the payment it gives back to, never the order', () => {
     const refund = value.actions['refund']!;
     expect(refund.inputs).toMatchObject({ against_table: 'text', against_row: 'text' });
-    expect(refund.reads.map((read) => `${read.as}: ${read.table}`)).toEqual(['spend: card_ledger', 'card: gift_cards', 'given: card_ledger', 'closings: card_ledger']);
+    expect(refund.reads.map((read) => `${read.as}: ${read.table}`)).toEqual(['spend: card_ledger', 'card: gift_cards', 'given: card_ledger', 'closings: card_ledger', 'reopened: card_ledger']);
   });
 
   it('the add-on\'s own tables post what a person does by hand', () => {

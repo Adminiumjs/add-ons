@@ -190,12 +190,14 @@ export class Balances {
  * `gone`: what of the money a card no longer holds was written off when the
  * card was closed. It is told what is missing, writes what sets that right,
  * and answers how much it was: nobody has to look for that much.
+ *
+ * `given` is the read of that name; a recall hands over the card's whole
+ * history, for what it wrote is written against by others too.
  */
-export function reverseCardRows(input: PostingInput, answer: Answer, kind: string, rows: readonly Row[] = written(input, 'card_ledger'), gone?: (row: Row, balances: Balances, missing: bigint) => bigint): void {
+export function reverseCardRows(input: PostingInput, answer: Answer, kind: string, rows: readonly Row[] = written(input, 'card_ledger'), gone?: (row: Row, balances: Balances, missing: bigint) => bigint, given: readonly Row[] = read(input, 'given')): void {
   const cards = read(input, 'card');
-  const scale = scaleOf(...rows.flatMap((row) => [row['taken'], row['value']]), ...cards.map((card) => card['balance']));
+  const scale = scaleOf(...[...rows, ...given, ...read(input, 'closings'), ...read(input, 'reopened')].flatMap((row) => [row['taken'], row['value']]), ...cards.map((card) => card['balance']));
   const balances = new Balances(cards, scale);
-  const given = read(input, 'given');
   /** The payments a refund of this round went back from (the refund action reads them; a payment's own reverse reads none). */
   const spends = read(input, 'spend');
   const named = (row: Row): string | null => (textOf(row['source_row']) !== null && input.lines.some((one) => one.line === String(row['source_row'])) ? String(row['source_row']) : null);
@@ -209,14 +211,23 @@ export function reverseCardRows(input: PostingInput, answer: Answer, kind: strin
     // Money given back from a payment that has been undone since: undoing the payment gave the card the rest of
     // what it took, so all of it is back on the card already. Taking this part off again would leave the card short.
     const from = wrote < 0n ? spends.find((spend) => same(spend['id'], row['against_id'])) : undefined;
-    if (from !== undefined && given.some((one) => same(one['against_id'], from['id']) && same(one['source_table'], from['source_table']) && same(one['source_row'], from['source_row']) && (toUnits(one['taken'], scale) ?? 0n) < 0n)) continue;
+    if (from !== undefined && given.some((one) => same(one['against_id'], from['id']) && same(one['source_table'], from['source_table']) && same(one['source_row'], from['source_row']) && (toUnits(one['taken'], scale) ?? 0n) <= 0n)) continue;
     // What the card has had back against this row since, or has had taken again.
     const since = given.filter((one) => same(one['against_id'], row['id'])).reduce((total, one) => total + (toUnits(one['taken'], scale) ?? 0n), 0n);
     const still = wrote + since;
     // Only what is still out is undone: never past nothing, and never the other way.
     const taken = wrote > 0n ? (still < 0n ? 0n : still > wrote ? wrote : still) : wrote < 0n ? (still > 0n ? 0n : still < wrote ? wrote : still) : 0n;
-    if (taken === 0n) continue;
     const line = lineOf(row);
+    if (taken === 0n) {
+      // Nothing of it is out any more. Where a later answer has to know that it was taken back all the same, a row of
+      // nothing says so: a payment whose money had all gone back, and a closing whose write-off was used up.
+      if (wrote > 0n && since < 0n && ['spend', 'void', 'expire'].includes(String(row['kind'])) && !given.some((one) => same(one['against_id'], row['id']) && textOf(one['kind']) !== WRITE_OFF && same(one['source_table'], row['source_table']) && same(one['source_row'], row['source_row']))) {
+        const { card_id, id } = row;
+        const nothing = balances.text(0n);
+        answer.insert('card_ledger', line, { card_id: card_id ?? null, kind, taken: nothing, value: nothing, balance_after: balances.text(balances.of(card_id)), against_id: id ?? null, source_table: textOf(row['source_table']) ?? input.source.table, source_row: textOf(row['source_row']) ?? input.source.row, books_way: textOf(row['books_way']) ?? wayOf(textOf(row['source_table']) ?? input.source.table, null), at: input.now });
+      }
+      continue;
+    }
     // Giving back what was taken is always possible; taking back what was given stops at what is there.
     const there = balances.card(row['card_id']) === undefined ? null : balances.of(row['card_id']);
     // A card brought in below nothing has nothing to take, and is never given money for it.
