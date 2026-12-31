@@ -97,6 +97,11 @@ Daten selbst liest, kann daran sehen, dass Tage neu geschrieben wurden.)
   Nehmen Sie ihn selbst heraus: unter *Mitarbeitende* im Dienstplan die Person öffnen und bei
   *Abwesend* neben den Tagen auf *Zurücknehmen* tippen. Die andere App erfährt davon nichts. Ändert
   sich der Urlaub dort, stehen die Tage wieder hier.
+- Herausgenommene Tage zählen weiter als Tage, die der Dienstplan schon hat. Solange er ausgeschaltet
+  ist, lassen sie sich auch in People nicht ändern.
+- Haben Sie die falschen Tage herausgenommen, tragen Sie sie von Hand wieder ein. Von Hand
+  eingetragene Tage folgen dem Urlaub nicht: Ändert er sich oder wird er zurückgenommen, passen Sie
+  sie hier selbst an.
 
 **Point of Sale** kann seine eigene Zeiterfassung aufgeben und diese nutzen. Eine Führungskraft stellt
 das an der Kasse unter *Personal & Stempeluhr* um. Die Kasse zeigt dann, wer da ist und seit wann, und

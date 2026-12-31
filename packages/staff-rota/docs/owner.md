@@ -98,6 +98,10 @@ days were written again.)
 - Leave that is taken back while the two are not connected at all stays here. Take it out
   yourself: open the person under *People* of the rota, and beside the days under *Away* press
   *Take back*. The other app isn't told, and if the leave changes there, the days show here again.
+- Days you took out still count as days the rota has. While it is switched off, they can't be
+  changed in People either.
+- If you took out the wrong days, write them in again by hand. Days written by hand don't follow
+  the leave: when it changes or is taken back, change them here yourself.
 
 **Point of Sale** can leave its own time clock and use this one. A manager switches at the
 till, under *Staff & time clock*. The till then shows who is in and since when, and
