@@ -90,7 +90,12 @@ export function typed(business: Business, reference: string, values: Row = {}): 
 export async function put(business: Business, stop: Row, run: Row, position = 1, now = NOW): Promise<Row> {
   let left = await business.as(business.planner).row('stops', stop['id']);
   const window = left['window_from'] === null && left['kept_from'] !== null ? { window_from: left['kept_from'], window_to: left['kept_to'] } : {};
-  for (const save of putOn({ id: run['id'] as number, state: String(run['state']) }, position, iso(now))) left = await business.as(business.planner).set('stops', stop['id'], { ...save, ...('run_id' in save ? window : {}) });
+  for (const save of putOn({ id: run['id'] as number, state: String(run['state']) }, position, iso(now))) {
+    const values: Row = { ...save, ...('run_id' in save ? window : {}) };
+    // A released version from before "Expected there" has no such column.
+    if (!('comes_at' in left)) delete values['comes_at'];
+    left = await business.as(business.planner).set('stops', stop['id'], values);
+  }
   return left;
 }
 export const handedOver = (stop: Row, at: number, more: Row = {}): Row => ({ stop_id: stop['id'], kind: 'door', by_customer: true, said_at: iso(at), ...more });
