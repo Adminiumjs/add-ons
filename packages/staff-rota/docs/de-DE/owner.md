@@ -86,12 +86,15 @@ jemand ab, stehen die Tage in der Woche, an jedem Standort, an dem die Person ar
 das oder wird es zurückgenommen, folgt der Plan. Er erfährt, wer und wann, nie warum und nie, welche
 Art von Abwesenheit es ist, und niemand kann das hier lesen. Zwei Dinge lassen sich vor der Person,
 die den Plan macht, nicht verbergen: dass jemand ab heute abwesend ist, und dass sich der letzte Tag
-verschiebt.
+verschiebt. (Die Zeilen sind in der Reihenfolge nummeriert, in der sie geschrieben werden. Wer die
+Daten selbst liest, kann daran sehen, dass Tage neu geschrieben wurden.)
 
 - Beim ersten Mal steht dort *Abwesend, aber wer?*, mit einer Personalnummer statt eines Namens. Sagen Sie es einmal, dann kommt der Rest von selbst.
 - Was vor dem Verbinden genehmigt wurde, kommt nicht mit. Tragen Sie diese Tage von Hand ein.
 - Schalten Sie den Dienstplan eine Zeit lang aus, geht in People alles weiter, und die Tage kommen
   hier an, sobald er wieder an ist. Nur Tage, die er schon hat, lassen sich bis dahin nicht ändern.
+- Urlaub, der zurückgenommen wird, während die beiden gar nicht verbunden sind, bleibt hier stehen.
+  Wer Adminium verwaltet, kann ihn herausnehmen.
 
 **Point of Sale** kann seine eigene Zeiterfassung aufgeben und diese nutzen. Eine Führungskraft stellt
 das an der Kasse unter *Personal & Stempeluhr* um. Die Kasse zeigt dann, wer da ist und seit wann, und

@@ -86,6 +86,8 @@ reports that they can't come, the days show in the week at every place they work
 leave changes or is taken back, the rota follows. It is told who and when, never why and
 never what kind of leave, and nobody can read that here. Two things can't be hidden from
 whoever makes the week: that somebody is away from today, and that the last day moves.
+(The rows are numbered as they are written, so somebody who reads the data itself can see that
+days were written again.)
 
 - The first time, the rota asks *Away, but who?* and shows a staff number instead
   of a name. Say who it is once, and the rest comes by itself.
@@ -93,6 +95,8 @@ whoever makes the week: that somebody is away from today, and that the last day 
   by hand.
 - If you switch the rota off for a while, leave goes on in People, and the days arrive here
   once it is on again. Only days the rota already has can't be changed until then.
+- Leave that is taken back while the two are not connected at all stays here. An administrator
+  can take it out.
 
 **Point of Sale** can leave its own time clock and use this one. A manager switches at the
 till, under *Staff & time clock*. The till then shows who is in and since when, and
