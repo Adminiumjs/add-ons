@@ -212,6 +212,16 @@ export const SHELF_CASES: Case[] = [
     expect: refused('not-allowed', { item: 'P-0007' }),
   },
   {
+    name: 'F57 · a line may leave the batch out where one of its item lies there',
+    input: floor('move-pallet', { pallet: 810, from: PLACE.back, place: PLACE.shop }, { pallet: [PALLET], shelf: [], there: [PALLET], goods: [lies(711, '10.000')], brings: [{ ...brings(711, '10.000'), batch_id: null }] }),
+    expect: { rows: [change('spots', 810, { ...ON(null), place_id: PLACE.shop })] },
+  },
+  {
+    name: 'F58 · and has to name it where two lie there',
+    input: floor('move-pallet', { pallet: 810, from: PLACE.back, place: PLACE.shop }, { pallet: [PALLET], shelf: [], there: [PALLET], goods: [lies(711, '10.000'), lies(710, '2.000')], brings: [{ ...brings(711, '12.000'), batch_id: null }] }),
+    expect: refused('not-allowed', { item: 'P-0007' }),
+  },
+  {
     name: 'F37 · from a place it does not stand in',
     input: floor('move-pallet', { pallet: 810, from: PLACE.linen, place: PLACE.shop }, { pallet: [PALLET], shelf: [], there: [PALLET], goods: [], brings: [] }),
     expect: refused('not-allowed', { item: 'P-0007' }),

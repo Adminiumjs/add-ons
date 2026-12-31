@@ -60,16 +60,22 @@ export function newPallet(book: Book): void {
 
 /**
  * Whether a pallet's move to another place brings along exactly what lies on
- * it: a line for each batch, all of it, from the place it leaves. Read once
- * every line of the save is written, and before the stock ledger moves one.
+ * it: a line for each batch, all of it, from the place it leaves. A line may
+ * leave the batch out where only one of its item lies there. Read once every
+ * line of the save is written, and before the stock ledger moves one.
  */
 function bringsAll(book: Book, pallet: Row, to: Value): boolean {
   const left = new Map<string, bigint>();
+  const goods = book.read('goods');
+  const batchOf = (row: Row): unknown => {
+    const lies = goods.filter((one) => same(one['item_id'], row['item_id']));
+    return row['batch_id'] ?? (lies.length === 1 ? lies[0]?.['batch_id'] : null);
+  };
   const add = (row: Row, qty: bigint): void => {
-    const key = `${String(row['item_id'])}:${String(row['batch_id'])}`;
+    const key = `${String(row['item_id'])}:${String(batchOf(row))}`;
     left.set(key, (left.get(key) ?? 0n) + qty);
   };
-  for (const row of book.read('goods')) add(row, readOr0(row['qty'], QTY));
+  for (const row of goods) add(row, readOr0(row['qty'], QTY));
   for (const row of book.read('brings')) {
     if (!same(row['place_id'], pallet['place_id']) || !same(row['to_place_id'], to) || !same(row['from_spot_id'], pallet['id']) || !same(row['to_spot_id'], pallet['id'])) return false;
     add(row, -readOr0(row['qty'], QTY));
