@@ -79,6 +79,23 @@ Hours are kept for at least two years; you set how long under *Rota settings*.
 *Old hours* shows what would be old enough to go. Adminium cannot remove hours
 yet, so everything stays for now.
 
+## With an app you already use
+
+**People** can tell the rota that somebody is away. When leave is approved, or somebody
+reports that they can't come, the days show in the week at every place they work. When the
+leave changes or is taken back, the rota follows. It is told who and when, never why and
+never what kind of leave, and nobody can read that here. Two things can't be hidden from
+whoever makes the week: that somebody is away from today, and that the last day moves.
+
+- The first time, the rota asks *Away, but who?* and shows a staff number instead
+  of a name. Say who it is once, and the rest comes by itself.
+- Leave that was approved before you connected the two isn't brought over. Add those days
+  by hand.
+
+**Point of Sale** can leave its own time clock and use this one. A manager switches at the
+till, under *Staff & time clock*. The till then shows who is in and since when, and
+nothing else from here. Hours kept at the till before stay there.
+
 ## The shared tablet
 
 Switch it on under *Rota settings*. Any tablet or old phone with a browser will do.

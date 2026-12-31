@@ -79,6 +79,22 @@ werden mindestens zwei Jahre aufbewahrt; wie lange, stellen Sie unter *Dienstpla
 *Alte Stunden* zeigt, was alt genug wäre, um gelöscht zu werden. Adminium kann Stunden noch nicht
 löschen, also bleibt vorerst alles da.
 
+## Mit einer App, die Sie schon nutzen
+
+**People** kann dem Dienstplan sagen, dass jemand abwesend ist. Wird Urlaub genehmigt oder meldet sich
+jemand ab, stehen die Tage in der Woche, an jedem Standort, an dem die Person arbeitet. Ändert sich
+das oder wird es zurückgenommen, folgt der Plan. Er erfährt, wer und wann, nie warum und nie, welche
+Art von Abwesenheit es ist, und niemand kann das hier lesen. Zwei Dinge lassen sich vor der Person,
+die den Plan macht, nicht verbergen: dass jemand ab heute abwesend ist, und dass sich der letzte Tag
+verschiebt.
+
+- Beim ersten Mal steht dort *Abwesend, aber wer?*, mit einer Personalnummer statt eines Namens. Sagen Sie es einmal, dann kommt der Rest von selbst.
+- Was vor dem Verbinden genehmigt wurde, kommt nicht mit. Tragen Sie diese Tage von Hand ein.
+
+**Point of Sale** kann seine eigene Zeiterfassung aufgeben und diese nutzen. Eine Führungskraft stellt
+das an der Kasse unter *Personal & Stempeluhr* um. Die Kasse zeigt dann, wer da ist und seit wann, und
+sonst nichts von hier. Zeiten, die vorher an der Kasse gestempelt wurden, bleiben dort.
+
 ## Das gemeinsame Tablet
 
 Schalten Sie es unter *Dienstplaneinstellungen* ein. Jedes Tablet und jedes alte Handy mit einem
