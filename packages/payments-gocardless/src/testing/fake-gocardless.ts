@@ -41,6 +41,8 @@ export interface FakeOptions {
   /** The seven days GoCardless waits before a refund. */
   refundWait?: boolean;
   balance?: number;
+  /** The balance is counted from what came in and went back, and began this far below nothing (pence or cents, in each currency). */
+  owing?: number;
   readOnly?: boolean;
   /** What the bank does with a payment, by its place among all that were made. */
   outcome?: (payment: Row) => 'confirmed' | 'failed';
@@ -118,6 +120,12 @@ export function createFakeGocardless(options: FakeOptions) {
   const host = live ? 'https://api.gocardless.com' : 'https://api-sandbox.gocardless.com';
   const pay = live ? 'https://pay.gocardless.com' : 'https://pay-sandbox.gocardless.com';
   const settings = { refunds: options.refunds ?? true, refundWait: options.refundWait ?? false, balance: options.balance ?? Infinity, readOnly: options.readOnly ?? false };
+  /** What a refund can come out of. */
+  const funds = (currency: unknown): number => {
+    if (options.owing === undefined) return settings.balance;
+    const sum = (kind: string, statuses: readonly string[]) => [...tables[kind]!.values()].filter((one) => one['currency'] === currency && statuses.includes(one['status'] as string)).reduce((total, one) => total + Number(one['amount']), 0);
+    return sum('payments', ['confirmed']) - sum('refunds', ['created', 'pending_submission', 'submitted', 'paid']) - options.owing;
+  };
   let sequence = 0;
   const next = (prefix: string): string => `${prefix}${String((sequence += 1)).padStart(8, '0')}`;
   const at = () => new Date(now()).toISOString();
@@ -273,7 +281,7 @@ export function createFakeGocardless(options: FakeOptions) {
       const payment = row('payments', linked['payment'] ?? '');
       if (!['confirmed', 'paid_out'].includes(payment['status'] as string)) throw state('refund_payment_invalid_state', 'The payment has not been collected');
       const amount = Number(body['amount']);
-      if (amount > settings.balance) throw new Refused(422, 'validation_failed', [{ reason: 'available_refund_amount_insufficient', message: 'It’s not possible to process this refund because you don’t have enough funds in EUR.', metadata: { available_refund_amount: settings.balance } }], 'Validation failed');
+      if (amount > funds(payment['currency'])) throw new Refused(422, 'validation_failed', [{ reason: 'available_refund_amount_insufficient', message: 'It’s not possible to process this refund because you don’t have enough funds in EUR.', metadata: { available_refund_amount: funds(payment['currency']) } }], 'Validation failed');
       const left = Math.ceil((dayMs(payment['charge_date'])! + 7 * DAY_MS - dayMs(dayText(now()))!) / DAY_MS);
       if (settings.refundWait && left > 0) throw new Refused(422, 'invalid_api_usage', [{ reason: 'feature_disabled', message: `This refund cannot be issued as the 7 calendar days fraud prevention period has not yet passed. Please try again in ${String(left)} calendar days.`, metadata: { no_of_days_until_refund_possible: left } }]);
       const back = Number(payment['amount_refunded']) + amount;
@@ -430,6 +438,10 @@ export function createFakeGocardless(options: FakeOptions) {
       if (method !== 'GET' && settings.readOnly) throw new Refused(403, 'invalid_api_usage', [{ reason: 'insufficient_permissions', message: 'Insufficient permissions' }], 'Insufficient permissions');
       catchUp();
       const [, kind = '', id, actions, action] = address.pathname.split('/').map(decodeURIComponent);
+      if (method === 'GET' && kind === 'balances') {
+        if (address.searchParams.get('creditor') !== 'CR0001') throw invalid('creditor', 'must be given');
+        return answer(200, { balances: ['GBP', 'EUR'].flatMap((currency) => [{ balance_type: 'pending_payouts', amount: 0, currency }, { balance_type: 'confirmed_funds', amount: funds(currency), currency }]) });
+      }
       if (method === 'GET' && id === undefined) return answer(200, listed(kind, address.searchParams));
       if (method === 'GET') return answer(200, { [kind]: shown(kind, row(kind, id!)) });
       const sent = (body?.[kind] ?? null) as Json | null;

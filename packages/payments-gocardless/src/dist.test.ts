@@ -60,7 +60,7 @@ describe('dist/server.js', () => {
     let clock = Date.parse('2027-01-05T09:00:00.000Z');
     Date.now = () => clock;
     try {
-      const gocardless = createFakeGocardless({ now: () => clock, token, secret: 'unused', refundWait: true });
+      const gocardless = createFakeGocardless({ now: () => clock, token, secret: 'unused', refundWait: true, owing: 100_000 });
       const said: string[] = [];
       const input: Parameters<Proof['prove']>[0] = {
         module,
@@ -85,6 +85,8 @@ describe('dist/server.js', () => {
       clock += 20 * DAY_MS;
       // …and one three weeks later does, in both currencies.
       expect(await prove(input)).toMatchObject({ passed: tally.passed + 2, failed: 0, skipped: 0 });
+      // The account owed a thousand before: a debit that comes in covers it first, or nothing could be given back.
+      expect(gocardless.rows('payments').filter((one) => one['status'] === 'confirmed' && Number(one['amount']) > 50_000).map((one) => one['currency']).sort()).toEqual(['EUR', 'GBP']);
       expect(said.join('\n')).not.toContain(token);
     } finally {
       Date.now = real;

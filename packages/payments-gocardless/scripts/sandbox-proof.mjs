@@ -222,10 +222,16 @@ export async function prove({ module, http, token, simulate, finish, say, pause 
       const charge = await firstPeriod(bought.ref);
       await activate(bought.mandate);
       await simulate('payment_late_failure', charge);
-      await pause(3_000);
+      const failed = await until(() => raw(`/payments/${charge}`), (answer) => answer.payments.status === 'failed');
+      hold(`the debit is ${failed.payments.status}`, failed.payments.status === 'failed');
       const since = now();
-      const answer = await http(`${API}/payments/${charge}/actions/retry`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'GoCardless-Version': '2015-07-06', 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ payments: {} }) });
-      hold(`GoCardless answered ${answer.status} to asking again`, answer.status === 200);
+      // For some seconds after a failure GoCardless says that it asks again by itself, on an account that never does.
+      let answer = null;
+      for (let tries = 0; tries < 10 && answer?.status !== 200; tries += 1) {
+        await pause(3_000);
+        answer = await http(`${API}/payments/${charge}/actions/retry`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'GoCardless-Version': '2015-07-06', 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ payments: {} }) });
+      }
+      hold(`GoCardless answered ${answer.status} to asking again${answer.status === 200 ? '' : `: ${(await answer.text()).slice(0, 400)}`}`, answer.status === 200);
       await simulate('payment_confirmed', charge);
       const told = await news(members, since, (event) => event.periodRef === charge && event.type === 'payments.confirmed');
       hold(`it is told as ${told?.kind} ${told?.dispute?.status}`, told?.dispute?.status === 'won');
@@ -330,8 +336,8 @@ export async function prove({ module, http, token, simulate, finish, say, pause 
       ok(await members().cancel(ref, { at: 'now' }));
     });
 
-    const buy = async (label) => {
-      const page = ok(await payments().createCheckout({ payable: { reference: run, description: 'Proof', amount: '7.00', currency, customerEmail: `${run}-${currency}-${label}@example.com`, locale: 'de-DE' }, methods: ['direct_debit'], ...pages, attemptId: `${run}-${currency}-${label}`, idempotencyKey: `${run}-${currency}-${label}` }));
+    const buy = async (label, amount = '7.00') => {
+      const page = ok(await payments().createCheckout({ payable: { reference: run, description: 'Proof', amount, currency, customerEmail: `${run}-${currency}-${label}@example.com`, locale: 'de-DE' }, methods: ['direct_debit'], ...pages, attemptId: `${run}-${currency}-${label}`, idempotencyKey: `${run}-${currency}-${label}` }));
       await finish(page.ref, page.url, currency);
       let state = null;
       for (let tries = 0; tries < 20 && state?.paymentRef == null; tries += 1) {
@@ -369,9 +375,22 @@ export async function prove({ module, http, token, simulate, finish, say, pause 
       asked(`${scheme}: can money be given back`, 'no payment of an earlier run is seven days old: run this again in three weeks');
     } else {
       await check(`${scheme}: a payment of an earlier run is given back, once`, async () => {
+        // GoCardless gives back out of what has come in, and what payers took back goes off that, some of it a little later. A paid debit covers it first, with something to spare.
+        const funds = async () => (await Promise.all((await list('/creditors', 'creditors')).map((creditor) => list(`/balances?creditor=${creditor.id}`, 'balances')))).flat().filter((row) => row.balance_type === 'confirmed_funds' && row.currency === currency).reduce((sum, row) => sum + row.amount, 0);
+        const short = due.amount - (await funds());
+        if (short > 0) {
+          const cover = await buy('cover', ((short + 5_000) / 100).toFixed(2));
+          await activate(cover.mandate);
+          await simulate('payment_confirmed', cover.payment);
+          const there = await until(funds, (amount) => amount >= due.amount);
+          hold(`${there} is there after a debit that covers ${short}`, there >= due.amount);
+          mandates.push(cover.mandate);
+        }
         const input = { paymentRef: due.id, amount: (due.amount / 100).toFixed(2), currency, reason: 'requested_by_customer', idempotencyKey: `refund-${due.id}` };
         const back = ok(await payments().refund(input));
         hold('asked again it is another refund', ok(await payments().refund(input)).ref === back.ref);
+        // It is not with the bank yet in its first seconds.
+        await until(() => raw(`/refunds/${back.ref}`), (answer) => answer.refunds.status !== 'created');
         await simulate('refund_paid', back.ref);
         const state = await until(() => payments().refundStatus(back.ref), (answer) => answer.status !== 'pending');
         hold(`it reads ${state.status}`, state.status === 'succeeded');
