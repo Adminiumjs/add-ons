@@ -89,6 +89,11 @@ describe("the screens' words in eight languages", () => {
     }
   });
 
+  it('write a count in Arabic with the digits every other figure of these pages has', () => {
+    // A "#" is written by the host in the language's own digits.
+    expect(JSON.stringify((LOCALES as Record<string, unknown>)['ar-EG'])).not.toContain('#');
+  });
+
   it('say a counted thing in every form its language has, and balance their braces', () => {
     for (const [tag, words] of Object.entries(LOCALES) as [string, Record<string, Record<string, string>>][]) {
       const forms = new Intl.PluralRules(tag).resolvedOptions().pluralCategories;
