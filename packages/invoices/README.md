@@ -261,8 +261,8 @@ inside.
   got, for good, also where it is turned off again; a payment or a cancellation
   shows on a copy.
 - Something missing that the law asks for stops the invoice before it is sent:
-  Adminium refuses, says what is missing in the reader's language, and uses no
-  number (from 0.4.33). Nothing is guessed: not a postcode out of an address
+  Adminium refuses, says what is missing in the reader's language, and it stays a
+  draft (from 0.4.33). Nothing is guessed: not a postcode out of an address
   line, not a unit, not why no tax is charged, not a VAT ID with a digit too few.
 - An invoice that a payment or a rule sends cannot wait for anybody. It is sent,
   its e-invoice is held back, and what is still empty on it (the customer's

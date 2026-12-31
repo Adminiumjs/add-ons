@@ -163,18 +163,17 @@ describe.skipIf(REPO === '').each(ENGINES)('an app that moves from invoice@3 to 
     expect([again.id, again.page]).toEqual([paper.id, paper.page]);
   });
 
-  it('gives no number to an invoice that could not become one, and says what is missing', async () => {
+  it('sends no invoice that could not become one, and says what is missing', async () => {
     const buyer = { buyer_street: 'Mühlenweg 3', buyer_city: 'Köln', buyer_country: 'DE', service_from: '2026-11-01', service_to: '2026-11-30' };
     const draft = await w.make(BILLS, { client_id: client['id'], ...buyer, buyer_tax_id: 'DE12345678' }, { invoice_lines: [{ position: 0, description: 'Work → Köln ✓', qty: 1, rate: '400.00', tax_rate: '19' }] });
-    const last = Math.max(...(await w.rows(BILLS)).map((row) => Number(row['number_seq'] ?? 0)));
     const refused = await w.change(BILLS, draft['id'], { status: 'sent' });
     expect(refused.status).toBe(422);
     const said = JSON.stringify(refused);
     for (const word of ['DOCUMENT_HELD_BACK', 'customer-postcode', 'customer-vat-form']) expect(said).toContain(word);
     expect(said).not.toContain('issued-wrong');
-    expect(await w.row(BILLS, draft['id'])).toMatchObject({ status: 'draft', number: null });
+    expect(await w.row(BILLS, draft['id'])).toMatchObject({ status: 'draft', number: draft['number'] });
     const sent = await w.set(BILLS, draft['id'], { buyer_postcode: '50667', buyer_tax_id: 'DE123456788', status: 'sent' });
-    expect(Number(sent['number_seq'])).toBe(last + 1);
+    expect(sent).toMatchObject({ status: 'sent', number: draft['number'] });
     const invoice = await draw('invoice', 'invoices', sent);
     expect(invoice.original).toMatchObject({ format: 'zugferd' });
     expect(invoice.page).toContain('VAT ID DE123456788');
