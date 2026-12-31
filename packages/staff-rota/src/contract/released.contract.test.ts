@@ -57,10 +57,10 @@ describe.skipIf(!here).each(ENGINES)('from the released 1.0.68: %s', (engine) =>
       expect([table, after[table]!.map((row) => Object.fromEntries(known.map((column) => [column, row[column]])))]).toEqual([table, before[table]!.map((row) => Object.fromEntries(known.map((column) => [column, row[column]])))]);
     }
     expect([true, 1]).toContain(after['settings']![0]!['away_kept']);
-    for (const [name, caller, count] of [['planner', crew.pia, 1], ['lead', crew.lena, 1], ['themselves', crew.mia, 1], ['a colleague', crew.jon, 0], ['the other place’s lead', crew.kai, 0]] as const) {
+    for (const [name, caller, states] of [['planner', crew.pia, ['active']], ['lead', crew.lena, ['active']], ['themselves', crew.mia, ['active', 'withdrawn']], ['a colleague', crew.jon, []], ['the other place’s lead', crew.kai, []]] as const) {
       const { data } = (await list(caller, 'away')).body;
-      expect([name, data.map((row) => row['state'])]).toEqual([name, Array.from({ length: count }, () => 'active')]);
-      if (name !== 'themselves') for (const row of data) expect([name, 'created_at' in row]).toEqual([name, false]);
+      expect([name, data.map((row) => row['state']).sort()]).toEqual([name, states]);
+      for (const row of data) expect([name, 'created_at' in row]).toEqual([name, false]);
       expect([name, [403, 404].includes((await list(caller, 'day_receipts')).status)]).toEqual([name, true]);
     }
     // Their work goes on: the planner still writes and takes back, and the clock still counts.
