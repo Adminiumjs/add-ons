@@ -1,7 +1,7 @@
 {
   "name": "@adminium/add-on-books-console",
   "private": true,
-  "version": "1.0.68",
+  "version": "1.0.69",
   "type": "module",
   "description": "The console screens the bookkeeping add-ons share: connecting, matching, switches, documents and the files of a month. Bundled into each, never published.",
   "license": "MIT",

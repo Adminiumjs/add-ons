@@ -1,5 +1,7 @@
 # @adminium/add-on-holiday-calendars
 
+## 1.0.69
+
 ## 1.0.68
 
 ## 1.0.67

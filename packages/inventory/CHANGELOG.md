@@ -1,5 +1,7 @@
 # @adminium/add-on-inventory
 
+## 1.0.69
+
 ## 1.0.68
 
 ### Patch Changes

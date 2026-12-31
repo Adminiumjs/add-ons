@@ -1,5 +1,7 @@
 # @adminium/add-on-books-console
 
+## 1.0.69
+
 ## 1.0.68
 
 ## 1.0.67
