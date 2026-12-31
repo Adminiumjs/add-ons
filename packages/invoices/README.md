@@ -278,6 +278,8 @@ inside.
 - An app built on `invoices/invoice@4` has all of it: it writes the buyer's
   details on the draft, asks for the check, and then sends the invoice. Nothing
   else has to be mapped but the name.
+  Before sending, show both lists of the check (`POST /api/v1/apps/<key>/documents/check`):
+  `reasons`, which stop it, and `hints`, which do not.
   A credit note on a part of an invoice then has an original too, with a number
   of its own and the invoice it corrects.
 - What cancels a whole invoice is drawn from the invoice's own row, so it is an
