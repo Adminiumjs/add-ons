@@ -22,7 +22,7 @@ import { documentFrom, refuseNoPart, type BoundDocument } from '../subject.ts';
 import { writeCii } from './cii.ts';
 import { hasOriginal, lawAsks, verdictOf } from './decide.ts';
 import { invoiceData, type InvoiceData } from './model.ts';
-import { canBeFilled, held, reasonOf } from './reasons.ts';
+import { canBeFilled, held, heldPlain, reasonOf } from './reasons.ts';
 import { isLost, spelt, speltPage } from './spell.ts';
 import { tidy } from './tidy.ts';
 
@@ -90,7 +90,7 @@ function make(input: RenderInput, look: Look): readonly RenderedDocument[] | Doc
   // What an app says itself and does not add up is drawn by nobody, an original or not.
   const wrong = bound.facts.ownWrong.map((code) => reasonOf(code));
   // Not a row for this: nothing is drawn, and the host asks again without the word.
-  if (!hasOriginal(input, bound, settings)) return wrong.length > 0 ? held(wrong) : (refuseNoPart(input.kind, input.subject) ?? []);
+  if (!hasOriginal(input, bound, settings)) return wrong.length > 0 ? heldPlain(wrong) : (refuseNoPart(input.kind, input.subject) ?? []);
 
   const found = dataOf(input, bound, look.draft).reasons;
   const reasons = [...found, ...wrong.filter(({ code }) => !found.some((one) => one.code === code))];

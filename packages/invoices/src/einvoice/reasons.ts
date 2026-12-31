@@ -99,14 +99,20 @@ const OPENING = inEight(['No e-invoice yet.', 'Noch keine E-Rechnung.', 'Pas enc
 export const MOST = 20;
 const LONGEST = 3600;
 
-/** Every reason in one text, for a mail that failed or a notice; those that no longer fit come up once the first are mended. */
-export function sayAll(all: readonly DocumentReason[]): LocalizedText {
+/** Every reason in one text, for a mail that failed or a notice; those that no longer fit come up once the first are mended. `opens`: it is an e-invoice that is not there yet. */
+export function sayAll(all: readonly DocumentReason[], opens = true): LocalizedText {
   // The last sentence of an issued invoice is kept room for: it says what to do.
   let room = LONGEST - 200;
   const reasons = all.filter((entry) => entry.code === 'issued-wrong' || (room -= Math.max(...Object.values(entry.text).map((line) => line.length)) + 1) > 0);
   return Object.fromEntries(
-    Object.keys(OPENING).map((tag) => [tag, [OPENING, ...reasons.map((entry) => entry.text)].map((text) => text[tag as keyof LocalizedText]).join(tag.startsWith('zh') ? '' : ' ')]),
+    Object.keys(OPENING).map((tag) => [tag, [...(opens ? [OPENING] : []), ...reasons.map((entry) => entry.text)].map((text) => text[tag as keyof LocalizedText]).join(tag.startsWith('zh') ? '' : ' ')]),
   ) as unknown as LocalizedText;
+}
+
+/** The refusal of a paper that is no e-invoice: the reasons alone. */
+export function heldPlain(reasons: readonly DocumentReason[]): DocumentError {
+  const says = sayAll(reasons, false);
+  return { code: 'HELD', detail: says['en-US'], says, reasons };
 }
 
 /** The refusal that says every reason, `last` always among them. */

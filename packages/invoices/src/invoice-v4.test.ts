@@ -259,6 +259,8 @@ describe('a credit note whose app says itself what it takes back', () => {
     };
     expect(await said(ownCredit(FIGURES, 9280))).toEqual([]);
     expect(await said(ownCredit({ net1: 8000, tax1: 1280, taxRate1: 1600 }, 9981))).toEqual(['HELD', 'total']);
+    // A shop without e-invoices is not told that one is missing.
+    expect(await provider.render(off(ownCredit(FIGURES, 9281)))).toMatchObject({ detail: 'Subtotal and tax do not add up to the total.', says: { 'de-DE': 'Zwischensumme und Steuer ergeben nicht den Gesamtbetrag.' } });
     // Less than one whole euro off, and still no tax of that rate.
     for (const [net1, tax1, taxRate1] of [[200, 100, 1900], [6000, 1200, 1900], [2000, 80, 700], [6000, 1144, 1900]] as const) expect(await said(ownCredit({ net1, tax1, taxRate1 }, net1 + tax1)), `${net1} ${tax1}`).toEqual(['HELD', 'tax']);
     // A tax that nothing on it gives a rate for, and one on what is not taxed at all.

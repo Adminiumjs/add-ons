@@ -43,7 +43,7 @@ import { renderPdf, undrawnPicture } from './render/pdf.ts';
 import { formatsFor } from './render/format.ts';
 import { isRtl, wordsFor } from './render/words.ts';
 import type { Seal } from './pdf/seal.ts';
-import { held, reasonOf } from './einvoice/reasons.ts';
+import { heldPlain, reasonOf } from './einvoice/reasons.ts';
 import { documentFrom, refuseSubject, type BoundDocument } from './subject.ts';
 
 /** Every string the finished document will draw, for the coverage check. */
@@ -174,7 +174,7 @@ export function renderSync(input: RenderInput, options: DrawOptions = {}): reado
   if (refusal !== null) return refusal;
 
   const { document, body, facts, words } = laidOut(input, options);
-  if (facts.ownWrong.length > 0) return held(facts.ownWrong.map((code) => reasonOf(code)));
+  if (facts.ownWrong.length > 0) return heldPlain(facts.ownWrong.map((code) => reasonOf(code)));
   const written = options.spell === undefined ? document : options.spell(document, words);
   // A statement is in no series: it is named by the day it runs to. A signed
   // copy is in none either, and is named by the work — never by a code.

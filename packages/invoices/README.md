@@ -54,7 +54,8 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
   the draft, then let staff check it, then send it: sending locks them. The name
   is the app's to map. `buyer_reference` (a Leitweg-ID, for an authority in Germany),
   `order_number`, `service_from` and `service_to` are the invoice's; a line has
-  its own `unit` and `service_on`, and a price of up to four places. The tax is
+  its own `unit` and `service_on`, and a price of up to four places (the
+  line's amount divided by its quantity, rounded). The tax is
   worked out once for each rate, from all its lines together: Adminium writes
   `rate` into `tax_by` on a new invoice, and one from before keeps the tax its
   lines come to. A credit note may name the one rate it takes back in
