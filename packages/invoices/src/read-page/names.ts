@@ -171,10 +171,13 @@ export function wayName(code: string): string {
   }
 }
 
+/** Text out of the file inside a sentence of ours: it runs its own way and leaves the words around it alone. */
+export const apart = (text: string): string => `\u2068${text}\u2069`;
+
 export function findingText({ code, values }: Finding, figures: Figures): string {
   const is = values['is'] === undefined ? '' : figures.money(values['is']);
   const should = values['should'] === undefined ? '' : figures.money(values['should']);
-  const value = values['value'] ?? '';
+  const value = apart(values['value'] ?? '');
   switch (code) {
     case 'short-profile':
       return t('read.find.shortProfile', 'It is only a short form without the lines. In Germany that does not count as an e-invoice: ask the sender for the full one.');
@@ -207,7 +210,7 @@ export function findingText({ code, values }: Finding, figures: Figures): string
     case 'no-reason':
       return t('read.find.noReason', 'No tax is charged, and no reason is given.');
     case 'sum-line':
-      return t('read.find.sumLine', 'Quantity times price does not come to the amount on line {lines}.', { lines: values['lines'] ?? '' });
+      return t('read.find.sumLine', 'Quantity times price does not come to the amount on line {lines}.', { lines: apart(values['lines'] ?? '') });
     case 'sum-lines':
       return t('read.find.sumLines', 'The lines come to {should}, the invoice says {is}.', { is, should });
     case 'sum-net':

@@ -46,6 +46,15 @@ describe('an invoice on the page', () => {
     expect(screen.getByText(/Shown is the data inside the PDF/)).toBeTruthy();
   });
 
+  it('keeps the addresses of its format and process out of the invoice, with the file', async () => {
+    const paper = await opened('rechnung.xml', RICH_UBL);
+    expect(paper.textContent).not.toContain('urn:');
+    const technical = document.querySelector('.rei-tech')!;
+    expect(technical.hasAttribute('open')).toBe(false);
+    expect(technical.textContent).toContain('urn:fdc:peppol.eu:2017:poacc:billing:01:1.0');
+    expect(technical.textContent).toContain('xrechnung_3.0');
+  });
+
   it('calls a credit note one', async () => {
     const paper = await opened('credit.xml', CREDIT_UBL);
     expect(within(paper).getByRole('heading', { level: 1 }).textContent).toBe('Credit note');
@@ -99,7 +108,7 @@ it('knows no code by a word every object has', async () => {
   expect(paper.textContent).toContain('12.5 constructor');
   fireEvent.click(screen.getByRole('button', { name: 'Save Stundennachweis Januar' }));
   expect(paper.textContent).toContain('Not a kind of file an invoice may bring');
-  expect(screen.getByTestId('read-check').textContent).toContain('(code “constructor”)');
+  expect(screen.getByTestId('read-check').textContent).toContain('(code “\u2068constructor\u2069”)');
 });
 
 describe('a paper that came inside', () => {
@@ -180,10 +189,11 @@ describe('print', () => {
     vi.stubGlobal('print', printed);
     await opened('rechnung.xml', RICH_UBL);
     const title = document.title;
-    fireEvent.click(screen.getByRole('button', { name: 'Print' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Print' })[0]!);
     await waitFor(() => expect(printed).toHaveBeenCalled());
     expect(document.body.classList.contains('rei-printing')).toBe(true);
     expect(document.querySelector('body > .rei-print')?.textContent).toContain('RE-2027-118');
+    expect(document.querySelector('.rei-foot')?.textContent).toContain('The file is the invoice');
     expect(document.title).toBe('Invoice RE-2027-118');
     act(() => void window.dispatchEvent(new Event('afterprint')));
     expect(document.querySelector('.rei-print')).toBeNull();

@@ -9,21 +9,22 @@ import { Button } from '@adminium/ui';
 import type { ReadChange, ReadInvoice, ReadLine, ReadParty, ReadPayment } from '../read/model.ts';
 import { figuresFor, inFours, type Figures } from './figures.ts';
 import { t } from './messages.ts';
-import { categoryName, factName, traitName, typeName, wayName } from './names.ts';
+import { apart, categoryName, factName, traitName, typeName, wayName } from './names.ts';
 import { paperFile, paperSize, save } from './papers.ts';
 
 /** So many lines are drawn at first; an invoice of a phone company may have thousands. */
 const LINES_FIRST = 300;
 
-type Row = readonly [name: string, value: ReactNode];
+/** `long`: a name with a line of its own, its value below it. */
+type Row = readonly [name: string, value: ReactNode, long?: true];
 
 function Rows({ rows }: { rows: readonly (Row | null)[] }): ReactNode {
   const said = rows.filter((row): row is Row => row !== null && row[1] !== '');
   if (said.length === 0) return null;
   return (
     <dl className="rei-dl">
-      {said.map(([name, value], at) => (
-        <div key={at} style={{ display: 'contents' }}>
+      {said.map(([name, value, long], at) => (
+        <div key={at} className={long === true ? 'rei-row rei-long' : 'rei-row'}>
           <dt>{name}</dt>
           <dd>{typeof value === 'string' ? <bdi>{value}</bdi> : value}</dd>
         </div>
@@ -62,7 +63,7 @@ function Party({ title, one, figures }: { title: string; one: ReadParty; figures
             [t('read.party.contact', 'Contact'), one.contact],
             [t('read.party.phone', 'Phone'), one.phone],
             [t('read.party.email', 'Email'), one.email],
-            [t('read.party.endpoint', 'Address for e-invoices'), one.endpoint === one.email ? '' : one.endpoint],
+            [t('read.party.endpoint', 'Address for e-invoices'), one.endpoint === one.email ? '' : one.endpoint, true],
           ]}
         />
         {one.legalForm === '' ? null : (
@@ -166,6 +167,8 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
   const [more, setMore] = useState(all);
   const figures = figuresFor(locale, invoice.currency);
   const { totals } = invoice;
+  // The address of a process says nothing to a person: it stands with the file's technical details.
+  const facts = invoice.facts.filter((one) => one.what !== 'process');
   const lines = more ? invoice.lines : invoice.lines.slice(0, LINES_FIRST);
   const sum = (name: string, value: string, big = false): ReactNode =>
     value === '' ? null : (
@@ -189,7 +192,7 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
             [t('read.due', 'Due'), figures.day(invoice.due)],
             [t('read.service', 'Period'), span(invoice.from, invoice.to, figures)],
             [t('read.delivered', 'Delivered or done'), figures.day(invoice.delivered)],
-            ...invoice.before.map((one): Row => [t('read.before', 'Belongs to invoice'), one.issued === '' ? one.number : t('read.before.of', '{number} of {day}', { number: one.number, day: figures.day(one.issued) })]),
+            ...invoice.before.map((one): Row => [t('read.before', 'Belongs to invoice'), one.issued === '' ? one.number : <span>{t('read.before.of', '{number} of {day}', { number: apart(one.number), day: figures.day(one.issued) })}</span>]),
           ]}
         />
       </header>
@@ -202,9 +205,9 @@ export function Paper({ invoice, locale, all = false }: { invoice: ReadInvoice; 
         {invoice.agent === null ? null : <Party title={t('read.agent', 'Represented for tax by')} one={invoice.agent} figures={figures} />}
       </div>
 
-      {invoice.facts.length === 0 ? null : (
+      {facts.length === 0 ? null : (
         <div className="rei-part">
-          <Rows rows={invoice.facts.map((one): Row => [factName(one.what), one.what === 'tax-point' ? figures.day(one.value) : one.value])} />
+          <Rows rows={facts.map((one): Row => [factName(one.what), one.what === 'tax-point' ? figures.day(one.value) : one.value])} />
         </div>
       )}
 

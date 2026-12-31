@@ -16,6 +16,8 @@ export const CSS = `
 .rei-card p{margin:0 0 8px}.rei-card p:last-child{margin-bottom:0}
 .rei-muted{color:var(--fg-muted)}
 .rei-small{font-size:12px}
+.rei-tech{margin-bottom:8px}.rei-tech summary{cursor:pointer;color:var(--fg-muted)}
+.rei-tech dl{margin:8px 0 0}.rei-tech dt{color:var(--fg-muted);font-size:12px}.rei-tech dd{margin:0 0 6px;overflow-wrap:anywhere}
 .rei-drop{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:56px 24px;border:1.5px dashed var(--border-strong);border-radius:18px;background:var(--surface);max-width:760px;margin:0 auto}
 .rei-drop.over{border-color:var(--accent);background:var(--accent-soft)}
 .rei-drop h2{font-size:18px;font-weight:800;margin:0;letter-spacing:-.01em}
@@ -39,6 +41,11 @@ export const CSS = `
 .rei-dl dt{color:var(--fg-muted)}.rei-dl dd{margin:0}
 .rei-people{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;margin-bottom:22px}
 .rei h3,.rei-print h3{font-size:11.5px;font-weight:700;color:var(--fg-muted);margin:0 0 5px}
+.rei-row{display:contents}
+.rei-people .rei-dl,.rei-people .rei-row{display:block}
+.rei-people .rei-row:not(.rei-long)>*{display:inline}
+.rei-people .rei-row:not(.rei-long) dd::before{content:' '}
+.rei-acts{display:none}.rei-acts-top{display:inline-flex;gap:8px}
 .rei-name{font-weight:700;font-size:14px}
 .rei-part{margin-bottom:22px}
 .rei-part:last-child{margin-bottom:0}
@@ -65,6 +72,7 @@ export const CSS = `
 .rei-print{display:none}
 @media (max-width:1080px){.rei-two{grid-template-columns:minmax(0,1fr)}.rei-side{position:static;order:-1}}
 @media (max-width:640px){
+.rei-acts-top{display:none}.rei-acts{display:flex;gap:8px;margin-bottom:12px}
 .rei-paper{padding:18px 16px}
 .rei-drop{padding:34px 16px}
 .rei-table thead{display:none}
@@ -78,17 +86,19 @@ export const CSS = `
 @media print{
 @page{size:A4;margin:14mm}
 body.rei-printing>*:not(.rei-print){display:none!important}
-body.rei-printing{background:#fff!important}
+html:has(body.rei-printing),body.rei-printing{background:#fff!important;color-scheme:light!important}
 body.rei-printing>.rei-print{--fg:#000;--fg-muted:#444;--border:#ccc;--border-strong:#555;--surface:#fff;display:block;color:#000;background:#fff;font:11.5px/1.4 var(--font-sans),sans-serif}
 .rei-print .rei-paper{padding:0;border:0}
 .rei-print .rei-table thead{display:table-header-group}
 .rei-print .rei-table{display:table}.rei-print .rei-table tbody{display:table-row-group}
 .rei-print .rei-table tr{display:table-row;break-inside:avoid}
 .rei-print .rei-table td{display:table-cell;border-bottom:1px solid #ccc;padding:6px 8px}
+.rei-print .rei-table td:first-child{padding-inline-start:0}.rei-print .rei-table td:last-child{padding-inline-end:0}
 .rei-print .rei-table .end{text-align:end;white-space:nowrap}
 .rei-print .rei-table td[data-name]::before{content:none}
 .rei-print .rei-sums,.rei-print .rei-box,.rei-print .rei-people{break-inside:avoid}
 .rei-print button{display:none}
+.rei-print .rei-foot{margin-top:18px;color:#444}
 }
 `;
 

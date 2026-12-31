@@ -54,6 +54,16 @@
           "key": "addon.invoices.nav",
           "fallback": "Invoices"
         },
+        "titles": {
+          "en-US": "Invoices",
+          "de-DE": "Rechnungen",
+          "fr-FR": "Factures",
+          "da-DK": "Fakturaer",
+          "cs-CZ": "Faktury",
+          "ar-EG": "الفواتير",
+          "zh-CN": "发票",
+          "zh-TW": "發票"
+        },
         "icon": "file-text",
         "client": "dist/page.js",
         "nav": {

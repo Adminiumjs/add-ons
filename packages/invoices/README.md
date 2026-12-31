@@ -249,6 +249,27 @@ inside.
 - The app has to be ready for it: it says so by mapping the customer's country.
 - `scripts/check-einvoices.sh` holds the samples against the official checkers.
 
+## Reading an e-invoice you were sent
+
+The page **Read an e-invoice** opens a PDF or an XML file and shows the invoice
+inside it as a page to read and to print: who, what, how much, where the money
+goes, and the papers that came along. It reads ZUGFeRD 2, Factur-X, XRechnung
+and Peppol, invoices and credit notes.
+
+- The file is opened in the browser and nowhere else. The page sends nothing
+  and keeps nothing, and a test holds the built file to that. Keep the file you
+  were sent yourself, in Germany for eight years.
+- A short check says whether the sums come out, whether the details German law
+  asks for are there, and whether VAT IDs and IBANs have the right form. It is
+  not the official check, and it cannot tell whose account a number is.
+- Nothing in the file is left out without a word: what has no place of its own
+  is listed under "Also in the file", and a value given twice is named.
+- The file is a stranger's. Its text is only ever drawn as text. A file that is
+  damaged, locked, too large or made to do harm is refused, with the reason.
+  Attached papers are saved only if they are a PDF, a picture (PNG, JPEG), CSV
+  or a spreadsheet (Excel, OpenDocument), and never opened here.
+- It does not book, approve or pay an invoice.
+
 ## Settings
 
 The letterhead (name, address lines, image, tax name and number), how your

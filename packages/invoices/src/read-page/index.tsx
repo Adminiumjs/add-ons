@@ -17,7 +17,7 @@ import { FILE_MOST, Refused, type Refusal } from '../read/refused.ts';
 import { figuresFor } from './figures.ts';
 import { Look } from './look.tsx';
 import { t } from './messages.ts';
-import { findingText, formatName, refusalText, typeName } from './names.ts';
+import { apart, factName, findingText, formatName, refusalText, typeName } from './names.ts';
 import { Paper } from './Paper.tsx';
 
 type State =
@@ -104,19 +104,20 @@ export default function ReadPage(): ReactNode {
   }, [printing, shown]);
 
   const choose = (): void => input.current?.click();
+  const acts = (
+    <>
+      <Button variant="secondary" size="topbar" onClick={() => setPrinting(true)}>
+        {t('read.print', 'Print')}
+      </Button>
+      <Button size="topbar" onClick={choose}>
+        {t('read.another', 'Open another')}
+      </Button>
+    </>
+  );
   return (
     <>
       <PageActions title={t('read.title', 'Read an e-invoice')} subtitle={t('read.subtitle', 'See what is in an invoice you were sent.')}>
-        {state.is !== 'open' ? null : (
-          <>
-            <Button variant="secondary" size="topbar" onClick={() => setPrinting(true)}>
-              {t('read.print', 'Print')}
-            </Button>
-            <Button size="topbar" onClick={choose}>
-              {t('read.another', 'Open another')}
-            </Button>
-          </>
-        )}
+        {state.is !== 'open' ? null : <span className="rei-acts-top">{acts}</span>}
       </PageActions>
       <PageSurface width="wide" testId="read-e-invoice">
         <Look />
@@ -157,6 +158,8 @@ export default function ReadPage(): ReactNode {
               <Button onClick={choose}>{t('read.choose', 'Choose a file')}</Button>
             </div>
           ) : null}
+          {/* On a phone the bar has no room for them beside the page's name. */}
+          {state.is === 'open' ? <div className="rei-acts">{acts}</div> : null}
           {state.is === 'open' ? <Open state={state} locale={locale} onPick={(at) => setState({ ...state, at })} /> : null}
         </div>
       </PageSurface>
@@ -164,6 +167,7 @@ export default function ReadPage(): ReactNode {
         ? createPortal(
             <div className="rei-print">
               <Paper invoice={shown} locale={locale} all />
+              <p className="rei-foot">{t('read.print.note', 'Printed from the file {name}. The file is the invoice, this page only shows it.', { name: apart(state.is === 'open' ? state.name : '') })}</p>
             </div>,
             document.body,
           )
@@ -177,6 +181,10 @@ function Open({ state, locale, onPick }: { state: Extract<State, { is: 'open' }>
   const { invoice } = opened.found[at]!;
   const figures = figuresFor(locale, invoice.currency);
   const findings = check(invoice);
+  const technical = [
+    [t('read.tech.format', 'Format'), invoice.guideline] as const,
+    ...invoice.facts.filter((one) => one.what === 'process').map((one) => [factName('process'), one.value] as const),
+  ].filter(([, value]) => value !== '');
   const wrong = findings.filter((one) => one.tone === 'wrong');
   const look = findings.filter((one) => one.tone === 'look');
   return (
@@ -200,15 +208,18 @@ function Open({ state, locale, onPick }: { state: Extract<State, { is: 'open' }>
                 {wrong.length === 0 ? t('read.verdict.fits', 'The sums add up, and the details we look for are there') : t('read.verdict.wrong', '{count, plural, one {# point does not fit} other {# points do not fit}}', { count: wrong.length })}
               </span>
             </p>
-            {opened.found.length === 1 ? null : <p>{t('read.several', 'This PDF brings {count} invoices. Another program may show another one. Ask the sender which one counts.', { count: opened.found.length })}</p>}
-            {findings.length === 0 ? null : (
+            {findings.length === 0 && opened.found.length === 1 ? null : (
               <ul className="rei-points">
+                {opened.found.length === 1 ? null : (
+                  <li className="look">
+                    {LookIcon}
+                    <span>{t('read.several', 'This PDF brings {count} invoices. Another program may show another one. Ask the sender which one counts.', { count: opened.found.length })}</span>
+                  </li>
+                )}
                 {[...wrong, ...look].map((one, nth) => (
                   <li key={nth} className={one.tone}>
                     {one.tone === 'wrong' ? WrongIcon : LookIcon}
-                    <span>
-                      <bdi>{findingText(one, figures)}</bdi>
-                    </span>
+                    <span>{findingText(one, figures)}</span>
                   </li>
                 ))}
               </ul>
@@ -227,6 +238,21 @@ function Open({ state, locale, onPick }: { state: Extract<State, { is: 'open' }>
               <p>
                 {t('read.file.others', 'Also attached to the PDF:')} <bdi>{opened.others.slice(0, 20).map((one) => (one === '' ? '–' : one)).join(', ')}</bdi>
               </p>
+            )}
+            {technical.length === 0 ? null : (
+              <details className="rei-tech">
+                <summary>{t('read.tech.title', 'Technical details')}</summary>
+                <dl>
+                  {technical.map(([what, value]) => (
+                    <div key={what}>
+                      <dt>{what}</dt>
+                      <dd>
+                        <bdi>{value}</bdi>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
             )}
             <p>{t('read.file.keep', 'Keep the file as you were sent it, in Germany for eight years. This page keeps nothing.')}</p>
           </section>
