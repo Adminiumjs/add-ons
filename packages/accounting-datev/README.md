@@ -1,13 +1,12 @@
 # Files for DATEV
 
-Writes what belongs in your books into files for a tax adviser's DATEV, once a month: invoices
-and payments today, each in a file of its own, and takings later. You download them and pass
-them on. Nothing leaves your server by itself.
+Writes what belongs in your books into files for a tax adviser's DATEV, once a month: daily
+takings, invoices and payments, each in a file of its own. You download them and pass them on. Nothing leaves your server by itself.
 
-> **Invoices today, daily takings later.** Today the files hold the invoices of an app that
-> keeps them with the add-on Invoices & Receipts. Not every app that uses this add-on does
-> so yet. The daily takings of the apps follow with their updates. What stands here about
-> takings counts from then on.
+> **What can go depends on the app.** Point of Sale (0.3.12 or newer) and Online Ordering
+> (0.3.15 or newer) give their daily takings; the other apps follow with their updates.
+> Invoices come from an app that keeps them with the add-on Invoices & Receipts. Not every
+> app that uses this add-on does so yet.
 
 > **Not yet read in by a tax adviser.** The files follow the format DATEV
 > publishes, and DATEV's own checking program found nothing wrong with them. No
@@ -43,10 +42,10 @@ No sign-in, no key and no address on the internet.
 
 ## What it leaves to you
 
-- The **daily takings of an app that sells at more than one tax rate**. Our till and
-  shops keep one tax sum for each order, so nobody could tell the rates apart. The page
-  asks first, and with several rates these days are not written. Invoices are: each of
-  their lines has its rate.
+- The **daily takings of an app that keeps one tax sum for each order**, if you sell at
+  more than one tax rate: nobody could tell the rates apart. The page asks first, and with
+  several rates these days are not written. Point of Sale (0.3.12 or newer) gives each rate
+  on its own, so its days are written. So are invoices: each of their lines has its rate.
 - An invoice where the **customer pays the tax** (reverse charge). DATEV needs the
   customer's tax number for it, and this file carries none.
 - Sales in **another currency** than the euro.

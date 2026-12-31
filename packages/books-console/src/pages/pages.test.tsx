@@ -404,7 +404,7 @@ describe('switches', () => {
   it('says that daily takings follow, where only invoices can go', async () => {
     open('switches', [], {}, withCompany({}, { rules: [invoices, corrections], questions: [] }));
     expect(await screen.findByText('Daily takings are not here yet')).toBeTruthy();
-    expect(screen.getByText(/follow with the updates of your apps/)).toBeTruthy();
+    expect(screen.getByText(/The other apps follow with their updates/)).toBeTruthy();
     expect(screen.getByRole('switch')).toBeTruthy();
   });
   it('says nothing of it once an app gives its days', async () => {

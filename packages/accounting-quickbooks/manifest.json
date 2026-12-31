@@ -78,17 +78,17 @@
         "key": "accounting-quickbooks",
         "label": {
           "key": "addon.accounting-quickbooks.nav",
-          "fallback": "Accounting"
+          "fallback": "QuickBooks Online"
         },
         "labels": {
-          "en-US": "Accounting",
-          "de-DE": "Buchhaltung",
-          "fr-FR": "Comptabilité",
-          "da-DK": "Regnskab",
-          "cs-CZ": "Účetnictví",
-          "ar-EG": "المحاسبة",
-          "zh-CN": "记账",
-          "zh-TW": "記帳"
+          "en-US": "QuickBooks Online",
+          "de-DE": "QuickBooks Online",
+          "fr-FR": "QuickBooks Online",
+          "da-DK": "QuickBooks Online",
+          "cs-CZ": "QuickBooks Online",
+          "ar-EG": "QuickBooks Online",
+          "zh-CN": "QuickBooks Online",
+          "zh-TW": "QuickBooks Online"
         },
         "order": 5
       }

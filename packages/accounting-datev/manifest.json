@@ -12,7 +12,7 @@
   "license": "MIT",
   "description": {
     "key": "addon.accounting-datev.line",
-    "fallback": "Writes your invoices and their payments into files for your tax adviser’s DATEV, once a month. Daily takings of the apps follow with their updates."
+    "fallback": "Writes daily takings, invoices and their payments into files for your tax adviser’s DATEV, once a month. Point of Sale and Online Ordering give daily takings; other apps follow."
   },
   "categories": [
     "data"
@@ -46,17 +46,17 @@
         "key": "accounting-datev",
         "label": {
           "key": "addon.accounting-datev.nav",
-          "fallback": "Accounting"
+          "fallback": "DATEV"
         },
         "labels": {
-          "en-US": "Accounting",
-          "de-DE": "Buchhaltung",
-          "fr-FR": "Comptabilité",
-          "da-DK": "Regnskab",
-          "cs-CZ": "Účetnictví",
-          "ar-EG": "المحاسبة",
-          "zh-CN": "记账",
-          "zh-TW": "記帳"
+          "en-US": "DATEV",
+          "de-DE": "DATEV",
+          "fr-FR": "DATEV",
+          "da-DK": "DATEV",
+          "cs-CZ": "DATEV",
+          "ar-EG": "DATEV",
+          "zh-CN": "DATEV",
+          "zh-TW": "DATEV"
         },
         "order": 5
       }

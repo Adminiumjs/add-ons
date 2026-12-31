@@ -85,17 +85,17 @@
         "key": "accounting-xero",
         "label": {
           "key": "addon.accounting-xero.nav",
-          "fallback": "Accounting"
+          "fallback": "Xero"
         },
         "labels": {
-          "en-US": "Accounting",
-          "de-DE": "Buchhaltung",
-          "fr-FR": "Comptabilité",
-          "da-DK": "Regnskab",
-          "cs-CZ": "Účetnictví",
-          "ar-EG": "المحاسبة",
-          "zh-CN": "记账",
-          "zh-TW": "記帳"
+          "en-US": "Xero",
+          "de-DE": "Xero",
+          "fr-FR": "Xero",
+          "da-DK": "Xero",
+          "cs-CZ": "Xero",
+          "ar-EG": "Xero",
+          "zh-CN": "Xero",
+          "zh-TW": "Xero"
         },
         "order": 5
       }

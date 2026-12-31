@@ -7,13 +7,13 @@ solgt, til filer, som DATEV kan læse. Du henter dem og giver dem videre.
 Programmet ser på filens form, ikke på, om dine konti og din moms er rigtige. Giv først din
 revisor én måned, og bed dem se på den, før du går videre.
 
-**Fakturaer i dag, daglig omsætning senere.** I dag rummer filerne fakturaerne fra en app, der
-fører dem med tilføjelsen Invoices & Receipts, med kreditnotaer og betalinger. Det gør ikke
-alle apps med denne tilføjelse endnu. Appenes daglige omsætning følger med deres opdateringer.
-Det, vejledningen siger om omsætning, forudbetaling, gavekort og drikkepenge, gælder fra da
-af. Giv indtil da din omsætning videre, som du gør nu.
+**Hvad der kan komme med, afhænger af appen.** Point of Sale (fra 0.3.12) og Online Ordering
+(fra 0.3.15) giver deres daglige omsætning. De andre apps følger med deres opdateringer; giv
+indtil da deres omsætning videre, som du gør nu. Filerne rummer også fakturaerne fra en app,
+der fører dem med tilføjelsen Invoices & Receipts, med kreditnotaer og betalinger. Det gør
+ikke alle apps med denne tilføjelse endnu.
 
-Du finder det i menuen under **Regnskab**. Vejledningen findes også
+Du finder det i menuen under **DATEV**. Vejledningen findes også
 [på engelsk](../README.md) og [på tysk](../de-DE/README.md).
 
 ## Spørg først din revisor
@@ -45,13 +45,15 @@ gælder, og afviser en konto, der ikke passer til linjen.
 
 ## Én momssats til det hele
 
-Før en apps daglige omsætning kan komme med, spørger siden **Tilladelser**: Har alt, du sælger
-dér, samme momssats?
+Nogle apps har ét momsbeløb for en hel ordre. Før sådan en apps daglige omsætning kan komme
+med, spørger siden **Tilladelser**: Har alt, du sælger dér, samme momssats? **Sælger du til to
+satser, så svar nej.** Dens dage kan så ikke komme i filerne, for momsen ville være forkert, og
+ingen ville se det. Giv din revisor omsætningen, som du gør nu. Dine fakturaer kan stadig komme
+med: Hver af deres linjer kender sin sats.
 
-Vores kasse og vores butikker har ét momsbeløb pr. ordre. **Sælger du til to satser, så svar
-nej.** En café med 7 % på mad og 19 % på drikkevarer er sådan et sted. Dens dage kan ikke komme
-i filerne, for momsen ville være forkert, og ingen ville se det. Giv din revisor omsætningen,
-som du gør nu. Dine fakturaer kan stadig komme med: Hver af deres linjer kender sin sats.
+Ved Point of Sale (fra 0.3.12) og Online Ordering (fra 0.3.15) kommer spørgsmålet ikke. Point of
+Sale giver hver sats for sig: En café med 7 % på mad og 19 % på drikkevarer kan sende sine dage.
+Online Ordering har én sats for hele ordren og giver den med.
 
 Filerne gør ikke en kasse til en certificeret kasse. **Point of Sale har ingen teknisk
 sikkerhedsenhed (TSE)**, som tysk lov kræver af elektroniske kasser. Tal med din revisor om

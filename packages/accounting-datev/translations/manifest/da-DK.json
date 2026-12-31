@@ -1,6 +1,7 @@
 {
-  "Writes your invoices and their payments into files for your tax adviser’s DATEV, once a month. Daily takings of the apps follow with their updates.": "Skriver en gang om måneden dine fakturaer og deres betalinger i filer til din revisors DATEV. Appenes daglige omsætning følger med deres opdateringer.",
+  "Writes daily takings, invoices and their payments into files for your tax adviser’s DATEV, once a month. Point of Sale and Online Ordering give daily takings; other apps follow.": "Skriver en gang om måneden daglig omsætning, fakturaer og deres betalinger i filer til din revisors DATEV. Point of Sale og Online Ordering giver daglig omsætning; andre apps følger.",
   "Accounting": "Regnskab",
+  "DATEV": "DATEV",
   "Documents": "Bilag",
   "Matching": "Parring",
   "Switches": "Tilladelser",

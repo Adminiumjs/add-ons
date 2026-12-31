@@ -1,6 +1,7 @@
 {
-  "Writes your invoices and their payments into files for your tax adviser’s DATEV, once a month. Daily takings of the apps follow with their updates.": "Writes your invoices and their payments into files for your tax adviser’s DATEV, once a month. Daily takings of the apps follow with their updates.",
+  "Writes daily takings, invoices and their payments into files for your tax adviser’s DATEV, once a month. Point of Sale and Online Ordering give daily takings; other apps follow.": "Writes daily takings, invoices and their payments into files for your tax adviser’s DATEV, once a month. Point of Sale and Online Ordering give daily takings; other apps follow.",
   "Accounting": "Accounting",
+  "DATEV": "DATEV",
   "Documents": "Documents",
   "Matching": "Matching",
   "Switches": "Switches",

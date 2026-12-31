@@ -1,7 +1,7 @@
 # Your sales in Xero
 
 You keep your books in Xero. This sends what your apps sold there, by itself, each
-document once. You find it in the menu under **Accounting**. This guide is also
+document once. You find it in the menu under **Xero**. This guide is also
 there [in German](de-DE/README.md).
 
 Your books stay yours: it only adds. It never changes, voids or deletes anything

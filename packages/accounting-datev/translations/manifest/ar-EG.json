@@ -1,6 +1,7 @@
 {
-  "Writes your invoices and their payments into files for your tax adviser’s DATEV, once a month. Daily takings of the apps follow with their updates.": "يكتب مرة في الشهر فواتيرك ومدفوعاتها في ملفات لبرنامج DATEV لدى مستشارك الضريبي. أما الإيرادات اليومية للتطبيقات فتأتي مع تحديثاتها.",
+  "Writes daily takings, invoices and their payments into files for your tax adviser’s DATEV, once a month. Point of Sale and Online Ordering give daily takings; other apps follow.": "يكتب مرة في الشهر الإيرادات اليومية والفواتير ومدفوعاتها في ملفات لبرنامج DATEV لدى مستشارك الضريبي. يقدّم Point of Sale وOnline Ordering الإيرادات اليومية، وتأتي تطبيقات أخرى لاحقًا.",
   "Accounting": "المحاسبة",
+  "DATEV": "DATEV",
   "Documents": "المستندات",
   "Matching": "المطابقة",
   "Switches": "ما يُرسل",

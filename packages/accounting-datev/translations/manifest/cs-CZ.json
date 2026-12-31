@@ -1,6 +1,7 @@
 {
-  "Writes your invoices and their payments into files for your tax adviser’s DATEV, once a month. Daily takings of the apps follow with their updates.": "Jednou za měsíc zapíše vaše faktury a jejich platby do souborů pro DATEV vašeho daňového poradce. Denní tržby aplikací přijdou s jejich aktualizacemi.",
+  "Writes daily takings, invoices and their payments into files for your tax adviser’s DATEV, once a month. Point of Sale and Online Ordering give daily takings; other apps follow.": "Jednou za měsíc zapíše denní tržby, faktury a jejich platby do souborů pro DATEV vašeho daňového poradce. Denní tržby předávají Point of Sale a Online Ordering; další aplikace se přidají.",
   "Accounting": "Účetnictví",
+  "DATEV": "DATEV",
   "Documents": "Doklady",
   "Matching": "Přiřazení",
   "Switches": "Povolení",

@@ -1,7 +1,7 @@
 # Ihre Verkäufe in Xero
 
 Sie führen Ihre Bücher in Xero. Hier geht von selbst dorthin, was Ihre Apps verkauft
-haben, jeder Beleg einmal. Sie finden alles im Menü unter **Buchhaltung**. Diese
+haben, jeder Beleg einmal. Sie finden alles im Menü unter **Xero**. Diese
 Anleitung gibt es auch [auf Englisch](../README.md).
 
 Ihre Bücher bleiben Ihre: Es kommt nur etwas hinzu. In Xero wird nie etwas geändert,

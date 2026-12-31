@@ -1,7 +1,8 @@
 # Your sales in QuickBooks Online
 
 You keep your books in QuickBooks Online. This sends what your apps sold there, by
-itself, each document once. You find it in the menu under **Accounting**.
+itself, each document once. You find it in the menu under
+**QuickBooks Online**.
 
 Your books stay yours: it only adds. It never changes, voids or deletes anything in
 QuickBooks.

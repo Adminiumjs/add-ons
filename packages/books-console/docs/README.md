@@ -8,7 +8,8 @@ It goes one way, from here to your books. Nothing in your apps is changed, and
 nothing that was sent is edited later. What is not clear stays here and asks you.
 Amounts are never guessed.
 
-You find it in the menu under **Accounting**.
+You find it in the menu under the name of your bookkeeping: **Xero**, **QuickBooks
+Online** or **DATEV**. The first page there is **Accounting**.
 
 ## Connect your books
 

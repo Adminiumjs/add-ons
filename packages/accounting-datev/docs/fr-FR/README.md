@@ -9,14 +9,14 @@ importé un de ces fichiers.** Ce programme regarde la forme d'un fichier, pas s
 et vos taxes sont justes. Donnez d'abord un seul mois au vôtre, et demandez-lui de le
 regarder avant de continuer.
 
-**Les factures aujourd'hui, les recettes quotidiennes plus tard.** Les fichiers contiennent
-aujourd'hui les factures d'une application qui les tient avec le module Invoices & Receipts,
-avec leurs avoirs et leurs paiements. Toutes les applications qui utilisent ce module ne le
-font pas encore. Les recettes quotidiennes des applications suivront avec leurs mises à jour.
-Ce que ce guide dit des recettes, des acomptes, des cartes cadeaux et des pourboires vaut à
-partir de là. D'ici là, transmettez vos recettes comme maintenant.
+**Ce qui peut partir dépend de l'application.** Point of Sale (0.3.12 ou plus récent) et
+Online Ordering (0.3.15 ou plus récent) transmettent leurs recettes quotidiennes. Les autres
+applications suivront avec leurs mises à jour ; d'ici là, transmettez leurs recettes comme
+maintenant. Les fichiers contiennent aussi les factures d'une application qui les tient avec
+le module Invoices & Receipts, avec leurs avoirs et leurs paiements. Toutes les applications
+qui utilisent ce module ne le font pas encore.
 
-Tout se trouve dans le menu, sous **Comptabilité**. Ce guide existe aussi
+Tout se trouve dans le menu, sous **DATEV**. Ce guide existe aussi
 [en anglais](../README.md) et [en allemand](../de-DE/README.md).
 
 ## Demandez d'abord à votre cabinet
@@ -49,14 +49,17 @@ page dit ce qui vaut, et refuse un compte qui ne va pas avec la ligne.
 
 ## Un seul taux de taxe pour tout
 
-Avant que la recette quotidienne d'une application puisse partir, la page **Autorisations**
-demande : tout ce que vous y vendez a-t-il le même taux de taxe ?
-
-Notre caisse et nos boutiques gardent une seule somme de taxe par commande. **Si vous vendez
-à deux taux, répondez non.** Un café avec 7 % sur les plats et 19 % sur les boissons est dans
-ce cas. Ses journées ne peuvent pas aller dans les fichiers : la taxe serait fausse, et
+Certaines applications gardent une seule somme de taxe pour toute une commande. Avant que la
+recette quotidienne d'une telle application puisse partir, la page **Autorisations** demande :
+tout ce que vous y vendez a-t-il le même taux de taxe ? **Si vous vendez à deux taux, répondez
+non.** Ses journées ne peuvent alors pas aller dans les fichiers : la taxe serait fausse, et
 personne ne le verrait. Transmettez la recette comme vous le faites aujourd'hui. Vos factures
 peuvent quand même partir : chacune de leurs lignes connaît son taux.
+
+Point of Sale (0.3.12 ou plus récent) et Online Ordering (0.3.15 ou plus récent) ne posent pas
+cette question. Point of Sale transmet chaque taux séparément : un café avec 7 % sur les plats et
+19 % sur les boissons peut envoyer ses journées. Online Ordering a un seul taux pour toute la
+commande et le transmet.
 
 Ces fichiers ne font pas d'une caisse une caisse certifiée. **Point of Sale n'a pas de
 dispositif technique de sécurité (TSE)**, que le droit allemand exige des caisses

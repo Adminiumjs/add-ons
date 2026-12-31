@@ -8,13 +8,13 @@ in yet.** That program looks at the form of a file, not at whether your accounts
 and tax are right. Give yours one month first, and ask them to look at
 it before you go on.
 
-**Invoices today, daily takings later.** Today the files hold the invoices of an app that keeps
-them with the add-on Invoices & Receipts, with their credit notes and payments. Not every app
-that uses this add-on does so yet. The daily takings of the apps follow with their updates.
-What this guide says about takings, deposits, gift cards and tips counts from then on. Until
-then, pass on your takings as you do now.
+**What can go depends on the app.** Point of Sale (0.3.12 or newer) and Online Ordering
+(0.3.15 or newer) give their daily takings. The other apps follow with their updates; until
+then, pass on their takings as you do now. The files also hold the invoices of an app that
+keeps them with the add-on Invoices & Receipts, with their credit notes and payments. Not
+every app that uses this add-on does so yet.
 
-You find it in the menu under **Accounting**. This guide is also there
+You find it in the menu under **DATEV**. This guide is also there
 in [Deutsch](de-DE/README.md) · [Français](fr-FR/README.md) · [Čeština](cs-CZ/README.md) ·
 [Dansk](da-DK/README.md) · [العربية](ar-EG/README.md) · [简体中文](zh-CN/README.md) ·
 [繁體中文](zh-TW/README.md).
@@ -49,14 +49,15 @@ which it is, and refuses an account that does not fit the line.
 
 ## One tax rate for everything
 
-Before the daily takings of an app can go, the page **Switches** asks: does everything
-you sell there have the same tax rate?
+Some apps keep one tax sum for a whole order. Before the daily takings of such an app can
+go, the page **Switches** asks: does everything you sell there have the same tax rate?
+**If you sell at two rates, answer no.** Its days cannot go into the files then, because
+the tax would be wrong and nobody would see it. Give your adviser the takings the way you
+do now. Your invoices can still go: they know the rate of every line.
 
-Our till and our shops keep one tax sum for each order. **If you sell at two rates,
-answer no.** A café with 7% on food and 19% on drinks is such a business. Its days
-cannot go into the files, because the tax would be wrong and nobody would see it. Give
-your adviser the takings the way you do now. Your invoices can still go: they know the
-rate of every line.
+Point of Sale (0.3.12 or newer) and Online Ordering (0.3.15 or newer) are not asked.
+Point of Sale gives each rate on its own: a café with 7% on food and 19% on drinks can
+send its days. Online Ordering has one rate for a whole order and gives it along.
 
 These files do not turn a till into a certified one. **Point of Sale has no technical
 security device (TSE)**, which German law asks of electronic tills. Talk to your adviser

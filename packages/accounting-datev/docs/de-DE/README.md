@@ -9,13 +9,13 @@ Steuerbüro eine.** Das Programm prüft die Form einer Datei, nicht ob Ihre Kont
 und Ihre Steuer stimmen. Geben Sie Ihrem Steuerbüro zuerst
 einen Monat und bitten Sie es, ihn anzusehen, bevor Sie weitermachen.
 
-**Heute die Rechnungen, die Tageseinnahmen später.** In den Dateien stehen heute die Rechnungen
-einer App, die sie mit dem Add-on Invoices & Receipts führt, mit ihren Gutschriften und
-Zahlungen. Das kann noch nicht jede App, die dieses Add-on nutzt. Die Tageseinnahmen der Apps
-folgen mit deren Updates. Was hier über Einnahmen, Anzahlungen, Gutscheine und Trinkgeld steht,
-gilt ab dann. Geben Sie Ihre Einnahmen bis dahin weiter wie bisher.
+**Was in die Dateien kann, hängt von der App ab.** Point of Sale (ab 0.3.12) und Online
+Ordering (ab 0.3.15) liefern ihre Tageseinnahmen. Die anderen Apps folgen mit ihren Updates;
+geben Sie deren Einnahmen bis dahin weiter wie bisher. In den Dateien stehen auch die
+Rechnungen einer App, die sie mit dem Add-on Invoices & Receipts führt, mit ihren
+Gutschriften und Zahlungen. Das kann noch nicht jede App, die dieses Add-on nutzt.
 
-Sie finden alles im Menü unter **Buchhaltung**. Diese Anleitung gibt es auch
+Sie finden alles im Menü unter **DATEV**. Diese Anleitung gibt es auch
 [auf Englisch](../README.md).
 
 ## Zuerst das Steuerbüro fragen
@@ -50,14 +50,17 @@ Die Seite sagt, was gilt, und lehnt ein Konto ab, das nicht zur Zeile passt.
 
 ## Ein Steuersatz für alles
 
-Bevor die Tageseinnahmen einer App in die Dateien gehen, fragt die Seite **Freigaben**:
-Hat alles, was Sie dort verkaufen, denselben Steuersatz?
+Manche Apps führen für eine ganze Bestellung eine einzige Steuersumme. Bevor die
+Tageseinnahmen einer solchen App in die Dateien gehen, fragt die Seite **Freigaben**: Hat
+alles, was Sie dort verkaufen, denselben Steuersatz? **Verkaufen Sie zu zwei Sätzen,
+antworten Sie mit Nein.** Ihre Tage können dann nicht in die Dateien, denn die Steuer wäre
+falsch, und niemand würde es sehen. Geben Sie die Einnahmen weiter wie bisher. Ihre
+Rechnungen können trotzdem hinein: Dort hat jede Zeile ihren Satz.
 
-Unsere Kasse und unsere Shops führen für jede Bestellung eine einzige Steuersumme.
-**Verkaufen Sie zu zwei Sätzen, antworten Sie mit Nein.** Ein Café mit 7 % auf Speisen
-und 19 % auf Getränke ist so ein Betrieb. Seine Tage können nicht in die Dateien, denn
-die Steuer wäre falsch, und niemand würde es sehen. Geben Sie die Einnahmen weiter wie
-bisher. Ihre Rechnungen können trotzdem hinein: Dort hat jede Zeile ihren Satz.
+Bei Point of Sale (ab 0.3.12) und Online Ordering (ab 0.3.15) kommt die Frage nicht.
+Point of Sale liefert jeden Satz einzeln: Ein Café mit 7 % auf Speisen und 19 % auf
+Getränke kann seine Tage senden. Online Ordering hat einen Satz für die ganze Bestellung
+und gibt ihn mit.
 
 Diese Dateien machen aus einer Kasse keine zertifizierte. **Point of Sale hat keine
 technische Sicherheitseinrichtung (TSE)**, die das deutsche Recht für elektronische

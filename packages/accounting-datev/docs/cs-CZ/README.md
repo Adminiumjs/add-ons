@@ -7,13 +7,13 @@ co vaše aplikace prodaly, stanou soubory, které DATEV umí načíst. Stáhnete
 se dívá na tvar souboru, ne na to, jestli máte správné účty a daň. Dejte svému poradci
 nejdřív jeden měsíc a požádejte ho, ať si ho projde, než budete pokračovat.
 
-**Dnes faktury, denní tržby později.** V souborech jsou dnes faktury z aplikace, která je vede
-s doplňkem Invoices & Receipts, s dobropisy a platbami. Zatím to neumí každá aplikace, která
-tento doplněk používá. Denní tržby aplikací přijdou s jejich aktualizacemi. Co tento návod
-říká o tržbách, zálohách, dárkových poukazech a spropitném, platí až od té doby. Zatím
-předávejte tržby tak jako dosud.
+**Co může jít, záleží na aplikaci.** Point of Sale (od 0.3.12) a Online Ordering (od 0.3.15)
+předávají denní tržby. Ostatní aplikace se přidají se svými aktualizacemi; do té doby
+předávejte jejich tržby tak jako dosud. V souborech jsou také faktury z aplikace, která je
+vede s doplňkem Invoices & Receipts, s dobropisy a platbami. Zatím to neumí každá aplikace,
+která tento doplněk používá.
 
-Najdete to v nabídce pod **Účetnictví**. Tento návod je také
+Najdete to v nabídce pod **DATEV**. Tento návod je také
 [v angličtině](../README.md) a [v němčině](../de-DE/README.md).
 
 ## Nejdřív se zeptejte poradce
@@ -46,13 +46,15 @@ který se k řádku nehodí, odmítne.
 
 ## Jedna sazba daně na všechno
 
-Než mohou denní tržby aplikace jít do souborů, stránka **Povolení** se zeptá: má všechno, co
-tam prodáváte, stejnou sazbu daně?
+Některé aplikace vedou u celé objednávky jednu částku daně. Než mohou denní tržby takové
+aplikace jít do souborů, stránka **Povolení** se zeptá: má všechno, co tam prodáváte, stejnou
+sazbu daně? **Prodáváte-li ve dvou sazbách, odpovězte ne.** Její dny pak do souborů jít
+nemohou, protože daň by byla špatně a nikdo by si toho nevšiml. Tržby předávejte poradci tak
+jako dosud. Faktury jít mohou: každý jejich řádek svou sazbu zná.
 
-Naše pokladna a naše obchody vedou u každé objednávky jednu částku daně. **Prodáváte-li ve
-dvou sazbách, odpovězte ne.** Takovým podnikem je kavárna se 7 % na jídlo a 19 % na nápoje.
-Její dny do souborů jít nemohou, protože daň by byla špatně a nikdo by si toho nevšiml. Tržby
-předávejte poradci tak jako dosud. Faktury jít mohou: každý jejich řádek svou sazbu zná.
+U Point of Sale (od 0.3.12) a Online Ordering (od 0.3.15) se stránka neptá. Point of Sale
+předává každou sazbu zvlášť: kavárna se 7 % na jídlo a 19 % na nápoje své dny poslat může.
+Online Ordering má u celé objednávky jednu sazbu a předává ji s ní.
 
 Tyto soubory nedělají z pokladny certifikovanou. **Point of Sale nemá technické bezpečnostní
 zařízení (TSE)**, které německé právo u elektronických pokladen vyžaduje. Než ji v Německu

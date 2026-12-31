@@ -1,6 +1,7 @@
 {
-  "Writes your invoices and their payments into files for your tax adviser’s DATEV, once a month. Daily takings of the apps follow with their updates.": "每月一次，将您的发票及其付款写入供税务顾问 DATEV 使用的文件。各应用的每日收入会随应用的更新陆续加入。",
+  "Writes daily takings, invoices and their payments into files for your tax adviser’s DATEV, once a month. Point of Sale and Online Ordering give daily takings; other apps follow.": "每月一次，将每日收入、发票及其付款写入供税务顾问 DATEV 使用的文件。Point of Sale 和 Online Ordering 已提供每日收入；其他应用陆续加入。",
   "Accounting": "记账",
+  "DATEV": "DATEV",
   "Documents": "单据",
   "Matching": "科目对应",
   "Switches": "开关",
