@@ -301,7 +301,7 @@
         },
         "choice": {
           "en-US": "We left it off because it needs your address and the customer’s in their parts. If you write to businesses in Germany, switch it on in time. An invoice that lacks something the law asks for is then held back and says what is missing.",
-          "de-DE": "Wir haben sie ausgelassen, weil sie Ihre Anschrift und die des Kunden in einzelnen Teilen braucht. Schreiben Sie an Unternehmen in Deutschland, schalten Sie sie rechtzeitig ein. Eine Rechnung, der etwas vom Gesetz Verlangtes fehlt, wird dann zurückgehalten und sagt, was fehlt.",
+          "de-DE": "Am Anfang ist sie aus, weil sie Ihre Anschrift und die des Kunden in einzelnen Teilen braucht. Schreiben Sie an Unternehmen in Deutschland, schalten Sie sie rechtzeitig ein. Eine Rechnung, der etwas vom Gesetz Verlangtes fehlt, wird dann zurückgehalten und sagt, was fehlt.",
           "fr-FR": "Nous l’avons laissée désactivée, car elle demande votre adresse et celle du client élément par élément. Si vous facturez des entreprises en Allemagne, activez-la à temps. Une facture à laquelle il manque un élément exigé par la loi est alors retenue et dit ce qui manque.",
           "da-DK": "Vi lod det være slået fra, fordi det kræver din og kundens adresse delt op i felter. Skriver du til virksomheder i Tyskland, så slå det til i tide. En faktura, der mangler noget, loven kræver, holdes så tilbage og siger, hvad der mangler.",
           "cs-CZ": "Nechali jsme to vypnuté, protože je potřeba vaše adresa i adresa zákazníka po částech. Fakturujete-li firmám v Německu, zapněte to včas. Faktura, které chybí něco, co zákon žádá, se pak zadrží a řekne, co chybí.",
@@ -422,7 +422,7 @@
         },
         "does": {
           "en-US": "An invoice built on this add-on’s table is locked once it is sent. A credit note has a number of its own and names the invoice. Credit notes never come to more than was paid, and they are never deleted.",
-          "de-DE": "Eine Rechnung, die auf der Tabelle dieses Add-ons beruht, ist nach dem Senden gesperrt. Eine Gutschrift dazu hat eine eigene Nummer und nennt die Rechnung. Gutschriften ergeben nie mehr, als bezahlt wurde, und werden nie gelöscht.",
+          "de-DE": "Eine Rechnung, die auf der Tabelle dieses Add-ons beruht, ist nach dem Senden gesperrt. Eine Rechnungskorrektur hat eine eigene Nummer und nennt die Rechnung. Rechnungskorrekturen ergeben nie mehr, als bezahlt wurde, und werden nie gelöscht.",
           "fr-FR": "Une facture fondée sur la table de ce module est verrouillée une fois envoyée. Un avoir a son propre numéro et cite la facture. Les avoirs ne dépassent jamais ce qui a été payé et ne sont jamais supprimés.",
           "da-DK": "En faktura, der bygger på denne tilføjelses tabel, er låst, når den er sendt. En kreditnota har sit eget nummer og nævner fakturaen. Kreditnotaer bliver aldrig til mere, end der er betalt, og slettes aldrig.",
           "cs-CZ": "Faktura postavená na tabulce tohoto doplňku se po odeslání uzamkne. Dobropis má vlastní číslo a fakturu uvádí. Dobropisy nikdy nepřesáhnou, co bylo zaplaceno, a nikdy se nemažou.",
@@ -442,7 +442,7 @@
         },
         "choice": {
           "en-US": "We keep both papers and never change the first. A credit note is for money given back. For a wrong name or address, ask which way your tax office expects before you write a new invoice.",
-          "de-DE": "Wir behalten beide Papiere und ändern das erste nie. Eine Gutschrift ist für zurückgegebenes Geld da. Bei falschem Namen oder falscher Anschrift fragen Sie, welchen Weg Ihr Finanzamt erwartet, bevor Sie eine neue Rechnung schreiben.",
+          "de-DE": "Wir behalten beide Papiere und ändern das erste nie. Eine Rechnungskorrektur ist für zurückgegebenes Geld da. Bei falschem Namen oder falscher Anschrift fragen Sie, welchen Weg Ihr Finanzamt erwartet, bevor Sie eine neue Rechnung schreiben.",
           "fr-FR": "Nous gardons les deux documents et ne modifions jamais le premier. Un avoir sert à l’argent rendu. Pour un nom ou une adresse erronés, demandez ce qu’attend votre administration fiscale avant d’écrire une nouvelle facture.",
           "da-DK": "Vi beholder begge papirer og ændrer aldrig det første. En kreditnota er til penge, der er givet tilbage. Ved et forkert navn eller en forkert adresse spørger du, hvad skattemyndigheden forventer, før du skriver en ny faktura.",
           "cs-CZ": "Necháváme oba doklady a první nikdy neměníme. Dobropis je pro vrácené peníze. U chybného jména nebo adresy se před vystavením nové faktury zeptejte, jaký postup váš finanční úřad očekává.",
