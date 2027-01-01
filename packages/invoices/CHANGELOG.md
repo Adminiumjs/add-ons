@@ -1,5 +1,34 @@
 # @adminium/add-on-invoices
 
+## 1.0.70
+
+### Patch Changes
+
+- a8b2402: **Credit notes say which tax they give back.** In an app that uses the new kind of invoice, a credit note on a part of an invoice shows a line for each tax rate, with the tax in it, and your books get the same figures. It can take back one rate only, if that is what came back. Where you send e-invoices, it is one as well, with an original of its own that never changes.
+
+  **Tax worked out once for each rate.** On new invoices of such an app the tax is worked out from all lines of a rate together, as most accounting programs do it, so the total no longer differs from theirs by a cent. Invoices you already sent stay exactly as they are.
+
+  **Prices with four decimals, and a reference for the customer.** A litre at €1.5290 is printed as it is. An invoice can carry the reference your customer asked for, such as a Leitweg-ID for an authority in Germany.
+
+  **Nothing is sent that can't become an e-invoice.** With e-invoices switched on, Adminium says what is missing before the invoice is sent: a postcode, or a VAT ID with a digit too few. The invoice stays a draft that you can put right. If a payment sends the invoice by itself, you can fill in what is still empty on it until the e-invoice is made.
+
+  **Names in any alphabet.** A customer's name in Greek, Cyrillic or Chinese, an arrow or a tick no longer stops an e-invoice. The PDF writes them in Latin letters, or as "?", and says so; the data inside keeps them as you entered them. If a customer's name or address would read "???", the check before sending says so; you can send it all the same. A small invoice, or one to a private person or abroad, keeps every letter and is a web page to print instead of a PDF.
+
+  Needs Adminium 0.4.33. For app makers: the new shape is `invoices/invoice@4`; `@1` to `@3` do not change.
+
+- b9e3ee0: An app that works out itself what a credit note takes back can hand over its own figures: net, tax and tax rate of up to three parts. They are printed as they are. If they don't add up to the amount of the credit note, or a tax doesn't follow from its rate, the credit note is never made, with e-invoices or without, and says why. The tax may be off by the cents of rounding: one for each line of the invoice at that rate and one for each other credit note. Without them nothing changes.
+
+  A credit note that maps an amount and the invoice's own figures, but neither the invoice's other credit notes (`credits`) nor figures of its own, is refused and says what to map. Before, it could be made out over the whole invoice.
+
+- a3b9b2c: A line whose unit price is kept to four places no longer stops an e-invoice when the quantity is large (up to about 10,000). The price in the data is then given to six places, so that it comes to the line's amount. A price that does not belong to the amount is refused as before.
+- 19b5850: **Read an e-invoice you were sent.** A new page, "Read an e-invoice", opens a PDF or an XML file and shows the invoice inside it: who, what, how much, where the money goes, and the papers that came along. You can print it. It reads ZUGFeRD 2, Factur-X, XRechnung and Peppol. The file is opened in your browser; it is sent to nobody, and nothing of it is kept, so keep the file itself.
+
+  The page has a permission of its own, `page:invoices-read:view`. An administrator sees it at once. Give it to other roles under **Roles & permissions**, as the page "Read an e-invoice".
+
+  A short check says whether the sums come out and whether something German law asks for is missing. A sum that cannot be compared because a part of it is missing is named, and never passes as right. It is not the official check, and it cannot tell whose account a number is: compare it with an invoice you know before you pay.
+
+  **The menu says "Invoices" in your language.** It was in English in every language.
+
 ## 1.0.69
 
 ## 1.0.68

@@ -1,6 +1,6 @@
 {
   "name": "@adminium/add-on-accounting-xero",
-  "version": "1.0.69",
+  "version": "1.0.70",
   "type": "module",
   "description": "Xero — sends each day's takings, invoices and payments from your apps to your own Xero organisation, once each, through an app you make there yourself.",
   "license": "MIT",

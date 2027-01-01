@@ -1,5 +1,7 @@
 # @adminium/add-on-import-canva
 
+## 1.0.70
+
 ## 1.0.69
 
 ## 1.0.68

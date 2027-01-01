@@ -1,5 +1,7 @@
 # @adminium/add-on-staff-rota
 
+## 1.0.70
+
 ## 1.0.69
 
 ### Patch Changes
