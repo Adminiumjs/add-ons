@@ -20,7 +20,14 @@
 
   A credit note that maps an amount and the invoice's own figures, but neither the invoice's other credit notes (`credits`) nor figures of its own, is refused and says what to map. Before, it could be made out over the whole invoice.
 
-- a3b9b2c: A line whose unit price is kept to four places no longer stops an e-invoice when the quantity is large (up to about 10,000). The price in the data is then given to six places, so that it comes to the line's amount. A price that does not belong to the amount is refused as before.
+- 8c8eed0: **An invoice shows what the delivery cost.** An app can hand over the delivery of an order: it is printed on its own row under the subtotal, so that the lines, the delivery and the tax come to the total. It can have a tax rate of its own. A credit note takes it back with the lines, and an e-invoice says it as a charge with its tax. Documents without a delivery stay exactly as they are. For app makers: the slots `delivery` and `deliveryTaxRate` on `invoice` and `credit-note`.
+
+- a60d287: **Fewer e-invoices are held back for a rounded price.** A unit price that is kept to four places, such as 36.20 without its tax, no longer stops an e-invoice, whatever the quantity. A price that does not belong to the amount is refused as before.
+
+  On an invoice without tax, the reason that one line gives for itself is now in the data of the e-invoice too, not only on the page.
+
+  The cents of rounding allowed on a credit note whose app says its own figures no longer count that note itself among the others.
+
 - 19b5850: **Read an e-invoice you were sent.** A new page, "Read an e-invoice", opens a PDF or an XML file and shows the invoice inside it: who, what, how much, where the money goes, and the papers that came along. You can print it. It reads ZUGFeRD 2, Factur-X, XRechnung and Peppol. The file is opened in your browser; it is sent to nobody, and nothing of it is kept, so keep the file itself.
 
   The page has a permission of its own, `page:invoices-read:view`. An administrator sees it at once. Give it to other roles under **Roles & permissions**, as the page "Read an e-invoice".
