@@ -145,6 +145,12 @@ export function createStripeTerminal(context: PaymentProviderContext, options: S
     return chargeOf(intent, reader === null || isError(reader) ? null : reader);
   }
 
+  /** A charge that is over by now, read once more after a call that went wrong; else what went wrong. */
+  async function settledOr(ref: string, wrong: ProviderError): Promise<ReaderChargeState | ProviderError> {
+    const held = await read(ref);
+    return !isError(held) && (held.status === 'succeeded' || held.status === 'cancelled') ? held : wrong;
+  }
+
   return {
     key: 'payments-stripe',
     mode: context.mode,
@@ -230,14 +236,15 @@ export function createStripeTerminal(context: PaymentProviderContext, options: S
       if (isError(before) || before.status === 'succeeded' || before.status === 'cancelled') return before;
       if (readerId !== undefined && readerId !== '') {
         const off = await readerRequest('POST', `/v1/terminal/readers/${encodeURIComponent(readerId)}/cancel_action`, {});
-        // A reader off the network keeps the amount until it comes back: said so, never assumed taken off.
-        if (isError(off) && off.code === 'READER_OFFLINE') return off;
+        // A reader off the network keeps the amount until it comes back: said so, never assumed taken off. Unless the card was taken already.
+        if (isError(off) && off.code === 'READER_OFFLINE') return settledOr(ref, off);
       }
       // Taken a moment before the cancel: that is a payment.
       const after = await read(ref);
       if (isError(after) || after.status === 'succeeded') return after;
       const cancelled = await request('POST', `/v1/payment_intents/${encodeURIComponent(pi!)}/cancel`, {});
-      if (isError(cancelled) && cancelled.code !== 'INVALID_REQUEST') return cancelled;
+      // The cancel whose answer got lost may have worked, or come after the card: what Stripe holds now is the answer.
+      if (isError(cancelled) && cancelled.code !== 'INVALID_REQUEST') return settledOr(ref, cancelled);
       return read(ref);
     },
     async refund(input: RefundInput): Promise<RefundState | ProviderError> {

@@ -62,3 +62,46 @@ describe('an amount the reader did not take', () => {
     expect(await sent({ handed: TIMEOUT, cancelled: null, then: null }).state).toMatchObject({ ok: false, code: 'UNAVAILABLE', retryable: true });
   });
 });
+
+describe('an amount taken back from the reader', () => {
+  /** What the charge reads as, one after the other, the last for good; how the two cancels are answered. Null: no answer. */
+  function takenBack(reads: readonly (Json | null)[], answers: { off?: [number, Json] | null; cancelled?: [number, Json] | null } = {}) {
+    let at = 0;
+    const asked: string[] = [];
+    const http: PaymentHttpClient = async (url, init) => {
+      const { pathname } = new URL(url);
+      if (init?.method === 'POST') asked.push(pathname);
+      const answer = ((): [number, Json] | null => {
+        if (pathname.endsWith('/cancel_action')) return answers.off === undefined ? [200, { id: 'tmr_1', object: 'terminal.reader', livemode: false, status: 'online' }] : answers.off;
+        if (pathname.endsWith('/cancel')) return answers.cancelled === undefined ? [200, intent('canceled')] : answers.cancelled;
+        if (!pathname.startsWith('/v1/payment_intents/')) return [200, { id: 'tmr_1', object: 'terminal.reader', livemode: false, status: 'online' }];
+        const one = reads[Math.min(at, reads.length - 1)]!;
+        at += 1;
+        return one === null ? null : [200, one];
+      })();
+      if (answer === null) throw new Error('timed out');
+      return { status: answer[0], headers: { get: () => 'application/json' }, text: async () => JSON.stringify(answer[1]) };
+    };
+    const terminal = createStripeTerminal({ http, credentials: { secret_key: 'rk_test_unitcase000001' }, mode: 'test' });
+    return { asked, state: terminal.cancelOnReader('pi_1:tmr_1') };
+  }
+  const WAITS = intent('requires_payment_method');
+
+  it('is cancelled where the cancel had worked and only its answer was lost', async () => {
+    const { asked, state } = takenBack([WAITS, WAITS, intent('canceled')], { cancelled: null });
+    expect(await state).toMatchObject({ ok: true, status: 'cancelled', paymentRef: null });
+    expect(asked).toEqual(['/v1/terminal/readers/tmr_1/cancel_action', '/v1/payment_intents/pi_1/cancel']);
+  });
+
+  it('is a payment where the card was quicker than the cancel, whichever of the two got no answer', async () => {
+    const paid = { ok: true, status: 'succeeded', amount: '12.00', paymentRef: 'pi_1' };
+    expect(await takenBack([WAITS, WAITS, TAKEN], { cancelled: null }).state).toMatchObject(paid);
+    expect(await takenBack([WAITS, TAKEN], { off: refused(400, 'terminal_reader_timeout') }).state).toMatchObject(paid);
+  });
+
+  it('is not known while it still waits, or nothing is answered: never said to be cancelled', async () => {
+    expect(await takenBack([WAITS], { cancelled: null }).state).toMatchObject({ ok: false, code: 'UNAVAILABLE', retryable: true });
+    expect(await takenBack([WAITS, WAITS, null], { cancelled: null }).state).toMatchObject({ ok: false, code: 'UNAVAILABLE', retryable: true });
+    expect(await takenBack([WAITS], { off: refused(400, 'terminal_reader_timeout') }).state).toMatchObject({ ok: false, code: 'READER_OFFLINE' });
+  });
+});
