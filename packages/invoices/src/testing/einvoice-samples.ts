@@ -99,6 +99,12 @@ export const BY_RATE: { lines: Fields[]; figures: Fields } = {
   figures: { taxBy: 'rate', subtotal: 11_049, tax: 1974, total: 13_023 },
 };
 
+/** An order sent to the door, with one rate for the goods and the way. */
+export const DELIVERED: { lines: Fields[]; figures: Fields } = {
+  lines: [{ desc: '500 × Visitenkarten', rate: 7096, amount: 7096 }],
+  figures: { taxRate: 1900, subtotal: 7096, delivery: 650, tax: 1472, total: 9218 },
+};
+
 /** An invoice of 226.00 in two rates, and the notes on it. */
 export const TWO_RATES: { lines: Fields[]; figures: Fields } = {
   lines: [
@@ -107,6 +113,8 @@ export const TWO_RATES: { lines: Fields[]; figures: Fields } = {
   ],
   figures: { taxBy: 'rate', subtotal: 20_000, tax: 2600, total: 22_600 },
 };
+/** The same sent to the door for 6.50, at 19 %. */
+export const DELIVERED_TWO_RATES: Fields = { taxBy: 'rate', subtotal: 20_000, delivery: 650, deliveryTaxRate: 1900, tax: 2724, total: 23_374 };
 export const NOTES: Fields[] = [
   { number: 'CN-0001', issuedOn: '2027-01-14', amount: 5000 },
   { number: 'CN-0002', issuedOn: '2027-01-15', amount: 3570, taxRate: 1900 },
@@ -194,6 +202,17 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   ),
   cancellation: ask(cancelled(), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'cancellation-reverse-charge': ask(cancelled({ customerCountry: 'AT', customerVatId: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien', taxNote: 'reverse-charge', taxRate: 0, tax: 0, total: 109_900 }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  // An order sent to the door: 70.96 of print, 6.50 of delivery, one rate for both.
+  delivery: ask(subject(DELIVERED.figures, { items: DELIVERED.lines })),
+  'delivery-at-a-rate-of-its-own': ask(subject({ subtotal: 10_000, delivery: 650, taxRate: 700, deliveryTaxRate: 1900, tax: 824, total: 11_474 }, { items: [{ desc: 'Bücher', qty: 4, rate: 2500, amount: 10_000 }] })),
+  'delivery-among-two-rates': ask(vat3('', TWO_RATES.lines, DELIVERED_TWO_RATES)),
+  'delivery-among-two-rates-by-line': ask(vat3('', TWO_RATES.lines, { ...DELIVERED_TWO_RATES, taxBy: undefined })),
+  'delivery-exempt': ask(subject({ taxNote: 'exempt', taxNoteText: '§ 4 Nr. 21 UStG', taxRate: 0, delivery: 650, tax: 0, total: 110_550 })),
+  'delivery-exempt-by-line': ask(vat3('', [{ desc: 'Lehrheft', qty: 1, rate: 4000, amount: 4000, exemptReason: '§ 4 Nr. 21 UStG', tax: 0 }], { subtotal: 4000, delivery: 650, tax: 0, total: 4650 })),
+  'delivery-reverse-charge': ask(subject({ customerCountry: 'AT', customerVatId: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien', taxNote: 'reverse-charge', taxRate: 0, delivery: 1900, tax: 0, total: 111_800 })),
+  'delivery-below-nothing': ask(subject({ delivery: -500, tax: 20_786, total: 130_186 })),
+  'cancellation-with-delivery': ask(subject({ ...CANCELS, ...DELIVERED.figures }, { items: DELIVERED.lines }, { now: { iso: '2027-01-20T09:15:00.000Z', timezone: 'Europe/Berlin' } }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'credit-with-delivery': ask(partCredit(0, [{ number: 'CN-0001', issuedOn: '2027-01-14', amount: 23_374 }], { lines: TWO_RATES.lines, figures: DELIVERED_TWO_RATES }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'exempt-with-a-reason-on-a-line': ask(subject({ taxNote: 'exempt', taxNoteText: '§ 4 Nr. 21 UStG', taxRate: 0, tax: 0, total: 109_900 }, { items: [{ desc: 'Kurs', qty: 1, rate: 60_000, amount: 60_000 }, { desc: 'Beratung im Heim', qty: 1, rate: 49_900, amount: 49_900, exemptReason: '§ 4 Nr. 16 UStG' }] })),
   // 26 at 36.20 with the tax in it: 30.4202 each without, and 26 of those are half a cent more than the line.
   'price-without-its-tax': ask(subject({ subtotal: 79_092, tax: 15_027, total: 94_119 }, { items: [{ desc: 'Schulung', qty: 26, rate: 3042, price: '30.4202', amount: 79_092 }] })),

@@ -112,6 +112,11 @@ own — a practice's payments, a till's tickets — rather than on a shape.
   that includes it — the reduction is then what the total falls short of
   subtotal, delivery and tax together; with no stored total the delivery is
   added in. A delivery of nothing prints no row.
+  An invoice has the same row, and so has a credit note. There `subtotal` is
+  what the lines come to, without the delivery. `deliveryTaxRate` is needed only
+  where the lines are not all taxed alike or the delivery is taxed differently;
+  without it the delivery is taxed as the lines are. The data of an e-invoice
+  says the delivery as a charge with its tax.
 - **The payments made.** A receipt can map `payments` (number, day, method,
   amount, voided), the same list an invoice has. When any is not voided, each
   prints on its own row under the total in its method's word ("Gift card

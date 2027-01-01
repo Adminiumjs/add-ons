@@ -746,13 +746,40 @@ const TIP: OutlineSlot = {
  * as its total — a shop's order keeps lines, delivery, tax and a total that
  * already counts all three — so a stored total is printed as stored and the
  * delivery is never added to it a second time. Only a receipt with no stored
- * total adds it in.
+ * total adds it in. An invoice has it as well, and what takes one back: the
+ * stored subtotal is then what the lines come to, without it.
  *
  * The id is a SLOT id. `delivery` is also the name of an authored block in
  * `document.ts` and `drawn.ts` (the comp's "Delivery" section); the two are
  * different vocabularies — one names a value a mapping fills, the other a
  * section a template switches on — and neither is ever looked up in the other.
  */
+const DELIVERY_TAX_RATE: OutlineSlot = {
+  id: 'deliveryTaxRate',
+  label: {
+    'en-US': 'Tax rate of the delivery',
+    'de-DE': 'Steuersatz des Versands',
+    'fr-FR': 'Taux de taxe de la livraison',
+    'cs-CZ': 'Sazba daně dopravy',
+    'da-DK': 'Afgiftssats for leveringen',
+    'zh-CN': '运费税率',
+    'zh-TW': '運費稅率',
+    'ar-EG': 'نسبة ضريبة التوصيل',
+  },
+  help: {
+    'en-US': 'Only where the lines are not all taxed alike, or the delivery is taxed differently. Empty: taxed as the lines are.',
+    'de-DE': 'Nur wenn die Positionen verschiedene Steuersätze haben oder für den Versand ein anderer gilt. Leer: wie die Positionen.',
+    'fr-FR': 'Seulement si les lignes n’ont pas toutes le même taux, ou si la livraison en a un autre. Vide : le taux des lignes.',
+    'cs-CZ': 'Jen když položky nemají stejnou sazbu nebo má doprava jinou. Prázdné: jako položky.',
+    'da-DK': 'Kun når linjerne ikke har samme sats, eller leveringen har en anden. Tomt: som linjerne.',
+    'zh-CN': '仅在各行税率不同或运费税率不同时填写。留空：与各行相同。',
+    'zh-TW': '僅在各列稅率不同或運費稅率不同時填寫。留空：與各列相同。',
+    'ar-EG': 'فقط إذا اختلفت نسب البنود أو كانت للتوصيل نسبة أخرى. فارغ: مثل البنود.',
+  },
+  type: 'percent',
+  required: false,
+};
+
 const DELIVERY: OutlineSlot = {
   id: 'delivery',
   label: {
@@ -2936,6 +2963,8 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       ...EINVOICE_CUSTOMER,
       BUYER_REFERENCE,
       TAX_BY,
+      DELIVERY,
+      DELIVERY_TAX_RATE,
     ],
   },
   /*
@@ -3019,6 +3048,9 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       CREDITS_BY_RATE,
       // Or what it takes back at each rate, as the app worked it out.
       ...OWN_FIGURES,
+      // What the delivery of the invoice cost is taken back with it.
+      DELIVERY,
+      DELIVERY_TAX_RATE,
     ],
   },
   quote: {

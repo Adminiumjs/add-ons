@@ -226,7 +226,9 @@ describe('the figures', () => {
     const spaced = (value: string): string => value.replace(/[\u00a0\u202f]/g, ' ');
     const said = (name: string): string[] => [...xml.matchAll(new RegExp(`<ram:${name}(?: [^>]*)?>(-?[\\d.]+)<`, 'g'))].map((match) => spaced(format.format(Math.abs(Number(match[1])))));
     // The page prints the tax by its rate, as the data does under each.
-    const figures = [...said('GrandTotalAmount'), ...said('TaxBasisTotalAmount'), ...said('CalculatedAmount').filter((tax) => Number(tax.replace(/\D/g, '')) > 0), ...said('LineTotalAmount')];
+    const beside = [...said('ChargeTotalAmount'), ...said('AllowanceTotalAmount')];
+    // The page has the lines' sum and the delivery each by itself, and the sum of the two in neither.
+    const figures = [...said('GrandTotalAmount'), ...beside, ...(beside.length > 0 ? [] : said('TaxBasisTotalAmount')), ...said('CalculatedAmount').filter((tax) => Number(tax.replace(/\D/g, '')) > 0), ...said('LineTotalAmount')];
     expect(figures.length).toBeGreaterThan(3);
     const pdf = drawnBy(pdfOf(files)!).join('\n');
     const page = spaced(new TextDecoder().decode(files.find((file) => file.format === 'html')!.bytes));

@@ -10,7 +10,7 @@
  * Text is written here and nowhere else (`el`), so nothing somebody typed can
  * reach the file unescaped, and a character XML cannot hold is left out.
  */
-import type { DataLine, DataTax, InvoiceData, Party } from './model.ts';
+import type { DataCharge, DataLine, DataTax, InvoiceData, Party } from './model.ts';
 
 /** The rules the data follows, as every reader looks for them. */
 export const GUIDELINE = 'urn:cen.eu:en16931:2017';
@@ -109,6 +109,19 @@ function taxOf(tax: DataTax): string {
   );
 }
 
+/** What is charged beside the lines; below nothing, what is taken off. `DL` is "delivery" in the list the standard names (UNTDID 7161). */
+function chargeOf({ name, amount, category, rate }: DataCharge): string {
+  const off = amount.startsWith('-');
+  return group(
+    'SpecifiedTradeAllowanceCharge',
+    `<ram:ChargeIndicator><udt:Indicator>${String(!off)}</udt:Indicator></ram:ChargeIndicator>`,
+    el('ActualAmount', off ? amount.slice(1) : amount),
+    el('ReasonCode', off ? '' : 'DL'),
+    el('Reason', name),
+    group('CategoryTradeTax', el('TypeCode', 'VAT'), el('CategoryCode', category), el('RateApplicablePercent', rate)),
+  );
+}
+
 /** The whole file, as text. The caller encodes it as UTF-8. */
 export function writeCii(data: InvoiceData): string {
   const oneDay = data.service.from === data.service.to;
@@ -141,11 +154,13 @@ export function writeCii(data: InvoiceData): string {
       means,
       ...data.taxes.map(taxOf),
       oneDay ? '' : period(data.service.from, data.service.to),
+      data.charge === null ? '' : chargeOf(data.charge),
       group('SpecifiedTradePaymentTerms', el('Description', data.terms), day('DueDateDateTime', data.due)),
       group(
         'SpecifiedTradeSettlementHeaderMonetarySummation',
         el('LineTotalAmount', data.subtotal),
-        el('TaxBasisTotalAmount', data.subtotal),
+        data.charge === null ? '' : data.charge.amount.startsWith('-') ? el('AllowanceTotalAmount', data.charge.amount.slice(1)) : el('ChargeTotalAmount', data.charge.amount),
+        el('TaxBasisTotalAmount', data.net),
         el('TaxTotalAmount', data.tax, ` currencyID="${escaped(data.currency)}"`),
         el('GrandTotalAmount', data.total),
         el('DuePayableAmount', data.total),

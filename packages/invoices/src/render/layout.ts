@@ -635,13 +635,15 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
   const taxWord = facts.taxName !== '' ? facts.taxName : facts.letterhead.taxName !== '' ? facts.letterhead.taxName : words.tax;
   let totalText: string;
   /*
-   * A receipt's delivery, when it maps one that is not zero: one row under
-   * the subtotal (and under a reduction, when there is one), above the tax.
-   * Only a receipt carries the slot, so every other kind — and a receipt that
-   * maps none — draws exactly as it did.
+   * The delivery of a receipt, an invoice or what takes one back, when it
+   * maps one that is not zero: one row under the subtotal (and under a
+   * reduction, when there is one), above the tax. Who maps none draws exactly
+   * as before. Where the tax is said by its rate, the row says its own.
    */
-  const delivery = input.kind === 'receipt' && facts.delivery !== null && !isZero(facts.delivery) ? facts.delivery : null;
-  const deliveryRow = (value: string) => ({ label: words.delivery, value: money(value), emphasis: false });
+  const delivery = input.kind !== 'quote' && facts.delivery !== null && !isZero(facts.delivery) ? facts.delivery : null;
+  const taxedAt = facts.taxNote === '' ? facts.deliveryLine : null;
+  const deliveryTax = taxedAt === null ? '' : taxedAt.exemptReason !== '' ? words.exempt : taxedAt.taxRate === null ? '' : `${taxWord} ${formats.percent(taxedAt.taxRate / 100)}`;
+  const deliveryRow = (value: string) => ({ label: deliveryTax === '' ? words.delivery : `${words.delivery} (${deliveryTax})`, value: money(value), emphasis: false });
 
   if (stored) {
     const scale = facts.scale;
@@ -793,9 +795,12 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
  * The stored lines' tax by rate (invoice@3): the net each rate is charged on
  * and the tax, both summed from the stored line figures. Lines with an
  * exemption are left out (their reason is printed under them). `null` when no
- * line carries a rate of its own, so every earlier document draws as it did.
+ * line carries a rate of its own, so every earlier document draws as it did,
+ * and where the delivery's is not known: the rows would not come to the tax.
  */
-function taxByRate({ storedLines: lines, tax, taxByRate: once }: SubjectFacts, scale: number): { rate: number; net: string; tax: string }[] | null {
+function taxByRate({ storedLines, deliveryLine, tax, taxByRate: once }: SubjectFacts, scale: number): { rate: number; net: string; tax: string }[] | null {
+  if (deliveryLine !== null && deliveryLine.taxRate === null && deliveryLine.exemptReason === '') return null;
+  const lines = storedLines === null || deliveryLine === null ? storedLines : [...storedLines, deliveryLine];
   if (lines === null || !lines.some((line) => line.taxRate !== null || line.exemptReason !== '')) return null;
   const groups = new Map<number, { net: string[]; tax: string[] }>();
   for (const line of lines) {

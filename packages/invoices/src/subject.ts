@@ -51,7 +51,8 @@ import { currencyDigits, dayIn, isCurrencyCode, minorToDecimal } from './render/
 import { SOLAR_RATE } from './render/layout.ts';
 import { fill, wordsFor } from './render/words.ts';
 import { settingsFrom, type InvoiceSettings, type SellerSettings } from './settings.ts';
-import { inOrder, ownParts, partsOf, takenBack, wrongIn, type TaxPart } from './tax-parts.ts';
+import { differenceText, isZero, sumText } from './shape-money.ts';
+import { inOrder, ownParts, partsOf, takenBack, taxAt, wrongIn, type TaxPart } from './tax-parts.ts';
 
 /**
  * An integer number of minor units → the exact decimal text the money law
@@ -546,8 +547,10 @@ export interface SubjectFacts {
   readonly subtotal: string | null;
   readonly tax: string | null;
   readonly total: string | null;
-  /** A receipt's delivery, printed under the subtotal; `null` when unmapped. */
+  /** The delivery of a receipt, an invoice or what takes one back, printed under the subtotal; `null` when unmapped. */
   readonly delivery: string | null;
+  /** The same as a line, for the tax and the data of an invoice: never among `storedLines`. `null` without one, and on a receipt. */
+  readonly deliveryLine: StoredLine | null;
   readonly paid: string | null;
   readonly balance: string | null;
   readonly status: string;
@@ -756,6 +759,43 @@ function saidBack(subject: DocumentSubject): TaxPart[] | null {
   return ownParts(OWN_PARTS.map((at) => ({ net: figure(`net${String(at)}`), tax: figure(`tax${String(at)}`), rate: numberOf(subject.fields[`taxRate${String(at)}`]) })));
 }
 
+/**
+ * The delivery of an invoice, as the line it is where the tax is counted. It
+ * is printed under the subtotal and not among the lines, and its tax is in the
+ * stored one: what the lines' own taxes leave of it.
+ *
+ * Its rate is the one the app maps. Without one it is taxed as the lines are
+ * where they are all taxed alike; where they are not, nobody can tell, and it
+ * stays unsaid (the page then prints the tax in one sum, and there is no
+ * e-invoice). Lines without a rate of their own have the invoice's, and say so
+ * once the delivery has another.
+ */
+function withDelivery(
+  lines: readonly StoredLine[] | null,
+  delivery: string | null,
+  of: { tax: string | null; taxRate: number | null; deliveryTaxRate: number | null; desc: string; scale: number },
+): { storedLines: readonly StoredLine[] | null; deliveryLine: StoredLine | null } {
+  if (delivery === null || isZero(delivery) || lines === null) return { storedLines: lines, deliveryLine: null };
+  const { desc, scale } = of;
+  const tax = of.tax ?? '0';
+  const line = (taxRate: number | null, exemptReason: string, own: string | null): StoredLine => ({ desc, qty: '1', rate: delivery, amount: delivery, discount: null, discountKind: '', share: null, date: '', options: [], unit: '', taxRate, tax: own, exemptReason });
+  const [first] = lines;
+  if (lines.some((one) => one.taxRate !== null || one.exemptReason !== '')) {
+    const rest = differenceText(tax, sumText(lines.map((one) => one.tax ?? '0'), scale), scale);
+    if (of.deliveryTaxRate !== null) return { storedLines: lines, deliveryLine: line(of.deliveryTaxRate, '', rest) };
+    const alike = lines.every((one) => one.taxRate === first!.taxRate && one.exemptReason === first!.exemptReason);
+    return { storedLines: lines, deliveryLine: alike ? line(first!.taxRate, first!.exemptReason, rest) : line(null, '', null) };
+  }
+  if (of.deliveryTaxRate === null || of.taxRate === null || of.deliveryTaxRate === of.taxRate) return { storedLines: lines, deliveryLine: line(null, '', null) };
+  const own = taxAt(delivery, of.deliveryTaxRate, scale);
+  const theirs = differenceText(tax, own, scale);
+  return {
+    // Only the sum of them is known, and only the sum is read.
+    storedLines: lines.map((one, at) => ({ ...one, taxRate: of.taxRate, tax: at === 0 ? theirs : '0' })),
+    deliveryLine: line(of.deliveryTaxRate, '', own),
+  };
+}
+
 /** A credit note's own lines and figures: one line for each rate it takes back, the highest first. */
 function correctionOf(taken: readonly TaxPart[], lines: readonly StoredLine[], about: { desc: string; taxNote: string; scale: number }): { storedLines: StoredLine[]; subtotal: string; tax: string; total: string } {
   const { desc, taxNote, scale } = about;
@@ -912,14 +952,20 @@ export function documentFrom(
   const taxByRate = textOf(field('taxBy')).trim() === 'rate';
   const taxNote = textOf(field('taxNote')).trim().toLowerCase();
   const service = { from: dateOf(field('serviceFrom')).trim(), to: dateOf(field('serviceTo')).trim() };
-  let figures = { storedLines, subtotal: moneyOf(field('subtotal'), scale), tax: moneyOf(field('tax'), scale), total: moneyOf(field('total'), scale) };
+  const stored = { subtotal: moneyOf(field('subtotal'), scale), tax: moneyOf(field('tax'), scale), total: moneyOf(field('total'), scale) };
+  const delivery = moneyOf(field('delivery'), scale);
+  const taxed = withDelivery(storedLines, kind === 'receipt' ? null : delivery, { ...stored, taxRate: has('taxRate') ? numberOf(field('taxRate')) : null, deliveryTaxRate: numberOf(field('deliveryTaxRate')), desc: wordsFor(subject.locale).delivery, scale });
+  const { deliveryLine } = taxed;
+  let figures = { storedLines: taxed.storedLines, ...stored };
   let corrects = false;
   let ownFigures = false;
   let ownWrong: SubjectFacts['ownWrong'] = [];
   if (isPart) {
     // Everything read so far is the invoice's. What is left of it from here on is what this note takes back.
     const said = saidBack(subject);
-    const taken = said ?? takenBackBy(next.number, subject, { ...figures, taxNote, byRate: taxByRate, scale });
+    // What the delivery cost is a part of the invoice like its lines: a note takes it back with them.
+    const all = deliveryLine === null ? figures.storedLines : [...(figures.storedLines ?? []), deliveryLine];
+    const taken = said ?? takenBackBy(next.number, subject, { ...figures, storedLines: all, subtotal: deliveryLine === null || figures.subtotal === null ? figures.subtotal : sumText([figures.subtotal, deliveryLine.amount!], scale), taxNote, byRate: taxByRate, scale });
     const days = (storedLines ?? []).map((line) => line.date);
     if (service.from === '' && service.to === '' && days.length > 0 && days.every((day) => day !== '')) [service.from, service.to] = [[...days].sort()[0]!, [...days].sort().at(-1)!];
     const words = wordsFor(subject.locale);
@@ -930,12 +976,12 @@ export function documentFrom(
       ownWrong = wrongIn(said, {
         amount: numberOf(field('amount')),
         untaxed: ['reverse-charge', 'exempt', SOLAR_RATE].includes(taxNote),
-        lineRates: (storedLines ?? []).map((line) => line.taxRate),
+        lineRates: (all ?? []).map((line) => line.taxRate),
         // The list may hold this very note, which is no other one.
         others: subject.collections.credits === undefined ? null : credits.filter(({ number }) => number === '' || (number !== next.number && number !== textOf(field('number')))).length,
       });
     }
-    figures = taken === null ? { storedLines: null, subtotal: null, tax: null, total: null } : correctionOf(taken, storedLines ?? [], { desc: what === '' ? words.kindCreditNote : fill(words.creditAgainst, { number: what }), taxNote, scale });
+    figures = taken === null ? { storedLines: null, subtotal: null, tax: null, total: null } : correctionOf(taken, all ?? [], { desc: what === '' ? words.kindCreditNote : fill(words.creditAgainst, { number: what }), taxNote, scale });
     // Figures of the app's own come to the amount of the note, or the file is not made: the page never puts them right.
     if (said !== null) figures = { ...figures, total: moneyOf(field('amount'), scale) };
     next.items = [];
@@ -961,7 +1007,8 @@ export function documentFrom(
     subtotal: figures.subtotal,
     tax: figures.tax,
     total: figures.total,
-    delivery: moneyOf(field('delivery'), scale),
+    delivery: isPart ? null : delivery,
+    deliveryLine: isPart ? null : deliveryLine,
     paid: moneyOf(field('paid'), scale),
     balance: moneyOf(field('balance'), scale),
     status: textOf(field('status')).toLowerCase(),

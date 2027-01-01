@@ -69,6 +69,15 @@ export interface DataLine {
   readonly rate: string;
 }
 
+/** What is charged beside the lines: the delivery. */
+export interface DataCharge {
+  readonly name: string;
+  /** Below zero where it takes something off. */
+  readonly amount: string;
+  readonly category: TaxCategory;
+  readonly rate: string;
+}
+
 export interface DataTax {
   readonly category: TaxCategory;
   readonly rate: string;
@@ -99,8 +108,13 @@ export interface InvoiceData {
   readonly due: string;
   readonly terms: string;
   readonly lines: readonly DataLine[];
+  /** Not among the lines, and not in `subtotal`. */
+  readonly charge: DataCharge | null;
   readonly taxes: readonly DataTax[];
+  /** What the lines come to. */
   readonly subtotal: string;
+  /** The same with what is charged beside them: what the tax is on. */
+  readonly net: string;
   readonly tax: string;
   readonly total: string;
 }
@@ -254,25 +268,29 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   // The invoice's own rate is for lines of which none has one: the page prints it for no other, and neither does the data.
   const perLine = rows.some((line) => line.taxRate !== null || line.exemptReason !== '');
   const forAll = perLine && !credits ? null : facts.taxRate;
-  const lines = rows.map((line): DataLine => {
+  const taxed = (line: StoredLine, amount: string): { category: TaxCategory; rate: string } => {
     const exempt = line.exemptReason !== '';
     const points = line.taxRate ?? forAll ?? 0;
     const category: TaxCategory = whole ?? (exempt ? 'E' : 'S');
     const rate = category === 'S' ? percentOf(points) : '0';
     // Some lines have a rate and this one has not: that is not an invoice without tax.
     if (category === 'S' && points <= 0) {
-      if (rows.some((other) => (other.taxRate ?? 0) > 0)) untaxed.add(line.desc.trim());
+      if ([...rows, ...(facts.deliveryLine === null ? [] : [facts.deliveryLine])].some((other) => (other.taxRate ?? 0) > 0)) untaxed.add(line.desc.trim());
       else codes.add('tax-reason');
     }
-    const drawn = lineFigures(line, scale, need);
     const key = `${category} ${rate}`;
     const group = groups.get(key) ?? { category, rate, points, net: [], tax: [], reasons: [] };
-    group.net.push(drawn.amount);
+    group.net.push(amount);
     group.tax.push(line.tax ?? '0');
     // An invoice without tax may say why line by line as well; where the customer owes the tax, that is the one reason.
     const why = category === 'S' ? [] : whole === null ? [line.exemptReason] : whole === 'E' ? [wholeReason, line.exemptReason] : [wholeReason];
     for (const one of why) if (one !== '' && !group.reasons.includes(one)) group.reasons.push(one);
     groups.set(key, group);
+    return { category, rate };
+  };
+  const lines = rows.map((line): DataLine => {
+    const drawn = lineFigures(line, scale, need);
+    const { category, rate } = taxed(line, drawn.amount);
     need(line.desc.trim() !== '', 'line-text');
     // A share of a quote is one piece at its amount, whatever the quote counted in.
     const unit = line.share === null ? unitCode(line.unit) : NO_UNIT;
@@ -280,14 +298,16 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     return { name: line.desc.trim(), note: line.options.join(' · '), day: isDay(line.date) ? line.date : '', unit: unit ?? NO_UNIT, ...drawn, category, rate };
   });
 
+  const extra = facts.deliveryLine;
+  const charge: DataCharge | null = extra === null ? null : { name: extra.desc, amount: extra.amount!, ...taxed(extra, extra.amount!) };
   const net = sumText(lines.map((line) => line.amount), scale);
   if (rows.length > 0) {
     need(isZero(differenceText(net, subtotal, scale)), 'sum');
-    need(isZero(differenceText(sumText([subtotal, tax], scale), total, scale)), 'total');
+    need(isZero(differenceText(sumText([subtotal, charge?.amount ?? '0', tax], scale), total, scale)), 'total');
   }
   // Lines that keep a tax of their own are summed; one rate for the whole invoice has the stored tax.
   // Worked out once for each rate, it is that figure (`invoice@4`).
-  const once = facts.taxByRate && perLine && whole === null ? taxesByRate(rows, tax, scale) : null;
+  const once = facts.taxByRate && perLine && whole === null ? taxesByRate(extra === null ? rows : [...rows, extra], tax, scale) : null;
   const taxes = [...groups.values()].map((group): DataTax => {
     const base = sumText(group.net, scale);
     const charged = group.category !== 'S' ? sumText([], scale) : once !== null ? (once.get(group.points) ?? sumText([], scale)) : perLine ? sumText(group.tax, scale) : tax;
@@ -314,8 +334,10 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     due: !credits && isDay(body.due) ? body.due : '',
     terms,
     lines,
+    charge,
     taxes,
     subtotal: sumText([subtotal], scale),
+    net: sumText([subtotal, charge?.amount ?? '0'], scale),
     tax: sumText([tax], scale),
     total: sumText([total], scale),
   };
