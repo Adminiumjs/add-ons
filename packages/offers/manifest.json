@@ -7113,6 +7113,13 @@
                     "card:card_id.label",
                     "what:card_id.kind"
                   ],
+                  "filters": [
+                    {
+                      "column": "taken",
+                      "op": "neq",
+                      "value": 0
+                    }
+                  ],
                   "orderBy": [
                     {
                       "column": "at",
