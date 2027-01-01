@@ -26,6 +26,9 @@
  * other map takes the folder's. The file is the package's own build input:
  * it is not shipped and no server reads it.
  *
+ * The points to check (`points`) are whole texts, each said once: they stay in
+ * the manifest alone, and the apps do the same.
+ *
  * `{ "key": "addon.<key>.…", "fallback": "…" }` labels are message keys, not
  * inline maps: their words are wherever the add-on keeps its messages, and
  * this leaves them alone.
@@ -47,7 +50,10 @@ export function isLabelMap(value) {
   return entries.length > 0 && typeof value[ENGLISH] === 'string' && entries.every(([tag, text]) => TAG.test(tag) && typeof text === 'string');
 }
 
-/** Every inline label map in a manifest, in document order. */
+/** The block whose texts are the manifest's own. */
+const OWN = 'points';
+
+/** Every inline label map in a manifest, in document order; the points to check are none. */
 export function labelMaps(manifest) {
   const out = [];
   const walk = (value) => {
@@ -55,7 +61,8 @@ export function labelMaps(manifest) {
     else if (Array.isArray(value)) value.forEach(walk);
     else if (value !== null && typeof value === 'object') Object.values(value).forEach(walk);
   };
-  walk(manifest);
+  const { [OWN]: _own, ...labelled } = manifest;
+  walk(labelled);
   return out;
 }
 
@@ -168,7 +175,7 @@ export function syncedManifest(text, folder, split = {}) {
   const changes = [];
   const mapAt = (path) => path.reduce((value, step) => value[step], manifest);
   for (const token of stringTokens(text)) {
-    if (token.path.length === 0) continue;
+    if (token.path.length === 0 || token.path[0] === OWN) continue;
     const tag = token.path[token.path.length - 1];
     const parent = mapAt(token.path.slice(0, -1));
     if (!isLabelMap(parent) || tag === ENGLISH) continue;
