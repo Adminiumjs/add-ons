@@ -68,8 +68,9 @@ export async function openBooks(world: World): Promise<string> {
 export async function turnOn(world: World, app: 'till' | 'shop', gear: 'first' | 'self'): Promise<void> {
   const { id, rules, questions } = await companyOf(world);
   const rule = rules.find((one) => one.words.app === (app === 'till' ? 'Point of Sale' : 'Online Shop'))!.rule;
-  const asked = questions.find((one) => one.question === `one-rate:${rule.slice(5)}`)!;
-  ok(await world.owner.send('PUT', `/api/v1/books/company/${id}/answers/${encodeURIComponent(asked.question)}`, { answer: 'yes', about: asked.about }));
+  const asked = questions.find((one) => one.question === `one-rate:${rule.slice(5)}`);
+  // An app that says each rate itself is asked nothing.
+  if (asked !== undefined) ok(await world.owner.send('PUT', `/api/v1/books/company/${id}/answers/${encodeURIComponent(asked.question)}`, { answer: 'yes', about: asked.about }));
   ok(await world.owner.send('PUT', `/api/v1/books/company/${id}/switches/${encodeURIComponent(rule)}`, { gear }));
 }
 

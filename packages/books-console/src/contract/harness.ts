@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { Bundle } from './pack.ts';
-import { CHANGED_FLOOR, NEWER_FLOOR, SERVICE_ADD_ON, shop, showingAddOn, till } from './practice.ts';
+import { CHANGED_FLOOR, NEWER_FLOOR, REFUNDS_FLOOR, SERVICE_ADD_ON, shop, showingAddOn, till } from './practice.ts';
 
 export const REPO = process.env['ADMINIUM_REPO'] ?? '';
 /** Not from an address: beside a page's window an address is the window's. */
@@ -28,6 +28,8 @@ function isFrom(floor: string): boolean {
 export const NEWER = isFrom(NEWER_FLOOR);
 /** Whether it says what changed of a day that was left out. */
 export const TELLS_CHANGED = isFrom(CHANGED_FLOOR);
+/** Whether it tells of a refund that handed out another sum than it says came back. */
+export const TELLS_REFUNDS = isFrom(REFUNDS_FLOOR);
 const only = (process.env['CONTRACT_ENGINES'] ?? '').split(',').filter((one) => one !== '');
 const SERVERS: Record<Engine, string> = { sqlite: 'here', postgres: process.env['TEST_POSTGRES_URL'] ?? '', mysql: process.env['TEST_MYSQL_URL'] ?? '' };
 export const ENGINES = (['sqlite', 'postgres', 'mysql'] as const).filter((engine) => (only.length === 0 || only.includes(engine)) && SERVERS[engine] !== '');
@@ -125,7 +127,7 @@ async function databases(engine: Engine, data: string, port: number): Promise<{ 
     made.close();
     return { dsn: `file:${join(data, 'work.sqlite')}`, meta: '', drop: async () => undefined };
   }
-  const name = `books_contract_${String(port)}`;
+  const name = `books_contract_${String(port)}${process.env['CONTRACT_DB_SUFFIX'] ?? ''}`;
   const drop = async (): Promise<void> => {
     for (const one of [name, `${name}_meta`]) await sql(engine, `DROP DATABASE IF EXISTS ${one}`);
   };

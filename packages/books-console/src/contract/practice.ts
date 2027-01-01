@@ -16,17 +16,19 @@ export const FLOOR = '0.4.22';
 export const NEWER_FLOOR = '0.4.23';
 /** The first that says what changed of a day that was left out. */
 export const CHANGED_FLOOR = '0.4.25';
+/** The first whose apps say what a refund gave back at each rate, and that tells of one that handed out another sum. */
+export const REFUNDS_FLOOR = '0.4.27';
 const pk = { ref: 'id', type: 'int', role: 'pk' };
 const money = (ref: string): Doc => ({ ref, type: 'decimal', scale: 2, default: 0 });
 const moment = (ref: string): Doc => ({ ref, type: 'timestamptz', nullable: true });
 const text = (ref: string, maxLength = 40): Doc => ({ ref, type: 'text', maxLength, nullable: true });
 const WAYS = ['cash', 'card', 'gift_card', 'transfer', 'online'];
 
-const payments = (name: string): Doc[] => [
+const payments = (name: string, rates: boolean): Doc[] => [
   { ref: `${name}_payments`, columns: [pk, { ref: 'order_id', type: 'fk', references: 'orders', nullable: true }, { ref: 'method', type: 'enum', enum: WAYS, default: 'cash' }, money('amount'), money('tip'), { ...text('payment_ref', 64), unique: true }, text('provider'), moment('paid_at')] },
-  { ref: `${name}_refunds`, columns: [pk, { ref: 'payment_id', type: 'fk', references: `${name}_payments` }, { ref: 'method', type: 'enum', enum: WAYS, default: 'cash' }, money('amount'), text('refund_ref', 64), { ref: 'refund_state', type: 'enum', enum: ['asked', 'pending', 'done', 'not-sent'], nullable: true }, moment('made_at')] },
+  { ref: `${name}_refunds`, columns: [pk, { ref: 'payment_id', type: 'fk', references: `${name}_payments` }, { ref: 'method', type: 'enum', enum: WAYS, default: 'cash' }, money('amount'), text('refund_ref', 64), { ref: 'refund_state', type: 'enum', enum: ['asked', 'pending', 'done', 'not-sent'], nullable: true }, moment('made_at'), ...(rates ? ['net_1', 'tax_1', 'net_2', 'tax_2'].map(money) : [])] },
 ];
-function seller(key: string, name: string, asks = false): Bundle {
+function seller(key: string, name: string, asks = false, rates = false): Bundle {
   const manifest = {
     kind: 'app',
     manifestVersion: 1,
@@ -37,12 +39,12 @@ function seller(key: string, name: string, asks = false): Bundle {
     license: 'MIT',
     description: { key: 'd', fallback: 'Sells, and says what of it belongs in the books.' },
     categories: ['commerce'],
-    compatibility: { minAdminiumVersion: asks ? NEWER_FLOOR : FLOOR },
+    compatibility: { minAdminiumVersion: rates ? REFUNDS_FLOOR : asks ? NEWER_FLOOR : FLOOR },
     requiredSchema: {
       prefixed: true,
       tables: [
-        { ref: 'orders', keyField: 'number', columns: [pk, text('number'), { ref: 'status', type: 'enum', enum: ['open', 'paid', 'void'], default: 'open' }, ...['total', 'net', 'tax', 'cards_sold', 'tip', 'paid', 'due'].map(money), { ref: 'rate', type: 'decimal', scale: 3, default: 0 }, moment('closed_at')] },
-        ...payments('order'),
+        { ref: 'orders', keyField: 'number', columns: [pk, text('number'), { ref: 'status', type: 'enum', enum: ['open', 'paid', 'void'], default: 'open' }, ...['total', 'net', 'tax', 'cards_sold', 'tip', 'paid', 'due'].map(money), { ref: 'rate', type: 'decimal', scale: 3, default: 0 }, ...(rates ? [money('net_2'), money('tax_2'), { ref: 'rate_2', type: 'decimal', scale: 3, default: 0 }] : []), moment('closed_at')] },
+        ...payments('order', rates),
       ],
     },
     payments: {
@@ -69,7 +71,11 @@ function seller(key: string, name: string, asks = false): Bundle {
           kept: ['void'],
           none: ['open'],
           total: 'total',
-          parts: [{ as: 'sales', net: 'net', tax: 'tax', rate: 'rate' }, { as: 'cards', amount: 'cards_sold' }],
+          parts: [
+            { as: 'sales', net: 'net', tax: 'tax', rate: 'rate', ...(rates ? { back: { net: 'net_1', tax: 'tax_1' } } : {}) },
+            ...(rates ? [{ as: 'sales', net: 'net_2', tax: 'tax_2', rate: 'rate_2', back: { net: 'net_2', tax: 'tax_2' } }] : []),
+            { as: 'cards', amount: 'cards_sold' },
+          ],
           money: { tips: 'tip', tipNow: 'tip' },
           paid: { column: 'paid', refunds: 'left-in' },
           refunds: { at: 'made_at', way: 'method' },
@@ -88,6 +94,8 @@ function seller(key: string, name: string, asks = false): Bundle {
 }
 export const till = (): Bundle => seller('practice-till', 'Point of Sale');
 export const shop = (): Bundle => seller('practice-shop', 'Online Shop');
+/** A till with two tax rates on a ticket, whose refunds say what came back at each. */
+export const deli = (): Bundle => seller('practice-till', 'Point of Sale', false, true);
 /** An app in which not every payment has to be entered. */
 export const desk = (): Bundle => seller('practice-desk', 'Bookings', true);
 
