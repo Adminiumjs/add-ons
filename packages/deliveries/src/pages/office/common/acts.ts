@@ -154,15 +154,23 @@ export function placesFor(stops: readonly Stop[], ids: readonly string[]): numbe
   const after = stops.filter((one) => !ids.includes(one.id)).reduce((most, one) => Math.max(most, one.position ?? 0), 0);
   return ids.map((_, at) => after + at + 1);
 }
-/** Puts stops in this order. Only what stands elsewhere is saved. */
+/** How many of these come before each. */
+const ranks = (stops: readonly Stop[], placeAt: (stop: Stop) => number): Map<string, number> =>
+  new Map([...stops].sort((a, b) => placeAt(a) - placeAt(b)).map((one, at) => [one.id, at]));
+
+/** Puts stops in this order. Only what stands elsewhere is saved. Where a stop comes earlier or later than before, the time the next round gave it says nothing any more. */
 export async function setOrder(ports: Ports, stops: readonly Stop[], ids: readonly string[], places: readonly number[] = placesFor(stops, ids)): Promise<void> {
   let lost = false;
+  const before = ranks(stops, (one) => one.position ?? Number.MAX_SAFE_INTEGER);
+  const after = ranks(stops, (one) => (ids.includes(one.id) ? places[ids.indexOf(one.id)]! : (one.position ?? Number.MAX_SAFE_INTEGER)));
   await each(ids, async (id, at) => {
     const stop = stops.find((one) => one.id === id);
-    if (stop === undefined || stop.position === places[at]) return;
+    if (stop === undefined) return;
+    const stale = stop.comesAt !== null && before.get(id) !== after.get(id);
+    if (stop.position === places[at] && !stale) return;
     try {
       // How many come before it is counted anew at the next door.
-      await change(ports, 'stops', stop.id, { position: places[at]!, ...(stop.runState === 'out' ? { before: null } : {}) }, stop.state);
+      await change(ports, 'stops', stop.id, { position: places[at]!, ...(stale ? { comes_at: null } : {}), ...(stop.runState === 'out' ? { before: null } : {}) }, stop.state);
     } catch (caught) {
       if (!movedOn(refusalOf(caught))) throw caught;
       lost = true;
@@ -209,8 +217,20 @@ export async function newRound(ports: Ports, shop: Shop, rounds: readonly Round[
 
 export type RoundChange = { name?: string | null; note?: string | null; vehicle_id?: string | null; driver_id?: string | null; starts_at?: string; ends_at?: string };
 export const changeRound = (ports: Ports, round: Round, values: RoundChange): Promise<void> => change(ports, 'runs', round.id, values, round.state);
-/** Another start moves the end along: the van is away for as long as before. */
-export const startAt = (ports: Ports, round: Round, at: number): Promise<void> => changeRound(ports, round, { starts_at: iso(at), ends_at: iso(at + (round.endsAt - round.startsAt)) });
+/** Another start moves the end along: the van is away for as long as before. A time the next round gave a stop moves with it. */
+export async function startAt(ports: Ports, round: Round, at: number, stops: readonly Stop[] = []): Promise<void> {
+  await changeRound(ports, round, { starts_at: iso(at), ends_at: iso(at + (round.endsAt - round.startsAt)) });
+  const by = at - round.startsAt;
+  if (by === 0) return;
+  await each(stops.filter((one) => one.comesAt !== null && one.state === 'planned'), async (stop) => {
+    try {
+      await change(ports, 'stops', stop.id, { comes_at: iso(stop.comesAt! + by) }, stop.state);
+    } catch (caught) {
+      // It is off the round meanwhile, or at its door: the time is no longer shown there.
+      if (!movedOn(refusalOf(caught))) throw caught;
+    }
+  });
+}
 
 /** What stands before the number of somebody who is on the list by name alone, in a list to choose from. */
 export const UNSIGNED = 'unsigned:';

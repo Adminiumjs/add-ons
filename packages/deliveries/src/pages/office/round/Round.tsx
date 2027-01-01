@@ -204,7 +204,7 @@ export function RoundScreen({ t, id }: { t: AddOnTranslate; id: string }): React
             <Pick icon="truck" label={t('shared.office.van', 'Van')} value={round.vanId ?? ''} options={vans} warn={changes && (round.vanId === null || van?.barred === true)} disabled={busy || !changes} onPick={(next) => void run(() => acts.changeRound(ports, round, { vehicle_id: next === '' ? null : next }))} />
             <Pick icon="user-round" label={t('shared.office.driver', 'Driver')} value={round.driverId ?? round.droveId ?? ''} options={drivers} warn={changes && round.driverId === null} disabled={busy || !changes} onPick={(next) => setDriver(next === '' ? null : next)} />
             {changes && !out ? (
-              <LeavesAt t={t} value={timeAt(say.zone, round.startsAt)} disabled={busy} onTime={(time) => void run(() => acts.startAt(ports, round, momentIn(say.zone, round.day, time)))} />
+              <LeavesAt t={t} value={timeAt(say.zone, round.startsAt)} disabled={busy} onTime={(time) => void run(() => acts.startAt(ports, round, momentIn(say.zone, round.day, time), one.stops))} />
             ) : (
               <span className="dvo-row" style={{ gap: 6 }}>
                 <Icon name="clock" />

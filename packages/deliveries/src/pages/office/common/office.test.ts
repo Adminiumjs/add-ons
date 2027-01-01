@@ -159,6 +159,24 @@ describe('what is asked of Adminium', () => {
     await acts.setOrder(ports, [1, 2, 3].map((id) => stop(id, { position: id, state: 'planned' })), ['1', '3', '2']);
     expect(saves.map((one) => [one.keys[0], one.values['position']])).toEqual([['3', 2], ['2', 3]]);
   });
+  it('takes back the time a stop was given where it comes earlier or later now, and keeps it where only the numbers moved', async () => {
+    const { ports, saves } = asked();
+    const line = [1, 2, 3].map((id) => stop(id, { position: id + 1, state: 'planned', comes_at: '2027-03-11T09:45:00Z' }));
+    await acts.setOrder(ports, line, ['1', '3', '2']);
+    expect(saves.map((one) => [one.keys[0], one.values])).toEqual([['3', { position: 3, comes_at: null }], ['2', { position: 4, comes_at: null }]]);
+    saves.length = 0;
+    await acts.setOrder(ports, line, ['1', '2', '3'], [1, 2, 3]);
+    expect(saves.map((one) => one.values)).toEqual([{ position: 1 }, { position: 2 }, { position: 3 }]);
+  });
+  it('moves the time a stop was given along with the start of its round', async () => {
+    const { ports, saves } = asked();
+    const round = roundIn({ id: 1, name: 'Round 1', day: '2027-03-11', state: 'planning', starts_at: '2027-03-11T08:00:00Z', ends_at: '2027-03-11T16:00:00Z' });
+    await acts.startAt(ports, round, Date.parse('2027-03-11T08:30:00Z'), [stop(1, { position: 1, state: 'planned', comes_at: '2027-03-11T09:45:00Z' }), stop(2, { position: 2, state: 'planned' })]);
+    expect(saves.map((one) => [one.keys[0], one.values])).toEqual([
+      ['1', { starts_at: '2027-03-11T08:30:00.000Z', ends_at: '2027-03-11T16:30:00.000Z' }],
+      ['1', { comes_at: '2027-03-11T10:15:00.000Z' }],
+    ]);
+  });
   it('makes a save again that only stood in another one’s way, and gives up in the end', async () => {
     const said = (times: number): { ports: Ports; count: () => number } => {
       let turn = 0;
