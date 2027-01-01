@@ -29,8 +29,8 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.25",
+    "@adminium/add-on-contracts": "npm:@adminiumjs/add-on-contracts@0.4.33",
     "@adminium/add-on-host": "*",
-    "@adminiumjs/manifest": "0.4.25"
+    "@adminiumjs/manifest": "0.4.33"
   }
 }
