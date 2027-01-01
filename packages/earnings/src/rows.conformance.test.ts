@@ -133,6 +133,7 @@ const CASES: PostingRowsCase[] = [
     ], { currency: 'USD' }),
     expect: { rows: [{ key: { id: 141 }, set: { statement_id: 4, filed: true } }] },
   },
+  { name: 'dollars are never put on a statement in euros, even where nothing else is open', input: statementOf('2026-10-31', [{ id: 141, payee_id: 1, on: '2026-10-09', kind: 'share', amount: '40.00', currency: 'USD', filed: false }], { currency: 'EUR' }), expect: { refusals: [{ reason: 'not-valid', item: 'currency' }] } },
   {
     name: 'a statement in a currency nothing was earned in is refused, where there are two others',
     input: statementOf('2026-10-31', [

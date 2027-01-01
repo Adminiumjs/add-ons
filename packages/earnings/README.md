@@ -42,9 +42,10 @@ refunded. Finance issues statements, records payouts and adds corrections.
   statement takes it off. A line still held is filed too: the hold says from
   which day a line should be paid (`payable_on`), and Adminium refuses no
   payout before it. One statement has one currency: where a payee earned in
-  several, make one for each, with `currency` set. `owed` adds the lines up
-  whatever their currency. Printed by the Invoices add-on as a self-billed
-  document in eight languages, for payees whose `self_billed` is on; a payee
+  several, make one for each, with `currency` set. Left empty it is the
+  currency set in Adminium, and lines in another are never put on it. `owed`
+  adds the lines up whatever their currency. Printed by the Invoices add-on as
+  a self-billed document in eight languages, for payees whose `self_billed` is on; a payee
   who sends an invoice of their own gets no paper (Invoices & Receipts would
   have headed it "Credit note"). VAT of the payee's own is not worked out.
 - `payouts` and `corrections` — each posts its own line.

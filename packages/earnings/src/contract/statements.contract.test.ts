@@ -130,6 +130,8 @@ describe.skipIf(REPO === '').each(ENGINES)('what people are owed, month after mo
     await sale('90.00', '2026-12-13', lab, 'USD');
     const euros = await filed(ines, '2026-12-31');
     expect([euros['currency'], ...sums(euros)]).toEqual(['EUR', 10_000, 0, 10_000]);
+    // Only dollars are left: no statement in euros takes them.
+    expect((await files(ines, '2026-12-31')).status).toBeGreaterThanOrEqual(400);
     const dollars = await filed(ines, '2026-12-31', { currency: 'USD' });
     expect([dollars['currency'], ...sums(dollars)]).toEqual(['USD', 4500, 0, 4500]);
     for (const wrong of [await pays(ines, '10.00', '2026-12-31', dollars), await pays(other, '10.00', '2026-12-31', euros)]) expect(wrong.status).toBeGreaterThanOrEqual(400);

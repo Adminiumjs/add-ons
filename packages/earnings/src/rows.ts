@@ -338,11 +338,11 @@ function statement(input: PostingInput): PostingOutput {
   const to = dayOf(at.inputs['to'], input.today);
   const due = (input.reads['open'] ?? []).filter((row) => !flag(row['filed']) && !paidElsewhere(row) && String(row['on']).slice(0, 10) <= to);
   if (due.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'empty' }] };
-  // One statement, one currency: where a payee earned in several, the lines in another wait for a statement of their own.
+  // One statement, one currency: lines in another wait for a statement of their own. Only where nobody named a currency anywhere, the one they share will do.
   const made = (input.reads['statement'] ?? [])[0];
   const currencyOf = (row: Record<string, unknown>): string | null => textOf(row['currency'] as never) ?? input.currency;
   const wanted = textOf(made?.['currency']) ?? input.currency;
-  const open = new Set(due.map(currencyOf)).size === 1 ? due : due.filter((row) => currencyOf(row) === wanted);
+  const open = wanted === null && new Set(due.map(currencyOf)).size === 1 ? due : due.filter((row) => currencyOf(row) === wanted);
   if (open.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'not-valid', item: 'currency' }] };
   // The statement as the action read it (a line may name only a row the call was shown), else the row that fired.
   const filed = keyOf(made?.['id'] ?? input.source.row);
