@@ -128,7 +128,7 @@ async function serve(env: Record<string, string>): Promise<{ base: string; clock
   const clockFile = join(env['CONTRACT_DATA']!, `clock-${port}`);
   const child: ChildProcess = spawn(process.execPath, [`--import=${new URL('./clock.mjs', import.meta.url).href}`, fileURLToPath(new URL('./server.mjs', import.meta.url))], {
     cwd: join(REPO, 'apps', 'e2e'),
-    env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: 'offers,invoices', ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
+    env: { ...process.env, NODE_OPTIONS: '', NODE_ENV: 'test', ADMINIUM_ADD_ON_DEV_TRUST: 'offers,invoices,earnings', ADMINIUM_RATE_LIMIT_SCALE: '20', ADMINIUM_REPO: REPO, CONTRACT_CLOCK_FILE: clockFile, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let said = '';
@@ -196,7 +196,7 @@ export class Visitor {
 }
 
 /** One business: its database, its server (two of them where the test is about two at once), this add-on and the app. */
-type Options = { engine: Engine; file: number; now: number; addOn?: Bundle; app: Bundle; twoServers?: boolean; /** The app has a page for its customers, and the owner lets both answer them. */ customers?: boolean };
+type Options = { engine: Engine; file: number; now: number; addOn?: Bundle; /** More add-ons the app asks for. */ beside?: readonly Bundle[]; app: Bundle; twoServers?: boolean; /** The app has a page for its customers, and the owner lets both answer them. */ customers?: boolean };
 
 export async function openWorld(options: Options) {
   const started: { stop(): Promise<void> }[] = [];
@@ -250,12 +250,13 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
 
   const upload = async (kind: 'apps' | 'add-ons', bundle: Bundle): Promise<void> => void ok(await root.send('POST', `/api/v1/${kind}/upload?expectedSha512=${encodeURIComponent(bundle.integrity)}`, bundle.buffer));
   const addOn = options.addOn ?? packAddOn(PACKAGE);
-  await upload('add-ons', addOn);
+  const beside = options.beside ?? [];
+  for (const one of [addOn, ...beside]) await upload('add-ons', one);
   await upload('apps', options.app);
   const what = { key: options.app.key, version: options.app.version, connectionId: connection };
   const { plan } = ok(await root.send<{ plan: { checksum: string; installable: boolean } }>('POST', '/api/v1/apps/plan', what));
   if (!plan.installable) throw new Error(`the app cannot be installed: ${JSON.stringify((plan as Row)["problems"] ?? plan).slice(0, 3000)}`);
-  const installed = ok(await root.send<{ rules: { skipped: unknown[] }; publicAccess?: { keyId: string } }>('POST', '/api/v1/apps/install', { ...what, planChecksum: plan.checksum, addOns: [{ key: addOn.key, version: addOn.version }], ...(options.customers === true ? { publicAccess: true } : {}) }));
+  const installed = ok(await root.send<{ rules: { skipped: unknown[] }; publicAccess?: { keyId: string } }>('POST', '/api/v1/apps/install', { ...what, planChecksum: plan.checksum, addOns: [addOn, ...beside].map((one) => ({ key: one.key, version: one.version })), ...(options.customers === true ? { publicAccess: true } : {}) }));
   if (installed.rules.skipped.length > 0) throw new Error(`rules left out: ${JSON.stringify(installed.rules.skipped)}`);
 
   const key = options.customers === true ? ok(await root.send<{ token: string }>('GET', `/api/v1/public-keys/${installed.publicAccess!.keyId}/reveal`)).token : '';
