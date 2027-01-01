@@ -112,7 +112,7 @@ describe('the sample', () => {
       const [north, south] = ['North', 'South'].map((name) => data.rounds.find((one) => one.name === name)!);
       expect([north!.all, north!.done, north!.failed, north!.open], said).toEqual([24, 10, 1, 12]);
       expect([south!.all, south!.done, south!.failed, south!.open], said).toEqual([15, 12, 2, 0]);
-      const line = lineOf(shop, north!, data.stops.filter((one) => one.runId === north!.id));
+      const line = lineOf(shop, north!, data.stops.filter((one) => one.runId === north!.id), now);
       expect(outside(line.way), `${said}: nobody is late`).toBe(0);
       expect(line.way.back!, `${said}: back in time`).toBeLessThanOrEqual(north!.endsAt);
       expect(line.way.back! - now, said).toBeGreaterThan(HOUR);
@@ -124,7 +124,7 @@ describe('the sample', () => {
       const stops = next.stops.filter((one) => one.runId === round.id);
       expect(heedsOf(shop, round, stops), said).toEqual([]);
       expect(next.waiting.length, said).toBe(18);
-      const now2 = lineOf(shop, round, stops);
+      const now2 = lineOf(shop, round, stops, now);
       const better = walked(now2, suggested(now2));
       // As the orders came it is a poor round; the suggestion is short and in time.
       expect(outside(now2.way), said).toBeGreaterThan(0);
