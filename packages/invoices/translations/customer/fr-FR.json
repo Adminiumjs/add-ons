@@ -131,6 +131,7 @@
   "render.solarRateMention": "Taux de TVA de 0 % selon le § 12 (3) UStG.",
   "render.creditNotes": "Avoirs émis",
   "render.credited": "Crédité",
+  "render.givenBack": "Remboursé",
   "render.amountCredited": "Montant crédité",
   "render.creditAgainst": "Avoir sur la facture {number}",
   "render.why": "Motif",
@@ -144,5 +145,6 @@
   "render.cancels": "Annule la facture {number}.",
   "render.cancelsOf": "Annule la facture {number} du {date}.",
   "render.nothingToPay": "Rien n’est à payer.",
+  "render.nothingTaxedMention": "Aucune TVA n’a été facturée, aucune n’est donc reprise.",
   "render.buyerReference": "Référence de l’acheteur"
 }

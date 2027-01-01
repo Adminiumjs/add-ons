@@ -21,7 +21,7 @@ import type { DocumentReason } from '@adminium/add-on-host/contracts';
 
 import type { Formats } from '../render/format.ts';
 import { currencyDigits, isCurrencyCode } from '../render/format.ts';
-import { cancelsLine, saysSmallBusiness, SOLAR_RATE } from '../render/layout.ts';
+import { cancelsLine, saysNothingTaxed, saysSmallBusiness, SOLAR_RATE } from '../render/layout.ts';
 import type { LayoutWords } from '../render/words.ts';
 import type { SellerSettings } from '../settings.ts';
 import { differenceText, isPositive, isZero, productText, ratioOf, roundedText, sumText } from '../shape-money.ts';
@@ -240,14 +240,16 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
   need(rows.length > 0, 'lines');
   need(!isPositive(negated(total)), 'negative');
 
-  const small = saysSmallBusiness(kind, facts);
+  // What takes back an invoice without tax is one too, whatever the settings say by now.
+  const nothingTaxed = saysNothingTaxed(kind, facts);
+  const small = saysSmallBusiness(kind, facts) || nothingTaxed;
   const solar = facts.taxNote === SOLAR_RATE;
   // A small business is exempt, so it has no rate either, not even one of nothing.
   // What takes back tax that was charged before the business became one is right.
   if (facts.smallBusiness && !credits && (solar || !isZero(tax))) codes.add('tax-small');
   const whole: TaxCategory | null = facts.taxNote === 'reverse-charge' ? 'AE' : solar ? 'Z' : facts.taxNote === 'exempt' || small ? 'E' : null;
   // A rate of nothing has no reason in the data (the standard forbids one); the note says which rule it is.
-  const wholeReason = whole === 'AE' ? REVERSE_CHARGE : solar ? '' : small ? words.smallBusinessMention : [words.exemptMention, facts.taxNoteText].filter((line) => line !== '').join(' ');
+  const wholeReason = whole === 'AE' ? REVERSE_CHARGE : solar ? '' : nothingTaxed ? words.nothingTaxedMention : small ? words.smallBusinessMention : [words.exemptMention, facts.taxNoteText].filter((line) => line !== '').join(' ');
   if (whole !== null) need(isZero(tax), 'tax');
   if (whole === 'AE') {
     need(sellerVat !== '', 'seller-vat-needed');

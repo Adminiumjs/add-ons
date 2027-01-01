@@ -360,7 +360,7 @@ export function layout(input: LayoutInput): Document {
     facts.taxNote === '' ? '' : facts.taxNoteText,
     selfBilled ? words.selfBilledMention : '',
     facts.cancels ? `${cancelsLine(input)} ${words.nothingToPay}` : '',
-    saysSmallBusiness(kind, facts) ? words.smallBusinessMention : '',
+    saysSmallBusiness(kind, facts) ? words.smallBusinessMention : saysNothingTaxed(kind, facts) ? words.nothingTaxedMention : '',
   ].filter((line) => line !== '');
   if (mentions.length > 0 && kind !== 'statement') blocks.push({ kind: 'passage', heading: '', lines: mentions });
 
@@ -403,6 +403,27 @@ export function cancelsLine({ extras, facts, words, formats }: Pick<LayoutInput,
  */
 export function saysSmallBusiness(kind: string, facts: SubjectFacts): boolean {
   return facts.smallBusiness && (kind === 'invoice' || kind === 'credit-note') && facts.taxNote === '' && facts.tax !== null && isZero(facts.tax);
+}
+
+/**
+ * Whether the page of what takes an invoice back says that no tax was charged
+ * on it. An invoice without tax says why, and its credit note says the same:
+ * only the small business' sentence comes from the settings, and a business
+ * that stopped being one would leave its later credit notes with no word at
+ * all. The sentence says what is known, never which rule it was.
+ */
+export function saysNothingTaxed(kind: string, facts: SubjectFacts): boolean {
+  return (
+    kind === 'credit-note' &&
+    (facts.cancels || facts.corrects) &&
+    !facts.smallBusiness &&
+    facts.customer.ready &&
+    facts.sellerCountry === 'DE' &&
+    facts.taxNote === '' &&
+    facts.tax !== null &&
+    isZero(facts.tax) &&
+    [...(facts.storedLines ?? []), ...(facts.deliveryLine === null ? [] : [facts.deliveryLine])].every((line) => line.exemptReason === '' && (line.taxRate ?? 0) === 0)
+  );
 }
 
 /** Two spellings of one tax number, compared without their spaces and points. */
@@ -486,7 +507,7 @@ function partiesBlock(input: LayoutInput, kindWord: string, isVoid: boolean, voi
     order
       ? [facts.purchaseOrder.supplierEmail]
       : payee
-        ? [...facts.creditNote.payeeLines, facts.creditNote.payeeTaxNumber === '' ? '' : fill(words.taxNumber, { number: facts.creditNote.payeeTaxNumber })]
+        ? [...facts.creditNote.payeeLines, facts.creditNote.payeeTaxNumber === '' ? '' : fill(facts.creditNote.payeeTaxIsVat ? words.vatId : words.taxNumber, { number: facts.creditNote.payeeTaxNumber })]
         : [
           facts.customerContact,
           ...addressOf(body, facts, input.locale),
@@ -752,11 +773,12 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
 
   // Only an invoice is paid against; a quote or a credit note owes nothing.
   const live = input.kind === 'invoice' ? facts.payments.filter((payment) => !payment.voided) : [];
-  const { paid, due } = input.kind === 'invoice' ? standingOf(facts, totalText) : { paid: null, due: facts.balance };
-  const somethingPaid = isPositive(paid);
+  const { paid, due, back } = input.kind === 'invoice' ? standingOf(facts, totalText) : { paid: null, due: facts.balance, back: null };
+  const somethingPaid = isPositive(paid) || back !== null;
 
   if (somethingPaid && !isVoid && !facts.showPaymentLedger) {
-    rows.push({ label: words.paid, value: money(paid!), emphasis: false });
+    if (isPositive(paid)) rows.push({ label: words.paid, value: money(paid!), emphasis: false });
+    if (back !== null) rows.push({ label: words.givenBack, value: money(back), emphasis: false });
     rows.push({ label: words.amountDue, value: money(due ?? totalText), emphasis: true });
   }
   blocks.push({ kind: 'ladder', rows });
@@ -765,11 +787,14 @@ function documentBlocks(input: LayoutInput, isVoid: boolean): Block[] {
     blocks.push({
       kind: 'ledger',
       heading: words.paymentsSoFar,
-      rows: live.map((payment) => ({
-        date: payment.paidOn === '' ? '' : formats.day(payment.paidOn),
-        method: methodWord(payment.method, words),
-        amount: money(payment.amount),
-      })),
+      rows: [
+        ...live.map((payment) => ({
+          date: payment.paidOn === '' ? '' : formats.day(payment.paidOn),
+          method: methodWord(payment.method, words),
+          amount: money(payment.amount),
+        })),
+        ...(back === null ? [] : [{ date: '', method: words.givenBack, amount: money(back) }]),
+      ],
       dueLabel: words.amountDue,
       due: money(due ?? totalText),
     });
@@ -820,14 +845,23 @@ function taxByRate({ storedLines, deliveryLine, tax, taxByRate: once }: SubjectF
 const NO_LINE_FACTS: LineFacts = { date: '', options: [] };
 
 /**
- * What an invoice has been paid and what is still open, from its stored
- * figures; worked out from the payments that stand when the app stores
- * neither. `null` where the invoice says nothing of it.
+ * What an invoice has been paid, what of it was given back (below nothing, as
+ * it is printed) and what is still open, from its stored figures; worked out
+ * from the payments that stand when the app stores neither. `null` where the
+ * invoice says nothing of it.
+ *
+ * `paid` is what came in. An app may keep it less what went back: then the
+ * payments listed say what came in, or the money back would be taken off
+ * twice. An app that lists money back among its payments has said it already.
  */
-function standingOf(facts: SubjectFacts, totalText: string): { paid: string | null; due: string | null } {
+function standingOf(facts: SubjectFacts, totalText: string): { paid: string | null; due: string | null; back: string | null } {
+  const { scale } = facts;
   const live = livePayments(facts.payments);
-  const paid = facts.paid ?? (live.length > 0 ? sumText(live.map((payment) => payment.amount), facts.scale) : null);
-  return { paid, due: facts.balance ?? (paid === null ? null : differenceText(totalText, paid, facts.scale)) };
+  const listed = live.length > 0 ? sumText(live.map((payment) => payment.amount), scale) : null;
+  const back = isPositive(facts.refunded) && !live.some((payment) => isPositive(differenceText('0', payment.amount, scale))) ? differenceText('0', facts.refunded!, scale) : null;
+  const less = back !== null && listed !== null && facts.paid !== null && isZero(differenceText(sumText([listed, back], scale), facts.paid, scale));
+  const paid = less ? listed : (facts.paid ?? listed);
+  return { paid, back, due: facts.balance ?? (paid === null ? null : differenceText(totalText, sumText([paid, back ?? '0'], scale), scale)) };
 }
 
 /** What an invoice comes to, for its foot: the stored total, else its lines'; `null` with neither. */

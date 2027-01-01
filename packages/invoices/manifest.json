@@ -10144,6 +10144,10 @@
                 "via": "document_id",
                 "column": "buyer_reference"
               },
+              "poNumber": {
+                "via": "document_id",
+                "column": "order_number"
+              },
               "serviceFrom": {
                 "via": "document_id",
                 "column": "service_from"

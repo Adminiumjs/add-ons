@@ -34,7 +34,7 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
   `@1` to `@2` in its own update; `@1` does not change;
 - `invoices/invoice@3` — `@2`, with credit notes and tax per line. `paid` counts
   what was taken, so a refund never reopens the balance or the pay link; the
-  invoice shows what was `refunded` beside it. A fourth part, `credits`, holds
+  invoice prints what was `refunded` under the payments. A fourth part, `credits`, holds
   the credit notes, numbered in their own series (`CN-`, from the settings
   `prefix_credit_note` and `number_start_credit_note`), stamped, locked from the
   moment they are made and never deleted; `credited` never goes past what was
@@ -66,7 +66,9 @@ app builds its own tables on (`addOn.shapes` in `manifest.json`):
   drawn. An app with credit notes in a table of its own that works out itself
   what one takes back maps `net1`, `tax1` and `taxRate1` (and `2`, `3`). They are
   printed as they are, and the credit note is never made where they don't come to
-  its `amount` or a tax is off its rate by more than the cents of rounding. One
+  its `amount` or a tax is off its rate by more than the cents of rounding. Each
+  tax is checked against the rate beside it, not whether the invoice had that
+  rate at all: that is the app's to get right. One
   that maps an `amount` beside the invoice's figures needs either these or
   `credits`, all credit notes on the invoice: without, it is refused. An app moves from `@3` to `@4` in its own update: every new column may
   stay empty, and nothing already issued changes. `@3` does not change;
@@ -145,6 +147,14 @@ What an invoice asks for follows what is still open on it:
 The stored `balance` decides, else the total less the payments that are not
 voided. The status an app stores is asked only where an invoice maps no figure
 of what was paid.
+
+What was given back stands under the payments made, as an amount below zero
+("Refunded -€100.00"), so that they come to what is still open. An app maps it
+as `refunded`, beside `paid`.
+
+A credit note, whole or in part, says why it has no tax as its invoice did. If
+only the setting for a small business said so and it has been switched off
+since, it says that no VAT was charged, and not which rule that was.
 
 **A file once drawn never changes.** What was mailed, printed or downloaded
 stays the file it was, also after an update of this add-on, and an invoice
@@ -325,6 +335,7 @@ The cancellation of an `invoices/invoice@4`, whole. `invoices` and
     "customerPrivate": { "column": "buyer_private" },
     "customerTaxNumber": { "column": "buyer_tax_id" },
     "buyerReference": { "column": "buyer_reference" },
+    "poNumber": { "column": "order_number" },
     "serviceFrom": { "column": "service_from" },
     "serviceTo": { "column": "service_to" },
     "currency": { "column": "currency" },

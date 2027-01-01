@@ -577,6 +577,8 @@ export interface SubjectFacts {
     readonly payeeName: string;
     readonly payeeLines: readonly string[];
     readonly payeeTaxNumber: string;
+    /** The number is a VAT ID by its form, and is named so. */
+    readonly payeeTaxIsVat: boolean;
   };
   readonly receipt: {
     readonly amount: string | null;
@@ -999,7 +1001,7 @@ export function documentFrom(
     title: textOf(field('title')),
     customerContact: textOf(field('customerContact')),
     customerTaxNumber: textOf(field('customerTaxNumber')),
-    customerTaxIsVat: taxByRate && isVatId(compactVatId(textOf(field('customerTaxNumber')))),
+    customerTaxIsVat: isVatId(compactVatId(textOf(field('customerTaxNumber')))),
     byRate: taxByRate,
     taxName: textOf(field('taxName')),
     taxRate: has('taxRate') ? numberOf(field('taxRate')) : null,
@@ -1031,6 +1033,7 @@ export function documentFrom(
       payeeName: textOf(field('payeeName')).trim(),
       payeeLines: linesOf(field('payeeLines')),
       payeeTaxNumber: textOf(field('payeeTaxNumber')).trim(),
+      payeeTaxIsVat: isVatId(compactVatId(textOf(field('payeeTaxNumber')))),
     },
     receipt: {
       amount: moneyOf(field('amount'), scale),

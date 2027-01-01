@@ -181,6 +181,9 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   'solar-zero-rate': ask(subject({ taxNote: 'solar-zero-rate', taxRate: 0, tax: 0, total: 109_900 }, { items: [{ desc: 'Photovoltaikanlage 9,8 kWp', qty: 1, rate: 109_900, amount: 109_900 }] })),
   'cancellation-solar-zero-rate': ask(cancelled({ taxNote: 'solar-zero-rate', taxRate: 0, tax: 0, total: 109_900 }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'small-business': ask(subject({ taxRate: 0, tax: 0, total: 109_900 }), {}, { small_business: true, vat_id: '' }),
+  // Issued while the business was a small one, taken back after it stopped being one: whole, and in part.
+  'cancellation-was-a-small-business': ask(cancelled({ taxRate: 0, tax: 0, total: 109_900, poNumber: '4500012345' }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'credit-was-a-small-business': ask(partCredit(0, [{ number: 'CN-0001', issuedOn: '2027-01-14', amount: 20_000 }], { lines: [{ desc: 'Gestaltung', qty: 1, rate: 109_900, amount: 109_900 }], figures: { taxRate: 0, subtotal: 109_900, tax: 0, total: 109_900 } }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'less-than-nothing-on-a-line': ask(
     subject({ subtotal: 50_000, tax: 9500, total: 59_500 }, { items: [ { desc: 'Gestaltung', qty: 1, rate: 60_000, amount: 60_000 }, { desc: 'Anzahlung', qty: 1, rate: -10_000, amount: -10_000 } ] }),
   ),

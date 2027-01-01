@@ -131,6 +131,7 @@
   "render.solarRateMention": "Sazba daně 0 % podle § 12 odst. 3 UStG.",
   "render.creditNotes": "Vystavené dobropisy",
   "render.credited": "Dobropisováno",
+  "render.givenBack": "Vráceno",
   "render.amountCredited": "Dobropisovaná částka",
   "render.creditAgainst": "Dobropis k faktuře {number}",
   "render.why": "Důvod",
@@ -144,5 +145,6 @@
   "render.cancels": "Ruší fakturu {number}.",
   "render.cancelsOf": "Ruší fakturu {number} ze dne {date}.",
   "render.nothingToPay": "Není co platit.",
+  "render.nothingTaxedMention": "DPH nebyla účtována, proto se ani žádná neopravuje.",
   "render.buyerReference": "Reference kupujícího"
 }

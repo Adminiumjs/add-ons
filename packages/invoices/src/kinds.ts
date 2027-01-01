@@ -3044,6 +3044,7 @@ const OUTLINES: Readonly<Record<string, DocumentOutline>> = {
       SERVICE_TO,
       ...EINVOICE_CUSTOMER,
       BUYER_REFERENCE,
+      PO_NUMBER,
       // A note on a part of an invoice: that invoice's lines (`items`) and total, and every note on it, this one too.
       TAX_BY,
       CREDITS_BY_RATE,

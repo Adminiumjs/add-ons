@@ -71,6 +71,8 @@ export interface LayoutWords {
   /** The credit notes issued against an invoice, and what they credited. */
   readonly creditNotes: string;
   readonly credited: string;
+  /** Under the payments made: what of them the business gave back. */
+  readonly givenBack: string;
   /** A credit note: what it credits, its one line (`{number}` the invoice's), and why. */
   readonly amountCredited: string;
   readonly creditAgainst: string;
@@ -231,6 +233,8 @@ export interface LayoutWords {
   readonly cancels: string;
   readonly cancelsOf: string;
   readonly nothingToPay: string;
+  /** On what takes back an invoice without tax, where no reason is known: that there is none to take back. */
+  readonly nothingTaxedMention: string;
   /** What the customer routes the invoice by inside their own house. */
   readonly buyerReference: string;
 }

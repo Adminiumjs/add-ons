@@ -131,6 +131,7 @@
   "render.solarRateMention": "依据德国《增值税法》第 12 条第 3 款（§ 12 Abs. 3 UStG），税率为 0 %。",
   "render.creditNotes": "已开贷记单",
   "render.credited": "已贷记",
+  "render.givenBack": "已退款",
   "render.amountCredited": "贷记金额",
   "render.creditAgainst": "发票 {number} 的贷记单",
   "render.why": "原因",
@@ -144,5 +145,6 @@
   "render.cancels": "作废发票 {number}。",
   "render.cancelsOf": "作废 {date} 开具的发票 {number}。",
   "render.nothingToPay": "无需付款。",
+  "render.nothingTaxedMention": "未收取增值税，因此也没有增值税需要冲回。",
   "render.buyerReference": "买方参考"
 }

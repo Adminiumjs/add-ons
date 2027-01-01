@@ -75,7 +75,7 @@ describe('reverse charge', () => {
 
   it('prints the buyer’s VAT number, no tax row, the mention and its basis', async () => {
     const text = await html('invoice', subject(fields, lines));
-    expect(text).toContain('Tax number ESB00000000');
+    expect(text).toContain('VAT ID ESB00000000');
     expect(text).toContain('Reverse charge: the customer accounts for the tax.');
     expect(text).toContain('Art. 196 Directive 2006/112/EC');
     expect(text).not.toContain('23% on');
@@ -150,7 +150,7 @@ describe('a self-billed statement (Earnings, through the credit-note kind)', () 
     expect(text).toContain('Self-billed statement TSR-SB-2026-0009');
     expect(text).toContain('Issued for');
     expect(text).toContain('Kofi Mensah');
-    expect(text).toContain('Tax number PT123456789');
+    expect(text).toContain('VAT ID PT123456789');
     expect(text).toContain('Self-billed: issued by the customer on the supplier’s behalf, as agreed.');
     expect(text).toContain('€87.64');
   });

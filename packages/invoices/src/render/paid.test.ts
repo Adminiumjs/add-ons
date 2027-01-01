@@ -114,6 +114,55 @@ describe('the foot of an invoice', () => {
   });
 });
 
+describe('money given back', () => {
+  const ledgerOf = (html: string) => (/<section class="ledger">.*?<\/section>/s.exec(html)?.[0] ?? '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+  const ladderOf = (html: string) => (/<section class="ladder">.*?<\/section>/s.exec(html)?.[0] ?? '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+  /** €800.00 came in on €1,318.80, and €100.00 of it went back. */
+  const PART: F = { paid: 80_000, refunded: 10_000, balance: 61_880 };
+
+  it('is named under the payments, so that they come to what is still open', async () => {
+    const { html, pdf, foot } = await drawn(invoice(PART, [BANK]));
+    expect(ledgerOf(html)).toBe('|Payments so far|Jul 20, 2026|Bank transfer|€800.00|Refunded|-€100.00|Amount due|€618.80|');
+    expect(pdf).toContain('Refunded');
+    expect(foot).toContain('Still to pay: €618.80');
+  });
+
+  it('is a row of its own where the payments are not listed', async () => {
+    const { html } = await drawn(invoice(PART, [BANK]), { settings: { show_payment_ledger: false } });
+    expect(ladderOf(html)).toContain('|Paid|€800.00|Refunded|-€100.00|Amount due|€618.80|');
+  });
+
+  it('is taken off once where the app keeps what was paid less what went back', async () => {
+    const { html } = await drawn(invoice({ ...PART, paid: 70_000 }, [BANK]), { settings: { show_payment_ledger: false } });
+    expect(ladderOf(html)).toContain('|Paid|€800.00|Refunded|-€100.00|Amount due|€618.80|');
+  });
+
+  it('is not said twice where the app lists it among the payments', async () => {
+    const { html } = await drawn(invoice({ ...PART }, [BANK, { ...BANK, number: 'REC-0021', amount: -10_000 }]));
+    expect(ledgerOf(html)).not.toContain('Refunded');
+  });
+
+  it('is said after all of it went back, and the invoice is open again', async () => {
+    const { html, foot } = await drawn(invoice({ paid: 0, refunded: 80_000, balance: 131_880 }, [BANK]));
+    expect(ledgerOf(html)).toContain('|€800.00|Refunded|-€800.00|Amount due|€1,318.80|');
+    expect(foot).toContain('How to pay');
+  });
+
+  it('counts where the app stores no balance', async () => {
+    expect((await drawn(invoice({ refunded: 10_000 }, [BANK]))).foot).toContain('Still to pay: €618.80');
+  });
+
+  it('is not said of nothing, nor on a cancelled invoice', async () => {
+    for (const refunded of [0, null, undefined]) expect((await drawn(invoice({ paid: 80_000, balance: 51_880, refunded }, [BANK]))).html).not.toContain('Refunded');
+    expect((await drawn(invoice({ ...PART, status: 'void' }, [BANK]))).html).not.toContain('Refunded');
+  });
+
+  it.each(LOCALES)('is said in %s', async (locale) => {
+    if (locale !== 'en-US') expect(wordsFor(locale).givenBack).not.toBe(wordsFor('en-US').givenBack);
+    expect(ledgerOf((await drawn(invoice(PART, [BANK]), { locale })).html)).toContain(wordsFor(locale).givenBack);
+  });
+});
+
 describe('an invoice whose currency nobody said', () => {
   const plain = (locale: string) => drawn({ ...invoice({ currency: '', subtotal: 120_050, tax: 0, total: 120_050, paid: null, balance: 120_050 }, [], { items: [{ desc: 'Brand strategy', qty: 1, rate: 120_050, amount: 120_050 }] }), currency: '' }, { locale });
 

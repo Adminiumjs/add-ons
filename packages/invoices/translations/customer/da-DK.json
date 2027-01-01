@@ -131,6 +131,7 @@
   "render.solarRateMention": "Momssats 0 % efter § 12, stk. 3, UStG.",
   "render.creditNotes": "Udstedte kreditnotaer",
   "render.credited": "Krediteret",
+  "render.givenBack": "Tilbagebetalt",
   "render.amountCredited": "Krediteret beløb",
   "render.creditAgainst": "Kreditnota til faktura {number}",
   "render.why": "Årsag",
@@ -144,5 +145,6 @@
   "render.cancels": "Annullerer faktura {number}.",
   "render.cancelsOf": "Annullerer faktura {number} af {date}.",
   "render.nothingToPay": "Der er intet at betale.",
+  "render.nothingTaxedMention": "Der blev ikke opkrævet moms, så der føres heller ingen tilbage.",
   "render.buyerReference": "Køberreference"
 }

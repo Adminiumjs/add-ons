@@ -561,9 +561,9 @@ describe('a number that may be a VAT ID or a tax number', () => {
       expect(await page(of(other))).toContain(`Steuernummer ${other}`);
     }
   });
-  it('is a tax number where it is one, and stays what it was on an invoice from before', async () => {
+  it('is a tax number where it is one, and a VAT ID on every invoice that has one, whatever its rates', async () => {
     expect(await page(of('48/123/45678'))).toContain('Steuernummer 48/123/45678');
-    expect(await page(of('DE 123 456 788', { taxBy: null }))).toContain('Steuernummer DE 123 456 788');
+    expect(await page(of('DE 123 456 788', { taxBy: null }))).toContain('USt-IdNr. DE 123 456 788');
     expect(await page(of('US 12-3456789'))).toContain('Steuernummer US 12-3456789');
   });
   it('holds no cancellation of an invoice that went out with it', async () => {
@@ -599,6 +599,33 @@ describe('a business that became a small one since', () => {
       expect(pdfOf(await draw(input))!.original, name).toEqual({ format: 'zugferd', profile: 'en16931' });
       expect(await xmlOf(input), name).toContain('<ram:RateApplicablePercent>19</ram:RateApplicablePercent>');
     }
+  });
+});
+
+describe('what takes back an invoice of a business that was a small one', () => {
+  const now = COMPLETE['cancellation-was-a-small-business']!;
+  const html = async (input: RenderInput) => new TextDecoder().decode((await draw(input)).find((file) => file.format === 'html')!.bytes);
+  it('says that no tax was charged, on the page and in the data, and names no rule it cannot know', async () => {
+    for (const name of ['cancellation-was-a-small-business', 'credit-was-a-small-business']) {
+      const input = COMPLETE[name]!;
+      expect(await html(input), name).toContain('Es wurde keine Umsatzsteuer berechnet, daher wird auch keine berichtigt.');
+      expect(await html(input), name).not.toContain('§ 19');
+      expect(await xmlOf(input), name).toMatch(/<ram:ExemptionReason>Es wurde keine Umsatzsteuer berechnet, daher wird auch keine berichtigt\.<\/ram:ExemptionReason>/);
+    }
+  });
+  it('says § 19 as long as the business is a small one', async () => {
+    const small = { ...now, settings: { ...now.settings, small_business: true } };
+    expect(await html(small)).toContain('§ 19 UStG');
+    expect(await html(small)).not.toContain('Es wurde keine Umsatzsteuer berechnet');
+  });
+  it('says it of no invoice, of none that gives its own reason, nor where tax was charged', async () => {
+    const sentence = 'Es wurde keine Umsatzsteuer berechnet';
+    expect(await html(ask(subject({ taxRate: 0, tax: 0, total: 109_900, customerPrivate: true })))).not.toContain(sentence);
+    for (const name of ['cancellation', 'cancellation-reverse-charge', 'cancellation-solar-zero-rate', 'credit-of-a-part', 'credit-reverse-charge', 'credit-of-an-exempt-line']) expect(await html(COMPLETE[name]!), name).not.toContain(sentence);
+  });
+  it('names the customer’s order number, as the invoice did', async () => {
+    expect(await html(now)).toContain('4500012345');
+    expect(await xmlOf(now)).toContain('<ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>4500012345</ram:IssuerAssignedID>');
   });
 });
 

@@ -131,6 +131,7 @@
   "render.solarRateMention": "نسبة الضريبة 0 % وفق § 12 Abs. 3 UStG.",
   "render.creditNotes": "الإشعارات الدائنة الصادرة",
   "render.credited": "المقيد دائنًا",
+  "render.givenBack": "المبلغ المُعاد",
   "render.amountCredited": "المبلغ المقيد دائنًا",
   "render.creditAgainst": "إشعار دائن للفاتورة {number}",
   "render.why": "السبب",
@@ -144,5 +145,6 @@
   "render.cancels": "تلغي الفاتورة {number}.",
   "render.cancelsOf": "تلغي الفاتورة {number} بتاريخ {date}.",
   "render.nothingToPay": "لا يوجد ما يُدفع.",
+  "render.nothingTaxedMention": "لم تُحتسب ضريبة القيمة المضافة، لذلك لا يُسترد منها شيء.",
   "render.buyerReference": "مرجع المشتري"
 }

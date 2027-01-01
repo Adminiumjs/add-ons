@@ -131,6 +131,7 @@
   "render.solarRateMention": "Tax rate 0 % under § 12 (3) UStG.",
   "render.creditNotes": "Credit notes issued",
   "render.credited": "Credited",
+  "render.givenBack": "Refunded",
   "render.amountCredited": "Amount credited",
   "render.creditAgainst": "Credit for invoice {number}",
   "render.why": "Why",
@@ -144,5 +145,6 @@
   "render.cancels": "Cancels invoice {number}.",
   "render.cancelsOf": "Cancels invoice {number} of {date}.",
   "render.nothingToPay": "There is nothing to pay.",
+  "render.nothingTaxedMention": "No VAT was charged, so none is taken back.",
   "render.buyerReference": "Buyer reference"
 }
