@@ -89,14 +89,14 @@ export function memberShare(code: string | null, amount: string): PostingInput {
   return base('credit', { table: 'app_lp_member_shares', row: '3' }, { code, amount, on: '2026-09-30', kind: 'share', label: 'Member 4 · September', currency: 'EUR', why: null }, { payee: code === 'KOFI' ? [{ ...KOFI, code: 'KOFI' }] : [] });
 }
 
-export function payoutOf(payee: Row, amount: string, on: string): PostingInput {
-  return base('payout', { table: 'earnings_payouts', row: '5' }, { payee: Number(payee['id']), amount, statement: 4, on, currency: 'EUR' }, { payee: [payee], statement: [{ id: 4, number: 'SB-0004', total: '87.64', paid: '0' }] });
+export function payoutOf(payee: Row, amount: string, on: string, statement: Row = {}): PostingInput {
+  return base('payout', { table: 'earnings_payouts', row: '5' }, { payee: Number(payee['id']), amount, statement: 4, on, currency: 'EUR' }, { payee: [payee], statement: [{ id: 4, number: 'SB-0004', total: '87.64', paid: '0', ...statement }] });
 }
 
 export function correctionOf(amount: string, why: string): PostingInput {
   return base('correction', { table: 'earnings_corrections', row: '2' }, { payee: 1, amount, why, on: TODAY, currency: 'EUR' }, { payee: [KOFI] });
 }
 
-export function statementOf(to: string, open: Row[]): PostingInput {
-  return base('statement', { table: 'earnings_statements', row: '4' }, { payee: 1, to }, { payee: [KOFI], statement: [{ id: 4, number: 'SB-0004' }], open });
+export function statementOf(to: string, open: Row[], statement: Row = {}): PostingInput {
+  return base('statement', { table: 'earnings_statements', row: '4' }, { payee: 1, to }, { payee: [KOFI], statement: [{ id: 4, number: 'SB-0004', ...statement }], open });
 }

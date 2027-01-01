@@ -37,8 +37,14 @@ refunded. Finance issues statements, records payouts and adds corrections.
   sample. A payout, a correction and a statement are never a sample's.
 - `statements` — numbered without gaps (`SB-0001`), filing a payee's open lines
   up to a day; `total` and `paid` follow the lines and payouts, and a payout
-  never goes past what is unpaid. Printed by the Invoices add-on as a
-  self-billed document in eight languages.
+  never goes past what is unpaid. A payout that names its statement is taken
+  off there and on no other; one that names none is an advance, and the next
+  statement takes it off. A line still held is filed too: the hold says from
+  which day a line should be paid (`payable_on`), and Adminium refuses no
+  payout before it. One statement has one currency: where a payee earned in
+  several, make one for each, with `currency` set. `owed` adds the lines up
+  whatever their currency. Printed by the Invoices add-on as a self-billed
+  document in eight languages. VAT of the payee's own is not worked out.
 - `payouts` and `corrections` — each posts its own line.
 
 ## How an app feeds it

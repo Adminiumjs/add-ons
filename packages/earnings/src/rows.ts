@@ -285,6 +285,11 @@ function payout(input: PostingInput): PostingOutput {
   const currency = textOf(i['currency']) ?? input.currency;
   const scale = decimalsOf(currency);
   const statement = (input.reads['statement'] ?? [])[0];
+  // Nobody's statement is paid by money sent to somebody else.
+  if (statement !== undefined && textOf(statement['payee_id']) !== null && String(statement['payee_id']) !== String(payee['id'])) return { rows: [], refusals: [{ line: at.line, reason: 'not-valid', item: 'statement_id' }] };
+  // Dollars never pay a statement in euros: the two would be taken off one another as if they were one money.
+  const owes = statement === undefined ? null : textOf(statement['currency']);
+  if (owes !== null && owes !== currency) return { rows: [], refusals: [{ line: at.line, reason: 'not-valid', item: 'currency' }] };
   return {
     rows: [
       line(at.line, {
@@ -325,13 +330,22 @@ function correction(input: PostingInput): PostingOutput {
   };
 }
 
+/** A payout that names its statement (its label) is taken off there already, by `paid`. One that names none is an advance, and the next statement takes it off. */
+const paidElsewhere = (row: Record<string, unknown>): boolean => row['kind'] === 'payout' && textOf(row['label'] as never) !== null;
+
 function statement(input: PostingInput): PostingOutput {
   const at = input.lines[0]!;
   const to = dayOf(at.inputs['to'], input.today);
-  const open = (input.reads['open'] ?? []).filter((row) => !flag(row['filed']) && String(row['on']).slice(0, 10) <= to);
-  if (open.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'empty' }] };
+  const due = (input.reads['open'] ?? []).filter((row) => !flag(row['filed']) && !paidElsewhere(row) && String(row['on']).slice(0, 10) <= to);
+  if (due.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'empty' }] };
+  // One statement, one currency: where a payee earned in several, the lines in another wait for a statement of their own.
+  const made = (input.reads['statement'] ?? [])[0];
+  const currencyOf = (row: Record<string, unknown>): string | null => textOf(row['currency'] as never) ?? input.currency;
+  const wanted = textOf(made?.['currency']) ?? input.currency;
+  const open = new Set(due.map(currencyOf)).size === 1 ? due : due.filter((row) => currencyOf(row) === wanted);
+  if (open.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'not-valid', item: 'currency' }] };
   // The statement as the action read it (a line may name only a row the call was shown), else the row that fired.
-  const filed = keyOf((input.reads['statement'] ?? [])[0]?.['id'] ?? input.source.row);
+  const filed = keyOf(made?.['id'] ?? input.source.row);
   return {
     rows: open
       .slice()

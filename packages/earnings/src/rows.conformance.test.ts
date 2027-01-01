@@ -108,6 +108,42 @@ const CASES: PostingRowsCase[] = [
     ]),
     expect: { rows: [{ op: 'update', table: 'lines', key: { id: 104 }, set: { statement_id: 4, filed: true } }] },
   },
+  {
+    name: 'a statement leaves out the payout of the one before, which is taken off there',
+    input: statementOf('2026-10-31', [
+      { id: 130, payee_id: 1, on: '2026-10-05', kind: 'payout', label: 'SB-0003', amount: '-87.64', filed: false },
+      { id: 131, payee_id: 1, on: '2026-10-09', kind: 'share', label: 'Pronunciation Lab: English sounds', amount: '28.75', filed: false },
+    ]),
+    expect: { rows: [{ op: 'update', table: 'lines', key: { id: 131 }, set: { statement_id: 4, filed: true } }] },
+  },
+  {
+    name: 'a statement takes off an advance, which names no statement',
+    input: statementOf('2026-10-31', [
+      { id: 132, payee_id: 1, on: '2026-10-05', kind: 'payout', label: null, amount: '-10.00', filed: false },
+      { id: 133, payee_id: 1, on: '2026-10-09', kind: 'share', label: 'Pronunciation Lab: English sounds', amount: '28.75', filed: false },
+    ]),
+    expect: { rows: [{ key: { id: 132 } }, { key: { id: 133 } }] },
+  },
+  { name: 'a statement of nothing but a payout taken off elsewhere is refused', input: statementOf('2026-10-31', [{ id: 130, payee_id: 1, on: '2026-10-05', kind: 'payout', label: 'SB-0003', amount: '-87.64', filed: false }]), expect: { refusals: [{ reason: 'empty' }] } },
+  {
+    name: 'a statement files the lines in its own currency, and leaves the others for one of their own',
+    input: statementOf('2026-10-31', [
+      { id: 140, payee_id: 1, on: '2026-10-05', kind: 'share', amount: '28.75', currency: 'EUR', filed: false },
+      { id: 141, payee_id: 1, on: '2026-10-09', kind: 'share', amount: '40.00', currency: 'USD', filed: false },
+    ], { currency: 'USD' }),
+    expect: { rows: [{ key: { id: 141 }, set: { statement_id: 4, filed: true } }] },
+  },
+  {
+    name: 'a statement in a currency nothing was earned in is refused, where there are two others',
+    input: statementOf('2026-10-31', [
+      { id: 140, payee_id: 1, on: '2026-10-05', kind: 'share', amount: '28.75', currency: 'EUR', filed: false },
+      { id: 141, payee_id: 1, on: '2026-10-09', kind: 'share', amount: '40.00', currency: 'USD', filed: false },
+    ], { currency: 'GBP' }),
+    expect: { refusals: [{ reason: 'not-valid', item: 'currency' }] },
+  },
+  { name: 'a payout on somebody else’s statement is refused', input: payoutOf(KOFI, '87.64', '2026-10-13', { payee_id: 2 }), expect: { refusals: [{ reason: 'not-valid', item: 'statement_id' }] } },
+  { name: 'a payout on the payee’s own statement, in its currency', input: payoutOf(KOFI, '87.64', '2026-10-13', { payee_id: 1, currency: 'EUR' }), expect: { rows: [{ values: { kind: 'payout', amount: '-87.64', label: 'SB-0004' } }] } },
+  { name: 'a payout in another currency than its statement is refused', input: payoutOf(KOFI, '87.64', '2026-10-13', { currency: 'USD' }), expect: { refusals: [{ reason: 'not-valid', item: 'currency' }] } },
   { name: 'a statement with nothing open is refused', input: statementOf('2026-09-30', []), expect: { refusals: [{ reason: 'empty' }] } },
 ];
 
