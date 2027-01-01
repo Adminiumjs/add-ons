@@ -21,6 +21,718 @@
     "minAdminiumVersion": "0.4.33",
     "requires": []
   },
+  "points": {
+    "repository": "https://github.com/Adminiumjs/add-ons",
+    "list": [
+      {
+        "key": "numbering",
+        "rev": 1,
+        "ask": "tax",
+        "title": {
+          "en-US": "Invoice numbers",
+          "de-DE": "Rechnungsnummern",
+          "fr-FR": "Numéros de facture",
+          "da-DK": "Fakturanumre",
+          "cs-CZ": "Čísla faktur",
+          "ar-EG": "أرقام الفواتير",
+          "zh-CN": "发票号码",
+          "zh-TW": "發票號碼"
+        },
+        "does": {
+          "en-US": "Where your app leaves the numbers to Adminium, each kind of document has a series of its own without gaps. You choose the letters in front and the first number. That number can only move up.",
+          "de-DE": "Wo Ihre App die Nummern Adminium überlässt, hat jede Art von Dokument eine eigene Reihe ohne Lücken. Sie wählen die Buchstaben davor und die erste Nummer. Diese kann nur steigen.",
+          "fr-FR": "Quand votre application laisse les numéros à Adminium, chaque type de document a sa propre série sans trou. Vous choisissez les lettres placées devant et le premier numéro, qui ne peut qu’augmenter.",
+          "da-DK": "Hvor din app overlader numrene til Adminium, har hver slags dokument sin egen række uden huller. Du vælger bogstaverne foran og det første nummer. Det kan kun blive højere.",
+          "cs-CZ": "Kde vaše aplikace nechává čísla na Adminiu, má každý druh dokladu vlastní řadu bez mezer. Vy volíte písmena na začátku a první číslo, které se dá jen zvýšit.",
+          "ar-EG": "حين يترك تطبيقك الترقيم لـ Adminium يكون لكل نوع من المستندات تسلسل خاص به بلا فجوات. تختار الحروف التي تسبق الرقم والرقم الأول، وهذا الرقم لا يمكن إلا رفعه.",
+          "zh-CN": "如果您的应用把编号交给 Adminium，每种单据都有自己的连续编号，没有空缺。您可以选择前缀字母和起始号码，起始号码只能调高。",
+          "zh-TW": "如果您的應用程式把編號交給 Adminium，每種單據都有自己的連續編號，沒有空缺。您可以選擇前綴字母和起始號碼，起始號碼只能調高。"
+        },
+        "why": {
+          "en-US": "In many countries every invoice needs a number that is used only once. If you write invoices with another tool as well, two of them can end up with the same number.",
+          "de-DE": "In vielen Ländern braucht jede Rechnung eine Nummer, die es nur einmal gibt. Schreiben Sie auch mit einem anderen Werkzeug Rechnungen, können zwei dieselbe Nummer bekommen.",
+          "fr-FR": "Dans beaucoup de pays, chaque facture doit porter un numéro utilisé une seule fois. Si vous facturez aussi avec un autre outil, deux factures peuvent recevoir le même numéro.",
+          "da-DK": "I mange lande skal hver faktura have et nummer, der kun bruges én gang. Skriver du også fakturaer i et andet værktøj, kan to af dem få samme nummer.",
+          "cs-CZ": "V mnoha zemích musí mít každá faktura číslo použité jen jednou. Pokud vystavujete faktury i jiným nástrojem, mohou dvě dostat stejné číslo.",
+          "ar-EG": "في بلدان كثيرة تحتاج كل فاتورة إلى رقم لا يُستخدم إلا مرة واحدة. وإن كنت تكتب فواتير بأداة أخرى أيضًا فقد تحمل فاتورتان الرقم نفسه.",
+          "zh-CN": "在许多国家，每张发票都要有一个只用一次的号码。如果您同时用别的工具开发票，可能会有两张号码相同。",
+          "zh-TW": "在許多國家，每張發票都要有一個只用一次的號碼。如果您同時用別的工具開發票，可能會有兩張號碼相同。"
+        },
+        "choice": {
+          "en-US": "We chose series without gaps because a missing number raises questions, even where the law allows it. If you wrote invoices before, start above your last number or use other letters.",
+          "de-DE": "Wir haben Reihen ohne Lücken gewählt, weil eine fehlende Nummer Fragen aufwirft, auch wo das Gesetz sie erlaubt. Haben Sie schon früher Rechnungen geschrieben, beginnen Sie über Ihrer letzten Nummer oder nehmen Sie andere Buchstaben.",
+          "fr-FR": "Nous avons choisi des séries sans trou, car un numéro manquant soulève des questions, même là où la loi l’admet. Si vous facturiez déjà, commencez au-dessus de votre dernier numéro ou prenez d’autres lettres.",
+          "da-DK": "Vi valgte rækker uden huller, fordi et manglende nummer giver spørgsmål, også hvor loven tillader det. Har du skrevet fakturaer før, så begynd over dit sidste nummer, eller brug andre bogstaver.",
+          "cs-CZ": "Zvolili jsme řady bez mezer, protože chybějící číslo vyvolává otázky, i kde ho zákon připouští. Pokud jste faktury vystavovali už dřív, začněte nad svým posledním číslem nebo použijte jiná písmena.",
+          "ar-EG": "اخترنا تسلسلات بلا فجوات لأن الرقم الناقص يثير الأسئلة حتى حيث يسمح به القانون. وإن كنت قد كتبت فواتير من قبل فابدأ بعد آخر رقم لديك أو استخدم حروفًا أخرى.",
+          "zh-CN": "我们选择没有空缺的编号，因为即使法律允许，缺号也会引来疑问。如果您以前开过发票，请从最后一个号码之后开始，或换用别的前缀。",
+          "zh-TW": "我們選擇沒有空缺的編號，因為即使法律允許，缺號也會引來疑問。如果您以前開過發票，請從最後一個號碼之後開始，或換用別的前綴。"
+        }
+      },
+      {
+        "key": "invoice-details",
+        "rev": 1,
+        "ask": "tax",
+        "title": {
+          "en-US": "What must stand on an invoice",
+          "de-DE": "Was auf einer Rechnung stehen muss",
+          "fr-FR": "Ce qui doit figurer sur une facture",
+          "da-DK": "Hvad der skal stå på en faktura",
+          "cs-CZ": "Co musí být na faktuře",
+          "ar-EG": "ما يجب أن يظهر في الفاتورة",
+          "zh-CN": "发票上必须写什么",
+          "zh-TW": "發票上必須寫什麼"
+        },
+        "does": {
+          "en-US": "The add-on prints what the settings and your app give it: you, the customer, the number, the dates, the lines and the tax. Only on an e-invoice does it check whether something the law asks for is missing.",
+          "de-DE": "Das Add-on druckt, was ihm die Einstellungen und Ihre App geben: Sie, den Kunden, die Nummer, die Tage, die Positionen und die Steuer. Nur bei einer E-Rechnung prüft es, ob etwas vom Gesetz Verlangtes fehlt.",
+          "fr-FR": "Le module imprime ce que lui donnent les réglages et votre application : vous, le client, le numéro, les dates, les lignes et la taxe. Il ne vérifie que sur une facture électronique s’il manque un élément exigé par la loi.",
+          "da-DK": "Tilføjelsen udskriver det, indstillingerne og din app giver den: dig, kunden, nummeret, datoerne, linjerne og momsen. Kun på en e-faktura tjekker den, om der mangler noget, loven kræver.",
+          "cs-CZ": "Doplněk vytiskne, co mu dá nastavení a vaše aplikace: vás, zákazníka, číslo, data, položky a daň. Jen u e-faktury kontroluje, zda nechybí něco, co žádá zákon.",
+          "ar-EG": "تطبع الإضافة ما تقدمه لها الإعدادات وتطبيقك: أنت والعميل والرقم والتواريخ والبنود والضريبة. ولا تتحقق من نقص شيء يطلبه القانون إلا في الفاتورة الإلكترونية.",
+          "zh-CN": "插件会打印设置和您的应用提供的内容：您、客户、号码、日期、明细和税额。只有电子发票才会检查是否缺少法定内容。",
+          "zh-TW": "外掛會列印設定和您的應用程式提供的內容：您、客戶、號碼、日期、明細和稅額。只有電子發票才會檢查是否缺少法定內容。"
+        },
+        "why": {
+          "en-US": "The law lists what belongs on an invoice, and the list differs from country to country. If something is missing, a business customer may ask for a new one. In Germany an invoice of up to €250 needs less.",
+          "de-DE": "Das Gesetz zählt auf, was auf eine Rechnung gehört, und jedes Land hat seine eigene Liste. Fehlt etwas, kann ein Unternehmen eine neue verlangen. In Deutschland braucht eine Rechnung bis 250 € weniger.",
+          "fr-FR": "La loi énumère ce qui doit figurer sur une facture, et la liste change d’un pays à l’autre. S’il manque quelque chose, une entreprise cliente peut en demander une nouvelle. En Allemagne, une facture jusqu’à 250 € en demande moins.",
+          "da-DK": "Loven siger, hvad der skal stå på en faktura, og listen er forskellig fra land til land. Mangler der noget, kan en virksomhed bede om en ny. I Tyskland kræver en faktura på op til 250 € mindre.",
+          "cs-CZ": "Zákon vyjmenovává, co na fakturu patří, a každá země má svůj seznam. Když něco chybí, může firemní zákazník žádat novou. V Německu stačí na faktuře do 250 € méně.",
+          "ar-EG": "يعدّد القانون ما يجب أن تتضمنه الفاتورة، وتختلف القائمة من بلد إلى آخر. فإن نقص شيء فقد تطلب الشركة العميلة فاتورة جديدة. وفي ألمانيا تحتاج الفاتورة حتى 250 يورو إلى بيانات أقل.",
+          "zh-CN": "法律规定了发票上应有的内容，各国不同。如果缺了什么，企业客户可能会要求重开。在德国，250 欧元以内的发票要求较少。",
+          "zh-TW": "法律規定了發票上應有的內容，各國不同。如果缺了什麼，企業客戶可能會要求重開。在德國，250 歐元以內的發票要求較少。"
+        },
+        "choice": {
+          "en-US": "We can’t know every country’s list. Fill in your name, address and tax number in the settings first. Then print a test invoice and show it to your tax adviser.",
+          "de-DE": "Wir können nicht die Liste jedes Landes kennen. Tragen Sie zuerst Namen, Anschrift und Steuernummer in den Einstellungen ein. Drucken Sie dann eine Rechnung zur Probe und zeigen Sie sie Ihrer Steuerberatung.",
+          "fr-FR": "Nous ne pouvons pas connaître la liste de chaque pays. Indiquez d’abord votre nom, votre adresse et votre numéro fiscal dans les réglages. Imprimez ensuite une facture d’essai et montrez-la à votre conseiller fiscal.",
+          "da-DK": "Vi kan ikke kende hvert lands liste. Udfyld først navn, adresse og skattenummer i indstillingerne. Udskriv så en prøvefaktura, og vis den til din skatterådgiver.",
+          "cs-CZ": "Seznam každé země znát nemůžeme. Nejdřív vyplňte v nastavení jméno, adresu a daňové číslo. Pak vytiskněte zkušební fakturu a ukažte ji svému daňovému poradci.",
+          "ar-EG": "لا يمكننا معرفة قائمة كل بلد. املأ أولًا اسمك وعنوانك ورقمك الضريبي في الإعدادات، ثم اطبع فاتورة تجريبية واعرضها على مستشارك الضريبي.",
+          "zh-CN": "我们无法了解每个国家的要求。请先在设置中填写名称、地址和税号，然后打印一张测试发票，给您的税务顾问看。",
+          "zh-TW": "我們無法了解每個國家的要求。請先在設定中填寫名稱、地址和稅號，然後列印一張測試發票，給您的稅務顧問看。"
+        }
+      },
+      {
+        "key": "tax-rates",
+        "rev": 1,
+        "ask": "tax",
+        "title": {
+          "en-US": "The tax rate on your invoices",
+          "de-DE": "Der Steuersatz auf Ihren Rechnungen",
+          "fr-FR": "Le taux de taxe sur vos factures",
+          "da-DK": "Momssatsen på dine fakturaer",
+          "cs-CZ": "Sazba daně na vašich fakturách",
+          "ar-EG": "نسبة الضريبة في فواتيرك",
+          "zh-CN": "发票上的税率",
+          "zh-TW": "發票上的稅率"
+        },
+        "does": {
+          "en-US": "The settings have one default tax rate. It is 0 until you type another, and it is copied onto a new document. Where your app offers it, a line has a rate of its own.",
+          "de-DE": "In den Einstellungen steht ein Standardsatz. Er ist 0, bis Sie einen anderen eintragen, und wird in ein neues Dokument übernommen. Wo Ihre App es anbietet, hat eine Position ihren eigenen Satz.",
+          "fr-FR": "Les réglages ont un taux par défaut. Il vaut 0 tant que vous n’en saisissez pas un autre, et il est repris sur chaque nouveau document. Si votre application le propose, une ligne peut avoir son propre taux.",
+          "da-DK": "Indstillingerne har én standardsats. Den er 0, indtil du skriver en anden, og den kopieres til et nyt dokument. Hvor din app tilbyder det, har en linje sin egen sats.",
+          "cs-CZ": "V nastavení je jedna výchozí sazba. Je 0, dokud nezadáte jinou, a přenese se na nový doklad. Kde to vaše aplikace nabízí, má položka vlastní sazbu.",
+          "ar-EG": "في الإعدادات نسبة افتراضية واحدة. تبقى 0 إلى أن تكتب غيرها، وتُنسخ إلى كل مستند جديد. وحيث يتيح تطبيقك ذلك يكون للبند نسبته الخاصة.",
+          "zh-CN": "设置里有一个默认税率。在您填写之前它是 0，并会带入新单据。如果您的应用支持，每行可以有自己的税率。",
+          "zh-TW": "設定裡有一個預設稅率。在您填寫之前它是 0，並會帶入新單據。如果您的應用程式支援，每行可以有自己的稅率。"
+        },
+        "why": {
+          "en-US": "Countries have several rates, and some sales are exempt. In Germany, tax shown on an invoice is owed even if it was too much.",
+          "de-DE": "Die Länder haben mehrere Sätze, und manche Umsätze sind steuerfrei. In Deutschland schulden Sie die Steuer, die auf der Rechnung steht, auch wenn sie zu hoch war.",
+          "fr-FR": "Les pays ont plusieurs taux, et certaines ventes sont exonérées. En Allemagne, la taxe indiquée sur une facture est due même si elle était trop élevée.",
+          "da-DK": "Landene har flere satser, og nogle salg er fritaget. I Tyskland skylder du den moms, der står på fakturaen, også hvis den var for høj.",
+          "cs-CZ": "Země mají více sazeb a některé prodeje jsou osvobozené. V Německu dlužíte daň uvedenou na faktuře, i když byla příliš vysoká.",
+          "ar-EG": "لدى البلدان نسب متعددة وبعض المبيعات معفاة. وفي ألمانيا تستحق عليك الضريبة المذكورة في الفاتورة حتى لو كانت أعلى من اللازم.",
+          "zh-CN": "各国有多种税率，有些销售免税。在德国，发票上写明的税额即使偏高也要缴纳。",
+          "zh-TW": "各國有多種稅率，有些銷售免稅。在德國，發票上寫明的稅額即使偏高也要繳納。"
+        },
+        "choice": {
+          "en-US": "We left the rate at 0, so that no invoice shows a tax nobody chose. Ask which rates fit what you sell, and what an invoice without tax has to say.",
+          "de-DE": "Wir haben den Satz auf 0 gelassen, damit keine Rechnung eine Steuer zeigt, die niemand gewählt hat. Fragen Sie, welche Sätze zu Ihrem Angebot passen und was auf einer Rechnung ohne Steuer stehen muss.",
+          "fr-FR": "Nous avons laissé le taux à 0 pour qu’aucune facture n’affiche une taxe que personne n’a choisie. Demandez quels taux conviennent à ce que vous vendez, et ce que doit dire une facture sans taxe.",
+          "da-DK": "Vi lod satsen være 0, så ingen faktura viser en moms, ingen har valgt. Spørg, hvilke satser der passer til det, du sælger, og hvad en faktura uden moms skal sige.",
+          "cs-CZ": "Sazbu jsme nechali na 0, aby žádná faktura neukazovala daň, kterou nikdo nezvolil. Zeptejte se, které sazby patří k tomu, co prodáváte, a co musí říkat faktura bez daně.",
+          "ar-EG": "تركنا النسبة 0 كي لا تُظهر أي فاتورة ضريبة لم يخترها أحد. اسأل عن النسب المناسبة لما تبيعه وعمّا يجب أن تذكره فاتورة بلا ضريبة.",
+          "zh-CN": "我们把税率留为 0，以免发票上出现没人选定的税。请问清哪些税率适合您的商品，以及不含税的发票要写明什么。",
+          "zh-TW": "我們把稅率留為 0，以免發票上出現沒人選定的稅。請問清哪些稅率適合您的商品，以及不含稅的發票要寫明什麼。"
+        }
+      },
+      {
+        "key": "small-business",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "EU"
+        ],
+        "where": [
+          "words:customer:render.smallBusinessMention"
+        ],
+        "title": {
+          "en-US": "Small businesses that charge no VAT",
+          "de-DE": "Kleinunternehmer ohne Umsatzsteuer",
+          "fr-FR": "Petites entreprises sans TVA",
+          "da-DK": "Små virksomheder uden moms",
+          "cs-CZ": "Malé firmy, které neúčtují DPH",
+          "ar-EG": "المنشآت الصغيرة التي لا تحصّل ضريبة القيمة المضافة",
+          "zh-CN": "不收增值税的小企业",
+          "zh-TW": "不收增值稅的小企業"
+        },
+        "does": {
+          "en-US": "One setting says that you are a small business under § 19 UStG. Invoices without tax then carry a sentence that names this German law, in every language.",
+          "de-DE": "Eine Einstellung sagt, dass Sie Kleinunternehmer nach § 19 UStG sind. Rechnungen ohne Steuer tragen dann einen Satz, der dieses deutsche Gesetz nennt, in jeder Sprache.",
+          "fr-FR": "Un réglage indique que vous êtes une petite entreprise selon le § 19 UStG. Les factures sans taxe portent alors une phrase qui cite cette loi allemande, dans toutes les langues.",
+          "da-DK": "En indstilling siger, at du er en lille virksomhed efter § 19 UStG. Fakturaer uden moms får så en sætning, der nævner denne tyske lov, på alle sprog.",
+          "cs-CZ": "Jedno nastavení říká, že jste malá firma podle § 19 UStG. Faktury bez daně pak nesou větu, která tento německý zákon jmenuje, ve všech jazycích.",
+          "ar-EG": "يوجد إعداد يقول إنك منشأة صغيرة وفق § 19 UStG. عندئذ تحمل الفواتير الخالية من الضريبة جملة تذكر هذا القانون الألماني بكل اللغات.",
+          "zh-CN": "有一项设置表示您是符合德国 § 19 UStG 的小企业。此后，不含税的发票会带有一句引用这条德国法律的说明，各种语言都一样。",
+          "zh-TW": "有一項設定表示您是符合德國 § 19 UStG 的小企業。此後，不含稅的發票會帶有一句引用這條德國法律的說明，各種語言都一樣。"
+        },
+        "why": {
+          "en-US": "In Germany the rule is for businesses with at most €25,000 of turnover last year and at most €100,000 this year. Their invoices have to say why there is no VAT. Other countries have limits and words of their own.",
+          "de-DE": "In Deutschland gilt die Regel bei höchstens 25.000 € Umsatz im letzten und höchstens 100.000 € im laufenden Jahr. Auf der Rechnung muss stehen, warum keine Umsatzsteuer anfällt. Andere Länder haben eigene Grenzen und Worte.",
+          "fr-FR": "En Allemagne, la règle vaut pour un chiffre d’affaires d’au plus 25 000 € l’an dernier et 100 000 € cette année. La facture doit dire pourquoi il n’y a pas de TVA. D’autres pays ont leurs propres seuils et formules.",
+          "da-DK": "I Tyskland gælder reglen ved en omsætning på højst 25.000 € sidste år og højst 100.000 € i år. Fakturaen skal sige, hvorfor der ikke er moms. Andre lande har deres egne grænser og ord.",
+          "cs-CZ": "V Německu pravidlo platí při obratu nejvýše 25 000 € loni a nejvýše 100 000 € letos. Faktura musí uvést, proč na ní není DPH. Jiné země mají vlastní limity a slova.",
+          "ar-EG": "في ألمانيا تسري القاعدة على من لم يتجاوز رقم أعماله 25,000 يورو في العام الماضي و100,000 يورو هذا العام. ويجب أن تذكر الفاتورة سبب غياب الضريبة. وللبلدان الأخرى حدودها وصيغها.",
+          "zh-CN": "在德国，这一规定适用于去年营业额不超过 25,000 欧元、今年不超过 100,000 欧元的企业。发票上要写明为何没有增值税。其他国家有自己的限额和措辞。",
+          "zh-TW": "在德國，這一規定適用於去年營業額不超過 25,000 歐元、今年不超過 100,000 歐元的企業。發票上要寫明為何沒有增值稅。其他國家有自己的限額和措辭。"
+        },
+        "choice": {
+          "en-US": "It is off at first. Switch it on only if you use the German rule, and off as soon as the rule no longer fits you. In another country, leave it off and write your own sentence under Terms.",
+          "de-DE": "Am Anfang ist es aus. Schalten Sie es nur ein, wenn Sie die deutsche Regel nutzen, und aus, sobald sie nicht mehr passt. In einem anderen Land lassen Sie es aus und schreiben Ihren eigenen Satz in die Bedingungen.",
+          "fr-FR": "Il est désactivé au départ. Ne l’activez que si vous utilisez la règle allemande, et désactivez-le dès qu’elle ne vous convient plus. Dans un autre pays, laissez-le désactivé et écrivez votre propre phrase dans les conditions.",
+          "da-DK": "Den er slået fra til at begynde med. Slå den kun til, hvis du bruger den tyske regel, og fra, så snart den ikke passer længere. I et andet land lader du den være slået fra og skriver din egen sætning under betingelserne.",
+          "cs-CZ": "Zpočátku je vypnuté. Zapněte ho, jen když německé pravidlo používáte, a vypněte, jakmile pro vás přestane platit. V jiné zemi ho nechte vypnuté a napište vlastní větu do podmínek.",
+          "ar-EG": "هو متوقف في البداية. شغّله فقط إن كنت تستخدم القاعدة الألمانية، وأوقفه حالما لا تعود تنطبق عليك. وفي بلد آخر اتركه متوقفًا واكتب جملتك الخاصة ضمن الشروط.",
+          "zh-CN": "它起初是关闭的。只有适用德国规定时才打开，一旦不再适用就关闭。在其他国家，请保持关闭，并在条款中写上您自己的说明。",
+          "zh-TW": "它起初是關閉的。只有適用德國規定時才打開，一旦不再適用就關閉。在其他國家，請保持關閉，並在條款中寫上您自己的說明。"
+        }
+      },
+      {
+        "key": "reverse-charge",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "EU",
+          "GB"
+        ],
+        "where": [
+          "words:customer:render.reverseChargeMention"
+        ],
+        "title": {
+          "en-US": "Invoices where the customer owes the tax",
+          "de-DE": "Rechnungen, bei denen der Kunde die Steuer schuldet",
+          "fr-FR": "Factures où le client doit la taxe",
+          "da-DK": "Fakturaer, hvor kunden skylder momsen",
+          "cs-CZ": "Faktury, u nichž daň dluží zákazník",
+          "ar-EG": "فواتير يتحمل العميل ضريبتها",
+          "zh-CN": "由客户缴税的发票",
+          "zh-TW": "由客戶繳稅的發票"
+        },
+        "does": {
+          "en-US": "Where your app offers it, an invoice can be marked as reverse charge. It then shows no tax and says that the customer accounts for it. Nobody checks whether the customer’s VAT ID is valid.",
+          "de-DE": "Wo Ihre App es anbietet, kann eine Rechnung als Reverse Charge markiert werden. Sie zeigt dann keine Steuer und sagt, dass der Kunde sie schuldet. Ob die USt-IdNr. des Kunden gültig ist, prüft niemand.",
+          "fr-FR": "Si votre application le propose, une facture peut être marquée en autoliquidation. Elle n’affiche alors aucune taxe et dit que le client la doit. Personne ne vérifie si le numéro de TVA du client est valide.",
+          "da-DK": "Hvor din app tilbyder det, kan en faktura markeres med omvendt betalingspligt. Den viser så ingen moms og siger, at kunden skal betale den. Ingen tjekker, om kundens momsnummer er gyldigt.",
+          "cs-CZ": "Kde to vaše aplikace nabízí, lze fakturu označit jako přenesení daňové povinnosti. Daň pak neukazuje a říká, že ji odvede zákazník. Platnost DIČ zákazníka nikdo neověřuje.",
+          "ar-EG": "حيث يتيح تطبيقك ذلك يمكن تمييز الفاتورة بالاحتساب العكسي. عندئذ لا تُظهر ضريبة وتقول إن العميل يتحملها. ولا أحد يتحقق من صلاحية الرقم الضريبي للعميل.",
+          "zh-CN": "如果您的应用支持，可以把发票标为反向征税。这样发票不显示税额，并说明由客户缴税。没有人核对客户的增值税号是否有效。",
+          "zh-TW": "如果您的應用程式支援，可以把發票標為反向徵稅。這樣發票不顯示稅額，並說明由客戶繳稅。沒有人核對客戶的增值稅號是否有效。"
+        },
+        "why": {
+          "en-US": "This is common for services to a business in another EU country. Germany wants the VAT IDs of both sides on such an invoice, and the invoice by the 15th of the next month.",
+          "de-DE": "Das ist üblich bei Leistungen an ein Unternehmen in einem anderen EU-Land. Deutschland will auf so einer Rechnung die USt-IdNr. beider Seiten und die Rechnung bis zum 15. des Folgemonats.",
+          "fr-FR": "C’est courant pour des services à une entreprise d’un autre pays de l’UE. L’Allemagne veut sur une telle facture les numéros de TVA des deux parties, et la facture avant le 15 du mois suivant inclus.",
+          "da-DK": "Det er almindeligt ved ydelser til en virksomhed i et andet EU-land. Tyskland vil have begge parters momsnumre på sådan en faktura, og fakturaen senest den 15. i den næste måned.",
+          "cs-CZ": "To je běžné u služeb pro firmu v jiné zemi EU. Německo na takové faktuře chce DIČ obou stran a fakturu do 15. dne dalšího měsíce.",
+          "ar-EG": "هذا شائع في الخدمات المقدمة إلى شركة في بلد آخر من الاتحاد الأوروبي. وتريد ألمانيا في مثل هذه الفاتورة الرقم الضريبي للطرفين، وأن تصدر بحلول الخامس عشر من الشهر التالي.",
+          "zh-CN": "向另一欧盟国家的企业提供服务时，这很常见。德国要求这类发票写明双方的增值税号，并在次月 15 日之前开出。",
+          "zh-TW": "向另一歐盟國家的企業提供服務時，這很常見。德國要求這類發票寫明雙方的增值稅號，並在次月 15 日之前開出。"
+        },
+        "choice": {
+          "en-US": "When it applies is for you to say: it depends on what you sell and to whom. Check the customer’s VAT ID yourself before you send, and keep the answer.",
+          "de-DE": "Wann es gilt, sagen Sie: Es hängt davon ab, was Sie an wen verkaufen. Prüfen Sie die USt-IdNr. des Kunden selbst, bevor Sie senden, und heben Sie die Antwort auf.",
+          "fr-FR": "C’est à vous de dire quand cela s’applique : tout dépend de ce que vous vendez et à qui. Vérifiez vous-même le numéro de TVA du client avant l’envoi, et gardez la réponse.",
+          "da-DK": "Du afgør, hvornår det gælder: Det afhænger af, hvad du sælger og til hvem. Tjek selv kundens momsnummer, før du sender, og gem svaret.",
+          "cs-CZ": "Kdy to platí, určujete vy: záleží na tom, co a komu prodáváte. DIČ zákazníka si před odesláním ověřte sami a odpověď si uložte.",
+          "ar-EG": "أنت من يحدد متى ينطبق ذلك، فالأمر يتوقف على ما تبيعه ولمن. تحقق بنفسك من الرقم الضريبي للعميل قبل الإرسال واحتفظ بالجواب.",
+          "zh-CN": "何时适用由您判断：取决于您卖什么、卖给谁。发送前请自行核对客户的增值税号，并保存查询结果。",
+          "zh-TW": "何時適用由您判斷：取決於您賣什麼、賣給誰。傳送前請自行核對客戶的增值稅號，並保存查詢結果。"
+        }
+      },
+      {
+        "key": "e-invoices",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "DE"
+        ],
+        "title": {
+          "en-US": "E-invoices to businesses",
+          "de-DE": "E-Rechnungen an Unternehmen",
+          "fr-FR": "Factures électroniques aux entreprises",
+          "da-DK": "E-fakturaer til virksomheder",
+          "cs-CZ": "E-faktury firmám",
+          "ar-EG": "الفواتير الإلكترونية للشركات",
+          "zh-CN": "开给企业的电子发票",
+          "zh-TW": "開給企業的電子發票"
+        },
+        "does": {
+          "en-US": "The PDF of an invoice can carry the same invoice as data (ZUGFeRD), from a day you pick in the settings. That is off at first. The plain XML file for authorities (XRechnung) is not made yet.",
+          "de-DE": "Das PDF einer Rechnung kann dieselbe Rechnung als Daten tragen (ZUGFeRD), ab einem Tag, den Sie in den Einstellungen wählen. Am Anfang ist das aus. Die reine XML-Datei für Behörden (XRechnung) gibt es noch nicht.",
+          "fr-FR": "Le PDF d’une facture peut contenir la même facture sous forme de données (ZUGFeRD), à partir d’un jour choisi dans les réglages. C’est désactivé au départ. Le fichier XML pour les administrations (XRechnung) n’existe pas encore.",
+          "da-DK": "En fakturas PDF kan bære den samme faktura som data (ZUGFeRD) fra en dag, du vælger i indstillingerne. Det er slået fra til at begynde med. Den rene XML-fil til myndigheder (XRechnung) laves endnu ikke.",
+          "cs-CZ": "PDF faktury může nést tutéž fakturu jako data (ZUGFeRD), ode dne, který zvolíte v nastavení. Zpočátku je to vypnuté. Čistý soubor XML pro úřady (XRechnung) se zatím nevytváří.",
+          "ar-EG": "يمكن أن يحمل ملف PDF للفاتورة الفاتورة نفسها كبيانات (ZUGFeRD) بدءًا من يوم تختاره في الإعدادات. وهذا متوقف في البداية. أما ملف XML الخاص بالجهات الحكومية (XRechnung) فلا يُنشأ بعد.",
+          "zh-CN": "发票的 PDF 可以同时带有同一张发票的数据（ZUGFeRD），从您在设置中选定的日期开始。起初是关闭的。供政府机关使用的纯 XML 文件（XRechnung）目前还不生成。",
+          "zh-TW": "發票的 PDF 可以同時帶有同一張發票的資料（ZUGFeRD），從您在設定中選定的日期開始。起初是關閉的。供政府機關使用的純 XML 檔案（XRechnung）目前還不產生。"
+        },
+        "why": {
+          "en-US": "In Germany a business has to send another business there an e-invoice from 2027, or from 2028 with up to €800,000 of turnover a year. Small businesses under § 19 UStG and small amounts are exceptions.",
+          "de-DE": "In Deutschland muss ein Unternehmen einem anderen dort ab 2027 eine E-Rechnung schicken, bei höchstens 800.000 € Jahresumsatz ab 2028. Ausgenommen sind Kleinunternehmer nach § 19 UStG und kleine Beträge.",
+          "fr-FR": "En Allemagne, une entreprise doit envoyer à une autre entreprise du pays une facture électronique à partir de 2027, ou de 2028 jusqu'à 800 000 € de chiffre d'affaires annuel. Les petites entreprises (§ 19 UStG) et les petits montants font exception.",
+          "da-DK": "I Tyskland skal en virksomhed sende en anden tysk virksomhed en e-faktura fra 2027, eller fra 2028 ved højst 800.000 € i årlig omsætning. Små virksomheder efter § 19 UStG og små beløb er undtaget.",
+          "cs-CZ": "V Německu musí firma jiné tamní firmě posílat e-fakturu od roku 2027, při ročním obratu do 800 000 € od roku 2028. Výjimkou jsou malí podnikatelé podle § 19 UStG a malé částky.",
+          "ar-EG": "في ألمانيا يجب على الشركة أن ترسل إلى شركة أخرى هناك فاتورة إلكترونية ابتداءً من 2027، أو من 2028 إذا لم يتجاوز رقم أعمالها السنوي 800,000 يورو. وتُستثنى المنشآت الصغيرة وفق § 19 UStG والمبالغ الصغيرة.",
+          "zh-CN": "在德国，企业自 2027 年起须向当地其他企业开具电子发票；年营业额不超过 80 万欧元的自 2028 年起。§ 19 UStG 规定的小企业和小额发票除外。",
+          "zh-TW": "在德國，企業自 2027 年起須向當地其他企業開立電子發票；年營業額不超過 80 萬歐元的自 2028 年起。§ 19 UStG 規定的小企業和小額發票除外。"
+        },
+        "choice": {
+          "en-US": "We left it off because it needs your address and the customer’s in their parts. If you write to businesses in Germany, switch it on in time. An invoice that lacks something the law asks for is then held back and says what is missing.",
+          "de-DE": "Wir haben sie ausgelassen, weil sie Ihre Anschrift und die des Kunden in einzelnen Teilen braucht. Schreiben Sie an Unternehmen in Deutschland, schalten Sie sie rechtzeitig ein. Eine Rechnung, der etwas vom Gesetz Verlangtes fehlt, wird dann zurückgehalten und sagt, was fehlt.",
+          "fr-FR": "Nous l’avons laissée désactivée, car elle demande votre adresse et celle du client élément par élément. Si vous facturez des entreprises en Allemagne, activez-la à temps. Une facture à laquelle il manque un élément exigé par la loi est alors retenue et dit ce qui manque.",
+          "da-DK": "Vi lod det være slået fra, fordi det kræver din og kundens adresse delt op i felter. Skriver du til virksomheder i Tyskland, så slå det til i tide. En faktura, der mangler noget, loven kræver, holdes så tilbage og siger, hvad der mangler.",
+          "cs-CZ": "Nechali jsme to vypnuté, protože je potřeba vaše adresa i adresa zákazníka po částech. Fakturujete-li firmám v Německu, zapněte to včas. Faktura, které chybí něco, co zákon žádá, se pak zadrží a řekne, co chybí.",
+          "ar-EG": "تركناها متوقفة لأنها تحتاج إلى عنوانك وعنوان العميل مجزأين إلى حقول. وإن كنت تكتب فواتير لشركات في ألمانيا فشغّلها في الوقت المناسب. عندئذ تُحجز الفاتورة التي ينقصها شيء يطلبه القانون وتذكر ما ينقص.",
+          "zh-CN": "我们让它保持关闭，因为它需要您和客户分项填写的地址。如果您给德国的企业开发票，请及时打开。之后，缺少法定内容的发票会被拦下，并说明缺什么。",
+          "zh-TW": "我們讓它保持關閉，因為它需要您和客戶分項填寫的地址。如果您給德國的企業開發票，請及時打開。之後，缺少法定內容的發票會被攔下，並說明缺什麼。"
+        }
+      },
+      {
+        "key": "e-invoices-france",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "FR"
+        ],
+        "title": {
+          "en-US": "E-invoices in France",
+          "de-DE": "E-Rechnungen in Frankreich",
+          "fr-FR": "Facturation électronique en France",
+          "da-DK": "E-fakturaer i Frankrig",
+          "cs-CZ": "E-faktury ve Francii",
+          "ar-EG": "الفواتير الإلكترونية في فرنسا",
+          "zh-CN": "法国的电子发票",
+          "zh-TW": "法國的電子發票"
+        },
+        "does": {
+          "en-US": "The add-on makes e-invoices only for a seller in Germany. It is not connected to any of the approved platforms in France and reports no sales.",
+          "de-DE": "Das Add-on macht E-Rechnungen nur für Verkäufer in Deutschland. Es ist mit keiner der zugelassenen Plattformen in Frankreich verbunden und meldet keine Umsätze.",
+          "fr-FR": "Le module ne crée des factures électroniques que pour un vendeur établi en Allemagne. Il n’est relié à aucune plateforme agréée en France et ne transmet aucune donnée de vente.",
+          "da-DK": "Tilføjelsen laver kun e-fakturaer for en sælger i Tyskland. Den er ikke forbundet med nogen af de godkendte platforme i Frankrig og indberetter intet salg.",
+          "cs-CZ": "Doplněk vytváří e-faktury jen pro prodejce v Německu. Není napojen na žádnou ze schválených platforem ve Francii a nehlásí žádné prodeje.",
+          "ar-EG": "لا تنشئ الإضافة فواتير إلكترونية إلا لبائع في ألمانيا. وهي غير متصلة بأي من المنصات المعتمدة في فرنسا ولا تبلّغ عن أي مبيعات.",
+          "zh-CN": "插件只为德国的卖家生成电子发票。它没有连接法国的任何认可平台，也不申报销售。",
+          "zh-TW": "外掛只為德國的賣家產生電子發票。它沒有連接法國的任何認可平台，也不申報銷售。"
+        },
+        "why": {
+          "en-US": "Since 1 September 2026 every business in France has to be able to receive e-invoices, and large and mid-size ones send them. From 1 September 2027 small ones have to send them too. All of it goes through an approved platform, and sales to private customers are reported.",
+          "de-DE": "Seit dem 1. September 2026 muss jedes Unternehmen in Frankreich E-Rechnungen empfangen können, und große und mittelgroße verschicken sie. Ab dem 1. September 2027 müssen auch kleine sie verschicken. Alles läuft über eine zugelassene Plattform, und Verkäufe an Privatleute werden gemeldet.",
+          "fr-FR": "Depuis le 1er septembre 2026, toute entreprise en France doit pouvoir recevoir des factures électroniques, et les grandes et moyennes-grandes en émettent. À partir du 1er septembre 2027, les PME et microentreprises en émettent aussi. Tout passe par une plateforme agréée, et les ventes aux particuliers sont déclarées.",
+          "da-DK": "Siden 1. september 2026 skal alle virksomheder i Frankrig kunne modtage e-fakturaer, og store og mellemstore sender dem. Fra 1. september 2027 skal små også sende dem. Alt går gennem en godkendt platform, og salg til private indberettes.",
+          "cs-CZ": "Od 1. září 2026 musí být každá firma ve Francii schopna e-faktury přijímat a velké a středně velké je posílají. Od 1. září 2027 je musí posílat i malé. Vše jde přes schválenou platformu a prodeje soukromým osobám se hlásí.",
+          "ar-EG": "منذ 1 سبتمبر 2026 يجب أن تكون كل شركة في فرنسا قادرة على استلام الفواتير الإلكترونية، والشركات الكبيرة والمتوسطة الكبيرة ترسلها. ومن 1 سبتمبر 2027 يجب على الصغيرة إرسالها أيضًا. ويمر كل ذلك عبر منصة معتمدة، ويُبلَّغ عن المبيعات للأفراد.",
+          "zh-CN": "自 2026 年 9 月 1 日起，法国的每家企业都必须能接收电子发票，大中型企业还要开具。自 2027 年 9 月 1 日起，小企业也要开具。一切都通过认可平台进行，对个人的销售要申报。",
+          "zh-TW": "自 2026 年 9 月 1 日起，法國的每家企業都必須能接收電子發票，大中型企業還要開立。自 2027 年 9 月 1 日起，小企業也要開立。一切都透過認可平台進行，對個人的銷售要申報。"
+        },
+        "choice": {
+          "en-US": "We started with Germany and haven’t built the French way. Choose an approved platform now for receiving. From your own date on, write invoices to French businesses there.",
+          "de-DE": "Wir haben mit Deutschland begonnen und den französischen Weg nicht gebaut. Wählen Sie jetzt eine zugelassene Plattform für den Empfang. Ab Ihrem Stichtag schreiben Sie Rechnungen an französische Unternehmen dort.",
+          "fr-FR": "Nous avons commencé par l’Allemagne et n’avons pas construit la voie française. Choisissez dès maintenant une plateforme agréée pour la réception. À partir de votre date, rédigez-y vos factures aux entreprises françaises.",
+          "da-DK": "Vi begyndte med Tyskland og har ikke bygget den franske vej. Vælg nu en godkendt platform til at modtage med. Fra din egen dato skriver du fakturaer til franske virksomheder dér.",
+          "cs-CZ": "Začali jsme Německem a francouzskou cestu jsme nepostavili. Pro příjem si schválenou platformu vyberte už teď. Od data, které platí pro vás, tam vystavujte faktury francouzským firmám.",
+          "ar-EG": "بدأنا بألمانيا ولم نبنِ الطريقة الفرنسية. اختر الآن منصة معتمدة للاستلام. ومن التاريخ الذي يخصك اكتب فواتيرك للشركات الفرنسية هناك.",
+          "zh-CN": "我们从德国开始，还没有做法国的方式。请现在就选一个认可平台来接收发票。从适用于您的日期起，在那里给法国企业开发票。",
+          "zh-TW": "我們從德國開始，還沒有做法國的方式。請現在就選一個認可平台來接收發票。從適用於您的日期起，在那裡給法國企業開發票。"
+        }
+      },
+      {
+        "key": "e-invoices-elsewhere",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "EU"
+        ],
+        "title": {
+          "en-US": "E-invoices across the EU",
+          "de-DE": "E-Rechnungen in der ganzen EU",
+          "fr-FR": "Factures électroniques dans toute l’UE",
+          "da-DK": "E-fakturaer i hele EU",
+          "cs-CZ": "E-faktury v celé EU",
+          "ar-EG": "الفواتير الإلكترونية في أنحاء الاتحاد الأوروبي",
+          "zh-CN": "整个欧盟的电子发票",
+          "zh-TW": "整個歐盟的電子發票"
+        },
+        "does": {
+          "en-US": "The add-on makes e-invoices for a seller in Germany. It reports no invoice to any tax office.",
+          "de-DE": "Das Add-on macht E-Rechnungen für Verkäufer in Deutschland. Es meldet keine Rechnung an ein Finanzamt.",
+          "fr-FR": "Le module crée des factures électroniques pour un vendeur établi en Allemagne. Il ne déclare aucune facture à une administration fiscale.",
+          "da-DK": "Tilføjelsen laver e-fakturaer for en sælger i Tyskland. Den indberetter ingen faktura til en skattemyndighed.",
+          "cs-CZ": "Doplněk vytváří e-faktury pro prodejce v Německu. Žádnou fakturu nehlásí finančnímu úřadu.",
+          "ar-EG": "تنشئ الإضافة فواتير إلكترونية لبائع في ألمانيا. ولا تبلّغ أي مصلحة ضرائب بأي فاتورة.",
+          "zh-CN": "插件为德国的卖家生成电子发票。它不向任何税务机关申报发票。",
+          "zh-TW": "外掛為德國的賣家產生電子發票。它不向任何稅務機關申報發票。"
+        },
+        "why": {
+          "en-US": "Countries can have rules of their own for e-invoices at home. From 1 July 2030, invoices between businesses in different EU countries have to be e-invoices, and they are reported.",
+          "de-DE": "Für E-Rechnungen im eigenen Land kann jedes Land eigene Regeln haben. Ab dem 1. Juli 2030 müssen Rechnungen zwischen Unternehmen in verschiedenen EU-Ländern E-Rechnungen sein, und sie werden gemeldet.",
+          "fr-FR": "Chaque pays peut avoir ses propres règles pour les factures électroniques chez lui. À partir du 1er juillet 2030, les factures entre entreprises de pays différents de l’UE devront être électroniques, et elles seront déclarées.",
+          "da-DK": "Lande kan have deres egne regler for e-fakturaer inden for landet. Fra 1. juli 2030 skal fakturaer mellem virksomheder i forskellige EU-lande være e-fakturaer, og de indberettes.",
+          "cs-CZ": "Země mohou mít pro domácí e-faktury vlastní pravidla. Od 1. července 2030 musí být faktury mezi firmami z různých zemí EU elektronické a budou se hlásit.",
+          "ar-EG": "قد تكون لكل بلد قواعده الخاصة للفواتير الإلكترونية داخله. ومن 1 يوليو 2030 يجب أن تكون الفواتير بين شركات في بلدان مختلفة من الاتحاد الأوروبي إلكترونية، ويُبلَّغ عنها.",
+          "zh-CN": "各国对国内电子发票可以有自己的规定。自 2030 年 7 月 1 日起，不同欧盟国家企业之间的发票必须是电子发票，并要申报。",
+          "zh-TW": "各國對國內電子發票可以有自己的規定。自 2030 年 7 月 1 日起，不同歐盟國家企業之間的發票必須是電子發票，並要申報。"
+        },
+        "choice": {
+          "en-US": "We built the German rules first. Ask what your country wants and from when, and use the tool it names where this add-on is not enough.",
+          "de-DE": "Wir haben zuerst die deutschen Regeln gebaut. Fragen Sie, was Ihr Land ab wann verlangt, und nutzen Sie das dort vorgesehene Werkzeug, wo dieses Add-on nicht reicht.",
+          "fr-FR": "Nous avons d’abord construit les règles allemandes. Demandez ce que votre pays exige et à partir de quand, et utilisez l’outil qu’il prévoit là où ce module ne suffit pas.",
+          "da-DK": "Vi byggede de tyske regler først. Spørg, hvad dit land kræver og hvornår, og brug det værktøj, landet peger på, hvor denne tilføjelse ikke er nok.",
+          "cs-CZ": "Nejdřív jsme postavili německá pravidla. Zeptejte se, co vaše země žádá a odkdy, a kde tento doplněk nestačí, použijte nástroj, který určuje.",
+          "ar-EG": "بنينا القواعد الألمانية أولًا. اسأل عمّا يطلبه بلدك ومتى، واستخدم الأداة التي يحددها حيث لا تكفي هذه الإضافة.",
+          "zh-CN": "我们先做了德国的规则。请问清您的国家要求什么、从何时开始；插件不够用时，请使用当地指定的工具。",
+          "zh-TW": "我們先做了德國的規則。請問清您的國家要求什麼、從何時開始；外掛不夠用時，請使用當地指定的工具。"
+        }
+      },
+      {
+        "key": "credit-notes",
+        "rev": 1,
+        "ask": "tax",
+        "title": {
+          "en-US": "Correcting an invoice that is out",
+          "de-DE": "Eine verschickte Rechnung berichtigen",
+          "fr-FR": "Corriger une facture déjà envoyée",
+          "da-DK": "At rette en faktura, der er sendt",
+          "cs-CZ": "Oprava odeslané faktury",
+          "ar-EG": "تصحيح فاتورة صدرت",
+          "zh-CN": "更正已发出的发票",
+          "zh-TW": "更正已發出的發票"
+        },
+        "does": {
+          "en-US": "An invoice built on this add-on’s table is locked once it is sent. A credit note has a number of its own and names the invoice. Credit notes never come to more than was paid, and they are never deleted.",
+          "de-DE": "Eine Rechnung, die auf der Tabelle dieses Add-ons beruht, ist nach dem Senden gesperrt. Eine Gutschrift dazu hat eine eigene Nummer und nennt die Rechnung. Gutschriften ergeben nie mehr, als bezahlt wurde, und werden nie gelöscht.",
+          "fr-FR": "Une facture fondée sur la table de ce module est verrouillée une fois envoyée. Un avoir a son propre numéro et cite la facture. Les avoirs ne dépassent jamais ce qui a été payé et ne sont jamais supprimés.",
+          "da-DK": "En faktura, der bygger på denne tilføjelses tabel, er låst, når den er sendt. En kreditnota har sit eget nummer og nævner fakturaen. Kreditnotaer bliver aldrig til mere, end der er betalt, og slettes aldrig.",
+          "cs-CZ": "Faktura postavená na tabulce tohoto doplňku se po odeslání uzamkne. Dobropis má vlastní číslo a fakturu uvádí. Dobropisy nikdy nepřesáhnou, co bylo zaplaceno, a nikdy se nemažou.",
+          "ar-EG": "الفاتورة المبنية على جدول هذه الإضافة تُقفل بعد إرسالها. ولإشعار الدائن رقمه الخاص ويذكر الفاتورة. ولا تتجاوز إشعارات الدائن ما دُفع أبدًا ولا تُحذف أبدًا.",
+          "zh-CN": "基于本插件数据表的发票发出后即锁定。贷记单有自己的号码，并注明所对应的发票。贷记单总额不会超过已付金额，也不会被删除。",
+          "zh-TW": "基於本外掛資料表的發票發出後即鎖定。貸記單有自己的號碼，並註明所對應的發票。貸記單總額不會超過已付金額，也不會被刪除。"
+        },
+        "why": {
+          "en-US": "An invoice the customer already has can’t just be swapped for another. What corrects it has to point to it clearly, and when the price changes, the tax changes with it.",
+          "de-DE": "Eine Rechnung, die der Kunde schon hat, lässt sich nicht einfach austauschen. Was sie berichtigt, muss sich klar auf sie beziehen, und mit dem Preis ändert sich die Steuer.",
+          "fr-FR": "Une facture que le client a déjà ne peut pas être simplement remplacée. Ce qui la corrige doit s’y référer clairement, et quand le prix change, la taxe change aussi.",
+          "da-DK": "En faktura, kunden allerede har, kan ikke bare byttes ud. Det, der retter den, skal henvise klart til den, og når prisen ændres, ændres momsen også.",
+          "cs-CZ": "Fakturu, kterou už zákazník má, nelze jen tak vyměnit. Co ji opravuje, na ni musí jasně odkazovat, a když se změní cena, změní se i daň.",
+          "ar-EG": "لا يمكن ببساطة استبدال فاتورة وصلت إلى العميل. وما يصححها يجب أن يشير إليها بوضوح، وحين يتغير السعر تتغير الضريبة معه.",
+          "zh-CN": "客户已收到的发票不能直接换掉。更正文件必须清楚指向原发票；价格变了，税额也随之改变。",
+          "zh-TW": "客戶已收到的發票不能直接換掉。更正文件必須清楚指向原發票；價格變了，稅額也隨之改變。"
+        },
+        "choice": {
+          "en-US": "We keep both papers and never change the first. A credit note is for money given back. For a wrong name or address, ask which way your tax office expects before you write a new invoice.",
+          "de-DE": "Wir behalten beide Papiere und ändern das erste nie. Eine Gutschrift ist für zurückgegebenes Geld da. Bei falschem Namen oder falscher Anschrift fragen Sie, welchen Weg Ihr Finanzamt erwartet, bevor Sie eine neue Rechnung schreiben.",
+          "fr-FR": "Nous gardons les deux documents et ne modifions jamais le premier. Un avoir sert à l’argent rendu. Pour un nom ou une adresse erronés, demandez ce qu’attend votre administration fiscale avant d’écrire une nouvelle facture.",
+          "da-DK": "Vi beholder begge papirer og ændrer aldrig det første. En kreditnota er til penge, der er givet tilbage. Ved et forkert navn eller en forkert adresse spørger du, hvad skattemyndigheden forventer, før du skriver en ny faktura.",
+          "cs-CZ": "Necháváme oba doklady a první nikdy neměníme. Dobropis je pro vrácené peníze. U chybného jména nebo adresy se před vystavením nové faktury zeptejte, jaký postup váš finanční úřad očekává.",
+          "ar-EG": "نحتفظ بالورقتين ولا نغير الأولى أبدًا. إشعار الدائن مخصص للمال المُعاد. وعند خطأ في الاسم أو العنوان اسأل عن الطريقة التي تتوقعها مصلحة الضرائب قبل كتابة فاتورة جديدة.",
+          "zh-CN": "两份文件我们都保留，从不改动第一份。贷记单用于退款。如果姓名或地址有误，请先问清税务机关要求的做法，再开新发票。",
+          "zh-TW": "兩份文件我們都保留，從不改動第一份。貸記單用於退款。如果姓名或地址有誤，請先問清稅務機關要求的做法，再開新發票。"
+        }
+      },
+      {
+        "key": "void-invoice",
+        "rev": 1,
+        "ask": "tax",
+        "title": {
+          "en-US": "Taking an invoice back",
+          "de-DE": "Eine Rechnung zurücknehmen",
+          "fr-FR": "Reprendre une facture",
+          "da-DK": "At tage en faktura tilbage",
+          "cs-CZ": "Vzít fakturu zpět",
+          "ar-EG": "سحب فاتورة",
+          "zh-CN": "收回发票",
+          "zh-TW": "收回發票"
+        },
+        "does": {
+          "en-US": "A void invoice keeps its number and is marked as void. Where your app offers it, the cancellation is a paper of its own. The add-on sends the customer nothing by itself.",
+          "de-DE": "Eine ungültige Rechnung behält ihre Nummer und ist als ungültig markiert. Wo Ihre App es anbietet, ist die Stornorechnung ein eigenes Papier. Von sich aus schickt das Add-on dem Kunden nichts.",
+          "fr-FR": "Une facture annulée garde son numéro et est marquée comme annulée. Si votre application le propose, l’annulation est un document à part. De lui-même, le module n’envoie rien au client.",
+          "da-DK": "En annulleret faktura beholder sit nummer og er markeret som annulleret. Hvor din app tilbyder det, er annulleringen et papir for sig. Af sig selv sender tilføjelsen ikke kunden noget.",
+          "cs-CZ": "Zrušená faktura si nechá číslo a je označená jako neplatná. Kde to vaše aplikace nabízí, je storno samostatný doklad. Sám od sebe doplněk zákazníkovi nic neposílá.",
+          "ar-EG": "تحتفظ الفاتورة الملغاة برقمها وتُميَّز بأنها ملغاة. وحيث يتيح تطبيقك ذلك يكون الإلغاء ورقة مستقلة. ولا ترسل الإضافة إلى العميل شيئًا من تلقاء نفسها.",
+          "zh-CN": "作废的发票保留号码，并标为作废。如果您的应用支持，作废单是一份单独的文件。插件不会自行给客户发送任何东西。",
+          "zh-TW": "作廢的發票保留號碼，並標為作廢。如果您的應用程式支援，作廢單是一份單獨的文件。外掛不會自行給客戶傳送任何東西。"
+        },
+        "why": {
+          "en-US": "In many countries the VAT on an invoice is owed until the customer has a correction. A business may also need it for its own books.",
+          "de-DE": "In vielen Ländern ist die MwSt. einer Rechnung geschuldet, bis der Kunde eine Berichtigung hat. Ein Betrieb braucht sie vielleicht auch für die eigenen Bücher.",
+          "fr-FR": "Dans beaucoup de pays, la TVA d’une facture est due tant que le client n’a pas de rectification. Une entreprise peut aussi en avoir besoin pour ses propres livres.",
+          "da-DK": "I mange lande skylder man momsen på en faktura, indtil kunden har en rettelse. En virksomhed kan også have brug for den til sit eget regnskab.",
+          "cs-CZ": "V mnoha zemích se DPH z faktury dluží, dokud zákazník nemá opravu. Firma ji může potřebovat i do vlastních knih.",
+          "ar-EG": "في بلدان كثيرة تبقى ضريبة الفاتورة مستحقة حتى يحصل الزبون على تصحيح. وقد تحتاج إليه المنشأة في دفاترها أيضًا.",
+          "zh-CN": "在许多国家，在顾客拿到更正之前，发票上的增值税仍须缴纳。企业顾客自己的账目也可能需要它。",
+          "zh-TW": "在許多國家，在顧客拿到更正之前，發票上的營業稅仍須繳納。企業顧客自己的帳目也可能需要它。"
+        },
+        "choice": {
+          "en-US": "Only you know whether the customer has the invoice already. If they do, give them the cancellation or the invoice marked as void.",
+          "de-DE": "Nur Sie wissen, ob der Kunde die Rechnung schon hat. Wenn ja, geben Sie ihm die Stornorechnung oder die als ungültig markierte Rechnung.",
+          "fr-FR": "Vous seul savez si le client a déjà la facture. Si c’est le cas, remettez-lui l’annulation ou la facture marquée comme annulée.",
+          "da-DK": "Kun du ved, om kunden allerede har fakturaen. Har kunden den, så giv annulleringen eller fakturaen, der er markeret som annulleret.",
+          "cs-CZ": "Jen vy víte, zda zákazník fakturu už má. Pokud ano, předejte mu storno nebo fakturu označenou jako neplatnou.",
+          "ar-EG": "أنت وحدك تعرف هل وصلت الفاتورة إلى العميل. فإن وصلت فأعطه الإلغاء أو الفاتورة المميزة بأنها ملغاة.",
+          "zh-CN": "只有您知道客户是否已收到发票。如果已收到，请把作废单或标为作废的发票交给客户。",
+          "zh-TW": "只有您知道客戶是否已收到發票。如果已收到，請把作廢單或標為作廢的發票交給客戶。"
+        }
+      },
+      {
+        "key": "records",
+        "rev": 1,
+        "ask": "tax",
+        "title": {
+          "en-US": "How long things are kept",
+          "de-DE": "Wie lange etwas aufbewahrt wird",
+          "fr-FR": "Combien de temps tout est gardé",
+          "da-DK": "Hvor længe ting gemmes",
+          "cs-CZ": "Jak dlouho se co uchovává",
+          "ar-EG": "مدة حفظ البيانات",
+          "zh-CN": "资料保留多久",
+          "zh-TW": "資料保留多久"
+        },
+        "does": {
+          "en-US": "Adminium keeps the original of every e-invoice for good, the very file it made. Any other PDF can be drawn again and then shows what happened since, such as a payment. How long the invoices themselves stay is up to your app.",
+          "de-DE": "Adminium behält das Original jeder E-Rechnung auf Dauer, genau die Datei, die es gemacht hat. Jedes andere PDF kann neu gezeichnet werden und zeigt dann, was seither geschah, etwa eine Zahlung. Wie lange die Rechnungen selbst bleiben, bestimmt Ihre App.",
+          "fr-FR": "Adminium garde définitivement l’original de chaque facture électronique, le fichier même qu’il a créé. Tout autre PDF peut être redessiné et montre alors ce qui s’est passé depuis, comme un paiement. La durée de conservation des factures elles-mêmes dépend de votre application.",
+          "da-DK": "Adminium gemmer originalen af hver e-faktura for altid, præcis den fil, det lavede. Enhver anden PDF kan tegnes igen og viser så, hvad der er sket siden, for eksempel en betaling. Hvor længe selve fakturaerne bliver, afgør din app.",
+          "cs-CZ": "Adminium uchovává originál každé e-faktury natrvalo, přesně ten soubor, který vytvořilo. Každé jiné PDF se může vykreslit znovu a pak ukazuje, co se od té doby stalo, třeba platbu. Jak dlouho zůstávají samotné faktury, určuje vaše aplikace.",
+          "ar-EG": "يحتفظ Adminium بأصل كل فاتورة إلكترونية على الدوام، أي الملف نفسه الذي أنشأه. ويمكن رسم أي ملف PDF آخر من جديد فيُظهر ما حدث بعد ذلك، مثل دفعة. أما مدة بقاء الفواتير نفسها فيحددها تطبيقك.",
+          "zh-CN": "Adminium 会永久保留每张电子发票的原件，也就是它当时生成的那个文件。其他 PDF 可以重新生成，并显示之后发生的事，例如付款。发票本身保留多久由您的应用决定。",
+          "zh-TW": "Adminium 會永久保留每張電子發票的原件，也就是它當時產生的那個檔案。其他 PDF 可以重新產生，並顯示之後發生的事，例如付款。發票本身保留多久由您的應用程式決定。"
+        },
+        "why": {
+          "en-US": "Tax law asks you to keep them for a number of years, in Germany eight. Privacy law asks you not to keep a person's details longer than you need them.",
+          "de-DE": "Das Steuerrecht verlangt, sie eine Reihe von Jahren aufzubewahren, in Deutschland acht. Der Datenschutz verlangt, Angaben zu einer Person nicht länger als nötig zu behalten.",
+          "fr-FR": "Le droit fiscal impose de les conserver plusieurs années, huit en Allemagne. La protection des données demande de ne pas garder les informations d'une personne plus longtemps que nécessaire.",
+          "da-DK": "Skattereglerne kræver, at du gemmer dem i en årrække, i Tyskland otte. Databeskyttelsen kræver, at du ikke gemmer oplysninger om en person længere end nødvendigt.",
+          "cs-CZ": "Daňové právo vyžaduje uchovávat je řadu let, v Německu osm. Ochrana údajů vyžaduje neuchovávat údaje o osobě déle, než je třeba.",
+          "ar-EG": "يشترط قانون الضرائب الاحتفاظ بها عددًا من السنوات، وهي ثمانٍ في ألمانيا. ويشترط قانون الخصوصية ألا تحتفظ ببيانات شخص أطول مما تحتاج.",
+          "zh-CN": "税法要求将其保存若干年，在德国为八年。隐私法则要求不得超出必要时间保存个人信息。",
+          "zh-TW": "稅法要求將其保存若干年，在德國為八年。隱私法則要求不得超出必要時間保存個人資訊。"
+        },
+        "choice": {
+          "en-US": "We delete no original, because a lost one can’t be made again. Ask how long and in which form your country wants invoices kept, and save a copy of what you send outside Adminium as well.",
+          "de-DE": "Wir löschen kein Original, weil sich ein verlorenes nicht noch einmal machen lässt. Fragen Sie, wie lange und in welcher Form Ihr Land Rechnungen aufbewahrt haben will, und sichern Sie eine Kopie von dem, was Sie senden, auch außerhalb von Adminium.",
+          "fr-FR": "Nous ne supprimons aucun original, car un original perdu ne peut pas être refait. Demandez combien de temps et sous quelle forme votre pays veut que les factures soient conservées, et gardez aussi une copie de vos envois hors d’Adminium.",
+          "da-DK": "Vi sletter ingen original, for en mistet kan ikke laves igen. Spørg, hvor længe og i hvilken form dit land vil have fakturaer gemt, og gem også en kopi af det, du sender, uden for Adminium.",
+          "cs-CZ": "Žádný originál nemažeme, protože ztracený už znovu nevznikne. Zeptejte se, jak dlouho a v jaké podobě chce vaše země faktury uchovávat, a kopii toho, co posíláte, si uložte i mimo Adminium.",
+          "ar-EG": "لا نحذف أي أصل لأن الأصل المفقود لا يمكن إنشاؤه من جديد. اسأل عن المدة والشكل اللذين يريد بلدك حفظ الفواتير بهما، واحفظ نسخة مما ترسله خارج Adminium أيضًا.",
+          "zh-CN": "我们不删除任何原件，因为丢失后无法重做。请问清您的国家要求发票保存多久、以什么形式保存，并把发出的文件在 Adminium 之外也留一份。",
+          "zh-TW": "我們不刪除任何原件，因為遺失後無法重做。請問清您的國家要求發票保存多久、以什麼形式保存，並把發出的檔案在 Adminium 之外也留一份。"
+        }
+      },
+      {
+        "key": "till-rules",
+        "rev": 1,
+        "ask": "tax",
+        "title": {
+          "en-US": "Your country's rules for tills",
+          "de-DE": "Die Kassenregeln Ihres Landes",
+          "fr-FR": "Les règles de votre pays sur les caisses",
+          "da-DK": "Dit lands regler for kasseapparater",
+          "cs-CZ": "Pravidla vaší země pro pokladny",
+          "ar-EG": "قواعد صناديق النقد في بلدك",
+          "zh-CN": "您所在国家的收银机规定",
+          "zh-TW": "您所在國家的收銀機規定"
+        },
+        "does": {
+          "en-US": "A receipt says what was paid, when and how. The add-on is not a certified till, it signs nothing, and it reports nothing to the tax office.",
+          "de-DE": "Eine Quittung sagt, was wann und wie bezahlt wurde. Das Add-on ist keine zertifizierte Kasse, es signiert nichts und meldet nichts ans Finanzamt.",
+          "fr-FR": "Un reçu dit ce qui a été payé, quand et comment. Le module n’est pas une caisse certifiée, il ne signe rien et ne déclare rien aux impôts.",
+          "da-DK": "En kvittering siger, hvad der er betalt, hvornår og hvordan. Tilføjelsen er ikke en certificeret kasse, den signerer intet, og den indberetter intet til skattemyndighederne.",
+          "cs-CZ": "Potvrzení říká, co bylo zaplaceno, kdy a jak. Doplněk není certifikovaná pokladna, nic nepodepisuje a nic nehlásí finančnímu úřadu.",
+          "ar-EG": "يقول الإيصال ما دُفع ومتى وكيف. والإضافة ليست صندوق نقد معتمدًا، ولا توقّع شيئًا، ولا تبلّغ مصلحة الضرائب بشيء.",
+          "zh-CN": "收据说明付了多少、何时付、怎么付。插件不是经认证的收银机，不做任何签名，也不向税务机关申报。",
+          "zh-TW": "收據說明付了多少、何時付、怎麼付。外掛不是經認證的收銀機，不做任何簽章，也不向稅務機關申報。"
+        },
+        "why": {
+          "en-US": "Germany and Austria ask for a security device that signs each sale. Italy wants a till that reports its sales and is linked to the card terminal. France wants proof from a certifier or the maker of the till, and Denmark a digital sales system in cafés and restaurants.",
+          "de-DE": "Deutschland und Österreich verlangen eine Sicherheitseinrichtung, die jeden Verkauf signiert. Italien will eine Kasse, die ihre Umsätze meldet und mit dem Kartengerät verknüpft ist. Frankreich will einen Nachweis von einer Prüfstelle oder vom Hersteller, Dänemark ein digitales Kassensystem in Cafés und Restaurants.",
+          "fr-FR": "L’Allemagne et l’Autriche exigent un dispositif de sécurité qui signe chaque vente. L’Italie veut une caisse qui transmet ses ventes et qui est reliée au terminal de carte. La France demande un certificat ou une attestation de l’éditeur, et le Danemark un système numérique dans les cafés et restaurants.",
+          "da-DK": "Tyskland og Østrig kræver en sikkerhedsenhed, der signerer hvert salg. Italien vil have en kasse, der indberetter salget og er forbundet med kortterminalen. Frankrig vil have bevis fra et certificeringsorgan eller producenten, og Danmark kræver digital salgsregistrering på caféer og restauranter.",
+          "cs-CZ": "Německo a Rakousko vyžadují bezpečnostní zařízení, které každý prodej podepíše. Itálie chce pokladnu, která tržby hlásí a je propojená s platebním terminálem. Francie chce doklad od certifikačního orgánu nebo výrobce a Dánsko digitální evidenci prodeje v kavárnách a restauracích.",
+          "ar-EG": "تشترط ألمانيا والنمسا جهاز أمان يوقّع كل عملية بيع. وتريد إيطاليا صندوقًا يبلّغ عن مبيعاته ومرتبطًا بجهاز البطاقات. وتطلب فرنسا إثباتًا من جهة اعتماد أو من صانع البرنامج، وتطلب الدنمارك نظامًا رقميًا لتسجيل المبيعات في المقاهي والمطاعم.",
+          "zh-CN": "德国和奥地利要求使用为每笔销售签名的安全装置。意大利要求收银机上报销售额，并与刷卡终端关联。法国要求认证机构或软件开发者出具证明，丹麦则要求咖啡馆和餐厅使用数字销售登记系统。",
+          "zh-TW": "德國和奧地利要求使用為每筆銷售簽章的安全裝置。義大利要求收銀機申報銷售額，並與刷卡終端機連結。法國要求認證機構或軟體開發者出具證明，丹麥則要求咖啡館和餐廳使用數位銷售登記系統。"
+        },
+        "choice": {
+          "en-US": "We made the receipt a confirmation for the customer and no more. If you take cash, use a till that fits your country, and ask whether its receipt has to go to the customer too.",
+          "de-DE": "Wir haben die Quittung als Bestätigung für den Kunden gebaut, mehr nicht. Nehmen Sie Bargeld, nutzen Sie eine Kasse, die zu Ihrem Land passt, und fragen Sie, ob auch deren Beleg zum Kunden muss.",
+          "fr-FR": "Nous avons fait du reçu une confirmation pour le client, rien de plus. Si vous encaissez des espèces, utilisez une caisse adaptée à votre pays, et demandez si son ticket doit aussi être remis au client.",
+          "da-DK": "Vi lavede kvitteringen som en bekræftelse til kunden og ikke mere. Tager du imod kontanter, så brug en kasse, der passer til dit land, og spørg, om dens bon også skal til kunden.",
+          "cs-CZ": "Potvrzení jsme udělali jen jako doklad pro zákazníka, nic víc. Přijímáte-li hotovost, používejte pokladnu, která vyhovuje vaší zemi, a zeptejte se, zda musí zákazník dostat i její účtenku.",
+          "ar-EG": "جعلنا الإيصال تأكيدًا للعميل لا أكثر. فإن كنت تقبض نقدًا فاستخدم صندوقًا يناسب بلدك، واسأل هل يجب أن يحصل العميل على إيصاله أيضًا.",
+          "zh-CN": "我们把收据做成给客户的确认，仅此而已。如果您收现金，请使用符合当地要求的收银机，并问清是否也要把它的小票交给客户。",
+          "zh-TW": "我們把收據做成給客戶的確認，僅此而已。如果您收現金，請使用符合當地要求的收銀機，並問清是否也要把它的收據交給客戶。"
+        }
+      },
+      {
+        "key": "foreign-currency",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "EU",
+          "GB"
+        ],
+        "title": {
+          "en-US": "Invoices in another currency",
+          "de-DE": "Rechnungen in einer anderen Währung",
+          "fr-FR": "Factures dans une autre devise",
+          "da-DK": "Fakturaer i en anden valuta",
+          "cs-CZ": "Faktury v jiné měně",
+          "ar-EG": "فواتير بعملة أخرى",
+          "zh-CN": "外币发票",
+          "zh-TW": "外幣發票"
+        },
+        "does": {
+          "en-US": "An invoice shows every amount in its own currency, the tax too. The add-on doesn’t add the tax in your home currency and names no exchange rate.",
+          "de-DE": "Eine Rechnung zeigt alle Beträge in ihrer eigenen Währung, auch die Steuer. Das Add-on ergänzt die Steuer nicht in Ihrer Landeswährung und nennt keinen Kurs.",
+          "fr-FR": "Une facture affiche tous les montants dans sa propre devise, la taxe aussi. Le module n’ajoute pas la taxe dans votre monnaie nationale et n’indique aucun taux de change.",
+          "da-DK": "En faktura viser alle beløb i sin egen valuta, også momsen. Tilføjelsen skriver ikke momsen i dit lands valuta og nævner ingen kurs.",
+          "cs-CZ": "Faktura ukazuje všechny částky ve své měně, i daň. Doplněk daň v měně vaší země nedoplňuje a neuvádí žádný kurz.",
+          "ar-EG": "تُظهر الفاتورة كل المبالغ بعملتها، والضريبة كذلك. ولا تضيف الإضافة الضريبة بعملة بلدك ولا تذكر سعر صرف.",
+          "zh-CN": "发票上的所有金额都用该发票的货币，税额也一样。插件不会另外写出本国货币的税额，也不注明汇率。",
+          "zh-TW": "發票上的所有金額都用該發票的貨幣，稅額也一樣。外掛不會另外寫出本國貨幣的稅額，也不註明匯率。"
+        },
+        "why": {
+          "en-US": "In the EU and the UK an invoice may be in any currency, but the VAT has to be shown in the currency of the country where it is due, at a rate that country accepts.",
+          "de-DE": "In der EU und im Vereinigten Königreich darf eine Rechnung in jeder Währung sein. Die Mehrwertsteuer muss aber in der Währung des Landes stehen, in dem sie anfällt, zu einem dort anerkannten Kurs.",
+          "fr-FR": "Dans l’UE et au Royaume-Uni, une facture peut être dans n’importe quelle devise, mais la TVA doit être indiquée dans la monnaie du pays où elle est due, à un taux que ce pays admet.",
+          "da-DK": "I EU og Storbritannien må en faktura være i enhver valuta, men momsen skal stå i valutaen i det land, hvor den skal betales, til en kurs, landet godtager.",
+          "cs-CZ": "V EU a ve Spojeném království může být faktura v jakékoli měně, ale DPH musí být uvedena v měně země, kde se odvádí, v kurzu, který tato země uznává.",
+          "ar-EG": "في الاتحاد الأوروبي والمملكة المتحدة يجوز أن تكون الفاتورة بأي عملة، لكن يجب ذكر ضريبة القيمة المضافة بعملة البلد الذي تستحق فيه وبسعر صرف يقبله ذلك البلد.",
+          "zh-CN": "在欧盟和英国，发票可以用任何货币，但增值税必须以应缴税国家的货币写明，并采用该国认可的汇率。",
+          "zh-TW": "在歐盟和英國，發票可以用任何貨幣，但增值稅必須以應繳稅國家的貨幣寫明，並採用該國認可的匯率。"
+        },
+        "choice": {
+          "en-US": "We didn’t want to guess a rate. If you charge VAT in another currency, write these invoices with the tool your bookkeeping uses. Invoices without VAT are not affected.",
+          "de-DE": "Wir wollten keinen Kurs raten. Berechnen Sie Mehrwertsteuer in einer anderen Währung, schreiben Sie diese Rechnungen mit dem Werkzeug Ihrer Buchhaltung. Rechnungen ohne Mehrwertsteuer betrifft das nicht.",
+          "fr-FR": "Nous n’avons pas voulu deviner un taux. Si vous facturez la TVA dans une autre devise, rédigez ces factures avec l’outil de votre comptabilité. Les factures sans TVA ne sont pas concernées.",
+          "da-DK": "Vi ville ikke gætte en kurs. Opkræver du moms i en anden valuta, så skriv de fakturaer i det værktøj, dit bogholderi bruger. Fakturaer uden moms er ikke berørt.",
+          "cs-CZ": "Nechtěli jsme kurz hádat. Účtujete-li DPH v jiné měně, vystavujte tyto faktury nástrojem, který používá vaše účetnictví. Faktur bez DPH se to netýká.",
+          "ar-EG": "لم نرد أن نخمّن سعر صرف. فإن كنت تحصّل الضريبة بعملة أخرى فاكتب هذه الفواتير بالأداة التي تستخدمها محاسبتك. ولا يمس ذلك الفواتير الخالية من الضريبة.",
+          "zh-CN": "我们不想猜测汇率。如果您以外币收取增值税，请用您记账的工具开这些发票。不含增值税的发票不受影响。",
+          "zh-TW": "我們不想猜測匯率。如果您以外幣收取增值稅，請用您記帳的工具開這些發票。不含增值稅的發票不受影響。"
+        }
+      },
+      {
+        "key": "by-email",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "EU"
+        ],
+        "title": {
+          "en-US": "Sending invoices by e-mail",
+          "de-DE": "Rechnungen per E-Mail senden",
+          "fr-FR": "Envoyer des factures par e-mail",
+          "da-DK": "At sende fakturaer med e-mail",
+          "cs-CZ": "Posílání faktur e-mailem",
+          "ar-EG": "إرسال الفواتير بالبريد الإلكتروني",
+          "zh-CN": "用电子邮件发送发票",
+          "zh-TW": "用電子郵件傳送發票"
+        },
+        "does": {
+          "en-US": "Adminium can send an invoice by e-mail, to the address your app has for the customer. Nobody is asked first whether the customer agrees.",
+          "de-DE": "Adminium kann eine Rechnung per E-Mail senden, an die Adresse, die Ihre App vom Kunden hat. Ob der Kunde einverstanden ist, wird vorher nicht gefragt.",
+          "fr-FR": "Adminium peut envoyer une facture par e-mail, à l’adresse du client connue de votre application. Personne ne demande d’abord si le client est d’accord.",
+          "da-DK": "Adminium kan sende en faktura med e-mail til den adresse, din app har på kunden. Ingen bliver spurgt først, om kunden er indforstået.",
+          "cs-CZ": "Adminium může fakturu poslat e-mailem na adresu zákazníka, kterou má vaše aplikace. Zda zákazník souhlasí, se předem neptá.",
+          "ar-EG": "يمكن لـ Adminium إرسال الفاتورة بالبريد الإلكتروني إلى العنوان الذي يحتفظ به تطبيقك للعميل. ولا يُسأل العميل أولًا هل يوافق.",
+          "zh-CN": "Adminium 可以把发票通过电子邮件发到您的应用中登记的客户地址。事先不会询问客户是否同意。",
+          "zh-TW": "Adminium 可以把發票透過電子郵件傳到您的應用程式中登記的客戶地址。事先不會詢問客戶是否同意。"
+        },
+        "why": {
+          "en-US": "In the EU a customer usually has to accept that an invoice comes electronically. Between businesses in Germany, an e-invoice that has to be sent needs no such consent.",
+          "de-DE": "In der EU muss ein Kunde meist zustimmen, dass die Rechnung elektronisch kommt. Zwischen Unternehmen in Deutschland braucht eine E-Rechnung, die Pflicht ist, diese Zustimmung nicht.",
+          "fr-FR": "Dans l’UE, le client doit en général accepter de recevoir une facture par voie électronique. Entre entreprises en Allemagne, une facture électronique obligatoire n’a pas besoin de cet accord.",
+          "da-DK": "I EU skal en kunde som regel acceptere, at en faktura kommer elektronisk. Mellem virksomheder i Tyskland kræver en e-faktura, der skal sendes, ikke det samtykke.",
+          "cs-CZ": "V EU musí zákazník většinou souhlasit s tím, že faktura přijde elektronicky. Mezi firmami v Německu povinná e-faktura tento souhlas nepotřebuje.",
+          "ar-EG": "في الاتحاد الأوروبي يجب عادةً أن يقبل العميل وصول الفاتورة إلكترونيًا. أما بين الشركات في ألمانيا فلا تحتاج الفاتورة الإلكترونية الإلزامية إلى هذه الموافقة.",
+          "zh-CN": "在欧盟，客户通常要同意以电子方式接收发票。在德国企业之间，必须开具的电子发票不需要这种同意。",
+          "zh-TW": "在歐盟，客戶通常要同意以電子方式接收發票。在德國企業之間，必須開立的電子發票不需要這種同意。"
+        },
+        "choice": {
+          "en-US": "We send without asking because most customers expect it. Ask new customers where their invoices should go, write it into your terms, and give paper to whoever wants it.",
+          "de-DE": "Wir senden ohne Nachfrage, weil die meisten Kunden es erwarten. Fragen Sie neue Kunden, wohin ihre Rechnungen sollen, schreiben Sie es in Ihre Bedingungen, und geben Sie Papier, wem Papier lieber ist.",
+          "fr-FR": "Nous envoyons sans demander, car la plupart des clients s’y attendent. Demandez aux nouveaux clients où envoyer leurs factures, écrivez-le dans vos conditions, et donnez une version papier à qui la souhaite.",
+          "da-DK": "Vi sender uden at spørge, fordi de fleste kunder venter det. Spørg nye kunder, hvor deres fakturaer skal hen, skriv det i dine betingelser, og giv papir til dem, der ønsker det.",
+          "cs-CZ": "Posíláme bez dotazu, protože to většina zákazníků čeká. Nových zákazníků se ptejte, kam mají faktury chodit, napište to do svých podmínek a kdo chce papír, tomu ho dejte.",
+          "ar-EG": "نرسل دون سؤال لأن معظم العملاء يتوقعون ذلك. اسأل العملاء الجدد إلى أين تُرسل فواتيرهم، واذكر ذلك في شروطك، وأعطِ نسخة ورقية لمن يريدها.",
+          "zh-CN": "我们不先询问就发送，因为大多数客户都这样期待。请问新客户发票应发到哪里，把这一点写进条款，并给需要的客户纸质发票。",
+          "zh-TW": "我們不先詢問就傳送，因為大多數客戶都這樣期待。請問新客戶發票應發到哪裡，把這一點寫進條款，並給需要的客戶紙本發票。"
+        }
+      },
+      {
+        "key": "sales-tax",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "US"
+        ],
+        "title": {
+          "en-US": "Sales tax on invoices",
+          "de-DE": "Sales Tax auf Rechnungen",
+          "fr-FR": "La sales tax sur les factures",
+          "da-DK": "Sales tax på fakturaer",
+          "cs-CZ": "Sales tax na fakturách",
+          "ar-EG": "ضريبة المبيعات في الفواتير",
+          "zh-CN": "发票上的销售税",
+          "zh-TW": "發票上的銷售稅"
+        },
+        "does": {
+          "en-US": "You choose the word for the tax and type the rate. The add-on knows no state’s rates or rules, and it reports nothing.",
+          "de-DE": "Sie wählen das Wort für die Steuer und tippen den Satz ein. Das Add-on kennt von keinem Bundesstaat Sätze oder Regeln und meldet nichts.",
+          "fr-FR": "Vous choisissez le mot pour la taxe et saisissez le taux. Le module ne connaît les taux ni les règles d’aucun État, et ne déclare rien.",
+          "da-DK": "Du vælger ordet for skatten og skriver satsen. Tilføjelsen kender ingen delstats satser eller regler og indberetter intet.",
+          "cs-CZ": "Slovo pro daň volíte vy a sazbu zadáváte sami. Doplněk nezná sazby ani pravidla žádného státu USA a nic nehlásí.",
+          "ar-EG": "أنت تختار اسم الضريبة وتكتب النسبة. ولا تعرف الإضافة نسب أي ولاية أو قواعدها، ولا تبلّغ عن شيء.",
+          "zh-CN": "税的名称由您选择，税率由您填写。插件不了解任何一个州的税率或规定，也不申报。",
+          "zh-TW": "稅的名稱由您選擇，稅率由您填寫。外掛不了解任何一個州的稅率或規定，也不申報。"
+        },
+        "why": {
+          "en-US": "States differ in what they tax. New York, for one, taxes most repairs, and a city can come with a rate of its own.",
+          "de-DE": "Die Bundesstaaten besteuern Verschiedenes. New York zum Beispiel besteuert die meisten Reparaturen, und eine Stadt kann einen eigenen Satz haben.",
+          "fr-FR": "Les États ne taxent pas les mêmes choses. New York, par exemple, taxe la plupart des réparations, et une ville peut avoir son propre taux.",
+          "da-DK": "Delstaterne beskatter forskellige ting. New York beskatter for eksempel de fleste reparationer, og en by kan have sin egen sats.",
+          "cs-CZ": "Státy USA zdaňují různé věci. Například New York zdaňuje většinu oprav a město může mít vlastní sazbu.",
+          "ar-EG": "تختلف الولايات فيما تفرض عليه الضريبة. فنيويورك مثلًا تفرضها على معظم الإصلاحات، وقد تكون للمدينة نسبتها الخاصة.",
+          "zh-CN": "各州征税的内容不同。例如纽约州对大多数维修征税，城市也可能有自己的税率。",
+          "zh-TW": "各州課稅的內容不同。例如紐約州對大多數維修課稅，城市也可能有自己的稅率。"
+        },
+        "choice": {
+          "en-US": "We left the rate to you. Ask whether what you sell is taxed where you are, which rate fits your address, and what happens when you sell to other states.",
+          "de-DE": "Den Satz überlassen wir Ihnen. Fragen Sie, ob bei Ihnen besteuert wird, was Sie verkaufen, welcher Satz für Ihre Adresse gilt und was bei Verkäufen in andere Bundesstaaten gilt.",
+          "fr-FR": "Nous vous laissons le taux. Demandez si ce que vous vendez est taxé chez vous, quel taux vaut pour votre adresse, et ce qui se passe quand vous vendez dans d’autres États.",
+          "da-DK": "Satsen overlader vi til dig. Spørg, om det, du sælger, beskattes hos dig, hvilken sats der passer til din adresse, og hvad der gælder, når du sælger til andre delstater.",
+          "cs-CZ": "Sazbu necháváme na vás. Zeptejte se, zda se to, co prodáváte, u vás zdaňuje, jaká sazba platí pro vaši adresu a co platí při prodeji do jiných států.",
+          "ar-EG": "تركنا النسبة لك. اسأل هل ما تبيعه خاضع للضريبة في مكانك، وأي نسبة تناسب عنوانك، وماذا يحدث حين تبيع إلى ولايات أخرى.",
+          "zh-CN": "税率由您决定。请问清您卖的东西在当地是否征税、您的地址适用哪个税率，以及卖到其他州时怎么办。",
+          "zh-TW": "稅率由您決定。請問清您賣的東西在當地是否課稅、您的地址適用哪個稅率，以及賣到其他州時怎麼辦。"
+        }
+      }
+    ]
+  },
   "addOn": {
     "attaches": [
       {

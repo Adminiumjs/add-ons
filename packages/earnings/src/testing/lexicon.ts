@@ -164,3 +164,12 @@ export function tieringHitsIn(value: string): { pattern: string; at: number }[] 
     at: masked.search(re),
   }));
 }
+
+interface WithPoints {
+  points: { list: readonly object[] };
+}
+/** The manifest as the list reads it. In the Czech of the points to check, "pro" is the word for "for": it alone is left out, there alone. */
+export function manifestToSweep(manifest: WithPoints): string {
+  const czech = (one: object): object => Object.fromEntries(Object.entries(one).map(([field, text]) => [field, typeof text === 'object' && text !== null && 'cs-CZ' in text ? { ...text, 'cs-CZ': String(text['cs-CZ']).replace(/\bpro\b/gi, '') } : text]));
+  return JSON.stringify({ ...manifest, points: { ...manifest.points, list: manifest.points.list.map(czech) } });
+}

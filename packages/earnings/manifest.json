@@ -19,8 +19,453 @@
   ],
   "capabilities": [],
   "compatibility": {
-    "minAdminiumVersion": "0.4.2",
+    "minAdminiumVersion": "0.4.14",
     "requires": []
+  },
+  "points": {
+    "repository": "https://github.com/Adminiumjs/add-ons",
+    "list": [
+      {
+        "key": "employed-or-not",
+        "rev": 1,
+        "ask": "lawyer",
+        "title": {
+          "en-US": "Employed or self-employed",
+          "de-DE": "Angestellt oder selbstständig",
+          "fr-FR": "Salarié ou indépendant",
+          "da-DK": "Ansat eller selvstændig",
+          "cs-CZ": "Zaměstnanec, nebo samostatný",
+          "ar-EG": "موظف أم مستقل",
+          "zh-CN": "受雇还是自雇",
+          "zh-TW": "受僱還是自僱"
+        },
+        "does": {
+          "en-US": "The add-on works out what each person’s share comes to. It doesn’t say whether they are an employee, and it makes no payslip.",
+          "de-DE": "Das Add-on rechnet aus, was der Anteil jeder Person ergibt. Ob jemand angestellt ist, sagt es nicht, und eine Lohnabrechnung macht es nicht.",
+          "fr-FR": "Le module calcule la part de chaque personne. Il ne dit pas si elle est salariée et n’établit aucune fiche de paie.",
+          "da-DK": "Tilføjelsen beregner, hvad hver persons andel bliver til. Den siger ikke, om de er ansat, og den laver ingen lønseddel.",
+          "cs-CZ": "Doplněk spočítá, kolik činí podíl každé osoby. Zda je zaměstnancem, neříká a výplatní pásku nevytváří.",
+          "ar-EG": "تحسب الإضافة حصة كل شخص. ولا تحدد هل هو موظف، ولا تصدر كشف راتب.",
+          "zh-CN": "插件计算每个人应得的份额。它不判断对方是否为雇员，也不生成工资单。",
+          "zh-TW": "外掛計算每個人應得的份額。它不判斷對方是否為受僱者，也不產生薪資單。"
+        },
+        "why": {
+          "en-US": "Whoever works like an employee may count as one, and you may owe social insurance later.",
+          "de-DE": "Wer wie angestellt arbeitet, kann als angestellt gelten, und Sie schulden später Sozialabgaben.",
+          "fr-FR": "Qui travaille comme un salarié peut être considéré comme tel, et vous pourriez devoir des cotisations plus tard.",
+          "da-DK": "Den, der arbejder som en ansat, kan regnes for ansat, og du kan senere komme til at skylde sociale bidrag.",
+          "cs-CZ": "Kdo pracuje jako zaměstnanec, může se za něj považovat a vy můžete později dlužit pojistné.",
+          "ar-EG": "من يعمل كموظف قد يُعد موظفًا، وقد تستحق عليك اشتراكات التأمين الاجتماعي لاحقًا.",
+          "zh-CN": "工作方式与雇员相同的人可能被视为雇员，您之后可能需补缴社会保险。",
+          "zh-TW": "工作方式與受僱者相同的人可能被視為受僱者，您之後可能需補繳社會保險。"
+        },
+        "choice": {
+          "en-US": "We built it for people who work for themselves. Pay employees through your payroll. Ask first if somebody works only for you, on your instructions or as part of your team.",
+          "de-DE": "Wir haben es für Menschen gebaut, die selbstständig arbeiten. Angestellte bezahlen Sie über Ihre Lohnabrechnung. Fragen Sie vorher, wenn jemand nur für Sie, nach Ihren Weisungen oder als Teil Ihres Teams arbeitet.",
+          "fr-FR": "Nous l’avons conçu pour des personnes qui travaillent à leur compte. Payez les salariés par votre service de paie. Demandez d’abord conseil si quelqu’un ne travaille que pour vous, selon vos instructions ou au sein de votre équipe.",
+          "da-DK": "Vi byggede den til folk, der arbejder for sig selv. Betal ansatte gennem din lønkørsel. Spørg først, hvis nogen kun arbejder for dig, efter dine anvisninger eller som en del af dit hold.",
+          "cs-CZ": "Postavili jsme ho pro lidi, kteří pracují sami na sebe. Zaměstnance plaťte přes mzdy. Pokud někdo pracuje jen pro vás, podle vašich pokynů nebo jako součást týmu, nejdřív se zeptejte.",
+          "ar-EG": "صممناها لمن يعملون لحسابهم الخاص. ادفع للموظفين عبر كشوف الرواتب. واسأل أولًا إن كان شخص يعمل لك وحدك أو وفق تعليماتك أو ضمن فريقك.",
+          "zh-CN": "我们是为自雇人士设计的。雇员请通过工资发放。如果有人只为您工作、按您的指示工作或属于您的团队，请先咨询。",
+          "zh-TW": "我們是為自僱人士設計的。受僱者請透過薪資發放。如果有人只為您工作、依您的指示工作或屬於您的團隊，請先諮詢。"
+        }
+      },
+      {
+        "key": "self-billed",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "EU",
+          "GB"
+        ],
+        "where": [
+          "setting:payees.self_billed"
+        ],
+        "title": {
+          "en-US": "Invoices you write for your payees",
+          "de-DE": "Rechnungen, die Sie für andere ausstellen",
+          "fr-FR": "Factures que vous rédigez pour vos bénéficiaires",
+          "da-DK": "Fakturaer, du skriver for dem, du betaler",
+          "cs-CZ": "Faktury, které vystavujete za příjemce",
+          "ar-EG": "فواتير تكتبها نيابة عن المستفيدين",
+          "zh-CN": "您代收款人开具的发票",
+          "zh-TW": "您代收款人開立的發票"
+        },
+        "does": {
+          "en-US": "With Invoices & Receipts a statement is printed as an invoice you write for the payee, with a number from your own series. This is on for every new payee, and the page says “as agreed”.",
+          "de-DE": "Mit Invoices & Receipts wird eine Abrechnung als Gutschrift gedruckt, also als Rechnung, die Sie für die andere Seite schreiben, mit einer Nummer aus Ihrer eigenen Reihe. Das ist bei allen neuen Personen an, und auf der Seite steht „wie vereinbart“.",
+          "fr-FR": "Avec Invoices & Receipts, un relevé s’imprime comme une facture que vous rédigez pour le bénéficiaire, avec un numéro de votre propre série. C’est activé pour chaque nouveau bénéficiaire, et la page dit « comme convenu ».",
+          "da-DK": "Med Invoices & Receipts udskrives en opgørelse som en faktura, du skriver for modtageren, med et nummer fra din egen række. Det er slået til for hver ny modtager, og på siden står der „som aftalt“.",
+          "cs-CZ": "S Invoices & Receipts se vyúčtování tiskne jako faktura, kterou vystavujete za příjemce, s číslem z vaší řady. U každého nového příjemce je to zapnuté a na stránce stojí, že je to podle dohody.",
+          "ar-EG": "مع Invoices & Receipts يُطبع الكشف كفاتورة تكتبها نيابة عن المستفيد برقم من تسلسلك. وهذا مفعّل لكل مستفيد جديد، وتذكر الصفحة أن ذلك بحسب الاتفاق.",
+          "zh-CN": "配合 Invoices & Receipts，结算单会作为您代收款人开具的发票打印，使用您自己的编号。每位新收款人默认开启，页面上会注明“按约定”。",
+          "zh-TW": "搭配 Invoices & Receipts，結算單會作為您代收款人開立的發票列印，使用您自己的編號。每位新收款人預設開啟，頁面上會註明「依約定」。"
+        },
+        "why": {
+          "en-US": "The payee has to agree beforehand, and in Germany they can object to a statement. In the UK the agreement is in writing, usually for 12 months at a time, and asks for words of its own on the invoice.",
+          "de-DE": "Die andere Seite muss vorher zustimmen, und in Deutschland kann sie einer Gutschrift widersprechen. Im Vereinigten Königreich ist die Vereinbarung schriftlich, meist für 12 Monate, und verlangt eigene Worte auf der Rechnung.",
+          "fr-FR": "Le bénéficiaire doit donner son accord au préalable, et en Allemagne il peut contester un tel document. Au Royaume-Uni, l’accord est écrit, en général pour 12 mois, et exige une mention particulière sur la facture.",
+          "da-DK": "Modtageren skal sige ja på forhånd, og i Tyskland kan de gøre indsigelse. I Storbritannien er aftalen skriftlig, som regel for 12 måneder ad gangen, og kræver særlige ord på fakturaen.",
+          "cs-CZ": "Příjemce musí předem souhlasit a v Německu může proti dokladu vznést námitku. Ve Spojeném království je dohoda písemná, obvykle na 12 měsíců, a žádá na faktuře vlastní větu.",
+          "ar-EG": "يجب أن يوافق المستفيد مسبقًا، وفي ألمانيا يمكنه الاعتراض على المستند. وفي المملكة المتحدة يكون الاتفاق مكتوبًا ولمدة 12 شهرًا عادةً، ويتطلب عبارة خاصة على الفاتورة.",
+          "zh-CN": "收款人必须事先同意，在德国还可以提出异议。在英国，协议须采用书面形式，通常每次 12 个月，并要求发票上有专门的措辞。",
+          "zh-TW": "收款人必須事先同意，在德國還可以提出異議。在英國，協議須採用書面形式，通常每次 12 個月，並要求發票上有專門的措辭。"
+        },
+        "choice": {
+          "en-US": "We left it on because many payees would rather not write invoices. Get the agreement in writing first. Switch it off for whoever sends you an invoice of their own: nothing is printed for them then.",
+          "de-DE": "Wir haben es angelassen, weil viele lieber keine Rechnungen schreiben. Holen Sie sich die Zustimmung vorher schriftlich. Schalten Sie es für alle aus, die Ihnen selbst eine Rechnung schicken: Für sie wird dann nichts gedruckt.",
+          "fr-FR": "Nous l’avons laissé activé, car beaucoup préfèrent ne pas rédiger de factures. Obtenez d’abord l’accord par écrit. Désactivez-le pour ceux qui vous envoient leur propre facture : rien n’est alors imprimé pour eux.",
+          "da-DK": "Vi lod det være slået til, fordi mange helst ikke vil skrive fakturaer. Få først aftalen på skrift. Slå det fra for dem, der selv sender dig en faktura: Så udskrives der intet for dem.",
+          "cs-CZ": "Nechali jsme to zapnuté, protože mnozí faktury raději nepíšou. Nejdřív si vyžádejte písemný souhlas. Vypněte to u každého, kdo vám posílá vlastní fakturu: pro něj se pak nic netiskne.",
+          "ar-EG": "تركناه مفعّلًا لأن كثيرين يفضلون عدم كتابة الفواتير. احصل على الموافقة كتابةً أولًا. وأوقفه لمن يرسل إليك فاتورته بنفسه، فعندئذ لا يُطبع له شيء.",
+          "zh-CN": "我们让它保持开启，因为许多收款人不愿自己开发票。请先取得书面同意。对自己开发票给您的人请关闭：这样就不会为其打印任何单据。",
+          "zh-TW": "我們讓它保持開啟，因為許多收款人不願自己開發票。請先取得書面同意。對自己開發票給您的人請關閉：這樣就不會為其列印任何單據。"
+        }
+      },
+      {
+        "key": "payee-vat",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "EU",
+          "GB"
+        ],
+        "where": [
+          "setting:payees.self_billed"
+        ],
+        "title": {
+          "en-US": "VAT on a payee’s share",
+          "de-DE": "Mehrwertsteuer auf den Anteil",
+          "fr-FR": "La TVA sur la part d’un bénéficiaire",
+          "da-DK": "Moms af en modtagers andel",
+          "cs-CZ": "DPH z podílu příjemce",
+          "ar-EG": "ضريبة القيمة المضافة على حصة المستفيد",
+          "zh-CN": "收款人份额的增值税",
+          "zh-TW": "收款人份額的增值稅"
+        },
+        "does": {
+          "en-US": "A statement shows one sum. It names no VAT of the payee’s, and nobody is asked whether they charge any.",
+          "de-DE": "Eine Abrechnung zeigt eine Summe. Mehrwertsteuer der Person, die sie bekommt, steht nicht darauf, und niemand wird gefragt, ob sie welche berechnet.",
+          "fr-FR": "Un relevé affiche une seule somme. Il n’indique aucune TVA du bénéficiaire, et personne ne demande s’il en facture.",
+          "da-DK": "En opgørelse viser ét beløb. Den nævner ingen moms fra modtageren, og ingen bliver spurgt, om de opkræver den.",
+          "cs-CZ": "Vyúčtování ukazuje jednu částku. DPH příjemce na něm není a nikdo se neptá, zda ji účtuje.",
+          "ar-EG": "يُظهر الكشف مبلغًا واحدًا. ولا يذكر أي ضريبة تخص المستفيد، ولا يُسأل أحد هل يحصّلها.",
+          "zh-CN": "结算单只显示一个总额。上面没有收款人的增值税，也不会询问对方是否收取。",
+          "zh-TW": "結算單只顯示一個總額。上面沒有收款人的增值稅，也不會詢問對方是否收取。"
+        },
+        "why": {
+          "en-US": "Payees who are registered for VAT usually have to charge it on what they do for you. An invoice you write for them must then show it. For somebody who isn’t registered, it must not.",
+          "de-DE": "Wer umsatzsteuerpflichtig ist, muss die Steuer meist auch auf Leistungen für Sie berechnen. Eine Gutschrift muss sie dann zeigen. Bei Menschen, die keine berechnen, darf sie nicht darauf stehen.",
+          "fr-FR": "Un bénéficiaire assujetti à la TVA doit en général la facturer sur ce qu’il fait pour vous. Une facture que vous rédigez pour lui doit alors l’indiquer. Pour quelqu’un qui n’est pas assujetti, elle ne doit pas y figurer.",
+          "da-DK": "Modtagere, der er momsregistreret, skal som regel opkræve moms af det, de gør for dig. En faktura, du skriver for dem, skal så vise den. For en, der ikke er registreret, må den ikke stå der.",
+          "cs-CZ": "Příjemce registrovaný k DPH ji většinou musí účtovat i za to, co dělá pro vás. Faktura, kterou za něj vystavíte, ji pak musí ukázat. U neregistrovaného na ní být nesmí.",
+          "ar-EG": "المستفيد المسجل في ضريبة القيمة المضافة عليه عادةً أن يحصّلها عمّا يؤديه لك. وعندئذ يجب أن تظهر في الفاتورة التي تكتبها نيابة عنه. أما غير المسجل فيجب ألا تظهر في فاتورته.",
+          "zh-CN": "已登记增值税的收款人，通常要就其为您提供的服务收取增值税。您代开的发票就必须写明。对未登记的人，则不得写明。",
+          "zh-TW": "已登記增值稅的收款人，通常要就其為您提供的服務收取增值稅。您代開的發票就必須寫明。對未登記的人，則不得寫明。"
+        },
+        "choice": {
+          "en-US": "We left the VAT out rather than guess it. Ask each payee whether they are registered. If they are, agree whether the share includes VAT, switch the self-billed paper off and let them send their own invoice.",
+          "de-DE": "Wir lassen die Steuer lieber weg, als sie zu raten. Fragen Sie jede Person, ob sie umsatzsteuerpflichtig ist. Wenn ja, vereinbaren Sie, ob der Anteil die Steuer enthält, schalten Sie die Gutschrift aus und lassen Sie sich eine eigene Rechnung schicken.",
+          "fr-FR": "Nous avons omis la TVA plutôt que de la deviner. Demandez à chaque bénéficiaire s’il est assujetti. Si oui, convenez si la part comprend la TVA, désactivez l’autofacture et laissez-le envoyer sa propre facture.",
+          "da-DK": "Vi lod momsen være ude i stedet for at gætte. Spørg hver modtager, om de er momsregistreret. Er de det, så aftal, om andelen er med moms, slå selvfakturaen fra, og lad dem sende deres egen faktura.",
+          "cs-CZ": "DPH jsme raději vynechali, než abychom ji hádali. Zeptejte se každého příjemce, zda je registrován. Pokud ano, dohodněte se, zda podíl DPH obsahuje, doklad vystavovaný zákazníkem vypněte a nechte si poslat jeho vlastní fakturu.",
+          "ar-EG": "فضّلنا ترك الضريبة على تخمينها. اسأل كل مستفيد هل هو مسجل. فإن كان كذلك فاتفقا هل تشمل الحصة الضريبة، وأوقف الفاتورة الذاتية، ودعه يرسل فاتورته بنفسه.",
+          "zh-CN": "我们宁可不写增值税，也不猜测。请问每位收款人是否已登记。如果已登记，请约定份额是否含税，关闭自开票单据，让对方自己开发票。",
+          "zh-TW": "我們寧可不寫增值稅，也不猜測。請問每位收款人是否已登記。如果已登記，請約定份額是否含稅，關閉自開票單據，讓對方自己開發票。"
+        }
+      },
+      {
+        "key": "us-1099",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "US"
+        ],
+        "where": [
+          "setting:payees.tax_number"
+        ],
+        "title": {
+          "en-US": "Forms W-9 and 1099",
+          "de-DE": "Formulare W-9 und 1099",
+          "fr-FR": "Formulaires W-9 et 1099",
+          "da-DK": "Formularerne W-9 og 1099",
+          "cs-CZ": "Formuláře W-9 a 1099",
+          "ar-EG": "النموذجان W-9 و1099",
+          "zh-CN": "W-9 和 1099 表格",
+          "zh-TW": "W-9 和 1099 表格"
+        },
+        "does": {
+          "en-US": "A payee has one field for a tax number, and no payout is recorded while it is empty. The add-on makes no Form 1099 and holds no tax back.",
+          "de-DE": "Für jede Person gibt es ein Feld für die Steuernummer. Solange es leer ist, wird keine Auszahlung eingetragen. Das Add-on macht kein Formular 1099 und behält keine Steuer ein.",
+          "fr-FR": "Chaque bénéficiaire a un champ pour son numéro fiscal, et aucun versement n’est enregistré tant qu’il est vide. Le module ne crée aucun formulaire 1099 et ne retient aucun impôt.",
+          "da-DK": "En modtager har ét felt til skattenummer, og ingen udbetaling registreres, mens det er tomt. Tilføjelsen laver ingen formular 1099 og tilbageholder ingen skat.",
+          "cs-CZ": "Příjemce má jedno pole pro daňové číslo a dokud je prázdné, žádná výplata se nezapíše. Doplněk nevytváří formulář 1099 a žádnou daň nesráží.",
+          "ar-EG": "لكل مستفيد حقل واحد للرقم الضريبي، ولا تُسجَّل أي دفعة وهو فارغ. ولا تنشئ الإضافة النموذج 1099 ولا تقتطع أي ضريبة.",
+          "zh-CN": "每位收款人有一个税号栏，留空时不会记录付款。插件不生成 1099 表格，也不预扣税款。",
+          "zh-TW": "每位收款人有一個稅號欄，留空時不會記錄付款。外掛不產生 1099 表格，也不預扣稅款。"
+        },
+        "why": {
+          "en-US": "A US business asks a contractor for Form W-9. Payments for services of $2,000 or more in 2026 go on Form 1099-NEC by January 31, royalties already from $10 on a Form 1099-MISC. From 2027 the $2,000 can change. Without a correct tax number, 24% has to be held back.",
+          "de-DE": "Ein Unternehmen in den USA lässt sich von Selbstständigen das Formular W-9 geben. Zahlungen für Leistungen ab 2.000 $ im Jahr 2026 kommen bis 31. Januar auf das Formular 1099-NEC, Lizenzgebühren schon ab 10 $ auf 1099-MISC. Ab 2027 können sich die 2.000 $ ändern. Ohne richtige Steuernummer sind 24 % einzubehalten.",
+          "fr-FR": "Une entreprise américaine demande à un indépendant le formulaire W-9. Les paiements de services de 2 000 $ ou plus en 2026 vont sur le formulaire 1099-NEC avant le 31 janvier inclus, les redevances dès 10 $ sur un 1099-MISC. À partir de 2027, les 2 000 $ peuvent changer. Sans numéro fiscal correct, il faut retenir 24 %.",
+          "da-DK": "En virksomhed i USA beder en selvstændig om formular W-9. Betalinger for ydelser på 2.000 $ eller mere i 2026 skal på formular 1099-NEC senest 31. januar, royalties allerede fra 10 $ på en 1099-MISC. Fra 2027 kan de 2.000 $ ændre sig. Uden et rigtigt skattenummer skal 24 % holdes tilbage.",
+          "cs-CZ": "Firma v USA si od samostatného spolupracovníka vyžádá formulář W-9. Platby za služby od 2 000 $ v roce 2026 patří do 31. ledna na formulář 1099-NEC, licenční poplatky už od 10 $ na 1099-MISC. Od roku 2027 se částka 2 000 $ může měnit. Bez správného daňového čísla je nutné srazit 24 %.",
+          "ar-EG": "تطلب المنشأة الأمريكية من المتعاقد النموذج W-9. والمدفوعات مقابل الخدمات التي تبلغ 2,000 دولار أو أكثر في 2026 تُدرج في النموذج 1099-NEC حتى 31 يناير، أما حقوق الاستغلال فمن 10 دولارات في النموذج 1099-MISC. ومن 2027 قد يتغير مبلغ 2,000 دولار. ومن دون رقم ضريبي صحيح يجب اقتطاع 24%.",
+          "zh-CN": "美国企业会请承包人填写 W-9 表格。2026 年服务费达到 2,000 美元的，须在 1 月 31 日前申报 1099-NEC；版税达到 10 美元就要用 1099-MISC 申报。自 2027 年起，2,000 美元的标准可能调整。没有正确税号时，须预扣 24%。",
+          "zh-TW": "美國企業會請承包人填寫 W-9 表格。2026 年服務費達到 2,000 美元的，須在 1 月 31 日前申報 1099-NEC；權利金達到 10 美元就要用 1099-MISC 申報。自 2027 年起，2,000 美元的標準可能調整。沒有正確稅號時，須預扣 24%。"
+        },
+        "choice": {
+          "en-US": "We ask for the tax number before the first payout and leave the forms to you. Get the W-9 first and keep it. At the end of the year, add up the payouts of each payee.",
+          "de-DE": "Wir verlangen die Steuernummer vor der ersten Auszahlung und überlassen Ihnen die Formulare. Holen Sie zuerst das W-9 ein und heben Sie es auf. Zählen Sie am Jahresende die Auszahlungen jeder Person zusammen.",
+          "fr-FR": "Nous demandons le numéro fiscal avant le premier versement et vous laissons les formulaires. Obtenez d’abord le W-9 et conservez-le. En fin d’année, additionnez les versements de chaque bénéficiaire.",
+          "da-DK": "Vi beder om skattenummeret før den første udbetaling og overlader formularerne til dig. Få først W-9, og gem den. Læg hver modtagers udbetalinger sammen, når året er slut.",
+          "cs-CZ": "Daňové číslo chceme před první výplatou a formuláře necháváme na vás. Nejdřív si vyžádejte W-9 a uschovejte ho. Na konci roku sečtěte výplaty každého příjemce.",
+          "ar-EG": "نطلب الرقم الضريبي قبل أول دفعة ونترك النماذج لك. احصل على W-9 أولًا واحتفظ به. وفي نهاية السنة اجمع ما دُفع لكل مستفيد.",
+          "zh-CN": "我们在首次付款前要求填写税号，表格由您处理。请先取得 W-9 并保存。年底时把每位收款人的付款加总。",
+          "zh-TW": "我們在首次付款前要求填寫稅號，表格由您處理。請先取得 W-9 並保存。年底時把每位收款人的付款加總。"
+        }
+      },
+      {
+        "key": "payees-abroad",
+        "rev": 1,
+        "ask": "tax",
+        "where": [
+          "setting:payees.tax_country"
+        ],
+        "title": {
+          "en-US": "Payees in another country",
+          "de-DE": "Menschen in einem anderen Land bezahlen",
+          "fr-FR": "Bénéficiaires dans un autre pays",
+          "da-DK": "Modtagere i et andet land",
+          "cs-CZ": "Příjemci v jiné zemi",
+          "ar-EG": "مستفيدون في بلد آخر",
+          "zh-CN": "在其他国家的收款人",
+          "zh-TW": "在其他國家的收款人"
+        },
+        "does": {
+          "en-US": "You can note a payee’s country for tax. It changes nothing: every share is worked out the same way, and no tax is held back.",
+          "de-DE": "Sie können zu jeder Person das Land für die Steuer notieren. Es ändert nichts: Jeder Anteil wird gleich berechnet, und es wird keine Steuer einbehalten.",
+          "fr-FR": "Vous pouvez noter le pays fiscal d’un bénéficiaire. Cela ne change rien : chaque part est calculée de la même façon et aucun impôt n’est retenu.",
+          "da-DK": "Du kan notere en modtagers skatteland. Det ændrer intet: Hver andel beregnes på samme måde, og der holdes ingen skat tilbage.",
+          "cs-CZ": "K příjemci můžete poznamenat daňovou zemi. Nic to nemění: každý podíl se počítá stejně a žádná daň se nesráží.",
+          "ar-EG": "يمكنك تدوين البلد الضريبي للمستفيد. ولا يغير ذلك شيئًا، فكل حصة تُحسب بالطريقة نفسها ولا تُقتطع أي ضريبة.",
+          "zh-CN": "您可以记下收款人的税务所在国。这不会改变什么：每份份额的算法相同，也不预扣税款。",
+          "zh-TW": "您可以記下收款人的稅務所在國。這不會改變什麼：每份份額的算法相同，也不預扣稅款。"
+        },
+        "why": {
+          "en-US": "For some payments to people abroad, whoever pays has to hold tax back first. In Germany that can be so for the right to use a text, a film or music, and for performances there. The USA has rules like this as well.",
+          "de-DE": "Bei manchen Zahlungen ins Ausland muss zuerst Steuer einbehalten, wer zahlt. In Deutschland kann das für das Recht gelten, einen Text, einen Film oder Musik zu nutzen, und für Auftritte dort. Auch die USA haben solche Regeln.",
+          "fr-FR": "Pour certains paiements à l’étranger, celui qui paie doit d’abord retenir un impôt. En Allemagne, cela peut valoir pour le droit d’utiliser un texte, un film ou de la musique, et pour des représentations sur place. Les États-Unis ont aussi de telles règles.",
+          "da-DK": "Ved nogle betalinger til folk i udlandet skal den, der betaler, først holde skat tilbage. I Tyskland kan det gælde retten til at bruge en tekst, en film eller musik og optræden dér. USA har også den slags regler.",
+          "cs-CZ": "U některých plateb do zahraničí musí plátce nejdřív srazit daň. V Německu to může platit pro právo užít text, film nebo hudbu a pro tamní vystoupení. Taková pravidla mají i USA.",
+          "ar-EG": "في بعض المدفوعات إلى الخارج يجب على الدافع أن يقتطع ضريبة أولًا. وفي ألمانيا قد يشمل ذلك حق استخدام نص أو فيلم أو موسيقى، والعروض المقدمة هناك. وللولايات المتحدة قواعد من هذا النوع أيضًا.",
+          "zh-CN": "某些付给国外人士的款项，付款人须先预扣税款。在德国，这可能涉及文字、影片或音乐的使用权，以及在当地的演出。美国也有类似规定。",
+          "zh-TW": "某些付給國外人士的款項，付款人須先預扣稅款。在德國，這可能涉及文字、影片或音樂的使用權，以及在當地的演出。美國也有類似規定。"
+        },
+        "choice": {
+          "en-US": "We can’t tell which of your payments this touches, so nothing is held back. Ask before the first payout to somebody abroad. If tax has to be held back, add a correction that says so.",
+          "de-DE": "Welche Ihrer Zahlungen das betrifft, können wir nicht erkennen, darum wird nichts einbehalten. Fragen Sie vor der ersten Auszahlung ins Ausland. Ist Steuer einzubehalten, tragen Sie eine Korrektur ein, die das sagt.",
+          "fr-FR": "Nous ne pouvons pas savoir lesquels de vos paiements sont concernés : rien n’est donc retenu. Demandez avant le premier versement à l’étranger. S’il faut retenir un impôt, ajoutez une correction qui le dit.",
+          "da-DK": "Vi kan ikke se, hvilke af dine betalinger det rører, så intet holdes tilbage. Spørg før den første udbetaling til udlandet. Skal der holdes skat tilbage, så tilføj en rettelse, der siger det.",
+          "cs-CZ": "Kterých vašich plateb se to týká, nepoznáme, proto se nic nesráží. Před první výplatou do zahraničí se zeptejte. Má-li se daň srazit, přidejte opravu, která to uvádí.",
+          "ar-EG": "لا يمكننا معرفة أي مدفوعاتك يشملها ذلك، لذا لا يُقتطع شيء. اسأل قبل أول دفعة إلى الخارج. وإن وجب اقتطاع ضريبة فأضف تصحيحًا يذكر ذلك.",
+          "zh-CN": "我们无法判断您的哪些付款涉及此事，所以不做任何预扣。首次向国外付款前请先咨询。如果须预扣税款，请添加一笔注明原因的更正。",
+          "zh-TW": "我們無法判斷您的哪些付款涉及此事，所以不做任何預扣。首次向國外付款前請先諮詢。如果須預扣稅款，請新增一筆註明原因的更正。"
+        }
+      },
+      {
+        "key": "platform-reports",
+        "rev": 1,
+        "ask": "tax",
+        "countries": [
+          "EU",
+          "GB"
+        ],
+        "title": {
+          "en-US": "Reports about sellers on platforms",
+          "de-DE": "Meldungen über Anbieter auf Plattformen",
+          "fr-FR": "Déclarations sur les vendeurs des plateformes",
+          "da-DK": "Indberetning om sælgere på platforme",
+          "cs-CZ": "Hlášení o prodejcích na platformách",
+          "ar-EG": "التبليغ عن البائعين على المنصات",
+          "zh-CN": "关于平台卖家的申报",
+          "zh-TW": "關於平台賣家的申報"
+        },
+        "does": {
+          "en-US": "The add-on keeps what each payee earned. It reports nothing to a tax office.",
+          "de-DE": "Das Add-on hält fest, was jede Person verdient hat. An ein Finanzamt meldet es nichts.",
+          "fr-FR": "Le module garde ce que chaque bénéficiaire a gagné. Il ne déclare rien à une administration fiscale.",
+          "da-DK": "Tilføjelsen gemmer, hvad hver modtager har tjent. Den indberetter intet til en skattemyndighed.",
+          "cs-CZ": "Doplněk uchovává, kolik každý příjemce vydělal. Finančnímu úřadu nic nehlásí.",
+          "ar-EG": "تحفظ الإضافة ما كسبه كل مستفيد. ولا تبلّغ مصلحة الضرائب بشيء.",
+          "zh-CN": "插件保存每位收款人的收入。它不向税务机关申报。",
+          "zh-TW": "外掛保存每位收款人的收入。它不向稅務機關申報。"
+        },
+        "why": {
+          "en-US": "Whoever runs a website through which other people offer services or goods may have to report each year what they earned. In the EU the rule is called DAC7, and the UK has one too. Whether it touches you depends on who sells to the customer and on your contracts.",
+          "de-DE": "Wer eine Website betreibt, über die andere Leistungen oder Waren anbieten, muss vielleicht jedes Jahr melden, was sie verdient haben. In der EU heißt die Regel DAC7, auch das Vereinigte Königreich hat eine. Ob sie Sie betrifft, hängt davon ab, wer an die Kundschaft verkauft, und von Ihren Verträgen.",
+          "fr-FR": "Qui exploite un site par lequel d’autres proposent des services ou des biens peut devoir déclarer chaque année ce qu’ils ont gagné. Dans l’UE, la règle s’appelle DAC7, et le Royaume-Uni en a une aussi. Si elle vous concerne dépend de qui vend au client et de vos contrats.",
+          "da-DK": "Den, der driver et website, hvor andre tilbyder ydelser eller varer, kan hvert år skulle indberette, hvad de har tjent. I EU hedder reglen DAC7, og Storbritannien har også en. Om den rammer dig, afhænger af, hvem der sælger til kunden, og af dine aftaler.",
+          "cs-CZ": "Kdo provozuje web, přes který služby nebo zboží nabízejí jiní, může mít povinnost každý rok hlásit, kolik vydělali. V EU se pravidlo jmenuje DAC7 a má ho i Spojené království. Zda se vás týká, záleží na tom, kdo zákazníkovi prodává, a na vašich smlouvách.",
+          "ar-EG": "من يدير موقعًا يعرض عبره آخرون خدمات أو سلعًا قد يلزمه أن يبلّغ كل سنة بما كسبوه. وتسمى القاعدة في الاتحاد الأوروبي DAC7، وللمملكة المتحدة قاعدة مماثلة. وانطباقها عليك يتوقف على من يبيع للعميل وعلى عقودك.",
+          "zh-CN": "经营网站供他人提供服务或商品的，可能每年都要申报这些人的收入。欧盟的规定叫 DAC7，英国也有类似规定。是否适用于您，取决于由谁向客户销售以及您的合同。",
+          "zh-TW": "經營網站供他人提供服務或商品的，可能每年都要申報這些人的收入。歐盟的規定叫 DAC7，英國也有類似規定。是否適用於您，取決於由誰向客戶銷售以及您的合約。"
+        },
+        "choice": {
+          "en-US": "We built the add-on for a business that sells in its own name and shares what it earns. If your payees sell to customers themselves, ask before you start: you may need more details from them.",
+          "de-DE": "Wir haben das Add-on für ein Unternehmen gebaut, das im eigenen Namen verkauft und seine Einnahmen teilt. Verkaufen die anderen selbst an die Kundschaft, fragen Sie, bevor Sie beginnen: Vielleicht brauchen Sie mehr Angaben von ihnen.",
+          "fr-FR": "Nous avons conçu le module pour une entreprise qui vend en son propre nom et partage ses recettes. Si vos bénéficiaires vendent eux-mêmes aux clients, demandez avant de commencer : il vous faudra peut-être plus d’informations de leur part.",
+          "da-DK": "Vi byggede tilføjelsen til en virksomhed, der sælger i eget navn og deler indtægten. Sælger dine modtagere selv til kunderne, så spørg, før du går i gang: Du kan få brug for flere oplysninger fra dem.",
+          "cs-CZ": "Doplněk jsme postavili pro firmu, která prodává vlastním jménem a o výdělek se dělí. Pokud zákazníkům prodávají sami příjemci, zeptejte se, než začnete: možná od nich budete potřebovat víc údajů.",
+          "ar-EG": "صممنا الإضافة لمنشأة تبيع باسمها وتتقاسم ما تكسبه. فإن كان المستفيدون يبيعون للعملاء بأنفسهم فاسأل قبل أن تبدأ، فقد تحتاج منهم إلى بيانات أكثر.",
+          "zh-CN": "插件是为以自己名义销售并分享收入的企业设计的。如果收款人自己向客户销售，请在开始前咨询：您可能需要他们提供更多资料。",
+          "zh-TW": "外掛是為以自己名義銷售並分享收入的企業設計的。如果收款人自己向客戶銷售，請在開始前諮詢：您可能需要他們提供更多資料。"
+        }
+      },
+      {
+        "key": "refunds-after-payout",
+        "rev": 1,
+        "ask": "lawyer",
+        "title": {
+          "en-US": "Refunds after a payout",
+          "de-DE": "Rückzahlungen nach einer Auszahlung",
+          "fr-FR": "Remboursements après un versement",
+          "da-DK": "Refusion efter en udbetaling",
+          "cs-CZ": "Vrácení peněz po výplatě",
+          "ar-EG": "ردّ المال بعد الدفع للمستفيد",
+          "zh-CN": "付款后的退款",
+          "zh-TW": "付款後的退款"
+        },
+        "does": {
+          "en-US": "When a customer gets money back, every share of that sale goes down in proportion, also after it was paid out. It lowers what the payee is owed and their next statement. Nothing is collected from them.",
+          "de-DE": "Bekommt jemand Geld zurück, sinkt jeder Anteil an diesem Verkauf im selben Verhältnis, auch nach der Auszahlung. Das senkt, was der Person zusteht, und ihre nächste Abrechnung. Eingezogen wird bei ihr nichts.",
+          "fr-FR": "Quand un client est remboursé, chaque part de cette vente baisse en proportion, même après son versement. Cela réduit ce qui est dû au bénéficiaire et son prochain relevé. Rien ne lui est prélevé.",
+          "da-DK": "Når en kunde får penge tilbage, falder hver andel af det salg i samme forhold, også efter udbetalingen. Det sænker det, modtageren har til gode, og den næste opgørelse. Der opkræves intet hos dem.",
+          "cs-CZ": "Když zákazník dostane peníze zpět, každý podíl z tohoto prodeje se poměrně sníží, i po vyplacení. Sníží se tím, co příjemci dlužíte, i jeho další vyúčtování. Od něj se nic nevybírá.",
+          "ar-EG": "حين يسترد عميل ماله تنخفض كل حصة من ذلك البيع بالنسبة نفسها، حتى بعد دفعها. ويُنقص ذلك ما يستحقه المستفيد وكشفه التالي. ولا يُحصَّل منه شيء.",
+          "zh-CN": "客户获得退款时，这笔销售的每一份份额都按比例减少，即使已经付出。这会减少应付给收款人的金额和下一张结算单，但不会向其收款。",
+          "zh-TW": "客戶獲得退款時，這筆銷售的每一份份額都按比例減少，即使已經付出。這會減少應付給收款人的金額和下一張結算單，但不會向其收款。"
+        },
+        "why": {
+          "en-US": "Whether you may take back a share you already paid depends on what you agreed. Without a word about it there can be a dispute, above all when somebody stops working with you.",
+          "de-DE": "Ob Sie einen schon bezahlten Anteil zurücknehmen dürfen, hängt davon ab, was Sie vereinbart haben. Steht dazu nichts da, kann es Streit geben, vor allem wenn jemand nicht mehr mit Ihnen arbeitet.",
+          "fr-FR": "Pouvoir reprendre une part déjà versée dépend de ce que vous avez convenu. Si rien n’est dit, un désaccord est possible, surtout quand quelqu’un cesse de travailler avec vous.",
+          "da-DK": "Om du må tage en udbetalt andel tilbage, afhænger af, hvad I har aftalt. Står der intet om det, kan der opstå uenighed, især når nogen holder op med at arbejde med dig.",
+          "cs-CZ": "Zda smíte vzít zpět už vyplacený podíl, záleží na tom, co jste dohodli. Není-li o tom ani slovo, může vzniknout spor, hlavně když s vámi někdo přestane spolupracovat.",
+          "ar-EG": "حقك في استرجاع حصة دفعتها يتوقف على ما اتفقتم عليه. ومن دون ذكر ذلك قد ينشأ خلاف، خصوصًا حين يتوقف شخص عن العمل معك.",
+          "zh-CN": "能否收回已付的份额，取决于双方的约定。如果没有写明，就可能产生争议，尤其是当某人不再与您合作时。",
+          "zh-TW": "能否收回已付的份額，取決於雙方的約定。如果沒有寫明，就可能產生爭議，尤其是當某人不再與您合作時。"
+        },
+        "choice": {
+          "en-US": "We chose to share a refund the way the sale was shared. Write that into your agreement, together with what happens when a payee owes more than they earn.",
+          "de-DE": "Wir teilen eine Rückzahlung so auf wie den Verkauf. Schreiben Sie das in Ihre Vereinbarung, und auch, was geschieht, wenn jemand mehr zurückgeben müsste, als noch dazukommt.",
+          "fr-FR": "Nous avons choisi de partager un remboursement comme la vente. Écrivez-le dans votre accord, avec ce qui se passe quand un bénéficiaire doit plus qu’il ne gagne.",
+          "da-DK": "Vi valgte at dele en refusion, som salget blev delt. Skriv det i jeres aftale, også hvad der sker, når en modtager skylder mere, end de tjener.",
+          "cs-CZ": "Vrácené peníze dělíme stejně jako prodej. Napište to do dohody i s tím, co se stane, když příjemce dluží víc, než vydělá.",
+          "ar-EG": "اخترنا تقاسم المبلغ المردود كما تُقاسم البيع. اكتب ذلك في اتفاقك، ومعه ما يحدث حين يكون على المستفيد أكثر مما يكسب.",
+          "zh-CN": "我们选择按销售的分成方式分摊退款。请把这一点写进协议，并写明当收款人欠款多于收入时怎么办。",
+          "zh-TW": "我們選擇按銷售的分成方式分攤退款。請把這一點寫進協議，並寫明當收款人欠款多於收入時怎麼辦。"
+        }
+      },
+      {
+        "key": "when-paid",
+        "rev": 1,
+        "ask": "lawyer",
+        "where": [
+          "setting:settings.hold_days",
+          "setting:rules.hold_days"
+        ],
+        "title": {
+          "en-US": "When shares are paid",
+          "de-DE": "Wann Anteile ausgezahlt werden",
+          "fr-FR": "Quand les parts sont versées",
+          "da-DK": "Hvornår andele udbetales",
+          "cs-CZ": "Kdy se podíly vyplácejí",
+          "ar-EG": "متى تُدفع الحصص",
+          "zh-CN": "份额何时支付",
+          "zh-TW": "份額何時支付"
+        },
+        "does": {
+          "en-US": "A share counts as payable 14 days after the sale, or after the days you set. For a referral it is never sooner than 14. The day is a note: a statement takes earlier shares too, and no payout is refused because of it. There is no smallest sum for a payout.",
+          "de-DE": "Ein Anteil gilt 14 Tage nach dem Verkauf als fällig, oder nach so vielen Tagen, wie Sie einstellen. Bei einer Empfehlung sind es nie weniger als 14. Der Tag ist nur ein Hinweis: Eine Abrechnung nimmt auch frühere Anteile auf, und keine Auszahlung wird deshalb abgelehnt. Einen Mindestbetrag gibt es nicht.",
+          "fr-FR": "Une part est considérée comme payable 14 jours après la vente, ou après le nombre de jours que vous fixez. Pour une recommandation, jamais avant 14 jours. Ce jour n’est qu’une indication : un relevé reprend aussi les parts antérieures, et aucun versement n’est refusé pour cette raison. Il n’y a pas de montant minimal.",
+          "da-DK": "En andel regnes for klar til udbetaling 14 dage efter salget eller efter det antal dage, du vælger. For en henvisning er det aldrig før 14. Dagen er kun en note: En opgørelse tager også tidligere andele med, og ingen udbetaling afvises af den grund. Der er intet mindstebeløb.",
+          "cs-CZ": "Podíl se považuje za splatný 14 dní po prodeji, nebo po počtu dní, který nastavíte. U doporučení nikdy dřív než po 14. Ten den je jen údaj: vyúčtování bere i podíly před ním a žádná výplata se kvůli němu neodmítne. Nejnižší částka není.",
+          "ar-EG": "تُعد الحصة مستحقة الدفع بعد 14 يومًا من البيع، أو بعد عدد الأيام الذي تحدده. ولا تقل عن 14 يومًا للإحالة. وهذا اليوم مجرد ملاحظة، فالكشف يشمل الحصص التي لم يحن يومها أيضًا، ولا تُرفض دفعة بسببه. ولا يوجد حد أدنى للدفع.",
+          "zh-CN": "份额在销售 14 天后（或您设定的天数后）视为可支付。推荐提成不会早于 14 天。这个日期只是提示：结算单也会包含未到期的份额，付款不会因此被拒绝。付款没有最低金额。",
+          "zh-TW": "份額在銷售 14 天後（或您設定的天數後）視為可支付。推薦分潤不會早於 14 天。這個日期只是提示：結算單也會包含未到期的份額，付款不會因此被拒絕。付款沒有最低金額。"
+        },
+        "why": {
+          "en-US": "How long you may hold money back, and whether you may wait until it reaches a certain sum, depends on your agreement and on your country’s rules about late payment.",
+          "de-DE": "Wie lange Sie Geld zurückhalten dürfen und ob Sie warten dürfen, bis eine bestimmte Summe erreicht ist, hängt von Ihrer Vereinbarung und von den Regeln Ihres Landes zum Zahlungsverzug ab.",
+          "fr-FR": "Combien de temps vous pouvez retenir de l’argent, et si vous pouvez attendre une certaine somme, dépend de votre accord et des règles de votre pays sur les retards de paiement.",
+          "da-DK": "Hvor længe du må holde penge tilbage, og om du må vente, til de når et vist beløb, afhænger af jeres aftale og af dit lands regler om for sen betaling.",
+          "cs-CZ": "Jak dlouho smíte peníze zadržet a zda smíte čekat na určitou částku, záleží na vaší dohodě a na pravidlech vaší země o opožděných platbách.",
+          "ar-EG": "المدة التي يجوز لك فيها حجز المال، وجواز انتظار بلوغه مبلغًا معينًا، يتوقفان على اتفاقك وعلى قواعد بلدك بشأن التأخر في الدفع.",
+          "zh-CN": "您可以扣留款项多久、能否等到达到一定金额再付，取决于您的协议和您所在国家关于逾期付款的规定。",
+          "zh-TW": "您可以扣留款項多久、能否等到達到一定金額再付，取決於您的協議和您所在國家關於逾期付款的規定。"
+        },
+        "choice": {
+          "en-US": "We took 14 days because many refunds come in that time. Write into your agreement when you pay and how. If you want a smallest sum, agree on it there, and say when smaller ones are paid.",
+          "de-DE": "Wir haben 14 Tage genommen, weil viele Rückzahlungen in diese Zeit fallen. Schreiben Sie in Ihre Vereinbarung, wann und wie Sie zahlen. Möchten Sie einen Mindestbetrag, vereinbaren Sie ihn dort, und auch, wann kleinere Beträge bezahlt werden.",
+          "fr-FR": "Nous avons retenu 14 jours, car beaucoup de remboursements tombent dans ce délai. Écrivez dans votre accord quand et comment vous payez. Si vous voulez un montant minimal, convenez-en là, et dites quand les plus petits sont versés.",
+          "da-DK": "Vi tog 14 dage, fordi mange refusioner kommer i den tid. Skriv i jeres aftale, hvornår og hvordan du betaler. Vil du have et mindstebeløb, så aftal det dér, og skriv, hvornår mindre beløb betales.",
+          "cs-CZ": "Zvolili jsme 14 dní, protože mnoho vrácení přijde v této době. Do dohody napište, kdy a jak platíte. Chcete-li nejnižší částku, dohodněte ji tam, i kdy se vyplatí částky menší.",
+          "ar-EG": "اخترنا 14 يومًا لأن كثيرًا من عمليات الرد تأتي خلالها. اكتب في اتفاقك متى تدفع وكيف. وإن أردت حدًا أدنى فاتفقا عليه فيه، واذكر متى تُدفع المبالغ الأصغر.",
+          "zh-CN": "我们选 14 天，因为许多退款发生在这段时间。请在协议中写明何时、如何付款。如果想设最低金额，请在协议中约定，并写明较小金额何时支付。",
+          "zh-TW": "我們選 14 天，因為許多退款發生在這段時間。請在協議中寫明何時、如何付款。如果想設最低金額，請在協議中約定，並寫明較小金額何時支付。"
+        }
+      },
+      {
+        "key": "payee-data",
+        "rev": 1,
+        "ask": "lawyer",
+        "where": [
+          "setting:payees.iban",
+          "setting:payees.tax_number"
+        ],
+        "title": {
+          "en-US": "Details of the people you pay",
+          "de-DE": "Angaben zu den Menschen, die Sie bezahlen",
+          "fr-FR": "Données des personnes que vous payez",
+          "da-DK": "Oplysninger om dem, du betaler",
+          "cs-CZ": "Údaje o lidech, kterým platíte",
+          "ar-EG": "بيانات من تدفع لهم",
+          "zh-CN": "您付款对象的资料",
+          "zh-TW": "您付款對象的資料"
+        },
+        "does": {
+          "en-US": "The add-on keeps each payee’s name, e-mail, address, tax number and IBAN, and every line and statement. Nothing of it is deleted by itself. Both roles of the add-on, finance and viewer, can read all of it.",
+          "de-DE": "Das Add-on behält von jeder Person Namen, E-Mail, Anschrift, Steuernummer und IBAN sowie jede Zeile und Abrechnung. Nichts davon wird von selbst gelöscht. Beide Rollen des Add-ons, finance und viewer, können alles lesen.",
+          "fr-FR": "Le module garde le nom, l’e-mail, l’adresse, le numéro fiscal et l’IBAN de chaque bénéficiaire, ainsi que chaque ligne et chaque relevé. Rien n’est supprimé tout seul. Les deux rôles du module, finance et viewer, peuvent tout lire.",
+          "da-DK": "Tilføjelsen gemmer hver modtagers navn, e-mail, adresse, skattenummer og IBAN og hver linje og opgørelse. Intet af det slettes af sig selv. Begge tilføjelsens roller, finance og viewer, kan læse det hele.",
+          "cs-CZ": "Doplněk uchovává jméno, e-mail, adresu, daňové číslo a IBAN každého příjemce i každý řádek a vyúčtování. Nic se nemaže samo. Obě role doplňku, finance i viewer, mohou číst vše.",
+          "ar-EG": "تحتفظ الإضافة باسم كل مستفيد وبريده الإلكتروني وعنوانه ورقمه الضريبي ورقم IBAN، وبكل بند وكشف. ولا يُحذف شيء منها تلقائيًا. ويمكن لدوري الإضافة، finance وviewer، قراءة كل ذلك.",
+          "zh-CN": "插件保存每位收款人的姓名、电子邮件、地址、税号和 IBAN，以及每一行记录和每张结算单。这些都不会自动删除。插件的两个角色 finance 和 viewer 都能查看全部内容。",
+          "zh-TW": "外掛保存每位收款人的姓名、電子郵件、地址、稅號和 IBAN，以及每一行記錄和每張結算單。這些都不會自動刪除。外掛的兩個角色 finance 和 viewer 都能查看全部內容。"
+        },
+        "why": {
+          "en-US": "Tax law asks you to keep statements for a number of years. Privacy law asks you to keep no more about a person than you need, no longer than you need it, and safe from others.",
+          "de-DE": "Das Steuerrecht verlangt, Abrechnungen eine Reihe von Jahren aufzubewahren. Der Datenschutz verlangt, nicht mehr über jemanden zu behalten als nötig, nicht länger als nötig und geschützt vor anderen.",
+          "fr-FR": "Le droit fiscal impose de conserver les relevés plusieurs années. La protection des données demande de ne garder sur une personne que le nécessaire, pas plus longtemps que nécessaire, et à l’abri des autres.",
+          "da-DK": "Skattereglerne kræver, at du gemmer opgørelser i en årrække. Databeskyttelsen kræver, at du ikke gemmer mere om en person end nødvendigt, ikke længere end nødvendigt og beskyttet mod andre.",
+          "cs-CZ": "Daňové právo vyžaduje uchovávat vyúčtování řadu let. Ochrana údajů vyžaduje nemít o člověku víc, než je třeba, ne déle, než je třeba, a v bezpečí před ostatními.",
+          "ar-EG": "يشترط قانون الضرائب حفظ الكشوف عددًا من السنوات. ويشترط قانون الخصوصية ألا تحفظ عن الشخص أكثر مما تحتاج ولا أطول مما تحتاج، وأن يكون ذلك محميًا من الآخرين.",
+          "zh-CN": "税法要求将结算单保存若干年。隐私法则要求只保存必要的个人资料，不超过必要的时间，并防止他人获取。",
+          "zh-TW": "稅法要求將結算單保存若干年。隱私法則要求只保存必要的個人資料，不超過必要的時間，並防止他人取得。"
+        },
+        "choice": {
+          "en-US": "We delete nothing, because the lines have to add up. Give the two roles only to people who need them. Empty the IBAN once you owe somebody nothing any more, and tell payees in your privacy notice what you keep.",
+          "de-DE": "Wir löschen nichts, weil die Zeilen aufgehen müssen. Geben Sie die beiden Rollen nur Menschen, die sie brauchen. Leeren Sie die IBAN, sobald Sie jemandem nichts mehr schulden, und sagen Sie in Ihrer Datenschutzerklärung, was Sie behalten.",
+          "fr-FR": "Nous ne supprimons rien, car les lignes doivent tomber juste. Ne donnez les deux rôles qu’à ceux qui en ont besoin. Videz l’IBAN dès que vous ne devez plus rien à quelqu’un, et dites dans votre notice de confidentialité ce que vous gardez.",
+          "da-DK": "Vi sletter intet, fordi linjerne skal stemme. Giv kun de to roller til dem, der har brug for dem. Tøm IBAN, når du ikke længere skylder nogen noget, og skriv i din privatlivspolitik, hvad du gemmer.",
+          "cs-CZ": "Nic nemažeme, protože řádky musí souhlasit. Obě role dejte jen lidem, kteří je potřebují. Jakmile někomu nic nedlužíte, IBAN vymažte a v zásadách ochrany údajů uveďte, co uchováváte.",
+          "ar-EG": "لا نحذف شيئًا لأن البنود يجب أن تتطابق حساباتها. امنح الدورين لمن يحتاجون إليهما فقط. وأفرغ حقل IBAN حالما لا يعود لأحد شيء عليك، واذكر في إشعار الخصوصية ما تحتفظ به.",
+          "zh-CN": "我们不删除任何内容，因为账目必须对得上。这两个角色只给需要的人。不再欠某人款项时，请清空其 IBAN，并在隐私声明中说明您保存了什么。",
+          "zh-TW": "我們不刪除任何內容，因為帳目必須對得上。這兩個角色只給需要的人。不再欠某人款項時，請清空其 IBAN，並在隱私聲明中說明您保存了什麼。"
+        }
+      }
+    ]
   },
   "navGroups": [
     {
@@ -1255,6 +1700,12 @@
       "kind": "credit-note",
       "addOn": "invoices",
       "table": "statements",
+      "where": {
+        "column": "self_billed",
+        "in": [
+          true
+        ]
+      },
       "name": {
         "en-US": "Self-billed statement",
         "de-DE": "Gutschrift",

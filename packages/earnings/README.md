@@ -44,7 +44,9 @@ refunded. Finance issues statements, records payouts and adds corrections.
   payout before it. One statement has one currency: where a payee earned in
   several, make one for each, with `currency` set. `owed` adds the lines up
   whatever their currency. Printed by the Invoices add-on as a self-billed
-  document in eight languages. VAT of the payee's own is not worked out.
+  document in eight languages, for payees whose `self_billed` is on; a payee
+  who sends an invoice of their own gets no paper (Invoices & Receipts would
+  have headed it "Credit note"). VAT of the payee's own is not worked out.
 - `payouts` and `corrections` — each posts its own line.
 
 ## How an app feeds it
@@ -65,3 +67,11 @@ An instructor or affiliate sees only their own lines through the app's own
 role: the app links its row for them to a payee (`rules.addOnLink`) and gives
 the role a read of `lines` reached through that row (`host`). Every table says
 what an app's role may be given of it (`appGrants`); the receipts, none.
+
+## Points to check
+
+Adminium lists them for the owner beside the legal texts (0.4.14): where the
+law or the tax office may ask something, what the add-on does, why it can
+matter and what we chose. They are our own research and no legal or tax advice;
+nothing is blocked. They stand in `points` in `manifest.json`, in the eight
+languages.

@@ -402,7 +402,7 @@ export function cancelsLine({ extras, facts, words, formats }: Pick<LayoutInput,
  * carries neither tax nor another reason for carrying none.
  */
 export function saysSmallBusiness(kind: string, facts: SubjectFacts): boolean {
-  return facts.smallBusiness && (kind === 'invoice' || kind === 'credit-note') && facts.taxNote === '' && facts.tax !== null && isZero(facts.tax);
+  return facts.smallBusiness && (kind === 'invoice' || (kind === 'credit-note' && !facts.creditNote.selfBilled)) && facts.taxNote === '' && facts.tax !== null && isZero(facts.tax);
 }
 
 /**

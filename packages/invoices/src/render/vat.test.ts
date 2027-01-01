@@ -155,6 +155,14 @@ describe('a self-billed statement (Earnings, through the credit-note kind)', () 
     expect(text).toContain('€87.64');
   });
 
+  it('never says that the payee is a small business because the business that writes it is one', async () => {
+    const outcome = await provider.render({ kind: 'credit-note', subject: subject(fields, items), formats: ['html'], paper: 'a4', settings: { small_business: true } });
+    if (isDocumentError(outcome)) throw new Error(JSON.stringify(outcome));
+    const page = UTF8.decode((outcome as readonly RenderedDocument[])[0]!.bytes);
+    expect(page).toContain('Kofi Mensah');
+    expect(page).not.toContain('§ 19 UStG');
+  });
+
   it('is a Gutschrift in German', async () => {
     const text = await html('credit-note', subject(fields, items, 'de-DE'));
     expect(text).toContain('Gutschrift TSR-SB-2026-0009');

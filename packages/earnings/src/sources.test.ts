@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { impuritiesIn, offendingAddresses, RAW_CONTROL_EXPLANATION, rawControlOffences } from '@adminium/add-on-host/testing';
 
 import { COMPANY_MARKS, INERT_ORIGINS, NEVER_IN_A_BROWSER } from './add-on-facts.ts';
-import { bannedHitsIn } from './testing/lexicon.ts';
+import manifest from '../manifest.json' with { type: 'json' };
+import { bannedHitsIn, manifestToSweep } from './testing/lexicon.ts';
 
 const SRC = new URL('.', import.meta.url).pathname;
 const ROOT = join(SRC, '..');
@@ -32,9 +33,10 @@ describe('the sources carry nothing that may not ship', () => {
   });
 
   it('uses no banned word, in the sources, the manifest or the readme', () => {
-    for (const file of [...SHIPPED, join(ROOT, 'manifest.json'), join(ROOT, 'README.md')]) {
+    for (const file of [...SHIPPED, join(ROOT, 'README.md')]) {
       expect(bannedHitsIn(read(file)), relative(ROOT, file)).toEqual([]);
     }
+    expect(bannedHitsIn(manifestToSweep(manifest)), 'manifest.json').toEqual([]);
   });
 
   it('uses no raw directional control characters', () => {

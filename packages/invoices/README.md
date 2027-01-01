@@ -389,6 +389,13 @@ and Peppol, invoices and credit notes.
   or a spreadsheet (Excel, OpenDocument), and never opened here.
 - It does not book, approve or pay an invoice.
 
+## Points to check
+
+Adminium lists them for the owner beside the legal texts: where the law or the
+tax office may ask something, what the add-on does, why it can matter and what
+we chose. They are our own research and no legal or tax advice; nothing is
+blocked. They stand in `points` in `manifest.json`, in the eight languages.
+
 ## Settings
 
 The letterhead (name, address lines, image, tax name and number), how your

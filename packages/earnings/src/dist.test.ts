@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import manifest from '../manifest.json' with { type: 'json' };
 import { BUILT_FILES } from '../vite.config.ts';
 import { buildForReal, DIST } from './testing/build.ts';
-import { bannedHitsIn } from './testing/lexicon.ts';
+import { bannedHitsIn, manifestToSweep } from './testing/lexicon.ts';
 import { builtServer, FILE_MAX_BYTES } from './testing/vm.ts';
 
 function built(dir = DIST): string[] {
@@ -39,6 +39,6 @@ describe('the build', () => {
 
   it('carries no banned word, in the file or the manifest', () => {
     expect(bannedHitsIn(builtServer())).toEqual([]);
-    expect(bannedHitsIn(JSON.stringify(manifest))).toEqual([]);
+    expect(bannedHitsIn(manifestToSweep(manifest))).toEqual([]);
   });
 });
