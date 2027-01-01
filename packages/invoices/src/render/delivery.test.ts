@@ -38,6 +38,15 @@ describe('the delivery on an invoice', () => {
     expect(outlineOf('quote').slots.some((one) => one.id.startsWith('delivery'))).toBe(false);
   });
 
+  it('leaves a quote alone whose record has figures of those names', () => {
+    const page = (more: Record<string, unknown>) => {
+      const files = renderSync({ kind: 'quote', subject: subject({ ...more, taxRate: 1900, subtotal: 7096, tax: 1348, total: 8444 }, { items: DELIVERED.lines }), formats: ['html'], paper: 'a4', settings: {} });
+      if (isDocumentError(files)) throw new Error(files.detail);
+      return DECODE.decode(files[0]!.bytes);
+    };
+    expect(page({ delivery: 650, deliveryTaxRate: 700 })).toBe(page({}));
+  });
+
   it('has a row between the subtotal and the tax, and the rows come to the total', async () => {
     const { html } = await draw(COMPLETE['delivery']!);
     expect(ladder(html)).toEqual([['Zwischensumme', '70,96 €'], ['Versand', '6,50 €'], ['USt. 19 %', '14,72 €'], ['Gesamt', '92,18 €']]);

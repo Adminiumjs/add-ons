@@ -200,7 +200,10 @@ A server with an older release of this add-on draws none of these and says
 nothing about them, so an app that maps them should ask for release 1.0.6 or
 later. A host that draws documents from its own record with this add-on's
 button now prints any of its record's keys named like these slots
-(`reference`, `serviceFrom`, `serviceTo`, and `date` or `options` on a line).
+(`reference`, `serviceFrom`, `serviceTo`, and `date` or `options` on a line;
+since 1.0.70 also `delivery` and `deliveryTaxRate`). `delivery` is an amount
+that is NOT in `subtotal` but is in `total`: a record that means something else
+by it should not hand it over.
 
 ## A signed copy of a handover
 

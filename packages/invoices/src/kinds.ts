@@ -740,20 +740,7 @@ const TIP: OutlineSlot = {
   required: false,
 };
 
-/*
- * A sale sent to the customer's door: what the delivery cost, on its own row
- * under the subtotal. Unlike the gratuity it is part of what the sale stores
- * as its total — a shop's order keeps lines, delivery, tax and a total that
- * already counts all three — so a stored total is printed as stored and the
- * delivery is never added to it a second time. Only a receipt with no stored
- * total adds it in. An invoice has it as well, and what takes one back: the
- * stored subtotal is then what the lines come to, without it.
- *
- * The id is a SLOT id. `delivery` is also the name of an authored block in
- * `document.ts` and `drawn.ts` (the comp's "Delivery" section); the two are
- * different vocabularies — one names a value a mapping fills, the other a
- * section a template switches on — and neither is ever looked up in the other.
- */
+/** An invoice's delivery taxed otherwise than its lines, or than some of them. */
 const DELIVERY_TAX_RATE: OutlineSlot = {
   id: 'deliveryTaxRate',
   label: {
@@ -780,6 +767,20 @@ const DELIVERY_TAX_RATE: OutlineSlot = {
   required: false,
 };
 
+/*
+ * A sale sent to the customer's door: what the delivery cost, on its own row
+ * under the subtotal. Unlike the gratuity it is part of what the sale stores
+ * as its total — a shop's order keeps lines, delivery, tax and a total that
+ * already counts all three — so a stored total is printed as stored and the
+ * delivery is never added to it a second time. Only a receipt with no stored
+ * total adds it in. An invoice has it as well, and what takes one back: the
+ * stored subtotal is then what the lines come to, without it.
+ *
+ * The id is a SLOT id. `delivery` is also the name of an authored block in
+ * `document.ts` and `drawn.ts` (the comp's "Delivery" section); the two are
+ * different vocabularies — one names a value a mapping fills, the other a
+ * section a template switches on — and neither is ever looked up in the other.
+ */
 const DELIVERY: OutlineSlot = {
   id: 'delivery',
   label: {

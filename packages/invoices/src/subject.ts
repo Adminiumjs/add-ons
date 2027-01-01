@@ -954,7 +954,7 @@ export function documentFrom(
   const service = { from: dateOf(field('serviceFrom')).trim(), to: dateOf(field('serviceTo')).trim() };
   const stored = { subtotal: moneyOf(field('subtotal'), scale), tax: moneyOf(field('tax'), scale), total: moneyOf(field('total'), scale) };
   const delivery = moneyOf(field('delivery'), scale);
-  const taxed = withDelivery(storedLines, kind === 'receipt' ? null : delivery, { ...stored, taxRate: has('taxRate') ? numberOf(field('taxRate')) : null, deliveryTaxRate: numberOf(field('deliveryTaxRate')), desc: wordsFor(subject.locale).delivery, scale });
+  const taxed = withDelivery(storedLines, kind === 'invoice' || kind === 'credit-note' ? delivery : null, { ...stored, taxRate: has('taxRate') ? numberOf(field('taxRate')) : null, deliveryTaxRate: numberOf(field('deliveryTaxRate')), desc: wordsFor(subject.locale).delivery, scale });
   const { deliveryLine } = taxed;
   let figures = { storedLines: taxed.storedLines, ...stored };
   let corrects = false;
