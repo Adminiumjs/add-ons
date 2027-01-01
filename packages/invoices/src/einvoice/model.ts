@@ -128,7 +128,7 @@ const isDay = (value: string): boolean => {
 function plain(value: string): string {
   const ratio = ratioOf(value);
   if (ratio === null) return '0';
-  const text = roundedText(ratio, 6).replace(/\.?0+$/, '');
+  const text = roundedText(ratio, 10).replace(/\.?0+$/, '');
   return text === '-0' || text === '' ? '0' : text;
 }
 
@@ -269,8 +269,9 @@ export function invoiceData(input: InvoiceDataInput): { readonly data: InvoiceDa
     const group = groups.get(key) ?? { category, rate, points, net: [], tax: [], reasons: [] };
     group.net.push(drawn.amount);
     group.tax.push(line.tax ?? '0');
-    const why = category === 'S' ? '' : (whole === null ? line.exemptReason : wholeReason);
-    if (why !== '' && !group.reasons.includes(why)) group.reasons.push(why);
+    // An invoice without tax may say why line by line as well; where the customer owes the tax, that is the one reason.
+    const why = category === 'S' ? [] : whole === null ? [line.exemptReason] : whole === 'E' ? [wholeReason, line.exemptReason] : [wholeReason];
+    for (const one of why) if (one !== '' && !group.reasons.includes(one)) group.reasons.push(one);
     groups.set(key, group);
     need(line.desc.trim() !== '', 'line-text');
     // A share of a quote is one piece at its amount, whatever the quote counted in.
@@ -360,22 +361,23 @@ function lineFigures(line: StoredLine, scale: number, need: (holds: boolean, cod
   return signed(line.qty, line.rate, off, amount);
 }
 
-/** The places an exact price is kept to (`price` of a line). */
-const PRICE_PLACES = 4;
-
 /**
  * A price kept to four places is itself rounded: 1300 at 0.3529 is five cents
  * less than the line's 458.82. The amount is what was charged, so the data
- * takes the price it comes from, to six places. Only where the two are one
- * price, the stored one rounded; `null` for any other difference, and for a
- * line that says something was taken off.
+ * takes the price it comes from, to as many places as it needs. Only where the
+ * two are one price: no further apart than the amount's own rounding, half a
+ * coin, and that of the price, half of its fourth place for each piece. `null`
+ * for any other difference, and for a line that says something was taken off.
  */
 function finerPrice({ qty, rate, discount }: StoredLine, amount: string, scale: number): string | null {
   const [count, sum] = [ratioOf(qty), ratioOf(amount)];
   if ((discount !== null && discount !== 0) || count === null || count.n === 0n || sum === null) return null;
   const each = { n: sum.n * count.d, d: sum.d * count.n };
-  const finer = roundedText(each, 6);
-  return isZero(differenceText(roundedText(each, PRICE_PLACES), rate, PRICE_PLACES)) && productText(qty, finer, scale) === amount ? finer : null;
+  const away = differenceText(productText(qty, rate, 9), amount, 9).replace('-', '');
+  const pieces = qty.replace('-', '');
+  const allowed = sumText([productText('0.5', scale === 0 ? '1' : `0.${'1'.padStart(scale, '0')}`, 9), productText(pieces, '0.00005', 9)], 9);
+  if (isPositive(differenceText(away, allowed, 9))) return null;
+  return [6, 8, 10].map((places) => roundedText(each, places)).find((finer) => productText(qty, finer, scale) === amount) ?? null;
 }
 
 function signed(quantity: string, price: string, off: string | null, amount: string): Pick<DataLine, 'quantity' | 'price' | 'off' | 'amount'> {

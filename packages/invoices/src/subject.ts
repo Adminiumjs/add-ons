@@ -931,7 +931,8 @@ export function documentFrom(
         amount: numberOf(field('amount')),
         untaxed: ['reverse-charge', 'exempt', SOLAR_RATE].includes(taxNote),
         lineRates: (storedLines ?? []).map((line) => line.taxRate),
-        others: subject.collections.credits === undefined ? null : credits.length,
+        // The list may hold this very note, which is no other one.
+        others: subject.collections.credits === undefined ? null : credits.filter(({ number }) => number === '' || (number !== next.number && number !== textOf(field('number')))).length,
       });
     }
     figures = taken === null ? { storedLines: null, subtotal: null, tax: null, total: null } : correctionOf(taken, storedLines ?? [], { desc: what === '' ? words.kindCreditNote : fill(words.creditAgainst, { number: what }), taxNote, scale });

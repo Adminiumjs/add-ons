@@ -194,6 +194,10 @@ export const COMPLETE: Readonly<Record<string, RenderInput>> = {
   ),
   cancellation: ask(cancelled(), { kind: 'credit-note', original: OF_AN_EINVOICE }),
   'cancellation-reverse-charge': ask(cancelled({ customerCountry: 'AT', customerVatId: 'ATU12345678', customerPostcode: '1010', customerCity: 'Wien', taxNote: 'reverse-charge', taxRate: 0, tax: 0, total: 109_900 }), { kind: 'credit-note', original: OF_AN_EINVOICE }),
+  'exempt-with-a-reason-on-a-line': ask(subject({ taxNote: 'exempt', taxNoteText: '§ 4 Nr. 21 UStG', taxRate: 0, tax: 0, total: 109_900 }, { items: [{ desc: 'Kurs', qty: 1, rate: 60_000, amount: 60_000 }, { desc: 'Beratung im Heim', qty: 1, rate: 49_900, amount: 49_900, exemptReason: '§ 4 Nr. 16 UStG' }] })),
+  // 26 at 36.20 with the tax in it: 30.4202 each without, and 26 of those are half a cent more than the line.
+  'price-without-its-tax': ask(subject({ subtotal: 79_092, tax: 15_027, total: 94_119 }, { items: [{ desc: 'Schulung', qty: 26, rate: 3042, price: '30.4202', amount: 79_092 }] })),
+  'price-of-a-great-many': ask(subject({ subtotal: 3_529_383, tax: 670_583, total: 4_199_966 }, { items: [{ desc: 'Aufkleber', qty: 100_000, rate: 35, price: '0.3529', amount: 3_529_383 }] })),
   'tax-by-rate': ask(vat3('', BY_RATE.lines, BY_RATE.figures)),
   'price-of-four-places': ask(
     vat3('', [{ desc: 'Diesel', qty: 1000, unit: 'l', rate: 153, price: '1.5290', amount: 152_900, taxRate: 1900, tax: 29_051 }], { taxBy: 'rate', subtotal: 152_900, tax: 29_051, total: 181_951 }),

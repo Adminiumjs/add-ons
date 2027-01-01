@@ -145,6 +145,18 @@ describe('the data inside', () => {
     expect(await xmlOf(even)).toContain('<ram:ChargeAmount>0.350023</ram:ChargeAmount>');
   });
 
+  it('takes a price kept to four places at any quantity, and no other', async () => {
+    expect(await xmlOf(COMPLETE['price-without-its-tax']!)).toContain('<ram:ChargeAmount>30.42</ram:ChargeAmount>');
+    expect(await xmlOf(COMPLETE['price-of-a-great-many']!)).toContain('<ram:ChargeAmount>0.3529383</ram:ChargeAmount>');
+    const of = (qty: number, price: string, amount: number) => ask(subject({ subtotal: amount, tax: Math.round(amount * 0.19), total: amount + Math.round(amount * 0.19) }, { items: [{ desc: 'A', qty, rate: Math.round(Number(price) * 100), price, amount }] }));
+    expect(await stops(of(26, '30.4202', 79_093))).toEqual([]);
+    for (const input of [of(26, '30.4202', 79_091), of(26, '30.4202', 79_094), of(100_000, '0.3529', 3_529_501)]) expect(await heldFor(input)).toEqual(['line-sum']);
+  });
+
+  it('says the reason a line gives for itself on an invoice without tax', async () => {
+    expect(await xmlOf(COMPLETE['exempt-with-a-reason-on-a-line']!)).toMatch(/<ram:ExemptionReason>[^<]*§ 4 Nr\. 21 UStG; § 4 Nr\. 16 UStG<\/ram:ExemptionReason>/);
+  });
+
   it('says the one rate a credit note names, and its tax alone', async () => {
     const xml = await xmlOf(COMPLETE['credit-of-one-rate']!);
     expect([...xml.matchAll(/<ram:RateApplicablePercent>([\d.]+)</g)].map(([, rate]) => rate)).toEqual(['19', '19']);

@@ -282,6 +282,18 @@ describe('a credit note whose app says itself what it takes back', () => {
     expect(wrong(-6000, 1140, 1900)).toEqual(['tax']);
   });
 
+  it('is no other note to itself, where its list holds it', async () => {
+    const itself = { number: 'CN-0001', issuedOn: '2027-01-14', amount: 7142 };
+    const codes = async (tax1: number, credits: typeof itself[]) => {
+      const one = ownCredit({ net1: 6000, tax1, taxRate1: 1900 }, 6000 + tax1);
+      const outcome = await provider.check!(ask({ ...one, collections: { ...one.collections, credits } }, { kind: 'credit-note', original: { others: [{ kind: 'invoice', format: 'zugferd', profile: 'en16931', number: 'INV-0042' }] } }));
+      return outcome.filter((reason) => reason.hint !== true).map((reason) => reason.code);
+    };
+    expect(await codes(1141, [itself])).toEqual([]);
+    expect(await codes(1142, [itself])).toEqual(['tax']);
+    expect(await codes(1142, [itself, { ...itself, number: 'CN-0002' }])).toEqual([]);
+  });
+
   it('counts by any of its slots, and one that says nothing of its part is refused, never read as the whole', async () => {
     const second = ownCredit({ net2: 6000, tax2: 1140, taxRate2: 1900 }, 7140);
     expect(await why(second)).toEqual([]);
