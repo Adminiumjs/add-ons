@@ -63,8 +63,9 @@ same statement. Its paper has to be given out again, as the sum has changed.
 
 - Never pay the rest without a statement: that is an advance, and the next
   statement takes it off again.
-- Where a correction made up for it already, leave the statement alone, or the
-  payee gets it twice.
+- Compare with the payee's `owed` first. Where a correction or an advance made up
+  for it already, leave the statement alone, or the payee gets it twice. After
+  such a correction `owed` stays too high by that sum.
 - On a statement with nothing to undo it is refused. The roles `finance` and
   `viewer` cannot change a statement at all.
 

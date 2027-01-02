@@ -13,7 +13,7 @@
   3. Record the payout of the rest on that same statement.
   4. Give the payee the new paper: the sum on it has changed.
 
-  Do this for each statement that is too low. Don't pay the rest without naming a statement: that counts as an advance, and the payee's next statement takes it off again. If you made up for it with a correction already, leave the statement as it is, or the payee gets the money twice. Nothing of this happens by itself.
+  Do this for each statement that is too low. Don't pay the rest without naming a statement: that counts as an advance, and the payee's next statement takes it off again. Compare with the payee's `owed` first: if you made up for it already, with a correction or an advance, leave the statement as it is, or the payee gets the money twice. After such a correction `owed` stays too high by that sum. Nothing of this happens by itself.
 
   **One statement, one currency.** If a payee earned in several currencies, a statement added them up as one sum. It now takes the lines in its own currency and leaves the others for a statement of their own. A line that names no currency, because your app gives none or because it is older than the currency set in Adminium, goes on the payee's next statement, whatever its currency.
 
