@@ -1,5 +1,11 @@
 # @adminium/add-on-offers
 
+## 1.0.71
+
+### Patch Changes
+
+- 1ed04ad: **"Last activity" on the Overview shows what moved money.** A refund that fell through could leave a line of 0.00 there. It stays in the card's own history and on the Activity page.
+
 ## 1.0.70
 
 ### Patch Changes

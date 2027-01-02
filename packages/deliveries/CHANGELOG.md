@@ -1,5 +1,11 @@
 # @adminium/add-on-deliveries
 
+## 1.0.71
+
+### Patch Changes
+
+- 705fd48: "About 13 min late" on a stop follows the round. If the office moves the start of a round, the time moves with it. If the stop comes earlier or later in the round than before, the note goes away. It used to stay as it was when the order came in.
+
 ## 1.0.70
 
 ## 1.0.69

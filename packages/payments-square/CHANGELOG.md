@@ -1,5 +1,7 @@
 # @adminium/add-on-payments-square
 
+## 1.0.71
+
 ## 1.0.70
 
 ## 1.0.69
