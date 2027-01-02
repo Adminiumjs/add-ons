@@ -149,8 +149,10 @@ voided. The status an app stores is asked only where an invoice maps no figure
 of what was paid.
 
 What was given back stands under the payments made, as an amount below zero
-("Refunded -€100.00"), so that they come to what is still open. An app maps it
-as `refunded`, beside `paid`.
+("Refunded -€100.00"), only for an app that hands the invoice `refunded`,
+beside `paid`. The amount due is the app's own `balance`, whatever the rows
+above it come to. Without one it is the total less what was paid and kept, and
+nothing once the invoice had been paid in full or every payment went back.
 
 A credit note, whole or in part, says why it has no tax as its invoice did. If
 only the setting for a small business said so and it has been switched off

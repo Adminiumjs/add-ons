@@ -2,7 +2,7 @@
 "@adminium/add-on-invoices": patch
 ---
 
-**An invoice paid in part says what was given back.** If your app keeps track of refunds, the invoice now has a row "Refunded" under the payments. Before, it was left out, and the payments didn't come to the amount due.
+**An invoice paid in part says what was given back.** If your app hands the invoice what was refunded (the slot `refunded`), it now has a row "Refunded" under the payments. With any other app nothing changes. The amount due is the one your app keeps. Only where it keeps none is it worked out, and then an invoice that was paid in full, or whose payments were all given back, doesn't ask for the money again.
 
 **A VAT ID is called a VAT ID.** On many invoices the customer's VAT ID was printed as "Tax number". The same was true of the payee's number on a self-billed statement.
 

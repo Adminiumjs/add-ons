@@ -853,6 +853,10 @@ const NO_LINE_FACTS: LineFacts = { date: '', options: [] };
  * `paid` is what came in. An app may keep it less what went back: then the
  * payments listed say what came in, or the money back would be taken off
  * twice. An app that lists money back among its payments has said it already.
+ *
+ * Money given back is not asked for again: where no balance is stored, an
+ * invoice that had been paid whole, or whose payments all went back, has
+ * nothing open.
  */
 function standingOf(facts: SubjectFacts, totalText: string): { paid: string | null; due: string | null; back: string | null } {
   const { scale } = facts;
@@ -861,7 +865,11 @@ function standingOf(facts: SubjectFacts, totalText: string): { paid: string | nu
   const back = isPositive(facts.refunded) && !live.some((payment) => isPositive(differenceText('0', payment.amount, scale))) ? differenceText('0', facts.refunded!, scale) : null;
   const less = back !== null && listed !== null && facts.paid !== null && isZero(differenceText(sumText([listed, back], scale), facts.paid, scale));
   const paid = less ? listed : (facts.paid ?? listed);
-  return { paid, back, due: facts.balance ?? (paid === null ? null : differenceText(totalText, sumText([paid, back ?? '0'], scale), scale)) };
+  if (facts.balance !== null || paid === null) return { paid, back, due: facts.balance };
+  const kept = sumText([paid, back ?? '0'], scale);
+  const open = differenceText(totalText, kept, scale);
+  const settled = back !== null && (!isPositive(differenceText(totalText, paid, scale)) || !isPositive(kept));
+  return { paid, back, due: settled && isPositive(open) ? differenceText('0', '0', scale) : open };
 }
 
 /** What an invoice comes to, for its foot: the stored total, else its lines'; `null` with neither. */

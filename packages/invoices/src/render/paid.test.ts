@@ -127,6 +127,17 @@ describe('money given back', () => {
     expect(foot).toContain('Still to pay: €618.80');
   });
 
+  it.each([
+    ['all of an invoice paid in full', { refunded: 131_880 }, [BANK, CARD]],
+    ['a part of an invoice paid in full', { refunded: 10_000 }, [BANK, CARD]],
+    ['all of what was paid so far', { refunded: 80_000 }, [BANK]],
+  ] as [string, F, F[]][])('is not asked for again where the app stores no balance: %s', async (_name, fields, payments) => {
+    const { html, foot } = await drawn(invoice(fields, payments));
+    expect(html).toContain('Refunded');
+    expect(foot).not.toContain('Still to pay');
+    expect(foot).not.toContain('How to pay');
+  });
+
   it('is a row of its own where the payments are not listed', async () => {
     const { html } = await drawn(invoice(PART, [BANK]), { settings: { show_payment_ledger: false } });
     expect(ladderOf(html)).toContain('|Paid|€800.00|Refunded|-€100.00|Amount due|€618.80|');
