@@ -435,14 +435,14 @@
           "zh-TW": "您付款對象的資料"
         },
         "does": {
-          "en-US": "The add-on keeps each payee’s name, e-mail, address, tax number and IBAN, and every line and statement. Nothing of it is deleted by itself. Both roles of the add-on, finance and viewer, can read all of it.",
-          "de-DE": "Das Add-on behält von jeder Person Namen, E-Mail, Anschrift, Steuernummer und IBAN sowie jede Zeile und Abrechnung. Nichts davon wird von selbst gelöscht. Beide Rollen des Add-ons, finance und viewer, können alles lesen.",
-          "fr-FR": "Le module garde le nom, l’e-mail, l’adresse, le numéro fiscal et l’IBAN de chaque bénéficiaire, ainsi que chaque ligne et chaque relevé. Rien n’est supprimé tout seul. Les deux rôles du module, finance et viewer, peuvent tout lire.",
-          "da-DK": "Tilføjelsen gemmer hver modtagers navn, e-mail, adresse, skattenummer og IBAN og hver linje og opgørelse. Intet af det slettes af sig selv. Begge tilføjelsens roller, finance og viewer, kan læse det hele.",
-          "cs-CZ": "Doplněk uchovává jméno, e-mail, adresu, daňové číslo a IBAN každého příjemce i každý řádek a vyúčtování. Nic se nemaže samo. Obě role doplňku, finance i viewer, mohou číst vše.",
-          "ar-EG": "تحتفظ الإضافة باسم كل مستفيد وبريده الإلكتروني وعنوانه ورقمه الضريبي ورقم IBAN، وبكل بند وكشف. ولا يُحذف شيء منها تلقائيًا. ويمكن لدوري الإضافة، finance وviewer، قراءة كل ذلك.",
-          "zh-CN": "插件保存每位收款人的姓名、电子邮件、地址、税号和 IBAN，以及每一行记录和每张结算单。这些都不会自动删除。插件的两个角色 finance 和 viewer 都能查看全部内容。",
-          "zh-TW": "外掛保存每位收款人的姓名、電子郵件、地址、稅號和 IBAN，以及每一行記錄和每張結算單。這些都不會自動刪除。外掛的兩個角色 finance 和 viewer 都能查看全部內容。"
+          "en-US": "The add-on keeps each payee’s name, e-mail, address, tax number and IBAN, and every line and statement. Nothing of it is deleted by itself. Its two roles, finance and viewer, read names, tax numbers, lines and statements. E-mail, address and IBAN are hidden from them on screen, but finance can enter new ones, and the printed statement shows both the address. Administrators, and roles you allow to “See personal data in records”, can read everything.",
+          "de-DE": "Das Add-on behält von jeder Person Namen, E-Mail, Anschrift, Steuernummer und IBAN sowie jede Zeile und Abrechnung. Nichts davon wird von selbst gelöscht. Seine zwei Rollen, finance und viewer, lesen Namen, Steuernummern, Zeilen und Abrechnungen. E-Mail, Anschrift und IBAN sind für sie am Bildschirm verborgen; finance kann aber neue eintragen, und auf der gedruckten Abrechnung sehen beide die Anschrift. Administratoren und Rollen, denen Sie „Personenbezogene Daten in Datensätzen sehen“ erlauben, können alles lesen.",
+          "fr-FR": "Le module garde le nom, l’e-mail, l’adresse, le numéro fiscal et l’IBAN de chaque bénéficiaire, ainsi que chaque ligne et chaque relevé. Rien n’est supprimé tout seul. Ses deux rôles, finance et viewer, lisent les noms, les numéros fiscaux, les lignes et les relevés. L’e-mail, l’adresse et l’IBAN leur sont masqués à l’écran, mais finance peut en saisir de nouveaux, et le relevé imprimé montre l’adresse aux deux. Les administrateurs et les rôles auxquels vous accordez « Voir les données personnelles des enregistrements » peuvent tout lire.",
+          "da-DK": "Tilføjelsen gemmer hver modtagers navn, e-mail, adresse, skattenummer og IBAN og hver linje og opgørelse. Intet af det slettes af sig selv. Dens to roller, finance og viewer, læser navne, skattenumre, linjer og opgørelser. E-mail, adresse og IBAN er skjult for dem på skærmen, men finance kan skrive nye, og den udskrevne opgørelse viser begge adressen. Administratorer og roller, som du giver lov til at “Se persondata i poster”, kan læse det hele.",
+          "cs-CZ": "Doplněk uchovává jméno, e-mail, adresu, daňové číslo a IBAN každého příjemce i každý řádek a vyúčtování. Nic se nemaže samo. Jeho dvě role, finance a viewer, čtou jména, daňová čísla, řádky a vyúčtování. E-mail, adresa a IBAN jsou jim na obrazovce skryté, finance však může zadat nové a na vytištěném vyúčtování vidí adresu obě role. Administrátoři a role, kterým povolíte „Vidět osobní údaje v záznamech“, mohou číst vše.",
+          "ar-EG": "تحتفظ الإضافة باسم كل مستفيد وبريده الإلكتروني وعنوانه ورقمه الضريبي ورقم IBAN، وبكل بند وكشف. ولا يُحذف شيء منها تلقائيًا. ويقرأ دورا الإضافة، finance وviewer، الأسماء والأرقام الضريبية والبنود والكشوف. أما البريد الإلكتروني والعنوان ورقم IBAN فمخفية عنهما على الشاشة، لكن يمكن لدور finance إدخال قيم جديدة، ويُظهر الكشف المطبوع العنوان لكليهما. ويمكن للمسؤولين، وللأدوار التي تسمح لها بـ«عرض البيانات الشخصية في السجلات»، قراءة كل شيء.",
+          "zh-CN": "插件保存每位收款人的姓名、电子邮件、地址、税号和 IBAN，以及每一行记录和每张结算单。这些都不会自动删除。插件的两个角色 finance 和 viewer 可以查看姓名、税号、记录和结算单。电子邮件、地址和 IBAN 在屏幕上对他们隐藏，但 finance 可以填写新的内容，打印的结算单也会向两者显示地址。管理员以及您允许“查看记录中的个人数据”的角色可以查看全部内容。",
+          "zh-TW": "外掛保存每位收款人的姓名、電子郵件、地址、稅號和 IBAN，以及每一行記錄和每張結算單。這些都不會自動刪除。外掛的兩個角色 finance 和 viewer 可以查看姓名、稅號、記錄和結算單。電子郵件、地址和 IBAN 在畫面上對他們隱藏，但 finance 可以填寫新的內容，列印的結算單也會向兩者顯示地址。管理員以及您允許「檢視記錄中的個人資料」的角色可以查看全部內容。"
         },
         "why": {
           "en-US": "Tax law asks you to keep statements for a number of years. Privacy law asks you to keep no more about a person than you need, no longer than you need it, and safe from others.",
@@ -938,6 +938,21 @@
                 "on": "create"
               }
             }
+          },
+          {
+            "ref": "undo_double",
+            "type": "bool",
+            "nullable": true,
+            "label": {
+              "en-US": "Undo payouts taken off twice",
+              "de-DE": "Doppelt abgezogene Auszahlungen zurücknehmen",
+              "fr-FR": "Annuler les versements déduits deux fois",
+              "da-DK": "Fortryd udbetalinger, der er trukket fra to gange",
+              "cs-CZ": "Vrátit výplaty odečtené dvakrát",
+              "ar-EG": "التراجع عن دفعات خُصمت مرتين",
+              "zh-CN": "撤销重复扣除的付款",
+              "zh-TW": "復原重複扣除的付款"
+            }
           }
         ],
         "postings": [
@@ -956,6 +971,25 @@
             "map": {
               "payee": "payee_id",
               "to": "period_to"
+            }
+          },
+          {
+            "id": "undo-double",
+            "into": {
+              "addOn": "earnings",
+              "ledger": "earnings",
+              "action": "undo-double"
+            },
+            "post": {
+              "on": {
+                "column": "undo_double",
+                "in": [
+                  true
+                ]
+              }
+            },
+            "map": {
+              "payee": "payee_id"
             }
           }
         ]
@@ -2114,6 +2148,63 @@
                   {
                     "column": "filed",
                     "eq": false
+                  }
+                ],
+                "limit": 1000
+              }
+            ],
+            "locks": [
+              {
+                "read": "payee",
+                "column": "id",
+                "table": "payees"
+              }
+            ],
+            "writes": [
+              "lines"
+            ]
+          },
+          "undo-double": {
+            "inputs": {
+              "payee": "link"
+            },
+            "phases": [
+              "post"
+            ],
+            "reads": [
+              {
+                "as": "payee",
+                "table": "payees",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "input.payee"
+                  }
+                ]
+              },
+              {
+                "as": "statement",
+                "table": "statements",
+                "by": [
+                  {
+                    "column": "id",
+                    "from": "source.row"
+                  }
+                ]
+              },
+              {
+                "as": "filed",
+                "table": "lines",
+                "by": [
+                  {
+                    "column": "statement_id",
+                    "from": "source.row"
+                  }
+                ],
+                "where": [
+                  {
+                    "column": "kind",
+                    "eq": "payout"
                   }
                 ],
                 "limit": 1000

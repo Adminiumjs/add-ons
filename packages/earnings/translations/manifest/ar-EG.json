@@ -8,5 +8,6 @@
   "Share rules": "قواعد الحصص",
   "Settings": "الإعدادات",
   "Self-billed statement": "كشف فاتورة ذاتية",
-  "Prints each statement as a self-billed document, in eight languages.": "يطبع كل كشف كفاتورة ذاتية بثماني لغات."
+  "Prints each statement as a self-billed document, in eight languages.": "يطبع كل كشف كفاتورة ذاتية بثماني لغات.",
+  "Undo payouts taken off twice": "التراجع عن دفعات خُصمت مرتين"
 }

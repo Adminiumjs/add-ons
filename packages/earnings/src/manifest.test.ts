@@ -53,7 +53,7 @@ describe('the ledger', () => {
 
   it('posts a statement, a payout and a correction from their own rows, once each', () => {
     const posted = Object.fromEntries(tables.filter((one) => one.postings !== undefined).map((one) => [one.ref, one.postings!.map((posting) => (posting['into'] as Json)['action'])]));
-    expect(posted).toEqual({ statements: ['statement'], payouts: ['payout'], corrections: ['correction'] });
+    expect(posted).toEqual({ statements: ['statement', 'undo-double'], payouts: ['payout'], corrections: ['correction'] });
   });
 
   it('keeps a line’s reference unique, so a posting can never write it twice', () => {

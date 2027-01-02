@@ -196,7 +196,7 @@ export class Visitor {
 }
 
 /** One business: its database, its server (two of them where the test is about two at once), this add-on and the app. */
-type Options = { engine: Engine; file: number; now: number; addOn?: Bundle; /** More add-ons the app asks for. */ beside?: readonly Bundle[]; app: Bundle; twoServers?: boolean; /** The app has a page for its customers, and the owner lets both answer them. */ customers?: boolean };
+type Options = { engine: Engine; file: number; now: number; /** Adminium's own currency; null where nobody has set one yet. */ currency?: string | null; addOn?: Bundle; /** More add-ons the app asks for. */ beside?: readonly Bundle[]; app: Bundle; twoServers?: boolean; /** The app has a page for its customers, and the owner lets both answer them. */ customers?: boolean };
 
 export async function openWorld(options: Options) {
   const started: { stop(): Promise<void> }[] = [];
@@ -215,7 +215,7 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
   const data = mkdtempSync(join(tmpdir(), 'offers-contract-'));
   const secret = randomBytes(32).toString('hex');
   const server = engine === 'postgres' ? process.env['TEST_POSTGRES_URL']! : engine === 'mysql' ? process.env['TEST_MYSQL_URL']! : '';
-  const name = `offers_contract_${String(port)}`;
+  const name = `offers_contract_${String(port)}${process.env['CONTRACT_DB_SUFFIX'] ?? ''}`;
   const databases = engine === 'sqlite' ? [] : [name, `${name}_meta`];
   for (const database of databases) {
     await sql(engine, server, `DROP DATABASE IF EXISTS ${database}`);
@@ -246,7 +246,7 @@ async function open(options: Options, started: { stop(): Promise<void> }[]) {
   await root.signIn(PERSON.email, PERSON.password);
   const { connections } = ok(await root.send<{ connections: { id: string }[] }>('GET', '/api/v1/connections'));
   const connection = connections[0]!.id;
-  ok(await root.send('PATCH', `/api/v1/connections/${connection}`, { timezone: 'Europe/Berlin', currency: 'EUR' }));
+  ok(await root.send('PATCH', `/api/v1/connections/${connection}`, { timezone: 'Europe/Berlin', currency: options.currency === undefined ? 'EUR' : options.currency }));
 
   const upload = async (kind: 'apps' | 'add-ons', bundle: Bundle): Promise<void> => void ok(await root.send('POST', `/api/v1/${kind}/upload?expectedSha512=${encodeURIComponent(bundle.integrity)}`, bundle.buffer));
   const addOn = options.addOn ?? packAddOn(PACKAGE);

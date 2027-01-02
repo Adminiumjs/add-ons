@@ -61,6 +61,8 @@ export function plusDays(day: string, days: number): string {
 /** The day of a value. Adminium hands a date on the business's own calendar; nothing here can turn an instant into one (no time zones reach this code). */
 const dayOf = (value: unknown, fallback: string): string => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : fallback);
 const textOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : typeof value === 'number' ? String(value) : null);
+/** A currency's code as everybody writes it. */
+const codeOf = (value: unknown): string | null => textOf(value)?.toUpperCase() ?? null;
 const flag = (value: unknown): boolean => value === true || value === 1 || value === '1' || value === 'true';
 const keyOf = (value: unknown): PostingScalar | null => (typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : typeof value === 'string' ? value : null);
 const intOf = (value: unknown, fallback: number): number => {
@@ -282,13 +284,14 @@ function payout(input: PostingInput): PostingOutput {
   if (textOf(payee['tax_number']) === null) return { rows: [], refusals: [{ line: at.line, reason: 'not-allowed', item: 'tax_number' }] };
   const on = dayOf(i['on'], input.today);
   if (on > input.today) return { rows: [], refusals: [{ line: at.line, reason: 'not-valid', item: 'on' }] };
-  const currency = textOf(i['currency']) ?? input.currency;
-  const scale = decimalsOf(currency);
   const statement = (input.reads['statement'] ?? [])[0];
+  const owes = codeOf(statement?.['currency']);
+  // A payout that names no currency is made in its statement's.
+  const currency = codeOf(i['currency']) ?? owes ?? codeOf(input.currency);
+  const scale = decimalsOf(currency);
   // Nobody's statement is paid by money sent to somebody else.
   if (statement !== undefined && textOf(statement['payee_id']) !== null && String(statement['payee_id']) !== String(payee['id'])) return { rows: [], refusals: [{ line: at.line, reason: 'not-valid', item: 'statement_id' }] };
   // Dollars never pay a statement in euros: the two would be taken off one another as if they were one money.
-  const owes = statement === undefined ? null : textOf(statement['currency']);
   if (owes !== null && owes !== currency) return { rows: [], refusals: [{ line: at.line, reason: 'not-valid', item: 'currency' }] };
   return {
     rows: [
@@ -338,11 +341,14 @@ function statement(input: PostingInput): PostingOutput {
   const to = dayOf(at.inputs['to'], input.today);
   const due = (input.reads['open'] ?? []).filter((row) => !flag(row['filed']) && !paidElsewhere(row) && String(row['on']).slice(0, 10) <= to);
   if (due.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'empty' }] };
-  // One statement, one currency: lines in another wait for a statement of their own. Only where nobody named a currency anywhere, the one they share will do.
+  // One statement, one currency: lines in another wait for a statement of their own. A line that names none (an app need
+  // not say one, and none is known before Adminium has one) belongs to the statement's. The add-on is not told Adminium's
+  // currency: a statement made without one gets it as the row is saved. Without that, the one its lines name will do.
   const made = (input.reads['statement'] ?? [])[0];
-  const currencyOf = (row: Record<string, unknown>): string | null => textOf(row['currency'] as never) ?? input.currency;
-  const wanted = textOf(made?.['currency']) ?? input.currency;
-  const open = wanted === null && new Set(due.map(currencyOf)).size === 1 ? due : due.filter((row) => currencyOf(row) === wanted);
+  const named = new Set(due.map((row) => codeOf(row['currency'])).filter((one) => one !== null));
+  const wanted = codeOf(made?.['currency']) ?? codeOf(input.currency) ?? (named.size === 1 ? [...named][0]! : null);
+  // Two currencies and none asked for: nobody can say which.
+  const open = named.size > 0 && wanted === null ? [] : due.filter((row) => (codeOf(row['currency']) ?? wanted) === wanted);
   if (open.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'not-valid', item: 'currency' }] };
   // The statement as the action read it (a line may name only a row the call was shown), else the row that fired.
   const filed = keyOf(made?.['id'] ?? input.source.row);
@@ -352,6 +358,20 @@ function statement(input: PostingInput): PostingOutput {
       .sort((a, b) => (Number(a['id']) < Number(b['id']) ? -1 : 1))
       .map((row): PlannedRow => ({ op: 'update', table: 'lines', line: at.line, key: { id: keyOf(row['id'])! }, set: { statement_id: filed, filed: true } })),
   };
+}
+
+/**
+ * A statement made before 1.0.71 had the payouts of the ones before it on it,
+ * taken off there already: it came out too low by them. Asked for by an
+ * administrator, on that one statement (its `undo_double`), they leave it
+ * again, and its total is what was earned. Nothing does this by itself: it
+ * changes the sum of a statement somebody may hold in their hands.
+ */
+function undoDouble(input: PostingInput): PostingOutput {
+  const at = input.lines[0]!;
+  const twice = (input.reads['filed'] ?? []).filter((row) => flag(row['filed']) && paidElsewhere(row));
+  if (twice.length === 0) return { rows: [], refusals: [{ line: at.line, reason: 'empty' }] };
+  return { rows: twice.map((row): PlannedRow => ({ op: 'update', table: 'lines', line: at.line, key: { id: keyOf(row['id'])! }, set: { statement_id: null, filed: false } })) };
 }
 
 export function rows(input: PostingInput): PostingOutput {
@@ -370,6 +390,8 @@ export function rows(input: PostingInput): PostingOutput {
       return correction(input);
     case 'statement':
       return statement(input);
+    case 'undo-double':
+      return undoDouble(input);
     default:
       return NONE;
   }

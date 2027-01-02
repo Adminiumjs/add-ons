@@ -39,7 +39,8 @@ function base(action: string, source: { table: string; row: string }, inputs: Po
     now: NOW,
     today: TODAY,
     zone: 'Europe/Lisbon',
-    currency: 'EUR',
+    // Adminium hands over none, whatever its own is.
+    currency: null,
     source,
     lines: [{ line: '', lineTable: '', inputs, multipliers: {}, round: 2 }],
     reads,
@@ -99,4 +100,9 @@ export function correctionOf(amount: string, why: string): PostingInput {
 
 export function statementOf(to: string, open: Row[], statement: Row = {}): PostingInput {
   return base('statement', { table: 'earnings_statements', row: '4' }, { payee: 1, to }, { payee: [KOFI], statement: [{ id: 4, number: 'SB-0004', ...statement }], open });
+}
+
+/** An administrator asks a statement to let go of payouts that were taken off twice. */
+export function doubled(filed: Row[]): PostingInput {
+  return base('undo-double', { table: 'earnings_statements', row: '4' }, { payee: 1 }, { payee: [KOFI], statement: [{ id: 4, number: 'SB-0004' }], filed });
 }

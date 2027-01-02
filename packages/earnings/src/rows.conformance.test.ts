@@ -8,11 +8,11 @@
  * would run, in the bare context a save runs it in.
  */
 import { postingRowsConformance, type PostingRowsCase } from '@adminium/add-on-contracts/testing';
-import type { PlannedRow, PostingScalar } from '@adminium/add-on-contracts';
+import type { PlannedRow, PostingInput, PostingScalar } from '@adminium/add-on-contracts';
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json' with { type: 'json' };
-import { correctionOf, ELLA, hugosSale, KOFI, memberMonthClose, memberShare, moneyEvent, payoutOf, statementOf } from './cases.ts';
+import { correctionOf, doubled, ELLA, hugosSale, KOFI, memberMonthClose, memberShare, moneyEvent, payoutOf, statementOf } from './cases.ts';
 import { plusDays } from './rows.ts';
 import { buildForReal } from './testing/build.ts';
 import { builtProvider, builtServer } from './testing/vm.ts';
@@ -22,6 +22,9 @@ const provider = builtProvider();
 const ledger = manifest.addOn.ledgers[0] as unknown as { id: string; writes: Record<string, { insert?: string[]; update?: { by: string[]; set: string[] } }> };
 
 const lines = (rows: readonly PlannedRow[]) => rows.map((row) => (row.op === 'insert' ? row.values : row.set));
+
+/** As Adminium hands a payout over whose row names no currency. */
+const unnamed = (input: PostingInput): PostingInput => ({ ...input, lines: input.lines.map((one) => ({ ...one, inputs: { ...one.inputs, currency: null } })) });
 
 const CASES: PostingRowsCase[] = [
   {
@@ -142,6 +145,28 @@ const CASES: PostingRowsCase[] = [
     ], { currency: 'GBP' }),
     expect: { refusals: [{ reason: 'not-valid', item: 'currency' }] },
   },
+  ...([
+    ['none of the lines names one, as from an app that says none', [[140, null]], { currency: 'EUR' }, [140]],
+    ['a line from before Adminium had a currency goes with the others', [[140, 'EUR'], [141, null]], { currency: 'EUR' }, [140, 141]],
+    ['the statement names none: the one currency its lines name', [[140, 'EUR'], [141, null]], {}, [140, 141]],
+    ['nobody names any', [[140, null]], {}, [140]],
+    ['small letters are the same currency', [[140, 'eur']], { currency: 'EUR' }, [140]],
+    ['two currencies, and a statement that says neither', [[140, 'EUR'], [141, 'USD'], [142, null]], {}, null],
+  ] as [string, [number, string | null][], Record<string, string>, number[] | null][]).map(([name, lines, made, ids]) => ({
+    name: `a statement’s currency: ${name}`,
+    input: statementOf('2026-10-31', lines.map(([id, currency]) => ({ id, payee_id: 1, on: '2026-10-05', kind: 'share', amount: '10.00', currency, filed: false })), made),
+    expect: ids === null ? { refusals: [{ reason: 'not-valid' as const, item: 'currency' }] } : { rows: ids.map((id) => ({ key: { id }, set: { statement_id: 4, filed: true } })) },
+  })),
+  { name: 'a payout that names no currency is in its statement’s', input: unnamed(payoutOf(KOFI, '87.64', '2026-10-13', { currency: 'JPY' })), expect: { rows: [{ values: { kind: 'payout', amount: '-88', currency: 'JPY' } }] } },
+  {
+    name: 'payouts of earlier statements leave the one they lowered a second time; an advance stays, and a share',
+    input: doubled([
+      { id: 150, payee_id: 1, kind: 'payout', label: 'SB-0003', amount: '-87.64', filed: true, statement_id: 4 },
+      { id: 151, payee_id: 1, kind: 'payout', label: null, amount: '-10.00', filed: true, statement_id: 4 },
+    ]),
+    expect: { rows: [{ op: 'update', table: 'lines', key: { id: 150 }, set: { statement_id: null, filed: false } }] },
+  },
+  { name: 'a statement with none of them says so', input: doubled([{ id: 151, payee_id: 1, kind: 'payout', label: null, amount: '-10.00', filed: true, statement_id: 4 }]), expect: { refusals: [{ reason: 'empty' }] } },
   { name: 'a payout on somebody else’s statement is refused', input: payoutOf(KOFI, '87.64', '2026-10-13', { payee_id: 2 }), expect: { refusals: [{ reason: 'not-valid', item: 'statement_id' }] } },
   { name: 'a payout on the payee’s own statement, in its currency', input: payoutOf(KOFI, '87.64', '2026-10-13', { payee_id: 1, currency: 'EUR' }), expect: { rows: [{ values: { kind: 'payout', amount: '-87.64', label: 'SB-0004' } }] } },
   { name: 'a payout in another currency than its statement is refused', input: payoutOf(KOFI, '87.64', '2026-10-13', { currency: 'USD' }), expect: { refusals: [{ reason: 'not-valid', item: 'currency' }] } },

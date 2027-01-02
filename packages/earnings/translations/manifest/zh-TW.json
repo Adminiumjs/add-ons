@@ -8,5 +8,6 @@
   "Share rules": "分成規則",
   "Settings": "設定",
   "Self-billed statement": "自開票結算單",
-  "Prints each statement as a self-billed document, in eight languages.": "以八種語言將每張結算單列印為自開票單據。"
+  "Prints each statement as a self-billed document, in eight languages.": "以八種語言將每張結算單列印為自開票單據。",
+  "Undo payouts taken off twice": "復原重複扣除的付款"
 }
